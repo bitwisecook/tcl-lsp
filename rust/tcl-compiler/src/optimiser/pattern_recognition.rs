@@ -107,8 +107,9 @@ fn lattice_is_int(t: &TypeLattice) -> bool {
     t.kind() == TypeKind::Known && t.tcl_type() == Some(TclType::Int)
 }
 
-/// Whether the value of a script's last statement goes anywhere: a loop drops
-/// its body's, and any other script returns it.
+/// Whether the value of a script's last statement goes anywhere. A loop drops
+/// its body's, and so does an `if` or `switch` another command follows; any
+/// other script returns it.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LastValue {
     Used,
@@ -132,7 +133,9 @@ fn walk_script(
     if let Some(last) = pack {
         detect_multi_set_packing(ctx, script, last);
     }
-    for stmt in &script.statements {
+    let end = script.statements.len().saturating_sub(1);
+    for (i, stmt) in script.statements.iter().enumerate() {
+        let pack = pack.map(|last| if i == end { last } else { LastValue::Dropped });
         walk_statement(ctx, stmt, int_vars, pack, depth);
     }
 }
@@ -313,7 +316,8 @@ fn walk_statement(
     depth: u32,
 ) {
     let dropped = pack.map(|_| LastValue::Dropped);
-    let pack = pack.map(|_| LastValue::Used);
+    // `catch` and `try` may store the value of their script.
+    let used = pack.map(|_| LastValue::Used);
     match stmt {
         Statement::AssignExpr {
             span, name, expr, ..
@@ -349,19 +353,19 @@ fn walk_statement(
         Statement::While { body, .. } | Statement::Foreach { body, .. } => {
             walk_script(ctx, body, int_vars, dropped, depth + 1);
         }
-        Statement::Catch { body, .. } => walk_script(ctx, body, int_vars, pack, depth + 1),
+        Statement::Catch { body, .. } => walk_script(ctx, body, int_vars, used, depth + 1),
         Statement::Try {
             body,
             handlers,
             finally_body,
             ..
         } => {
-            walk_script(ctx, body, int_vars, pack, depth + 1);
+            walk_script(ctx, body, int_vars, used, depth + 1);
             for h in handlers {
-                walk_script(ctx, &h.body, int_vars, pack, depth + 1);
+                walk_script(ctx, &h.body, int_vars, used, depth + 1);
             }
             if let Some(fb) = finally_body {
-                walk_script(ctx, fb, int_vars, pack, depth + 1);
+                walk_script(ctx, fb, int_vars, used, depth + 1);
             }
         }
         Statement::Switch {

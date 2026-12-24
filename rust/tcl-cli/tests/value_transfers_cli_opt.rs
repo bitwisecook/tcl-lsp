@@ -3626,6 +3626,29 @@ fn opt_still_rewrites_a_store_nothing_else_observes() {
 
 /// #3240: packing `set`s keeps the value the script returns and, on Tcl 8.4,
 /// the kind of number an `incr` reached at run time sees.
+/// An arm's value counts only where the `if` or `switch` ends the script.
+#[test]
+fn a_pack_in_an_arm_depends_on_what_follows() {
+    let arm = "set a x; set b y; set c z";
+    for (body, packs) in [
+        (format!("if {{$k}} {{{arm}}}; list $k"), true),
+        (format!("switch $k {{1 {{{arm}}}}}; list $k"), true),
+        (format!("if {{$k}} {{{arm}}}"), false),
+        (format!("switch $k {{1 {{{arm}}}}}"), false),
+        (format!("catch {{{arm}}} m; list $m"), false),
+        (format!("if {{$k}} {{if {{$k}} {{{arm}}}}}"), false),
+    ] {
+        // The global alias keeps the stores.
+        let source = format!("proc p {{k}} {{global a b c; {body}}}\nputs [p 1]$a$b$c");
+        for (series, optimised) in rewrites_that_behave_alike(&source, &["--profile", "full"]) {
+            assert!(
+                series == "9.0" || optimised.contains("{x y z}") == packs,
+                "tclsh{series}:\n{optimised}"
+            );
+        }
+    }
+}
+
 /// A pack whose last `set` O109 removes goes as a whole (#3370).
 #[test]
 fn a_pack_is_applied_whole_or_not_at_all() {
