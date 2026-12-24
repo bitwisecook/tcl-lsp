@@ -3544,6 +3544,28 @@ fn e003_proc_body_call_not_order_gated() {
 }
 
 #[test]
+fn a_created_command_takes_the_arity_check_off_a_builtin_name_3421() {
+    for source in [
+        "interp create llength\nputs [llength eval {set x 1}]\n",
+        "set i [interp create llength]\nputs [llength eval {set x 1}]\n",
+        "proc gen {} {while 1 {yield ok}}\ncoroutine llength gen\nputs [llength]\n",
+        "namespace eval n {proc gen {} {while 1 {yield ok}}\ncoroutine llength gen\nputs [llength]}\n",
+        "proc make {} {interp create llength}\nproc use {} {llength eval {set x 1}}\n",
+    ] {
+        assert_eq!(e00x_codes_for(source), Vec::<String>::new(), "{source}");
+    }
+    // Before the name is taken, in another namespace, or for a path that names
+    // a command of a child, the builtin answers.
+    for source in [
+        "puts [llength]\ninterp create llength\n",
+        "namespace eval n {coroutine llength gen}\nputs [llength]\n",
+        "interp create {kid llength}\nputs [llength]\n",
+    ] {
+        assert_eq!(e00x_codes_for(source), vec!["E002".to_owned()], "{source}");
+    }
+}
+
+#[test]
 fn e003_static_rename_onto_builtin_name_suppresses_arity() {
     // Once `close` is deleted, `rename myimpl close` makes `close` a real
     // command backed by `myimpl`'s own 3-parameter signature, not the
