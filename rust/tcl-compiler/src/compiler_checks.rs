@@ -484,11 +484,7 @@ pub fn push_taint_checks(
     // a variable's value in ways static analysis can't see; a name traced
     // anywhere in the module is conservatively treated as tainted everywhere
     // — see `taint::apply_module_variable_traces`.
-    let module_traces = crate::compilation_unit::ModuleTraceFacts {
-        traced_variables: &cu.ir_module.traced_variables,
-        has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
-        deferred_writes: &cu.ir_module.deferred_writes,
-    };
+    let module_traces = crate::compilation_unit::ModuleTraceFacts::of(&cu.ir_module);
     // Include methods and synthetic bodies in addition to procedures so a sink
     // inside a TclOO method body — or an `apply` lambda / `namespace eval`
     // body — is still checked; see its doc comment.

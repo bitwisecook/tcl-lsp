@@ -2315,6 +2315,7 @@ pub fn function_lattice<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<
     let trace_facts = ModuleTraceFacts {
         traced_variables: &traced_variables,
         has_dynamic_variable_trace: key.has_dynamic_variable_trace(db),
+        has_computed_variable_trace: key.has_dynamic_variable_trace(db),
         deferred_writes: &key.analysis_context(db).key(db).deferred_writes,
     };
     Arc::new(
@@ -3484,6 +3485,7 @@ pub fn function_optimisations<'db>(
         has_dynamic_trace: false,
         traced_variables: BTreeSet::new(),
         has_dynamic_variable_trace: false,
+        has_computed_variable_trace: false,
         deferred_writes: tcl_compiler::ir::DeferredWrites::default(),
         reference_bodies: tcl_compiler::ir::ReferenceBodies::default(),
         declared_frame_effects: std::collections::BTreeMap::new(),
@@ -3775,6 +3777,7 @@ fn top_level_only_unit(
             has_dynamic_trace: cu.ir_module.has_dynamic_trace,
             traced_variables: cu.ir_module.traced_variables.clone(),
             has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
+            has_computed_variable_trace: cu.ir_module.has_computed_variable_trace,
             deferred_writes: cu.ir_module.deferred_writes.clone(),
             reference_bodies: cu.ir_module.reference_bodies.clone(),
             declared_frame_effects: cu.ir_module.declared_frame_effects.clone(),

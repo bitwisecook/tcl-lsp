@@ -2162,8 +2162,13 @@ pub struct Module {
     /// `true` when a variable-trace install/remove call was seen with a
     /// non-literal variable-name target (`trace add variable $name ...`).
     /// Forces the propagation optimiser to treat *every* variable as
-    /// potentially traced.
+    /// potentially traced. Also set for a trace on a link to a variable of
+    /// another frame (`upvar 1 $n v; trace add variable v ...`).
     pub has_dynamic_variable_trace: bool,
+    /// The part of [`Self::has_dynamic_variable_trace`] where the name itself
+    /// is computed. Taint asks this one: a trace on a link says that some
+    /// variable has a handler, not that every value is untrusted.
+    pub has_computed_variable_trace: bool,
     /// The variables the scripts the module stores as callbacks write — see
     /// [`DeferredWrites`]. Populated after lowering, beside
     /// [`Self::traced_variables`].

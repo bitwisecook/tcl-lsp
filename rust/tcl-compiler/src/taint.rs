@@ -2931,7 +2931,7 @@ fn irule3002_name_position_safe(
 /// *before* the trace was installed.
 ///
 /// Uses [`crate::ir::Module::traced_variables`] /
-/// [`crate::ir::Module::has_dynamic_variable_trace`] — the same
+/// [`crate::ir::Module::has_computed_variable_trace`] — the same
 /// flow-insensitive, whole-module over-approximation (the same "traced
 /// anywhere ⇒ traced everywhere, for the module's lifetime" rule already
 /// applied to the optimiser's constant-fold trust gate via
@@ -2956,7 +2956,7 @@ pub fn apply_module_variable_traces(
     traces: crate::compilation_unit::ModuleTraceFacts<'_>,
 ) -> HashMap<ValueKey, TaintLattice> {
     let is_traced =
-        |name: &str| traces.has_dynamic_variable_trace || traces.traced_variables.contains(name);
+        |name: &str| traces.has_computed_variable_trace || traces.traced_variables.contains(name);
     for (key, lattice) in &mut taints {
         if is_traced(ssa.var_name(key.0)) {
             *lattice = TaintLattice::tainted();
@@ -3029,11 +3029,7 @@ fn find_taint_warnings_for_cu_base_with_external_variable_seeds(
         },
     );
     let proc_qnames: HashSet<&str> = cu.procedures.keys().map(String::as_str).collect();
-    let module_traces = crate::compilation_unit::ModuleTraceFacts {
-        traced_variables: &cu.ir_module.traced_variables,
-        has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
-        deferred_writes: &cu.ir_module.deferred_writes,
-    };
+    let module_traces = crate::compilation_unit::ModuleTraceFacts::of(&cu.ir_module);
     let identities = crate::realm::document_realm_bindings_with_config(
         &cu.source,
         dialect.map_or_else(tcl_lexer::LexerConfig::default, |profile| {
@@ -10106,11 +10102,7 @@ mod tests {
                 false,
             );
             assert!(cu.ir_module.traced_variables.contains("t"));
-            let traces = ModuleTraceFacts {
-                traced_variables: &cu.ir_module.traced_variables,
-                has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
-                deferred_writes: &cu.ir_module.deferred_writes,
-            };
+            let traces = ModuleTraceFacts::of(&cu.ir_module);
 
             let fu = cu.function("::p").unwrap();
             let patched = apply_module_variable_traces((*fu.taints).clone(), &fu.ssa, traces);
@@ -10131,11 +10123,7 @@ mod tests {
             );
             assert!(!cu.ir_module.traced_variables.contains("t"));
             assert!(!cu.ir_module.has_dynamic_variable_trace);
-            let traces = ModuleTraceFacts {
-                traced_variables: &cu.ir_module.traced_variables,
-                has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
-                deferred_writes: &cu.ir_module.deferred_writes,
-            };
+            let traces = ModuleTraceFacts::of(&cu.ir_module);
             let fu = cu.function("::p").unwrap();
             let patched = apply_module_variable_traces((*fu.taints).clone(), &fu.ssa, traces);
             assert_eq!(

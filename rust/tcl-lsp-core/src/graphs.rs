@@ -816,11 +816,7 @@ pub fn dataflow_graph(
     // Taint warnings: top level first, then each procedure.
     let shadow_proc_qnames: std::collections::HashSet<&str> =
         cu.procedures.keys().map(String::as_str).collect();
-    let module_traces = tcl_compiler::compilation_unit::ModuleTraceFacts {
-        traced_variables: &cu.ir_module.traced_variables,
-        has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
-        deferred_writes: &cu.ir_module.deferred_writes,
-    };
+    let module_traces = tcl_compiler::compilation_unit::ModuleTraceFacts::of(&cu.ir_module);
     let taint_ctx = TaintWarnCtx {
         unit: &cu,
         registry,
