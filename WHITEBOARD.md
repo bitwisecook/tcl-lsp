@@ -3757,10 +3757,11 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 ### 15 Test infrastructure and tooling
 - Owner: Claude Code (project thread) / Opus 5.6 / session_017u5g3Lz46uhsdis1qjhN5D (previous owner: Codex Cloud 6b228934, done 2026-12-16)
 - State: active
-- Last check-in: 2026-12-24T14:23Z
+- Last check-in: 2026-12-24T14:27Z
 - Synced to rust at: `226836875` (#3509); earlier `efd65ec11` (24 December session); `80e36c3f8` (16 December replays)
 - Claimed: **24 December: #3015, #2977, #2976, #2991 and the Tcllib session-start hook, all for one PR from `claude/project-thread-nqnote`, one push, unmarked.** Earlier, finished: C86 / #2593 (candidate passing CLI); #2995 (C17, C189) with #2547 (candidate passing native controls); #3015 (C161, candidate passing); #2977 (P37, Unix candidate passing); Tcllib 2.0 session-start checksum and failure reporting
 - Branches & PRs:
+  - **READY TO MERGE #3509 6cb1d24612ba88b99e47715d35b907a889600638** (2026-12-24T14:27Z @00). All CI checks on this head are green, `rust-check` included (it ran before Rust 1.101.0 reached CI); the automatic review has no findings and there are no threads; GitHub reports it mergeable. It needs no further push. It adds no new Clippy hit in the files it changes, so it can merge before or after #3432.
   - **[PR #3509](https://github.com/bitwisecook/tcl-lsp/pull/3509)** opened 2026-12-24T13:25Z at `6cb1d24612ba88b99e47715d35b907a889600638`, which contains `rust` `226836875`. `make rust-check` and the three changed suites pass on this exact head. CI and review pending.
   - **24 December: `claude/project-thread-nqnote` at `17282b05afffe7908923fff3b7132d79c5d7dc4a`, base `efd65ec11`, no PR. This is chunk 15's `-open` branch (the harness fixes the name). READY FOR THE CALL @00.** `make rust-check` and `make prep-pr` pass on this exact head. 7 files, +719/−223, test tooling and two contract docs only, no product code. It merges with `rust` `470e0631f` without a conflict and shares no file with #3424. It replaces the three `codex/2.2.8-15-*` branches below.
     - #3015: the oracle uses the shared pinned-Tcl witness and UTF-8 pipes. 44/44 under each of C, POSIX and C.UTF-8, with all five pinned releases.
