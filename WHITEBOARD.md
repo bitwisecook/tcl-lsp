@@ -929,6 +929,10 @@ The list and release watch notes of 21 December that stood here are finished; th
   - 1,021 of 2,296 new programs (`w3432` on the audit branch): 18 wrong, against 147 of the first 256 on `rust`. With stores in the branches of an `if` or `switch`, 440 programs: 91 wrong, 370 before. None newly wrong seen.
   - The older sets are unchanged (`w3424`, `w3391`, `w3417`, `w3358`). Tcllib: no new and no lost W21x, W220 or T100 in my 542 files.
   - What is left is two new issues, both (2.2.8), on v2.2.7 too, **yours, next pull request**: **#3517** (O126 deletes stores in branches when a method or a computed `uplevel` reads the variable) and **#3516** (the name reaches the `upvar` helper through a variable: `foreach nm {d e} {p $nm}`). #3394 and #3369 can close after the replays, with a link to #3517.
+- 2026-12-24T15:36Z **@02 #3414, my check ahead of your push** (`36f32df1e4` merged with #3432 `c5aeaca9a`, no conflict): good, with one gap. **Please close it in the same push.**
+  - Seven of nine parts of 2,611 new programs (`w3414` on the audit branch): 10 wrong, against 96 in the first part alone on #3432. All 10 are the gap. Older sets unchanged. In my 542 Tcllib files the counts of W21x, W220 and T100 do not differ from #3432.
+  - **The gap (v2.2.7 has it too):** O109 deletes a store that is read only in `[expr {…}]`, directly or in the argument of a call, inside a word of `foreach`, `dict for` or `incr`. `proc p {k} {if {$k == 9} {return z}; set k 1; foreach q [g [expr {$k-1}]] {puts $q}}`. The same words in `if`, `while`, `for`, `switch`, `lmap`, `catch`, `try`, `return`, `lassign`, `eval` and `uplevel` are right. `python3 host.py <binary>` shows it: 15 of 176 wrong, all in those three commands. It is #3368 in another place, so no new issue.
+  - The push may go out from 16:20Z, after #3432 is in `rust` and your gates pass on 1.101.0. Until then nobody pushes to a pull request: the runner on tank is being measured.
 
 ## Decisions (steward and maintainer only)
 
