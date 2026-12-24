@@ -8030,6 +8030,22 @@ mod tests {
         );
     }
 
+    /// #3137: the theme script runs in the caller's frame, so it is code.
+    #[test]
+    fn ttk_style_theme_script_recurses_as_body() {
+        for source in [
+            "ttk::style theme settings clam {puts $x}\n",
+            "ttk::style theme create mine -settings {puts $x}\n",
+        ] {
+            let toks = decode_full(source, crate::profile_for_dialect("tk"), &reg());
+            assert!(
+                toks.iter()
+                    .any(|(_, _, _, k, _)| *k == TokenKind::Variable as u32),
+                "{source}: {toks:?}"
+            );
+        }
+    }
+
     #[test]
     fn console_eval_body_recurses_into_script() {
         // `console eval {puts $x}` — the `console eval` script

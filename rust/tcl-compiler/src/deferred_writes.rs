@@ -81,14 +81,39 @@ use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 /// `set id [after 100 { … }]` is as real as a bare one.
 #[must_use]
 pub(crate) fn scan_module(module: &Module, registry: &CommandRegistry) -> DeferredWrites {
-    let mut scan = Scan {
-        module,
-        registry,
-        config: LexerConfig::for_profile(registry.profile()),
-        var_refs: VarReferenceScanner::for_registry(VarScanOptions::default(), registry),
-        context: OnceCell::new(),
-        out: DeferredWrites::default(),
-    };
+    let mut scan = Scan::new(module, registry);
+    scan.registrations(&module.top_level);
+    for script in called_scripts(module) {
+        scan.registrations(script);
+    }
+    scan.out
+}
+
+/// Where the top-level script first stores a callback the scan cannot read
+/// ([`DeferredWrites::any`]). No such callback exists before that offset, so
+/// none has written a variable there. `None` when a procedure, method or
+/// other body stores one: a call may run it anywhere.
+pub(crate) fn first_unread_callback(module: &Module, registry: &CommandRegistry) -> Option<u32> {
+    let mut scan = Scan::new(module, registry);
+    for script in called_scripts(module) {
+        scan.registrations(script);
+        if scan.out.any {
+            return None;
+        }
+    }
+    module.top_level.statements.iter().find_map(|stmt| {
+        scan.registered_command(stmt);
+        if scan.out.any {
+            // The words are read before the command stores the callback.
+            return Some(stmt.span().end());
+        }
+        crate::ir::for_each_statement_in(stmt, &mut |nested| scan.statement(nested));
+        scan.out.any.then(|| stmt.span().start())
+    })
+}
+
+/// Every script of `module` but the top level.
+fn called_scripts(module: &Module) -> impl Iterator<Item = &Script> {
     let procedures = module.procedures.values().map(|proc| &proc.body);
     let methods = module.methods.values().map(|method| &method.body);
     let redefined = module
@@ -97,15 +122,7 @@ pub(crate) fn scan_module(module: &Module, registry: &CommandRegistry) -> Deferr
         .flatten()
         .map(|method| &method.body);
     let units = module.body_units.values().map(|unit| &unit.body);
-    for script in std::iter::once(&module.top_level)
-        .chain(procedures)
-        .chain(methods)
-        .chain(redefined)
-        .chain(units)
-    {
-        scan.registrations(script);
-    }
-    scan.out
+    procedures.chain(methods).chain(redefined).chain(units)
 }
 
 /// One word of an invocation, as far as the scan can read it.
@@ -164,7 +181,18 @@ struct Scan<'r> {
     out: DeferredWrites,
 }
 
-impl Scan<'_> {
+impl<'r> Scan<'r> {
+    fn new(module: &'r Module, registry: &'r CommandRegistry) -> Self {
+        Self {
+            module,
+            registry,
+            config: LexerConfig::for_profile(registry.profile()),
+            var_refs: VarReferenceScanner::for_registry(VarScanOptions::default(), registry),
+            context: OnceCell::new(),
+            out: DeferredWrites::default(),
+        }
+    }
+
     /// Every command `script` runs, its nested bodies and substitutions
     /// included, for the callback words among its own.
     fn registrations(&mut self, script: &Script) {
@@ -172,6 +200,14 @@ impl Scan<'_> {
     }
 
     fn statement(&mut self, stmt: &Statement) {
+        self.registered_command(stmt);
+        for words in evaluated_command_substitutions(stmt, self.registry).all_commands() {
+            self.embedded(words);
+        }
+    }
+
+    /// The callback words of the command `stmt` itself is.
+    fn registered_command(&mut self, stmt: &Statement) {
         if let Statement::Call {
             command,
             canonical_command,
@@ -204,9 +240,6 @@ impl Scan<'_> {
                     .collect(),
             };
             self.registration(head, &words);
-        }
-        for words in evaluated_command_substitutions(stmt, self.registry).all_commands() {
-            self.embedded(words);
         }
     }
 

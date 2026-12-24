@@ -38,7 +38,7 @@
 
 use crate::common::helpers::*;
 use crate::common::{Lsp, scaled_timeout, unique_uri};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// The `newText` values of every edit in the whole workspace edit.
 fn all_texts(result: &Value) -> Vec<String> {
@@ -1451,5 +1451,43 @@ fn rename_and_references_enter_a_pack_commands_body_3263() {
             }
         }
         std::fs::remove_dir_all(&root).ok();
+    }
+}
+
+// Each rename comes right after an edit of the other file that moves its
+// sites, before the shared index holds them. tclsh 8.6 and 9.1 print `11`
+// before and after the rename.
+#[test]
+fn rename_through_an_ensemble_right_after_an_edit_elsewhere() {
+    let lib_text = "namespace eval e {\n    namespace export helper w\n    namespace ensemble create\n    proc helper {} {return 1}\n    proc w {} {e helper}\n}\n";
+    let main_text = "puts [e helper][e w]\n";
+    let mut lsp = Lsp::tcl();
+    for (renamed, line, column) in [("lib", 3, 10), ("lib", 4, 18), ("main", 0, 9)] {
+        let lib = unique_uri("tcl");
+        let main = unique_uri("tcl");
+        lsp.open_ready(&lib, lib_text);
+        lsp.open_ready(&main, main_text);
+        for version in 2..12_u8 {
+            let moved = "# moved\n".repeat(version.into());
+            let (mut lib_now, mut main_now) = (lib_text.to_owned(), main_text.to_owned());
+            let cursor = if renamed == "lib" {
+                main_now.insert_str(0, &moved);
+                lsp.change_document(&main, version.into(), json!([{ "text": main_now }]));
+                &lib
+            } else {
+                lib_now.insert_str(0, &moved);
+                lsp.change_document(&lib, version.into(), json!([{ "text": lib_now }]));
+                &main
+            };
+            let result = lsp.rename(cursor, line, column, "fresh");
+            let docs = [(lib.as_str(), &*lib_now), (main.as_str(), &*main_now)];
+            assert_eq!(
+                renamed_files(&result, &docs),
+                docs.map(|(_, text)| text.replace("helper", "fresh")),
+                "{renamed} {line}:{column}, edit {version}: {result}"
+            );
+        }
+        lsp.close_document(&lib);
+        lsp.close_document(&main);
     }
 }

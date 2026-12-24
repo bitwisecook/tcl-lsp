@@ -245,6 +245,20 @@ before using the built-in loop. A configured target otherwise runs through
 ordinary ensemble dispatch. The same check keeps intrinsic guards tied to
 the shipped map and its live backing commands.
 
+An ensemble reads its table when it is **called**, so static analysis settles
+an ensemble call where the call runs, not where the walk meets it
+(`tcl_compiler::analyser::ensemble_dispatch`, #2992). The analyser logs each
+`namespace ensemble create|configure` and settles the document's calls once
+the walk is over. A proc body therefore sees an ensemble created below it, a
+load-level call sees only what is above it, and a `namespace export -clear` in
+a proc that may never run removes nothing. The head goes through ordinary
+command resolution first, so `tool work` inside `::tool` reaches the ensemble
+`::tool` unless `::tool::tool` exists. A call whose head no definition in its
+document explains is published as an `OpenEnsembleDispatch`; the workspace
+index settles it with the same `DispatchTable` against the ensembles, exports
+and procs of every document. Where no `source` or `package require` orders two
+documents, the other one's load-level commands count as run.
+
 ## AOT compiler implications — the binding lattice
 
 `canonical_command` is a **lowering-time snapshot** of `resolve` (alias /

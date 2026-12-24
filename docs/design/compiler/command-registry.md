@@ -1609,7 +1609,7 @@ policy over typed facts, documented where it runs:
 - the case-list walk and the completion protocol — `Switch`, `Catch`;
 - the interpreter-domain stack and value binding of a created
   interpreter — `InterpAlias`, `InterpEval`, `InterpCreate`,
-  `InterpDelete`, `InterpHide`, `InterpExpose`;
+  `InterpDelete`, `InterpQuery`, `InterpHide`, `InterpExpose`;
 - rename epochs — `Rename`;
 - member routing to `ClassDef` fields — `OoDefine`, `OoObjdefine`;
 - package-index bookkeeping — `PackageRequire`, `PackageProvide`,
