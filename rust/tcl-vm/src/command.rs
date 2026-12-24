@@ -1573,6 +1573,49 @@ pub(crate) fn options_dict(code: Code, level: i64, extra: &[(&str, Value)]) -> V
     Value::list(items)
 }
 
+/// The pairs a script gave `options`, which stand before its `-code`; what
+/// stands after is the engine's own error metadata.
+pub(crate) fn carried_options(options: &Value) -> Vec<Value> {
+    let Ok(items) = options.as_list() else {
+        return Vec::new();
+    };
+    items
+        .as_slice()
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .take_while(|[key, _]| &*key.to_str() != "-code")
+        .flatten()
+        .cloned()
+        .collect()
+}
+
+/// `options` behind the pairs `carried`, less the keys those already have.
+pub(crate) fn with_carried(mut carried: Vec<Value>, options: &Value) -> Value {
+    if let Ok(items) = options.as_list() {
+        for [key, value] in items.as_slice().as_chunks::<2>().0 {
+            let own = carried
+                .as_chunks_mut::<2>()
+                .0
+                .iter_mut()
+                .find(|[own, _]| *own.to_str() == *key.to_str());
+            match own {
+                Some([_, own]) => *own = value.clone(),
+                None => carried.extend([key.clone(), value.clone()]),
+            }
+        }
+    }
+    Value::list(carried)
+}
+
+/// `extra` as the pairs of an options list.
+fn option_pairs(extra: &[(&str, Value)]) -> Vec<Value> {
+    extra
+        .iter()
+        .flat_map(|(key, value)| [Value::string(*key), value.clone()])
+        .collect()
+}
+
 /// An `ERROR` completion carrying an `-errorcode` (e.g. `TCL BINARY DECODE
 /// INVALID`), so `$errorCode` is set when the error propagates.
 pub(crate) fn err_with_code(message: impl Into<String>, code: &str) -> Completion<Value> {
@@ -1991,7 +2034,10 @@ pub(crate) fn cmd_return(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     {
         vm.seed_error_info(info.to_str().to_string());
     }
-    let options = options_dict(ret_code, level, &extra_refs);
+    let options = with_carried(
+        option_pairs(&extra_refs),
+        &options_dict(ret_code, level, &[]),
+    );
     // `-level 0` makes the requested `-code` take effect *immediately* (the
     // completion IS that code, including `ok` — `return -level 0 -code N` is how
     // `try`/`catch` produce an arbitrary return code). A positive level raises
@@ -2255,11 +2301,19 @@ fn cmd_error(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     } else {
         msg.to_str().to_string()
     };
-    let options = options_dict(
+    let mut given = Vec::with_capacity(2);
+    if args.len() > 1 {
+        given.push(("-errorinfo", Value::string(einfo.clone())));
+    }
+    if args.len() > 2 {
+        given.push(("-errorcode", ecode.clone()));
+    }
+    let settled = options_dict(
         Code::Error,
         0,
         &[("-errorcode", ecode), ("-errorinfo", Value::string(einfo))],
     );
+    let options = with_carried(option_pairs(&given), &settled);
     Completion::new(Code::Error, msg.clone(), options)
 }
 
@@ -2353,18 +2407,20 @@ impl Vm {
     }
 
     fn options_snapshot(&self, comp: &Completion<Value>, frame: Option<&str>) -> Value {
-        let carried = comp.options.as_list().map_or_else(
-            |_| Vec::new(),
-            |items| {
-                items
-                    .as_slice()
-                    .as_chunks::<2>()
-                    .0
-                    .iter()
-                    .map(|pair| (pair[0].to_str().as_bytes().to_vec(), pair[1].clone()))
-                    .collect()
-            },
-        );
+        // An error's own metadata, behind its `-code`, is live state.
+        let given = if comp.code == Code::Error {
+            carried_options(&comp.options)
+        } else {
+            comp.options
+                .as_list()
+                .map_or_else(|_| Vec::new(), |items| items.to_vec())
+        };
+        let carried: Vec<_> = given
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|[key, value]| (key.to_str().as_bytes().to_vec(), value.clone()))
+            .collect();
         let (code, level) = if comp.code == Code::Return {
             let code = opt_get(&comp.options, "-code")
                 .and_then(|value| value.as_int().ok())
@@ -2388,7 +2444,11 @@ impl Vm {
             }),
             error_stack: active_error
                 .then(|| self.error_stack_for_completion(opt_get(&comp.options, "-errorstack"))),
-            error_line: active_error.then(|| i64::from(self.error_line())),
+            // A `return -errorinfo` sets the trace, and with it the line.
+            error_line: (active_error
+                || opt_get(&comp.options, "-errorinfo")
+                    .is_some_and(|info| !info.to_str().is_empty()))
+            .then(|| i64::from(self.error_line())),
             during: None,
         });
         let version = self.runtime_version();

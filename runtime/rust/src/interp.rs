@@ -8580,6 +8580,9 @@ impl Interp {
         });
         let enclosing = self.cancellation_handler_frame.replace(frame);
         let saved_skip = self.skip_inline_handlers.replace(false);
+        if literal_if_compiled != Some(true) && !crate::list::is_pure_list(body) {
+            self.error_line.set(1);
+        }
         let code = self.eval_control_body(body);
         let nested_skip = self.skip_inline_handlers.replace(saved_skip);
         self.cancellation_handler_frame.set(enclosing);
@@ -8620,6 +8623,9 @@ impl Interp {
         if crate::list::is_pure_list(body) {
             let frame = self.unlocated_frame();
             return self.dispatch_list_obj(body, frame);
+        }
+        if !inline {
+            self.error_line.set(1);
         }
         // A compiled literal can advance its enclosing frame even when it
         // has only a procedure-relative line, as on stdin.
@@ -8800,6 +8806,7 @@ impl Interp {
     /// frame is appended separately by the caller.
     pub(crate) fn eval_body(&mut self, script: &[u8]) -> Code {
         self.clear_return_options();
+        self.error_line.set(1);
         self.eval_unlocated_body(script)
     }
 
@@ -8883,6 +8890,7 @@ impl Interp {
             let frame = self.unlocated_frame();
             return self.dispatch_list_obj(obj, frame);
         }
+        self.error_line.set(1);
         let mut frame = self.inherited_cmd_frame();
         match self.arg_loc(obj) {
             // A located literal body keeps its file+line (`type source`).
@@ -8901,6 +8909,16 @@ impl Interp {
         }
         let bytes = obj_bytes(obj);
         self.eval_framed(&bytes, frame)
+    }
+
+    /// The error of a `break` or `continue` that left a procedure
+    /// (`InterpProcNR2`).
+    fn escaped_loop_code(&mut self, command: &str) -> Code {
+        // 8.5 resets the result, and its options with it.
+        if self.runtime_version() < tcl_dialect::TclVersion::V8_6 {
+            self.clear_return_options();
+        }
+        self.error(format!("invoked \"{command}\" outside of a loop").as_bytes())
     }
 
     /// Dispatch a pure-list script object as a single command, using its element
@@ -8954,6 +8972,7 @@ impl Interp {
             frame.omit_level = true;
             self.dispatch_list_obj(obj, frame)
         } else {
+            self.error_line.set(1);
             let mut frame = self.inherited_cmd_frame();
             frame.level = target_level;
             frame.omit_level = true;
@@ -11630,10 +11649,10 @@ impl Interp {
         let from_return = code == Code::Return;
         let settled = match self.settle_return(code) {
             Code::Break if !meta.keep_loop_codes && !from_return => {
-                self.error(b"invoked \"break\" outside of a loop")
+                self.escaped_loop_code("break")
             }
             Code::Continue if !meta.keep_loop_codes && !from_return => {
-                self.error(b"invoked \"continue\" outside of a loop")
+                self.escaped_loop_code("continue")
             }
             other => other,
         };

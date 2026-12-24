@@ -592,8 +592,15 @@ impl Frame {
     /// A **catch** activation: the body runs on the explicit stack (yieldable),
     /// but its completion is absorbed by the catch epilogue rather than delivered
     /// to the parent (see [`Frame::catch`]).
-    pub(crate) fn new_catch(req: CatchReq) -> Self {
+    pub(crate) fn new_catch(req: CatchReq, caller: Option<&Self>) -> Self {
         let mut f = Self::from_compiled_unit(req.script);
+        // The release compiles a literal script with the code that holds it,
+        // whose lines it then counts.
+        if req.compiled && !req.evaluates_word {
+            f.script_line_base = caller
+                .and_then(|frame| frame.asm.instructions.get(frame.pc.saturating_sub(1)))
+                .map_or(0, |invoke| invoke.nested_script_line.saturating_sub(1));
+        }
         f.catch = Some(Box::new(CatchCtx {
             resvar: req.resvar,
             optvar: req.optvar,
@@ -1780,7 +1787,7 @@ impl Vm {
                 TickAction::Resume
             }
             Tick::PushCatch(req) => {
-                self.push_frame(acts, Frame::new_catch(req));
+                self.push_frame(acts, Frame::new_catch(req, acts.last()));
                 TickAction::Resume
             }
             Tick::PushSubst { req, placeholder } => {
@@ -2802,24 +2809,22 @@ impl Vm {
             } else {
                 "continue"
             };
-            // Report the offending command's own line in the proc frame (C's
-            // `iPtr->errorLine`), taken from the instruction that produced the
-            // completion.
-            if let Some(line) = act
-                .asm
-                .instructions
-                .get(act.pc.saturating_sub(1))
-                .map(|i| i.source_line)
-                .filter(|&l| l != 0)
-            {
-                self.set_error_line(line);
-            }
+            let carried = crate::command::carried_options(&c.options);
             let message = format!("invoked \"{word}\" outside of a loop");
             *c = if self.runtime_version().has_unexpected_result_error_codes() {
                 crate::command::err_with_code(message, "TCL RESULT UNEXPECTED")
             } else {
                 err(message)
             };
+            // 8.5 resets the result, and its options with it.
+            if self.runtime_version() >= tcl_dialect::TclVersion::V8_6 && !carried.is_empty() {
+                let code = crate::command::opt_get(&c.options, "-errorcode")
+                    .unwrap_or_else(|| Value::string("NONE"));
+                c.options = crate::command::with_carried(
+                    carried,
+                    &crate::command::options_dict(Code::Error, 0, &[("-errorcode", code)]),
+                );
+            }
             self.seed_error_info(format!("invoked \"{word}\" outside of a loop"));
         }
         // The `(procedure … line N)` frame reports the body-relative line of the

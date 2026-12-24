@@ -220,6 +220,12 @@ fn set_error_metadata<V: Clone>(
     }
     if let Some(value) = &error.during {
         set_or_append(rows, b"-during", OptionValue::Value(value.clone()));
+        // `During` sets the options it read again, which carries them all.
+        rows.sort_by_key(|(key, _)| match key.as_slice() {
+            b"-code" => 1,
+            b"-level" => 2,
+            _ => 0,
+        });
     }
 }
 

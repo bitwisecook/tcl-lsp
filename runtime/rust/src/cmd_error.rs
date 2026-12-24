@@ -190,17 +190,22 @@ fn options_dict(interp: &mut Interp, code: Code, frame: Option<&str>) -> *mut Tc
     } else {
         (code, 0)
     };
+    let carried = interp.pending_return_options();
     let error = (eff_code == Code::Error).then(|| ErrorOptions {
         error_code: Some(interp.error_code()),
         error_info: (level == 0).then(|| interp.error_info()),
         error_stack: (level == 0 && interp.runtime_version().has_error_stack())
             .then(|| interp.error_stack_value()),
-        error_line: (level == 0).then(|| i64::from(interp.error_line())),
+        // A `return -errorinfo` sets the trace, and with it the line.
+        error_line: (level == 0
+            || carried
+                .iter()
+                .any(|(key, value)| key == b"-errorinfo" && !value.is_empty()))
+        .then(|| i64::from(interp.error_line())),
         during: (level == 0)
             .then(|| interp.during_opts().map(obj_bytes))
             .flatten(),
     });
-    let carried = interp.pending_return_options();
     let version = interp.runtime_version();
     let level = i64::try_from(level).unwrap_or(i64::MAX);
     let planned = if let Some(frame) = frame {
@@ -286,6 +291,12 @@ fn error_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if explicit_code {
         interp.mark_error_code_explicit();
     }
+    let given = [&b"-errorinfo"[..], b"-errorcode"]
+        .into_iter()
+        .zip(&argv[2..])
+        .map(|(key, &value)| (key.to_vec(), obj_bytes(value)))
+        .collect();
+    interp.set_return_options(given);
     rc
 }
 
@@ -654,7 +665,9 @@ fn throw_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     interp.set_result(argv[2]);
     // Like `return -code error -errorcode $type $msg`: set the code, let the
     // `while executing`/`invoked from within` trace accumulate as it unwinds.
-    interp.set_error_state(&ecode)
+    let code = interp.set_error_state(&ecode);
+    interp.set_return_options(vec![(b"-errorcode".to_vec(), ecode)]);
+    code
 }
 
 #[cfg(test)]

@@ -39,7 +39,9 @@ use std::rc::Rc;
 
 use tcl_runtime_api::{Code, Completion, FatalTail};
 
-use crate::command::{completion_from_tcl_error, completion_options, opt_get, options_dict};
+use crate::command::{
+    completion_from_tcl_error, completion_options, opt_get, options_dict, with_carried,
+};
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 
@@ -145,22 +147,25 @@ fn code_word_to_int(spec: &str) -> Option<i64> {
     }
 }
 
-/// Append `-during prior` to an error's options dict (TIP 329 exception
-/// chaining): the superseded exception's options ride along on the new one.
-/// Replaces an existing `-during` (a handler over a handler) rather than dup it.
+/// `options` with `-during prior` (TIP 329 exception chaining): the superseded
+/// exception's options ride along on the new one, which carries all of them as
+/// if a script had set them (`During`, `tclCmdMZ.c`).
 fn add_during(options: &Value, prior: &Value) -> Value {
-    let mut out: Vec<Value> = options.as_list().map_or_default(|l| (*l).clone());
-    let mut i = 0;
-    while i + 1 < out.len() {
-        if &*out[i].to_str() == "-during" {
-            out[i + 1] = prior.clone();
-            return Value::list(out);
+    let mut code_and_level = Vec::with_capacity(4);
+    let mut carried = Vec::new();
+    if let Ok(items) = options.as_list() {
+        for [key, value] in items.as_slice().as_chunks::<2>().0 {
+            let pairs = match &*key.to_str() {
+                "-code" | "-level" => &mut code_and_level,
+                "-during" => continue,
+                _ => &mut carried,
+            };
+            pairs.extend([key.clone(), value.clone()]);
         }
-        i += 2;
     }
-    out.push(Value::string("-during"));
-    out.push(prior.clone());
-    Value::list(out)
+    carried.extend([Value::string("-during"), prior.clone()]);
+    carried.extend(code_and_level);
+    Value::list(carried)
 }
 
 /// `bad completion code "X": must be ok, error, return, break, continue, or an
@@ -553,14 +558,12 @@ fn cmd_throw(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
     // Like `return -code error -errorcode $type $msg`: the message is the result,
     // the `while executing`/`invoked from within` trace accumulates as it unwinds.
-    let options = options_dict(
+    let settled = options_dict(
         Code::Error,
         0,
-        &[
-            ("-errorcode", ty.clone()),
-            ("-errorinfo", Value::string(msg.to_str().to_string())),
-        ],
+        &[("-errorinfo", Value::string(msg.to_str().to_string()))],
     );
+    let options = with_carried(vec![Value::string("-errorcode"), ty.clone()], &settled);
     let _ = vm;
     Completion::new(Code::Error, msg.clone(), options)
 }
