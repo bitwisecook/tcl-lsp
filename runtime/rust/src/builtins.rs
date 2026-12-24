@@ -605,6 +605,12 @@ pub(crate) fn ret(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
         },
     };
+    // `return -code return` is a plain return from one level further out.
+    let (code, level) = if code == Code::Return {
+        (Code::Ok, level.saturating_add(1))
+    } else {
+        (code, level)
+    };
     // Validate -errorcode / -errorstack (`TclMergeReturnOptions`). A malformed
     // value errors before the return takes effect, with a specific `-errorcode`.
     if let Some(ec) = &errorcode {

@@ -1733,6 +1733,21 @@ fn release_sets_error_code(code: &str) -> bool {
         .is_none_or(|release| release.sets_error_code(code.as_bytes()))
 }
 
+/// `Tcl_FindCommand`'s report of a command that does not exist.
+pub(crate) fn unknown_command(name: &str) -> Completion<Value> {
+    find_command_error(format!("unknown command \"{name}\""), name)
+}
+
+/// A lookup failure whose code [`TclVersion::tags_find_command_errors`] dates.
+pub(crate) fn find_command_error(message: String, name: &str) -> Completion<Value> {
+    if tcl_syntax::number::runtime_release().is_some_and(|r| !r.tags_find_command_errors()) {
+        return err(message);
+    }
+    let code = tcl_syntax::list::join_list(["TCL", "LOOKUP", "COMMAND", name]);
+    let options = options_dict(Code::Error, 0, &[("-errorcode", Value::string(code))]);
+    Completion::new(Code::Error, Value::string(message), options)
+}
+
 /// The `errorCode` a bare builtin error (no carried `-errorcode`) defaults to,
 /// keyed off its message — the codes C's `Tcl_WrongNumArgs` / list parser
 /// (`tclUtil.c`) attach, where the release sets them

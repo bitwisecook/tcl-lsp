@@ -210,7 +210,10 @@ where
 /// `"name" isn't a procedure` — the shared error the proc-introspection
 /// subcommands (`info body`/`args`/`default`) raise for a non-proc target.
 fn not_a_proc(name: &str) -> CmdError {
-    CmdError::new(format!("\"{name}\" isn't a procedure"))
+    CmdError::with_error_code(
+        format!("\"{name}\" isn't a procedure"),
+        tcl_syntax::list::join_list(["TCL", "LOOKUP", "PROCEDURE", name]),
+    )
 }
 
 /// `info commands ?pattern?` (`procs_only == false`) / `info procs ?pattern?`

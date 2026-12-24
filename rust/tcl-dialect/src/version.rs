@@ -889,8 +889,9 @@ impl TclVersion {
     /// sets it for an ensemble, index, namespace, alias, package, channel,
     /// interpreter, encoding, array search or variable lookup, and not for a
     /// command, dictionary key or variable name, which 8.6 adds everywhere
-    /// (8.5 already sets the first two for `namespace origin` and a nested
-    /// dictionary path, which this does not single out). Measured:
+    /// (8.5 already sets the first for [`Self::tags_find_command_errors`] and
+    /// the second for a nested dictionary path, which this does not single
+    /// out). Measured:
     /// `dict get {a 1} b` and `upvar 0 nosuch::x y` leave `NONE` on tclsh
     /// 8.5.19 and set `TCL LOOKUP DICT b` and `TCL LOOKUP VARNAME
     /// nosuch::x` on 8.6.18.
@@ -915,6 +916,14 @@ impl TclVersion {
             ),
             Self::V8_6 | Self::V9_0 | Self::V9_1 => true,
         }
+    }
+
+    /// Whether `Tcl_FindCommand`'s own miss (`unknown command "…"`) and
+    /// `namespace origin`'s carry `TCL LOOKUP COMMAND …`, which 8.5 sets
+    /// before the dispatcher's `invalid command name` does.
+    #[must_use]
+    pub fn tags_find_command_errors(self) -> bool {
+        self != Self::V8_4
     }
 
     /// Whether an operand `expr` cannot use carries `ARITH DOMAIN <desc>`

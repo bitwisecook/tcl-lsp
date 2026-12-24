@@ -1759,7 +1759,7 @@ impl Namespaces {
     ///   from `::outer` reaches `::inner::p` even when the namespace
     ///   `::outer::inner` exists but holds no `p` (tclsh 8.6/9.0
     ///   confirmed).
-    fn home_of(&self, current: NsId, name: &[u8]) -> Option<(NsId, Vec<u8>)> {
+    pub(crate) fn home_of(&self, current: NsId, name: &[u8]) -> Option<(NsId, Vec<u8>)> {
         let segments = split_qualifier(name);
         // A name ending in a separator run — or consisting only of colons, or
         // empty — names the empty-string `{}` command in the qualified

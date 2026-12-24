@@ -687,8 +687,7 @@ fn ns_origin(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             let mut m = b"invalid command name \"".to_vec();
             m.extend_from_slice(&name);
             m.push(b'"');
-            let error_code = error_code_list(&[b"TCL", b"LOOKUP", b"COMMAND", &name]);
-            interp.error_with_code(&m, &error_code)
+            interp.find_command_error(&m, &name)
         }
     }
 }
@@ -902,11 +901,7 @@ fn ens_configure(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             let error_code = error_code_list(&[b"TCL", b"LOOKUP", b"ENSEMBLE", &cmd]);
             return interp.error_with_code(&m, &error_code);
         }
-        let mut m = b"unknown command \"".to_vec();
-        m.extend_from_slice(&cmd);
-        m.push(b'"');
-        let error_code = error_code_list(&[b"TCL", b"LOOKUP", b"COMMAND", &cmd]);
-        return interp.error_with_code(&m, &error_code);
+        return interp.unknown_command(&cmd);
     };
     let mut cfg = token.config_for(interp.runtime_version());
     let rest = &argv[4..];

@@ -30,7 +30,7 @@ use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::{Code, CommandEvaluation, Completion};
 
 use crate::command::{
-    command_lookup_error, completion_from_cmd_error, completion_from_tcl_error, err_with_code,
+    completion_from_cmd_error, completion_from_tcl_error, err_with_code,
     lookup_error, settle_control_options,
 };
 use crate::interp::{Vm, err, ok};
@@ -272,7 +272,10 @@ fn cmd_namespace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             let name = first(rest);
             match tcl_cmd_core::namespace::origin(vm, &name) {
                 Some(fqn) if vm.lookup_command(&name).is_some() => ok(Value::string(fqn)),
-                _ => command_lookup_error(&name),
+                _ => crate::command::find_command_error(
+                    format!("invalid command name \"{name}\""),
+                    &name,
+                ),
             }
         }
         "export" => ns_export(vm, rest),
@@ -706,11 +709,7 @@ fn ns_ensemble_configure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             );
         }
         None => {
-            return lookup_error(
-                format!("unknown command \"{written}\""),
-                "COMMAND",
-                &written,
-            );
+            return crate::command::unknown_command(&written);
         }
     };
     let def = token.config_for(vm.runtime_version());

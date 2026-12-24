@@ -145,7 +145,7 @@ impl CommandVisibilityError {
                 completion_from_cmd_error(tcl_cmd_core::interp::expose_to_namespace(release))
             }
             Self::MissingCommand(name) => {
-                lookup_error(format!("unknown command \"{name}\""), "COMMAND", &name)
+                crate::command::unknown_command(&name)
             }
             Self::MissingHiddenToken(name) => lookup_error(
                 format!("unknown hidden command \"{name}\""),
@@ -5877,10 +5877,18 @@ impl Vm {
             }
             completion
         });
-        if completion.code == Code::Error {
-            self.restore_completion_error_state(&completion);
-        }
+        self.adopt_error(&completion);
         completion
+    }
+
+    /// Raise the error another interpreter handed back (C's
+    /// `Tcl_TransferResult`): the trace goes on from its trace, so the command
+    /// running here is logged next.
+    fn adopt_error(&mut self, completion: &Completion<Value>) {
+        if completion.code == Code::Error {
+            self.restore_completion_error_state(completion);
+            self.clear_error_logged();
+        }
     }
 
     /// Evaluate assembled alias-target words (`target prefix… args…`) as one
@@ -5919,7 +5927,7 @@ impl Vm {
             let evaled = self.eval_source_in_role(
                 &script,
                 CommandEvaluation::Compiled,
-                crate::exec::ActivationRole::Plain,
+                crate::exec::ActivationRole::AliasTarget,
                 None,
                 crate::cmd_frames::ScriptFrame::Transparent,
             );
@@ -5937,13 +5945,21 @@ impl Vm {
         let script = crate::exec::alias_invoke_script(argv);
         let completion = self.in_interp(target_interp, |vm| {
             let redact_trace = safe_caller && !vm.is_safe;
+            vm.reset_error_state_for_eval();
             vm.push_ns(String::new());
             let mut completion = if let Some((head, tail)) = argv.split_first()
                 && vm.lookup_command(&head.to_str()).is_none()
             {
                 vm.invoke_command(&head.to_str(), tail)
             } else {
-                vm.eval_source(&script).unwrap_or_else(|e| err(e.message))
+                vm.eval_source_in_role(
+                    &script,
+                    CommandEvaluation::Compiled,
+                    crate::exec::ActivationRole::AliasTarget,
+                    None,
+                    crate::cmd_frames::ScriptFrame::Transparent,
+                )
+                .unwrap_or_else(|e| err(e.message))
             };
             vm.pop_ns();
             if completion.code == Code::Error && !redact_trace {
@@ -5969,11 +5985,8 @@ impl Vm {
             }
             completion
         });
-        if completion.code == Code::Error
-            && crate::command::opt_get(&completion.options, "-errorinfo").is_some()
-        {
-            self.restore_completion_error_state(&completion);
-            self.clear_error_logged();
+        if crate::command::opt_get(&completion.options, "-errorinfo").is_some() {
+            self.adopt_error(&completion);
         }
         settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED)
     }
@@ -6430,9 +6443,20 @@ impl Vm {
             return completion_from_cmd_error(UnsafeOperation::InvokeHidden.refusal());
         }
         let namespace = invocation.namespace.as_deref();
-        self.in_interp(id, |vm| {
-            vm.invoke_own_hidden_in_namespace(&cmd.to_str(), args, namespace)
-        })
+        let own = id == self.cur;
+        let completion = self.in_interp(id, |vm| {
+            vm.reset_error_state_for_eval();
+            let mut completion =
+                vm.invoke_own_hidden_in_namespace(&cmd.to_str(), args, namespace);
+            if completion.code == Code::Error && !own {
+                completion.options = vm.completion_options_snapshot(&completion);
+            }
+            completion
+        });
+        if !own {
+            self.adopt_error(&completion);
+        }
+        completion
     }
 
     /// [`Self::dispatch_child`]'s `limit` arm.
@@ -9649,7 +9673,7 @@ impl Vm {
         callback: String,
     ) -> Completion<Value> {
         let Some(key) = self.resolve_command_fqn(self.current_ns(), name) else {
-            return err(format!("unknown command \"{name}\""));
+            return crate::command::unknown_command(name);
         };
         let is_step = is_step_capable(&ops);
         // The trace belongs to the token standing at this key now, not to the
@@ -9688,7 +9712,7 @@ impl Vm {
         callback: &str,
     ) -> Completion<Value> {
         let Some(key) = self.resolve_command_fqn(self.current_ns(), name) else {
-            return err(format!("unknown command \"{name}\""));
+            return crate::command::unknown_command(name);
         };
         let is_step = is_step_capable(ops);
         let key = self.renamed_command_key(CommandSidecarKey::visible(key));
@@ -9737,7 +9761,7 @@ impl Vm {
         // :454), so introspecting a command that does not exist errors with the
         // name as written — unlike `trace info variable`, which answers empty.
         let Some(key) = self.resolve_command_fqn(self.current_ns(), name) else {
-            return err(format!("unknown command \"{name}\""));
+            return crate::command::unknown_command(name);
         };
         let table = if execution {
             &self.exec_traces

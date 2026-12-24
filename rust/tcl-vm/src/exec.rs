@@ -848,6 +848,9 @@ type LoggedCommand = (String, u32, Vec<(String, u32)>);
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ActivationRole {
     Plain,
+    /// Runs an alias's target words, which C dispatches without a script: an
+    /// error leaving them is logged at the alias's call site only.
+    AliasTarget,
     /// Runs a scheduled `tailcall` in place of a completed procedure, so an
     /// error leaving it is logged at the procedure's own call site too.
     TailcallReplacement,
@@ -2165,6 +2168,7 @@ impl Vm {
     fn log_failed_command(&mut self, frame: Option<&Frame>, c: &Completion<Value>) {
         let mut fold_failure = false;
         let wide = self.runtime_version().emits_wide_instructions_only();
+        let frame = frame.filter(|frame| frame.role != ActivationRole::AliasTarget);
         if c.code == Code::Error
             && let Some((text, line, context, enclosing)) = frame.and_then(|frame| {
                 frame
@@ -3014,6 +3018,9 @@ impl Vm {
         } else {
             acts.last()
         };
+        if invoker.is_some_and(|parent| parent.role == ActivationRole::AliasTarget) {
+            return;
+        }
         let (logged, enclosing) = match invoker.and_then(Self::current_command_text) {
             Some((text, line, enclosing)) => (Some((text, line)), enclosing),
             None => (None, Vec::new()),
@@ -3610,7 +3617,7 @@ impl Vm {
                     Err(c) => {
                         // C logs only an error; a `TCL_RETURN` carrying `-code error` is
                         // raised at the procedure boundary, which logs the call instead.
-                        if c.code == Code::Error {
+                        if c.code == Code::Error && f.role != ActivationRole::AliasTarget {
                             let (cmd_text, line) = instr.error_info_text();
                             let cmd_text = cmd_text.to_owned();
                             let msg = c.result.to_str().to_string();
@@ -5277,7 +5284,7 @@ impl Vm {
                     Err(c) => {
                         // C logs only an error; a `TCL_RETURN` carrying `-code error` is
                         // raised at the procedure boundary, which logs the call instead.
-                        if c.code == Code::Error {
+                        if c.code == Code::Error && f.role != ActivationRole::AliasTarget {
                             let (cmd_text, line) = instr.error_info_text();
                             let cmd_text = cmd_text.to_owned();
                             let msg = c.result.to_str().to_string();
@@ -5404,7 +5411,7 @@ impl Vm {
                     Err(c) => {
                         // C logs only an error; a `TCL_RETURN` carrying `-code error` is
                         // raised at the procedure boundary, which logs the call instead.
-                        if c.code == Code::Error {
+                        if c.code == Code::Error && f.role != ActivationRole::AliasTarget {
                             let (cmd_text, line) = instr.error_info_text();
                             let cmd_text = cmd_text.to_owned();
                             let msg = c.result.to_str().to_string();

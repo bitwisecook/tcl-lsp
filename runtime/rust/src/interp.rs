@@ -495,6 +495,13 @@ pub(crate) struct ErrorResultSnapshot {
     during: Option<Vec<u8>>,
 }
 
+/// The error one interpreter hands to another. See [`Interp::adopt_error`].
+pub(crate) struct ErrorTransfer {
+    error: ErrorResultSnapshot,
+    line: u32,
+    stack: Vec<Vec<u8>>,
+}
+
 /// A coroutine's saved execution context: the per-flow interpreter state that
 /// is swapped in while the coroutine runs and swapped back out when it yields
 /// (`cmd_coro` / [`Interp::swap_coro_ctx`]). Shared definitions (namespaces,
@@ -693,10 +700,10 @@ pub enum Command {
     OoMy(tcl_core_types::OoId),
     /// The private per-object `myclass` dispatcher.
     OoMyClass(tcl_core_types::OoId),
-    /// A cross-interp alias installed in a *child* interp that delegates to a
-    /// command in the *parent* (`interp alias child name {} parentCmd …`). When
-    /// invoked, it runs `target` (+ `prefix` + the call args) in the parent.
-    ParentAlias {
+    /// An alias whose command runs in another interpreter: `target` (+
+    /// `prefix` + the call args) in `interp`.
+    InterpAlias {
+        interp: AliasInterp,
         target: Vec<u8>,
         prefix: Vec<Vec<u8>>,
         /// Per-instance identity — see [`Command::is_same_binding`].
@@ -764,7 +771,7 @@ impl Command {
             // leave it alone. Structural equality said "same binding" and
             // deleted the new one.
             (Self::Alias { identity: a, .. }, Self::Alias { identity: b, .. })
-            | (Self::ParentAlias { identity: a, .. }, Self::ParentAlias { identity: b, .. }) => {
+            | (Self::InterpAlias { identity: a, .. }, Self::InterpAlias { identity: b, .. }) => {
                 Rc::ptr_eq(a, b)
             }
             (Self::ChildInterp(a), Self::ChildInterp(b)) => a == b,
@@ -786,7 +793,7 @@ enum CommandGenerationLookup {
 }
 
 thread_local! {
-    /// Depth of active cross-interp (`ParentAlias`) calls. The Safe Base requires
+    /// Depth of active cross-interp (`InterpAlias`) calls. The Safe Base requires
     /// genuine re-entrant recursion across the parent/child boundary (a child's
     /// aliased `source` calls back into the parent, which calls `interp
     /// invokehidden $child …` back into the *same* child while its outer eval is
@@ -920,6 +927,10 @@ pub type NativeProcEntry = unsafe extern "C" fn(
 /// `Rc` + `RefCell`/`Cell`, no locks.
 #[derive(Clone)]
 pub struct Interp(Rc<InterpState>);
+
+/// The interpreter a cross-interpreter alias runs its target in.
+#[derive(Clone)]
+pub struct AliasInterp(Weak<InterpState>);
 
 pub(crate) struct EventOwner(Weak<InterpState>);
 
@@ -1073,7 +1084,7 @@ pub struct InterpState {
     /// Child interpreters (`interp create`), each a shared [`Interp`] handle keyed
     /// by name. The name is also a command in this interp
     /// (`Command::ChildInterp`).
-    children: RefCell<std::collections::BTreeMap<Vec<u8>, Interp>>,
+    children: RefCell<tcl_cmd_core::interp::ChildTable<Interp>>,
     /// Counter for auto-generated child names (`interp0`, `interp1`, …).
     interp_counter: Cell<usize>,
     /// Hidden commands (`interp hide`): removed from the command table but
@@ -1424,12 +1435,9 @@ fn opt_int(v: Option<i64>) -> Vec<u8> {
 /// that case as `ambiguous option ""`, not `bad option ""`. The option
 /// table also owns the `", or"` enumeration in the error message, matching
 /// `prefix::choice_list_bytes` rather than duplicating it.
-fn resolve_limit_opt(arg: &[u8], opts: &[&[u8]]) -> Result<Vec<u8>, Vec<u8>> {
+fn resolve_limit_opt(arg: &[u8], opts: &[&[u8]]) -> Result<Vec<u8>, tcl_cmd_core::CmdError> {
     let table = tcl_cmd_core::prefix::OptionTable::abbreviating("option", opts);
-    match table.index_of(arg) {
-        Ok(i) => Ok(opts[i].to_vec()),
-        Err(m) => Err(m),
-    }
+    table.index_of_cmd(arg).map(|i| opts[i].to_vec())
 }
 
 /// `interp debug`'s one option word (`debugTypes[]`, `tclInterp.c`): C resolves
@@ -1447,19 +1455,8 @@ pub(crate) const LIMIT_TYPES: tcl_cmd_core::prefix::OptionTable<'static, &[u8]> 
     tcl_cmd_core::prefix::OptionTable::abbreviating("limit type", &[b"commands", b"time"]);
 
 /// Validate an `interp debug` option through the shared owner.
-fn check_debug_opt(opt: *mut TclObj) -> Result<(), Vec<u8>> {
-    DEBUG_OPTIONS.index_of(&obj_bytes(opt)).map(|_| ())
-}
-
-/// An `interp limit` value outside its option's range (`TCL OPERATION INTERP
-/// BADVALUE`).
-fn bad_limit_value(message: &str) -> tcl_cmd_core::CmdError {
-    tcl_cmd_core::CmdError::with_error_code(message, "TCL OPERATION INTERP BADVALUE")
-}
-
-/// A message-only failure (an option-table miss) as a command error.
-fn message_error(message: Vec<u8>) -> tcl_cmd_core::CmdError {
-    tcl_cmd_core::CmdError::new(String::from_utf8_lossy(&message))
+fn check_debug_opt(opt: *mut TclObj) -> Result<(), tcl_cmd_core::CmdError> {
+    DEBUG_OPTIONS.index_of_cmd(&obj_bytes(opt)).map(|_| ())
 }
 
 /// The release a fresh [`Interp`] emulates until an embedder pins another with
@@ -1562,7 +1559,7 @@ impl Interp {
             exc: RefCell::new(ExceptionState::default()),
             c_api_errors: Cell::new(0),
             error_line: Cell::new(1),
-            children: RefCell::new(std::collections::BTreeMap::new()),
+            children: RefCell::new(tcl_cmd_core::interp::ChildTable::default()),
             interp_counter: Cell::new(0),
             hidden: RefCell::new(std::collections::BTreeMap::new()),
             parent: RefCell::new(Weak::new()),
@@ -2666,24 +2663,16 @@ impl Interp {
     /// command it displaced (`proc x …; interp alias {} x {} x` leaves no `x`
     /// at all, tclsh 8.6/9.0-pinned). `Err` carries the alias's simple command
     /// name for the caller's error message.
-    pub(crate) fn install_alias(
-        &mut self,
-        name: &[u8],
-        target: Vec<u8>,
-        prefix: Vec<Vec<u8>>,
-    ) -> Result<Vec<u8>, Vec<u8>> {
-        self.install_alias_binding(name, target, prefix, false)
-    }
-
     fn install_alias_binding(
         &mut self,
         name: &[u8],
         target: Vec<u8>,
         prefix: Vec<Vec<u8>>,
-        in_parent: bool,
+        target_interp: Option<&Interp>,
     ) -> Result<Vec<u8>, Vec<u8>> {
-        let command = if in_parent {
-            Command::ParentAlias {
+        let command = if let Some(interp) = target_interp {
+            Command::InterpAlias {
+                interp: AliasInterp(Rc::downgrade(&interp.0)),
                 target: target.clone(),
                 prefix: prefix.clone(),
                 identity: Rc::new(()),
@@ -2703,16 +2692,15 @@ impl Interp {
         };
         let ns = self.namespaces.borrow_mut().command_home_ns(origin, name);
         self.bind_command_replacement(ns, &simple, command);
-        let generation = {
-            let mut namespaces = self.namespaces.borrow_mut();
-            if !in_parent && namespaces.alias_chain_loops(ns, &simple) {
-                namespaces.unbind_in(ns, &simple);
-                return Err(simple);
-            }
-            namespaces
-                .command_generation(ns, &simple)
-                .expect("the alias command was just bound")
-        };
+        if self.alias_chain_loops(ns, &simple) {
+            self.namespaces.borrow_mut().unbind_in(ns, &simple);
+            return Err(simple);
+        }
+        let generation = self
+            .namespaces
+            .borrow()
+            .command_generation(ns, &simple)
+            .expect("the alias command was just bound");
 
         if self.runtime_version() == tcl_dialect::TclVersion::V8_4 {
             while let Some(old) = self.alias_generation(name) {
@@ -2729,18 +2717,126 @@ impl Interp {
         Ok(name.to_vec())
     }
 
-    /// Bind an alias in an immediate child whose target is in this interpreter.
-    pub(crate) fn install_parent_alias(
+    /// [`Namespaces::alias_chain_loops`] for a chain that may pass through
+    /// other interpreters.
+    fn alias_chain_loops(&self, ns: NsId, simple: &[u8]) -> bool {
+        let mut interp = self.clone();
+        let mut hop = (ns, simple.to_vec());
+        let mut seen = vec![(Rc::as_ptr(&interp.0), hop.clone())];
+        loop {
+            let command = interp.namespaces.borrow().command_in(hop.0, &hop.1);
+            let target = match command {
+                Some(Command::Alias { target, .. }) => target,
+                Some(Command::InterpAlias {
+                    interp: next,
+                    target,
+                    ..
+                }) => {
+                    let Some(next) = next.0.upgrade() else {
+                        return false;
+                    };
+                    interp = Interp(next);
+                    target
+                }
+                _ => return false,
+            };
+            let next = interp.namespaces.borrow().home_of(GLOBAL, &target);
+            let Some(next) = next else {
+                return false;
+            };
+            let key = (Rc::as_ptr(&interp.0), next.clone());
+            if seen.contains(&key) {
+                return true;
+            }
+            seen.push(key);
+            hop = next;
+        }
+    }
+
+    /// Bind an alias in the interpreter at `source` whose target runs in the
+    /// one at `target_path`. `None` when a path names no interpreter, and
+    /// `Some(Err(simple))` for a refused loop.
+    pub(crate) fn install_interp_alias(
         &mut self,
-        child: &[u8],
+        source: &[Vec<u8>],
         name: &[u8],
+        target_path: &[Vec<u8>],
         target: Vec<u8>,
         prefix: Vec<Vec<u8>>,
-    ) -> Option<Vec<u8>> {
-        self.with_child(child, |c| {
-            c.install_alias_binding(name, target, prefix, true).ok()
+    ) -> Option<Result<Vec<u8>, Vec<u8>>> {
+        let target_interp = self.at_path(target_path)?;
+        self.with_child_path(source, |source| {
+            let elsewhere = !Rc::ptr_eq(&source.0, &target_interp.0);
+            source.install_alias_binding(name, target, prefix, elsewhere.then_some(&target_interp))
         })
-        .flatten()
+    }
+
+    /// A handle on the interpreter at `path`.
+    pub(crate) fn at_path(&self, path: &[Vec<u8>]) -> Option<Interp> {
+        path.iter().try_fold(self.clone(), |interp, name| {
+            let child = interp.children.borrow().get(name).cloned();
+            child
+        })
+    }
+
+    /// Whether `other` is a handle on this interpreter.
+    pub(crate) fn is_same_interp(&self, other: &Interp) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+
+    fn parent_interp(&self) -> Option<Interp> {
+        self.parent.borrow().upgrade().map(Interp)
+    }
+
+    /// The name this interpreter gives its child `child`.
+    fn child_name(&self, child: &Interp) -> Option<Vec<u8>> {
+        self.children
+            .borrow()
+            .iter()
+            .find_map(|(name, candidate)| candidate.is_same_interp(child).then(|| name.to_vec()))
+    }
+
+    /// This interpreter and all its descendants.
+    fn family(&self) -> Vec<Interp> {
+        let mut family = vec![self.clone()];
+        let mut next = 0;
+        while next < family.len() {
+            let children: Vec<Interp> = family[next].children.borrow().values().cloned().collect();
+            family.extend(children);
+            next += 1;
+        }
+        family
+    }
+
+    /// Delete the aliases that run in `dying` or its descendants from every
+    /// interpreter that outlives them, as C does when an alias target dies.
+    fn retire_aliases_into(&self, dying: &Interp) {
+        let dying = dying.family();
+        let is_dying = |interp: &Interp| dying.iter().any(|other| other.is_same_interp(interp));
+        let mut root = self.clone();
+        while let Some(parent) = root.parent_interp() {
+            root = parent;
+        }
+        for mut interp in root.family() {
+            if is_dying(&interp) {
+                continue;
+            }
+            let generations: Vec<u64> = interp
+                .namespaces
+                .borrow()
+                .alias_tokens
+                .generations()
+                .collect();
+            for generation in generations {
+                if let Some(Command::InterpAlias { interp: target, .. }) =
+                    interp.raw_command_by_generation(generation)
+                {
+                    if target.0.upgrade().is_some_and(|t| is_dying(&Interp(t))) {
+                        interp.retire_alias_generation(generation);
+                    }
+                }
+            }
+        }
     }
 
     /// Look up the exact registration token in this interpreter.
@@ -2778,34 +2874,29 @@ impl Interp {
         self.remove_imports_for_deleted_origins([generation], &[]);
     }
 
-    /// The interp-path (from `self`) to the target interpreter of the alias
-    /// `alias` in the interpreter addressed by `path` — `interp target path
-    /// alias`. `None` when `path` doesn't resolve, or names no alias there.
-    ///
-    /// Every alias this runtime supports targets either its own interpreter
-    /// (`Command::Alias`, a same-interp `interp alias`) or its immediate
-    /// parent (`Command::ParentAlias`, the child-side half of a cross-interp
-    /// alias) — so the target's path from `self` is either `path` itself or
-    /// `path` with its last element dropped. C's general `Tcl_GetInterpPath`
-    /// walk (`tclInterp.c`) collapses to exactly that for every alias shape
-    /// this runtime can construct.
+    /// `interp target`: the path from this interpreter to the one where the
+    /// alias `alias` of the interpreter at `path` runs. `Err(true)` when there
+    /// is no such alias, `Err(false)` when its target is not a descendant.
     pub(crate) fn alias_target_path(
-        &mut self,
+        &self,
         path: &[Vec<u8>],
         alias: &[u8],
-    ) -> Option<Vec<Vec<u8>>> {
-        let path_owned = path.to_vec();
-        self.with_child_path(path, move |c| {
-            let generation = c.alias_generation(alias)?;
-            match c.raw_command_by_generation(generation) {
-                Some(Command::Alias { .. }) => Some(path_owned),
-                Some(Command::ParentAlias { .. }) => {
-                    Some(path_owned[..path_owned.len().saturating_sub(1)].to_vec())
-                }
-                _ => None,
-            }
-        })
-        .flatten()
+    ) -> Result<Vec<Vec<u8>>, bool> {
+        let source = self.at_path(path).ok_or(true)?;
+        let generation = source.alias_generation(alias).ok_or(true)?;
+        let mut at = match source.raw_command_by_generation(generation) {
+            Some(Command::Alias { .. }) => source,
+            Some(Command::InterpAlias { interp, .. }) => Interp(interp.0.upgrade().ok_or(true)?),
+            _ => return Err(true),
+        };
+        let mut names = Vec::new();
+        while !at.is_same_interp(self) {
+            let parent = at.parent_interp().ok_or(false)?;
+            names.push(parent.child_name(&at).ok_or(false)?);
+            at = parent;
+        }
+        names.reverse();
+        Ok(names)
     }
 
     /// Delete the command bound to `name` (the alias-clear form); returns whether
@@ -4025,6 +4116,7 @@ impl Interp {
             settled @ (Code::Ok | Code::Error) => settled,
             unexpected => {
                 let (message, error_code) = self.unexpected_result(unexpected);
+                self.error_line.set(1);
                 let code = self.error_with_code(&message, &error_code);
                 self.log_command_bytes(1, script);
                 code
@@ -7227,11 +7319,7 @@ impl Interp {
         let parent = target.parent.borrow().upgrade();
         if let Some(parent) = parent {
             let mut parent = Interp(parent);
-            let name = parent
-                .children
-                .borrow()
-                .iter()
-                .find_map(|(name, child)| Rc::ptr_eq(&child.0, &target).then(|| name.clone()));
+            let name = parent.child_name(&Interp(target));
             if let Some(name) = name {
                 let _ = parent.with_child(&name, f);
             }
@@ -7892,6 +7980,34 @@ impl Interp {
             exception: self.exc.borrow().clone(),
             during: self.during_opts().map(obj_bytes),
         }
+    }
+
+    /// This interpreter's error, for the interpreter that called into it.
+    pub(crate) fn error_transfer(&self) -> ErrorTransfer {
+        ErrorTransfer {
+            error: self.error_snapshot(),
+            line: self.error_line(),
+            stack: self.error_stack.borrow().entries().to_vec(),
+        }
+    }
+
+    /// Raise the error another interpreter handed back (C's
+    /// `Tcl_TransferResult`): the trace goes on from its trace, so the command
+    /// running here is logged next.
+    pub(crate) fn adopt_error(&mut self, transfer: ErrorTransfer) {
+        let ErrorTransfer {
+            mut error,
+            line,
+            stack,
+        } = transfer;
+        error.exception.already_logged = false;
+        error
+            .exception
+            .info
+            .get_or_insert_with(|| error.result.clone());
+        self.error_restore(error);
+        self.error_line.set(line);
+        let _ = self.error_stack.borrow_mut().adopt(stack);
     }
 
     /// Restore a previously taken [`error_snapshot`](Self::error_snapshot).
@@ -9687,9 +9803,12 @@ impl Interp {
             Command::OoObject(id) => self.oo_dispatch(id, argv),
             Command::OoMy(id) => crate::cmd_oo::my_cmd(self, id, argv),
             Command::OoMyClass(id) => crate::cmd_oo::myclass_cmd(self, id, argv),
-            Command::ParentAlias { target, prefix, .. } => {
-                self.dispatch_parent_alias(&target, &prefix, argv)
-            }
+            Command::InterpAlias {
+                interp,
+                target,
+                prefix,
+                ..
+            } => self.dispatch_interp_alias(&interp, &target, &prefix, argv),
         }
     }
 
@@ -9819,7 +9938,7 @@ impl Interp {
             }
             Command::ObjCmd(_) => b"native",
             Command::Proc(_) => b"proc",
-            Command::Alias { .. } | Command::ParentAlias { .. } => b"alias",
+            Command::Alias { .. } | Command::InterpAlias { .. } => b"alias",
             Command::Imported { .. } => b"import",
             Command::Ensemble(_) => b"ensemble",
             Command::OoObject(_) => b"object",
@@ -9925,12 +10044,7 @@ impl Interp {
                 self.child_wrong_args(argv, usage.as_bytes())
             };
         }
-        let prefix = args.iter().map(|&a| obj_bytes(a)).collect();
-        let Some(token) = self.install_parent_alias(child, &alias, target, prefix) else {
-            return self.error(b"could not find interpreter");
-        };
-        self.set_result_bytes(&token);
-        Code::Ok
+        crate::cmd_alias::alias_create(self, &path, &alias, &[], target, args)
     }
 
     fn child_wrong_args(&mut self, argv: &[*mut TclObj], tail: &[u8]) -> Code {
@@ -9954,18 +10068,11 @@ impl Interp {
         if argv.len() < 2 {
             return self.child_wrong_args(argv, b" cmd ?arg ...?");
         }
-        let word = obj_bytes(argv[1]);
-        // `$child delete` is this runtime's own extra — C's child table has no
-        // `delete` (it is only ever spelled `interp delete path`) — so it is
-        // matched exactly, never abbreviates, and stays out of the enumeration.
         let options = crate::cmd_alias::interp_options(self, Self::CHILD_OPTIONS);
-        let sub: &[u8] = if word == b"delete" {
-            b"delete"
-        } else {
-            match crate::cmd_alias::resolve_interp_option(options, options, &word) {
-                Ok(canonical) => canonical,
-                Err(m) => return self.error(&m),
-            }
+        let word = obj_bytes(argv[1]);
+        let sub = match crate::cmd_alias::resolve_interp_option(options, options, &word) {
+            Ok(canonical) => canonical,
+            Err(error) => return self.report_cmd_error(error),
         };
         match sub {
             b"eval" => {
@@ -9985,11 +10092,6 @@ impl Interp {
                 }
                 let safe = self.with_child(name, |c| c.is_safe()).unwrap_or(false);
                 self.set_result_bytes(if safe { b"1" } else { b"0" });
-                Code::Ok
-            }
-            b"delete" => {
-                self.delete_child(name);
-                self.set_result_bytes(b"");
                 Code::Ok
             }
             // Both forms are `$child hide|expose name ?other?`. The one-word
@@ -10015,23 +10117,17 @@ impl Interp {
                         },
                     );
                 }
-                // A safe interpreter may not touch any hidden-command table
-                // (checked on the executing interp).
-                if self.is_safe() {
-                    return self.error(if hide {
-                        b"permission denied: safe interpreter cannot hide commands"
-                    } else {
-                        b"permission denied: safe interpreter cannot expose commands"
-                    });
-                }
                 crate::cmd_alias::hidectl_in(self, &[name.to_vec()], op, &argv[2..])
             }
             b"invokehidden" => {
+                let operands =
+                    tcl_cmd_core::interp::invokehidden_operands(self.runtime_version());
                 let mut usage = invoked_word(argv);
-                usage.extend_from_slice(
-                    b" invokehidden ?-namespace ns? ?-global? ?--? cmd ?arg ..?",
-                );
-                crate::cmd_alias::invokehidden_in(self, &[name.to_vec()], &argv[2..], &usage)
+                usage.extend_from_slice(b" invokehidden ");
+                usage.extend_from_slice(operands.as_bytes());
+                crate::cmd_alias::invokehidden_in(self, &argv[2..], &usage, |_| {
+                    Ok(vec![name.to_vec()])
+                })
             }
             b"hidden" => {
                 if argv.len() != 2 {
@@ -10058,18 +10154,7 @@ impl Interp {
                     return self.child_wrong_args(argv, b" recursionlimit ?newlimit?");
                 }
                 let newlimit = argv.get(2).copied();
-                match self.with_child(name, |c| c.recursion_limit_apply(newlimit)) {
-                    // C answers a new limit with the word it was given.
-                    Some(Ok(n)) => {
-                        match newlimit {
-                            Some(word) => self.set_result(word),
-                            None => self.set_result_bytes(n.to_string().as_bytes()),
-                        }
-                        Code::Ok
-                    }
-                    Some(Err(e)) => self.report_cmd_error(e),
-                    None => self.error(b"could not find interpreter"),
-                }
+                crate::cmd_alias::recursionlimit_in(self, &[name.to_vec()], newlimit)
             }
             // `$child bgerror ?cmdPrefix?` — get/set the child's background-error
             // handler.
@@ -10077,57 +10162,26 @@ impl Interp {
                 if argv.len() > 3 {
                     return self.child_wrong_args(argv, b" bgerror ?cmdPrefix?");
                 }
-                let prefix = argv.get(2).copied();
-                match self.with_child(name, |c| c.bgerror_apply(prefix)) {
-                    Some(Ok(h)) => {
-                        self.set_result_bytes(&h);
-                        Code::Ok
-                    }
-                    Some(Err(error)) => self.report_cmd_error(error),
-                    None => self.error(b"could not find interpreter"),
-                }
+                crate::cmd_alias::bgerror_in(self, &[name.to_vec()], argv.get(2).copied())
             }
-            // `$child marktrusted` — clear the child's safe flag (denied from a
-            // safe interpreter).
             b"marktrusted" => {
-                if self.is_safe() {
-                    return self.error(b"permission denied: safe interpreter cannot mark trusted");
+                if argv.len() != 2 {
+                    return self.child_wrong_args(argv, b" marktrusted");
                 }
-                self.with_child(name, |c| c.mark_trusted());
-                self.set_result_bytes(b"");
-                Code::Ok
+                crate::cmd_alias::marktrusted_in(self, &[name.to_vec()])
             }
-            // `$child debug ?-frame ?bool??` — the per-interp frame-debug switch.
             b"debug" => {
-                if argv.len() > 4 {
-                    return self.child_wrong_args(argv, b" debug ?-frame ?bool??");
-                }
-                let opts: Vec<*mut TclObj> = argv[2..].to_vec();
-                match self.with_child(name, |c| c.debug_apply(&opts)) {
-                    Some(Ok(o)) => {
-                        self.set_result(o);
-                        Code::Ok
-                    }
-                    Some(Err(m)) => self.error(&m),
-                    None => self.error(b"could not find interpreter"),
-                }
+                let mut usage = invoked_word(argv);
+                usage.extend_from_slice(b" debug ?-frame ?bool??");
+                crate::cmd_alias::debug_in(self, &[name.to_vec()], &argv[2..], &usage)
             }
-            // `$child limit limitType ?-option value …?` — query/configure the
-            // child's commands/time limit.
             b"limit" => {
                 if argv.len() < 3 {
-                    return self.child_wrong_args(argv, b" limit limitType ?-option value ...?");
+                    let operands = tcl_cmd_core::interp::limit_operands(self.runtime_version());
+                    let tail = [b" limit ", operands.as_bytes()].concat();
+                    return self.child_wrong_args(argv, &tail);
                 }
-                let ltype = obj_bytes(argv[2]);
-                let opts: Vec<*mut TclObj> = argv[3..].to_vec();
-                match self.with_child(name, |c| c.limit_apply(&ltype, &opts)) {
-                    Some(Ok(o)) => {
-                        self.set_result(o);
-                        Code::Ok
-                    }
-                    Some(Err(e)) => self.report_cmd_error(e),
-                    None => self.error(b"could not find interpreter"),
-                }
+                crate::cmd_alias::limit_in(self, &[name.to_vec()], &argv[..2], &argv[2..])
             }
             // Unreachable: every name in `Self::CHILD_OPTIONS` has an arm above.
             other => {
@@ -10183,7 +10237,7 @@ impl Interp {
             child.0.debug_frame.set(true);
             child.invalidate_interpreter_policy();
         }
-        self.children.borrow_mut().insert(name.clone(), child);
+        self.children.borrow_mut().insert(&name, child);
         self.namespaces
             .borrow_mut()
             .register(&name, Command::ChildInterp(name.clone()));
@@ -10192,7 +10246,7 @@ impl Interp {
 
     /// Whether a child interpreter `name` exists.
     pub(crate) fn child_exists(&self, name: &[u8]) -> bool {
-        self.children.borrow().contains_key(name)
+        self.children.borrow().get(name).is_some()
     }
 
     /// Run `f` on the child interpreter `name` (or `None` if it doesn't exist) —
@@ -10374,13 +10428,7 @@ impl Interp {
                 return Code::Ok;
             }
             (CommandVisibilityOp::Hide, CommandVisibilityOutcome::Missing) => {
-                let mut message = b"unknown command \"".to_vec();
-                message.extend_from_slice(source);
-                message.push(b'"');
-                (
-                    message,
-                    error_code_list(&[b"TCL", b"LOOKUP", b"COMMAND", source]),
-                )
+                return self.unknown_command(source);
             }
             (CommandVisibilityOp::Expose, CommandVisibilityOutcome::Missing) => {
                 let mut message = b"unknown hidden command \"".to_vec();
@@ -10432,7 +10480,8 @@ impl Interp {
                 let mut m = b"invalid hidden command name \"".to_vec();
                 m.extend_from_slice(name);
                 m.push(b'"');
-                self.error(&m)
+                let code = error_code_list(&[b"TCL", b"LOOKUP", b"HIDDENTOKEN", name]);
+                self.error_with_code(&m, &code)
             }
         }
     }
@@ -10726,18 +10775,22 @@ impl Interp {
         // Use the parent's clock for timezone data. Tcl 8.4 exposes it as
         // an ordinary command; later releases expose its alias token as well.
         if self.runtime_version() == tcl_dialect::TclVersion::V8_4 {
+            let parent = self.parent.borrow().clone();
             self.ns_register(
                 b"clock",
-                Command::ParentAlias {
+                Command::InterpAlias {
+                    interp: AliasInterp(parent),
                     target: b"clock".to_vec(),
                     prefix: Vec::new(),
                     identity: Rc::new(()),
                 },
             );
         } else {
-            self.install_alias_binding(b"clock", b"clock".to_vec(), Vec::new(), true)
+            let parent = self.parent_interp();
+            self.install_alias_binding(b"clock", b"clock".to_vec(), Vec::new(), parent.as_ref())
                 .expect("the safe child clock alias targets its parent");
         }
+        self.channels.borrow_mut().close_standard();
         self.is_safe.set(true);
     }
 
@@ -10770,9 +10823,12 @@ impl Interp {
     }
 
     /// `interp debug ?-frame ?bool??` on this interp. Returns the fresh result
-    /// object (the `-frame N` dict, or the bool), or the error-message bytes.
+    /// object (the `-frame N` dict, or the bool), or the error to raise.
     /// `-frame` is a one-way latch: setting it to false once true keeps it true.
-    pub(crate) fn debug_apply(&self, opts: &[*mut TclObj]) -> Result<*mut TclObj, Vec<u8>> {
+    pub(crate) fn debug_apply(
+        &self,
+        opts: &[*mut TclObj],
+    ) -> Result<*mut TclObj, tcl_cmd_core::CmdError> {
         let frame_byte: &[u8] = if self.debug_frame.get() { b"1" } else { b"0" };
         match opts.len() {
             0 => Ok(dict_obj(&[(b"-frame", frame_byte.to_vec())])),
@@ -10782,7 +10838,7 @@ impl Interp {
             }
             _ => {
                 check_debug_opt(opts[0])?;
-                if crate::typed_value::boolean(opts[1]).map_err(|e| e.message)? {
+                if crate::typed_value::boolean(opts[1])? {
                     self.invalidate_interpreter_policy();
                     self.debug_frame.set(true);
                 }
@@ -10793,7 +10849,7 @@ impl Interp {
     }
 
     /// `interp recursionlimit` get / set on this interp. `newlimit` is the
-    /// optional new limit, read as C 9's `TclGetWideIntFromObj` reads it;
+    /// optional new limit, read as a C `int`;
     /// returns the resulting limit, or the error the caller should raise (the
     /// typed read's, or `recursion limit must be > 0`). Each interp keeps its
     /// own limit, so a child raising its limit leaves the parent's untouched.
@@ -10804,7 +10860,7 @@ impl Interp {
         match newlimit {
             None => Ok(self.recursion_limit.get() as i64),
             Some(word) => {
-                let n = crate::typed_value::wide_int(word)?;
+                let n = i64::from(crate::typed_value::int(word)?);
                 if n <= 0 {
                     return Err(tcl_cmd_core::CmdError::with_error_code(
                         "recursion limit must be > 0",
@@ -10819,13 +10875,20 @@ impl Interp {
     }
 
     /// `interp limit limitType ?-option value …?` on this interp. Returns the
-    /// fresh result object on success, or the error the caller should raise.
+    /// fresh result object on success, or the error the caller should raise;
+    /// `invoked` is the invocation up to and including the limit type.
     pub(crate) fn limit_apply(
         &self,
-        ltype: &[u8],
+        invoked: &str,
+        ltype: &str,
         opts: &[*mut TclObj],
     ) -> Result<*mut TclObj, tcl_cmd_core::CmdError> {
-        match LIMIT_TYPES.index_of(ltype).map_err(message_error)? {
+        let limit = LIMIT_TYPES.index_of_str(ltype)?;
+        if opts.len() > 1 && opts.len() % 2 != 0 {
+            let release = self.runtime_version();
+            return Err(tcl_cmd_core::interp::limit_value_missing(invoked, release));
+        }
+        match limit {
             0 => self.limit_commands(opts),
             _ => self.limit_time(opts),
         }
@@ -10842,7 +10905,7 @@ impl Interp {
             ]));
         }
         if opts.len() == 1 {
-            let opt = resolve_limit_opt(&obj_bytes(opts[0]), OPTS).map_err(message_error)?;
+            let opt = resolve_limit_opt(&obj_bytes(opts[0]), OPTS)?;
             let l = self.limits.borrow();
             let val = match opt.as_slice() {
                 b"-command" => l.cmd_command.clone(),
@@ -10851,34 +10914,27 @@ impl Interp {
             };
             return Ok(obj::new_string_bytes(&val));
         }
-        // A trailing option with no value is a catchable error, not a silent
-        // drop (`interp limit c commands -value 1 -granularity`).
-        if opts.len() % 2 != 0 {
-            return Err(tcl_cmd_core::CmdError::wrong_args(
-                "interp limit path commands ?-option value ...?",
-            ));
-        }
         // The option loop may commit an earlier pair before a later pair is
         // rejected. Invalidate before its first possible policy write so that
         // partial-on-error mutation cannot leave an old token live.
         self.invalidate_interpreter_policy();
         let mut i = 0;
         while i + 1 < opts.len() {
-            let opt = resolve_limit_opt(&obj_bytes(opts[i]), OPTS).map_err(message_error)?;
+            let opt = resolve_limit_opt(&obj_bytes(opts[i]), OPTS)?;
             let val = opts[i + 1];
             match opt.as_slice() {
                 b"-command" => self.limits.borrow_mut().cmd_command = obj_bytes(val),
                 b"-granularity" => {
                     let n = i64::from(crate::typed_value::int(val)?);
                     if n < 1 {
-                        return Err(bad_limit_value("granularity must be at least 1"));
+                        return Err(tcl_cmd_core::interp::bad_limit_value("granularity must be at least 1"));
                     }
                     self.limits.borrow_mut().cmd_granularity = n;
                 }
                 _ => {
                     let n = crate::typed_value::wide_int(val)?;
                     if n < 0 {
-                        return Err(bad_limit_value("command limit value must be at least 0"));
+                        return Err(tcl_cmd_core::interp::bad_limit_value("command limit value must be at least 0"));
                     }
                     self.limits.borrow_mut().cmd_value = Some(n);
                 }
@@ -10904,7 +10960,7 @@ impl Interp {
             ]));
         }
         if opts.len() == 1 {
-            let opt = resolve_limit_opt(&obj_bytes(opts[0]), OPTS).map_err(message_error)?;
+            let opt = resolve_limit_opt(&obj_bytes(opts[0]), OPTS)?;
             let l = self.limits.borrow();
             let val = match opt.as_slice() {
                 b"-command" => l.time_command.clone(),
@@ -10914,11 +10970,6 @@ impl Interp {
             };
             return Ok(obj::new_string_bytes(&val));
         }
-        if opts.len() % 2 != 0 {
-            return Err(tcl_cmd_core::CmdError::wrong_args(
-                "interp limit path time ?-option value ...?",
-            ));
-        }
         // As with command limits, parsing is incremental and can partially
         // mutate before returning an error on a later option.
         self.invalidate_interpreter_policy();
@@ -10926,21 +10977,21 @@ impl Interp {
         let mut touched = self.limits.borrow().time_value.is_some();
         let mut i = 0;
         while i + 1 < opts.len() {
-            let opt = resolve_limit_opt(&obj_bytes(opts[i]), OPTS).map_err(message_error)?;
+            let opt = resolve_limit_opt(&obj_bytes(opts[i]), OPTS)?;
             let val = opts[i + 1];
             match opt.as_slice() {
                 b"-command" => self.limits.borrow_mut().time_command = obj_bytes(val),
                 b"-granularity" => {
                     let n = i64::from(crate::typed_value::int(val)?);
                     if n < 1 {
-                        return Err(bad_limit_value("granularity must be at least 1"));
+                        return Err(tcl_cmd_core::interp::bad_limit_value("granularity must be at least 1"));
                     }
                     self.limits.borrow_mut().time_granularity = n;
                 }
                 b"-seconds" => {
                     let n = crate::typed_value::wide_int(val)?;
                     if n < 0 {
-                        return Err(bad_limit_value("seconds must be non-negative"));
+                        return Err(tcl_cmd_core::interp::negative_time_limit("seconds", self.runtime_version()));
                     }
                     sec = n;
                     touched = true;
@@ -10948,7 +10999,7 @@ impl Interp {
                 _ => {
                     let n = crate::typed_value::wide_int(val)?;
                     if n < 0 {
-                        return Err(bad_limit_value("milliseconds must be non-negative"));
+                        return Err(tcl_cmd_core::interp::negative_time_limit("milliseconds", self.runtime_version()));
                     }
                     ms = n;
                     touched = true;
@@ -11008,7 +11059,7 @@ impl Interp {
 
     /// The names of this interp's direct child interpreters (sorted).
     pub(crate) fn child_names(&self) -> Vec<Vec<u8>> {
-        self.children.borrow().keys().cloned().collect()
+        self.children.borrow().names()
     }
 
     /// Delete a child interpreter (and its command). Returns whether it existed.
@@ -11041,6 +11092,10 @@ impl Interp {
             None => false,
             Some(remove_now) => {
                 self.invalidate_interpreter_policy();
+                let child = self.children.borrow().get(name).cloned();
+                if let Some(child) = child {
+                    self.retire_aliases_into(&child);
+                }
                 if remove_now {
                     self.children.borrow_mut().remove(name);
                 }
@@ -11097,12 +11152,12 @@ impl Interp {
                 (
                     code,
                     target.result_bytes(),
-                    (code == Code::Error).then(|| target.error_snapshot()),
+                    (code == Code::Error).then(|| target.error_transfer()),
                 )
             })
         }) {
             Some((code, _, Some(error))) => {
-                self.error_restore(error);
+                self.adopt_error(error);
                 code
             }
             Some((code, result, None)) => {
@@ -11113,23 +11168,22 @@ impl Interp {
         }
     }
 
-    /// Run a cross-interp alias (`ParentAlias`): invoke `target` (+ `prefix` +
-    /// the call args) in this interp's *parent*, copying the parent's result
-    /// back. The parent is reached by upgrading the `parent` `Weak` to an owned
-    /// `Interp` handle and dispatching through it — re-entrancy (the parent
-    /// calling `interp invokehidden $child …` back into this child) works via the
-    /// shared interior-mutable state and is only **bounded** by
-    /// `MAX_CROSS_INTERP_DEPTH` to cap native-stack growth.
-    fn dispatch_parent_alias(
+    /// Run a cross-interp alias (`InterpAlias`): invoke `target` (+ `prefix` +
+    /// the call args) in the interpreter it names, copying that one's result
+    /// back. Re-entrancy (a parent calling `interp invokehidden $child …` back
+    /// into this child) works via the shared interior-mutable state and is only
+    /// **bounded** by `MAX_CROSS_INTERP_DEPTH` to cap native-stack growth.
+    fn dispatch_interp_alias(
         &mut self,
+        interp: &AliasInterp,
         target: &[u8],
         prefix: &[Vec<u8>],
         argv: &[*mut TclObj],
     ) -> Code {
         let policy = tcl_runtime_api::completion_options::ControlOptionPolicy::FRESH_FORWARDED;
         self.begin_control_options(policy);
-        let Some(parent_state) = self.parent.borrow().upgrade() else {
-            return self.error(b"cannot invoke a parent alias from the root interpreter");
+        let Some(mut callee) = interp.0.upgrade().map(Interp) else {
+            return self.error(b"interpreter no longer exists");
         };
         if CROSS_INTERP_DEPTH.with(|d| d.get()) >= MAX_CROSS_INTERP_DEPTH {
             return self.error(b"too many nested cross-interpreter calls");
@@ -11148,14 +11202,17 @@ impl Interp {
             push_owned(&mut new_argv, a);
         }
         CROSS_INTERP_DEPTH.with(|d| d.set(d.get() + 1));
-        // `parent` is an owned handle sharing the parent's `InterpState`; the
-        // dispatch mutates it through interior mutability (no aliased `&mut`).
-        let mut parent = Interp(parent_state);
-        parent.begin_control_options(policy);
-        let code = parent.dispatch(&new_argv);
-        let res = parent.result_bytes();
-        let mut options = parent.pending_return_options();
-        let redact_trace = self.is_safe() && !parent.is_safe();
+        callee.eval_active.set(callee.eval_active.get() + 1);
+        callee.end_error_episode();
+        callee.begin_control_options(policy);
+        // The command is an evaluation of its own: an error leaving a body it
+        // runs has not reached the top level.
+        callee.eval_depth.set(callee.eval_depth.get() + 1);
+        let code = callee.dispatch(&new_argv);
+        callee.eval_depth.set(callee.eval_depth.get() - 1);
+        let res = callee.result_bytes();
+        let mut options = callee.pending_return_options();
+        let redact_trace = self.is_safe() && !callee.is_safe();
         if redact_trace {
             options.retain(|(key, _)| {
                 !matches!(
@@ -11165,21 +11222,25 @@ impl Interp {
             });
         }
         if code == Code::Error {
-            let mut error = parent.exc.borrow().clone();
-            error.already_logged = false;
+            let transfer = callee.error_transfer();
             if redact_trace {
+                let mut error = transfer.error.exception;
+                error.already_logged = false;
                 error.info = None;
                 self.error_line.set(1);
                 self.mark_error_stack_reset();
+                *self.exc.borrow_mut() = error;
             } else {
-                self.error_line.set(parent.error_line());
-                let stack = parent.error_stack.borrow();
-                let _ = self
-                    .error_stack
-                    .borrow_mut()
-                    .adopt(stack.entries().to_vec());
+                self.adopt_error(transfer);
             }
-            *self.exc.borrow_mut() = error;
+        }
+        callee.eval_active.set(callee.eval_active.get() - 1);
+        if callee.pending_delete.get() && callee.eval_active.get() == 0 {
+            if let Some(parent) = callee.parent_interp() {
+                if let Some(name) = parent.child_name(&callee) {
+                    parent.children.borrow_mut().remove(&name);
+                }
+            }
         }
         CROSS_INTERP_DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
         release_all(&new_argv);
@@ -11996,7 +12057,18 @@ impl Interp {
         let mut msg = b"unknown command \"".to_vec();
         msg.extend_from_slice(name);
         msg.push(b'"');
-        self.error(&msg)
+        self.find_command_error(&msg, name)
+    }
+
+    /// A lookup failure whose code
+    /// [`tcl_dialect::TclVersion::tags_find_command_errors`] dates.
+    pub(crate) fn find_command_error(&mut self, message: &[u8], name: &[u8]) -> Code {
+        self.set_result_bytes(message);
+        if self.runtime_version().tags_find_command_errors() {
+            self.set_error_state(&error_code_list(&[b"TCL", b"LOOKUP", b"COMMAND", name]))
+        } else {
+            self.set_error_state(b"NONE")
+        }
     }
 
     /// Substitute one word's body into an **owned** (`+1`) object.

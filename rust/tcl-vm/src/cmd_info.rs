@@ -275,7 +275,7 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 let n = name.to_str();
                 match vm.command_kind(&n) {
                     Some(kind) => ok(Value::string(kind)),
-                    None => err(format!("unknown command \"{n}\"")),
+                    None => crate::command::unknown_command(&n),
                 }
             }
             _ => err("wrong # args: should be \"info cmdtype commandName\""),
