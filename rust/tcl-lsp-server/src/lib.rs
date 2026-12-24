@@ -18366,7 +18366,7 @@ impl Backend {
         // identities the cursor names, and only for those.
         let named_here = symbols.len();
         let symbols = index.identities_sharing_declarations(symbols, |at, span| {
-            at == uri.as_str() && core_loop_names::has_computed_tail(source, span)
+            at == uri.as_str() && core_loop_names::has_computed_tail(source, analysis, span)
         });
         let export_words = Self::written_export_words(&settled, uri, analysis);
         let intents = {
@@ -18377,6 +18377,7 @@ impl Backend {
                 return Ok(true);
             }
             refuse_lost_ensemble_export(index, &symbols, new_name)?;
+            refuse_a_taken_name(index, &symbols, new_name)?;
             let own_calls = index.own_ensemble_calls(uri.as_str(), analysis);
             let mut intents: Vec<core_rename::WorkspaceTextEdit> = Vec::new();
             for (at, qualified) in symbols.iter().enumerate() {
@@ -18470,7 +18471,7 @@ impl Backend {
         // rather than dependent on scan timing.
         index.replace_document(uri.as_str(), analysis);
         let symbols = index.identities_sharing_declarations(symbols, |at, span| {
-            at == uri.as_str() && core_loop_names::has_computed_tail(source, span)
+            at == uri.as_str() && core_loop_names::has_computed_tail(source, analysis, span)
         });
         let intents = {
             let resolver = self.package_resolver.read().await;
@@ -30210,6 +30211,27 @@ fn refuse_lost_ensemble_export(
         .iter()
         .find_map(|qualified| {
             core_rename_safety::workspace_export_pattern_rename_refusal(index, qualified, new_name)
+        })
+        .map_or(Ok(()), Err)
+}
+
+/// Every command a rename changes must be free to take the new name, the ones
+/// that only share a declaration with the command at the cursor included.
+fn refuse_a_taken_name(
+    index: &core_workspace_index::WorkspaceIndex,
+    symbols: &[String],
+    new_name: &str,
+) -> Result<(), core_rename_safety::RenameRefusal> {
+    symbols
+        .iter()
+        .find_map(|qualified| {
+            let taken = core_rename::command_in_the_way(qualified, new_name, index)?;
+            Some(core_rename_safety::RenameRefusal {
+                reason: format!(
+                    "cannot rename `{qualified}` to `{new_name}`: `{taken}` already exists."
+                ),
+                range: None,
+            })
         })
         .map_or(Ok(()), Err)
 }

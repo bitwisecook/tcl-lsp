@@ -1389,6 +1389,12 @@ fn rename_from_any_caller_of_a_file_sourced_twice_3264() {
             "{uri}:{line}: {result}"
         );
     }
+
+    // `::y` has the new name already, so the declaration cannot take it.
+    let other = unique_uri("tcl");
+    lsp.open_ready(&other, "proc ::y::taken {} {return 2}\n");
+    let refusal = lsp.rename_error(&lib, 0, 6, "taken").to_string();
+    assert!(refusal.contains("`::y::taken` already exists"), "{refusal}");
     std::fs::remove_dir_all(&root).ok();
 }
 
@@ -1519,17 +1525,25 @@ fn a_command_a_loop_names_renames_with_its_list_word() {
 fn commands_a_loop_names_in_several_namespaces_rename_apart() {
     let spaces = "namespace eval a {}\nnamespace eval b {}\n";
     let mut lsp = Lsp::tcl();
-    let listed = format!(
-        "{spaces}foreach n {{a::work b::work}} {{proc $n {{}} {{return hit}}}}\nputs [a::work][b::work]\n"
-    );
-    let uri = unique_uri("tcl");
-    lsp.open_ready(&uri, &listed);
-    let result = lsp.rename(&uri, 3, 10, "fresh");
-    assert_eq!(
-        renamed_files(&result, &[(uri.as_str(), listed.as_str())]),
-        [listed.replace("a::work", "a::fresh")],
-        "{result}"
-    );
+    for (var, word) in [
+        ("n", "$n"),
+        ("::n", "$::n"),
+        ("::a::n", "${::a::n}"),
+        ("n", "::$n"),
+    ] {
+        let listed = format!(
+            "{spaces}foreach {var} {{a::work b::work}} {{proc {word} {{}} {{return hit}}}}\nputs [a::work][b::work]\n"
+        );
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, &listed);
+        let result = lsp.rename(&uri, 3, 10, "fresh");
+        assert_eq!(
+            renamed_files(&result, &[(uri.as_str(), listed.as_str())]),
+            [listed.replace("a::work", "a::fresh")],
+            "{var}: {result}"
+        );
+        lsp.close_document(&uri);
+    }
 
     let prefixed = format!(
         "{spaces}foreach n {{a b}} {{proc ${{n}}::work {{}} {{return hit}}}}\nputs [a::work][b::work]\n"

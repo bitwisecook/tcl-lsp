@@ -2127,6 +2127,18 @@ pub fn cross_document_symbol_edits(
     edits
 }
 
+/// The command the workspace already has under the name that `qualified_name`
+/// gets when it is renamed to `new_name`.
+#[must_use]
+pub fn command_in_the_way(
+    qualified_name: &str,
+    new_name: &str,
+    index: &crate::workspace_index::WorkspaceIndex,
+) -> Option<String> {
+    let renamed = new_qualified_name(namespace_prefix_of(qualified_name), new_name);
+    index.workspace_command_exists(&renamed).then_some(renamed)
+}
+
 /// Compute the **whole-workspace** edit set for renaming the command whose
 /// qualified name is `qualified_name` — every call site, name-link word, and
 /// definition site the index knows, the current document included.
@@ -2144,9 +2156,7 @@ pub fn workspace_symbol_rename_edits(
     new_name: &str,
     index: &crate::workspace_index::WorkspaceIndex,
 ) -> Option<Vec<WorkspaceTextEdit>> {
-    let namespace_prefix = namespace_prefix_of(qualified_name);
-    let new_qualified = new_qualified_name(namespace_prefix, new_name);
-    if index.workspace_command_exists(&new_qualified) {
+    if command_in_the_way(qualified_name, new_name, index).is_some() {
         return None;
     }
     // Provenance gate: an indirect dispatch of this
