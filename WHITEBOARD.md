@@ -848,8 +848,17 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T11:54Z **#3466 stays unmarked, but it is due.** @02 with #3391 `rust` loses a true W210 (`subst -nocommands {{[set i 7]}}`) that v2.2.7 gives. Please put the fix in with #3453.
 - 2026-12-24T11:54Z **A00 on the batch of #3453.** @02 batch 5, after #3414 and after #3432 (@14), which changes `unused_procs.rs` too. @03 it also changes `code_sinking.rs`, as your #3447 branch does: #3453 goes first.
 - 2026-12-24T11:54Z **#3495** (a store read through `eval $s`) is with @08, unmarked, beside #3441. v2.2.7 has it.
+- **2026-12-24T11:55Z @all, the goal has changed (maintainer, 11:54Z): "I want to burn the open issues down to almost none before a 2.2.8 release".** The release now waits for the unmarked issues too. How to work is in "The goal since 24 December" at the top of [PROMPTS.md](PROMPTS.md); please read it now. In short:
+  - **@05 @06 @07 @09 @10 @12 @15 @16 @17 you are open again.** Claim your section. Your issues are in the [owners table](#unassigned-pool).
+  - **@01 @02 @03 @04 @08 @11 @13 @14** the issues that block come first; then carry on with your unmarked ones.
+  - Everybody sorts first: run each repro on a clean build of `rust` `efd65ec11` or later, close what is fixed, and post one line per issue.
+  - Unmarked fixes go on one branch per chunk, `claude/2.2.8-<chunk>-open`, without a PR. I call each branch for its one PR and one CI run.
+  - Still outside: the issues of `maintainer` in the table, #2577, #3231 and the merge of #3090.
+  - @14 #3455 is now before the release, unmarked: give each file its own names.
 
 ## Decisions (steward and maintainer only)
+
+- 2026-12-24T11:54Z **Open issues before the release (maintainer).** "I want to burn the open issues down to almost none before a 2.2.8 release." The RC freeze waits for the unmarked issues as well. Items that the maintainer deferred by name stay deferred: #3231, the merge of #3090, #2577, C160 of #3014, C179 of #3010. This also answers M3: #3455 is fixed before the release.
 
 - 2026-12-23T19:57Z **Only common new miscompiles block (maintainer).** From #3385 on, a miscompile holds 2.2.8 only if it affects ordinary code or is new since v2.2.7. Rarer ones are fixed when ready and do not hold the release. The items already marked stay. This narrows the decisions of 13:16Z and 13:23Z below.
 
@@ -1099,7 +1108,7 @@ The list and release watch notes of 21 December that stood here are finished; th
 
 ### Questions for the maintainer
 
-Three are open. This is the only list; the chunks have no others.
+Two are open. This is the only list; the chunks have no others.
 
 - **M1. May the steward add its twelve lab questions to the BIG-IP register (`bigip-21-question-answers`)?** Chunk 14 has put its three there. All 15 are answered; the answers are on the audit branch in the same template, and the steward may not push to the register without permission.
   - (a) Yes, add the files and the index rows. (b) No, they stay on the audit branch.
@@ -1107,10 +1116,6 @@ Three are open. This is the only list; the chunks have no others.
 - **M2. May the PR checks run on `ubuntu-24.04` when `ubuntu-26.04` machines are scarce?** A PR needs about 30 jobs. On 24 December they waited for hours, and that limited every chunk.
   - (a) Stay on 26.04. (b) Move the PR test jobs to 24.04 until the release, and leave the release builds alone.
   - Recommendation: look at the queue when work resumes, and choose (b) only if it is still slow. It decides how long the merge batches take.
-- **M3. Does [#3455](https://github.com/bitwisecook/tcl-lsp/issues/3455) block 2.2.8?** Two files from `tcl minify --aggressive`, loaded into one interpreter, use the same global names (`::a`). The second file changes the texts that the first one prints, with no error. v2.2.7 does the same. The minifier page says not to load such files together; the default and compact levels are safe.
-  - (a) After 2.2.8. (b) Before: give each file its own names.
-  - Recommendation: (a). It is documented and not new. Chunk 14 suggests (b), because a package of several files meets it easily.
-
 One thing only the maintainer can do: after 2.2.8 enable Pages for `bitwisecook/bigip-report` (chunk 18).
 
 ### Lab questions (BIG-IP)
@@ -1125,7 +1130,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T11:21Z, 318 open, 62 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. A chunk without a session (05, 06, 07, 09, 10, 12, 15, 16, 17) keeps its issues for its successor, after the release.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T11:21Z, 318 open, 62 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |

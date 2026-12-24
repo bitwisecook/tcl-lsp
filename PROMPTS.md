@@ -8,14 +8,19 @@ This replaces the launch waves of 16 December. All chunks stopped on 24 December
 
 To resume a chunk, paste its prompt into a new session, or tell the old session "resume, and read your prompt in PROMPTS.md again".
 
-### Who to start
+### The goal since 24 December, 11:54Z
 
-| When | Chunks | Why |
-| --- | --- | --- |
-| First | 00, 02, 01, 04, 11 | 02's #3402 repairs `cargo-deny` for everyone. 01's #3419 holds up work of 11, 13 and 14. The PRs of 04 and 11 only need CI. |
-| When #3402 is in `rust` | 03, 13, 14, 08 | Each has at least one PR close to merging, and needs `cargo-deny` to pass. |
-| After 2.2.8 ships | 18 (to merge), 16, 17 | 18 may prepare #3090 at any time. |
-| Not again | 05, 06, 07, 09, 10, 12, 15 | Their release work is done and accepted. |
+The maintainer: "I want to burn the open issues down to almost none before a 2.2.8 release". So the release waits for the unmarked issues too, not only for those that block. Every chunk runs, 05, 06, 07, 09, 10, 12, 15, 16 and 17 included. Issues that block come first for review, CI and merges.
+
+Outside the goal: the issues of the owner `maintainer` in the owners table, #2577, #3231 and the merge of #3090. C160 of #3014 and C179 of #3010 stay after 2.2.8, as the maintainer said.
+
+For your unmarked issues, in this order:
+
+1. **Sort first, without code.** Run the repro of each of your issues in the [owners table](WHITEBOARD.md#unassigned-pool) on a clean build of `rust`. Close what is fixed, with the result on the issue. Post one line per issue in your section: fixed, fix now, or question for the maintainer (for example a feature or a design choice), with a rough size.
+2. **Fix the wrong results first,** then false or missing diagnostics, then speed and tooling. A documented limit is only for what cannot be decided statically; it needs the tclsh result and the steward's agreement before the issue closes.
+3. **Collect the fixes on one branch per chunk,** `claude/2.2.8-<chunk>-open`, with separate commits per issue, and no PR. It starts no CI. Stop adding at about ten issues or 1,500 changed lines and begin the next branch, so that a review stays possible.
+4. **Open the PR when the steward calls it.** One PR, one push, one CI run per branch, after all local gates and an independent review. The steward calls such a branch only when no PR for a blocking issue is waiting for machines, and two at most at a time. 05 and 07 give their branches to 06, which opens one PR for the three.
+5. **Shared files:** post `Touching` before you edit, and read the lists of the others. Where a chunk with blocking issues works in the same file, it goes first and you build on its branch. 16 agrees every runtime file with 10, 11, 12 and 13, and 17 every analyser file with 01 to 04 and 14; both measure first.
 
 ### Merge order
 
@@ -32,12 +37,12 @@ CI machines are the limit: a PR run needs about 30 jobs and can wait for hours. 
 | After their base | #3414 (02: #3337, #3368), then `claude/2.2.8-02-3372` (02: #3375, #3383); `claude/2.2.8-01-3272` (01: #3272, #3381); `claude/2.2.8-13-3371` (13: #3371, #3283, #3346, #3411); `claude/2.2.8-11-3347` (11: #3347, #3297, #3436) |
 | Not started | #3452, #3089, #3478, #3490 (14); #3344 (01); #3343, #2544 (13); #3405 (04, in progress) |
 
-#3455 joins the list if the maintainer says that it blocks (board, Decisions, M3).
+Unmarked fixes follow in the branches `claude/2.2.8-<chunk>-open`, called by the steward one or two at a time. #3455 (14) is among them.
 
 ### Then the release
 
 1. The steward checks every merge on its own and closes the gaps.
-2. The steward declares the RC freeze, builds the RC from clean `rust`, repeats the external-report replay and reconciles new issues.
+2. When the open issues are down to those that the maintainer accepts, the steward declares the RC freeze, builds the RC from clean `rust`, repeats the external-report replay and reconciles new issues.
 3. The release notes list #3231 as a known issue.
 4. The maintainer starts the release.
 
@@ -160,17 +165,16 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
@@ -223,17 +227,16 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
@@ -289,17 +292,16 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
@@ -349,17 +351,16 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
@@ -408,23 +409,22 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-**State on 24 December: the release work of this chunk is done and accepted. Do not start it before 2.2.8 has shipped and the maintainer asks for it.** Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Left for later: C223 and C225 of #2911 stay deferred; start from `codex/audit-2911-nested-interp` `142152217`. Check each one on current `rust` first, and read section 05's handoff and the Unassigned pool on the board.
+**State on 24 December: the release work of this chunk is done and accepted, and the maintainer has started it again for its open issues.** Read "The goal since 24 December" at the top of `PROMPTS.md`: it says how to work on them. Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Open: C223 and C225 of #2911 stay deferred; start from `codex/audit-2911-nested-interp` `142152217`. Check each one on current `rust` first, and read section 05's handoff and the Unassigned pool on the board.
 
 Scope (in order)
 1. (2.2.8) PR #2927 (#2911 and C186, branch `codex/audit-2911-nested-interp`):
@@ -466,23 +466,22 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-**State on 24 December: the release work of this chunk is done and accepted. Do not start it before 2.2.8 has shipped and the maintainer asks for it.** Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Left for later: the rest of #2994, with #2956, #2993, #3007 and #3224. Check each one on current `rust` first, and read section 06's handoff and the Unassigned pool on the board.
+**State on 24 December: the release work of this chunk is done and accepted, and the maintainer has started it again for its open issues.** Read "The goal since 24 December" at the top of `PROMPTS.md`: it says how to work on them. Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Open: the rest of #2994, with #2956, #2993, #3007 and #3224. Check each one on current `rust` first, and read section 06's handoff and the Unassigned pool on the board.
 
 Scope (in order)
 1. (2.2.8) #2994 C240: a TclOO instance reached only through the namespace path draws W123. Hover and completion already resolve the method, and the qualified control stays clear. See `notes/2994/README.md`.
@@ -523,23 +522,22 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-**State on 24 December: the release work of this chunk is done and accepted. Do not start it before 2.2.8 has shipped and the maintainer asks for it.** Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Left for later: none that is recorded as open release work; see the handoff. Check each one on current `rust` first, and read section 07's handoff and the Unassigned pool on the board.
+**State on 24 December: the release work of this chunk is done and accepted, and the maintainer has started it again for its open issues.** Read "The goal since 24 December" at the top of `PROMPTS.md`: it says how to work on them. Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Open: none that is recorded as open release work; see the handoff. Check each one on current `rust` first, and read section 07's handoff and the Unassigned pool on the board.
 
 Scope (in order)
 1. (2.2.8) #2992 C242: a subcommand added to the built-in `dict` ensemble map still draws W001. All seven pins run the call and restore dispatch. See `notes/3040/README.md`.
@@ -579,17 +577,16 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
@@ -641,23 +638,22 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-**State on 24 December: the release work of this chunk is done and accepted. Do not start it before 2.2.8 has shipped and the maintainer asks for it.** Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Left for later: #2955, #2957, #3137, #2299 and the pack issues in the pool. Check each one on current `rust` first, and read section 09's handoff and the Unassigned pool on the board.
+**State on 24 December: the release work of this chunk is done and accepted, and the maintainer has started it again for its open issues.** Read "The goal since 24 December" at the top of `PROMPTS.md`: it says how to work on them. Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Open: #2955, #2957, #3137, #2299 and the pack issues in the pool. Check each one on current `rust` first, and read section 09's handoff and the Unassigned pool on the board.
 
 Scope (in order)
 1. (2.2.8) #1710: PR #3038 merged at `rust` `7a6e1cc00`, and its fresh merged replay is still due. Do it first: 8 CLI and settled LSP pairs, plus the pinned Tcl and Tk controls in `notes/1710/README.md`. Record it on the issue. Then fix by release:
@@ -702,23 +698,22 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-**State on 24 December: the release work of this chunk is done and accepted. Do not start it before 2.2.8 has shipped and the maintainer asks for it.** Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Left for later: #3074, #3002, #3005 and #2189; see the handoff for branches. Check each one on current `rust` first, and read section 10's handoff and the Unassigned pool on the board.
+**State on 24 December: the release work of this chunk is done and accepted, and the maintainer has started it again for its open issues.** Read "The goal since 24 December" at the top of `PROMPTS.md`: it says how to work on them. Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Open: #3074, #3002, #3005 and #2189; see the handoff for branches. Check each one on current `rust` first, and read section 10's handoff and the Unassigned pool on the board.
 
 Work in both runtimes, TclVM (`rust/tcl-vm`) and the standalone runtime (`runtime/rust`). Compare against all pinned C Tcl releases, and keep `cargo xtask command-backing --check` honest.
 
@@ -766,17 +761,16 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
@@ -828,23 +822,22 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-**State on 24 December: the release work of this chunk is done and accepted. Do not start it before 2.2.8 has shipped and the maintainer asks for it.** Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Left for later: #2933 C167 (`codex/2.2.8-12-2933` `bf533f9b4`), #3000, #2999, #3004, #3011, #2997, #2129, #3016 and #2998. Check each one on current `rust` first, and read section 12's handoff and the Unassigned pool on the board.
+**State on 24 December: the release work of this chunk is done and accepted, and the maintainer has started it again for its open issues.** Read "The goal since 24 December" at the top of `PROMPTS.md`: it says how to work on them. Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Open: #2933 C167 (`codex/2.2.8-12-2933` `bf533f9b4`), #3000, #2999, #3004, #3011, #2997, #2129, #3016 and #2998. Check each one on current `rust` first, and read section 12's handoff and the Unassigned pool on the board.
 
 Work in both runtimes, TclVM (`rust/tcl-vm`) and the standalone runtime (`runtime/rust`), with `tcl-cmd-core` and `tcl-regex`. Compare against all pinned C Tcl releases.
 
@@ -890,17 +883,16 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
@@ -953,17 +945,16 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
@@ -1012,23 +1003,22 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-**State on 24 December: the release work of this chunk is done and accepted. Do not start it before 2.2.8 has shipped and the maintainer asks for it.** Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Left for later: #3015 (`codex/2.2.8-15-3015` `d19d94841`), #2977 (`codex/2.2.8-15-2977` `b4323ac17`), the Tcllib hook, #2295, #2976 and #2991. Check each one on current `rust` first, and read section 15's handoff and the Unassigned pool on the board.
+**State on 24 December: the release work of this chunk is done and accepted, and the maintainer has started it again for its open issues.** Read "The goal since 24 December" at the top of `PROMPTS.md`: it says how to work on them. Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Open: #3015 (`codex/2.2.8-15-3015` `d19d94841`), #2977 (`codex/2.2.8-15-2977` `b4323ac17`), the Tcllib hook, #2295, #2976 and #2991. Check each one on current `rust` first, and read section 15's handoff and the Unassigned pool on the board.
 
 Scope (in order). This chunk helps every other chunk, so post each landed fix under your `Merged & replayed`, and ask the steward to broadcast the ones that change how others test.
 1. C86 (#2593): external autoload index paths can bypass issue-report path redaction. Treat it as privacy and fix it first.
@@ -1073,23 +1063,22 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-**Start after 2.2.8 has shipped.** Chunks 11 and 13 still change these runtimes for the release. Nothing here has been started.
+**The maintainer has started this chunk before the release (24 December).** Read "The goal since 24 December" at the top of `PROMPTS.md`. Chunks 10 to 13 still change these runtimes: measure first, and agree every file with them before you edit. Nothing here has been started.
 
 Measure first. For each issue:
 - Record a reproducible benchmark on fresh `rust`: paired, alternating runs pinned to one CPU, with medians and ranges, as in P10.
@@ -1138,23 +1127,22 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-**State on 24 December: the release work of this chunk is done and accepted. Do not start it before 2.2.8 has shipped and the maintainer asks for it.** Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Left for later: phase 2 (fixes) and #3179, #3180, #3181. Phase 2 opens after 2.2.8 ships; read the numbers of phase 1 first. Check each one on current `rust` first, and read section 17's handoff and the Unassigned pool on the board.
+**State on 24 December: the release work of this chunk is done and accepted, and the maintainer has started it again for its open issues.** Read "The goal since 24 December" at the top of `PROMPTS.md`: it says how to work on them. Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Open: phase 2 (fixes) and #3179, #3180, #3181. Phase 2 is open; read the numbers of phase 1 first, and agree every analyser file with the chunk that is working in it. Check each one on current `rust` first, and read section 17's handoff and the Unassigned pool on the board.
 
 This chunk is gated. Correctness chunks are changing the same code, so:
 - Phase 1 starts now and is measurement only.
@@ -1202,17 +1190,16 @@ Rules
   - regression first, fix in the smallest shared owner
   - `make rust-check` and `make prep-pr` before a PR
   - one PR per issue or owner
-- Merge when CI is green and review is clean, if you are allowed to. Otherwise mark the PR READY TO MERGE. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
+- Do not merge your own PR. When CI is green and the review of the exact head is clean, write `READY TO MERGE <PR> <full head SHA>` in your section; the steward merges. Replay from a clean build of the merge, then record it on the issue, in the tracker (JSON, then `python3 render-todo.py`; never hand-edit `TODO.md`) and on the board.
 - Use Sonnet or Opus subagents (or your harness's equivalent) as each task needs:
   - Sonnet for well-scoped mechanical work: code search, pinned-Tcl replays across releases, benchmark runs and drafting receipts.
   - Opus for root-cause analysis, shared-owner design and an independent review of your diff.
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
-- Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- Do (2.2.8) items first, then your unmarked issues in the owners table: the release waits for them too. Read "The goal since 24 December" at the top of `PROMPTS.md` for how to group them. During a steward RC freeze, hold merges of unmarked items.
 - What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
 - Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
 - Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
-- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
 - Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
 - Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
 - Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
