@@ -431,13 +431,16 @@ impl Analyser {
         mut definite: std::collections::HashMap<String, tcl_lexer::Span>,
         mut potential: Option<std::collections::HashMap<String, tcl_lexer::Span>>,
     ) -> HashSet<String> {
-        definite.retain(|name, read| !self.set_out_of_sight(fu, ir_proc, ctx, name, *read));
+        definite.retain(|name, read| {
+            !self.set_out_of_sight(fu, ir_proc, ctx.initial_global, name, *read)
+        });
         Self::retain_single_pass_reads(fu, ctx, &mut definite);
         let reported: HashSet<String> = definite.keys().cloned().collect();
         self.emit_w210_read_spans(definite, ctx);
         if let Some(potential) = &mut potential {
             potential.retain(|name, read| {
-                !reported.contains(name) && !self.set_out_of_sight(fu, ir_proc, ctx, name, *read)
+                !reported.contains(name)
+                    && !self.set_out_of_sight(fu, ir_proc, ctx.initial_global, name, *read)
             });
             Self::retain_single_pass_reads(fu, ctx, potential);
         }
@@ -577,11 +580,11 @@ impl Analyser {
     /// form does not look: in a procedure that sets it for its caller, called
     /// in a script the text catches (#3084), or in a template. How far such a
     /// call came before it failed is not known, so the read is not reported.
-    fn set_out_of_sight(
+    pub(super) fn set_out_of_sight(
         &self,
         fu: &tcl_unit::api::FunctionUnit,
         ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
-        ctx: &ReadBeforeSetCtx<'_>,
+        initial_global: bool,
         name: &str,
         read: tcl_lexer::Span,
     ) -> bool {
@@ -590,15 +593,16 @@ impl Analyser {
                 Some(body) => (body.as_str(), procedure.body_offset),
                 None => return false,
             },
-            None if ctx.initial_global => (&*self.source, 0),
+            None if initial_global => (&*self.source, 0),
             None => return false,
         };
         let registry = self.profile_registry();
-        let perhaps_set = fu
-            .def_use
-            .chains
-            .keys()
-            .any(|&(symbol, version)| version != 0 && &*fu.ssa.written_name(symbol) == name);
+        // A function analysed for each of its calls has no chains of its own.
+        let chains = &fu.def_use.chains;
+        let perhaps_set = chains.is_empty()
+            || chains
+                .keys()
+                .any(|&(symbol, version)| version != 0 && &*fu.ssa.written_name(symbol) == name);
         let sets_by_name = |head: &str, naming| match self.setting_in_caller(head, naming, name) {
             spelled_reads::Setting::ByName if perhaps_set && self.links_names_in_a_loop(head) => {
                 spelled_reads::Setting::OutOfSight

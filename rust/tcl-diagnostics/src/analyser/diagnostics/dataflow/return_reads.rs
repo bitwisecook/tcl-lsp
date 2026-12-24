@@ -188,6 +188,14 @@ impl Analyser {
                     });
                 if reportable(&fact).is_none()
                     || ctx.constrained.may_bind(self, ctx.frame(), &name, span)
+                    || self.set_out_of_sight(
+                        fu,
+                        ctx.procedure,
+                        ctx.initial_global,
+                        &name,
+                        // The value is read once the whole command is.
+                        tcl_lexer::Span::new(span.end(), span.end()),
+                    )
                 {
                     continue;
                 }

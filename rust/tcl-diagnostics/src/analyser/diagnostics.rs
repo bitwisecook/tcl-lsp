@@ -1230,6 +1230,7 @@ impl Analyser {
         self.emit_return_phi_undef_w210(
             function_unit,
             &dataflow::ReturnUndefCtx {
+                procedure: ir_proc,
                 registry: self.profile_registry(),
                 exists_guards: &exists_guards,
                 already_reported: &already_reported,

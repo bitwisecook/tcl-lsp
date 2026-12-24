@@ -122,6 +122,7 @@ struct DeclaredReadProofs<'a> {
 }
 
 pub(super) struct ReturnUndefCtx<'a> {
+    pub procedure: Option<&'a tcl_binding::command_binding::ir::Procedure>,
     pub registry: std::sync::Arc<tcl_registry::CommandRegistry>,
     /// The variables the read pass already reported: W210 is one per
     /// variable, so a `return` read of one of them adds nothing.

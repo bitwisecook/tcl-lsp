@@ -99,6 +99,15 @@ puts [infoErrorProc ""]
     assert!(w210(source).is_empty());
     let missing = source.replace("{opts msg}", "{opts}");
     assert_eq!(w210(&missing), HashSet::from(["msg".to_owned()]));
+
+    let returned = |names: &str| {
+        let helper = "proc init {names} {foreach name $names {upvar $name cell; set cell 1}}";
+        w210(&format!(
+            "{helper}\nproc p {{b}} {{init {{{names}}}; if {{$b}} {{append x 2}}; return $x}}\n"
+        ))
+    };
+    assert!(returned("x").is_empty());
+    assert_eq!(returned("y"), HashSet::from(["x".to_owned()]));
 }
 
 #[test]
@@ -116,8 +125,7 @@ fn loop_selected_caller_writes_use_the_first_formal_binding_2960() {
     let helper =
         "proc init {names names value} {foreach name $names {upvar $name cell; set cell $value}}";
     let bound = format!("{helper}\nproc p {{}} {{init {{first}} {{second}} 1; return $first}}\n");
-    let missing =
-        format!("{helper}\nproc p {{}} {{init {{first}} {{second}} 1; return $third}}\n");
+    let missing = format!("{helper}\nproc p {{}} {{init {{first}} {{second}} 1; return $third}}\n");
     assert!(w210(&bound).is_empty());
     assert_eq!(w210(&missing), HashSet::from(["third".to_owned()]));
 }
