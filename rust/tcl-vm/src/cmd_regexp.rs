@@ -88,8 +88,7 @@ pub(crate) fn irules_regexp_matches(pattern: &str, subject: &str) -> Result<bool
         Err(error) if error.code.is_pattern_error() => return Ok(false),
         Err(error) => return Err(error.code.message().to_owned()),
     };
-    let subject = TclText::from(subject)
-        .index_units(model);
+    let subject = TclText::from(subject).index_units(model);
     match_regex(&mut re, &subject)
 }
 

@@ -1710,9 +1710,36 @@ pub fn compare_versions(a: &str, b: &str) -> core::cmp::Ordering {
     compare_versions_for(a, b, TclVersion::V8_6)
 }
 
+/// Whether `version` is digits and single dots alone, which every release
+/// reads alike.
+fn is_plain(version: &str) -> bool {
+    version
+        .split('.')
+        .all(|run| !run.is_empty() && run.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+/// [`compare_internal`] for two [plain](is_plain) versions, read where they
+/// sit: a registry lookup compares the same few releases many times.
+fn compare_plain(a: &str, b: &str) -> core::cmp::Ordering {
+    let (mut a, mut b) = (a.split('.'), b.split('.'));
+    loop {
+        let (x, y) = match (a.next(), b.next()) {
+            (None, None) => return core::cmp::Ordering::Equal,
+            (x, y) => (x.unwrap_or_default(), y.unwrap_or_default()),
+        };
+        let order = number_segment(x).cmp(number_segment(y));
+        if order.is_ne() {
+            return order;
+        }
+    }
+}
+
 /// Compare package versions using a pinned Tcl release's grammar.
 #[must_use]
 pub fn compare_versions_for(a: &str, b: &str, release: TclVersion) -> core::cmp::Ordering {
+    if is_plain(a) && is_plain(b) {
+        return compare_plain(a, b);
+    }
     let allow_plus_suffix = release.allows_package_version_suffix();
     let va = ParsedVersion::parse_for(a, allow_plus_suffix).map_or_else(
         || ParsedVersion::lenient_for(a, allow_plus_suffix),
@@ -1959,12 +1986,34 @@ impl<'r> Requirement<'r> {
 /// reading belongs to the caller that knows an empty list means unrestricted.
 #[must_use]
 pub fn version_in_any_window(version: &str, windows: &[(&str, Option<&str>)]) -> bool {
+    if is_plain(version)
+        && windows
+            .iter()
+            .all(|&(from, until)| is_plain(from) && until.is_none_or(is_plain))
+    {
+        return windows
+            .iter()
+            .any(|&(from, until)| in_plain_window(version, from, until));
+    }
     let Some(have) = ParsedVersion::parse(version) else {
         return false;
     };
     windows
         .iter()
         .any(|&(from, until)| Requirement::range(from, until, false).accepts(&have.segments))
+}
+
+/// [`Requirement::range`] between [plain](is_plain) versions. Its alpha
+/// padding only admits or excludes pre-releases of a bound, so it changes
+/// nothing here.
+fn in_plain_window(version: &str, from: &str, until: Option<&str>) -> bool {
+    match until {
+        Some(until) if compare_plain(from, until).is_eq() => compare_plain(version, from).is_eq(),
+        until => {
+            compare_plain(version, from).is_ge()
+                && until.is_none_or(|until| compare_plain(version, until).is_lt())
+        }
+    }
 }
 
 /// The `VERSION-VERSION` word Tcl 8.5 and later pass to a package discovery
@@ -2483,6 +2532,53 @@ mod tests {
         assert!(!TclVersion::V8_4.satisfies_any(&["8.5", "9"]));
         // An empty requirement list is never satisfied.
         assert!(!TclVersion::V9_0.satisfies_any::<&str>(&[]));
+    }
+
+    /// The reads that build no segments agree with the ones that do.
+    #[test]
+    fn plain_version_reads_agree_with_the_parsed_ones() {
+        let versions = [
+            "0",
+            "8",
+            "8.0",
+            "8.4",
+            "08.4",
+            "8.4.0",
+            "8.4.20",
+            "8.5",
+            "8.10",
+            "9",
+            "9.0",
+            "9.0.0.1",
+            "10.2",
+            "00",
+            "99999999999999999999",
+            "99999999999999999999.1",
+        ];
+        for a in versions {
+            assert!(super::is_plain(a));
+            let parsed = super::ParsedVersion::parse(a).expect("plain").segments;
+            for b in versions {
+                let other = super::ParsedVersion::parse(b).expect("plain").segments;
+                assert_eq!(
+                    super::compare_plain(a, b),
+                    super::compare_internal(&parsed, &other).0,
+                    "{a} {b}"
+                );
+                for until in versions.into_iter().map(Some).chain([None]) {
+                    assert_eq!(
+                        super::in_plain_window(a, b, until),
+                        super::Requirement::range(b, until, false).accepts(&parsed),
+                        "{a} in {b}-{until:?}"
+                    );
+                }
+            }
+        }
+        for other in [
+            "", ".", "8.", ".8", "8..4", "8.4a1", "8.5b2", "8.4+x", "8-9", " 8", "x",
+        ] {
+            assert!(!super::is_plain(other), "{other}");
+        }
     }
 
     /// TP — a requirement the members of a release line genuinely disagree

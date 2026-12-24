@@ -739,8 +739,9 @@ impl Run<'_, '_> {
 }
 
 /// The subject starts at the original `-start` in 9.0.5, even when a
-/// later search resumes further along it. Tcl 9.1.0 starts a new subject
-/// at the resume point. Returned indices still address the original string.
+/// later search resumes further along it. Every other release starts a new
+/// subject at the resume point, so `\A`, `\m` and `\y` see no character
+/// before it. Returned indices still address the original string.
 fn search_from<E: RegexEngine>(
     run: &Run<'_, '_>,
     re: &RefCell<E::Regex>,
@@ -756,10 +757,8 @@ fn search_from<E: RegexEngine>(
     }
     let origin = if version.regex_keeps_initial_subject() {
         start
-    } else if version == TclVersion::V9_1 {
-        offset
     } else {
-        0
+        offset
     };
     let Some(window) = subject.get(origin..) else {
         return RegexpPrecision::NoMatch;
@@ -1197,8 +1196,7 @@ impl<'a> RegexpSubject<'a> {
 
     fn with_units(bytes: &'a [u8], model: StringCharacterModel, units_only: bool) -> Self {
         let (units, byte_offsets) = if units_only {
-            let units = TclText::from_bytes(bytes.to_vec())
-                .index_units(model);
+            let units = TclText::from_bytes(bytes.to_vec()).index_units(model);
             (units, None)
         } else {
             let (units, offsets) = decode_utf8(bytes);
@@ -1705,8 +1703,7 @@ impl<'s, 'a> RegsubOutput<'s, 'a> {
                 .extend_from_slice(slice_match(self.subject.bytes, offsets, from, to));
         } else {
             let units = self.subject.units.get(from..to).unwrap_or_default();
-            self.units
-                .extend(units);
+            self.units.extend(units);
         }
     }
 
