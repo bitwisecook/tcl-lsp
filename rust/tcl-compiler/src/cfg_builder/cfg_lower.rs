@@ -47,6 +47,37 @@ struct SwitchEscape<'a> {
     continue_target: Option<&'a str>,
 }
 
+/// The command that a `Statement::Foreach` was written with.
+///
+/// `array for {k v} a body` binds the array's keys and values, not the elements
+/// of the list `a` (#2397), and `foreachLine` the lines of a file, not the
+/// elements of its name (#3356).
+fn foreach_command_name(stmt: &Statement) -> &'static str {
+    match stmt {
+        Statement::Foreach {
+            is_array_iteration: true,
+            ..
+        } => "array for",
+        Statement::Foreach {
+            is_file_iteration: true,
+            ..
+        } => "foreachLine",
+        Statement::Foreach {
+            is_dict_iteration: true,
+            is_lmap,
+            ..
+        } => {
+            if *is_lmap {
+                "dict map"
+            } else {
+                "dict for"
+            }
+        }
+        Statement::Foreach { is_lmap: true, .. } => "lmap",
+        _ => "foreach",
+    }
+}
+
 /// Per-word token metadata for the synthetic loop-header call
 /// [`CfgBuilder::lower_foreach`] builds.
 ///
@@ -570,11 +601,9 @@ impl CfgBuilder<'_> {
         tail
     }
 
-    /// State what a rotated `for`'s first test reads. The branch that carries
-    /// the condition is then the step's, which no path reaches when the body
-    /// always leaves (#3311).
-    fn push_entry_condition_reads(&mut self, condition: &ExprNode, span: Span, header: &str) {
-        let reads: Vec<String> = crate::var_refs::VarReferenceScanner::with_config(
+    /// A scanner that names a read as the SSA form does.
+    fn read_scanner(&self) -> crate::var_refs::VarReferenceScanner {
+        crate::var_refs::VarReferenceScanner::with_config(
             crate::var_refs::VarScanOptions {
                 include_var_read_roles: true,
                 recurse_cmd_substitutions: true,
@@ -583,9 +612,17 @@ impl CfgBuilder<'_> {
             },
             self.config,
         )
-        .scan_expression(condition, self.registry)
-        .into_iter()
-        .collect();
+    }
+
+    /// State what a rotated `for`'s first test reads. The branch that carries
+    /// the condition is then the step's, which no path reaches when the body
+    /// always leaves (#3311).
+    fn push_entry_condition_reads(&mut self, condition: &ExprNode, span: Span, header: &str) {
+        let reads: Vec<String> = self
+            .read_scanner()
+            .scan_expression(condition, self.registry)
+            .into_iter()
+            .collect();
         if reads.is_empty() {
             return;
         }
@@ -696,9 +733,7 @@ impl CfgBuilder<'_> {
             iterators,
             body,
             body_span,
-            is_lmap,
-            is_dict_iteration,
-            is_array_iteration,
+            raw_args,
             raw_tokens,
             ..
         } = stmt
@@ -723,16 +758,7 @@ impl CfgBuilder<'_> {
         let group_sizes: Vec<usize> = iterators.iter().map(|it| it.vars.len()).collect();
         let list_args: Vec<String> = iterators.iter().map(|it| it.list_arg.clone()).collect();
 
-        // `array for {k v} a body` binds the array's keys and values, not the
-        // elements of the list `a` (#2397).
-        let fe_cmd = match (*is_dict_iteration, *is_lmap) {
-            _ if *is_array_iteration => "array for",
-            (true, false) => "dict for",
-            (true, true) => "dict map",
-            (false, true) => "lmap",
-            (false, false) => "foreach",
-        };
-
+        let fe_cmd = foreach_command_name(stmt);
         let header_tokens =
             foreach_header_tokens(fe_cmd, *span, iterators, &list_args, raw_tokens.as_ref());
         // An empty list binds nothing, so each variable keeps the value it had
@@ -751,7 +777,7 @@ impl CfgBuilder<'_> {
             canonical_command: None,
             args: list_args,
             defs: all_vars,
-            reads: vec![],
+            reads: self.foreach_name_reads(raw_args, raw_tokens.as_ref(), iterators.len()),
             reads_own_defs: self.faithful_exceptions && !runs_at_least_once,
             safe_on_uninit: false,
             tokens: Some(header_tokens),
@@ -830,6 +856,29 @@ impl CfgBuilder<'_> {
 
         self.record_loop(stmt, block_name, &end_block);
         end_block
+    }
+
+    /// The variables the variable-list words of a loop substitute: `foreach
+    /// arr($i) $list …` reads `i`.
+    fn foreach_name_reads(
+        &self,
+        raw_args: &[String],
+        raw_tokens: Option<&crate::ir::CommandTokens>,
+        groups: usize,
+    ) -> Vec<String> {
+        if !self.faithful_exceptions {
+            return Vec::new();
+        }
+        let mut scanner = self.read_scanner();
+        let names: std::collections::BTreeSet<String> = (0..groups)
+            .filter_map(|group| {
+                crate::ir::foreach_list_word(raw_args.len(), groups, group)?.checked_sub(1)
+            })
+            .filter(|index| !raw_tokens.is_some_and(|t| t.arg_is_braced_literal(*index)))
+            .filter_map(|index| raw_args.get(index))
+            .flat_map(|word| crate::ssa::substituted_text_reads(word, &mut scanner, self.registry))
+            .collect();
+        names.into_iter().collect()
     }
 
     fn foreach_definitions(&self, iterators: &[crate::ir::ForeachIterator]) -> Vec<String> {
@@ -2565,6 +2614,7 @@ mod tests {
             raw_args: vec![],
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         }]);
 
