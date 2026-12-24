@@ -343,6 +343,9 @@ enum DiagnosticReplay {
 }
 
 impl DocumentState {
+    /// An [`Self::indexed_revision`] that no document has.
+    const NOT_INDEXED: u64 = u64::MAX;
+
     fn new(text: String, dialect: String) -> Self {
         let line_index = tcl_lexer::LineIndex::new_lsp(&text);
         let has_bare_cr = tcl_lexer::LineIndex::contains_bare_cr(&text);
@@ -12332,12 +12335,13 @@ impl Backend {
 
                 let read = salsa::Cancelled::catch(|| {
                     let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
-                    let sites = if config.spec_pack_key(&*snapshot) == overlay {
-                        tcl_lsp_db::file_event_substitutions(&*snapshot, file, config, generation)
-                    } else {
-                        Arc::default()
-                    };
-                    (analysis, sites)
+                    // Packs that loaded after the request took its registry.
+                    (config.spec_pack_key(&*snapshot) == overlay).then(|| {
+                        let sites = tcl_lsp_db::file_event_substitutions(
+                            &*snapshot, file, config, generation,
+                        );
+                        (analysis, sites)
+                    })
                 });
                 // A peer query unwinding for a pending write can propagate a
                 // panic to its waiters. This snapshot keeps that write pending
@@ -12369,7 +12373,7 @@ impl Backend {
             {
                 return None;
             }
-            return Some(result);
+            return result;
         }
         None
     }
@@ -23381,6 +23385,12 @@ impl Backend {
             // `DiagInputs` holds a registry handle resolved from the old one.
             // Bump only after the registry and Salsa config key are both live.
             self.invalidate_diag_inputs();
+            // The facts indexed for the open documents were read without the
+            // new set, until the next publish replaces them.
+            let mut docs = self.documents.lock("reload_spec_packs").await;
+            for doc in docs.values_mut() {
+                doc.indexed_revision = DocumentState::NOT_INDEXED;
+            }
         }
         drop(analyser_inputs_guard);
         // A document's dialect is resolved when it opens, against the
@@ -27279,16 +27289,19 @@ impl LanguageServer for Backend {
         // registry's command set.
         let profile = tcl_lsp_core::profile_for_dialect(&doc.dialect);
         let registry = self.registry_for_dialect(&doc.dialect).await;
-        let event_analysis = if core_completion::supports_indexed_substitution_completion(profile)
+        let reads_sites = core_completion::supports_indexed_substitution_completion(profile)
             && doc.version.is_some()
             && !doc.outside_index()
-            && !registry.has_overlay_rows()
-        {
+            && !registry.has_overlay_rows();
+        let event_analysis = if reads_sites {
             self.settled_event_completion_analysis(&uri, &doc, &registry)
                 .await
         } else {
             None
         };
+        // While writes keep cancelling the read, or packs are loading, an empty
+        // answer says nothing.
+        let unsettled = reads_sites && event_analysis.is_none();
         let (analysis, event_sites) = if let Some(result) = event_analysis {
             result
         } else {
@@ -27344,6 +27357,14 @@ impl LanguageServer for Backend {
             .into_iter()
             .map(|item| lift_completion_item(item, pos.line))
             .collect();
+        if unsettled && lifted.is_empty() {
+            return Ok(Some(CompletionResponse::List(
+                tower_lsp_server::ls_types::CompletionList {
+                    is_incomplete: true,
+                    ..Default::default()
+                },
+            )));
+        }
         Ok(Some(CompletionResponse::Array(lifted)))
     }
 
@@ -39713,6 +39734,32 @@ mod tests {
         assert_eq!(backend.completion(params).await.unwrap(), Some(first));
         let warm = std::mem::take(&mut *executed.lock().unwrap());
         assert!(warm.is_empty(), "{warm:?}");
+    }
+
+    /// The editor asks again after an empty answer that no analysis backs.
+    #[tokio::test]
+    async fn an_unsettled_empty_completion_is_incomplete() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///completion/unsettled.tcl").unwrap();
+        let source = "proc p {} {set c [string le]}\n";
+        backend.documents.lock("test").await.insert(
+            uri.clone(),
+            DocumentState::with_version(source.to_owned(), "tcl8.6".to_owned(), 1),
+        );
+        let params = substitution_completion_params(uri.clone(), 0, 27);
+        let unsettled = backend.completion(params.clone()).await.unwrap().unwrap();
+        assert!(
+            matches!(&unsettled, CompletionResponse::List(list) if list.is_incomplete && list.items.is_empty()),
+            "{unsettled:?}"
+        );
+        backend
+            .db_set_source(&uri, source, "tcl8.6".to_owned())
+            .await;
+        let settled = backend.completion(params).await.unwrap().unwrap();
+        assert!(
+            matches!(&settled, CompletionResponse::Array(items) if items.len() == 1),
+            "{settled:?}"
+        );
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

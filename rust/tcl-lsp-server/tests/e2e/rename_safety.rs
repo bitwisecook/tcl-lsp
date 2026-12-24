@@ -37,7 +37,7 @@
 //! against.
 
 use crate::common::helpers::*;
-use crate::common::{Lsp, unique_uri};
+use crate::common::{Lsp, scaled_timeout, unique_uri};
 use serde_json::Value;
 
 /// The `newText` values of every edit in the whole workspace edit.
@@ -1423,21 +1423,32 @@ fn rename_and_references_enter_a_pack_commands_body_3263() {
             (declaring.as_str(), declaring_text),
             (calling.as_str(), calling_text),
         ];
+        // The first rename comes while the pack may still be loading.
         for (name, character) in [("version", 34), ("helper", 49)] {
-            let found = lsp.references(&declaring, 0, character, true);
-            let in_calling = found
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter(|location| location["uri"] == calling.as_str())
-                .count();
-            assert_eq!(in_calling, 2, "open {open}, {name}: {found}");
             let result = lsp.rename(&declaring, 0, character, "fresh");
             assert_eq!(
                 renamed_files(&result, &docs),
                 docs.map(|(_, text)| text.replace(name, "fresh")),
                 "open {open}, {name}: {result}"
             );
+        }
+        let deadline =
+            std::time::Instant::now() + scaled_timeout(std::time::Duration::from_secs(30));
+        for character in [34, 49] {
+            loop {
+                let found = lsp.references(&declaring, 0, character, true);
+                let in_calling = found
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter(|location| location["uri"] == calling.as_str())
+                    .count();
+                if in_calling == 2 {
+                    break;
+                }
+                assert!(std::time::Instant::now() < deadline, "open {open}: {found}");
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
         }
         std::fs::remove_dir_all(&root).ok();
     }
