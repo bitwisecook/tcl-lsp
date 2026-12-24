@@ -2,3 +2,4 @@ kernel_grammars
 tcloo_unknown_filter
 audit_integer_string_reads
 audit_sourced_errorstack
+audit_fold_failure
