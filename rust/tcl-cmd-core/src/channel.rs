@@ -577,7 +577,7 @@ impl ChannelConfig {
     /// End the output in its encoding, as closing the channel or giving it
     /// another encoding does, with the bytes that remain to write.
     #[must_use]
-    pub fn finish_output(&mut self) -> Vec<u8> {
+    pub fn finish_output(mut self) -> Vec<u8> {
         let mut bytes = Vec::new();
         self.output.finish(&mut bytes, self.encoding.conversion());
         bytes
@@ -595,7 +595,7 @@ impl ChannelConfig {
     /// The bytes that end the output of this configuration when `next`
     /// replaces it, which are none unless `next` starts another encoding.
     #[must_use]
-    pub fn superseded_by(mut self, next: Self) -> Vec<u8> {
+    pub fn superseded_by(self, next: Self) -> Vec<u8> {
         if next.output == EncodeState::default() {
             self.finish_output()
         } else {
@@ -823,6 +823,64 @@ impl StandardChannelConfigs {
 #[must_use]
 pub fn is_standard_channel(name: &str) -> bool {
     matches!(name, "stdin" | "stdout" | "stderr")
+}
+
+/// The standard channels one interpreter can name. A safe interpreter starts
+/// with none, and `close`, `interp share` and `interp transfer` change the set.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StandardChannelSet {
+    stdin: bool,
+    stdout: bool,
+    stderr: bool,
+}
+
+impl StandardChannelSet {
+    /// All three channels.
+    pub const ALL: Self = Self {
+        stdin: true,
+        stdout: true,
+        stderr: true,
+    };
+    /// No channel.
+    pub const NONE: Self = Self {
+        stdin: false,
+        stdout: false,
+        stderr: false,
+    };
+
+    fn slot(&mut self, name: &str) -> Option<&mut bool> {
+        match name {
+            "stdin" => Some(&mut self.stdin),
+            "stdout" => Some(&mut self.stdout),
+            "stderr" => Some(&mut self.stderr),
+            _ => None,
+        }
+    }
+
+    /// Whether `name` is a standard channel in this set.
+    #[must_use]
+    pub fn contains(mut self, name: &str) -> bool {
+        self.slot(name).is_some_and(|open| *open)
+    }
+
+    /// Add `name`; `false` if it is not a standard channel.
+    pub fn insert(&mut self, name: &str) -> bool {
+        self.slot(name).map(|open| *open = true).is_some()
+    }
+
+    /// Remove `name`, telling whether it was in the set.
+    pub fn remove(&mut self, name: &str) -> bool {
+        self.slot(name).is_some_and(std::mem::take)
+    }
+}
+
+/// The error for a channel name the interpreter does not know.
+#[must_use]
+pub fn channel_not_found(name: &str) -> CmdError {
+    CmdError::with_error_code(
+        format!("can not find channel named \"{name}\""),
+        tcl_syntax::list::join_list(["TCL", "LOOKUP", "CHANNEL", name]),
+    )
 }
 
 /// Query one resolved `fconfigure` option.

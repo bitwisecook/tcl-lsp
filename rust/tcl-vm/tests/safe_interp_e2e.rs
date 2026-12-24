@@ -307,10 +307,9 @@ fn after_and_vwait_remain_callable_in_a_safe_interp() {
 /// Every command `interp create -safe` hides, per release, measured on the
 /// reference interpreters with
 /// `interp create -safe s; lsort [interp hidden s]` — top-level command
-/// names only. The `tcl:file:*` / `tcl:zipfs:*` / `tcl:clock:*` entries a
-/// real 8.6+ interpreter also lists are C's internal rewrite names for the
-/// *unsafe subcommands* of an ensemble, not commands a script can name;
-/// neither engine models ensembles that way, so they are out of scope here.
+/// names only. The `tcl:file:*` entries 8.6 and later also list are the unsafe
+/// members of ensembles, which the registry names
+/// (`unsafe_ensemble_members`).
 ///
 /// Patch levels measured: 8.4.20, 8.5.19, 8.6.14, 9.0.4, 9.1b0.
 const MEASURED_HIDDEN: &[(TclVersion, &[&str])] = &[
@@ -430,6 +429,15 @@ const NOT_IMPLEMENTED: &[&str] = &[
     "clock",
 ];
 
+/// The names `release` hides the unsafe members of its ensembles under, sorted.
+fn unsafe_member_names(release: TclVersion) -> Vec<String> {
+    let mut names: Vec<String> = tcl_registry::shipped_ensembles::unsafe_ensemble_members(release)
+        .map(|(ensemble, member)| format!("tcl:{ensemble}:{member}"))
+        .collect();
+    names.sort();
+    names
+}
+
 /// The hidden set under each pinned release is exactly the measured tclsh
 /// set, narrowed to the commands this VM implements — no name list in
 /// `make_safe`, which is the registry's `Traits::SAFE_INTERP_HIDDEN`
@@ -453,8 +461,22 @@ fn safe_interp_hidden_set_matches_the_measured_tclsh_sets() {
             "interp create -safe s\nputs [lsort [interp hidden s]]\n",
         );
         assert!(ok, "[{version:?}] must not error: {out}");
-        let actual: Vec<&str> = out.split_whitespace().collect();
+        let (members, actual): (Vec<&str>, Vec<&str>) = out
+            .split_whitespace()
+            .partition(|name| name.starts_with("tcl:"));
         assert_eq!(actual, expected, "[{version:?}] hidden set");
+        let unsafe_members = unsafe_member_names(version);
+        assert!(
+            members
+                .iter()
+                .all(|name| unsafe_members.iter().any(|known| known == name)),
+            "[{version:?}] hidden members {members:?}"
+        );
+        assert_eq!(
+            members.contains(&"tcl:file:exists"),
+            version >= TclVersion::V8_6,
+            "[{version:?}] hidden members {members:?}"
+        );
     }
 }
 
@@ -512,14 +534,22 @@ fn measured_hidden_sets_match_real_tclsh_when_available() {
         ) else {
             continue;
         };
-        // Top-level command names only: C's ensemble-subcommand rewrite names
-        // (`tcl:file:atime`, `tcl:zipfs:mount`, …) are not commands a script
-        // can name and are not what this set models.
-        let actual: Vec<&str> = out
+        let (members, actual): (Vec<&str>, Vec<&str>) = out
             .split_whitespace()
-            .filter(|name| !name.starts_with("tcl:"))
-            .collect();
+            // `tcl::unsupported` is no ensemble, and neither runtime has
+            // `tcl::process` or `zipfs`.
+            .filter(|name| {
+                !["tcl:unsupported:", "tcl:process:", "tcl:zipfs:"]
+                    .iter()
+                    .any(|prefix| name.starts_with(prefix))
+            })
+            .partition(|name| name.starts_with("tcl:"));
         assert_eq!(actual, measured, "[{version:?}] real tclsh hidden set");
+        assert_eq!(
+            members,
+            unsafe_member_names(version),
+            "[{version:?}] real tclsh hidden members"
+        );
         checked += 1;
     }
     if checked == 0 {

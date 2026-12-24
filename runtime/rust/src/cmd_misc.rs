@@ -130,7 +130,7 @@ const ENCODING_SUBS: &[&[u8]] = &[
     b"user",
 ];
 
-fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"encoding subcommand ?arg ...?");
     }
@@ -141,16 +141,18 @@ fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         "encoding",
         ENCODING_SUBS,
     );
-    let index = match tcl_cmd_core::ensemble::release_subcommand_index(
-        interp.runtime_version(),
-        subs,
-        &word,
-        b"::tcl::encoding",
-    ) {
-        Ok(index) => index,
-        Err(error) => return interp.report_cmd_error(error),
+    let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(subs, &word, true) else {
+        return {
+            let release = interp.runtime_version();
+            interp.report_cmd_error(tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "encoding", subs, &word, release,
+            ))
+        };
     };
     match subs[index] {
+        b"dirs" if argv.len() > 3 => interp.wrong_args(b"encoding dirs ?dirList?"),
+        b"names" if argv.len() > 2 => interp.wrong_args(b"encoding names"),
+        b"profiles" if argv.len() > 2 => interp.wrong_args(b"encoding profiles"),
         // `encoding dirs ?list?` — we don't search encoding files; accept + ignore.
         b"dirs" => {
             interp.set_result_bytes(b"");
@@ -178,7 +180,6 @@ fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
             _ => interp.wrong_args(b"encoding system ?encoding?"),
         },
-        b"profiles" if argv.len() != 2 => interp.wrong_args(b"encoding profiles"),
         // C declares an empty argument name here.
         b"user" if argv.len() != 2 => interp.wrong_args(b"encoding user "),
         b"profiles" => {
@@ -199,12 +200,12 @@ fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             encoding_convert(interp, tcl_cmd_core::encoding::Direction::From, &argv[2..])
         }
         b"convertto" => encoding_convert(interp, tcl_cmd_core::encoding::Direction::To, &argv[2..]),
-        other => interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            subs,
-            other,
-            true,
-            b"::tcl::encoding",
-        )),
+        other => {
+            let release = interp.runtime_version();
+            interp.report_cmd_error(tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "encoding", subs, other, release,
+            ))
+        }
     }
 }
 

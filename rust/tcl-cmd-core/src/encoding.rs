@@ -133,6 +133,9 @@ impl Encoding {
     }
 }
 
+/// `encoding profiles`.
+pub const PROFILES: &str = "replace strict tcl8";
+
 /// `encoding names`: the encodings `version` converts.
 #[must_use]
 pub fn names(version: TclVersion) -> String {
@@ -157,9 +160,6 @@ pub fn names(version: TclVersion) -> String {
             .chain(EscapeEncoding::names()),
     )
 }
-
-/// `encoding profiles`.
-pub const PROFILES: &str = "replace strict tcl8";
 
 /// Which way an `encoding convert*` call converts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

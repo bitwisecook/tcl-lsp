@@ -1341,10 +1341,16 @@ impl Lowerer<'_> {
     pub(super) fn lower_dict(&mut self, seg: &SegmentedCommand, namespace: &str) -> Statement {
         let args = seg.args();
         let arg_tokens = seg.arg_tokens();
-        let sub = &args[0];
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        // The member an abbreviation selects.
+        let sub = self
+            .registry
+            .resolve_call(seg.name(), &words, self.registry.own_surface_query())
+            .and_then(|resolved| resolved.sub)
+            .map_or(words[0], |sub| sub.name);
         let sub_args = &args[1..];
 
-        match sub.as_str() {
+        match sub {
             "for" | "map" if sub_args.len() >= 3 => {
                 let Some(var_names) =
                     parse_var_list_names(&sub_args[0], WordValueRules::from_config(&self.config))

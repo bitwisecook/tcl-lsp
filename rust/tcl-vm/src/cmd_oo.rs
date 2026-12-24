@@ -1057,8 +1057,9 @@ pub(crate) fn oo_dispatch(
     argv: &[Value],
 ) -> Completion<Value> {
     if argv.is_empty() {
-        return err(format!(
-            "wrong # args: should be \"{invoked} method ?arg ...?\""
+        return vm.raise_arity_error(tcl_registry::usage::ArityError::new(
+            vec![invoked.to_owned()],
+            "method ?arg ...?",
         ));
     }
     let method = argv[0].to_str().to_string();
@@ -1785,7 +1786,8 @@ fn run_step_inner(
         let res = vm.invoke_command(&name, &words[1..]);
         vm.pop_ns();
         vm.oo.call_stack.pop();
-        return res;
+        let source = usage_prefix.split(' ').map(str::to_owned).collect();
+        return vm.redirected_answer(source, prefix.len(), res);
     }
 
     let obj_ns = vm.oo.objects.get(&obj_key).map_or_default(|o| o.ns.clone());
@@ -2023,12 +2025,11 @@ fn cmd_my(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return err("invalid command name \"my\"");
     };
     let obj = fr.object;
-    let invoked = fr.invoked.clone();
     let Some((method, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"my methodName ?arg ...?\"");
+        return err("wrong # args: should be \"my method ?arg ...?\"");
     };
     let method = method.to_str().to_string();
-    oo_invoke(vm, obj, &method, rest, false, &invoked)
+    oo_invoke(vm, obj, &method, rest, false, "my")
 }
 
 /// The object a method frame reports as `self` — its command name (C's
@@ -2882,7 +2883,7 @@ pub(crate) fn object_namespace_name(vm: &Vm, key: OoId) -> Value {
 /// `info object subcommand object ?arg…?`.
 pub(crate) fn info_object(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"info object subcommand object ?arg ...?\"");
+        return err("wrong # args: should be \"info object subcommand ?arg ...?\"");
     };
     let sub = sub.to_str();
     let subcommands = info_oo_subcommands(InfoOoEnsembleKind::Object, vm.runtime_version());
@@ -3069,7 +3070,7 @@ fn info_object_isa(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 /// `info class subcommand class ?arg…?`.
 pub(crate) fn info_class(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"info class subcommand class ?arg ...?\"");
+        return err("wrong # args: should be \"info class subcommand ?arg ...?\"");
     };
     let sub = sub.to_str();
     let subcommands = info_oo_subcommands(InfoOoEnsembleKind::Class, vm.runtime_version());

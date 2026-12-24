@@ -36,6 +36,59 @@ const POLL_INTERVAL: Duration = Duration::from_millis(50);
 /// Default handler prefix reported by `interp bgerror`.
 pub const DEFAULT_BGERROR_PREFIX: &str = "::tcl::Bgerror";
 
+/// What running a handler whose interpreter an earlier report deleted fails with.
+pub const DELETED_INTERPRETER: &str = "attempt to call eval in deleted interpreter";
+
+/// The frame `after` adds to the trace of a script that did not complete normally.
+pub const AFTER_SCRIPT_FRAME: &str = "\"after\" script";
+
+/// The event completion [`DEFAULT_BGERROR_PREFIX`] is handed, read from its
+/// message and return-options arguments.
+pub struct BackgroundCompletion {
+    code: i32,
+}
+
+impl BackgroundCompletion {
+    /// Read the `-level` and `-code` options, in the order C checks them.
+    /// `None` when the event completed normally and there is nothing to report.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for a missing option or one `integer` cannot read.
+    pub fn read<V>(
+        level: Option<V>,
+        code: Option<V>,
+        release: tcl_dialect::TclVersion,
+        mut integer: impl FnMut(V) -> Result<i32, CmdError>,
+    ) -> Result<Option<Self>, CmdError> {
+        let mut read = |value: Option<V>, name| {
+            value
+                .ok_or_else(|| missing_return_option(name, release))
+                .and_then(&mut integer)
+        };
+        let level = read(level, "-level")?;
+        let code = read(code, "-code")?;
+        let code = if level == 0 { code } else { 2 };
+        Ok((code != 0).then_some(Self { code }))
+    }
+
+    /// The text to report in place of the completion's own result, which only
+    /// an error's result is. It also leads the published `errorInfo`.
+    #[must_use]
+    pub fn replacement_message(&self) -> Option<String> {
+        (self.code != 1).then(|| crate::error::unexpected_result_message(self.code.into()))
+    }
+}
+
+fn missing_return_option(name: &str, release: tcl_dialect::TclVersion) -> CmdError {
+    let message = format!("missing return option \"{name}\"");
+    if release < tcl_dialect::TclVersion::V8_6 {
+        CmdError::new(message)
+    } else {
+        CmdError::with_error_code(message, "TCL ARGUMENT MISSING")
+    }
+}
+
 /// Tcl requires a nonempty list for a configured background-error handler.
 #[must_use]
 pub fn invalid_bgerror_prefix(release: tcl_dialect::TclVersion) -> CmdError {

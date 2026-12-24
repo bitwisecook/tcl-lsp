@@ -623,7 +623,7 @@ fn namespace_eval_wrong_args() {
     assert!(!ok);
     assert_eq!(
         msg,
-        r#"wrong # args: should be "namespace eval name arg ?arg ...?""#
+        r#"wrong # args: should be "namespace eval name arg ?arg...?""#
     );
 }
 
@@ -757,7 +757,7 @@ fn namespace_inscope() {
     assert!(!ok);
     assert_eq!(
         msg,
-        r#"wrong # args: should be "namespace inscope namespace arg ?arg ...?""#
+        r#"wrong # args: should be "namespace inscope name arg ?arg...?""#
     );
 }
 
@@ -1544,19 +1544,19 @@ fn namespace_import_force() {
 }
 
 /// `namespace path` set-path errors: a malformed list, and the wrong arg count.
-/// (The VM's wrong-args message uses `?nsList?`; tclsh9.0 uses `?pathList?` —
-/// a wording divergence, so this asserts only the malformed-list path against
-/// tclsh and pins the VM's arg-count message separately.)
 #[test]
 fn namespace_path_set_errors() {
     // tclsh (both): a malformed path list surfaces the parse error.
     let (ok, msg, _) = run("namespace eval foo {namespace path \"\\{\"}");
     assert!(!ok);
     assert_eq!(msg, "unmatched open brace in list");
-    // VM arg-count message (note: tclsh9.0 says `?pathList?`, VM says `?nsList?`).
+    // tclsh (both): too many words.
     let (ok, msg, _) = run("namespace path a b");
     assert!(!ok);
-    assert_eq!(msg, r#"wrong # args: should be "namespace path ?nsList?""#);
+    assert_eq!(
+        msg,
+        r#"wrong # args: should be "namespace path ?pathList?""#
+    );
 }
 
 // Wrong-arg-count arms & error-propagation paths (close the last gaps)
@@ -1641,26 +1641,20 @@ fn namespace_eval_global_and_body_parse_error() {
     assert_eq!(msg, "extra characters after close-quote");
 }
 
-/// `namespace inscope` / `eval` bare (missing the script/body args). The VM's
-/// usage wording diverges slightly from tclsh9.0 — it reads `namespace`/`name`
-/// plus `?arg ...?` where tclsh reads `name` plus `?arg...?`. Asserting the
-/// VM's actual message and recording the divergence (error text only), e.g.
-/// `namespace inscope foo`:
-///   tclsh9.0: `wrong # args: should be "namespace inscope name arg ?arg...?"`
-///   VM:       `wrong # args: should be "namespace inscope namespace arg ?arg ...?"`
+/// `namespace inscope` / `eval` bare (missing the script/body args), as tclsh words them.
 #[test]
 fn namespace_inscope_eval_bare_wrong_args() {
     let (ok, msg, _) = run("namespace inscope foo");
     assert!(!ok);
     assert_eq!(
         msg,
-        r#"wrong # args: should be "namespace inscope namespace arg ?arg ...?""#
+        r#"wrong # args: should be "namespace inscope name arg ?arg...?""#
     );
     let (ok, msg, _) = run("namespace eval");
     assert!(!ok);
     assert_eq!(
         msg,
-        r#"wrong # args: should be "namespace eval name arg ?arg ...?""#
+        r#"wrong # args: should be "namespace eval name arg ?arg...?""#
     );
 }
 
@@ -1692,16 +1686,14 @@ fn namespace_code_at_global_scope() {
     );
 }
 
-/// Bare `namespace inscope` (zero args) hits the `split_first` empty arm. (Same
-/// VM-vs-tclsh wording divergence as the other inscope/eval usages — `namespace`
-/// + `?arg ...?` rather than tclsh9.0's `name` + `?arg...?`.)
+/// Bare `namespace inscope` (zero args) hits the `split_first` empty arm.
 #[test]
 fn namespace_inscope_zero_args() {
     let (ok, msg, _) = run("namespace inscope");
     assert!(!ok);
     assert_eq!(
         msg,
-        r#"wrong # args: should be "namespace inscope namespace arg ?arg ...?""#
+        r#"wrong # args: should be "namespace inscope name arg ?arg...?""#
     );
 }
 

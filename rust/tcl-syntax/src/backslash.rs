@@ -239,9 +239,37 @@ fn collapsed_bytes_to_str<'s>(text: &'s str, collapsed: Cow<'s, [u8]>) -> Cow<'s
     }
 }
 
+/// `script` without the blanks around it. A last blank that a backslash
+/// escapes is part of a word and stays.
+#[must_use]
+pub fn trim_blanks(script: &str) -> &str {
+    let script = script.trim_start();
+    let end = script.trim_end().len();
+    let escapes = script[..end]
+        .bytes()
+        .rev()
+        .take_while(|byte| *byte == b'\\')
+        .count();
+    let blank = script[end..].chars().next().filter(|_| escapes % 2 == 1);
+    &script[..end + blank.map_or(0, char::len_utf8)]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn trim_blanks_keeps_an_escaped_last_blank() {
+        for (script, trimmed) in [
+            (" id a \n", "id a"),
+            (r" id a\  ", r"id a\ "),
+            (r"id a\\  ", r"id a\\"),
+            (r"\ ", r"\ "),
+            (" \n", ""),
+        ] {
+            assert_eq!(trim_blanks(script), trimmed);
+        }
+    }
 
     #[test]
     fn brace_continuations_collapse_like_tcl9() {

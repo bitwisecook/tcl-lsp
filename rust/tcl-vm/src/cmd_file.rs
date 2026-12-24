@@ -31,7 +31,7 @@ use tcl_cmd_core::path::{self, PathReading};
 use tcl_platform::Filesystem;
 use tcl_runtime_api::Completion;
 
-use crate::interp::{Vm, err, ok};
+use crate::interp::{Vm, err, err_wrong_args, ok};
 use crate::value::Value;
 
 pub(crate) fn register(vm: &mut Vm) {
@@ -58,7 +58,10 @@ fn cmd_exec(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
-fn cmd_pwd(vm: &mut Vm, _args: &[Value]) -> Completion<Value> {
+fn cmd_pwd(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    if !args.is_empty() {
+        return err("wrong # args: should be \"pwd\"");
+    }
     match vm.host().env().cwd() {
         Ok(p) => ok(Value::string(p)),
         Err(e) => err(format!("error getting working directory name: {e}")),
@@ -136,10 +139,6 @@ const FILE_SUBS: &[&str] = &[
     "writable",
 ];
 
-/// `file`'s implementation namespace — the `ns_fqn` an empty ensemble's miss
-/// message would name (`TclMakeEnsemble`, `tclFileName.c`).
-const FILE_NS: &[u8] = b"::tcl::file";
-
 /// Resolve a `file` subcommand word to its canonical name through the shared
 /// ensemble owner: exact match wins, else a unique prefix — so `file ext`
 /// resolves to `extension` (cmdAH.test). `subs` is the emulated release's
@@ -159,6 +158,8 @@ fn file_path_op(vm: &mut Vm, canon: &str, rest: &[Value]) -> Option<Completion<V
     let release = vm.runtime_version();
     let reading = PathReading::of_release(release);
     Some(match canon {
+        "join" if rest.is_empty() => err_wrong_args("file join name ?name ...?"),
+        "separator" if rest.len() > 1 => err_wrong_args("file separator ?name?"),
         "join" => {
             let names: Vec<String> = rest.iter().map(|name| name.to_str().to_string()).collect();
             path_str(&path::join(&names, reading))
@@ -254,14 +255,13 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // arms below match on the canonical name, so a word the *pinned release*
     // does not have would otherwise still dispatch.
     let Some(canon) = canonical_file_sub(subs, &sub_str) else {
-        return err(
-            String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
+        return crate::command::completion_from_cmd_error(
+            tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "file",
                 subs,
                 sub_str.as_bytes(),
-                true,
-                FILE_NS,
-            ))
-            .into_owned(),
+                vm.runtime_version(),
+            ),
         );
     };
     // Pure path-text subcommands (no filesystem access) are handled first; the
@@ -274,12 +274,12 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         // `readable`/`writable`/`executable` only check existence (good enough
         // for the test host where files are owned by the runner).
         "exists" | "readable" | "writable" | "executable" => {
-            bool_query(vm.host().filesystem(), rest, |fs, p| fs.exists(p))
+            bool_query(vm.host().filesystem(), canon, rest, |fs, p| fs.exists(p))
         }
-        "isdirectory" | "isdir" => bool_query(vm.host().filesystem(), rest, |fs, p| {
+        "isdirectory" | "isdir" => bool_query(vm.host().filesystem(), canon, rest, |fs, p| {
             fs.metadata(p).is_ok_and(|m| m.is_dir)
         }),
-        "isfile" => bool_query(vm.host().filesystem(), rest, |fs, p| {
+        "isfile" => bool_query(vm.host().filesystem(), canon, rest, |fs, p| {
             fs.metadata(p).is_ok_and(|m| m.is_file)
         }),
         "size" => match rest {
@@ -329,14 +329,13 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         }
         // Reached by a word that matched nothing, prefixed several entries, or
         // resolved to a subcommand this engine does not implement.
-        other => err(
-            String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
+        other => crate::command::completion_from_cmd_error(
+            tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "file",
                 subs,
                 other.as_bytes(),
-                true,
-                FILE_NS,
-            ))
-            .into_owned(),
+                vm.runtime_version(),
+            ),
         ),
     }
 }
@@ -345,12 +344,13 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// filesystem (`None`) answers `false` — nothing exists where there is no fs.
 fn bool_query(
     fs: Option<&dyn Filesystem>,
+    canon: &str,
     rest: &[Value],
     pred: impl Fn(&dyn Filesystem, &str) -> bool,
 ) -> Completion<Value> {
     match rest {
         [p] => ok(Value::bool(fs.is_some_and(|fs| pred(fs, &p.to_str())))),
-        _ => err("wrong # args: should be \"file <op> name\""),
+        _ => err_wrong_args(&format!("file {canon} name")),
     }
 }
 

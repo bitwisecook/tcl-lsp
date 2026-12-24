@@ -254,6 +254,9 @@ fn file_tempfile_prefix_is_unique_before_tcl9() {
 /// tclsh8.4.20:  encoding d           -> bad option "d": must be convertfrom,
 ///                                       convertto, names, or system
 /// tclsh8.5.19:  encoding d           -> the encoding directory list
+///
+/// C only made these ensembles in 8.6, so 8.4 and 8.5 word the miss `bad
+/// option`.
 #[test]
 fn binary_and_encoding_tables_follow_the_emulated_release() {
     let mut old = at(TclVersion::V8_5);

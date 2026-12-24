@@ -259,6 +259,8 @@ pub(crate) struct Frame {
     /// `cmd_package::finish_phase`, which pushes the next script or delivers
     /// the require's own completion — the `try_ctx` pattern.
     package: Option<Box<crate::cmd_package::RequireState>>,
+    /// Set on the activation running a file a coroutine `source`d.
+    sourced: Option<Box<SourcedFile>>,
     /// Set on the body of a `dict with` or `dict update`: the variables it
     /// writes back to the dictionary when it completes, however it does.
     dict_body: Option<Box<crate::cmd_dict::WriteBack>>,
@@ -340,6 +342,21 @@ pub(crate) struct EvalReq {
     pub(crate) level: Option<usize>,
 }
 
+/// A `source` deferred to the explicit stack of the coroutine that runs it.
+pub(crate) struct SourceReq {
+    pub(crate) script: crate::compiled::CompiledUnit,
+    pub(crate) fatal_tail: Option<FatalTail>,
+    pub(crate) location: ScriptFrame,
+    pub(crate) file: SourcedFile,
+}
+
+/// What `source` settles once its file's script completes.
+pub(crate) struct SourcedFile {
+    pub(crate) path: String,
+    /// `info script` as `source` found it, which it puts back.
+    pub(crate) previous_filename: Option<Value>,
+}
+
 /// A `catch` body deferred to the explicit stack: the compiled body plus the
 /// variable names to bind once it completes. Mirrors [`EvalReq`], but
 /// its completion is absorbed (see [`Frame::catch`]).
@@ -352,29 +369,6 @@ pub(crate) struct CatchReq {
     /// The release compiles this `catch` and evaluates its script word inside
     /// the catch range of the code that holds it.
     pub(crate) evaluates_word: bool,
-}
-
-/// How the words of the command now called differ from those its caller wrote,
-/// for its usage message (C's `ensembleRewrite`).
-pub(crate) struct EnsembleUsage {
-    /// The argument vector this belongs to: a nested dispatch has another one
-    /// and its own usage.
-    args_address: usize,
-    /// The words the caller wrote that were replaced.
-    source: Vec<Value>,
-    /// The number of words that replaced them, the command among them.
-    inserted: usize,
-}
-
-impl EnsembleUsage {
-    fn is_for(&self, args: &[Value]) -> bool {
-        self.args_address == args.as_ptr() as usize
-    }
-
-    pub(crate) fn prefix(&self, args: &[Value]) -> Option<String> {
-        (self.is_for(args) && self.inserted == 1)
-            .then(|| Value::list(self.source.clone()).to_str().to_string())
-    }
 }
 
 /// A `subst` deferred to the explicit stack: the template plus its three
@@ -527,6 +521,7 @@ impl Frame {
             each_loop: None,
             try_ctx: None,
             package: None,
+            sourced: None,
             dict_body: None,
             level_restore: None,
             exec_leave: Vec::new(),
@@ -610,8 +605,15 @@ impl Frame {
     /// A **catch** activation: the body runs on the explicit stack (yieldable),
     /// but its completion is absorbed by the catch epilogue rather than delivered
     /// to the parent (see [`Frame::catch`]).
-    pub(crate) fn new_catch(req: CatchReq) -> Self {
+    pub(crate) fn new_catch(req: CatchReq, caller: Option<&Self>) -> Self {
         let mut f = Self::from_compiled_unit(req.script);
+        // The release compiles a literal script with the code that holds it,
+        // whose lines it then counts.
+        if req.compiled && !req.evaluates_word {
+            f.script_line_base = caller
+                .and_then(|frame| frame.asm.instructions.get(frame.pc.saturating_sub(1)))
+                .map_or(0, |invoke| invoke.nested_script_line.saturating_sub(1));
+        }
         f.catch = Some(Box::new(CatchCtx {
             resvar: req.resvar,
             optvar: req.optvar,
@@ -690,6 +692,14 @@ impl Frame {
         let mut f = Self::from_compiled_unit(req.script);
         f.last_options = initial_options;
         f.try_ctx = Some(Box::new(req.state));
+        f
+    }
+
+    fn new_sourced(req: SourceReq) -> Self {
+        let mut f = Self::from_compiled_unit(req.script);
+        f.location = req.location;
+        f.fatal_tail = req.fatal_tail;
+        f.sourced = Some(Box::new(req.file));
         f
     }
 
@@ -829,6 +839,9 @@ enum Tick {
     /// (yieldable) via a package activation ([`Vm::package_frame`]). Drained
     /// from `Vm.pending.package`.
     PushPackage(crate::cmd_package::PackageReq),
+    /// Run a file a coroutine `source`d on its explicit stack (yieldable).
+    /// Drained from `Vm.pending.source`.
+    PushSource(Box<SourceReq>),
     /// Push the body of a `dict with` or `dict update`, drained from
     /// `Vm.pending.dict_body`.
     PushDictBody(crate::cmd_dict::DictBodyReq),
@@ -889,6 +902,9 @@ type LoggedCommand = (String, u32, Vec<(String, u32)>);
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ActivationRole {
     Plain,
+    /// Runs an alias's target words, which C dispatches without a script: an
+    /// error leaving them is logged at the alias's call site only.
+    AliasTarget,
     /// Runs a scheduled `tailcall` in place of a completed procedure, so an
     /// error leaving it is logged at the procedure's own call site too.
     TailcallReplacement,
@@ -1482,55 +1498,18 @@ fn irule(f: &mut Frame, op: BinOp) -> Result<(), Completion<Value>> {
     }
 }
 
-/// The Tcl `wrong # args` usage message for a proc.
-fn proc_usage(proc: &ProcDef, rewritten: Option<&EnsembleUsage>, argv: &[Value]) -> String {
-    // `proc.name` is the VM's unrooted key: construction-inverse tail —
-    // an `rsplit` would misread a lone-colon name.
-    let simple = proc.usage_name.as_deref().map_or_else(
-        || crate::interp::key_holder_and_tail_unrooted(&proc.name).1,
-        str::to_owned,
-    );
-    // Each desired-arg word is list-quoted (C's `Tcl_WrongNumArgs`), so a param
-    // name containing spaces shows as `{a b c}` and an empty name as `{}`
-    // (proc-3.6/3.7). A trailing `args` becomes the raw `?arg ...?` suffix — not
-    // a list element, so its space isn't braced.
-    //
-    // A multi-word `usage_name` (`apply lambdaExpr`, a method's `<obj> <method>`)
-    // is already several leading words, not one name — split it so each is its
-    // own (unbraced) list element rather than one `{apply lambdaExpr}` blob.
-    //
-    // Where an ensemble or an alias inserted leading arguments, the message
-    // starts with the words they replaced and leaves out their parameters.
-    let named = proc
-        .params
-        .iter()
-        .take_while(|param| param.name != "args")
-        .count();
-    let rewritten = rewritten.filter(|usage| usage.is_for(argv) && usage.inserted <= named + 1);
-    let supplied = rewritten.map_or(0, |usage| usage.inserted - 1);
-    let mut elems: Vec<Value> = rewritten.map_or_else(
-        || {
-            if proc.usage_name.is_some() {
-                simple.split(' ').map(Value::string).collect()
-            } else {
-                vec![Value::string(simple)]
-            }
-        },
-        |usage| usage.source.clone(),
-    );
-    let mut suffix = "";
-    for p in &proc.params[supplied..] {
-        if p.name == "args" {
-            suffix = " ?arg ...?";
-            break;
-        } else if p.default.is_some() {
-            elems.push(Value::string(format!("?{}?", p.name)));
-        } else {
-            elems.push(Value::string(p.name.clone()));
-        }
+/// The words an `INVOKE_REPLACE` call was written as, its subcommand spelt out
+/// where the script abbreviated it.
+fn invoke_replace_source(words: &[Value], implementation: &Value) -> Vec<String> {
+    let mut source = crate::arity::texts(words);
+    let implementation = implementation.to_str();
+    if let Some(word) = source.last_mut()
+        && let Some((_, member)) = implementation.rsplit_once("::")
+        && member.starts_with(word.as_str())
+    {
+        member.clone_into(word);
     }
-    let joined = Value::list(elems).to_str();
-    format!("wrong # args: should be \"{joined}{suffix}\"")
+    source
 }
 
 impl Vm {
@@ -1749,19 +1728,18 @@ impl Vm {
         acts.push(frame);
     }
 
-    /// [`Self::enter_proc`] for a [`Tick::Call`], with the usage its dispatch
-    /// left in `pending.call_usage`.
+    /// [`Self::enter_proc`] for a [`Tick::Call`], with the error its dispatch
+    /// left in `pending.call_error`.
     fn enter_called_proc(
         &mut self,
         proc: &Rc<ProcDef>,
         invoked: &Value,
         argv: &[Value],
     ) -> Result<(), Completion<Value>> {
-        let usage = self.pending.call_usage.take();
-        let saved = std::mem::replace(&mut self.pending.ensemble_usage, usage);
-        let entered = self.enter_proc(proc, invoked, argv);
-        self.pending.ensemble_usage = saved;
-        entered
+        match self.pending.call_error.take() {
+            Some(error) => Err(error),
+            None => self.enter_proc(proc, invoked, argv),
+        }
     }
 
     fn settle_pending_exec_leave(&mut self, completion: Completion<Value>) -> Completion<Value> {
@@ -1853,7 +1831,7 @@ impl Vm {
                 TickAction::Resume
             }
             Tick::PushCatch(req) => {
-                self.push_frame(acts, Frame::new_catch(req));
+                self.push_frame(acts, Frame::new_catch(req, acts.last()));
                 TickAction::Resume
             }
             Tick::PushSubst { req, placeholder } => {
@@ -1875,6 +1853,10 @@ impl Vm {
             Tick::PushPackage(req) => {
                 let frame = self.package_frame(req);
                 self.push_frame(acts, frame);
+                TickAction::Resume
+            }
+            Tick::PushSource(req) => {
+                self.push_frame(acts, Frame::new_sourced(*req));
                 TickAction::Resume
             }
             Tick::PushDictBody(req) => {
@@ -2166,6 +2148,9 @@ impl Vm {
             if let Some(state) = frame.package.take() {
                 crate::cmd_package::abandon_require(self, &state);
             }
+            if let Some(file) = frame.sourced.take() {
+                self.restore_script_filename(file.previous_filename);
+            }
         }
         self.finish_coroutine_flow();
         self.swap_flow(parked);
@@ -2229,6 +2214,7 @@ impl Vm {
     fn log_failed_command(&mut self, frame: Option<&Frame>, c: &Completion<Value>) {
         let mut fold_failure = false;
         let wide = self.runtime_version().emits_wide_instructions_only();
+        let frame = frame.filter(|frame| frame.role != ActivationRole::AliasTarget);
         if c.code == Code::Error
             && let Some((text, line, context, enclosing)) = frame.and_then(|frame| {
                 frame
@@ -2239,12 +2225,12 @@ impl Vm {
                         if instruction.error_origin == tcl_bytecode::ErrorOrigin::ConstantFold {
                             fold_failure = true;
                         }
-                        let (source_text, line) = instruction.error_info_text();
+                        let (source_text, line, enclosing) = frame.asm.error_info(instruction);
                         let text = match instruction.error_stack_context.as_ref() {
                             Some(ErrorStackContext::CommandResult {
                                 error_info_command, ..
                             }) => error_info_command.clone(),
-                            None => source_text.to_owned(),
+                            None => source_text,
                         };
                         let context = Self::inner_context(
                             instruction,
@@ -2253,12 +2239,7 @@ impl Vm {
                             &text,
                             wide,
                         );
-                        (
-                            text,
-                            line,
-                            context,
-                            instruction.error_info_enclosing().to_vec(),
-                        )
+                        (text, line, context, enclosing)
                     })
             })
         {
@@ -2369,7 +2350,11 @@ impl Vm {
         // Each appends its body frame then its enclosing command's `invoked from
         // within` frame, whose line drives the next-outer frame.
         for r in crate::cmd_frames::separate_evaluations(&act.asm, failing, act.part_of_procedure) {
-            let body_line = self.error_line().saturating_sub(r.line_base).max(1);
+            let body_line = self
+                .error_line()
+                .saturating_add(act.asm.body_base_line.max(1) - 1)
+                .saturating_sub(r.line_base)
+                .max(1);
             match &r.frame {
                 ErrorRegionFrame::Body(label) => self.append_body_frame_line(label, body_line),
                 ErrorRegionFrame::Line(text) => {
@@ -2380,7 +2365,7 @@ impl Vm {
             }
             // C evaluates the body as a script of its own, so the enclosing
             // command is a logged command in the error stack too.
-            self.log_command_info(&r.cmd_text, "", r.cmd_line);
+            self.log_command_info(&r.cmd_text, "", act.asm.body_line(r.cmd_line));
         }
     }
 
@@ -2483,8 +2468,16 @@ impl Vm {
         } else if let Some(label) = act.body_label {
             self.append_body_frame(label);
         } else {
-            if act.script_line_base > 0 {
-                self.set_error_line(self.error_line() + act.script_line_base);
+            if self.error_line_logged() && act.script_line_base > 0 {
+                // A loop's own activation has no code.
+                let base = acts
+                    .iter()
+                    .rev()
+                    .find(|holder| !holder.asm.instructions.is_empty())
+                    .map_or(act.script_line_base, |holder| {
+                        holder.asm.body_line(act.script_line_base + 1) - 1
+                    });
+                self.set_error_line(self.error_line() + base);
             }
             // A command substitution's script in a directly evaluated
             // statement is logged again by the commands enclosing it.
@@ -2522,14 +2515,7 @@ impl Vm {
             .asm
             .instructions
             .get(frame.pc.saturating_sub(1))
-            .map(|instruction| {
-                let (text, line) = instruction.error_info_text();
-                (
-                    text.to_owned(),
-                    line,
-                    instruction.error_info_enclosing().to_vec(),
-                )
-            })
+            .map(|instruction| frame.asm.error_info(instruction))
     }
 
     /// Log an instruction's command and, when that logs it, the commands
@@ -2652,6 +2638,7 @@ impl Vm {
             let defer_exec_leave = act.catch.is_some()
                 || act.try_ctx.is_some()
                 || act.package.is_some()
+                || act.sourced.is_some()
                 || act.dict_body.is_some();
             if !defer_exec_leave && !act.exec_leave.is_empty() {
                 c = self.settle_exec_leaves(&mut act.exec_leave, c);
@@ -2822,6 +2809,11 @@ impl Vm {
                 crate::cmd_try::TryOutcome::Deliver(fc) => c = fc,
             }
         }
+        if let Some(file) = act.sourced.take() {
+            self.clear_error_logged();
+            self.settle_sourced_file(*file, &mut c);
+            self.log_failed_command(acts.last(), &c);
+        }
         // A require runs its loader after its `package unknown` callback. A
         // failed require is the parent's failed command, which no inner frame
         // has logged.
@@ -2876,44 +2868,29 @@ impl Vm {
             } else {
                 "continue"
             };
-            // Report the offending command's own line in the proc frame (C's
-            // `iPtr->errorLine`), taken from the instruction that produced the
-            // completion.
-            if let Some(line) = act
-                .asm
-                .instructions
-                .get(act.pc.saturating_sub(1))
-                .map(|i| i.source_line)
-                .filter(|&l| l != 0)
-            {
-                self.set_error_line(line);
-            }
+            let carried = crate::command::carried_options(&c.options);
             let message = format!("invoked \"{word}\" outside of a loop");
             *c = if self.runtime_version().has_unexpected_result_error_codes() {
                 crate::command::err_with_code(message, "TCL RESULT UNEXPECTED")
             } else {
                 err(message)
             };
+            // 8.5 resets the result, and its options with it.
+            if self.runtime_version() >= tcl_dialect::TclVersion::V8_6 && !carried.is_empty() {
+                let code = crate::command::opt_get(&c.options, "-errorcode")
+                    .unwrap_or_else(|| Value::string("NONE"));
+                c.options = crate::command::with_carried(
+                    carried,
+                    &crate::command::options_dict(Code::Error, 0, &[("-errorcode", code)]),
+                );
+            }
             self.seed_error_info(format!("invoked \"{word}\" outside of a loop"));
         }
-        // The `(procedure … line N)` frame reports the body-relative line of the
-        // failing command. A runtime-compiled proc body (the common case) carries
-        // body-relative instruction lines with `body_base_line == 0`, so the line
-        // is used as-is; a proc compiled inside a module carries absolute lines, so
-        // subtract its definition line (`absolute − base + 1`).
         let mut lambda_call = None;
         if c.code == Code::Error
             && let Some(name) = self.current_proc_name()
         {
-            let base = act.asm.body_base_line;
-            let n = if base == 0 {
-                self.error_line().max(1)
-            } else {
-                self.error_line()
-                    .saturating_sub(base)
-                    .saturating_add(1)
-                    .max(1)
-            };
+            let n = self.error_line().max(1);
             if std::mem::take(&mut self.pending.body_compile_failed) {
                 // C names the procedure by the word that invoked it.
                 let invoked = call_words
@@ -3016,11 +2993,7 @@ impl Vm {
     /// The error C's `ProcessUnexpectedResult` makes of a completion code a
     /// context cannot take.
     pub(crate) fn unexpected_result(&mut self, code: Code) -> Completion<Value> {
-        let message = match code {
-            Code::Break => "invoked \"break\" outside of a loop".to_owned(),
-            Code::Continue => "invoked \"continue\" outside of a loop".to_owned(),
-            other => format!("command returned bad code: {}", other.as_int()),
-        };
+        let message = tcl_cmd_core::error::unexpected_result_message(code.as_int());
         if self.runtime_version().has_unexpected_result_error_codes() {
             crate::command::err_with_code(
                 message,
@@ -3093,6 +3066,9 @@ impl Vm {
         } else {
             acts.last()
         };
+        if invoker.is_some_and(|parent| parent.role == ActivationRole::AliasTarget) {
+            return;
+        }
         let (logged, enclosing) = match invoker.and_then(Self::current_command_text) {
             Some((text, line, enclosing)) => (Some((text, line)), enclosing),
             None => (None, Vec::new()),
@@ -3175,6 +3151,9 @@ impl Vm {
         if self.recursion_depth() >= self.recursion_limit() {
             return Err(err("too many nested evaluations (infinite loop?)"));
         }
+        if let Some(error) = self.procedure_arity_error(proc, &invoked.to_str(), argv.len()) {
+            return Err(error);
+        }
         let call_argv = proc.call_identity.clone().unwrap_or_else(|| {
             let mut words = Vec::with_capacity(argv.len() + 1);
             words.push(invoked.clone());
@@ -3196,22 +3175,7 @@ impl Vm {
                 i += 1;
             } else if let Some(d) = &p.default {
                 self.set_local(&p.name, d.clone());
-            } else {
-                self.pop_call_frame();
-                return Err(err(proc_usage(
-                    proc,
-                    self.pending.ensemble_usage.as_ref(),
-                    argv,
-                )));
             }
-        }
-        if i < argv.len() {
-            self.pop_call_frame();
-            return Err(err(proc_usage(
-                proc,
-                self.pending.ensemble_usage.as_ref(),
-                argv,
-            )));
         }
         // The body resolves names in the proc's defining namespace — the exact
         // token it was bound in, not whatever currently answers to that name.
@@ -3718,14 +3682,13 @@ impl Vm {
                     Err(c) => {
                         // C logs only an error; a `TCL_RETURN` carrying `-code error` is
                         // raised at the procedure boundary, which logs the call instead.
-                        if c.code == Code::Error {
-                            let (cmd_text, line) = instr.error_info_text();
-                            let cmd_text = cmd_text.to_owned();
+                        if c.code == Code::Error && f.role != ActivationRole::AliasTarget {
+                            let (cmd_text, line, enclosing) = f.asm.error_info(instr);
                             let msg = c.result.to_str().to_string();
                             self.log_command_with_enclosing(
                                 &cmd_text,
                                 Value::string(cmd_text.as_str()),
-                                instr.error_info_enclosing(),
+                                &enclosing,
                                 &msg,
                                 line,
                             );
@@ -3811,6 +3774,12 @@ impl Vm {
                         // loop's exception range / a proc boundary handles it).
                         Err(e) => {
                             let code = e.code.unwrap_or(Code::Error);
+                            if instr.evaluation == CommandEvaluation::Compiled
+                                && word_line.is_some()
+                                && self.error_logged()
+                            {
+                                self.set_error_line(f.asm.body_line(self.error_line()));
+                            }
                             // Evaluated directly, the commands enclosing the
                             // substitution are levels of their own, which log
                             // after the command inside it logged; 8.4's
@@ -3822,12 +3791,12 @@ impl Vm {
                                 {
                                     self.mark_error_logged_through_frames();
                                 } else {
-                                    let (text, line) = instr.error_info_text();
+                                    let (text, line, enclosing) = f.asm.error_info(instr);
                                     self.clear_error_logged();
                                     self.log_command_with_enclosing(
-                                        text,
-                                        Value::string(text),
-                                        instr.error_info_enclosing(),
+                                        &text,
+                                        Value::string(text.as_str()),
+                                        &enclosing,
                                         &e.message,
                                         line,
                                     );
@@ -5389,9 +5358,8 @@ impl Vm {
                     Err(c) => {
                         // C logs only an error; a `TCL_RETURN` carrying `-code error` is
                         // raised at the procedure boundary, which logs the call instead.
-                        if c.code == Code::Error {
-                            let (cmd_text, line) = instr.error_info_text();
-                            let cmd_text = cmd_text.to_owned();
+                        if c.code == Code::Error && f.role != ActivationRole::AliasTarget {
+                            let (cmd_text, line, enclosing) = f.asm.error_info(instr);
                             let msg = c.result.to_str().to_string();
                             self.log_command_with_enclosing(
                                 &cmd_text,
@@ -5401,7 +5369,7 @@ impl Vm {
                                     &cmd_text,
                                     self.runtime_version().emits_wide_instructions_only(),
                                 ),
-                                instr.error_info_enclosing(),
+                                &enclosing,
                                 &msg,
                                 line,
                             );
@@ -5460,8 +5428,7 @@ impl Vm {
                             // C logs only an error; a `TCL_RETURN` carrying `-code error` is
                             // raised at the procedure boundary, which logs the call instead.
                             if c.code == Code::Error {
-                                let (cmd_text, line) = instr.error_info_text();
-                                let cmd_text = cmd_text.to_owned();
+                                let (cmd_text, line, enclosing) = f.asm.error_info(instr);
                                 let msg = c.result.to_str().to_string();
                                 self.log_command_with_enclosing(
                                     &cmd_text,
@@ -5471,7 +5438,7 @@ impl Vm {
                                         &cmd_text,
                                         self.runtime_version().emits_wide_instructions_only(),
                                     ),
-                                    instr.error_info_enclosing(),
+                                    &enclosing,
                                     &msg,
                                     line,
                                 );
@@ -5507,10 +5474,9 @@ impl Vm {
                 let removed = opnd.min(words.len());
                 rewritten.extend_from_slice(&words[removed..]);
                 self.pending.release_compiled = None;
-                let mut words = words;
-                words.truncate(removed);
+                let source = invoke_replace_source(&words[..removed], &rewritten[0]);
                 let outer = std::mem::take(&mut self.pending.release_dispatch);
-                let outcome = self.dispatch_rewritten(f, &rewritten, None, &[], words, 1);
+                let outcome = self.dispatch_rewritten(f, &rewritten, None, source, 1);
                 self.pending.release_dispatch = outer;
                 if matches!(outcome, Ok(Some(_))) {
                     self.pending.release_unit = None;
@@ -5521,9 +5487,8 @@ impl Vm {
                     Err(c) => {
                         // C logs only an error; a `TCL_RETURN` carrying `-code error` is
                         // raised at the procedure boundary, which logs the call instead.
-                        if c.code == Code::Error {
-                            let (cmd_text, line) = instr.error_info_text();
-                            let cmd_text = cmd_text.to_owned();
+                        if c.code == Code::Error && f.role != ActivationRole::AliasTarget {
+                            let (cmd_text, line, enclosing) = f.asm.error_info(instr);
                             let msg = c.result.to_str().to_string();
                             self.log_command_with_enclosing(
                                 &cmd_text,
@@ -5533,7 +5498,7 @@ impl Vm {
                                     &cmd_text,
                                     self.runtime_version().emits_wide_instructions_only(),
                                 ),
-                                instr.error_info_enclosing(),
+                                &enclosing,
                                 &msg,
                                 line,
                             );
@@ -6440,6 +6405,7 @@ impl Vm {
                     | Tick::PushEachLoop { .. }
                     | Tick::PushTry { .. }
                     | Tick::PushPackage(_)
+                    | Tick::PushSource(_)
                     | Tick::PushDictBody(_) => {
                         // An alias or ensemble adds its own around its
                         // target's, which settles first.
@@ -6682,6 +6648,9 @@ impl Vm {
         if let Some(req) = self.pending.package.take() {
             return Ok(Some(Tick::PushPackage(req)));
         }
+        if let Some(req) = self.pending.source.take() {
+            return Ok(Some(Tick::PushSource(req)));
+        }
         if let Some(req) = self.pending.dict_body.take() {
             return Ok(Some(Tick::PushDictBody(req)));
         }
@@ -6736,11 +6705,13 @@ impl Vm {
             Some(Command::Builtin(bf)) => {
                 self.set_invoked_name(&name);
                 let res = bf(self, &words[1..]);
+                let res = self.builtin_answer(&name, &words[1..], res);
                 self.settle_native_dispatch(f, res)
             }
             Some(Command::Native(cmd)) => {
                 self.set_invoked_name(&name);
                 let res = cmd.invoke(self, &words[1..]);
+                let res = self.builtin_answer(&name, &words[1..], res);
                 self.settle_native_dispatch(f, res)
             }
             Some(Command::Alias(target)) => self.dispatch_alias(f, &target, words),
@@ -6758,7 +6729,7 @@ impl Vm {
                 // the stack: there is no shared C stack to be busy.
                 let mut argv: Vec<Value> = (*target).clone();
                 argv.extend_from_slice(&words[1..]);
-                let res = self.invoke_cross_alias_words(target_interp, &argv);
+                let res = self.invoke_cross_alias_words(target_interp, &name, target.len(), &argv);
                 Self::deliver_sync(f, res)
             }
             Some(Command::ChildInterp(child)) => {
@@ -6768,15 +6739,10 @@ impl Vm {
             Some(Command::Ensemble(e)) => {
                 let call = self.resolve_ensemble(&name, &e, &words[1..])?;
                 if call.missing.is_some() {
-                    let res = self.run_ensemble_call(call, &words[1..]);
+                    let res = self.run_ensemble_call(call);
                     return Self::deliver_sync(f, res);
                 }
-                match call.usage {
-                    Some(source) => {
-                        self.dispatch_rewritten(f, &call.words, None, &words[1..], source, 1)
-                    }
-                    None => self.dispatch_words_with_entered(f, &call.words, None),
-                }
+                self.dispatch_rewritten(f, &call.words, None, call.source, call.inserted)
             }
             Some(Command::Object(key)) => {
                 let res = crate::cmd_oo::oo_dispatch(self, key, &name, &words[1..]);
@@ -6819,62 +6785,35 @@ impl Vm {
         }
     }
 
-    /// Run `invoke` for a command called with `args`, whose first `inserted`
-    /// words (the command among them) replaced the `source` words of an
-    /// invocation with the arguments `outer`. That invocation may itself
-    /// stand for another (C's `TclInitRewriteEnsemble`).
-    pub(crate) fn with_ensemble_usage<T>(
-        &mut self,
-        args: &[Value],
-        outer: &[Value],
-        source: Vec<Value>,
-        inserted: usize,
-        invoke: impl FnOnce(&mut Self) -> T,
-    ) -> T {
-        let (source, inserted) = match &self.pending.ensemble_usage {
-            Some(usage) if usage.is_for(outer) => {
-                let mut words = usage.source.clone();
-                if let Some(written) = source.get(usage.inserted..) {
-                    words.extend_from_slice(written);
-                }
-                let kept = usage.inserted.saturating_sub(source.len());
-                (words, inserted + kept)
-            }
-            _ => (source, inserted),
-        };
-        let saved = self.pending.ensemble_usage.replace(EnsembleUsage {
-            args_address: args.as_ptr() as usize,
-            source,
-            inserted,
-        });
-        let result = invoke(self);
-        self.pending.ensemble_usage = saved;
-        result
-    }
-
-    /// Dispatch `words` for an invocation it replaces, as
-    /// [`Self::with_ensemble_usage`] describes it. A procedure is entered
-    /// after the dispatch, so its call takes the usage along.
+    /// Dispatch `words`, whose first `inserted` words stand for the words
+    /// `source` of an invocation (C's `TclInitRewriteEnsemble`), which an
+    /// argument-count error then names. A procedure is entered after the
+    /// dispatch, so the error of its call is left for that.
     fn dispatch_rewritten(
         &mut self,
         f: &mut Frame,
         words: &[Value],
         entered: Option<&EnteredCommand>,
-        outer: &[Value],
-        source: Vec<Value>,
+        source: Vec<String>,
         inserted: usize,
     ) -> Result<Option<Tick>, Completion<Value>> {
-        self.with_ensemble_usage(&words[1..], outer, source, inserted, |vm| {
-            let dispatched = vm.dispatch_words_with_entered(f, words, entered);
-            if let Ok(Some(Tick::Call { argv, .. })) = &dispatched
-                && vm.pending.call_usage.is_none()
-                && let Some(mut usage) = vm.pending.ensemble_usage.take()
-            {
-                usage.args_address = argv.as_ptr() as usize;
-                vm.pending.call_usage = Some(usage);
-            }
-            dispatched
-        })
+        let dispatched = self.dispatch_words_with_entered(f, words, entered);
+        if let Ok(Some(Tick::Call {
+            proc,
+            invoked,
+            argv,
+        })) = &dispatched
+        {
+            let error = self
+                .pending
+                .call_error
+                .take()
+                .or_else(|| self.procedure_arity_error(proc, &invoked.to_str(), argv.len()));
+            self.pending.call_error =
+                error.map(|error| self.redirected_answer(source, inserted, error));
+            return dispatched;
+        }
+        dispatched.map_err(|error| self.redirected_answer(source, inserted, error))
     }
 
     /// Dispatch the target of a same-interpreter alias invoked as `words`.
@@ -6898,15 +6837,8 @@ impl Vm {
         if !self.runtime_version().alias_usage_names_alias() {
             return self.dispatch_words_with_entered(f, &full, entered.as_ref());
         }
-        let source = vec![words[0].clone()];
-        self.dispatch_rewritten(
-            f,
-            &full,
-            entered.as_ref(),
-            &words[1..],
-            source,
-            target.len(),
-        )
+        let source = vec![words[0].to_str().to_string()];
+        self.dispatch_rewritten(f, &full, entered.as_ref(), source, target.len())
     }
 
     /// Make `head` name from the current namespace the command it names in
@@ -7176,6 +7108,9 @@ impl Vm {
             let frame = self.package_frame(req);
             return self.run_activation(frame);
         }
+        if let Some(req) = self.pending.source.take() {
+            return self.run_activation(Frame::new_sourced(*req));
+        }
         if let Some(req) = self.pending.dict_body.take() {
             return self.run_activation(Frame::new_dict_body(req, None));
         }
@@ -7234,6 +7169,7 @@ impl Vm {
                 let saved = std::mem::replace(&mut self.invoked_sidecar, sidecar);
                 let res = bf(self, argv);
                 self.invoked_sidecar = saved;
+                let res = self.builtin_answer(name, argv, res);
                 self.settle_native_invoke(res)
             }
             Command::Native(cmd) => {
@@ -7241,6 +7177,7 @@ impl Vm {
                 let saved = std::mem::replace(&mut self.invoked_sidecar, sidecar);
                 let res = cmd.invoke(self, argv);
                 self.invoked_sidecar = saved;
+                let res = self.builtin_answer(name, argv, res);
                 self.settle_native_invoke(res)
             }
             Command::Proc(p) => {
@@ -7266,7 +7203,7 @@ impl Vm {
             } => {
                 let mut full: Vec<Value> = (*target).clone();
                 full.extend_from_slice(argv);
-                self.invoke_cross_alias_words(target_interp, &full)
+                self.invoke_cross_alias_words(target_interp, name, target.len(), &full)
             }
             Command::ChildInterp(child) => self.dispatch_child(name, child, argv),
             Command::Ensemble(e) => self.dispatch_ensemble(name, &e, argv),

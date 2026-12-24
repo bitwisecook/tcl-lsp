@@ -557,17 +557,24 @@ pub(super) fn lone_spelled_expression(args: &[(String, bool)]) -> bool {
         if *braced || !(tcl_syntax::naming::word_is_dynamic(word, false) || word.contains('\\')))
 }
 
+/// The script of `text`, a whole `[…]` or the script itself, without the blanks
+/// around it.
+fn substitution_script(text: &str) -> &str {
+    let word = text.trim();
+    let script = if is_pure_cmd_subst(word) {
+        &word[1..word.len() - 1]
+    } else {
+        text
+    };
+    tcl_syntax::backslash::trim_blanks(script)
+}
+
 /// Parse a command-substitution body into `(text, braced)` parts.
 /// `braced=true` means the text was a `{...}` literal — the caller
 /// should not interpolate it.  Strips the outer `[...]` if present.
 #[must_use]
 pub fn parse_cmd_parts(text: &str, config: LexerConfig) -> Vec<(String, bool)> {
-    let text = text.trim();
-    let text = if is_pure_cmd_subst(text) {
-        text[1..text.len() - 1].trim()
-    } else {
-        text
-    };
+    let text = substitution_script(text);
     let bytes = text.as_bytes();
     let n = bytes.len();
     let mut parts = Vec::new();
@@ -651,12 +658,7 @@ pub(super) fn names_builtin(cmd: &str, name: &str) -> bool {
 /// expansion — matching Tcl's `{*}` rule.
 #[must_use]
 pub fn parse_cmd_parts_expand(text: &str, config: LexerConfig) -> Vec<(String, bool, bool)> {
-    let text = text.trim();
-    let text = if is_pure_cmd_subst(text) {
-        text[1..text.len() - 1].trim()
-    } else {
-        text
-    };
+    let text = substitution_script(text);
     let bytes = text.as_bytes();
     let n = bytes.len();
     let mut parts = Vec::new();
@@ -931,17 +933,17 @@ impl CodegenCtx<'_> {
 
     /// Emit a generic command substitution as `push cmd; <args>; invokeStk`.
     pub fn emit_generic_cmd_subst(&mut self, cmd: &str, args: &[(String, bool)]) {
-        self.emit_generic_cmd_subst_at(cmd, args, None);
+        self.emit_generic_cmd_subst_at(cmd, args, &[]);
     }
 
     fn emit_generic_cmd_subst_at(
         &mut self,
         cmd: &str,
         args: &[(String, bool)],
-        last_word_site: Option<Span>,
+        sites: &[Option<Span>],
     ) {
         let entered_binding = self.entered_command_surrogate(cmd, args);
-        self.emit_generic_cmd_subst_with_binding(cmd, args, entered_binding, last_word_site);
+        self.emit_generic_cmd_subst_with_binding(cmd, args, entered_binding, sites);
     }
 
     /// Emit the generic-invoke body with an entered binding already selected
@@ -957,7 +959,7 @@ impl CodegenCtx<'_> {
         cmd: &str,
         args: &[(String, bool)],
         entered_binding: Option<tcl_runtime_api::CommandBindingIdentity>,
-        last_word_site: Option<Span>,
+        sites: &[Option<Span>],
     ) {
         let body_start = self.instructions.len();
         let words: Vec<(&str, bool)> = args
@@ -981,7 +983,7 @@ impl CodegenCtx<'_> {
         };
         let invoke = self.emit(op, vec![Operand::Imm(arg_count)]);
         if release_compiled.is_some()
-            && let Some(site) = last_word_site
+            && let Some(&Some(site)) = sites.get(1 + self.release_script_index(cmd, &words))
         {
             self.instructions[invoke].nested_script_line = self.source_line(site);
         }
@@ -1484,6 +1486,7 @@ impl CodegenCtx<'_> {
         // command's own name otherwise.
         let site = self.stamped_binding(
             cmd,
+            args,
             &resolved,
             tcl_registry::codegen_stamp::CodegenStamp::InlineCodegen(hook),
         );
@@ -1910,7 +1913,7 @@ impl CodegenCtx<'_> {
             _ if self.emit_inline_element_unset(cmd, args) => {}
             _ => {
                 self.used_inline_cmd_subst = false;
-                self.emit_generic_cmd_subst_at(cmd, args, sites.last().copied().flatten());
+                self.emit_generic_cmd_subst_at(cmd, args, &sites);
             }
         }
     }
@@ -1935,8 +1938,19 @@ impl CodegenCtx<'_> {
         let braced = args.iter().map(|&(_, braced)| braced).collect();
         let outer = std::mem::replace(&mut self.cmd_arg_braced, braced);
         let mut used_generic_invoke = false;
-        let emitted =
-            super::emitter::bytecoded::try_bytecoded(self, cmd, &words, &mut used_generic_invoke);
+        // A name to build whole at run time takes the generic invoke.
+        let divided = args.iter().enumerate().all(|(index, (word, braced))| {
+            *braced
+                || !self.has_unescaped_subst(word)
+                || super::emitter::bytecoded::literal_element(self, index, word).is_some()
+        });
+        let emitted = divided
+            && super::emitter::bytecoded::try_bytecoded(
+                self,
+                cmd,
+                &words,
+                &mut used_generic_invoke,
+            );
         self.cmd_arg_braced = outer;
         if emitted {
             // The statement form discards the result this one yields.
@@ -2135,6 +2149,10 @@ impl CodegenCtx<'_> {
         args: &[(String, bool)],
         wrap_start_command: bool,
     ) -> bool {
+        // `invokeReplace` is 8.6's; before it the command runs these forms.
+        if self.vm_release() < tcl_dialect::TclVersion::V8_6 {
+            return false;
+        }
         let Some(((subcmd, _), sargs)) = args.split_first() else {
             return false;
         };
@@ -2446,7 +2464,7 @@ impl CodegenCtx<'_> {
             entered_command,
             &all_args,
             Some(entered_binding.clone()),
-            None,
+            &[],
         );
     }
 

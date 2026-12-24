@@ -28,6 +28,7 @@ use tcl_registry::completion::CompletionCode;
 use tcl_registry::hooks::{CodegenHookId, InlineCodegenHookId, LoweringHookId};
 use tcl_registry::private_tcl_namespaces::classify_private_tcl_namespace_call;
 use tcl_registry::release_compilation::CompileWord;
+use tcl_registry::shipped_ensembles::literal_member_word;
 use tcl_registry::value_transfer::completion::{
     ReturnCompletion, ReturnDecoding, ReturnWord, decode_return,
 };
@@ -195,6 +196,35 @@ struct DictMapPatch {
 }
 
 impl CodegenCtx<'_> {
+    /// The mask of variable words a `catch` the release compiles binds as
+    /// locals; `None` where the release runs the command instead.
+    fn release_compiled_catch(&mut self, command: &str, words: &[ReleaseWord<'_>]) -> Option<u8> {
+        let admitted = self.release_admits_arity(command, words.len());
+        let mask = admitted
+            .then(|| self.release_compiles_catch(words))
+            .flatten();
+        // A procedure body's `catch` makes each variable a local
+        // (`LocalScalarFromToken`: an element names its array's, and
+        // stops the compile), and compiles a literal script with it.
+        if admitted && self.compiles_locals() {
+            for var in words.iter().skip(1) {
+                if !var.simple() || is_qualified(var.text) {
+                    break;
+                }
+                self.intern_compiled_local(var.text);
+                if super::values::is_array_ref(var.text) {
+                    break;
+                }
+            }
+        }
+        if mask == Some(0)
+            && let Some(script) = words.first().filter(|script| script.simple())
+        {
+            self.intern_script_locals(script.text);
+        }
+        mask
+    }
+
     /// How the release compiles a generic invocation of `command` it compiles
     /// where the VM leaves the command to run, following C's
     /// `TclCompileCatchCmd`, `TclCompileTryCmd` and `TclCompileForCmd`. Their
@@ -225,7 +255,9 @@ impl CodegenCtx<'_> {
             .collect();
         let arg_refs: Vec<&str> = args.iter().map(|&(text, _)| text).collect();
         if let Some(identity) = self.release_compiles_array_set(command, &words) {
-            let binding = self.command_binding_identity(command, identity);
+            let binding = self
+                .command_binding_identity(command, identity)
+                .with_member(literal_member_word(identity, &arg_refs));
             let shape = self.invocation_shape(&arg_refs, |index| args[index].1);
             self.require_invocation_binding(&binding, &shape);
             return Some(tcl_bytecode::ReleaseCompiled {
@@ -245,7 +277,9 @@ impl CodegenCtx<'_> {
         {
             return None;
         }
-        let binding = self.command_binding_identity(command, resolved.spec.name);
+        let binding = self
+            .command_binding_identity(command, resolved.spec.name)
+            .with_member(literal_member_word(resolved.spec.name, &arg_refs));
         if resolved.lowering_hook == Some(LoweringHookId::Incr) {
             if !self.release_admits_arity(command, args.len()) {
                 return None;
@@ -260,32 +294,7 @@ impl CodegenCtx<'_> {
         }
         let mut in_procedure_only = false;
         let frame_local_words = match resolved.lowering_hook {
-            Some(LoweringHookId::Catch) => {
-                let admitted = self.release_admits_arity(command, args.len());
-                let mask = admitted
-                    .then(|| self.release_compiles_catch(&words))
-                    .flatten();
-                // A procedure body's `catch` makes each variable a local
-                // (`LocalScalarFromToken`: an element names its array's, and
-                // stops the compile), and compiles a literal script with it.
-                if admitted && self.compiles_locals() {
-                    for var in words.iter().skip(1) {
-                        if !var.simple() || is_qualified(var.text) {
-                            break;
-                        }
-                        self.intern_compiled_local(var.text);
-                        if super::values::is_array_ref(var.text) {
-                            break;
-                        }
-                    }
-                }
-                if mask == Some(0)
-                    && let Some(script) = words.first().filter(|script| script.simple())
-                {
-                    self.intern_script_locals(script.text);
-                }
-                mask
-            }
+            Some(LoweringHookId::Catch) => self.release_compiled_catch(command, &words),
             Some(LoweringHookId::Try) => {
                 let invocation = self.try_control_invocation_for_codegen(command, &arg_refs)?;
                 self.release_compiles_try(&words, &invocation).then(|| {
@@ -406,15 +415,32 @@ impl CodegenCtx<'_> {
         if !self.is_proc || in_same_frame_eval {
             return Some(true);
         }
-        for name in
-            tcl_registry::release_compilation::compiled_loop_variables(command, &compile_words)
-        {
+        for name in tcl_registry::release_compilation::compiled_loop_variables(
+            self.vm_release(),
+            command,
+            &compile_words,
+        ) {
             self.intern_compiled_local(&name);
         }
         if let Some(body) = words.last() {
             self.intern_script_locals(body.text);
         }
         Some(false)
+    }
+
+    /// Which of `args` is the script whose line a compiled invoke of `command`
+    /// records ([`tcl_bytecode::Instruction::nested_script_line`]).
+    pub(crate) fn release_script_index(&self, command: &str, args: &[(&str, bool)]) -> usize {
+        let words: Vec<&str> = args.iter().map(|&(text, _)| text).collect();
+        let hook = self
+            .registry
+            .resolve_call(command, &words, self.registry.own_surface_query())
+            .and_then(|call| call.lowering_hook);
+        if hook == Some(LoweringHookId::Catch) {
+            0
+        } else {
+            args.len().saturating_sub(1)
+        }
     }
 
     /// Whether the release's signature of `command` admits `count` arguments.

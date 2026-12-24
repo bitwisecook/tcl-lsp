@@ -76,19 +76,12 @@ pub fn install(interp: &mut Interp) {
         parameters: Vec::new(),
         unknown: Vec::new(),
     };
-    interp.register_shipped_ensemble(b"dict", cfg, "dict", |cfg, release| {
-        cfg.map = Some(
-            tcl_registry::commands::tcl::dict_ensemble_map(release)
-                .iter()
-                .map(|&(sub, target)| (sub.as_bytes().to_vec(), vec![target.as_bytes().to_vec()]))
-                .collect(),
-        );
-    });
+    interp.register_shipped_ensemble(b"dict", cfg, "dict");
 }
 
 fn member_op(interp: &mut Interp, argv: &[*mut TclObj], sub: &str) -> Code {
-    let usage = dict_usage_prefix(interp, argv);
-    interp.with_suspended_ensemble_rewrite(|interp| dispatch_member(interp, argv, sub, &usage))
+    let usage = obj_bytes(argv[0]);
+    dispatch_member(interp, argv, sub, &usage)
 }
 
 fn dispatch_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &str, usage: &[u8]) -> Code {
@@ -129,8 +122,8 @@ fn dispatch_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &str, usage: 
             }
         };
     }
-    // Only the loop members use compiled-body completion rules.
-    let compiled = matches!(sub, "for" | "map")
+    // Only the members that run a script use compiled-body completion rules.
+    let compiled = matches!(sub, "for" | "map" | "update" | "with")
         && interp.compiled_exception_words(argv).is_some()
         && interp.release_compiles_control(argv);
     // The local handlers take the original ensemble argument layout.
@@ -151,31 +144,13 @@ fn dispatch_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &str, usage: 
         "filter" => filter(interp, argv, usage),
         "for" => for_(interp, argv, usage, compiled),
         "map" => map(interp, argv, usage, compiled),
-        "update" => update(interp, argv, usage),
-        "with" => with(interp, argv, usage),
+        "update" => update(interp, argv, usage, compiled),
+        "with" => with(interp, argv, usage, compiled),
         "append" => append(interp, argv, usage),
         "lappend" => lappend(interp, argv, usage),
         "incr" => incr(interp, argv, usage),
         _ => unreachable!("registered dict implementation {sub}"),
     }
-}
-
-fn dict_usage_prefix(interp: &Interp, argv: &[*mut TclObj]) -> Vec<u8> {
-    // The member supplies only its command name to Tcl_WrongNumArgs.
-    // An alias can insert fixed operands after the ensemble records its rewrite.
-    let Some(rewrite) = interp.ensemble_rewrite().filter(|usage| {
-        usage.inserted == 1 && usage.source.len().checked_sub(usage.removed) == Some(argv.len() - 1)
-    }) else {
-        return obj_bytes(argv[0]);
-    };
-    let mut usage = Vec::new();
-    for (index, word) in rewrite.prefix_words().enumerate() {
-        if index != 0 {
-            usage.push(b' ');
-        }
-        crate::list::append_list_element(&mut usage, &word, index == 0);
-    }
-    usage
 }
 
 fn dict_wrong_args(interp: &mut Interp, prefix: &[u8], suffix: &[u8]) -> Code {
@@ -958,7 +933,7 @@ fn map(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool) 
 /// `dict update dictVar key var ?key var ...? body` — link each key's value to
 /// a local var, run body, then write the (possibly changed/unset) vars back
 /// into the dict variable. The body's completion is the result.
-fn update(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
+fn update(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool) -> Code {
     // [dict, update, dictVar, k, v, k, v, …, body]: at least one pair + body.
     if argv.len() < 6 || argv.len() % 2 != 0 {
         return dict_wrong_args(
@@ -994,7 +969,10 @@ fn update(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
         }
     }
 
-    let code = interp.eval_control_body(body_obj);
+    let code = interp.eval_compiled_control_body(body_obj, compiled);
+    if code == Code::Error && !compiled {
+        interp.append_frame_noline(b"body of \"dict update\"");
+    }
 
     // Write-back: re-read the dict (the body may have replaced it), then apply
     // each local var (set if it exists, drop the key if it was unset).
@@ -1023,7 +1001,7 @@ fn update(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
 
 /// `dict with dictVarName ?key ...? script` — map every key of the (sub-)dict to a
 /// local var, run body, write the vars back. Supports a leading key path.
-fn with(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
+fn with(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool) -> Code {
     if argv.len() < 4 {
         return dict_wrong_args(interp, usage, b"dictVarName ?key ...? script");
     }
@@ -1055,7 +1033,10 @@ fn with(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
         }
     }
 
-    let code = interp.eval_control_body(body_obj);
+    let code = interp.eval_compiled_control_body(body_obj, compiled);
+    if code == Code::Error && !compiled {
+        interp.append_frame_noline(b"body of \"dict with\"");
+    }
 
     // Write-back: rebuild the (sub-)dict at the key path from the mapped locals,
     // then store it back through the path. The body may have replaced the dict,

@@ -175,30 +175,58 @@ pub fn plan<V: Clone>(
     rows.push((b"-code".to_vec(), OptionValue::Integer(code.as_int())));
     rows.push((b"-level".to_vec(), OptionValue::Integer(level)));
 
-    if code != Code::Error {
-        return rows;
+    if code == Code::Error
+        && let Some(error) = error
+    {
+        set_error_metadata(&mut rows, version, error);
     }
-    let Some(error) = error else {
-        return rows;
-    };
+    rows
+}
+
+/// [`plan`] for a completion of any code whose trace has been written to, as
+/// an event callback's is before its background report. `Tcl_GetReturnOptions`
+/// exposes the trace whatever the code.
+#[must_use]
+pub fn plan_traced<V: Clone>(
+    version: TclVersion,
+    code: Code,
+    level: i64,
+    carried: &[CarriedOption<V>],
+    trace: &ErrorOptions<V>,
+) -> Vec<(Vec<u8>, OptionValue<V>)> {
+    let mut rows = plan(version, code, level, carried, None);
+    set_error_metadata(&mut rows, version, trace);
+    rows
+}
+
+fn set_error_metadata<V: Clone>(
+    rows: &mut Vec<(Vec<u8>, OptionValue<V>)>,
+    version: TclVersion,
+    error: &ErrorOptions<V>,
+) {
     if version.has_error_stack()
         && let Some(value) = &error.error_stack
     {
-        set_or_append(&mut rows, b"-errorstack", OptionValue::Value(value.clone()));
+        set_or_append(rows, b"-errorstack", OptionValue::Value(value.clone()));
     }
     if let Some(value) = &error.error_code {
-        set_or_append(&mut rows, b"-errorcode", OptionValue::Value(value.clone()));
+        set_or_append(rows, b"-errorcode", OptionValue::Value(value.clone()));
     }
     if let Some(value) = &error.error_info {
-        set_or_append(&mut rows, b"-errorinfo", OptionValue::Value(value.clone()));
+        set_or_append(rows, b"-errorinfo", OptionValue::Value(value.clone()));
     }
     if let Some(line) = error.error_line {
-        set_or_append(&mut rows, b"-errorline", OptionValue::Integer(line));
+        set_or_append(rows, b"-errorline", OptionValue::Integer(line));
     }
     if let Some(value) = &error.during {
-        set_or_append(&mut rows, b"-during", OptionValue::Value(value.clone()));
+        set_or_append(rows, b"-during", OptionValue::Value(value.clone()));
+        // `During` sets the options it read again, which carries them all.
+        rows.sort_by_key(|(key, _)| match key.as_slice() {
+            b"-code" => 1,
+            b"-level" => 2,
+            _ => 0,
+        });
     }
-    rows
 }
 
 fn set_or_append<V>(rows: &mut Vec<(Vec<u8>, OptionValue<V>)>, key: &[u8], value: OptionValue<V>) {
