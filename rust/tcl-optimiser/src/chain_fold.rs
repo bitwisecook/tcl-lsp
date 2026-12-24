@@ -68,6 +68,7 @@
 //! and a separate setter-binding guard. Native layouts remain hints because
 //! source pattern and quiet hazards do not certify Native erasure equivalence.
 
+use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 use tcl_registry::facts::FactView;
@@ -292,9 +293,10 @@ fn fold_script(
         return;
     }
     let stmts = &script.statements;
+    let writes = ScriptWrites::new(script, protected, semantics);
     let mut i = 0;
     while i < stmts.len() {
-        if let Some(consumed) = try_fold_chain_at(ctx, script, i, protected, semantics) {
+        if let Some(consumed) = try_fold_chain_at(ctx, script, i, &writes, semantics) {
             i += consumed;
         } else {
             i += 1;
@@ -352,6 +354,49 @@ fn fold_script(
             }
             _ => {}
         }
+    }
+}
+
+/// The static writes of one script, each classified once however many chains
+/// scan past it.
+struct ScriptWrites<'a> {
+    script: &'a Script,
+    protected: &'a HashSet<String>,
+    semantics: ChainSourceContext<'a>,
+    writes: Vec<OnceCell<Option<ScriptWrite>>>,
+}
+
+struct ScriptWrite {
+    write: Write,
+    protected: bool,
+}
+
+impl<'a> ScriptWrites<'a> {
+    fn new(
+        script: &'a Script,
+        protected: &'a HashSet<String>,
+        semantics: ChainSourceContext<'a>,
+    ) -> Self {
+        Self {
+            script,
+            protected,
+            semantics,
+            writes: script.statements.iter().map(|_| OnceCell::new()).collect(),
+        }
+    }
+
+    fn at(&self, index: usize) -> Option<&ScriptWrite> {
+        self.writes[index]
+            .get_or_init(|| {
+                let statement = &self.script.statements[index];
+                let tokens = self
+                    .script
+                    .retained_source_tokens_for_statement(statement)?;
+                let write = classify_write(tokens, self.semantics, statement.span())?;
+                let protected = chain_target_is_protected(self.protected, write_var(&write));
+                Some(ScriptWrite { write, protected })
+            })
+            .as_ref()
     }
 }
 
@@ -547,30 +592,30 @@ struct InitialChainValue {
 }
 
 fn initial_chain_value(
-    write: Write,
+    write: &Write,
     semantics: ChainSourceContext<'_>,
     span: tcl_lexer::Span,
 ) -> Option<InitialChainValue> {
     let absent = !matches!(write, Write::Set { .. })
         && semantics
             .lattice
-            .existence_at_statement(span, write_var(&write))
+            .existence_at_statement(span, write_var(write))
             == Some(tcl_registry::value_transfer::Existence::Unbound);
     let (var, chain_value, elements, setter) = match write {
-        Write::Set { var, value, setter } => (var, value, None, setter),
+        Write::Set { var, value, setter } => (var, value.clone(), None, setter.clone()),
         Write::Append { var, pieces } if absent => {
             (var, pieces.concat(), None, replacement_setter(semantics)?)
         }
         Write::Lappend { var, elements } if absent => (
             var,
             String::new(),
-            Some(elements),
+            Some(elements.clone()),
             replacement_setter(semantics)?,
         ),
         Write::Append { .. } | Write::Lappend { .. } => return None,
     };
     Some(InitialChainValue {
-        variable: var,
+        variable: var.clone(),
         value: chain_value,
         elements,
         setter,
@@ -584,12 +629,12 @@ fn try_fold_chain_at(
     ctx: &mut PassContext<'_>,
     script: &Script,
     start: usize,
-    protected: &HashSet<String>,
+    script_writes: &ScriptWrites<'_>,
     semantics: ChainSourceContext<'_>,
 ) -> Option<usize> {
     let stmts = &script.statements;
     let original = script.retained_source_tokens_for_statement(&stmts[start])?;
-    let write = classify_write(original, semantics, stmts[start].span())?;
+    let first = script_writes.at(start)?;
     let logical = original
         .source_binding()?
         .original_invocation_source_purpose(original, semantics.metadata, semantics.registry)?
@@ -599,7 +644,7 @@ fn try_fold_chain_at(
         value: mut chain_value,
         mut elements,
         setter,
-    } = initial_chain_value(write, semantics, stmts[start].span())?;
+    } = initial_chain_value(&first.write, semantics, stmts[start].span())?;
     if !semantics.mutations.trusts(&setter) {
         return None;
     }
@@ -608,21 +653,20 @@ fn try_fold_chain_at(
 
     let mut j = start + 1;
     while j < stmts.len() {
-        match script
-            .retained_source_tokens_for_statement(&stmts[j])
-            .and_then(|tokens| classify_write(tokens, semantics, stmts[j].span()))
-        {
-            Some(Write::Append { var: v, pieces }) if v == var && elements.is_none() => {
+        let Some(next) = script_writes.at(j) else {
+            break;
+        };
+        match &next.write {
+            Write::Append { var: v, pieces } if *v == var && elements.is_none() => {
                 for p in pieces {
-                    chain_value.push_str(&p);
+                    chain_value.push_str(p);
                 }
                 writes.push(j);
-                j += 1;
             }
-            Some(Write::Lappend {
+            Write::Lappend {
                 var: v,
                 elements: els,
-            }) if v == var => {
+            } if *v == var => {
                 if elements.is_none() {
                     // First lappend after the set — reinterpret the current
                     // string value as a list (bail if it is not one).
@@ -634,28 +678,23 @@ fn try_fold_chain_at(
                     elements = Some(base.into_iter().map(std::borrow::Cow::into_owned).collect());
                 }
                 if let Some(list) = elements.as_mut() {
-                    list.extend(els);
+                    list.extend(els.iter().cloned());
                 }
                 writes.push(j);
-                j += 1;
             }
             // A separate unobserved literal write stays in place. An
             // escaped/traced interleaved target can observe the accumulator
             // through its callback, so it ends this source chain.
-            Some(other)
-                if write_var(&other) != var
-                    && !chain_target_is_protected(protected, write_var(&other)) =>
-            {
-                j += 1;
-            }
+            other if write_var(other) != var && !next.protected => {}
             _ => break,
         }
+        j += 1;
     }
 
     // The whole-module traced-variable fact is stored `::`-stripped (see
     // `populate_variable_trace_facts`), so a `::`-qualified chain target is
     // checked under that canonical spelling too.
-    if writes.len() < 2 || chain_target_is_protected(protected, &var) {
+    if writes.len() < 2 || first.protected {
         return None;
     }
     let var_word = tcl_syntax::word_rules::lexical_unicode_source_word(&var, semantics.config)?;

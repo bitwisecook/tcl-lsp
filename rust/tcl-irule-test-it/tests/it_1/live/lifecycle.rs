@@ -562,10 +562,10 @@ fn tmm_word_boolean_operators_are_rewritten_to_their_tcl_equivalents() {
         "and must still evaluate the right operand when the left is true"
     );
 
+    prefix_operators_bind_tighter_than_a_custom_comparison(&mut s);
+
     // word_booleans_compose_with_the_string_operators: the load-time
-    // source rewrite has to handle both families in one condition. The
-    // `not` operand is parenthesised because an unparenthesised one
-    // would be the refused unmeasured grouping below.
+    // source rewrite has to handle both families in one condition.
     scenario(&mut s);
     s.eval("::orch::add_pool api_pool {10.0.1.1:8080}").unwrap();
     s.load_irule(
@@ -609,8 +609,6 @@ fn tmm_word_boolean_operators_are_rewritten_to_their_tcl_equivalents() {
         "1",
         "`and` inside a quoted literal is not an operator"
     );
-
-    unmeasured_unary_grouping_is_refused(&mut s);
 }
 
 /// The load-time source rewrite (`rewrite_irule_source`) must only touch

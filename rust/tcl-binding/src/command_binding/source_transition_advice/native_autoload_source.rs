@@ -100,7 +100,7 @@ pub(super) struct NativeAutoloadHorizon {
     cells: super::super::SharedSourceInventory<rustc_hash::FxHashMap<ByteCommandSlot, AdviceCell>>,
     possible_occupants: BTreeSet<ByteCommandSlot>,
     namespace_paths: BTreeMap<ByteNamespacePath, Vec<ByteNamespacePath>>,
-    unknown_paths: BTreeSet<ByteNamespacePath>,
+    unknown_paths: imbl::OrdSet<ByteNamespacePath>,
     uncertain_operations: Vec<Arc<[NativeWord]>>,
     arity_debts: Vec<Arc<OriginalSourceCommandTransitionAdvice>>,
     prefixes: Vec<NativeAutoloadPrefix>,

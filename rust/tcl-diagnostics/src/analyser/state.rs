@@ -160,6 +160,8 @@ pub struct Analyser {
     /// Genuine lexical definition parent during its member inventory only.
     pub(super) original_class_definition_body:
         Option<Arc<tcl_binding::registry_invocation::OriginalSourceScriptBody>>,
+    /// The source walk that answers every class operand of the file.
+    pub(super) class_definition_walks: tcl_binding::command_binding::ClassDefinitionWalkMemo,
     /// Source-file path (for the LSP `Diagnostic.uri` field), or
     /// `None` when analysing in-memory text.
     pub file_path: Option<String>,
