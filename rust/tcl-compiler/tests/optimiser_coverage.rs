@@ -1568,7 +1568,7 @@ fn o112_while_for_elimination() {
     assert!(opt_absent("while {1} {\n    break\n}", TCL, "O112"));
 
     // `for {init} {0} ...` keeps only the init.
-    let ff = "for {set i 0} {0} {incr i} {\n    puts looping\n}";
+    let ff = "for {set i 0} {0} {incr i} {\n    puts looping\n}\nputs done";
     assert!(!optimised(ff, TCL).contains("puts looping"));
     assert!(optimised(ff, TCL).contains("set i 0"));
     assert!(opt_fires(ff, TCL, "O112"));
@@ -1895,7 +1895,7 @@ fn o120_with_sccp_const_and_mixed() {
 
     // Two SCCP-constant operands: the compare folds outright. tclsh: "foo" !=
     // "bar" ⇒ condition is constant-false ⇒ `if {0}` deleted (O112).
-    let vv = "set a foo\nset b bar\nif {$a == $b} {}";
+    let vv = "set a foo\nset b bar\nif {$a == $b} {}\nputs done";
     let v = optimised(vv, TCL);
     assert!(!v.contains("=="));
     assert!(!v.contains(" eq "));

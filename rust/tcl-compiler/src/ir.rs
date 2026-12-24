@@ -1112,6 +1112,12 @@ pub struct ForeachIterator {
     pub list_braced: bool,
 }
 
+/// Where the list of iterator `group` stands in a loop command of `words`
+/// words that ends `… varlist list body`.
+pub(crate) fn foreach_list_word(words: usize, groups: usize, group: usize) -> Option<usize> {
+    words.checked_sub(2 * groups.checked_sub(group)?)
+}
+
 /// An IR statement — the building block of the compiler pipeline.
 ///
 /// Each variant
@@ -2327,6 +2333,16 @@ pub fn when_event_name(qualified_name: &str) -> &str {
         Some(idx) => &bare[..idx],
         None => bare,
     }
+}
+
+/// The place of a `when` handler among those of its event in the file: `1` for
+/// `::when::HTTP_REQUEST#1`, `0` for the first.
+#[must_use]
+pub fn when_event_index(qualified_name: &str) -> usize {
+    qualified_name
+        .rsplit_once('#')
+        .and_then(|(_, index)| index.parse().ok())
+        .unwrap_or(0)
 }
 
 #[cfg(test)]

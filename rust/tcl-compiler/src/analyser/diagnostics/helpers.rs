@@ -1762,7 +1762,9 @@ pub(super) fn build_undef_suppression(
     let mut s = UndefSuppression {
         cmd_sub_writes: collect_expr_cmd_sub_writes(fu, considered, commands),
         script_concat_writes: collect_script_concat_writes(fu, considered, commands),
-        root_frame_peers: crate::optimiser::store_observers::root_frame_peers(&fu.cfg, &fu.ssa),
+        root_frame_peers: crate::optimiser::store_observers::root_frame_peers(
+            &fu.cfg, &fu.ssa, commands,
+        ),
         killed,
         phi_def,
         phi_block,

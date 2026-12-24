@@ -64,6 +64,10 @@ pub struct BlockId(pub u32);
 
 // Terminators
 
+/// The condition text of a `foreach` header or latch: whether an element is
+/// left. It is no Tcl expression, and its span is the whole command.
+pub(crate) const FOREACH_HAS_NEXT: &str = "<foreach_has_next>";
+
 /// How control leaves a basic block.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Terminator {
@@ -190,6 +194,9 @@ pub struct LoopNode {
     /// Id of the block whose exit state the loop's passes start from: where
     /// a `for`'s start script ends, the entry block for any other loop.
     pub start: BlockId,
+    /// Id of the block a `for`'s step script starts in; `None` for any other
+    /// loop.
+    pub step: Option<BlockId>,
     /// Source span of the original loop statement.
     pub span: Span,
     /// The original loop statement ([`Statement::For`], [`Statement::While`]
@@ -1184,6 +1191,7 @@ mod tests {
             LoopNode {
                 entry_block: for_header,
                 start: for_header,
+                step: None,
                 span: Span::new(0, 30),
                 statement: Statement::For {
                     span: Span::new(0, 30),

@@ -36,6 +36,14 @@ pub fn is_qualified(name: &[u8]) -> bool {
     name.windows(2).any(|w| w == b"::")
 }
 
+/// Whether `var` names a namespace variable: a rooted (`::counter`) or
+/// relative (`a::b`) qualified name, which every other scope can see and
+/// write. An array index is not part of the name (`y(a::b)` is the local `y`).
+#[must_use]
+pub fn names_namespace_variable(var: &str) -> bool {
+    is_qualified(normalise_var_name(var).as_bytes())
+}
+
 /// The TextMate-compatible variable-name body used by the generated editor
 /// grammars. A namespace separator is a run of *two or more* colons, matching
 /// [`qualifier_segments`] exactly; keeping the rendered fragment beside the
@@ -1777,6 +1785,16 @@ pub fn decoded_identifier(text: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_relative_qualified_name_is_a_namespace_variable_3169() {
+        for name in ["ns::n", "::n", "::ns::n", "$ns::n", "ns::a(k)"] {
+            assert!(names_namespace_variable(name), "{name}");
+        }
+        for name in ["n", "a(ns::k)", "a:b"] {
+            assert!(!names_namespace_variable(name), "{name}");
+        }
+    }
+
     #[test]
     fn a_computed_key_leaves_a_bareword_array_fixed() {
         use super::{ElementKey, element_key};

@@ -834,6 +834,18 @@ impl OptionSpec {
         start..term
     }
 
+    /// The number that means the same as the enumerated value `word`, when
+    /// this option accepts an integer in its place (`return -code error` is
+    /// `return -code 1`).
+    #[must_use]
+    pub fn value_code(&self, word: &str) -> Option<i64> {
+        let OptionValue::Takes(arg) = self.value else {
+            return None;
+        };
+        arg.integer?;
+        arg.values.iter().find(|value| value.value == word)?.code
+    }
+
     /// The absolute indices into `args` this option consumes as its value(s)
     /// when the option word sits at `flag_idx` (see [`Self::value_span`]).
     #[must_use]

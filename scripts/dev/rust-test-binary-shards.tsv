@@ -170,6 +170,7 @@
 3	tcl-lsp-core::lsp_core_residual	test	tcl-lsp-core	lsp_core_residual
 3	tcl-lsp-core::lsp_edit_workspace	test	tcl-lsp-core	lsp_edit_workspace
 3	tcl-lsp-core::lsp_lens_links_symbols	test	tcl-lsp-core	lsp_lens_links_symbols
+3	tcl-lsp-core::minify_tclsh_parity	test	tcl-lsp-core	minify_tclsh_parity
 3	tcl-lsp-core::name_resolution	test	tcl-lsp-core	name_resolution
 3	tcl-lsp-core::oo_mro_parity	test	tcl-lsp-core	oo_mro_parity
 3	tcl-lsp-core::selection_range	test	tcl-lsp-core	selection_range
@@ -242,10 +243,14 @@
 4	tcl-cli	lib	tcl-cli	tcl_cli
 4	tcl-cli-support	lib	tcl-cli-support	tcl_cli_support
 4	tcl-cli::bin/tcl	bin	tcl-cli	tcl
+4	tcl-cli::callee_global_writes_cli_opt	test	tcl-cli	callee_global_writes_cli_opt
 4	tcl-cli::cli	test	tcl-cli	cli
 4	tcl-cli::irules_regexp_about	test	tcl-cli	irules_regexp_about
+4	tcl-cli::miscompile_cli_structure	test	tcl-cli	miscompile_cli_structure
 4	tcl-cli::miscompile_cli_opt	test	tcl-cli	miscompile_cli_opt
 4	tcl-cli::regex_correctness	test	tcl-cli	regex_correctness
+1	tcl-cli::global_readers_cli_opt	test	tcl-cli	global_readers_cli_opt
+1	tcl-cli::loop_headers_cli_opt	test	tcl-cli	loop_headers_cli_opt
 4	tcl-cli::script_reads_cli_opt	test	tcl-cli	script_reads_cli_opt
 4	tcl-cli::target_source_reads_cli	test	tcl-cli	target_source_reads_cli
 4	tcl-cli::tcltest_corpus_cli	test	tcl-cli	tcltest_corpus_cli

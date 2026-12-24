@@ -32,6 +32,12 @@
 //!   that runs (a fall-through arm's is the next arm's that has one), or
 //!   delete it when no body runs.
 //!
+//! A script's result is its last command's, and each of these commands that
+//! runs no body results in the empty string. Where that result is read — the
+//! end of a procedure body, and of the bodies nested there — a rewrite that
+//! leaves no command in its place would show the result of the command before
+//! it, so the statement stays (#3308).
+//!
 //! All rewrites emit diagnostic code `O112`. A `switch`'s selection is the
 //! solver's, never a private match: an opaque form (`-glob`, `-regexp`,
 //! `-nocase`, a fall-through arm, `case`) reads the unit's selection record
@@ -97,7 +103,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         fu: &cu.top_level,
         if_binding_trusted,
     };
-    walk_script(ctx, &cu.ir_module.top_level, &top, 0);
+    walk_script(ctx, &cu.ir_module.top_level, &top, true, 0);
 
     // Procedures.
     for (qname, fu) in &cu.procedures {
@@ -110,7 +116,9 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             fu,
             if_binding_trusted,
         };
-        walk_script(ctx, &ir_proc.body, &facts, 0);
+        // An iRule event's result goes nowhere.
+        let result_read = !qname.starts_with("::when::");
+        walk_script(ctx, &ir_proc.body, &facts, result_read, 0);
     }
 }
 
@@ -184,27 +192,66 @@ fn decide(ctx: &PassContext<'_>, condition: &ExprNode, env: &Env) -> Option<bool
     )
 }
 
-/// Recursively walk `script`'s statements, trying to eliminate
-/// each compound statement and then descending into its bodies.
-/// `depth` is the nesting level of `script` — see
-/// [`super::MAX_OPTIMISER_WALK_DEPTH`].
-fn walk_script(ctx: &mut PassContext<'_>, script: &Script, facts: &Facts<'_>, depth: u32) {
-    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
-        return;
-    }
-    for stmt in &script.statements {
-        walk_statement(ctx, stmt, facts, depth);
+/// Where a statement stands in the script whose result it may give.
+#[derive(Clone, Copy)]
+struct Position {
+    /// The statement ends a script whose result is read.
+    gives_result: bool,
+    /// A command runs before it there, so removing the statement would show
+    /// that command's result.
+    follows_command: bool,
+}
+
+impl Position {
+    /// Whether no command at all may stand in the statement's place.
+    fn may_vanish(self) -> bool {
+        !(self.gives_result && self.follows_command)
     }
 }
 
-fn walk_statement(ctx: &mut PassContext<'_>, stmt: &Statement, facts: &Facts<'_>, depth: u32) {
+/// Recursively walk `script`'s statements, trying to eliminate
+/// each compound statement and then descending into its bodies.
+/// `result_read` says whether anything reads the script's result.
+/// `depth` is the nesting level of `script` — see
+/// [`super::MAX_OPTIMISER_WALK_DEPTH`].
+fn walk_script(
+    ctx: &mut PassContext<'_>,
+    script: &Script,
+    facts: &Facts<'_>,
+    result_read: bool,
+    depth: u32,
+) {
+    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        return;
+    }
+    for (index, stmt) in script.statements.iter().enumerate() {
+        let position = Position {
+            gives_result: result_read && index + 1 == script.statements.len(),
+            follows_command: index > 0,
+        };
+        walk_statement(ctx, stmt, facts, position, depth);
+    }
+}
+
+fn walk_statement(
+    ctx: &mut PassContext<'_>,
+    stmt: &Statement,
+    facts: &Facts<'_>,
+    position: Position,
+    depth: u32,
+) {
     match stmt {
-        Statement::If { .. } if facts.if_binding_trusted => visit_if(ctx, stmt, facts, depth),
-        Statement::While { .. } => visit_while(ctx, stmt, facts, depth),
-        Statement::For { .. } => visit_for(ctx, stmt, facts, depth),
-        Statement::Switch { .. } => visit_switch(ctx, stmt, facts, depth),
-        Statement::Catch { body, .. } | Statement::Foreach { body, .. } => {
-            walk_script(ctx, body, facts, depth + 1);
+        Statement::If { .. } if facts.if_binding_trusted => {
+            visit_if(ctx, stmt, facts, position, depth);
+        }
+        Statement::While { .. } => visit_while(ctx, stmt, facts, position, depth),
+        Statement::For { .. } => visit_for(ctx, stmt, facts, position, depth),
+        Statement::Switch { .. } => visit_switch(ctx, stmt, facts, position, depth),
+        Statement::Catch {
+            body, result_var, ..
+        } => walk_script(ctx, body, facts, result_var.is_some(), depth + 1),
+        Statement::Foreach { body, is_lmap, .. } => {
+            walk_script(ctx, body, facts, *is_lmap, depth + 1);
         }
         Statement::Try {
             body,
@@ -212,19 +259,32 @@ fn walk_statement(ctx: &mut PassContext<'_>, stmt: &Statement, facts: &Facts<'_>
             finally_body,
             ..
         } => {
-            walk_script(ctx, body, facts, depth + 1);
+            let result_bound = handlers.iter().any(|handler| handler.var_name.is_some());
+            walk_script(
+                ctx,
+                body,
+                facts,
+                position.gives_result || result_bound,
+                depth + 1,
+            );
             for h in handlers {
-                walk_script(ctx, &h.body, facts, depth + 1);
+                walk_script(ctx, &h.body, facts, position.gives_result, depth + 1);
             }
             if let Some(fb) = finally_body {
-                walk_script(ctx, fb, facts, depth + 1);
+                walk_script(ctx, fb, facts, false, depth + 1);
             }
         }
         _ => {}
     }
 }
 
-fn visit_if(ctx: &mut PassContext<'_>, stmt: &Statement, facts: &Facts<'_>, depth: u32) {
+fn visit_if(
+    ctx: &mut PassContext<'_>,
+    stmt: &Statement,
+    facts: &Facts<'_>,
+    position: Position,
+    depth: u32,
+) {
     let Statement::If {
         span,
         clauses,
@@ -241,16 +301,23 @@ fn visit_if(ctx: &mut PassContext<'_>, stmt: &Statement, facts: &Facts<'_>, dept
         else_body.as_ref(),
         *else_span,
         facts.env,
+        position,
     );
     for clause in clauses {
-        walk_script(ctx, &clause.body, facts, depth + 1);
+        walk_script(ctx, &clause.body, facts, position.gives_result, depth + 1);
     }
     if let Some(body) = else_body {
-        walk_script(ctx, body, facts, depth + 1);
+        walk_script(ctx, body, facts, position.gives_result, depth + 1);
     }
 }
 
-fn visit_while(ctx: &mut PassContext<'_>, stmt: &Statement, facts: &Facts<'_>, depth: u32) {
+fn visit_while(
+    ctx: &mut PassContext<'_>,
+    stmt: &Statement,
+    facts: &Facts<'_>,
+    position: Position,
+    depth: u32,
+) {
     let Statement::While {
         span,
         condition,
@@ -260,7 +327,7 @@ fn visit_while(ctx: &mut PassContext<'_>, stmt: &Statement, facts: &Facts<'_>, d
     else {
         return;
     };
-    if decide(ctx, condition, facts.env) == Some(false) {
+    if position.may_vanish() && decide(ctx, condition, facts.env) == Some(false) {
         ctx.report(Optimisation::new(
             DiagCode::O112,
             "Eliminate dead while loop (condition is always false)",
@@ -268,10 +335,16 @@ fn visit_while(ctx: &mut PassContext<'_>, stmt: &Statement, facts: &Facts<'_>, d
             "",
         ));
     }
-    walk_script(ctx, body, facts, depth + 1);
+    walk_script(ctx, body, facts, false, depth + 1);
 }
 
-fn visit_for(ctx: &mut PassContext<'_>, stmt: &Statement, facts: &Facts<'_>, depth: u32) {
+fn visit_for(
+    ctx: &mut PassContext<'_>,
+    stmt: &Statement,
+    facts: &Facts<'_>,
+    position: Position,
+    depth: u32,
+) {
     let Statement::For {
         span,
         init,
@@ -284,7 +357,13 @@ fn visit_for(ctx: &mut PassContext<'_>, stmt: &Statement, facts: &Facts<'_>, dep
     else {
         return;
     };
-    if decide(ctx, condition, facts.env) == Some(false) {
+    // The init script's own result would stand in for the loop's empty one.
+    let keeps_result = if init.statements.is_empty() {
+        position.may_vanish()
+    } else {
+        !position.gives_result
+    };
+    if keeps_result && decide(ctx, condition, facts.env) == Some(false) {
         if init.statements.is_empty() {
             ctx.report(Optimisation::new(
                 DiagCode::O112,
@@ -293,7 +372,7 @@ fn visit_for(ctx: &mut PassContext<'_>, stmt: &Statement, facts: &Facts<'_>, dep
                 "",
             ));
         } else {
-            let replacement = extract_body_text(ctx.source, *init_span, *span);
+            let replacement = extract_body_text(ctx.source, init, *init_span, *span);
             ctx.report(Optimisation::new(
                 DiagCode::O112,
                 "Eliminate dead for loop (condition is always false); keep init",
@@ -302,26 +381,32 @@ fn visit_for(ctx: &mut PassContext<'_>, stmt: &Statement, facts: &Facts<'_>, dep
             ));
         }
     }
-    walk_script(ctx, init, facts, depth + 1);
-    walk_script(ctx, body, facts, depth + 1);
-    walk_script(ctx, next, facts, depth + 1);
+    walk_script(ctx, init, facts, false, depth + 1);
+    walk_script(ctx, body, facts, false, depth + 1);
+    walk_script(ctx, next, facts, false, depth + 1);
 }
 
-fn visit_switch(ctx: &mut PassContext<'_>, stmt: &Statement, facts: &Facts<'_>, depth: u32) {
+fn visit_switch(
+    ctx: &mut PassContext<'_>,
+    stmt: &Statement,
+    facts: &Facts<'_>,
+    position: Position,
+    depth: u32,
+) {
     let Statement::Switch {
         arms, default_body, ..
     } = stmt
     else {
         return;
     };
-    try_eliminate_switch(ctx, stmt, facts.fu);
+    try_eliminate_switch(ctx, stmt, facts.fu, position);
     for arm in arms {
         if let Some(body) = &arm.body {
-            walk_script(ctx, body, facts, depth + 1);
+            walk_script(ctx, body, facts, position.gives_result, depth + 1);
         }
     }
     if let Some(body) = default_body {
-        walk_script(ctx, body, facts, depth + 1);
+        walk_script(ctx, body, facts, position.gives_result, depth + 1);
     }
 }
 
@@ -332,15 +417,20 @@ fn try_eliminate_if(
     else_body: Option<&Script>,
     else_span: Option<tcl_lexer::Span>,
     env: &Env,
+    position: Position,
 ) {
     for clause in clauses {
         let Some(truth) = decide(ctx, &clause.condition, env) else {
             return;
         };
         if truth {
-            let Some(replacement) =
-                selected_if_body_text(ctx.source, &clause.body, clause.body_span, stmt_span)
-            else {
+            let Some(replacement) = selected_body_text(
+                ctx.source,
+                &clause.body,
+                clause.body_span,
+                stmt_span,
+                position,
+            ) else {
                 return;
             };
             ctx.report(Optimisation::new(
@@ -354,7 +444,8 @@ fn try_eliminate_if(
     }
     // Every clause folded to false.
     if let (Some(body), Some(span)) = (else_body, else_span) {
-        let Some(replacement) = selected_if_body_text(ctx.source, body, span, stmt_span) else {
+        let Some(replacement) = selected_body_text(ctx.source, body, span, stmt_span, position)
+        else {
             return;
         };
         ctx.report(Optimisation::new(
@@ -363,7 +454,7 @@ fn try_eliminate_if(
             full_rewrite_span(ctx.source, stmt_span),
             replacement,
         ));
-    } else {
+    } else if position.may_vanish() {
         ctx.report(Optimisation::new(
             DiagCode::O112,
             "Eliminate dead if (all conditions are always false)",
@@ -373,20 +464,18 @@ fn try_eliminate_if(
     }
 }
 
-fn selected_if_body_text(
+/// The text of the body that runs, to stand in its statement's place, or
+/// `None` where the body has no command (it is empty, or a comment) and the
+/// statement's own empty result is read.
+fn selected_body_text(
     source: &str,
     body: &Script,
     body_span: tcl_lexer::Span,
     stmt_span: tcl_lexer::Span,
+    position: Position,
 ) -> Option<String> {
-    // An empty quoted script returns an empty result. Splicing no commands
-    // into the enclosing script would leave its previous result in place.
-    if body.statements.is_empty()
-        && source.as_bytes().get(body_span.start() as usize) == Some(&b'"')
-    {
-        return None;
-    }
-    Some(extract_body_text(source, body_span, stmt_span))
+    (!body.statements.is_empty() || position.may_vanish())
+        .then(|| extract_body_text(source, body, body_span, stmt_span))
 }
 
 /// What the solver decided about a `switch`, in the statement's own arm
@@ -506,15 +595,38 @@ fn describe(subject: &str, decided: &Decided, arms: &[SwitchArm]) -> String {
     }
 }
 
+/// Whether the last word of the `switch` at `span` is an unbraced one with a
+/// backslash: the clause list or body Tcl sees is then not the text in the
+/// source (#3339).
+fn arms_are_decoded(ctx: &PassContext<'_>, span: tcl_lexer::Span) -> bool {
+    let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
+    let text = ctx.source.get(span.as_range()).unwrap_or_default();
+    crate::segmenter::segment_commands_with_offset_and_config(text, 0, config)
+        .first()
+        .and_then(|command| command.argv.last())
+        .is_none_or(|word| {
+            word.kind != tcl_lexer::TokenType::Str
+                && text
+                    .get(word.span.start() as usize..)
+                    .is_some_and(|word| word.contains('\\'))
+        })
+}
+
 /// Replace the `switch` `stmt` with the body the solver decided it always
 /// runs, or delete it when it decided none does. A selection the solver did
 /// not make — an undecided subject or pattern, a fact declined, members that
 /// run different bodies — leaves the statement alone.
-fn try_eliminate_switch(ctx: &mut PassContext<'_>, stmt: &Statement, fu: &FunctionUnit) {
+fn try_eliminate_switch(
+    ctx: &mut PassContext<'_>,
+    stmt: &Statement,
+    fu: &FunctionUnit,
+    position: Position,
+) {
     let Statement::Switch {
         span,
         subject,
         arms,
+        default_body,
         default_span,
         ..
     } = stmt
@@ -524,14 +636,22 @@ fn try_eliminate_switch(ctx: &mut PassContext<'_>, stmt: &Statement, fu: &Functi
     let Some(decided) = decided(fu, stmt) else {
         return;
     };
+    if arms_are_decoded(ctx, *span) {
+        return;
+    }
     let replacement = match decided.body {
-        None => String::new(),
+        None if position.may_vanish() => String::new(),
+        None => return,
         Some(arm) => {
-            let body_span = arms.get(arm).map_or(*default_span, |arm| arm.body_span);
-            let Some(body_span) = body_span else {
+            let (body, body_span) = arms.get(arm).map_or((default_body, *default_span), |arm| {
+                (&arm.body, arm.body_span)
+            });
+            let Some(replacement) = body.as_ref().zip(body_span).and_then(|(body, body_span)| {
+                selected_body_text(ctx.source, body, body_span, *span, position)
+            }) else {
                 return;
             };
-            extract_body_text(ctx.source, body_span, *span)
+            replacement
         }
     };
     ctx.report(Optimisation::new(
@@ -630,7 +750,7 @@ mod tests {
 
     #[test]
     fn for_false_with_init_keeps_init() {
-        let opts = run_pass("for {set i 0} {0} {incr i} { puts $i }");
+        let opts = run_pass("for {set i 0} {0} {incr i} { puts $i }\nputs $i");
         let opt = opts
             .iter()
             .find(|o| o.code == DiagCode::O112)

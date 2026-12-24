@@ -140,6 +140,15 @@ input the walk needs beyond what `uses_of_classified` already answers,
 because a `Statement::Foreach` inside an opaque arm is walked here rather
 than lowered.
 
+### Loop headers
+
+A `foreach` header defines its variables, but an empty list binds none, so
+the definition also keeps the version before it as a `Quoted` use: the store
+stays and W210 reads nothing. There is no such use when the list is a
+non-empty literal, and O109 ignores it when the solver knows an element. A
+`for` whose first test is known to hold takes its condition's branch from the
+step, so the header states what that first test reads.
+
 ## Derivation from SSA
 
 1. **Pass 1 — definitions**: Walk every block.  For each phi node,
