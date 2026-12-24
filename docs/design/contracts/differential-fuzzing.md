@@ -74,6 +74,10 @@ Four arms exist, each answering a different question:
    - error *text* is compared only when explicitly enabled
      (`ErrorTextMismatch`), because C Tcl's wording is a separate conformance
      question from behaviour.
+   Both pipes are drained while the backend runs, under one deadline that
+   also covers a descendant holding a pipe open after the backend exits. On
+   timeout the direct child is killed and reaped; its descendants are not.
+
    C Tcl 9.0.4, 9.0.5, 9.1b0 and 9.1.0 terminate with SIGSEGV when resolving
    an exact package version containing both a plus and a dash
    ([#2202](https://github.com/bitwisecook/tcl-lsp/issues/2202)).

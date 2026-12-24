@@ -1998,6 +1998,7 @@ fn frame_is_closed(frame: &UpvarInfo, params: &[String]) -> bool {
         && !frame.caller_frame_opaque_writes
         && frame.caller_frame_spelled_writes == SpelledCallerWrites::None
         && !frame.caller_frame_opaque_reads
+        && !frame.runs_computed_command()
         && frame.frame_reach == FrameReach::NoFurtherThanTheCaller
         && frame.literal_targets.is_empty()
         && frame.args_tail_upvar.is_empty()
