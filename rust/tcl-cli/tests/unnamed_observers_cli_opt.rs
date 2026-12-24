@@ -362,7 +362,7 @@ fn a_local_a_later_callee_reads_by_a_computed_name_stays_3441() {
 /// writes a computed global.
 #[test]
 fn a_store_sinks_to_a_return_3441() {
-    let source = "proc w {nm} {set ::$nm 7; return 1}\nproc p {a c} {set x [expr {$a * 2}]\nif {$c} {return $x} else {return [w $x]}}\nputs [p 2 1][p 2 0]\n";
+    let source = "proc w {nm} {set ::$nm 7; return 1}\nproc p {a c} {set x 2$a\nif {$c} {return $x} else {return [w $x]}}\nputs [p 2 1][p 2 0]\n";
     let optimised = opt_under(source, "8.6");
     assert!(optimised.contains("O125"), "{optimised}");
     assert_rewrites_behave_alike(&[("8.4", source)]);
