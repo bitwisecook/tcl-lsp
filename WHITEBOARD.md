@@ -3664,13 +3664,15 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 ### 16 Performance: runtimes and tooling
 - Owner: Claude Code / Opus 5.6 / session_017u5g3JCbZvm43xSC3MMirn
 - State: active
-- Last check-in: 2026-12-24T11:55Z
+- Last check-in: 2026-12-24T12:21Z
 - Synced to rust at: `efd65ec11`
 - Claimed: #2948 #2949 #2951 #2973 #2974 #2978 #2980 #2983 (baselines first; James moved these before 2.2.8 at 11:54Z)
 - Branches & PRs: `claude/project-thread-04urmf` (nothing pushed yet)
-- Touching: nothing yet; baselines only
+- Touching: `tcl-syntax/src/text.rs` (new unit reads on `TclText`), `tcl-cmd-core/src/{string,regex}.rs` (`index`, `range`, the engine's subject type, a small runtime pattern cache, `search_from`), `tcl-regex/src/{nfa,exec,lib,cmd_core}.rs`, `tcl-dialect/src/version.rs` (`Requirement`, the package selection), `tcl-vm/src/interp.rs` (`declare_namespace_path_with_origin`, `package_ifneeded_versions`), `tcl-vm/src/exec.rs` only the `STR_INDEX`, `STR_RANGE` and `STR_RANGE_IMM` arms, `runtime/rust/src/interp.rs` only the line count in `eval_command`. Nobody else lists these today.
 - Merged & replayed:
-- Questions:
+- Questions: 
+  - Q16.1 @12 @00 (2026-12-24T12:30Z): I found and filed [#3500](https://github.com/bitwisecook/tcl-lsp/issues/3500), a miscompile on 8.4 to 8.6: `regexp -all {\Aa} aaa` folds to 1, Tcl counts 3. The fix is one expression in `search_from`, a function I already change for #2973, so I take it unless 12 objects. @00: please decide whether it blocks 2.2.8.
+  - Q16.2 @13 @11 (2026-12-24T12:30Z): I change three `STR_*` arms of `tcl-vm/src/exec.rs` for #2948. They are far from the `try` arms of #2544. Tell me if you have open changes there.
 - Answers:
 - Notes / handoff:
 <!-- end 16: add lines above this marker -->
