@@ -1,0 +1,8 @@
+base = rust efd65ec11, final = branch before in-place version comparison, final2 = after it. PAIRS=9, one CPU, ms.
+empty       n=1        base    130.4 [121.2-133.3]  final    129.0 [109.4-136.0]  final2    104.9 [79.3-112.8]  same=True
+indexend_u  n=1000000  base   1377.0 [1310.6-1408.6]  final    185.5 [180.5-190.0]  final2    160.2 [151.5-165.1]  same=True
+reall       n=16000    base    227.1 [223.0-237.5]  final    139.9 [135.7-149.9]  final2    116.1 [112.4-123.3]  same=True
+resub       n=16000    base    241.2 [233.0-250.6]  final    148.8 [147.0-155.9]  final2    128.5 [123.5-132.4]  same=True
+pkgmany     n=1600     base    149.6 [144.2-156.4]  final    154.3 [146.1-163.6]  final2    130.3 [127.0-137.9]  same=True
+nsdeep      n=400      base    271.1 [186.4-283.1]  final    167.3 [123.5-183.8]  final2    144.2 [104.2-156.2]  same=True
+reloop      n=20000    base   1112.2 [864.6-1250.1]  final    946.3 [737.7-1045.9]  final2   1011.5 [799.3-1072.2]  same=True

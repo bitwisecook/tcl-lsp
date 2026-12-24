@@ -1,0 +1,5 @@
+reall       n=16000    base    206.6 [193.1-240.9]  new    124.7 [100.7-145.6]  same=True
+reall       n=48000    base   1163.6 [1055.0-3214.1]  new    151.9 [128.0-167.9]  same=True
+resub       n=16000    base    232.1 [220.3-252.1]  new    136.1 [123.6-154.5]  same=True
+resub       n=48000    base   1214.6 [1086.9-1442.5]  new    169.4 [146.8-195.4]  same=True
+reloop      n=20000    base   1107.4 [1020.0-1152.2]  new    955.9 [915.3-990.7]  same=True

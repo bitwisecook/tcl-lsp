@@ -1,0 +1,7 @@
+nsdeep      n=50       base    102.9 [97.9-151.1]  new    101.8 [96.8-136.2]  same=True
+nsdeep      n=100      base    139.8 [102.4-159.2]  new    119.0 [97.5-135.8]  same=True
+nsdeep      n=200      base    159.3 [149.8-161.0]  new    139.0 [137.0-147.7]  same=True
+nsdeep      n=400      base    247.6 [201.3-264.2]  new    164.6 [143.7-177.6]  same=True
+nswide      n=500      base    158.3 [144.2-160.6]  new    148.2 [142.2-160.2]  same=True
+nswide      n=2000     base    247.9 [208.4-256.0]  new    252.1 [193.2-258.9]  same=True
+pkgsel      n=1600     base    357.3 [285.3-397.4]  new    268.9 [226.6-291.9]  same=True

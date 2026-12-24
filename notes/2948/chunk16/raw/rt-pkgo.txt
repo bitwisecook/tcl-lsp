@@ -1,0 +1,10 @@
+pkgreg      n=1600     base     61.1 [57.6-68.0]  new     64.8 [62.8-66.9]  same=True
+pkgother    n=0        base    102.2 [101.3-103.0]  new    103.5 [102.9-107.6]  same=True
+pkgother    n=3000     base    131.7 [130.2-136.6]  new    127.4 [126.4-133.2]  same=True
+firstmiss   n=10000    base     48.0 [47.6-49.7]  new     49.0 [48.5-49.3]  same=True
+firstmiss   n=50000    base     50.4 [49.7-52.5]  new     49.9 [49.7-50.8]  same=True
+firstmiss   n=200000   base     55.3 [55.3-57.7]  new     55.6 [55.4-58.4]  same=True
+lastmiss    n=10000    base     49.0 [48.7-51.0]  new     49.7 [48.9-50.2]  same=True
+lastmiss    n=50000    base     49.7 [49.6-50.0]  new     50.4 [50.0-51.5]  same=True
+lastmiss    n=200000   base     53.7 [53.3-56.1]  new     53.6 [53.6-56.7]  same=True
+firsthit    n=20000    base    264.9 [260.5-265.3]  new    263.1 [254.3-264.8]  same=True

@@ -1,0 +1,11 @@
+index0      n=1000     base    133.9 [99.8-141.4]  new    133.5 [90.5-140.8]  same=True
+index0      n=100000   base    261.0 [250.4-262.7]  new    135.5 [132.0-143.6]  same=True
+index0      n=1000000  base   1381.0 [1367.3-1400.8]  new    141.7 [140.4-150.7]  same=True
+indexmid    n=1000     base    142.4 [135.3-145.5]  new    138.7 [133.7-143.2]  same=True
+indexmid    n=100000   base    250.5 [247.5-262.2]  new    140.0 [137.0-143.6]  same=True
+indexmid    n=1000000  base   1351.9 [1289.8-1356.5]  new    146.2 [141.7-147.7]  same=True
+indexend_u  n=1000     base    138.3 [137.5-144.1]  new    143.5 [137.3-148.2]  same=True
+indexend_u  n=100000   base    269.0 [264.3-297.4]  new    148.6 [139.5-152.5]  same=True
+indexend_u  n=1000000  base   1354.2 [1337.2-1386.6]  new    193.4 [188.4-197.6]  same=True
+indexscan   n=1000     base    207.2 [151.6-215.6]  new    172.0 [134.6-181.9]  same=True
+indexscan   n=5000     base    715.0 [689.1-830.5]  new    240.2 [228.4-252.0]  same=True

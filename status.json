@@ -1918,20 +1918,23 @@
     "owner": "2.2.8 audit, codex/audit-2947-body-identity"
   },
   "2948": {
-    "status": "performance bad",
-    "note": "Tracks P21. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "Fixed on `claude/project-thread-04urmf`, not merged. 150 reads of 1,000,000 characters: VM 1,381 to 142 ms, standalone 2,339 to 102 ms. [Measurements](notes/2948/chunk16/README.md).",
+    "owner": "2.2.8 chunk 16"
   },
   "2949": {
-    "status": "performance test",
-    "note": "Tracks P22. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "performance ok",
+    "note": "No change needed: #3096 made the search linear. Ten misses in 200,000 characters cost under 10 ms on `rust` `efd65ec11`; C Tcl 9.0.5 needs 8.9 s. [Measurements](notes/2948/chunk16/README.md).",
+    "owner": "2.2.8 chunk 16"
   },
   "2950": {
     "status": "performance bad",
     "note": "Tracks P29, P30. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2951": {
-    "status": "performance bad",
-    "note": "Tracks P58. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "Fixed on `claude/project-thread-04urmf`, not merged. Sourcing 40,000 commands: standalone 7,164 to 127 ms. [Measurements](notes/2948/chunk16/README.md).",
+    "owner": "2.2.8 chunk 16"
   },
   "2952": {
     "status": "verified complete",
@@ -2019,12 +2022,14 @@
     "note": "Tracks P28, P40. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2973": {
-    "status": "performance test",
-    "note": "Tracks P32, P41. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "Fixed on `claude/project-thread-04urmf`, not merged. `regexp -all` with 48,000 matches: VM 1,164 to 152 ms, standalone 1,097 to 71 ms. [Measurements](notes/2948/chunk16/README.md).",
+    "owner": "2.2.8 chunk 16"
   },
   "2974": {
-    "status": "performance test",
-    "note": "Tracks P33, P49. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "Improved on `claude/project-thread-04urmf`, not merged. 100 requires over 1,600 versions: VM 357 to 269 ms, standalone 212 to 160 ms. P49 has no measurable cost. [Measurements](notes/2948/chunk16/README.md).",
+    "owner": "2.2.8 chunk 16"
   },
   "2975": {
     "status": "performance test",
@@ -2039,16 +2044,18 @@
     "note": "Tracks P37. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2978": {
-    "status": "performance test",
-    "note": "Tracks P38. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "Improved on `claude/project-thread-04urmf`, not merged. Loading 200 SCF pairs: VM about 16 to 1 s, standalone about 37.6 to 3.5 s; it was the quadratic `string index`, not compilation. `tclvm` start-up 130 to 105 ms. [Measurements](notes/2948/chunk16/README.md).",
+    "owner": "2.2.8 chunk 16"
   },
   "2979": {
     "status": "performance test",
     "note": "Tracks P39, C59. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2980": {
-    "status": "performance test",
-    "note": "Tracks P45. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "Improved on `claude/project-thread-04urmf`, not merged. A namespace 400 levels deep: VM 248 to 165 ms. [Measurements](notes/2948/chunk16/README.md).",
+    "owner": "2.2.8 chunk 16"
   },
   "2981": {
     "status": "performance test",
@@ -2059,8 +2066,9 @@
     "note": "Tracks P47, P48, P54. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2983": {
-    "status": "performance test",
-    "note": "Tracks P50. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "performance ok",
+    "note": "No change needed: the arity check is 1.3% of all instructions for a file of `puts` commands with 4,000-character escaped words. [Measurements](notes/2948/chunk16/README.md).",
+    "owner": "2.2.8 chunk 16"
   },
   "2984": {
     "status": "verified complete",

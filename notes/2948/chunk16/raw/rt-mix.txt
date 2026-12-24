@@ -1,0 +1,8 @@
+frames      n=2500     base     55.8 [54.6-56.4]  new     31.5 [30.8-31.9]  same=True
+frames      n=10000    base    452.4 [433.5-567.1]  new     65.7 [50.1-84.4]  same=True
+frames      n=40000    base   7163.9 [6736.4-9379.5]  new    126.9 [121.6-172.6]  same=True
+pkgsel      n=100      base     47.5 [46.0-50.8]  new     44.4 [43.2-45.8]  same=True
+pkgsel      n=1600     base    212.0 [208.1-214.0]  new    159.6 [158.3-175.0]  same=True
+pkgsel      n=6400     base    768.1 [728.6-792.2]  new    541.8 [538.5-545.9]  same=True
+pkgother    n=0        base     69.0 [67.1-101.9]  new     68.3 [66.0-76.2]  same=True
+pkgother    n=1000     base     84.6 [73.2-110.1]  new    107.5 [77.5-111.7]  same=True

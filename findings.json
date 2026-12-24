@@ -272,16 +272,16 @@
   {
     "key": "P21",
     "github_issue": 2948,
-    "status": "performance bad",
+    "status": "fixing",
     "title": "String index materialises the whole character-unit vector",
-    "evidence": "The shared command and compiled VM form allocate and decode the entire receiver before retrieving one unit. For 150 reads of index 0, the stock VM used 0.23 s child CPU (1,000 ASCII bytes), 0.64 s (100,000), and 3.45 s (1,000,000), with correct output. C Tcl 9.0.4 was below 25 ms in all three. Rerun a matched VM build after an allocation-free index lookup."
+    "evidence": "The shared command and compiled VM form allocate and decode the entire receiver before retrieving one unit. For 150 reads of index 0, the stock VM used 0.23 s child CPU (1,000 ASCII bytes), 0.64 s (100,000), and 3.45 s (1,000,000), with correct output. C Tcl 9.0.4 was below 25 ms in all three. Rerun a matched VM build after an allocation-free index lookup. Chunk 16, 24 December: Fixed on `claude/project-thread-04urmf`, not merged. 150 reads of 1,000,000 characters: VM 1,381 to 142 ms, standalone 2,339 to 102 ms. [Measurements](notes/2948/chunk16/README.md)."
   },
   {
     "key": "P22",
     "github_issue": 2949,
-    "status": "performance deferred",
+    "status": "performance ok",
     "title": "String search uses a sliding comparison over full character vectors",
-    "evidence": "The shared first and last commands convert both arguments to Vec<char> and compare a needle-sized slice at each candidate. Long repeated prefixes give O(haystack × needle) time. Compare an indexed release-unit search and a common UTF-8/ASCII fast path before changing the algorithm. Ten generic TclVM searches with repeated prefixes consumed 0.50/1.32/3.97/13.55 s of child CPU for 10k/50k/100k/200k bytes, with no matches and identical results. A draft shares a UTF-8 search and linear indexed-unit fallback across consumer paths. Use the Rust UTF-8 search where its units agree and deterministic KMP for the remaining release-unit cases. The review found a whole-haystack ASCII check before early matches, release-specific bound parsing, and ABI/bytecode coverage gaps in the draft. Fresh test-first and matched performance checks started. Fresh VM dispatch, bounds and raw opcode tests failed before and pass after. Fifteen paired pinned interpreter outputs match. The legacy forward fallback now streams release units. Matched debug medians for five searches at 200,000 bytes were 5.55 to 0.49 seconds for first and 5.55 to 0.38 seconds for last. Tcl 9 tiny first-hit CPU rose 5.1% in this run. Preserve the results and revisit performance-specific refinements after correctness, including standalone and opcode timings."
+    "evidence": "The shared first and last commands convert both arguments to Vec<char> and compare a needle-sized slice at each candidate. Long repeated prefixes give O(haystack × needle) time. Compare an indexed release-unit search and a common UTF-8/ASCII fast path before changing the algorithm. Ten generic TclVM searches with repeated prefixes consumed 0.50/1.32/3.97/13.55 s of child CPU for 10k/50k/100k/200k bytes, with no matches and identical results. A draft shares a UTF-8 search and linear indexed-unit fallback across consumer paths. Use the Rust UTF-8 search where its units agree and deterministic KMP for the remaining release-unit cases. The review found a whole-haystack ASCII check before early matches, release-specific bound parsing, and ABI/bytecode coverage gaps in the draft. Fresh test-first and matched performance checks started. Fresh VM dispatch, bounds and raw opcode tests failed before and pass after. Fifteen paired pinned interpreter outputs match. The legacy forward fallback now streams release units. Matched debug medians for five searches at 200,000 bytes were 5.55 to 0.49 seconds for first and 5.55 to 0.38 seconds for last. Tcl 9 tiny first-hit CPU rose 5.1% in this run. Preserve the results and revisit performance-specific refinements after correctness, including standalone and opcode timings. Chunk 16, 24 December: No change needed: #3096 made the search linear. Ten misses in 200,000 characters cost under 10 ms on `rust` `efd65ec11`; C Tcl 9.0.5 needs 8.9 s. [Measurements](notes/2948/chunk16/README.md)."
   },
   {
     "key": "C21",
@@ -436,9 +436,9 @@
   {
     "key": "P32",
     "github_issue": 2973,
-    "status": "investigating",
+    "status": "fixing",
     "title": "The ARE engine recompiles its regular scan plan for each match",
-    "evidence": "The #2456 Pike scan fixes no-match work, but Matcher::search still runs Program::compile(root) each time even on the same cached Regex, including repeated matches in one command. Its borrowed CharSet instructions require a cache ownership design that avoids self-referential storage. Measure repeated regexp/regsub workloads first."
+    "evidence": "The #2456 Pike scan fixes no-match work, but Matcher::search still runs Program::compile(root) each time even on the same cached Regex, including repeated matches in one command. Its borrowed CharSet instructions require a cache ownership design that avoids self-referential storage. Measure repeated regexp/regsub workloads first. Chunk 16, 24 December: Fixed on `claude/project-thread-04urmf`, not merged. `regexp -all` with 48,000 matches: VM 1,164 to 152 ms, standalone 1,097 to 71 ms. [Measurements](notes/2948/chunk16/README.md)."
   },
   {
     "key": "C34",
@@ -513,9 +513,9 @@
   {
     "key": "P33",
     "github_issue": 2974,
-    "status": "investigating",
+    "status": "fixing",
     "title": "Package version selection reparses the requirement for each candidate",
-    "evidence": "Shared version selection clones candidate spellings and parses a fixed requirement repeatedly. A three-run 25-load probe at 100/400/1,600 candidates gave TclVM child CPU medians 0.29/0.62/0.80 s with overlapping larger ranges. Confirm cost by isolating comparison from startup and matching release profiles."
+    "evidence": "Shared version selection clones candidate spellings and parses a fixed requirement repeatedly. A three-run 25-load probe at 100/400/1,600 candidates gave TclVM child CPU medians 0.29/0.62/0.80 s with overlapping larger ranges. Confirm cost by isolating comparison from startup and matching release profiles. Chunk 16, 24 December: Improved on `claude/project-thread-04urmf`, not merged. 100 requires over 1,600 versions: VM 357 to 269 ms, standalone 212 to 160 ms. P49 has no measurable cost. [Measurements](notes/2948/chunk16/README.md)."
   },
   {
     "key": "C44",
@@ -618,9 +618,9 @@
   {
     "key": "P38",
     "github_issue": 2978,
-    "status": "performance test",
+    "status": "fixing",
     "title": "SCF load spends most time compiling source before the parser runs",
-    "evidence": "The #2160 staged Tcl 8.5 reproduction with source and await marker takes around five seconds before the marker under the frozen debug VM, then 0.25 s for the two block scans and lookup. Pinned C Tcl takes around 0.02/0.006 s with matching output. Measure matched release builds and repeated loads before isolating scanner versus compile owner. Owner: group 12 agent (2026-12-08)."
+    "evidence": "The #2160 staged Tcl 8.5 reproduction with source and await marker takes around five seconds before the marker under the frozen debug VM, then 0.25 s for the two block scans and lookup. Pinned C Tcl takes around 0.02/0.006 s with matching output. Measure matched release builds and repeated loads before isolating scanner versus compile owner. Owner: group 12 agent (2026-12-08). Chunk 16, 24 December: Improved on `claude/project-thread-04urmf`, not merged. Loading 200 SCF pairs: VM about 16 to 1 s, standalone about 37.6 to 3.5 s; it was the quadratic `string index`, not compilation. `tclvm` start-up 130 to 105 ms. [Measurements](notes/2948/chunk16/README.md)."
   },
   {
     "key": "P39",
@@ -674,9 +674,9 @@
   {
     "key": "P41",
     "github_issue": 2973,
-    "status": "performance deferred",
+    "status": "fixing",
     "title": "Legacy regexp conversion copies subject bytes before projecting release units",
-    "evidence": "The correctness candidate reuses the shared TclText projection. Its non-ASCII Tcl 8 path also allocates a temporary byte buffer before the engine unit vector. Check a borrowed projection at the text owner after correctness and measure legacy and modern ASCII/non-ASCII workloads."
+    "evidence": "The correctness candidate reuses the shared TclText projection. Its non-ASCII Tcl 8 path also allocates a temporary byte buffer before the engine unit vector. Check a borrowed projection at the text owner after correctness and measure legacy and modern ASCII/non-ASCII workloads. Chunk 16, 24 December: Fixed on `claude/project-thread-04urmf`, not merged. `regexp -all` with 48,000 matches: VM 1,164 to 152 ms, standalone 1,097 to 71 ms. [Measurements](notes/2948/chunk16/README.md)."
   },
   {
     "key": "C59",
@@ -777,9 +777,9 @@
   {
     "key": "P45",
     "github_issue": 2980,
-    "status": "investigating",
+    "status": "fixing",
     "title": "Fresh VM namespace publication revisits ancestor prefixes",
-    "evidence": "The existing declaration path clones prefixes and checks dying or retained owners at each recursion step. Preserve the existing-holder fast path in #2188, then measure deep fresh paths before changing the declaration owner's algorithm."
+    "evidence": "The existing declaration path clones prefixes and checks dying or retained owners at each recursion step. Preserve the existing-holder fast path in #2188, then measure deep fresh paths before changing the declaration owner's algorithm. Chunk 16, 24 December: Improved on `claude/project-thread-04urmf`, not merged. A namespace 400 levels deep: VM 248 to 165 ms. [Measurements](notes/2948/chunk16/README.md)."
   },
   {
     "key": "C73",
@@ -838,9 +838,9 @@
   {
     "key": "P49",
     "github_issue": 2974,
-    "status": "investigating",
+    "status": "fixing",
     "title": "Standalone package lookup scans every registered version to find one package",
-    "evidence": "The standalone runtime filters a flat map of package and version keys for both loader selection and version enumeration. Measure with many unrelated packages and assess using the existing ordered key range while preserving equivalent-version selection. Found while reviewing #2189. Luna confirmed the standalone selector scans the complete flat registration table and then reacquires state to look up the chosen script. Package versions also scans the flat table. TclVM is already grouped by package. Keep package-prefix candidate indexing with C83 identity and treat the repeated borrow as a bounded improvement only. Sol identified full-map filters in standalone best_ifneeded and package versions. TclVM already selects the name bucket. A deferred BTreeMap range from (name, empty version) can stop at the first different name. Benchmark with 0, 1,000 and 10,000 unrelated registrations outside the timing window, fixed target versions, repeated version listing and missing lookup, plus successful one-time loads. Check exact/equivalent ties and retention against pinned Tcl."
+    "evidence": "The standalone runtime filters a flat map of package and version keys for both loader selection and version enumeration. Measure with many unrelated packages and assess using the existing ordered key range while preserving equivalent-version selection. Found while reviewing #2189. Luna confirmed the standalone selector scans the complete flat registration table and then reacquires state to look up the chosen script. Package versions also scans the flat table. TclVM is already grouped by package. Keep package-prefix candidate indexing with C83 identity and treat the repeated borrow as a bounded improvement only. Sol identified full-map filters in standalone best_ifneeded and package versions. TclVM already selects the name bucket. A deferred BTreeMap range from (name, empty version) can stop at the first different name. Benchmark with 0, 1,000 and 10,000 unrelated registrations outside the timing window, fixed target versions, repeated version listing and missing lookup, plus successful one-time loads. Check exact/equivalent ties and retention against pinned Tcl. Chunk 16, 24 December: Improved on `claude/project-thread-04urmf`, not merged. 100 requires over 1,600 versions: VM 357 to 269 ms, standalone 212 to 160 ms. P49 has no measurable cost. [Measurements](notes/2948/chunk16/README.md)."
   },
   {
     "key": "C78",
@@ -906,9 +906,9 @@
   {
     "key": "P50",
     "github_issue": 2983,
-    "status": "investigating",
+    "status": "performance ok",
     "title": "Channel-write arity cooks every argument before checking two fixed mode slots",
-    "evidence": "The existing generic raw-arity adapter builds a vector of cooked word values and another vector of invocation words, then scans for exact expansion length. For this descriptor it needs the count, expansion information, and at most two known mode words. Measure long-argument calls before changing how registry descriptors request word facts. Found during C75 review."
+    "evidence": "The existing generic raw-arity adapter builds a vector of cooked word values and another vector of invocation words, then scans for exact expansion length. For this descriptor it needs the count, expansion information, and at most two known mode words. Measure long-argument calls before changing how registry descriptors request word facts. Found during C75 review. Chunk 16, 24 December: No change needed: the arity check is 1.3% of all instructions for a file of `puts` commands with 4,000-character escaped words. [Measurements](notes/2948/chunk16/README.md)."
   },
   {
     "key": "C87",
@@ -1028,9 +1028,9 @@
   {
     "key": "P58",
     "github_issue": 2951,
-    "status": "performance bad",
+    "status": "fixing",
     "title": "Standalone source frames recount the script prefix for each command",
-    "evidence": "The P57 product fixture still grows faster than its command count after removing repeated UTF-8 validation. Candidate child-CPU medians are 0.148, 0.407 and 1.355 seconds at 2,500, 5,000 and 10,000 quoted assignments. Interp::eval_command advances a source frame by calling line_of(src, cmd.start), which counts LF from byte zero on every command. eval_command_subst and log_command_info repeat the same prefix scan. Reuse the existing lexer SourceMap line index or project each command line while lowering. Measure separately from P57 and preserve Tcl release-specific command, continuation and shared-frame lines with differentials. The benchmark uses an unoptimised build alongside local validation and does not attribute all residual CPU to this scan."
+    "evidence": "The P57 product fixture still grows faster than its command count after removing repeated UTF-8 validation. Candidate child-CPU medians are 0.148, 0.407 and 1.355 seconds at 2,500, 5,000 and 10,000 quoted assignments. Interp::eval_command advances a source frame by calling line_of(src, cmd.start), which counts LF from byte zero on every command. eval_command_subst and log_command_info repeat the same prefix scan. Reuse the existing lexer SourceMap line index or project each command line while lowering. Measure separately from P57 and preserve Tcl release-specific command, continuation and shared-frame lines with differentials. The benchmark uses an unoptimised build alongside local validation and does not attribute all residual CPU to this scan. Chunk 16, 24 December: Fixed on `claude/project-thread-04urmf`, not merged. Sourcing 40,000 commands: standalone 7,164 to 127 ms. [Measurements](notes/2948/chunk16/README.md)."
   },
   {
     "key": "C97",
