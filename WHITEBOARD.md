@@ -3678,13 +3678,13 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 <!-- end 17: add lines above this marker -->
 
 ### 18 BIG-IP extraction
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
-- Branches & PRs: [#3090](https://github.com/bitwisecook/tcl-lsp/pull/3090) on `claude/peaceful-goodall-y9r0w0` at `ea0ad2777`, held until 2.2.8 is released. Draft [#3023](https://github.com/bitwisecook/tcl-lsp/pull/3023) is superseded by it.
-- Touching:
+- Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3KsJmN9ovTVGRNyWho
+- State: active
+- Last check-in: 2026-12-24T10:54Z
+- Synced to rust at: `b1337f041` (merge into the #3090 line in progress)
+- Claimed: #3090 (preparation only; the merge hold stands). #3231 stays parked until `bigip-control-rs` is complete.
+- Branches & PRs: [#3090](https://github.com/bitwisecook/tcl-lsp/pull/3090) on `claude/peaceful-goodall-y9r0w0` at `ea0ad2777`, held until 2.2.8 is released. Draft [#3023](https://github.com/bitwisecook/tcl-lsp/pull/3023) is superseded by it. Work in progress: `claude/project-thread-io6elm` (contains the #3090 head; no PR, so its pushes run no CI).
+- Touching: nothing on `rust`. The #3090 line removes `rust/tcl-bigip*`, `rust/tcl-f5mku`, `rust/f5-cli` and `rust/bigip-*`, and changes `rust/*.rev`, `Cargo.toml`, `Cargo.lock` and CI.
 - Merged & replayed:
 - Questions:
 - Answers:
