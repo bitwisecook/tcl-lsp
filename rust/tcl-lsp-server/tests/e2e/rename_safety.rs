@@ -1339,3 +1339,55 @@ fn fp_rename_refuses_while_an_uncalled_body_may_clear_the_exports_2611() {
         "{result:?}"
     );
 }
+
+/// The files of `docs` (`uri`, `source`) after `result`'s edits.
+fn renamed_files(result: &Value, docs: &[(&str, &str)]) -> Vec<String> {
+    let edits = rename_edits(result);
+    docs.iter()
+        .map(|(uri, source)| {
+            let mut edits = edits.get(*uri).cloned().unwrap_or_default();
+            edits.sort_by_key(|edit| {
+                let start = &edit["range"]["start"];
+                std::cmp::Reverse((start["line"].as_u64(), start["character"].as_u64()))
+            });
+            edits.iter().fold((*source).to_owned(), |text, edit| {
+                apply_edit(
+                    &text,
+                    &edit["range"],
+                    edit["newText"].as_str().expect("text"),
+                )
+            })
+        })
+        .collect()
+}
+
+// One declaration defines a command in each namespace its file is sourced
+// into. tclsh 8.6 and 9.1 print `1` twice before and after the rename.
+#[test]
+fn rename_from_any_caller_of_a_file_sourced_twice_3264() {
+    let root = std::env::temp_dir().join(format!("tcl-lsp-rename-3264-{}", std::process::id()));
+    std::fs::create_dir_all(&root).expect("workspace");
+    let lib_text = "proc helper {} {return 1}\nproc other {} {helper}\n";
+    let main_text = "namespace eval ::x {source lib.tcl}\nnamespace eval ::y {source lib.tcl}\nputs [::x::helper]\nputs [::y::helper]\n";
+    let lib = root.join("lib.tcl");
+    let main = root.join("main.tcl");
+    std::fs::write(&lib, lib_text).expect("library");
+    std::fs::write(&main, main_text).expect("main file");
+    let lib = format!("file://{}", lib.display());
+    let main = format!("file://{}", main.display());
+
+    let mut lsp = Lsp::at_workspace_root(&root);
+    lsp.open_ready(&lib, lib_text);
+    lsp.open_ready(&main, main_text);
+    let docs = [(lib.as_str(), lib_text), (main.as_str(), main_text)];
+    let expected = docs.map(|(_, text)| text.replace("helper", "fresh"));
+    for (uri, line, character) in [(&lib, 0, 6), (&main, 2, 12), (&main, 3, 12)] {
+        let result = lsp.rename(uri, line, character, "fresh");
+        assert_eq!(
+            renamed_files(&result, &docs),
+            expected,
+            "{uri}:{line}: {result}"
+        );
+    }
+    std::fs::remove_dir_all(&root).ok();
+}

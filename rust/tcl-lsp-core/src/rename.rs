@@ -2010,7 +2010,18 @@ pub fn cross_document_symbol_edits(
     current_uri: &str,
 ) -> Vec<WorkspaceTextEdit> {
     let namespace_prefix = namespace_prefix_of(qualified_name);
-    let (new_qualified, new_decl_text) = qualified_and_decl_text(namespace_prefix, new_name);
+    let (new_qualified, qualified_decl) = qualified_and_decl_text(namespace_prefix, new_name);
+    // The declaration keeps the form it was written in: a qualified one names
+    // a namespace that a file sourced into several does not have.
+    let new_decl_text = |name: &str, written: tcl_lexer::Span| {
+        // A qualifier needs three more bytes than the tail, delimiters two.
+        let width = (written.end() - written.start()) as usize;
+        if width > name.len() + 2 {
+            qualified_decl.clone()
+        } else {
+            new_name.to_owned()
+        }
+    };
     let mut edits = Vec::new();
     // Call sites.
     for inv in index.invocations_of(qualified_name, current_uri) {
@@ -2056,14 +2067,14 @@ pub fn cross_document_symbol_edits(
         edits.push(WorkspaceTextEdit {
             uri: p.uri.clone(),
             span: p.name_span,
-            new_text: new_decl_text.clone(),
+            new_text: new_decl_text(&p.name, p.name_span),
         });
     }
     for c in index.class_definitions_qualified(qualified_name, current_uri) {
         edits.push(WorkspaceTextEdit {
             uri: c.uri.clone(),
             span: c.name_span,
-            new_text: new_decl_text.clone(),
+            new_text: new_decl_text(&c.name, c.name_span),
         });
     }
     edits

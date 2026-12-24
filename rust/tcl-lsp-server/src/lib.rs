@@ -18091,6 +18091,10 @@ impl Backend {
     ) -> bool {
         let prefer = self.default_package_prefer().await;
         let (index, symbols) = self.settled_symbol_index(uri, source, analysis, pos).await;
+        // The in-document rename has covered this file's own sites for the
+        // identities the cursor names, and only for those.
+        let named_here = symbols.len();
+        let symbols = index.identities_sharing_declarations(symbols);
         let intents = {
             let resolver = self.package_resolver.read().await;
             let navigation = package_navigation::Navigation::new(&index, &resolver, prefer);
@@ -18099,13 +18103,10 @@ impl Backend {
                 return true;
             }
             let mut intents: Vec<core_rename::WorkspaceTextEdit> = Vec::new();
-            for qualified in &symbols {
-                let edits = core_rename::cross_document_symbol_edits(
-                    qualified,
-                    new_name,
-                    &index,
-                    uri.as_str(),
-                );
+            for (at, qualified) in symbols.iter().enumerate() {
+                let covered = if at < named_here { uri.as_str() } else { "" };
+                let edits =
+                    core_rename::cross_document_symbol_edits(qualified, new_name, &index, covered);
                 let Some(edits) = navigation.filter_rename(qualified, new_name, origin, edits)
                 else {
                     return true;
@@ -18161,6 +18162,7 @@ impl Backend {
         // before reading it, so the current document's edits are deterministic
         // rather than dependent on scan timing.
         index.replace_document(uri.as_str(), analysis);
+        let symbols = index.identities_sharing_declarations(symbols);
         let intents = {
             let resolver = self.package_resolver.read().await;
             let navigation = package_navigation::Navigation::new(&index, &resolver, prefer);
