@@ -3508,5 +3508,19 @@
     "status": "verified complete",
     "title": "TclVM miscompile: a nested command splits the word `[cmd]\\ y` at the escaped space",
     "evidence": "PR #3448 merged at `rust` `2268368753`. Clean merge build: 5 of 5 runs of its program match on five pinned Tcl releases. [Receipts](notes/3332/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3481#issuecomment-8034421407). Issue closed."
+  },
+  {
+    "key": "C440",
+    "github_issue": 3289,
+    "status": "verified complete",
+    "title": "Miscompile: O102 writes a forwarded literal at the wrong offset for a read inside a carried script",
+    "evidence": "PR #3417 merged at `rust` `113a5c631f`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-113a5c631/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3289#issuecomment-8036398651). Issue closed."
+  },
+  {
+    "key": "C441",
+    "github_issue": 3476,
+    "status": "verified complete",
+    "title": "W211 is lost or on the wrong line for `eval [list …]` in a script passed to an `uplevel` helper",
+    "evidence": "PR #3417 merged at `rust` `113a5c631f`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-113a5c631/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3476#issuecomment-8036399524). Issue closed."
   }
 ]

@@ -192,7 +192,6 @@
 3283	Miscompile: a renamed or aliased `upvar`, `variable`, `break` or `continue` is not treated as the builtin
 3284	Lost W210 when a rebound `regexp` does not match, a rebound `unset` removes the variable, or the rename is conditional
 3288	W210 false negative: a tcltest body reads a variable an earlier test unset, when top-level code set it first
-3289	Miscompile: O102 writes a forwarded literal at the wrong offset for a read inside a carried script
 3290	W210 false positive: a tcltest body loses an `info exists` guard on an element, or one joined with && or ||
 3291	W210 false negative: a tcltest loop condition that reads `$:::x`
 3293	Miscompile: O126 deletes a local that a callee reads through `upvar` by a computed name or from a command prefix

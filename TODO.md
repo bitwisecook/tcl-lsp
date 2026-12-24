@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**440 of 518 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 4 issues and records 0 handoffs. The audit has added 500 findings.
+**440 of 518 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 4 issues and records 0 handoffs. The audit has added 502 findings.
 
 0 issues have no individual review yet. 73 issues assigned here were open at the latest GitHub check.
 
@@ -540,6 +540,8 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [verified complete] C437 TclVM: `return -code break` in a substitution inside a word does not end the procedure. [Issue #3379](https://github.com/bitwisecook/tcl-lsp/issues/3379). PR #3448 merged at `rust` `2268368753`. Clean merge build: 5 of 5 runs of its program match on five pinned Tcl releases. [Receipts](notes/3332/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3379#issuecomment-8034419749). Issue closed.
 - [verified complete] C438 TclVM: an array index in an expression read at run time (`expr $e`) is not substituted. [Issue #3387](https://github.com/bitwisecook/tcl-lsp/issues/3387). PR #3448 merged at `rust` `2268368753`. Clean merge build: 5 of 5 runs of its program match on five pinned Tcl releases. [Receipts](notes/3332/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3387#issuecomment-8034420503). Issue closed.
 - [verified complete] C439 TclVM miscompile: a nested command splits the word `[cmd]\ y` at the escaped space. [Issue #3481](https://github.com/bitwisecook/tcl-lsp/issues/3481). PR #3448 merged at `rust` `2268368753`. Clean merge build: 5 of 5 runs of its program match on five pinned Tcl releases. [Receipts](notes/3332/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3481#issuecomment-8034421407). Issue closed.
+- [verified complete] C440 Miscompile: O102 writes a forwarded literal at the wrong offset for a read inside a carried script. [Issue #3289](https://github.com/bitwisecook/tcl-lsp/issues/3289). PR #3417 merged at `rust` `113a5c631f`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-113a5c631/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3289#issuecomment-8036398651). Issue closed.
+- [verified complete] C441 W211 is lost or on the wrong line for `eval [list …]` in a script passed to an `uplevel` helper. [Issue #3476](https://github.com/bitwisecook/tcl-lsp/issues/3476). PR #3417 merged at `rust` `113a5c631f`; clean merge build replayed on five pinned Tcl releases. [Receipts](notes/release-2.2.8/chunk-03/merged-113a5c631/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3476#issuecomment-8036399524). Issue closed.
 
 ## Added since the initial inventory (148)
 
