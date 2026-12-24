@@ -535,7 +535,7 @@ impl Vm {
     }
 
     /// `interp recursionlimit` get / set on this interp. `newlimit` is the
-    /// optional new limit, read as C 9's `TclGetWideIntFromObj` reads it;
+    /// optional new limit, read as the release reads it;
     /// returns the resulting limit or the error the caller should raise.
     pub(crate) fn recursion_limit_apply(
         &mut self,
@@ -544,15 +544,10 @@ impl Vm {
         match newlimit {
             None => Ok(i64::try_from(self.recursion_limit).unwrap_or(i64::MAX)),
             Some(word) => {
-                let n = tcl_syntax::value::ValueOps::as_c_int(self, word)?;
-                if n <= 0 {
-                    return Err(tcl_cmd_core::CmdError::with_error_code(
-                        "recursion limit must be > 0",
-                        "TCL OPERATION INTERP BADLIMIT",
-                    ));
-                }
+                let version = self.runtime_version();
+                let n = tcl_cmd_core::interp_limit::read_recursion_limit(self, version, word)?;
                 self.recursion_limit = usize::try_from(n).unwrap_or(usize::MAX);
-                Ok(i64::from(n))
+                Ok(n)
             }
         }
     }

@@ -18,9 +18,8 @@
 
 //! What the emulated release compiles: index and literal words, control commands, compiled locals and the 8.4 compile failure.
 
-use super::super::{
-    native_operation_currency, new_string, obj_bytes, release_all, ArgLoc, Code, Interp,
-};
+use super::super::{new_string, obj_bytes, release_all, ArgLoc, Code, Interp};
+use super::compiling_body_frame;
 use crate::namespace::NsId;
 use crate::obj;
 use crate::obj::TclObj;
@@ -265,41 +264,21 @@ impl Interp {
     }
 
     /// Raise a compile's refusal: its message, with its `while compiling`
-    /// frames and `tail` as the trace so far, and its error code.
+    /// frames as the trace so far, and its error code. `procedure` names the
+    /// procedure whose body it is and the namespace it compiles in.
     pub(in super::super) fn raise_compile_failure(
         &mut self,
         failure: &tcl_runtime_api::CompileFailure,
-        tail: &[u8],
+        procedure: Option<(&[u8], NsId)>,
     ) -> Code {
-        let mut info = failure.message.as_bytes().to_vec();
-        info.extend_from_slice(failure.error_info.as_bytes());
-        info.extend_from_slice(tail);
         self.error_line.set(failure.line);
-        let code = failure.error_code.as_deref().unwrap_or("NONE");
-        if self.uses_c84_global_error_info() && failure.error_code.is_none() {
-            let Ok(scope) = native_operation_currency::NativeOperationScope::enter(self) else {
-                return Code::Error;
-            };
-            self.set_result_bytes(failure.message.as_bytes());
-            if scope.currency().ensure_current_or_refuse().is_err() {
-                return Code::Error;
-            }
-            // LogCompilationInfo reaches AddObjErrorInfo before the outer
-            // catch. Reuse its initial global setters and counted append;
-            // setting legacy_copy alone would skip those reached operations.
-            let suffix = &info[failure.message.len()..];
-            return match self.publish_c84_error_command_info(suffix, code.as_bytes()) {
-                Ok(true) => Code::Error,
-                Ok(false) => {
-                    self.refuse_completion_value_access(
-                        tcl_syntax::value::ValueError::CommandProtocolUnavailable(
-                            "entered C8.4 compilation error publication",
-                        ),
-                    );
-                    Code::Error
-                }
-                Err(first) => self.refuse_native_execution(first),
-            };
+        let Some(code) = failure.error_code.as_deref() else {
+            return self.publish_compile_failure(failure, procedure);
+        };
+        let mut info = failure.message.as_bytes().to_vec();
+        info.extend_from_slice(failure.frames.concat().as_bytes());
+        if let Some((name, _)) = procedure {
+            info.extend_from_slice(&compiling_body_frame(name, failure.line));
         }
         self.raise_with_info(failure.message.as_bytes(), &info, code.as_bytes())
     }

@@ -141,7 +141,7 @@ impl Interp {
         if pushed && evaluation == CommandEvaluation::Compiled && !next_proc_body {
             if let Some(failure) = self.compile_failure_84(src, false, self.current_ns.get()) {
                 self.leave_native_script();
-                return self.raise_compile_failure(&failure, b"");
+                return self.raise_compile_failure(&failure, None);
             }
         }
         if let Err(code) = self.reset_native_ensemble_rewrite(

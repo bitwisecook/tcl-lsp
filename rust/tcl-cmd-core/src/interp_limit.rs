@@ -174,6 +174,31 @@ fn bad_usage(message: &str) -> CmdError {
     CmdError::with_error_code(message, "TCL OPERATION INTERP BADUSAGE")
 }
 
+/// The new limit `interp recursionlimit` is given: a wide from 9.0
+/// (`TclGetWideIntFromObj`), a C `int` before.
+///
+/// # Errors
+///
+/// The typed read's, or `recursion limit must be > 0`.
+pub fn read_recursion_limit<O: ValueOps>(
+    ops: &mut O,
+    version: TclVersion,
+    word: &O::Value,
+) -> Result<i64, CmdError> {
+    let limit = if version >= TclVersion::V9_0 {
+        ops.as_int(word)?
+    } else {
+        i64::from(ops.as_c_int(word)?)
+    };
+    if limit <= 0 {
+        return Err(CmdError::with_error_code(
+            "recursion limit must be > 0",
+            "TCL OPERATION INTERP BADLIMIT",
+        ));
+    }
+    Ok(limit)
+}
+
 /// Read the option words of `interp limit`.
 ///
 /// # Errors

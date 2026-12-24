@@ -40,6 +40,8 @@
 use std::cell::{Cell, RefCell};
 use std::ops::Range;
 
+use tcl_syntax::naming::{qualifier_segments, without_leading_colons};
+
 use crate::error::CmdError;
 use crate::prefix::{OptionTable, Resolution};
 
@@ -791,7 +793,7 @@ impl<'m> BuiltinUsage<'m> {
         let usage = message
             .strip_prefix(b"wrong # args: should be \"")?
             .strip_suffix(b"\"")?;
-        let identity = identity.trim_start_matches(':');
+        let identity = without_leading_colons(identity);
         if called != identity.as_bytes()
             && let Some(rest) = after_word(usage, called)
             && let Some(member) = rest.split(|&byte| byte == b' ').nth(1)
@@ -809,11 +811,13 @@ impl<'m> BuiltinUsage<'m> {
                 operands: member.map_or(usage, |member| &usage[1 + member.len()..]),
             });
         }
-        let (command, member) = identity.strip_prefix("tcl::")?.split_once("::")?;
-        let usage = after_word(usage, command.as_bytes())?.strip_prefix(b" ")?;
+        let [b"tcl", command, member] = qualifier_segments(identity.as_bytes())[..] else {
+            return None;
+        };
+        let usage = after_word(usage, command)?.strip_prefix(b" ")?;
         Some(Self {
             member: None,
-            operands: after_word(usage, member.as_bytes())?,
+            operands: after_word(usage, member)?,
         })
     }
 

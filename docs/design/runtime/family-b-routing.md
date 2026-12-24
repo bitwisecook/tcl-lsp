@@ -134,7 +134,7 @@ Shared in `tcl-cmd-core`:
   constants for scans and preserves Tcl's direct-lookup fallback for a
   metacharacter-free exact pattern. Its byte entry points keep runtime names
   lossless through glob matching and result construction.
-- `array::{dispatch, dispatch_at}` — the `array` **read-side** (`exists`/`size`/`names`/`get`)
+- `array::dispatch_bytes_at` — the `array` **read-side** (`exists`/`size`/`names`/`get`)
   + `unset`, over `VarStore` + `Frames` + `ValueOps`.
   `VarStore::array_keys` enumerates an array's element keys and returns `None`
   for a scalar or unset target. `ArrayTarget` is the operation-scoped

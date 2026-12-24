@@ -176,8 +176,14 @@ fn runtime_output(script: &str, release: TclVersion, entry: Entry) -> String {
         native: NativeHost::new(),
         stdout: RefCell::new(Vec::new()),
     });
-    let mut interp = Interp::with_host(host.clone());
-    interp.set_runtime_version(release);
+    let profile =
+        tcl_registry::model::resolve_environment(release.dialect_profile_name()).unit_profile();
+    let mut interp = Interp::with_native_core(
+        host.clone(),
+        profile,
+        tcl_registry::special_vars::NativeBootstrapInputs::default(),
+    )
+    .expect("native core");
     let tail = match entry {
         Entry::File => match interp.eval_script_file_completion(script.as_bytes(), b"parity.tcl") {
             Ok(completion)

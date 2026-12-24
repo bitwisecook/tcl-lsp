@@ -22,6 +22,7 @@
 //! words an earlier release prints for the same command.
 
 use tcl_dialect::TclVersion::{self, V8_4, V8_5, V8_6, V9_1};
+use tcl_syntax::naming::qualifier_segments;
 
 /// The wording of the releases up to and including the one it is paired with,
 /// after any earlier entry. `%` stands for the command words of the message.
@@ -317,16 +318,14 @@ const CHAN_MEMBERS: &[(&str, &str)] = &[
 pub fn release_usage(version: TclVersion, identity: &str, message: &[u8]) -> Option<Vec<u8>> {
     const LEAD: &[u8] = b"wrong # args: should be \"";
     let usage = message.strip_prefix(LEAD)?.strip_suffix(b"\"")?;
-    let identity = identity.trim_start_matches(':');
-    let command = identity
-        .strip_prefix("tcl::")
-        .and_then(|rest| rest.split_once("::"))
-        .map_or(identity, |(command, _)| command);
+    let ([b"tcl", command, _, ..] | [command]) = qualifier_segments(identity.as_bytes())[..] else {
+        return None;
+    };
     let word = usage.split(|&byte| byte == b' ').next()?;
     let member = CHAN_MEMBERS
         .iter()
-        .find(|(name, _)| command == "chan" && name.as_bytes() == word);
-    let command = member.map_or(command, |(name, _)| name);
+        .find(|(name, _)| command == b"chan" && name.as_bytes() == word);
+    let command = member.map_or(command, |(name, _)| name.as_bytes());
     let render = |header: &[u8], operands: &str| {
         let header = member.map_or_else(
             || header.to_vec(),
@@ -344,7 +343,7 @@ pub fn release_usage(version: TclVersion, identity: &str, message: &[u8]) -> Opt
         rendered
     };
     for (name, operands, wordings) in OPERANDS {
-        if *name != command {
+        if name.as_bytes() != command {
             continue;
         }
         let Some(header) = usage

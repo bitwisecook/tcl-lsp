@@ -82,7 +82,7 @@ impl Builder<'_> {
                 self.interp
                     .compile_failure_84(self.image.bytes(), false, self.stamp.namespace)
             }) {
-                return self.interp.raise_compile_failure(&failure, b"");
+                return self.interp.raise_compile_failure(&failure, None);
             }
             if !commands.is_empty()
                 && failure.error_info.is_none()
@@ -526,20 +526,9 @@ impl Interp {
         source: &[u8],
         commands: &[CompilationCommand],
     ) -> Code {
-        let scope = match NativeOperationScope::enter(self) {
-            Ok(scope) => scope,
-            Err(first) => return self.refuse_native_execution(first),
-        };
-        let currency = scope.currency();
-        let caller = self.current_ns.replace(namespace);
-        self.enter_namespace_activation(namespace);
-        self.frames.borrow_mut().push_namespace(namespace);
-        let reached = (|| {
-            self.set_result_bytes(message);
-            currency.ensure_current_or_refuse()?;
-            self.set_error_state(b"NONE");
-            currency.ensure_current_or_refuse()?;
-            for command in commands {
+        let frames: Vec<_> = commands
+            .iter()
+            .map(|command| {
                 let (text, ellipsis) = NativeTclUtf::for_version(TclVersion::V8_4)
                     .command_log_excerpt(
                         &source[command.source.start() as usize..],
@@ -552,14 +541,66 @@ impl Interp {
                     frame.extend_from_slice(b"...");
                 }
                 frame.push(b'"');
-                self.error_line.set(command.line);
-                self.append_compiler_error_frame(currency, &frame)?;
+                (command.line, frame)
+            })
+            .collect();
+        self.publish_compiler_frames(Some(namespace), name, message, &frames)
+    }
+
+    /// Publish the refusal of a script compiled whole. `procedure` names the
+    /// procedure whose body it is and the namespace it compiles in.
+    pub(in super::super) fn publish_compile_failure(
+        &mut self,
+        failure: &tcl_runtime_api::CompileFailure,
+        procedure: Option<(&[u8], NsId)>,
+    ) -> Code {
+        let frames: Vec<_> = failure
+            .frames
+            .iter()
+            .map(|frame| (failure.line, frame.as_bytes().to_vec()))
+            .collect();
+        let (name, namespace) = procedure.unzip();
+        let code =
+            self.publish_compiler_frames(namespace, name, failure.message.as_bytes(), &frames);
+        self.exc.borrow_mut().already_logged = true;
+        code
+    }
+
+    /// Publish `message` and then each compiler frame, as C8.4 adds them to
+    /// the global `errorInfo` one at a time.
+    fn publish_compiler_frames(
+        &mut self,
+        namespace: Option<NsId>,
+        name: Option<&[u8]>,
+        message: &[u8],
+        frames: &[(u32, Vec<u8>)],
+    ) -> Code {
+        let scope = match NativeOperationScope::enter(self) {
+            Ok(scope) => scope,
+            Err(first) => return self.refuse_native_execution(first),
+        };
+        let currency = scope.currency();
+        let caller = namespace.map(|namespace| {
+            self.enter_namespace_activation(namespace);
+            self.frames.borrow_mut().push_namespace(namespace);
+            self.current_ns.replace(namespace)
+        });
+        let reached = (|| {
+            self.set_result_bytes(message);
+            currency.ensure_current_or_refuse()?;
+            self.set_error_state(b"NONE");
+            currency.ensure_current_or_refuse()?;
+            for (line, frame) in frames {
+                self.error_line.set(*line);
+                self.append_compiler_error_frame(currency, frame)?;
             }
             Ok(())
         })();
-        let popped = self.pop_native_call_frame();
-        self.current_ns.set(caller);
-        self.leave_namespace_activation(popped);
+        if let Some(caller) = caller {
+            let popped = self.pop_native_call_frame();
+            self.current_ns.set(caller);
+            self.leave_namespace_activation(popped);
+        }
         let completed = reached.and_then(|()| {
             let Some(name) = name else {
                 return Ok(());

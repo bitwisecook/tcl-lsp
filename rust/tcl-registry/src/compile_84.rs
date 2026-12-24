@@ -599,16 +599,15 @@ fn log(failure: &mut CompileFailure, src: &str, start: usize, end: usize) {
     } else {
         (text, "")
     };
-    failure.error_info.push_str("\n    while compiling\n\"");
-    failure.error_info.push_str(text);
-    failure.error_info.push_str(ellipsis);
-    failure.error_info.push('"');
+    failure
+        .frames
+        .push(format!("\n    while compiling\n\"{text}{ellipsis}\""));
 }
 
 fn failure(message: String) -> CompileFailure {
     CompileFailure {
         message,
-        error_info: String::new(),
+        frames: Vec::new(),
         line: 0,
         error_code: None,
     }
@@ -628,7 +627,7 @@ fn wrong_args(usage: &str) -> CompileFailure {
 
 /// The context line a compile procedure adds to a nested failure.
 fn context(mut failure: CompileFailure, line: &str) -> CompileFailure {
-    failure.error_info.push_str(line);
+    failure.frames.push(line.to_owned());
     failure
 }
 

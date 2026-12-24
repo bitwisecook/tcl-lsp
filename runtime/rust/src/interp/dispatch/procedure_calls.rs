@@ -18,7 +18,6 @@
 
 //! Calling a procedure: preparing the call, binding the formals, running the selected body and the `wrong # args` usage.
 
-use super::super::evaluation::compiling_body_frame;
 use super::super::native_procedure_resources::NativeProcedureCommand;
 use super::super::{
     native_argument_usage, native_arguments, native_body_artifact, native_compilation,
@@ -258,8 +257,7 @@ impl Interp {
         // (`TclProcCompileProc`).
         if let ProcFrame::Proc(name) = meta.err {
             if let Some(failure) = self.compile_failure_84(body, true, ns) {
-                let frame = compiling_body_frame(name, failure.line);
-                let code = self.raise_compile_failure(&failure, &frame);
+                let code = self.raise_compile_failure(&failure, Some((name, ns)));
                 self.clear_error_logged();
                 return Err(code);
             }

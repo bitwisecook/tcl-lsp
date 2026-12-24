@@ -137,6 +137,7 @@ static SUBCOMMANDS: [SubCommand; 8] = [
 fn make_spec(name: &'static str) -> CommandSpec {
     CommandSpec {
         name,
+        runtime_backing: RuntimeBacking::shipped(name),
         native_compilation: Some(tcl_registry::native_compilation::NativeCompilationSpec {
             grammar: tcl_registry::native_compilation::NativeCompilationGrammar::HookFrom(
                 tcl_dialect::TclVersion::V9_1,

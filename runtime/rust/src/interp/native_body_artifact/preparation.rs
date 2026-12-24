@@ -266,7 +266,7 @@ impl Interp {
                     if let Some(failure) =
                         self.compile_failure_84(image.bytes(), procedure.is_some(), namespace)
                     {
-                        return Err(self.raise_compile_failure(&failure, b""));
+                        return Err(self.raise_compile_failure(&failure, None));
                     }
                     return Err(self.error(fatal.cut.message.as_bytes()));
                 }

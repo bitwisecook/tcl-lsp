@@ -151,7 +151,7 @@ impl Interp {
     }
 
     /// `interp recursionlimit` get / set on this interp. `newlimit` is the
-    /// optional new limit, read as C 9's `TclGetWideIntFromObj` reads it;
+    /// optional new limit, read as the release reads it;
     /// returns the resulting limit, or the error the caller should raise (the
     /// typed read's, or `recursion limit must be > 0`). Each interp keeps its
     /// own limit, so a child raising its limit leaves the parent's untouched.
@@ -162,15 +162,11 @@ impl Interp {
         match newlimit {
             None => Ok(self.recursion_limit.get() as i64),
             Some(word) => {
-                let n = i64::from(tcl_syntax::value::ValueOps::as_c_int(self, &word)?);
-                if n <= 0 {
-                    return Err(tcl_cmd_core::CmdError::with_error_code(
-                        "recursion limit must be > 0",
-                        "TCL OPERATION INTERP BADLIMIT",
-                    ));
-                }
+                let version = self.runtime_version();
+                let n = interp_limit::read_recursion_limit(self, version, &word)?;
                 self.invalidate_interpreter_policy();
-                self.recursion_limit.set(n as usize);
+                self.recursion_limit
+                    .set(usize::try_from(n).unwrap_or(usize::MAX));
                 Ok(n)
             }
         }
