@@ -1292,6 +1292,9 @@ fn collect_source_smoke_tests_at(
 }
 
 fn source_smoke_markers(text: &str) -> Result<SmokeMarkers> {
+    if !text.contains("tcl-lsp-") {
+        return Ok(SmokeMarkers::default());
+    }
     let mut offset = 0;
     let mut line_start = 0;
     let mut line_number = 1;
@@ -1449,6 +1452,10 @@ fn source_smoke_contract(
     parsed: Option<&syn::File>,
 ) -> Result<SmokeMarkers> {
     let markers = source_smoke_markers(text)?;
+    // Lexing dominates the scan, and few sources name `include!` at all.
+    if !markers.no_smoke_include && !text.contains("include") {
+        return Ok(markers);
+    }
     let mut includes = source_include_macros(text)?;
     if let Some(parsed) = parsed {
         includes.ambiguous_literal_count = count_opaque_literal_includes(source, &parsed.items)?;
