@@ -41,8 +41,9 @@ use tcl_registry::ArgRole;
 /// proved version of its own.
 const ANY_VERSION: Version = Version::MAX;
 
-/// How many scripts deep a script nested in opaque statements is read.
-const MAX_SCRIPT_DEPTH: u32 = 16;
+/// How many scripts deep a script nested in opaque statements is read. Each
+/// level reads the text of every level inside it again.
+pub(super) const MAX_SCRIPT_DEPTH: u32 = 6;
 
 /// One call that writes variables.
 struct Write<'a> {
@@ -311,7 +312,7 @@ fn collect<'a>(cfg: &CfgFunction, ssa: &'a SsaFunction, ctx: TaintCtx<'_>) -> Ve
             Some(&statement.uses),
             ctx,
             &mut writes,
-            0,
+            ctx.source.script_depth(),
         );
     }
     for block in cfg.blocks.values() {

@@ -106,6 +106,8 @@ pub(crate) struct TaintSourceContext<'a> {
     module_owner: Option<&'a tcl_binding::command_binding::RetainedSourceModuleBindings>,
     authored_body: Option<authored_body::AuthoredBodyTaintContext<'a>>,
     procedure_summaries: Option<&'a ProcedureSummaries>,
+    /// How many replayed scripts hold the function.
+    script_depth: u32,
 }
 
 pub(crate) type ProcedureSummaries = std::collections::HashMap<
@@ -166,6 +168,7 @@ impl<'a> TaintSourceContext<'a> {
             module_owner: None,
             authored_body: None,
             procedure_summaries: None,
+            script_depth: 0,
         }
     }
 
@@ -303,6 +306,7 @@ impl<'a> TaintSourceContext<'a> {
             module_owner,
             authored_body: None,
             procedure_summaries: None,
+            script_depth: 0,
         }
     }
 
@@ -349,6 +353,7 @@ impl<'a> TaintSourceContext<'a> {
             module_owner: None,
             authored_body: None,
             procedure_summaries: None,
+            script_depth: 0,
         }
     }
 
@@ -361,6 +366,18 @@ impl<'a> TaintSourceContext<'a> {
             procedure_summaries: summaries,
             ..self
         }
+    }
+
+    /// State how many replayed scripts hold the function.
+    pub(super) const fn at_script_depth(self, script_depth: u32) -> Self {
+        Self {
+            script_depth,
+            ..self
+        }
+    }
+
+    pub(super) const fn script_depth(self) -> u32 {
+        self.script_depth
     }
 
     pub(crate) const fn procedure_summaries(self) -> Option<&'a ProcedureSummaries> {
