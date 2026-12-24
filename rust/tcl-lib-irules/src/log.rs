@@ -24,6 +24,7 @@ pub const fn spec() -> CommandSpec {
         name: "log",
         traits: Traits::DIAGRAM_ACTION,
         surface: Some(SpecSurface::IRULES),
+        prefix_matching: PrefixMatching::Strict,
         // Remote logging has remote address, facility, and message as its
         // three positional arguments. `-noname` is an OptionSpec and is
         // consumed before this positional arity is checked.

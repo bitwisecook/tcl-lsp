@@ -304,3 +304,35 @@ fn words_compared_in_full_have_no_abbreviation() {
         );
     }
 }
+
+/// #3490: BIG-IP 21.1 reads these words in full. It refuses `class m` and
+/// `log -n`, and takes `HTTP::cookie n` for the cookie named `n`.
+#[test]
+fn words_big_ip_reads_in_full_have_no_abbreviation() {
+    crate::install_surfaces();
+    let reg = static_context_for("f5-irules").commands();
+    let dialect = tcl_dialect::DialectProfile::find("f5-irules")
+        .map(tcl_dialect::DialectProfile::surface_query);
+    for (command, word) in [
+        ("class", "match"),
+        ("HTTP::header", "exists"),
+        ("HTTP::header", "replace"),
+        ("HTTP::cookie", "names"),
+        ("HTTP::uri", "-normalized"),
+        ("HTTP::path", "-normalized"),
+        ("HTTP::query", "-normalized"),
+        ("log", "-noname"),
+        ("connect", "-timeout"),
+        ("send", "-status"),
+        ("recv", "-timeout"),
+    ] {
+        let spec = reg.get(command).expect(command);
+        let table = if word.starts_with('-') {
+            spec.option_table(dialect, None, None)
+        } else {
+            spec.subcommand_table(dialect, None, None)
+        };
+        assert!(table.names().any(|name| name == word), "{command} {word}");
+        assert_eq!(table.minimal_unique_prefix(word), None, "{command} {word}");
+    }
+}

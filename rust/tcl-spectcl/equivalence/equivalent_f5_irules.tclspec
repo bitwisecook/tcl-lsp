@@ -11047,6 +11047,8 @@ command HTTP::cookie {
     available {f5-irules}
     traits {CSE_CANDIDATE REQUIRES_HTTP_CONTEXT DIAGRAM_ACTION}
 
+    prefix_matching Strict
+
     side_effect HttpCookie -reads -writes -side Both
 
     taint_output_sink IRULE3002
@@ -11765,6 +11767,8 @@ command HTTP::path {
     available {f5-irules}
     traits {CSE_CANDIDATE UNNORMALISED_HTTP_GETTER REQUIRES_HTTP_CONTEXT DIAGRAM_ACTION}
 
+    prefix_matching Strict
+
     side_effect HttpUri -reads -side Both
 
     taint_source {TAINTED PATH_PREFIXED}
@@ -11947,6 +11951,8 @@ command HTTP::query {
     available {f5-irules}
     traits {CSE_CANDIDATE UNNORMALISED_HTTP_GETTER REQUIRES_HTTP_CONTEXT}
     arity ..1
+
+    prefix_matching Strict
 
     side_effect HttpUri -reads -side Both
 
@@ -12254,6 +12260,8 @@ command HTTP::uri {
     traits {CSE_CANDIDATE UNNORMALISED_HTTP_GETTER REQUIRES_HTTP_CONTEXT DIAGRAM_ACTION}
     arity ..1
     excluded_events HTTP_RESPONSE
+
+    prefix_matching Strict
 
     side_effect HttpUri -reads -side Both
 
@@ -25605,6 +25613,8 @@ command class {
     available {f5-irules}
     traits DIAGRAM_ACTION
 
+    prefix_matching Strict
+
     side_effect DataGroup -reads -side Global
 
     option -all -detail {Return all matches.}
@@ -26108,6 +26118,8 @@ list {*}"a   b   c" {*}{ d e f }}
 
 command connect {
     available {f5-irules}
+
+    prefix_matching Strict
 
     side_effect NetworkIo -writes -side Both
 
@@ -28674,6 +28686,8 @@ command log {
     traits DIAGRAM_ACTION
     arity 1..3
 
+    prefix_matching Strict
+
     side_effect LogIo -writes -side Both
 
     taint_log_sink IRULE3003
@@ -29564,6 +29578,8 @@ transmitting packets.}
 command recv {
     available {f5-irules}
 
+    prefix_matching Strict
+
     side_effect NetworkIo -reads -side Both
 
     option -eol -detail {Suspend until end-of-line received.}
@@ -30055,6 +30071,8 @@ set values [scan $string {%d %d}]}
 
 command send {
     available {f5-irules}
+
+    prefix_matching Strict
 
     side_effect NetworkIo -writes -side Both
 

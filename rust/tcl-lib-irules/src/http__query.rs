@@ -24,6 +24,7 @@ pub const fn spec() -> CommandSpec {
         name: "HTTP::query",
         traits: Traits::CSE_CANDIDATE.union(Traits::UNNORMALISED_HTTP_GETTER),
         surface: Some(SpecSurface::IRULES),
+        prefix_matching: PrefixMatching::Strict,
         arity: Arity::new(0, 1),
         options: const {
             &[OptionSpec {

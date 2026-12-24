@@ -23,6 +23,7 @@ pub const fn spec() -> CommandSpec {
     CommandSpec {
         name: "recv",
         surface: Some(SpecSurface::IRULES),
+        prefix_matching: PrefixMatching::Strict,
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {
             summary: "Receives data from a given sideband connection.",

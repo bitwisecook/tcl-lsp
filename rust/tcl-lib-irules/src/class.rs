@@ -471,6 +471,7 @@ pub const fn spec() -> CommandSpec {
         name: "class",
         traits: Traits::DIAGRAM_ACTION,
         surface: Some(SpecSurface::IRULES),
+        prefix_matching: PrefixMatching::Strict,
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {
             summary: "Advanced access of classes.",
