@@ -37,10 +37,9 @@ use tcl_registry::{ArgRole, CommandRegistry};
 use crate::expr_ast::ExprNode;
 use crate::segmenter::SegmentedCommand;
 use crate::tcl_expr_eval::{
-    ConditionReading, ExpressionSuccess, FoldPolicy, changes_no_place, condition_edge_facts,
-    constant_condition, literal_arithmetic_raises, short_circuit_rhs, trusted_existence_query,
+    ConditionReading, ExpressionSuccess, FoldPolicy, PlaceBindings, constant_condition,
+    literal_arithmetic_raises, short_circuit_rhs, trusted_existence_query,
 };
-use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
 
 /// One argument word whose registry role **is** a variable name
 /// ([`ArgRole::names_variable`]) — the cell it denotes, where it is written,
@@ -332,7 +331,7 @@ impl VarReferenceScanner {
     ) -> bool {
         let walk = ExpressionWalk {
             policy: reading.policy,
-            place: Some((name, reading)),
+            place: Some(PlaceBindings::new(name, reading)),
             stop_at_error: false,
         };
         let mut guarded = false;
@@ -602,7 +601,7 @@ fn walk_expression_paths<'a>(
 
 struct ExpressionWalk<'a> {
     policy: FoldPolicy,
-    place: Option<(&'a str, ConditionReading<'a>)>,
+    place: Option<PlaceBindings<'a>>,
     stop_at_error: bool,
 }
 
@@ -771,27 +770,21 @@ impl ExpressionWalk<'_> {
     }
 
     fn bound_after(&self, node: &ExprNode, bound: bool, outcome: Option<bool>) -> bool {
-        let Some((name, reading)) = self.place else {
+        let Some(place) = &self.place else {
             return false;
         };
-        if bound && changes_no_place(node, reading) {
-            return true;
+        if !bound && outcome.is_none() {
+            return false;
         }
-        outcome.is_some_and(|outcome| {
-            let facts = condition_edge_facts(node, reading);
-            let edge = if outcome {
-                facts.on_true
-            } else {
-                facts.on_false
-            };
-            edge.into_iter().any(|fact| {
-                fact.place == name
-                    && matches!(
-                        fact.fact,
-                        FactView::Domain(DomainFact::Existence(Existence::Bound(_)))
-                    )
+        let binding = place.of(node);
+        (bound && binding.stable)
+            || outcome.is_some_and(|outcome| {
+                if outcome {
+                    binding.on_true
+                } else {
+                    binding.on_false
+                }
             })
-        })
     }
 }
 
