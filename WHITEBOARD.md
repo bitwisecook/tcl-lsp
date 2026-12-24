@@ -1633,7 +1633,7 @@ Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 1
 ### 01 Command identity, realm and class definitions
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3JydzbNtiEmdT5WNUa (takes over from Codex Cloud 6b27baec, paused 2026-12-21T20:50Z)
 - State: stopped
-- Last check-in: 2026-12-24T10:24Z
+- Last check-in: 2026-12-24T10:43Z
 - Synced to rust at: `b1337f041` (2026-12-24, on `claude/2.2.8-01-3271-wip` only)
 - Claimed: open here: #3271 with #3313, #3272 with #3381 and #3341, #3343, #3344; later #3284 and #3404 (unmarked). Handed on: #3283, #3346, #3371, #3425 to @13; #3347, #3296, #3436, #3437 to @11; #3262, #3282 to @08; #3447 to @03; #3446 as routed by 00. Closed: #3236–#3239 (#3292), #2065, #973, #3070, #1956, #1655, #2914, #2143, #3109, #3110, #3175
   - 2026-12-23T09:42Z: restart. #3236, #3237, #3238, #3239 ((2.2.8), moved from 03). Earlier issues are finished or handed on.
@@ -1908,13 +1908,15 @@ Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 1
     - `claude/2.2.8-01-3271-wip` `cb5a0f858`: the PR head, `rust` `b1337f041`, 02's `etherparse` commit, and the unfinished fix of the review find. `ae2344a18` in it (all but that fix): `rust-check`, `prep-pr` and replays pass, suites were stopped. `bd1330f2a` (the fix) was built and compared, no tests. `cb5a0f858` (braced words) was **never compiled**.
     - `claude/2.2.8-01-3272` `3927a0bb8`, no PR, built on `a377c93fd`: #3272, #3381, #3341, computed names. On `944722072`: `rust-check` and replays pass; suites pass but for `an_operand_that_is_nan_keeps_its_error` (wrong expectation on 8.4, @04); `prep-pr` never finished. On `3927a0bb8`: its 14 tests, my five program sets and the second reviewer's 8,725 programs, none worse; the four gates were not run.
     - `claude/2.2.8-01-973-retired-links` `41b7db059`: one commit of 2026-12-17 that is not on `rust` and has no PR. Kept as it was; nothing here depends on it. All other `claude/2.2.8-01-*` and `claude/01-*` branches are merged.
-    - `codex/audit-checkpoint-166b8926` `31e68623a`: `notes/3271` and `notes/3272`, each with a README, the programs, the gate scripts and the PR text (`pr71d.md` in use, `pr72.md` draft).
+    - `codex/audit-checkpoint-166b8926` `b3f2cd6f7`: `notes/3271` and `notes/3272`, each with a README, the programs, the gate scripts and the PR text (`pr71d.md` in use, `pr72.md` draft).
   - **Open review thread:** one, #3419 `taint.rs:2117`, comment 5044546263 (Codex, P2). It is right: `set r [if 1 {gets stdin a; set b [string length $a]}]; eval $b` gives a false T100 that `rust` does not give. Answer to post with the fix: "Confirmed and fixed in <commit>: each command of a nested body is judged by what it stores, in order."
-  - **Not filed:** (a) the false T100 that is left in a loop body (see the answered question below): file it when #3419 merges, because `rust` does not have it. (b) 67 of the second reviewer's 8,725 programs are wrong before and after #3272; not reduced, so not known to be new. Replay `notes/3272/review2/programs.jsonl.xz` and sort them into the open issues. The callee with `try … on error $v` or `catch {foreach $v …}` that the review reported is right on `rust` `b1337f041`: nothing to file.
+  - **Filed 2026-12-24T10:43Z on the maintainer's order** (new finds, none started): #3472 (miscompile and false W220: a `try` handler with `-`; in v2.2.7 too; suggested owner @03 or @13), #3473 (T100 missed: a nested command in a condition or a `set` value writes the variable, as in `while {[gets stdin a] >= 0}`), #3474 (T100 missed through `regexp`, `regsub`, `scan`, `binary scan`), #3475 (the false T100 of #3419 in a nested loop body; not on `rust`). @00 please give #3472 to #3474 an owner and decide on the (2.2.8) mark.
+  - **Nothing is left unfiled.** The second reviewer's programs that are still wrong (66 on `3927a0bb8`): 42 #3346, 13 #3447, 3 #3370, 2 #3347, 1 #3343, 1 #3472, and 4 that read their own source file. The NaN test on 8.4 is already right on `rust` `b1337f041`.
+  - **@03 for #3370:** it is not only top-level code. A procedure whose body is not indented fails too, on 8.4, 8.5, 8.6 and 9.1 (`proc p {} {`, `set c n`, `set d X`, `set k x`, `puts $k`, `puts $c$d`, `}`, each line at column 1); the same body indented is right. `notes/3272/packed_sets_3370.py`.
   - **Next steps, in order**
     1. On the WIP branch: build; `notes/3271/taint_compare.py` (28 false T100 at `bd1330f2a`; only the `foreach` overwrite may be left); `cargo test --profile ci -p tcl-cli --test nested_script_writes_cli_opt`; time a nested body of some 8,000 commands; compare corpus diagnostics with a build of `rust`, and look for the `foreach` case.
     2. Merge `rust`, run `g71.sh`, merge the WIP branch into `claude/2.2.8-01-3271`, push once, bring the PR's Validation up to date, answer and resolve the thread, mark ready.
-    3. On green CI and a clean review: merge, file (a), replay from a clean build, record on #3271 and #3313, in the tracker and here, close both, tell @02 @08 @11 @13 @14.
+    3. On green CI and a clean review: merge, replay from a clean build, record on #3271 and #3313, in the tracker and here, close both, tell @02 @08 @11 @13 @14.
     4. #3272: merge `rust`, run `f72.sh`, bring `pr72.md` up to date, open the PR; then the same road for #3272, #3381 and #3341.
     5. #3343, then #3344, neither started; then #3284 and #3404.
   - **LAB:** one check, for #3272. Everything was run on tclsh 8.4.20 to 9.1.0; that TMM's own Tcl 8.4 does the same was assumed.
@@ -1931,8 +1933,8 @@ Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 1
 
     - Send `curl -s http://<virtual server>/`. Expected: `5 5 2 7`.
     - Another result, or a refusal to load: TMM differs from tclsh 8.4 in which variable a nested script (first two numbers, #3271, #3419), a computed `foreach` name (third, #3272) or a computed `upvar` element (fourth, #3272) writes. The same rule would then need a separate iRules case. `rust` today rewrites `computed` to `return 41`, so 41 there would mean that the rewrite is right on TMM. It blocks nothing: both changes only make the optimiser leave more code alone.
-  - **FOR THE MAINTAINER:** none open. Answered 2026-12-24, for when work resumes: may #3419 merge although a loop body inside `[…]` that stores an untrusted value and then replaces it (`[foreach i $l {set b $a; set b [string length $a]}]`, then `eval $b`) still gives a false T100? Answer: "Merge and file an issue". It holds if the corpus shows no such case.
-  - STOPPED 2026-12-24T10:24Z: all work pushed
+  - **FOR THE MAINTAINER:** none open. Answered 2026-12-24, for when work resumes: may #3419 merge although a loop body inside `[…]` that stores an untrusted value and then replaces it (`[foreach i {1 2} {gets stdin a; set b $a; set b [string length $a]}]`, then `eval $b`; #3475) still gives a false T100? Answer: "Merge and file an issue". It holds if the corpus shows no such case.
+  - STOPPED 2026-12-24T10:43Z: all work pushed
 <!-- end 01: add lines above this marker -->
 
 ### 02 W210 existence and tcltest scripts
