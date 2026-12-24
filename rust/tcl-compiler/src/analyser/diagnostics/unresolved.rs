@@ -1447,8 +1447,10 @@ impl Analyser {
     /// between, at any of its `candidates`. tclsh 8.4.20 to 9.1.0 raise
     /// `invalid command name` at `rename ::saved ::current; ::saved`, at
     /// `rename n::foo n::bar; n::foo` and at `rename ::Sample {}; ::Sample
-    /// new` before the class is recreated (#973, #3116). Any other qualified
-    /// head stays unknown.
+    /// new` before the class is recreated (#973, #3116). A global `::foo` is
+    /// judged after `namespace eval n {rename foo bar}` as well: the `foo` this
+    /// document had was never the global one. Any other qualified head stays
+    /// unknown.
     fn vacated_qualified_command_knowledge(
         &self,
         known: &KnownNameTiers,
@@ -1466,16 +1468,20 @@ impl Analyser {
             candidates
         };
         let tail = tcl_syntax::naming::key_tail(name);
+        let retired = |offsets: &Vec<u32>| {
+            offsets
+                .iter()
+                .any(|&at| at < call_off && !self.offset_is_inside_definition_body(at))
+        };
         let retired_before_call = candidates.iter().any(|candidate| {
             self.result
                 .retired_commands
                 .get(candidate)
-                .is_some_and(|offsets| {
-                    offsets
-                        .iter()
-                        .any(|&at| at < call_off && !self.offset_is_inside_definition_body(at))
-                })
-        });
+                .is_some_and(retired)
+        }) || (name.strip_prefix("::") == Some(tail)
+            && self.result.retired_commands.iter().any(|(gone, offsets)| {
+                tcl_syntax::naming::key_tail(gone) == tail && retired(offsets)
+            }));
         let opaque = !retired_before_call
             || self.offset_is_inside_definition_body(call_off)
             || known.stub_names.contains(name)

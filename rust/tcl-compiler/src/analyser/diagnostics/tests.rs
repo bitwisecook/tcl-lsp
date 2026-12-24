@@ -12159,6 +12159,25 @@ fn w123_reads_a_rename_in_a_substitution_3111_3116() {
     }
 }
 
+/// The only `foo` here was never the global one, so `::foo` fails before and
+/// after its rename (tclsh 8.4.20 to 9.1.0).
+#[test]
+fn w123_a_global_name_is_not_a_renamed_namespace_command_3116() {
+    let nested = "namespace eval n {proc foo {} {return n}}\n";
+    let qualified = "proc ::n::foo {} {return n}\n";
+    for (define, change, lines) in [
+        (nested, "rename foo bar", vec![2]),
+        (nested, "rename foo {}", vec![2]),
+        (qualified, "rename foo bar", vec![2]),
+        (qualified, "rename foo {}", vec![2]),
+        (nested, "rename foo ::foo", vec![]),
+        (nested, "rename foo bar; proc ::foo {} {}", vec![]),
+    ] {
+        let src = format!("{define}namespace eval n {{{change}}}\n::foo\n");
+        assert_eq!(w123_lines(&src), lines, "{src}");
+    }
+}
+
 /// A command of the same name in a namespace the call never searches proves
 /// nothing: tclsh 8.4.20 to 9.1.0 raise `invalid command name` on each marked
 /// line.
