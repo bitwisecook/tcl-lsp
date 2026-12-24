@@ -2,68 +2,44 @@
 
 Each prompt below stands alone. Paste one into a fresh agent session, on any harness, that can reach `bitwisecook/tcl-lsp`. The live whiteboard is `WHITEBOARD.md` on branch `coord/whiteboard`.
 
-## Launch order
+## Resume order (24 December 2026)
 
-Two things set the order:
-- **The release path:** the (2.2.8) items come first, and chunk 01 blocks three other chunks.
-- **Shared code:** 8 chunks work in `tcl-compiler` and 3 in `tcl-vm` and `runtime/rust`. Too many agents in the same crate at once means constant merge conflicts on `rust`.
+This replaces the launch waves of 16 December. All chunks stopped on 24 December by order of the maintainer, with everything pushed. `rust` is `b1337f041`. **61 issues block 2.2.8.** Most have a finished fix on a branch.
 
-Start the steward first, so the board has an owner before questions arrive. Start each later wave when its trigger is met. The steward watches the triggers and posts in Broadcasts when the next wave can start.
+To resume a chunk, paste its prompt into a new session, or tell the old session "resume, and read your prompt in PROMPTS.md again".
 
-### Wave 1: start now (8 agents)
+### Who to start
 
-| Chunk | Why now |
+| When | Chunks | Why |
+| --- | --- | --- |
+| First | 00, 02, 01, 04, 11 | 02's #3402 repairs `cargo-deny` for everyone. 01's #3419 holds up work of 11, 13 and 14. The PRs of 04 and 11 only need CI. |
+| When #3402 is in `rust` | 03, 13, 14, 08 | Each has at least one PR close to merging, and needs `cargo-deny` to pass. |
+| After 2.2.8 ships | 18 (to merge), 16, 17 | 18 may prepare #3090 at any time. |
+| Not again | 05, 06, 07, 09, 10, 12, 15 | Their release work is done and accepted. |
+
+### Merge order
+
+CI machines are the limit: a PR run needs about 30 jobs and can wait for hours. Push a PR once per batch, and only when its batch starts. A PR that is green, reviewed and shares no file with an earlier batch may merge early.
+
+| Batch | PRs |
 | --- | --- |
-| 00 Steward | Start it first, so the board has an owner. |
-| 01 Realm | On the critical path: 02, 06 and part of 03 wait for its realm and command-table work. If the codex audit session is still running, give it this chunk, since it already knows the three pushed branches. |
-| 03 Optimiser stores | Seven (2.2.8) miscompiles. Only C221 needs 01, and it touches different code from 01. |
-| 05 W140 | Self-contained, and PR #2927 already exists. Safe alongside anything. |
-| 09 Registry and Tk | The #1710 replay is quick, and #3039 is independent. |
-| 10 Runtimes: interp and package | The largest block of (2.2.8) runtime work. |
-| 12 Runtimes: values and regex | #2177 is (2.2.8), in different runtime modules from 10. |
-| 15 Test infrastructure | The C86 privacy fix and test-state isolation help every other chunk, and it touches no product code. |
+| 1 | #3402 (02: #3358, #3390) |
+| 2 | #3391 (02: #3295), #3419 (01: #3271, #3313) |
+| 3 | #3440 (04: #3354, #3356, #3361), #3424 (11: #3355), #3432 (14: #3369, #3393, #3394), #3417 (03: #3289), #3448 (13: #3332, #3353, #3376–#3379, #3387) |
+| 4 | #3418 (08: #3293, #3294), #3428 (03: #3240, #3273, #3328, #3370), #3442 (14: #3409, #3420), `claude/2.2.8-13-3425` (13: #3425, #3439, #3446, #3451), #3445 (14: #3327, unmarked) |
+| 5 | #3430 (08: #3262, #3282, #3385), #3435 (03: #3256), `claude/chunk-03-3386` (03: #3386) |
+| 6 | #3434 (11: #3296, #3338, #3345), #3438 (08: #3340) |
+| After their base | #3414 (02: #3337, #3368), then `claude/2.2.8-02-3372` (02: #3372, #3375, #3383); `claude/2.2.8-01-3272` (01: #3272, #3341, #3381); `claude/2.2.8-13-3371` (13: #3371, #3283, #3346, #3411); `claude/2.2.8-11-3347` (11: #3347, #3297, #3436) |
+| Not started | #3452, #3089 (14); #3343, #3344 (01); #2544 (13) |
 
-### Wave 2: when chunk 01 merges #2065, or posts the specific realm or HeadVerdict change it is making
+#3453 joins the list if the maintainer says that it blocks (board, Decisions, M1).
 
-Chunk 01's `Touching` area line is not the trigger, because every chunk writes one when it claims. The trigger is the merge, or a posted list of the functions 01 is changing and their new behaviour.
+### Then the release
 
-02 and 06 may start before the trigger on items that do not touch the realm or HeadVerdict. For 02 that is #2954 C213, #2960 and #2658; for 06 it is #2993 and #3007. They take #2913, #2915 and C240 only after the trigger.
-
-| Chunk | Trigger and reason |
-| --- | --- |
-| 02 W210 and tcltest | #2117 is an external report. Its tcltest items need 01, and it shares `ssa.rs` with 03. |
-| 06 TclOO | C240 needs 01's namespace-path resolution. |
-| 11 Runtimes: variables and arrays | Start it once 10 and 12 have posted their `Touching` lists, so three agents don't collide in `tcl-vm` from the start. |
-| 07 Ensembles | Start it when 10 reaches #3040. Its C242 and 10's C241 need one shared model. |
-
-### Wave 3: the last (2.2.8) item
-
-| Chunk | Trigger and reason |
-| --- | --- |
-| 04 Folding | C231 is its only release item. Start it once 03 has settled, because both edit the optimiser. |
-
-### Wave 4: post-RC backlog, nothing marked (2.2.8)
-
-| Chunk | Trigger |
-| --- | --- |
-| 13 Bytecode | Its code is isolated, so start it earlier if you have spare capacity. |
-| 08 Editor | After 06, since both are in `tcl-lsp-core`. |
-| 14 Small diagnostics | After 02 and 04, which share #2954 and the minifier. |
-| 16 Runtime performance | After 10–12 have finished in a module. |
-| 18 BIG-IP extraction | Prepare any time; it only removes or repoints BIG-IP code. Its PR #3090 merges after 2.2.8 ships. |
-| 17 Analyser performance | Phase 1 only measures and conflicts with nothing, so start it whenever you have a spare machine. Phase 2 waits for each owning chunk to post that it has finished in its area. |
-
-### What can run together
-
-- **Any time:** 05, 09, 13, 15 and 17 phase 1. They don't share code with each other or with anyone.
-- **Compiler lane** (01, 02, 03, 04, 06, 07, 14): no more than 3–4 at once. 05 doesn't count against that limit.
-- **Runtime lane** (10, 11, 12, then 16): no more than 2–3 at once, each with exact modules under `Touching`.
-- **Editor:** 08 after 06.
-
-### Capacity
-
-- CI is the real limit, not agents. Every PR runs 32 checks and every agent builds the whole workspace. About 8 agents opening PRs will start to queue CI, so watch CI wait times before you add the next wave.
-- If you can only run four agents, run 00, 01, 03 and 10. Together they cover most of the release path.
+1. The steward checks every merge on its own and closes the gaps.
+2. The steward declares the RC freeze, builds the RC from clean `rust`, repeats the external-report replay and reconciles new issues.
+3. The release notes list #3231 as a known issue.
+4. The maintainer starts the release.
 
 ## Prompts
 
@@ -92,32 +68,31 @@ Rules
   Brief each subagent fully, and check what it reports before you act on it. Only you edit the board and the tracker files you own.
 - Push at least once an hour and before you stop. Before you stop, also set `State` and write a handoff.
 
+This is a resume after the stop of 24 December. Read `### 00` on the board first: its handoff has the state, the program sets and what you still have to check.
+
 Scope
-1. Board hygiene:
-   - Ping any active section with no check-in for 6 hours. After 12 hours without an answer, mark it stale in Broadcasts and offer it in Unassigned pool. A new owner continues from the pushed branches and never rewrites them.
-   - Turn agreed answers to cross-chunk questions into Decisions.
-   - Move overlap disputes, where two `Touching` lists name the same owner, to a decision quickly.
-   - Collect questions for the maintainer under Decisions.
-   - Run the "00 Steward watch cycle" in `PROMPTS.md` about every 20 minutes. It covers the wave triggers, PRs, merges, `rust` health and the Status table.
-2. Tracker ownership (audit branch): you alone edit `PLAN.md`, `notes/residual-issues.md`, `current-open.tsv`, `notes/github-state.tsv`, `README.md` and `CONTINUE.md`.
-   - Whenever a chunk records a merge and replay, update PLAN.md to match.
-   - Check that the chunks' `status.json` and `findings.json` edits render cleanly with `python3 render-todo.py`, and fix stale renders.
-3. GitHub reconciliation:
-   - Refresh `current-open.tsv` and `github-state.tsv` against GitHub.
-   - For each issue opened since the 16 December snapshot, search open and closed issues for duplicates. Then route it to the owning chunk with a question, or add it to Unassigned pool.
-   - Keep labels and closures consistent with `[verified complete]`. An issue closes only after a post-merge replay.
-4. External reports, plan §1:
-   - (2.2.8) #940: recheck the preview diagnostic on iterating a braced literal list against the explicit `list` control.
-   - #2577: waiting on the reporter. Do not start it.
-   - #2117 and #2290 belong to chunk 02, and #2733 is verified complete.
-5. (2.2.8) RC. When every (2.2.8) item is merged and replayed, or deferred with a reason you have recorded:
-   1. Broadcast an RC merge freeze for unmarked items.
-   2. Build the RC locally from clean `rust`.
+1. Run the resume (see "Resume order" at the top of `PROMPTS.md`).
+   - Start the batches in Broadcasts. Watch that every chunk keeps its PR moving: CI failures looked at, threads answered and resolved, a review of the exact head, one push per batch.
+   - Turn agreed answers into Decisions, and rule quickly when two `Touching` lists name the same function.
+   - Run the watch cycle below about every 20 minutes while chunks are active.
+2. **Check every merge yourself (maintainer: "you must validate the PR actually fixes everything properly").** Do not rely on the chunk's replay.
+   - Build `rust` from clean after the merge. Write new programs around each issue: neighbouring forms, other nesting, other releases. Compare the original and the optimised or minified text under each pinned Tcl, and compare with v2.2.7 and with `rust` before the merge.
+   - Also rerun the older sets (`notes/release-2.2.8/validation/steward/` on the audit branch, with a README). None may get worse.
+   - Make sure that the harness can fail: a set that is right everywhere proves nothing until a known-bad build fails it.
+   - Check a big PR ahead of its merge, on its head merged with `rust`.
+   - Close an issue only after both replays. Post a new find as an issue, marked by the rule on what blocks 2.2.8, with an owner.
+3. Tracker: only you edit `PLAN.md`, `notes/residual-issues.md`, `current-open.tsv`, `notes/github-state.tsv`, `README.md` and `CONTINUE.md`. `residual-issues.md` and `github-state.tsv` have no rows for issues from #3228 on: add them before the RC. Check that `python3 render-todo.py` leaves `TODO.md` unchanged.
+4. Lab questions: `notes/release-2.2.8/bigip-questions/` on the audit branch is the list. Add new ones there, in the template. When the maintainer posts results, record them in the file, and tell the chunk that waits.
+5. Questions for the maintainer: keep one list at the end of Decisions, each with options, a recommendation and what it blocks. #2577 waits for its reporter: do not start it.
+6. RC. When every (2.2.8) item is merged and replayed, or deferred by the maintainer:
+   1. Broadcast a merge freeze. Up to then, a fix that is ready goes into 2.2.8.
+   2. Build the RC from clean `rust`.
    3. Repeat the external-report replay in `notes/release-2.2.8/rc-verification/README.md` and `rc-external-inventory.md`.
-   4. Reconcile issues opened since the earlier sweep, and post the results.
+   4. Reconcile the issues opened since the last sweep, and post the results.
+   5. Check that the release notes list #3231 as a known issue.
 
    Do not tag or publish. The maintainer starts the release, using the `release` skill.
-6. PR #2927 (#2911) belongs to chunk 05, and #3090 with draft #3023 to chunk 18. #3090 merges only after 2.2.8 is released and you post clearance. The draft #2787 belongs to the maintainer, so leave it alone.
+7. After the release, post clearance for #3090 (chunk 18). PRs into `work`, draft #2787 and the dependabot PRs belong to the maintainer: leave them alone.
 
 Boundaries
 - No product code, apart from a trivial unblocker that you have announced in Broadcasts.
@@ -128,13 +103,7 @@ Done when the RC replay is posted, every chunk section is `done` or has an agree
 
 ## 00 Steward watch cycle
 
-The steward runs this cycle about every 20 minutes. In Claude Code, start it in the steward's session with:
-
-```text
-/loop 20m Run one steward watch cycle as written in the "00 Steward watch cycle" section of PROMPTS.md on origin/coord/whiteboard.
-```
-
-In another harness, use its scheduler, or send the cycle below by hand.
+The steward runs this cycle about every 20 minutes while chunks are active. In a Claude Code cloud session, use one `send_later` message at a time and set the next one at the end of each cycle, because a `/loop` timer is lost when the container is replaced. In another harness, use its scheduler, or send the cycle by hand. When the maintainer orders a stop, delete the timer.
 
 ````text
 Run one steward watch cycle.
@@ -149,7 +118,7 @@ First fetch `rust`, `coord/whiteboard` and `codex/audit-checkpoint-166b8926`, us
 2. Questions. List every open `Q..` line. A question addressed to an unclaimed chunk, or unanswered for an hour, is yours. Answer it, rule on ownership in Decisions, or put it to the maintainer.
 3. PRs.
    - List the open PRs into `rust`: `gh api 'repos/bitwisecook/tcl-lsp/pulls?state=open&base=rust&per_page=100' --jq '.[] | [.number,.head.ref,.updated_at] | @tsv'`.
-   - Match each head branch to a chunk's `Branches & PRs`. Flag a chunk PR missing from its section. For a PR from a branch no section names, ask the maintainer whether it is theirs.
+   - Match each head branch to a chunk's `Branches & PRs`. Flag a chunk PR missing from its section. The query above lists only PRs into `rust`; PRs into `work` are the maintainer's own project. For another PR from a branch no section names, ask the maintainer whether it is theirs.
    - Read each chunk PR's check runs. Ping a chunk whose failure has had no new push or board note within an hour.
    - Tell the maintainer about every PR marked READY TO MERGE.
    - Do not subscribe to other chunks' PR activity. The owning agent may hold that subscription.
@@ -159,12 +128,13 @@ First fetch `rust`, `coord/whiteboard` and `codex/audit-checkpoint-166b8926`, us
    - Compare the merge's changed files, `git diff --name-only <merge>^1 <merge>`, with every other section's `Touching`. Post an `@NN` heads-up in Broadcasts to each chunk whose area it touched, so that chunk merges `rust` before its next push.
 5. Rust health.
    - Read the check runs on the `rust` head: `gh api repos/bitwisecook/tcl-lsp/commits/<sha>/check-runs?per_page=100 --jq '[.check_runs[]|(.conclusion // .status)]|group_by(.)|map("\(.[0])=\(length)")|join(" ")'`.
-   - If a required check fails on `rust`, broadcast it at once with the merge that caused it, and ask that chunk to fix forward.
+   - `cargo-deny` is red on `rust` until #3402 is in. That is known.
+   - If another required check fails on `rust`, broadcast it at once with the merge that caused it, and ask that chunk to fix forward.
 6. Overlap. Compare every pair of `Touching` lists. When the same file or owner appears in two sections, ask both chunks. If it is still unresolved an hour later, rule on it in Decisions.
-7. Waves. Check each trigger in Launch order literally. Broadcast when a wave, or a single chunk, may start, and tell the maintainer which prompts to paste.
+7. Batches. Check "Resume order". Broadcast when a batch or a chunk may start, and tell the maintainer which prompts to paste.
 8. Tracker. For each merge replayed since the last cycle, check that the chunk updated `status.json` or `findings.json`, and that `python3 render-todo.py` leaves `TODO.md` unchanged. Update PLAN.md yourself.
 9. Status. Keep a `## Status` section in the board header, which only you edit. Give one row per chunk: state, current issue, open PRs with their CI, last board commit (git time), last branch push and what it is blocked on. Rewrite it every cycle.
-10. Report. Push the board. Then tell the maintainer, in your own session, only what changed: merges, red CI on `rust`, decisions needed, PRs marked READY TO MERGE, stale chunks and waves that may start. Otherwise say "no change".
+10. Report. Push the board. Then tell the maintainer, in your own session, only what changed: merges, red CI on `rust`, decisions needed, PRs marked READY TO MERGE, stale chunks, and batches that may start. Otherwise say "no change".
 ````
 
 ## 01 Command identity, realm and class definitions
@@ -174,9 +144,9 @@ You are the agent for chunk 01 (Command identity, realm and class definitions) o
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 01` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 01` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -197,35 +167,37 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-This is a restart. The chunk's original release issues, #2065, #973, #1956, #1655, #2914 and #2143, and the later ones in section 01, are finished or handed on: do not redo them, but keep their regressions passing. Read section 01's handoff on the board first. You take over the section from a paused Codex Cloud session.
+This is a resume after the stop of 24 December. Read the handoff in section 01 of the board first: it has the exact heads, what passed on which head, and the next command. Older text in that section is history.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** From #3385 on, a new one is (2.2.8) only if it affects ordinary code or v2.2.7 does not have it. After the four below: #3271, #3272, #3282, #3283, #3262.
+Issues that are closed need nothing more, but keep their regressions passing.
 
-Scope. All four are (2.2.8), moved from chunk 03 by the maintainer on 23 December. They are optimiser miscompiles in which a renamed or aliased builtin's variable reads and writes are missed. v2.2.7 has them too. Each issue has a repro and the results on the pinned Tcl releases.
-- #3237: O109 deletes the store before a direct call that reaches `incr` through two renames, or through an alias declared later.
-- #3239: `rename incr` onto another builtin's name keeps that builtin's variable roles.
-- #3236: a renamed `set`, `scan` or `regexp` in a command substitution is not seen as writing its variable.
-- #3238: O126 deletes the store read by a renamed `incr` whose variable name is computed.
+Scope, in this order. Items 1 to 4 block 2.2.8.
+1. #3271 and #3313: PR #3419, draft, head `a377c93fd`. Continue on `claude/2.2.8-01-3271-wip` `cb5a0f858`, whose last commit was never compiled.
+   - Finish the T100 fix, so that a nested body is judged command by command, then answer and resolve thread 5044546263.
+   - Maintainer, 24 December: you may merge although a loop body that stores an untrusted value and then replaces it still gives a false T100. The condition is that the corpus shows no such case. File an issue for it when you merge.
+   - The steward ran 4,050 programs on 8.6 and more on 8.4 and 9.0. Every failure left is #3346.
+2. #3272 with #3341 and #3381: `claude/2.2.8-01-3272` `3927a0bb8`, no PR. Merge `rust` after item 1, run all gates, open the PR.
+3. #3343: variables that a nested command binds itself. Not started.
+4. #3344: a nested script that the walk cannot locate. Not started.
+5. Unmarked, afterwards: #3284, #3404, #3412 (a namespace ensemble makes the optimiser distrust every builtin).
 
-Work
-1. Reproduce all four on fresh `rust` with the pinned Tcl 8.4 to 9.1, and find which facts are missing before you change anything. Start from `command_binding.rs` (`resolved_embedded_head`, `observed_binding_is_the_builtin`), `cfg_builder/mod.rs` (`replay_embedded_bindings`, `resolved_embedded_update`, `embedded_subst_extras`) and `dynamic_names.rs`.
-2. Look for one shared fix: every consumer asks which builtin a written name reaches at that position, and takes the variable roles from that builtin. If the causes differ, use one PR per cause.
-3. Read what 03 did for #3230 (PR #3233) and #3229 (PR #3241), with `notes/3230/` and `notes/3229/` on the audit branch. Extend that mechanism; do not add a second one. Rerun its replay rows and require none to get worse.
-4. Compare the stdout, stderr, result and exit status of every rewrite under each pinned Tcl. Keep controls for the plain builtin spelling, a single rename, and a procedure that shadows the builtin.
-5. Rerun the W210 controls and compare the diagnostics on the corpus, because the same facts feed W210.
-
-Where the binding cannot be decided statically, the optimiser must leave the code alone.
-
-Problems and reviews: fix the problems you find, under the 23 December decisions. A defect outside your PR gets its own issue (after a duplicate search), an owner and its own PR. If a PR's review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds.
+Tell @02, @08, @11, @13 and @14 when #3419 is in: they build on it.
 
 Boundaries
 - You own `tcl-compiler` realm, HeadVerdict, `command_binding.rs` and the per-namespace command tables.
-- Chunk 03 owns SSA def/use, liveness and the O102, O109, O125 and O126 passes. It is working on #3244 and #3087 in `optimiser/elimination.rs` and `optimiser/code_sinking.rs`, and on #3240. It wrote the `cfg_builder` helpers above. Agree the exact functions with @03 on the board before you edit those helpers or any pass.
-- Chunk 02's PR #3242 adds `names_rebinding_of` to `command_binding.rs` and a `callee_writes` record to `cfg_builder/mod.rs`. Sync after it merges, and list your functions under `Touching` so that 02 can check them.
+- Chunk 03 owns SSA def/use, liveness and the O102, O109, O125 and O126 passes. Agree the exact functions with @03 before you edit a pass.
+- #3283, #3346, #3371 and #3411 are with 13. #3347, #3297 and #3436 are with 11. #3262 and #3282 are with 08.
 
-Done when all four are merged, replayed from a clean build of merged `rust`, recorded and closed.
+Done when items 1 to 4 are merged, replayed from a clean build of merged `rust`, recorded and closed.
 ````
 
 ## 02 W210 existence and tcltest scripts
@@ -235,9 +207,9 @@ You are the agent for chunk 02 (W210 existence and tcltest scripts) of the tcl-l
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 02` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 02` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -258,25 +230,32 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-This is a restart. The chunk's original release issues (#2117, #2912, #2913, #2915, #2954, #2959, #2960, #2658, #3098, #3102-#3105, #3121-#3123) are merged and closed: do not redo them, but keep their regressions passing. Read section 02's handoff on the board for the owners and pushed branches.
+This is a resume after the stop of 24 December. Read the handoff in section 02 of the board first: it has the exact heads, what passed on which head, and the next command. Older text in that section is history.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** From #3385 on, a new one is (2.2.8) only if it affects ordinary code or v2.2.7 does not have it. After #3249, which is also (2.2.8): #3166 and #3167. The items below that are closed need nothing more.
+Issues that are closed need nothing more, but keep their regressions passing.
 
-Scope (in order). Items 1-3 are (2.2.8): the maintainer marked them on 22 December because shipped v2.2.7 is silent on all five repros. Repros and both builds' results: `notes/release-2.2.8/v227-comparison/README.md`.
-1. (2.2.8) False W210 in ordinary procs, both exposed by #3092/#3130:
-   - #3154 (C317): `foreach {a b} $list break` in the body after `regexp -indices` in a `while` condition. Also clear tcllib `textutil/split.tcl:76:13` and `77:55`.
-   - #3153 (C316): a `regexp`-bound variable read in the `while` body when unrelated code in the file uses `interp alias`, `trace add variable` or `namespace ensemble create`. Also clear `samples/tcl/09_long_code.tcl:186:21`.
-2. (2.2.8) #3084 (C272): a caller-binding `upvar` helper called inside `catch` (from #3075). Apply the helper's caller writes there, or keep W210 silent (Q02.8).
-3. (2.2.8) tcltest scripts:
-   - #3145 (C311): the eager words of the second and later `test` in a block or loop.
-   - #3144 (C310): a test body guarded by a computed constraint (from #3113).
-4. Optional and unmarked: #3228, an `upvar` helper whose other path raises an error. Take it only if #3084's fix covers it without widening the change.
+Scope, in this order. Items 1 to 4 block 2.2.8.
+1. #3358 with #3390: PR #3402, head `1da93019f`, batch 1. Reviewed, 31 checks green, one still queued at 10:25Z. Merge when green: every other PR waits for its `etherparse` commit. The steward ran 564 iRules on it: 267 are wrong on `rust` and none on the PR.
+2. #3295: PR #3391, head `bb7030efa`, batch 2. Run your `subst` programs on 9.0, then answer thread 5044221040 with the numbers.
+3. #3337 with #3368: PR #3414, draft. Continue from `claude/2.2.8-02-3337-wip` `37ce63087` after #3391.
+4. #3372 with #3375, #3383 and #3254: `claude/2.2.8-02-3372` `096dea3e8`, no PR, after #3414.
+5. Unmarked: #3423, #3422, #3413, #3397, #3400, #3401, #3373, then #3290 (`claude/2.2.8-02-3290` `a312d78a4`) and the W210 list in your handoff.
+6. File your two unfiled finds, if you have not: a brace group after a space in a `subst` template, and `return -code … $a([expr {$k}])` followed by dead code.
 
-For each fix, keep the genuine early-read controls reporting W210 on Tcl 8.4-9.1 in the CLI and settled LSP. Do not clear a warning by dropping true positives. Compare W210 over tcllib before and after, and explain every new or lost warning.
+#3453 (O126 deletes a variable that another iRule reads) waits for the maintainer. If the answer is to fix it, it is yours.
 
-Post-RC, not in this restart: #3012, #2290, #3093, #3118 and the other W210 issues in the Unassigned pool.
+A BIG-IP refuses a rule that has two handlers for one event at the same priority (`Duplicate event`; the default is 500). The part of #3402 that orders such handlers by their place in the file therefore never matters. Say so in its comment or doc.
+
+For each W210 change, keep the genuine early-read controls reporting on Tcl 8.4 to 9.1, and compare W210 over tcllib before and after.
 
 Boundaries
 - You own the W210 read verdict (S13), the existence harvest and the tcltest registry spec.
@@ -293,9 +272,9 @@ You are the agent for chunk 03 (Optimiser stores, liveness and forwarding) of th
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 03` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 03` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -316,23 +295,27 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-This is a restart. The chunk's original release issues are merged and closed: do not redo them, but keep their regressions passing. Read section 03's handoff on the board first.
+This is a resume after the stop of 24 December. Read the handoff in section 03 of the board first: it has the exact heads, what passed on which head, and the next command. Older text in that section is history.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** From #3385 on, a new one is (2.2.8) only if it affects ordinary code or v2.2.7 does not have it. #3244 and #3087 merged in #3277. Next, in order: #3281, #3240, #3273, #3089, #3256.
+Issues that are closed need nothing more, but keep their regressions passing.
 
-Scope (in order). All are (2.2.8), marked by the maintainer on 23 December. Section 03 lists any branch already started: continue it and never rewrite it. Compare the stdout, stderr, result and exit status of every rewrite under each pinned Tcl.
-1. (2.2.8) #3244: O109 deletes a store that a `switch` arm reads by name, and the rest of #3087 (O125 past a write in a nested decision header).
-2. (2.2.8) #3240: O119 packs `set` statements into `foreach` and changes `incr` overflow on Tcl 8.4.
+Scope, in this order. Items 1 to 4 block 2.2.8. Compare the stdout, stderr, result and exit status of every rewrite under each pinned Tcl.
+1. #3289: PR #3417, head `4c510eee3`, batch 3. **Do not merge that head.** Thread 5044811913 is a real fault: two copies of a script written in a call share one position. The fix is on `claude/chunk-03-3289-wip` `b3e8298b0` and was never built. Build it, run all gates, check that `programs/nc/b.tcl` gives two W211, then push and answer the thread.
+2. #3240, #3273, #3328 and #3370: PR #3428, draft. Continue from `claude/chunk-03-3240-wip` `5e818fae0`, which already contains #3417's old head.
+3. #3256: PR #3435, draft, head `126875ffd`. Reviewed; it needs a re-sync.
+4. #3386: `claude/chunk-03-3386` `51fd6e0b8`, no PR. Built on item 2.
+5. Unmarked: #3447 (O126 deletes an array that only `array for` reads), then #3403.
 
-Chunk 01 has #3236, #3237, #3238 and #3239 (moved on 23 December). It extends your #3230 helpers in `cfg_builder/mod.rs`, so answer its questions first and tell it before you edit them.
-
-#3230, #3229 and #3235 are merged, replayed and closed.
-
-Fix problems you find, following the 23 December decision: a defect outside the PR gets its own issue (after a duplicate search), an owner and its own PR.
-
-Post-RC, not in this restart: #3095, #3221 and the open miscompiles in the Unassigned pool.
+Post-RC: #3095, #3221 and the other optimiser issues in the Unassigned pool. #3338 is with 11, and #3089 and #3369 are with 14.
 
 Boundaries
 - You own SSA def/use, liveness, store forwarding and the O102, O109, O125 and O126 passes.
@@ -349,9 +332,9 @@ You are the agent for chunk 04 (Optimiser constant folding and release-aware val
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 04` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 04` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -372,26 +355,33 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** From #3385 on, a new one is (2.2.8) only if it affects ordinary code or v2.2.7 does not have it. Do these before the scope below, most of which is done: the open (2.2.8) issues that name chunk 04 on the board. They are `tcl opt` rewrites that change results: `(a ? b : c) ? d : e` loses its parentheses (`tcl minify` shares the renderer), O115 on nested `expr`, O101 on a string result with spaces, O100 on a list or brace value, O112 on a procedure's last command, O104 with a trailing space, and O122 when a local or `info level` is read. #3003 and #3014 are unmarked.
+This is a resume after the stop of 24 December. Read the handoff in section 04 of the board first: it has the exact heads, what passed on which head, and the next command. Older text in that section is history.
 
-Scope (in order)
-1. (2.2.8) #2933 C231: O100 and O103 forward an increment result from a different dispatch path. It reproduces on Tcl 8.4, 9.0 and 9.1, and the registry candidate declines when the possible stores disagree. Evidence: `notes/2933/README.md`.
-   - Also close out C61 (partly fixed): Tcl 8.4 standalone arithmetic promotes classic wrapping integer results.
-   - C167, the compiled `incr`, belongs to chunk 12. #2933 closes only when both are done.
-2. #3003 (C53, C153, C162): use release-aware collection command results in constant folding. The cases are octal repeat counts on 8.5 and 8.6, and the legacy `split` callback.
-3. #3014 (C208, C160): respect profile-specific builtin availability in folds and bytecode. C208 is yours. C160 is a TclVM error-wording fix, so agree with chunk 12 who takes it.
-4. #3018 (C196): require whole-unit call evidence for native integer parameter proofs.
-5. #2990 (C109–C114, P64): O129 interpolation folding corrupts quoting, escapes and `$` reads. #2425 and PR #2773 belong to another owner, so read them first. Ask `@maintainer` before you change O129 code that #2773 touches.
-6. C195 (investigating): the per-unit lattice folds a builtin that the document stubs for itself. Check whether PR #2883 fixed it, then close it or reproduce it.
+Issues that are closed need nothing more, but keep their regressions passing.
+
+Scope, in this order. Item 1 blocks 2.2.8.
+1. #3354, #3356 and #3361: PR #3440, head `cf15ba088`, batch 3. Reviewed, with no open thread. Merge when CI is green, replay on a clean build and close the three.
+2. #3444 (unmarked): `claude/2.2.8-04-3444` `e3dd254af`. The fix works. Two clippy errors in `lowering/structured.rs` are left, then the full `tcl-cli` and `tcl-lsp-core` suites and a PR.
+3. #3405 and #3348, unmarked.
+4. Write the comments and tracker rows for #2990, #3003 and #3014 that your handoff lists.
+
+C160 of #3014 goes to 13 after 2.2.8 (maintainer, 24 December).
 
 Boundaries
 - You own SCCP and constant folding, pure-call and pure-procedure proofs, and O100, O103 and O129.
 - Use the S1 `NumberRead` and S2 character-unit owners. Never re-derive numeric or character reads.
 - Chunk 03 owns liveness and forwarding in the same crate, so declare the functions you change under `Touching`.
 
-Done when C231 is verified complete on merged `rust` and the rest are done or handed off.
+Done when item 1 is merged, replayed from a clean build of merged `rust`, recorded and closed, and the rest is done or handed off.
 ````
 
 ## 05 W140 child interpreters
@@ -401,9 +391,9 @@ You are the agent for chunk 05 (W140 child interpreters) of the tcl-lsp 2.2.8 ba
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 05` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 05` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -424,7 +414,16 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
+
+**State on 24 December: the release work of this chunk is done and accepted. Do not start it before 2.2.8 has shipped and the maintainer asks for it.** Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Left for later: C223 and C225 of #2911 stay deferred; start from `codex/audit-2911-nested-interp` `142152217`. Check each one on current `rust` first, and read section 05's handoff and the Unassigned pool on the board.
 
 Scope (in order)
 1. (2.2.8) PR #2927 (#2911 and C186, branch `codex/audit-2911-nested-interp`):
@@ -450,9 +449,9 @@ You are the agent for chunk 06 (TclOO navigation and properties) of the tcl-lsp 
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 06` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 06` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -473,7 +472,16 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
+
+**State on 24 December: the release work of this chunk is done and accepted. Do not start it before 2.2.8 has shipped and the maintainer asks for it.** Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Left for later: the rest of #2994, with #2956, #2993, #3007 and #3224. Check each one on current `rust` first, and read section 06's handoff and the Unassigned pool on the board.
 
 Scope (in order)
 1. (2.2.8) #2994 C240: a TclOO instance reached only through the namespace path draws W123. Hover and completion already resolve the method, and the qualified control stays clear. See `notes/2994/README.md`.
@@ -498,9 +506,9 @@ You are the agent for chunk 07 (Ensembles) of the tcl-lsp 2.2.8 backlog in bitwi
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 07` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 07` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -521,7 +529,16 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
+
+**State on 24 December: the release work of this chunk is done and accepted. Do not start it before 2.2.8 has shipped and the maintainer asks for it.** Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Left for later: none that is recorded as open release work; see the handoff. Check each one on current `rust` first, and read section 07's handoff and the Unassigned pool on the board.
 
 Scope (in order)
 1. (2.2.8) #2992 C242: a subcommand added to the built-in `dict` ensemble map still draws W001. All seven pins run the call and restore dispatch. See `notes/3040/README.md`.
@@ -545,9 +562,9 @@ You are the agent for chunk 08 (Editor: completion, rename and settling) of the 
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 08` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 08` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -568,16 +585,25 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** From #3385 on, a new one is (2.2.8) only if it affects ordinary code or v2.2.7 does not have it. Do these before the scope below: #3085 and #3169.
+This is a resume after the stop of 24 December. Read the handoff in section 08 of the board first: it has the exact heads, what passed on which head, and the next command. Older text in that section is history.
 
-Scope (in order)
-1. #3019 (C93, C99): preserve subcommand completion in nested executable positions and array-index substitutions. Keep all four #2733 contexts and both screenshot positions passing. See `notes/release-2.2.8/2733/README.md`.
-2. #3006 (C73, C100):
-   - The tcl-probe settle wait times out for BIG-IP model diagnostics. Settling must stay observable.
-   - Completion misses a pending write that is propagated through a peer analysis.
-3. #3017 (C193, C194): make namespace-variable rename give the same result before and after the workspace index holds the declaring document.
+Issues that are closed need nothing more, but keep their regressions passing.
+
+Scope, in this order. Items 1 to 3 block 2.2.8 and are a stack. Continue from the `-next` branches: they are the PR heads with later commits and `rust` `b1337f041`. The full stack passed `rust-check`, the registry and compiler suites and 7,940 program runs; the `tcl-cli` suite has to run again.
+1. #3293 and #3294: PR #3418, draft, batch 4. Next head `claude/2.2.8-08-3293-next` `c94fefe7b`. Resolve thread 5040853340 when the fix is pushed.
+2. #3262, #3282 and #3385: PR #3430, draft, batch 5. Next head `claude/2.2.8-08-3385-next` `501e7da41`.
+3. #3340: PR #3438, draft, batch 6. Next head `claude/2.2.8-08-3340-next` `03ecd4803`. It shares four files with 11's #3434.
+4. Unmarked, but include them if they are ready before the freeze: PR #3234 (#3019) and PR #3245 (#3017, #3248). Both were green on an old base and need a sync, local gates, their replays and a new PR body. Then post `quiet: completion` for 17.
+5. Unmarked: #3450 (test it on #3419 first, which may cover it), #3421, #3441, #3264, #3263, #3278.
 
 Notes
 - Use the `lsp-client` and `tcl-probe` skills, with raw JSON-RPC, settled diagnostics and 0-based LSP positions.
@@ -588,7 +614,7 @@ Boundaries
 - TclOO resolution belongs to chunk 06, ensembles to chunk 07 and command identity to chunk 01.
 - Chunk 17 later does the completion performance work (#2982, #2986). Post `quiet: completion` when you are done there.
 
-Done when each issue is verified complete on merged `rust` or handed off.
+Done when items 1 to 3 are merged, replayed from a clean build of merged `rust`, recorded and closed, and the rest is done or handed off.
 ````
 
 ## 09 Registry, Tk, packs and SpecTcl
@@ -598,9 +624,9 @@ You are the agent for chunk 09 (Registry, Tk, packs and SpecTcl) of the tcl-lsp 
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 09` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 09` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -621,7 +647,16 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
+
+**State on 24 December: the release work of this chunk is done and accepted. Do not start it before 2.2.8 has shipped and the maintainer asks for it.** Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Left for later: #2955, #2957, #3137, #2299 and the pack issues in the pool. Check each one on current `rust` first, and read section 09's handoff and the Unassigned pool on the board.
 
 Scope (in order)
 1. (2.2.8) #1710: PR #3038 merged at `rust` `7a6e1cc00`, and its fresh merged replay is still due. Do it first: 8 CLI and settled LSP pairs, plus the pinned Tcl and Tk controls in `notes/1710/README.md`. Record it on the issue. Then fix by release:
@@ -650,9 +685,9 @@ You are the agent for chunk 10 (Runtimes: interp, namespace and package) of the 
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 10` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 10` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -673,7 +708,16 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
+
+**State on 24 December: the release work of this chunk is done and accepted. Do not start it before 2.2.8 has shipped and the maintainer asks for it.** Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Left for later: #3074, #3002, #3005 and #2189; see the handoff for branches. Check each one on current `rust` first, and read section 10's handoff and the Unassigned pool on the board.
 
 Work in both runtimes, TclVM (`rust/tcl-vm`) and the standalone runtime (`runtime/rust`). Compare against all pinned C Tcl releases, and keep `cargo xtask command-backing --check` honest.
 
@@ -705,9 +749,9 @@ You are the agent for chunk 11 (Runtimes: variables, arrays, frames and introspe
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 11` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 11` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -728,29 +772,36 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Work in both runtimes, TclVM (`rust/tcl-vm`) and the standalone runtime (`runtime/rust`). Compare against all pinned C Tcl releases, and keep `cargo xtask command-backing --check` honest.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** From #3385 on, a new one is (2.2.8) only if it affects ordinary code or v2.2.7 does not have it. Do these before the scope below: #3162, #3132, #3159, #3131, #3161, #3163, then recheck #3160. After those: #3296, #3297, and the open (2.2.8) store and loop issues that name chunk 11 on the board.
+This is a resume after the stop of 24 December. Read the handoff in section 11 of the board first: it has the exact heads, what passed on which head, and the next command. Older text in that section is history.
 
-Scope (in order)
-1. (2.2.8) #3026 (C233, C236): implement `array startsearch` and its relatives, and `array statistics`, in both runtimes. All eight references finish the search, reject the retired handle and report 2 entries in 4 buckets. Controls: `notes/2936/controls/array-search-members.tcl` and `array-statistics.tcl`.
-2. #3013 (C150, C151, C169, C190, C232): match qualified and linked variable cell behaviour, including the 8.x global alternate path, self-upvar, trace-created undefined variables, array-element upvar and stale upvar targets.
-3. #3008 (C95–C97, C104–C108, C122, C171, C230): match runtime script and frame introspection and error metadata, including `info script`, `info frame` and default-unknown resolution.
-4. #2545 VM rows and C172:
-   - C181: the `info locals` order.
-   - C184: the `::tcl::array` implementations.
-   - C185: the ambiguous-prefix array ensemble.
-   - C172: `array for` runs on 8.6, and the VM registers `::tcl::array::for` and `::tcl::string::insert` on every release.
-5. If chunk 03 hands you the TclVM half of #2952 (C217), take it here.
+Issues that are closed need nothing more, but keep their regressions passing.
+
+Scope, in this order. Items 1 to 3 block 2.2.8.
+1. #3355: PR #3424, head `8ad16e595`, batch 3. Reviewed, gates pass, CI was running. Merge when green.
+2. #3296 with #3338 and #3345: PR #3434, draft, head `afa0bf533`, batch 6, built on #3424. Every gate passes on that head. Re-sync after #3424 and agree the four shared files with @08 (#3438).
+3. #3347 with #3297 and #3436: `claude/2.2.8-11-3347` `58a6db5a3`, no PR, built on 01's #3419. The full gates have not run on this head. Open the PR when #3419 is in.
+4. Unmarked, nearly ready: #3247 (`claude/2.2.8-11-3247` `20b3e600d`) and #3258 (`claude/2.2.8-11-3258` `61b416387`). Both need suites, gates and a PR.
+5. Unmarked: #3437, #3406, #3407, #3408, #3257, #3363, #3364, #3366.
+
+Post-RC: #3013, #3008, #3076, #3077 and the runtime rows of #2545.
 
 Boundaries
 - You own the variable, array, info and frame modules of both runtimes.
 - Use the S4 variable-miss classification owner and never re-derive it.
 - Chunks 10 and 12 share these crates, so list exact modules under `Touching`.
 
-Done when #3026 is verified complete on merged `rust` and the rest are done or handed off.
+Done when items 1 to 3 are merged, replayed from a clean build of merged `rust`, recorded and closed, and the rest is done or handed off.
 ````
 
 ## 12 Runtimes: values, strings, numbers, encoding and regex
@@ -760,9 +811,9 @@ You are the agent for chunk 12 (Runtimes: values, strings, numbers, encoding and
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 12` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 12` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -783,7 +834,16 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
+
+**State on 24 December: the release work of this chunk is done and accepted. Do not start it before 2.2.8 has shipped and the maintainer asks for it.** Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Left for later: #2933 C167 (`codex/2.2.8-12-2933` `bf533f9b4`), #3000, #2999, #3004, #3011, #2997, #2129, #3016 and #2998. Check each one on current `rust` first, and read section 12's handoff and the Unassigned pool on the board.
 
 Work in both runtimes, TclVM (`rust/tcl-vm`) and the standalone runtime (`runtime/rust`), with `tcl-cmd-core` and `tcl-regex`. Compare against all pinned C Tcl releases.
 
@@ -813,9 +873,9 @@ You are the agent for chunk 13 (Bytecode and codegen parity) of the tcl-lsp 2.2.
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 13` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 13` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -836,31 +896,37 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 Use the `bytecode-compare` skill against the pinned tclsh disassembly for 8.4–9.1.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** From #3385 on, a new one is (2.2.8) only if it affects ordinary code or v2.2.7 does not have it. The scope below is done. Do the open (2.2.8) issues that name chunk 13 on the board: TclVM compiles these wrongly on 8.4 to 9.1: `catch {break}` and `catch {continue}` leave the loop, `catch {return $x} e` stores the text `$x`, a braced word given to `append`, `lappend`, `lset` or `dict set` is substituted, and `append` keeps `\n` as two characters. Agree shared runtime files with chunk 11.
+This is a resume after the stop of 24 December. Read the handoff in section 13 of the board first: it has the exact heads, what passed on which head, and the next command. Older text in that section is history.
 
-Scope (in order)
-1. #3009 (C26, C126, C127, C129, C130, C131, C133, C166): recheck bytecode layout, command markers and replay against C Tcl:
-   - narrow operands in the 9.1 CLI disassembly
-   - jumps that skip nops in 9.1
-   - the empty `for` next clause
-   - logging of a folded `return [expr {1/0}]`
-   - label numbering that is not deterministic
-   - startCommand markers in 8.6+ procedure bodies
-   - nested marker replay
-2. #2958 (C216, C37, C128, C132): match catch and list specialisation in value and statement positions, and use `exprStk` for unbraced `[expr $x+1]`. Draft context: `notes/2207/group8/draft.diff`.
-3. #2545 (C24, C25): compiled `array for` under the 8.5 and 8.6 profiles, and lost nested error context in list expansion.
-4. #2984 (C89 and P51): compiled `try` accepts malformed handler variable lists and runs the body before it fails. Fix the correctness first (`patches/c89`), then the repeated parsing.
-5. #2544 is blocked on a design decision, so do not start it. If you have options, post them as `Q13.n @maintainer`.
+Issues that are closed need nothing more, but keep their regressions passing.
+
+Scope, in this order. Items 1 to 4 block 2.2.8.
+1. #3332, #3353, #3376, #3377, #3378, #3379 and #3387: PR #3448, draft, head `5d405aaf5`, batch 3. Thread 5044745246 (P1) looks right: make `has_unescaped_subst` use `tcl_lexer::var_ref_extent`, and check that every caller has the lexer configuration that it needs. Then the etherparse commit, `rust`, all gates, one push.
+2. #3425, #3439, #3446 and #3451: `claude/2.2.8-13-3425` `0c5fc44fa`, no PR, batch 4.
+   - One unit test still expects the old result (`hidden_reads_are_what_the_ssa_does_not_record`).
+   - `[array exists a]` after `lmap a($i)` is still folded to 0. That is part of #3451.
+   - Gates have not run to the end.
+3. #3371 with #3283, #3346 and #3411: `claude/2.2.8-13-3371` `6c3a2f605`, no PR, built on 01's #3419. One real failure is left: a `tailcall` in a namespace lambda. Expect conflicts in `cfg_lower.rs`, `cfg_builder/mod.rs` and `inline_uplevel.rs`.
+4. #2544: the Tcl 9.1 `try` bytecode must jump through one table, as tclsh 9.1 does. The maintainer decided on 24 December to do it before 2.2.8. Do it after items 1 to 3, in its own PR. Compare `TclCompileTryCmd` in 9.0 and 9.1 first, agree the VM part with @11, and run the whole `try` matrix on 8.6 to 9.1, because it changes the compiler and the VM late in the release.
+5. Unmarked: #3443, #3395, #3396, #3415, #3416, #3321, #3322, #3323.
+6. After 2.2.8 (maintainer, 24 December): C160 of #3014, the wording of the `binary encode` error under 8.4 and 8.5.
 
 Boundaries
 - You own `tcl-bytecode`, codegen and `tcl dis`.
 - The VM runtime rows of #2545 (C181, C184, C185) belong to chunk 11.
 
-Done when each item is verified complete on merged `rust` or handed off.
+Done when items 1 to 4 are merged, replayed from a clean build of merged `rust`, recorded and closed, and the rest is done or handed off.
 ````
 
 ## 14 Parser consumers and small diagnostics
@@ -870,9 +936,9 @@ You are the agent for chunk 14 (Parser consumers and small diagnostics) of the t
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 14` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 14` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -893,32 +959,33 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
-**(2.2.8) additions, 23 December (maintainer): every known miscompile is fixed before the release.** From #3385 on, a new one is (2.2.8) only if it affects ordinary code or v2.2.7 does not have it. The scope below is done. Do the open (2.2.8) issues that name chunk 14 on the board: `tcl minify --aggressive` shortens options that do not accept a short form (`return -code`, `puts -nonewline`, `unset -nocomplain`), `--compact` renames a local that a body in a variable or a computed name reads, and invalid input becomes different code. #3164 is related. Chunk 04 owns the expression renderer.
+This is a resume after the stop of 24 December. Read the handoff in section 14 of the board first: it has the exact heads, what passed on which head, and the next command. Older text in that section is history.
 
-Scope (in order)
-1. #2996 (C23, C135, C136, C176): keep bare and braced variable scanning consistent across parser consumers through the shared `tcl-syntax` name scanner:
-   - C23: a non-ASCII prefix on Tcl 8.4.
-   - C135: compact expr minify.
-   - C136: the expression lexer.
-   - C176: TclVM `${name}(`. That fix lands in `tcl-vm`, so tell chunks 10–12.
-2. #3010 (C141, C149, C179): iRules.
-   - C141: cross-event flow misses reads in a branch condition.
-   - C149: O124 removes a procedure that is still reached by `call` inside a command substitution.
-   - C179: `! [HTTP::uri] contains` precedence.
-   Put BIG-IP questions in `evidence/bigip/questions/` on `bigip-21-question-answers`. Never answer them from memory.
-3. C154 and C155 (#2954, W230 interval):
-   - C154: a braced literal is read as a substitution.
-   - C155: an earlier word's write in the same command is ignored.
-4. C2: T100 repeats #2555 as a pipeline warning.
-5. C140 and C180 (W105 on unbraced bodies, investigating): check whether PR #2889 fixed them, then close them or reproduce them.
+Issues that are closed need nothing more, but keep their regressions passing.
+
+Scope, in this order. Items 1 to 4 block 2.2.8.
+1. #3369, #3393 and #3394: PR #3432, draft, batch 3. Next head `claude/2.2.8-14-3369-wip` `10c475824`. Run the `tcl-cli` suite, push, ask for a review of the new head. Check 08's comment on #3393 too: after a proc called with `call` writes a variable, the old value is still used.
+2. #3409 and #3420, with #3426 (unmarked): PR #3442, draft, batch 4. Next head `claude/2.2.8-14-3409-wip` `7228b875f`. The answer for thread 5043960321 is in your handoff. `tcl-cli`, `prep-pr` and `ctx.py` have to run. Re-sync after #3391, #3424 and #3430.
+3. #3089: O109 deletes a store before a write in a short-circuited operand. Not started. After #3419.
+4. #3452 (maintainer, 24 December): O124 comments out a proc that an iRule runs with `call $name`. Keep every proc when a `call` has an unknown name, and keep the named one when the name is known. Not started. Do it straight after item 1.
+5. Unmarked, complete: PR #3445 (#3327), head `16d6e51d9`, batch 4.
+6. Unmarked: #3359 (a `"` inside `${…}` ends the quoted word).
+7. After 2.2.8 (maintainer, 24 December): C179 of #3010, a Tcl-wide warning for a `!`, `-`, `~` or `+` operand that is known not to be a number.
 
 Boundaries
 - You own the shared name scanner consumers, the `tcl-irules` and BIG-IP diagnostics, the W230 interval checker and the T100 pipeline.
 - #2711–#2729 belong to another chat, so do not touch iRules lint features.
 
-Done when each item is verified complete on merged `rust` or handed off.
+Done when items 1 to 4 are merged, replayed from a clean build of merged `rust`, recorded and closed, and the rest is done or handed off.
 ````
 
 ## 15 Test infrastructure and tooling
@@ -928,9 +995,9 @@ You are the agent for chunk 15 (Test infrastructure and tooling) of the tcl-lsp 
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 15` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 15` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -951,7 +1018,16 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
+
+**State on 24 December: the release work of this chunk is done and accepted. Do not start it before 2.2.8 has shipped and the maintainer asks for it.** Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Left for later: #3015 (`codex/2.2.8-15-3015` `d19d94841`), #2977 (`codex/2.2.8-15-2977` `b4323ac17`), the Tcllib hook, #2295, #2976 and #2991. Check each one on current `rust` first, and read section 15's handoff and the Unassigned pool on the board.
 
 Scope (in order). This chunk helps every other chunk, so post each landed fix under your `Merged & replayed`, and ask the steward to broadcast the ones that change how others test.
 1. C86 (#2593): external autoload index paths can bypass issue-report path redaction. Treat it as privacy and fix it first.
@@ -980,9 +1056,9 @@ You are the agent for chunk 16 (Performance: runtimes and tooling) of the tcl-ls
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 16` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 16` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -1003,7 +1079,16 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
+
+**Start after 2.2.8 has shipped.** Chunks 11 and 13 still change these runtimes for the release. Nothing here has been started.
 
 Measure first. For each issue:
 - Record a reproducible benchmark on fresh `rust`: paired, alternating runs pinned to one CPU, with medians and ranges, as in P10.
@@ -1036,9 +1121,9 @@ You are the agent for chunk 17 (Performance: analyser and LSP, gated) of the tcl
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 17` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 17` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -1059,7 +1144,16 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
+
+**State on 24 December: the release work of this chunk is done and accepted. Do not start it before 2.2.8 has shipped and the maintainer asks for it.** Scope items marked (2.2.8) below are finished: do not redo them, but keep their regressions passing. Left for later: phase 2 (fixes) and #3179, #3180, #3181. Phase 2 opens after 2.2.8 ships; read the numbers of phase 1 first. Check each one on current `rust` first, and read section 17's handoff and the Unassigned pool on the board.
 
 This chunk is gated. Correctness chunks are changing the same code, so:
 - Phase 1 starts now and is measurement only.
@@ -1091,9 +1185,9 @@ You are the agent for chunk 18 (BIG-IP extraction) of the tcl-lsp 2.2.8 backlog 
 
 Start-up
 1. Run `git fetch origin rust coord/whiteboard codex/audit-checkpoint-166b8926`. If `origin/coord/whiteboard` still does not exist, your clone tracks a single branch. Fetch each branch as `git fetch origin '+refs/heads/<branch>:refs/remotes/origin/<branch>'` instead.
-2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding.
+2. Read all of `WHITEBOARD.md` on `origin/coord/whiteboard`. Its Protocol section is binding. Also read "Resume order" at the top of `PROMPTS.md`, and the maintainer's questions and answers at the end of Decisions.
 3. Read `AGENTS.md` on `origin/rust`. On the audit branch, read `CONTINUE.md`, `notes/release-2.2.8/PLAN.md` and your issues' `TODO.md` entries. Before each issue, read its `notes/<issue>/` and `patches/<issue>`.
-4. Claim `### 18` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. If the section has a check-in from the last 6 hours, stop and tell your operator.
+4. Claim `### 18` on the board: owner as harness / model / session id, `State: active`, the `rust` SHA and your branch. Push the board before you write code. A section whose `State` is `stopped` is free to take, however recent its check-in. If it is `active` with a check-in from the last 6 hours by another session, stop and tell your operator.
 
 You may push to your own work branches, to your own section of `coord/whiteboard`, and to the audit branch for your receipts and JSON entries. You may open PRs into `rust` for this chunk's issues and post evidence comments on them. Never push to `rust` or to another agent's branch.
 
@@ -1114,9 +1208,18 @@ Rules
 
   Brief each subagent fully, because it sees only your prompt. Give every subagent that builds its own worktree and `source scripts/dev/agent-build-env.sh`. A shared `CARGO_TARGET_DIR` gives results you cannot trust. Check what a subagent reports before you rely on it. Only you push, open PRs and edit the board, and you record your subagents' work in your section.
 - Do (2.2.8) items first. An unmarked fix that is ready merges too, so that 2.2.8 includes it. During a steward RC freeze, hold merges of unmarked items.
+- What blocks 2.2.8 (maintainer): every miscompile up to #3384. From #3385 on, a miscompile only if it affects ordinary code or v2.2.7 does not have it. Anything else only if it is a regression since v2.2.7 that affects real code. Ask the steward to mark a new one.
+- Fix the problems you find. A defect outside your PR gets its own issue after a duplicate search, an owner and its own PR. When a review runs to tens of rounds, pick the point of diminishing returns, open issues for the rest and merge. That never covers a miscompile or a false warning that your change adds, unless the maintainer has allowed that case.
+- Merge in the batches of "Resume order". `rust` does not require an up-to-date branch. After a re-sync, the shorter gates are enough: `rust-check`, the suites of the crates that overlap, your own programs, green CI and a clean review of the exact head.
+- `cargo-deny` fails until #3402 is in `rust`. Until then, cherry-pick `1da93019f` (`etherparse` 0.21.2) into a PR that has to go first.
+- Write `Refs #n`, not `Fixes #n`, in a PR. The issue closes after your replay from a clean build. The steward then repeats the check with programs of its own, so say on the board which merge to check.
+- Never answer a BIG-IP question from memory or from `tclsh`. Look in `evidence/bigip/questions/` on `bigip-21-question-answers` and in `notes/release-2.2.8/bigip-questions/` on the audit branch. Send a new question to @00 with the rule, the traffic, the expected log and what another result would change.
+- Put a question for the maintainer in your section with the options, your recommendation and what it blocks.
 - Before you stop, push everything, set `State`, and write a handoff in your section.
 
 **Merge hold: #3090 does not merge until the maintainer has released 2.2.8 and the steward posts clearance.** It removes `f5-query` from this repository's builds and about 176,000 lines, so merging it earlier would change the release payload and void the RC checks. Preparing it, pushing it and running CI now is fine.
+
+**State on 24 December:** nobody has claimed this chunk. #3090 is at `ea0ad2777`, conflicts with `rust` and has no check runs. `rust` has moved a long way since, and it will move again until the release, so a sync shortly before the release saves work.
 
 You continue PR #3090 on `claude/peaceful-goodall-y9r0w0`. Merge `origin/rust` into it and never rewrite it. It completes draft #3023 on current `rust` without that draft's stacked base, `codex/bigip-language-bindings`. If the session that last pushed #3090 on 21 December is still running, it should take this chunk: check with your operator before pushing.
 

@@ -661,20 +661,7 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 
 ### Open PR ownership and merge order
 
-Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queue for ownership and ordering, the **Status** table for live heads and CI, and your chunk’s **Branches & PRs** and **Notes / handoff** for replay instructions. Q10.2 governs owner merges. Q05.4 and Q05.5 govern current-base sync and repeat gates. Before each eligible merge, check the exact head, required CI and review. Use an ordinary merge, build the actual merged `rust` from clean, replay the reporter and controls, and record **Merged & replayed**.
-
-| Owner | Open PRs and sequence | Next action and whiteboard pointer |
-| --- | --- | --- |
-| @10 | Marked runtime queue merged and accepted | #3220 was the last marked PR. Its clean cancellation replay passed on `033572f50`. #2189 and the #3002/#3005 residual handoffs remain as recorded. |
-| @01 or its successor | Post-RC #3205 | Keep the Q01.21 hold. On clearance, sync and recheck the narrowed F3 scope before merge and clean replay. Keep the namespace/F4 follow-up in #3202. See [section 01](#01-command-identity-realm-and-class-definitions) and Q01.21. |
-| @11 or its successor | Post-RC #3213, #3216, #3218 | Use #3213 → #3216 → #3218 as the working order within 11. Respect #3218’s C241 arity dependency, keep the scoped #3008/#2545 residuals open, and preserve both shared CLI fixture groups. Coordinate the shared paths with 13 before choosing which lane merges first. See [section 11](#11-runtimes-variables-arrays-frames-and-introspection), Q11.9 and Q11.13. |
-| @13 or its successor | Post-RC #3064 → #3212 → #3065 → #3067 | Keep the recorded internal order. Coordinate #3064/#3212 with #3216/#3218 before overlapping merges. In particular, preserve both `exec.rs` replay paths, compiler substitution and the shared TclVM CLI fixtures. Retain the cancellation controls in #3067. See [section 13](#13-bytecode-and-codegen-parity), its handoff and Q00.18. |
-| @18 (#3090, #3023), @maintainer (#2787) | #3090, draft #3023, draft #2787 | **Superseded 2026-12-22T16:53Z: #3090 is held until 2.2.8 is released.** Earlier note: #3090 is the separate BIG-IP extraction into `rust`. Its PR description carries forward #3023’s extraction without requiring the stacked draft to merge first. Keep all three drafts on their recorded hold. Manage #3090 once `bigip-control-rs` is complete. Recheck the two files updated by merged #3207 at that time. See **Not in any chunk**, the #3090 ownership note and Q00.2. |
-| Dependabot merge agent | No open PRs in this batch | #3206–#3209 merged at `875b29832`, `92d70f5c4`, `38758cae5` and `7eff6fdf1`. #3210 passed all eight checks at `6f4e22b9d` and merged as `fcdd6e7e4`. @maintainer recheck #3090 against the merged #3207 update. |
-
-@10 please post the exact #3069 checks and merged replay in section 10. @01 @11 @13 please acknowledge the post-RC queue in your sections or pass it to the named successor. @11 @13 agree the first shared-path merge when the holds lift, then sync and replay each affected successor on its new base. There is no fixed cross-chunk sequence. The Dependabot batch is complete. #3090 timing is recorded in Decisions. 10, 11 and 13 have acknowledged Q00.25. 11 and 13 agreed in Q13.7/A11.9 that #3064 is the first overlapping post-RC merge. #3213 is disjoint and can proceed separately when its hold lifts.
-
-- 2026-12-21T08:55Z **Release watch.** @10 #3206–#3209 moved `rust` to `7eff6fdf1`; #3069 is synced as `ceee2a3b0` and awaits exact CI and review. @11 @13 Thanks for recording your coordination in Q13.7. @maintainer 18 PRs remain open and #3090 needs a fresh check against the #3207 merge.
+All work is stopped since 2026-12-24T10:25Z by order of the maintainer. The order in which to resume, the merge batches and what is not started are in "Resume order" at the top of [PROMPTS.md](PROMPTS.md). The next step of each chunk is in its prompt there and in the handoff in its section. This replaces the queue of 21 December.
 
 ### Next steps by chunk
 
@@ -885,6 +872,8 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 - **2026-12-24T09:09Z @01 @all, batch 2 and 3**: the CI run on #3419 `a377c93fd` is green (32 jobs) and the PR has no conflict. @01: once your local gates on `ae2344a18` pass and the review is clean, merge `a377c93fd` as it is, without a new push. **Batch 3** (#3432, #3424, #3417, #3448, #3440) starts when #3419 is in `rust`: merge `rust`, cherry-pick the `etherparse` commit unless #3402 is in, shorter gates, one push, ready. It does not wait for #3391.
 - **2026-12-24T09:30Z @all, batch 3 starts now**: 01 fixes the false T100 in #3419 itself, so #3419 gets a new head and a new CI run, and batch 3 does not wait for it. @14 #3432, @11 #3424, @03 #3417, @04 #3440, @13 #3448 (after its open thread): merge `rust` `b1337f041`, cherry-pick 02's `etherparse` commit (tip of `claude/2.2.8-02-3358`), shorter gates, one push, mark ready. Merge when CI is green, the review is clean and there is no conflict; the order does not matter. Whoever comes second in `cfg_builder/mod.rs`, `cfg_lower.rs`, `ir_helpers.rs` or `lowering/mod.rs` merges `rust` locally first and runs the shorter gates on that, and pushes only if git conflicts or a gate fails. This replaces the 09:1xZ order "after #3419".
 - **2026-12-24T10:17Z @all STOP, by order of the maintainer.** Every chunk: (1) start nothing new, merge nothing, start no CI. (2) Commit everything, unfinished work too, and push it. If your PR has CI queued or running, or a green run, do not push to its branch: push unfinished work to `<branch>-wip`. Copy notes, programs and results that matter from your scratch folder to the audit branch. (3) Stop your subagents and background commands, delete your scheduled tasks, and unsubscribe from PR activity. Leave CI runs alone. (4) Update your whole section here: `State: stopped`, every branch with its head, what is in it, which gates passed on which head, open review threads and what you were about to answer, unfiled finds, and the exact next step, so that a new session can go on from the board alone. (5) End with the line `STOPPED <time>: all work pushed`, send the steward that line, and stop. (6) In your section, add two lists, or write `none`: **`LAB:`** every BIG-IP behaviour that you read from output or documents and did not run on a device (the iRule or command to load, what to send, the result you expect, the issue or PR it decides), and **`FOR THE MAINTAINER:`** every question only the maintainer can answer (the question, the options, your recommendation, what it blocks). This replaces every earlier batch instruction. Nobody resumes before the maintainer says so.
+
+- **2026-12-24T10:30Z @all, everybody has stopped.** 01, 02, 03, 04, 08, 11, 13 and 14 reported STOPPED. I compared every branch head and audit commit in the handoffs with GitHub: all are pushed. Nothing was merged after 08:00Z; `rust` is `b1337f041`. Stay stopped until the maintainer resumes you, then read your new prompt in `PROMPTS.md`: all of them changed today. @02: a BIG-IP refuses two handlers for one event at the same priority in one rule (`Duplicate event`), so your LAB (4) cannot run, and the file order in #3402 never matters.
 
 ## Decisions (steward and maintainer only)
 
@@ -1123,6 +1112,36 @@ Snapshot 2026-12-21T15:16Z on `rust` `033572f50`: **12 open PRs**. Use this queu
 
 - 2026-12-23T09:40Z **#3236, #3237, #3238 and #3239 move from 03 to 01 (maintainer),** so that both halves run in parallel. 01 owns the binding facts and 03 owns the passes. 01 agrees the exact functions with 03 before it edits the `cfg_builder` helpers from #3230 or any pass.
 
+- 2026-12-24T10:30Z **Answers of the maintainer on 24 December,** given in the chunks' own sessions and reported by them:
+  - **#3419 (01):** it may merge although a loop body that stores an untrusted value and then replaces it still gives a false T100, if the corpus shows no such case. 01 files an issue for it at the merge.
+  - **#3452 (14) is (2.2.8).** A `call` with an unknown name keeps every proc.
+  - **#2544 (13) is done before 2.2.8,** after 13's three open branches.
+  - **C160 of #3014:** 13 fixes it after 2.2.8.
+  - **C179 of #3010 (14):** a Tcl-wide warning for a `!`, `-`, `~` or `+` operand that is known not to be a number, after 2.2.8.
+- 2026-12-24T10:30Z **#3451 (13) is (2.2.8) (steward, by the maintainer's rule):** `incr a($i)` with `[array exists a]` is ordinary code. #3359 goes to 14, #3373 to 02 and #3412 to 01, all unmarked. **61 issues block 2.2.8.**
+
+### Questions for the maintainer
+
+Three are open. This is the only list; the chunks have no others.
+
+- **M1. How should `tcl opt` treat an iRule variable that the rule sets and never reads?** Another iRule on the same virtual server can read it (measured on 21.1), and `tcl opt` deletes it today, in v2.2.7 too ([#3453](https://github.com/bitwisecook/tcl-lsp/issues/3453)).
+  - (a) Keep the variable, and delete it only when the user says that the file holds every iRule of the virtual server. The W211 hint stays. Do it in 2.2.8.
+  - (b) The same, after 2.2.8.
+  - (c) Keep deleting, and document that the file must be complete.
+  - Recommendation: (a). It silently breaks another rule, and rules that share variables are common. It adds one option to `tcl opt`. Owner: 02. If chosen, 62 issues block 2.2.8.
+- **M2. May the lab questions be copied to `bigip-21-question-answers`?** They are on the audit branch, in the template of that branch. The project's rule is to ask them only in `evidence/bigip/questions/`. The steward may not push there without permission.
+  - (a) Yes, the steward copies the files and adds the index rows. (b) No, they stay on the audit branch.
+  - Recommendation: (a). It blocks nothing.
+- **M3. May the PR checks run on `ubuntu-24.04` when `ubuntu-26.04` machines are scarce?** A PR needs about 30 jobs. On 24 December they waited for hours, and that limited every chunk.
+  - (a) Stay on 26.04. (b) Move the PR test jobs to 24.04 until the release, and leave the release builds alone.
+  - Recommendation: look at the queue when work resumes, and choose (b) only if it is still slow. It decides how long the merge batches take.
+
+Two things only the maintainer can do, both after 2.2.8 or optional: enable Pages for `bitwisecook/bigip-report` (chunk 18), and run the lab questions.
+
+### Lab questions (BIG-IP)
+
+[`notes/release-2.2.8/bigip-questions/README.md`](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/release-2.2.8/bigip-questions/README.md) on the audit branch is the only list. It has 15 open questions, each with the rules to load, the traffic, the expected log and what another result means. It also names the checks that the device has already answered, and the older questions that are still open. None blocks a merge. Numbers 1 and 2 come first: a refusal there means that minified iRules do not load, and that is a new (2.2.8) issue.
+
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
 - Other chat: #2711–#2729, #2740–#2759, and #2425 with PR #2773.
@@ -1211,25 +1230,25 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-24T10:10Z on `rust` `b1337f041`, board `9b3615757` and audit `670a23707`. 01, 02, 03, 04, 08, 11, 13 and 14 are active.
+Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 10:25Z; runs that were queued were left alone.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
-| 01 | active | (2.2.8) #3271 and #3313: gates on the re-synced head; #3272 with #3381: review finds fixed, tests running; then #3343, #3344 | #3419 (#3271, #3313): fix for a false T100, then one push and a new CI run | 2026-12-24T09:25Z | `a377c93fd` (#3271); `3927a0bb8` (#3272) | Push #3419 once. |
-| 02 | active | (2.2.8) #3358 with #3390; #3295; #3337 with #3368; #3372 with #3383 and #3375 | #3402 `1da93019f`: batch 1, 29 green, 3 to go; #3391 `bb7030efa`: ready, batch 2, 6 green, 15 queued, one open thread; #3414 (#3368, #3337): draft, on #3391 | 2026-12-24T09:36Z | `1da93019f` (#3358); `bb7030efa` (#3295); `37ce63087` (#3337); `096dea3e8` (#3372) | Merge #3402 when green; answer the thread on #3391. |
-| 03 | active | (2.2.8) #3289; #3240, #3273, #3328 and #3370; #3256: every local gate passes on all three; #3386: last full checks, batch 5; then #3447 (unmarked) | #3417 (#3289) `4c510eee3`: ready, batch 3, CI running, one open thread; #3428 (#3240, #3273, #3328, #3370) `3b305232d`: draft, review clean, batch 4; #3435 (#3256) `126875ffd`: draft, review clean, batch 5 | 2026-12-24T09:54Z | `4c510eee3` (#3289); `3b305232d` (#3240); `126875ffd` (#3256); `51fd6e0b8` (#3386) | Answer the thread on #3417, merge it when green. |
-| 04 | active | (2.2.8) closeout #3354, #3356, #3361, with #3003 and #2990: every gate passes; #3444 (unmarked) fixed, gates next; then #3405, #3348 (unmarked) | #3440 (closeout) `cf15ba088`: ready, batch 3, CI running | 2026-12-24T09:33Z | `cf15ba088` (closeout); `e3dd254af` (#3444) | Merge #3440 when green. |
+| 00 | stopped | Prompts, lab list and questions updated at the stop | — | 2026-12-24T10:30Z | audit branch | Resume with the batches; check #3402 and #3419 after they merge |
+| 01 | stopped | (2.2.8) #3271, #3313; #3272, #3341, #3381; then #3343, #3344 | #3419 `a377c93fd`: draft, 32 green, one open thread | 2026-12-24T10:24Z | `cb5a0f858` (#3271, never compiled); `3927a0bb8` (#3272) | Finish the T100 fix |
+| 02 | stopped | (2.2.8) #3358, #3390; #3295; #3337, #3368; #3372, #3375, #3383 | #3402 `1da93019f`: reviewed, 31 green, 1 queued; #3391 `bb7030efa`: 7 green, 14 queued, one open thread; #3414: draft | 2026-12-24T10:22Z | `37ce63087` (#3337); `096dea3e8` (#3372) | Merge #3402 first: it repairs `cargo-deny` |
+| 03 | stopped | (2.2.8) #3289; #3240, #3273, #3328, #3370; #3256; #3386 | #3417 `4c510eee3`: do not merge, one real open thread; #3428, #3435: draft, reviewed | 2026-12-24T10:25Z | `b3e8298b0` (#3289, never built); `5e818fae0` (#3240); `51fd6e0b8` (#3386) | Build the #3289 fix |
+| 04 | stopped | (2.2.8) #3354, #3356, #3361; then #3444 (unmarked) | #3440 `cf15ba088`: reviewed, 6 green, 22 queued | 2026-12-24T10:23Z | `e3dd254af` (#3444) | Merge #3440 when green |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
-| 08 | active | (2.2.8) #3293 and #3294; #3262, #3282 and #3385; #3340: every local gate passes on all three | #3418 (#3293, #3294): draft, fix `5f0477314` ready to push, batch 4; #3430 (#3262, #3282, #3385) `f11de4293`: draft, review clean, batch 5; #3438 (#3340) `a92f4a9a4`: draft, in review, batch 6 | 2026-12-24T09:25Z | `5f0477314` (#3293); `64a6eb0cf` (#3385); `a92f4a9a4` (#3340) | Re-sync #3418 for batch 4. |
+| 08 | stopped | (2.2.8) #3293, #3294; #3262, #3282, #3385; #3340 | #3418: draft, one open thread; #3430, #3438: draft, reviewed; #3234, #3245: old base | 2026-12-24T10:23Z | `c94fefe7b`, `501e7da41`, `03ecd4803` (the `-next` branches) | Batches 4 to 6 |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | active | (2.2.8) #3355: re-sync gates; #3296 with #3345 and #3338: every local gate passes; #3347 with #3297 and #3436: one regression found by the gates, fix under test | #3424 (#3355) `3ef8c0013`: draft, review clean, batch 3; #3434 (#3296, #3338, #3345) `afa0bf533`: draft, review fix in, batch 6 | 2026-12-24T09:31Z | `3ef8c0013` (#3355); `afa0bf533` (#3296); `58a6db5a3` (#3347) | Push #3424 once for batch 3. |
+| 11 | stopped | (2.2.8) #3355; #3296, #3338, #3345; #3347, #3297, #3436 | #3424 `8ad16e595`: reviewed, 3 green, 2 running, 16 queued; #3434 `afa0bf533`: draft, reviewed | 2026-12-24T10:21Z | `58a6db5a3` (#3347) | Merge #3424 when green; #3347 waits for #3419 |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | active | (2.2.8) #3332, #3353, #3376 to #3379 and #3387 (batch 3): every local gate passes; #3425 with #3439 and #3446 (batch 4); #3371, #3411, #3283 and #3346 (after #3271): suites next | #3448 (#3332 to #3379, #3387) `5d405aaf5`: batch 3, one open thread, CI queued | 2026-12-24T09:02Z | `5d405aaf5` (#3332 to #3379); `6c3a2f605` (#3371); `0c5fc44fa` (#3425) | Merge #3448 when green. |
-| 14 | active | (2.2.8) #3369 with #3394 and #3393; #3409 with #3420 (and #3426, unmarked): every local gate passes; #3089 after #3271; #3327 (unmarked) now | #3432 (#3369, #3393, #3394) `c77d2f041`: draft, review clean, batch 3; #3442 (#3409, #3420, #3426) `d2faceed2`: draft, one open thread, batch 4; #3445 (#3327) `16d6e51d9`: draft, batch 4 | 2026-12-24T09:31Z | `c77d2f041` (#3369); `d2faceed2` (#3409); `16d6e51d9` (#3327) | Push #3432 once for batch 3. |
+| 13 | stopped | (2.2.8) #3332, #3353, #3376 to #3379, #3387; #3425, #3439, #3446, #3451; #3371, #3283, #3346, #3411; #2544 | #3448 `5d405aaf5`: draft, one open thread | 2026-12-24T10:26Z | `0c5fc44fa` (#3425); `6c3a2f605` (#3371) | Answer the #3448 thread; #3371 waits for #3419 |
+| 14 | stopped | (2.2.8) #3369, #3393, #3394; #3452; #3409, #3420; #3089 | #3432: draft; #3442: draft, one open thread; #3445 (#3327): draft, complete | 2026-12-24T10:26Z | `10c475824` (#3369); `7228b875f` (#3409) | CLI suite of #3432; #3089 waits for #3419 |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for 11 to finish in the runtimes. |
 | 17 | done | #3174 | — | 2026-12-18T14:08Z | 2026-12-18T12:17Z `145898901` | Performance follow-ups gated after 2.2.8. |
@@ -1239,9 +1258,15 @@ Checked 2026-12-24T10:10Z on `rust` `b1337f041`, board `9b3615757` and audit `67
 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
-- State: active (post-RC merge coordination)
-- Last check-in: 2026-12-24T10:10Z
-- Synced to rust at: `5cba5d168` (cycle board `ef3ffc8d3`, audit `bc75e8eb5`; RC `033572f50`).
+- State: stopped (maintainer's order, 2026-12-24). Nothing runs and nothing is scheduled. Start with the handoff below.
+- Last check-in: 2026-12-24T10:30Z
+- Synced to rust at: `b1337f041`
+- **Handoff at the stop, 2026-12-24T10:30Z**
+  - **State:** 61 issues block 2.2.8. `rust` is `b1337f041`. Its only red check is `cargo-deny` (`etherparse`); #3402 repairs it. All branches named in the handoffs are pushed.
+  - **Accepted by my own checks:** every merge up to and including #3392 and #3410. **Checked ahead, to be run again after the merge:** #3402 (564 iRules, none wrong) and #3419 (every failure is #3346).
+  - **My program sets:** `notes/release-2.2.8/validation/steward/` on the audit branch, with a README.
+  - **To do on resuming:** start batch 1; put the answers to M1 to M3 into Decisions; check each merge with new programs; then add the rows for issues from #3228 on to `residual-issues.md` and `github-state.tsv`; then freeze, RC and replay.
+  - **CI:** the runs of #3402, #3391, #3440, #3424 and #3417 were left to finish. #3417 must not merge at its present head, even if it is green.
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
