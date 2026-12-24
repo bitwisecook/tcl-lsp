@@ -1413,15 +1413,18 @@ impl Lowerer<'_> {
             // mapping is runtime behaviour) — ordered before the generic
             // sub-mutator arm below, whose registry query also matches
             // their `VarWrite` role.
-            _ if matches!(sub.as_str(), "update" | "with") || self.dict_sub_runs_a_script(args) => {
-                Statement::Barrier {
-                    span: seg.span,
-                    reason: format!("dict {sub}"),
-                    command: seg.name().into(),
-                    canonical_command: None,
-                    args: args.to_vec(),
-                    tokens: Some(self.cmd_tokens(seg)),
-                }
+            "update" | "with" => Statement::Barrier {
+                span: seg.span,
+                reason: format!("dict {sub}"),
+                command: seg.name().into(),
+                canonical_command: None,
+                args: args.to_vec(),
+                tokens: Some(self.cmd_tokens(seg)),
+            },
+
+            // Any other that runs a script here (`dict filter … script`).
+            _ if self.dict_sub_runs_a_script(args) => {
+                self.barrier(seg, &format!("dict {sub} with a script"))
             }
 
             // A sub-mutator (`dict set/unset/append/lappend/incr …`) tags
