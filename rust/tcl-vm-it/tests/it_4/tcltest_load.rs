@@ -143,7 +143,7 @@ fn init_library_sources_the_selected_init_and_require_discovers_its_package() {
 /// install its package-unknown callback, and `tcltest` must be found by normal
 /// `package require`, never by a direct source in the driver.
 #[test]
-fn real_tcl_9_0_4_init_discovers_tcltest_via_package_require() {
+fn real_tcl_9_0_5_init_discovers_tcltest_via_package_require() {
     crate::install_surfaces();
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let Some(source_tree) = locate_source_tree(&repo_root, TclVersion::V9_0, None)
@@ -162,14 +162,14 @@ fn real_tcl_9_0_4_init_discovers_tcltest_via_package_require() {
         init.result.to_str()
     );
     let required = vm
-        .eval_source("package require -exact tcltest 2.5.11")
+        .eval_source("package require -exact tcltest 2.6.1")
         .expect("compile tcltest package require");
     assert!(
         required.code.is_ok(),
         "tcltest package discovery failed: {}",
         required.result.to_str()
     );
-    assert_eq!(&*required.result.to_str(), "2.5.11");
+    assert_eq!(&*required.result.to_str(), "2.6.1");
     assert!(
         vm.get_var("::tcltest::numTests(Total)").is_some(),
         "package require did not load the tcltest namespace"

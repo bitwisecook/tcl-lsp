@@ -1074,7 +1074,7 @@ tcl-vm-it::it_4	selected_frame_coroutines::selected_proc_upvar
 tcl-vm-it::it_4	selected_frame_coroutines::shifted_error_stack_survives_suspension
 tcl-vm-it::it_4	selected_frame_coroutines::twice_yield
 tcl-vm-it::it_4	selected_frame_coroutines::two_coroutines
-tcl-vm-it::it_4	tcltest_load::real_tcl_9_0_4_init_discovers_tcltest_via_package_require
+tcl-vm-it::it_4	tcltest_load::real_tcl_9_0_5_init_discovers_tcltest_via_package_require
 tcl-vm-it::it_4	tcltest_load::upstream_array_get_read_trace_definitions_pass_after_real_startup
 tcl-vm-it::it_4	tcltest_load::upstream_channel_output_cases_use_real_tcltest
 tcl-vm-it::it_4	tcltest_load::upstream_dict_info_definitions_pass_after_real_startup

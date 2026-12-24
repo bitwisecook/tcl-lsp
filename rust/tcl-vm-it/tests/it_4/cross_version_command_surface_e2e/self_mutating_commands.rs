@@ -100,8 +100,8 @@ puts [list $old $log $new]
 ";
 
 // Tcl runs enter callbacks newest-first, then leave callbacks oldest-first.
-// Each successful leave result feeds the next callback, but never replaces
-// the traced command's completion.
+// Before 9.0.5 each successful leave result feeds the next callback; 9.0.5
+// passes every callback the command's own. Neither replaces the completion.
 const EXECUTION_TRACE_ORDER_AND_LEAVE_RESULT_CHAIN: &str = r"
 set log {}
 proc p {} {return ORIG}
@@ -128,13 +128,18 @@ p
 puts $log
 ";
 
+fn leave_result_chain(second_leave: &str) -> String {
+    format!(
+        "ORIG {{{{B p enter}} {{A p enter}} {{A p 0 ORIG leave}} {{B p 0 {second_leave} leave}}}}"
+    )
+}
+
 #[test]
 fn active_coroutine_and_execution_trace_follow_self_hide() {
     crate::install_surfaces();
-    for profile in [
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-    ] {
+    for (environment, second_leave) in [("tcl8.6", "R1"), ("tcl9.0", "ORIG")] {
+        let profile =
+            tcl_registry::model::ingress::resolve_environment(environment).analyser_profile();
         assert_eq!(
             profile_output(SELF_HIDING_COROUTINE, profile),
             "first second done {}"
@@ -165,7 +170,7 @@ fn active_coroutine_and_execution_trace_follow_self_hide() {
         );
         assert_eq!(
             profile_output(EXECUTION_TRACE_ORDER_AND_LEAVE_RESULT_CHAIN, profile),
-            "ORIG {{B p enter} {A p enter} {A p 0 ORIG leave} {B p 0 R1 leave}}"
+            leave_result_chain(second_leave)
         );
         assert_eq!(
             profile_output(EXECUTION_TRACE_REMOVAL_CONTINUES_SNAPSHOT, profile),
@@ -177,10 +182,11 @@ fn active_coroutine_and_execution_trace_follow_self_hide() {
 #[test]
 fn self_hide_vectors_match_real_tcl_when_available() {
     crate::install_surfaces();
-    for (env, names) in [
-        ("TCLSH86", &["tclsh8.6", "tclsh"][..]),
-        ("TCLSH90", &["tclsh9.0"][..]),
+    for (env, names, second_leave) in [
+        ("TCLSH86", &["tclsh8.6", "tclsh"][..], "R1"),
+        ("TCLSH90", &["tclsh9.0"][..], "ORIG"),
     ] {
+        let leave_results = leave_result_chain(second_leave);
         for (script, expected) in [
             (SELF_HIDING_COROUTINE, "first second done {}"),
             (
@@ -206,7 +212,7 @@ fn self_hide_vectors_match_real_tcl_when_available() {
             (LEAVE_TRACE_DELETE_RECREATE_STOPS_OLD_LIST, "old A new"),
             (
                 EXECUTION_TRACE_ORDER_AND_LEAVE_RESULT_CHAIN,
-                "ORIG {{B p enter} {A p enter} {A p 0 ORIG leave} {B p 0 R1 leave}}",
+                leave_results.as_str(),
             ),
             (EXECUTION_TRACE_REMOVAL_CONTINUES_SNAPSHOT, "C A"),
         ] {
