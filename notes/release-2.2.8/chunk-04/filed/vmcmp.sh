@@ -1,0 +1,2 @@
+V=${V:-/home/user/wt-close/target/o1/debug/tclvm}
+for f in "$@"; do for r in 8.4 8.5 8.6 9.0 9.1; do T=$(ls -d /home/user/tcl-lsp/tmp/tcl$r.*/unix/tclsh); a=$(TCL_LIBRARY=$(dirname $(dirname $T))/library timeout 8 $T $f 2>&1); b=$(timeout 8 $V --tcl-version $r $f 2>&1); [ "$a" = "$b" ] && echo "ok $f $r" || { echo "DIFF $f $r"; diff -a <(echo "$a") <(echo "$b") | cut -c1-200 | head -14; }; done; done
