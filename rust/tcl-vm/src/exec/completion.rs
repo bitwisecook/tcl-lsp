@@ -707,6 +707,7 @@ impl Vm {
         // proc-boundary and apply-cleanup ordering.
         let defer_exec_leave = act.catch.is_some()
             || act.package.is_some()
+            || act.source_file.is_some()
             || act.try_ctx.is_some()
             || act.control.is_some()
             || act.expression.is_some();
@@ -1106,6 +1107,14 @@ impl Vm {
         {
             self.log_tailcall_invocation(&words, c);
         }
+        self.log_settled_command(acts, c);
+    }
+
+    /// The caller logs the command whose procedure or deferred script an
+    /// error left: its TIP 348 context is the invoke and the words it was
+    /// called with (`invokeStk1 vret x`), and when nothing logged the error
+    /// yet its message seeds errorInfo (8.5's `return -code error`).
+    pub(super) fn log_settled_command(&mut self, acts: &[Frame], c: &Completion<Value>) {
         // A coroutine's body command (`coroutine c1 boom`) runs as a command
         // of the coroutine's own top level: C logs its words before the
         // resume or `coroutine` command that ran it.
@@ -1118,10 +1127,6 @@ impl Vm {
         {
             self.log_tailcall_invocation(&words, c);
         }
-        // The caller logs the command that invoked the procedure: its
-        // TIP 348 context is the invoke and the words it was called with
-        // (`invokeStk1 vret x`), and when nothing logged the error yet its
-        // message seeds errorInfo (8.5's `return -code error`).
         if c.code == Code::Error
             && let Some((cmd, line, enclosing, context)) = acts.last().and_then(|parent| {
                 let index = parent.pc.saturating_sub(1);

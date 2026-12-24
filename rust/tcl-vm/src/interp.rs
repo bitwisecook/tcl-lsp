@@ -1289,6 +1289,16 @@ pub(crate) struct PreparedScript {
     pub(crate) fatal_tail: Option<FatalTail>,
 }
 
+/// A sourced file's script: its parsed commands, or the completion of one
+/// that ended before any of them ran.
+pub(crate) enum PreparedSourceImage {
+    Completed(Completion<Value>),
+    Unit {
+        unit: Box<CompiledUnit>,
+        fatal_tail: Option<FatalTail>,
+    },
+}
+
 pub(crate) struct OriginalJimEvaluationFrame {
     pub(crate) evaluation_frame_entered: bool,
     pub(crate) procedure_level: u32,
@@ -1338,7 +1348,6 @@ pub(crate) struct ParkedFlow {
     invoked_name: Option<String>,
     original_invoked_name: Option<Value>,
     invoked_builtin_identity: Option<String>,
-    script_stack: Vec<String>,
     oo: crate::cmd_oo::OoExec,
 }
 

@@ -171,6 +171,7 @@ impl Frame {
             error_log: ActivationErrorLog::Own,
             body_invocation: None,
             package: None,
+            source_file: None,
             tailcall_invocation: None,
             catch: None,
             subst: None,
@@ -274,6 +275,7 @@ impl Frame {
         frame.cleanup_proc = req.cleanup_proc;
         frame.selected_frame_restore = req.selected_frame_restore;
         frame.package = req.package;
+        frame.source_file = req.source_file;
         frame
     }
 

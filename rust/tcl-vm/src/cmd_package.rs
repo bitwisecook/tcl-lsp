@@ -1000,6 +1000,7 @@ fn defer_package_script(
                     fatal_tail: prepared.fatal_tail,
                     selected_frame_restore: selected,
                     package: Some(Box::new(SuspendedRequire { authored, require })),
+                    source_file: None,
                 });
                 ok(Value::empty())
             } else {
