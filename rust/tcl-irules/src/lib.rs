@@ -75,10 +75,26 @@ pub use when_block::{
 pub mod simulation;
 
 pub mod ilx;
+pub mod pool_reselection;
+pub mod response_commitment;
+pub mod retry_reentry;
+pub mod timer_context;
 pub use ilx::{
     IlxExtension, IlxMethodCall, IlxMethodRegistration, extension_entry_file,
     extension_registrations, ilx_method_calls,
 };
+
+/// The lexer configuration of the `f5-irules` environment.
+pub(crate) fn irules_lexer_config() -> tcl_lexer::LexerConfig {
+    tcl_lexer::LexerConfig::from_grammar(
+        tcl_registry::model::resolve_environment("f5-irules").grammar(),
+    )
+}
+
+/// The analyser profile of the `f5-irules` environment.
+pub(crate) fn irules_profile() -> &'static tcl_dialect::DialectProfile {
+    tcl_registry::model::resolve_environment("f5-irules").analyser_profile()
+}
 
 mod specs {
     use super::Deserialize;
@@ -369,6 +385,7 @@ pub fn resolve_object_ref_args(
 mod irules_cells;
 pub mod irules_checks;
 mod irules_event_checks;
+mod pattern_advice;
 mod rules;
 pub use rules::rules;
 

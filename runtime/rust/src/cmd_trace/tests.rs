@@ -424,7 +424,7 @@ fn exec_trace_enter_leave_fire() {
 }
 
 #[test]
-fn exec_trace_order_and_live_result() {
+fn exec_trace_order_and_command_result() {
     leak_free(|i| {
         ok(i, b"set log {}");
         ok(i, b"proc cb {args} {global log; lappend log $args}");
@@ -432,12 +432,12 @@ fn exec_trace_order_and_live_result() {
         ok(i, b"trace add execution baz {enter leave} {cb 1}");
         ok(i, b"trace add execution baz {enter leave} {cb 2}");
         ok(i, b"baz");
-        // enter newest-first (2,1); leave oldest-first (1,2); the 2nd leave
-        // sees the 1st leave callback's result (live, not preserved).
+        // Enter is newest-first (2,1). Leave is oldest-first (1,2), and each
+        // callback sees the command's own result in Tcl 9.0.5.
         assert_eq!(
-                ok(i, b"set log"),
-                &b"{2 baz enter} {1 baz enter} {1 baz 0 R leave} {2 baz 0 {{2 baz enter} {1 baz enter} {1 baz 0 R leave}} leave}"[..]
-            );
+            ok(i, b"set log"),
+            &b"{2 baz enter} {1 baz enter} {1 baz 0 R leave} {2 baz 0 R leave}"[..]
+        );
         i.eval_str(b"unset -nocomplain log");
     });
 }

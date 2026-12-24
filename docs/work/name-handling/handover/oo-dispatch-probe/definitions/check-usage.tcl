@@ -25,8 +25,9 @@ while {[gets $input row] >= 0} {
 }
 close $input
 
+set timeouts 0
 proc check {path lane patch backend} {
-    upvar 1 allowed allowed differences differences
+    upvar 1 allowed allowed differences differences timeouts timeouts
     set input [open $path r]
     gets $input
     while {[gets $input row] >= 0} {
@@ -42,6 +43,11 @@ proc check {path lane patch backend} {
         } else {
             foreach {command sub count verdict reference synopsis status answer} [split $row "\t"] break
             if {$verdict eq "match"} { continue }
+            if {$verdict eq "timeout"} {
+                puts stderr "timed out: $lane $patch $backend $command $sub"
+                incr timeouts
+                continue
+            }
         }
         set key [list $lane $patch $backend $command $sub $verdict $reference]
         set differences($key) [expr {![info exists allowed($key)]}]
@@ -70,6 +76,9 @@ foreach key [lsort [array names differences]] {
     incr regressions $differences($key)
 }
 close $output
+if {$timeouts > 0} {
+    error "$timeouts engine observations timed out, so their usage is unknown"
+}
 if {$regressions > 0} {
     error "$regressions new usage differences. See $outputFile"
 }

@@ -127,7 +127,7 @@ struct CacheStamp {
     grammar: tcl_lexer::LexerConfig,
     source_protocol: NativeStringProtocol,
     observers: Vec<(u64, Option<u64>, u8)>,
-    steps: Vec<(Option<u64>, u8, Vec<u8>)>,
+    steps: Vec<(u64, u8)>,
     borrowed_table: Option<usize>,
     fixed_math: Option<tcl_runtime_api::native_compilation::NativeMathFunctionTable>,
     expression_policy: Option<tcl_runtime_api::expression_policy::ExpressionEvaluationPolicy>,

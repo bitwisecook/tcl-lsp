@@ -79,6 +79,10 @@ pub trait SiteRule: Send + Sync {
     /// Report the site's diagnostics into `out`.
     fn check_site(&self, site: &SiteContext<'_>, out: &mut Vec<Diagnostic>);
 
+    /// Report advice on one literal regular expression that the source matches
+    /// with.
+    fn check_pattern(&self, _pattern: &PatternSite<'_>, _out: &mut Vec<Diagnostic>) {}
+
     /// Optional advice for a direct, known source-procedure call.
     fn check_procedure_call(&self, _call: &ProcedureCall<'_>) -> Option<Diagnostic> {
         None
@@ -106,6 +110,31 @@ pub trait SiteRule: Send + Sync {
     fn suppresses_in_bodies(&self, _site: &SiteContext<'_>) -> bool {
         false
     }
+}
+
+/// A literal regular expression, parsed as the document's release reads it.
+pub struct PatternSite<'a> {
+    /// The enclosing host event, when the pattern is inside a handler.
+    pub event: Option<&'a str>,
+    /// The parsed pattern.
+    pub facts: &'a tcl_regex::SyntaxFacts,
+    /// What matches with the pattern.
+    pub matcher: PatternMatcher,
+    /// The complete pattern operand.
+    pub operand: tcl_lexer::Span,
+    /// Source of a part of the pattern, or the operand when that part has no
+    /// source of its own.
+    pub locate: &'a dyn Fn(tcl_regex::Span) -> tcl_lexer::Span,
+}
+
+/// What matches with a [`PatternSite`]'s pattern.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PatternMatcher {
+    /// A command whose result says whether the pattern matched.
+    Predicate,
+    /// An expression operator. The span covers the operator and its pattern
+    /// when both are written in one braced expression.
+    Operator(Option<tcl_lexer::Span>),
 }
 
 /// A call to an analysed procedure declared in source.
@@ -261,6 +290,19 @@ impl RuleSet {
                 ..*site
             };
             rule.check_site(&site, &mut out);
+        }
+        out
+    }
+
+    /// The advice of every site rule that applies under `environment`.
+    pub(crate) fn check_pattern(
+        &self,
+        environment: &ResolvedAnalysisInput,
+        pattern: &PatternSite<'_>,
+    ) -> Vec<Diagnostic> {
+        let mut out = Vec::new();
+        for rule in self.site.iter().filter(|rule| rule.applies(environment)) {
+            rule.check_pattern(pattern, &mut out);
         }
         out
     }

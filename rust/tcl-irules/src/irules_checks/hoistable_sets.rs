@@ -78,13 +78,21 @@ pub fn find_hoistable_set_warnings(
             registry,
         );
         for (index, stmt) in block.statements.iter().enumerate() {
-            let Some((name, value)) = hoistable_literal_assignment(stmt, registry) else {
+            let store = contexts.conditional_logical_scalar_store_at(fu.cfg.entry, index, registry);
+            let assignment = match store {
+                Some(store) => store
+                    .value()
+                    .map(|value| (store.source_name().to_owned(), value.to_owned())),
+                None => hoistable_literal_assignment(stmt, registry),
+            };
+            let Some((name, value)) = assignment else {
                 continue;
             };
-            let places = tcl_binding::place_bridge::def_places_with_continuation(
+            let places = tcl_binding::place_bridge::def_places_at(
                 stmt,
-                contexts.before_statement(fu.cfg.entry, index),
-                contexts.after_statement(fu.cfg.entry, index),
+                fu.cfg.entry,
+                index,
+                &contexts,
                 registry,
             );
             let [place] = places.as_slice() else {
@@ -140,6 +148,14 @@ pub(super) fn event_mutation_counts(
         );
         for (&id, block) in &fu.cfg.blocks {
             for (index, stmt) in block.statements.iter().enumerate() {
+                if let Some(place) = contexts
+                    .conditional_logical_scalar_store_at(id, index, registry)
+                    .and_then(|store| store.definition_place(registry))
+                {
+                    let cell = tcl_unit::connection_scope::cell_from_place(&place)?;
+                    *counts.entry(cell).or_insert(0) += 1;
+                    continue;
+                }
                 for place in tcl_binding::place_bridge::statement_mutation_places_with_continuation(
                     stmt,
                     contexts.before_statement(id, index),

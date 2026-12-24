@@ -1,0 +1,570 @@
+==== 8.4 file ====
+upvar-missing-child: 0 rootrel
+upvar-empty-child: 0 {rootrel 0}
+create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
+write-empty-child: 0 {W 0}
+create-empty-child: 0 {1 0}
+element: 0 ak
+nested: 0 subq
+exists: 0 {1 1}
+proc-read: 0 W
+array: 0 k
+upvar-zero: 0 W
+unset: 0 0
+F:1:can't upvar from variable to itself
+G:1:can't upvar from variable to itself
+H:1:can't upvar from variable to itself
+K:0:
+Q:1:can't upvar from variable to itself
+U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
+L:1:can't upvar from variable to itself
+existing-alias: G
+listing: ::tt::declared
+exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
+elem-read: 0 global
+elem-which: 0 {}
+elem-exists: 0 0
+elemonly-read: 1 {can't read "b(k)": no such element in array}
+elemonly-which: 0 ::x::b
+scalar-read: 1 {can't read "c": no such variable}
+scalar-which: 0 ::x::c
+fresh-read: 1 {can't read "d(k)": no such element in array}
+fresh-which: 0 ::x::d
+rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
+rewrite-read: 0 global
+rewrite-global: 0 global
+rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
+removed 1 {can't read "released": no such variable} NONE
+declared 1 {can't read "reserved": no such variable} NONE
+linked 1 {can't read "target": no such variable} NONE
+held 1 {can't read "unseen": no such variable} NONE
+==== 8.4 stdin ====
+upvar-missing-child: 0 rootrel
+upvar-empty-child: 0 {rootrel 0}
+create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
+write-empty-child: 0 {W 0}
+create-empty-child: 0 {1 0}
+element: 0 ak
+nested: 0 subq
+exists: 0 {1 1}
+proc-read: 0 W
+array: 0 k
+upvar-zero: 0 W
+unset: 0 0
+F:1:can't upvar from variable to itself
+G:1:can't upvar from variable to itself
+H:1:can't upvar from variable to itself
+K:0:
+Q:1:can't upvar from variable to itself
+U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
+L:1:can't upvar from variable to itself
+existing-alias: G
+listing: ::tt::declared
+exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
+elem-read: 0 global
+elem-which: 0 {}
+elem-exists: 0 0
+elemonly-read: 1 {can't read "b(k)": no such element in array}
+elemonly-which: 0 ::x::b
+scalar-read: 1 {can't read "c": no such variable}
+scalar-which: 0 ::x::c
+fresh-read: 1 {can't read "d(k)": no such element in array}
+fresh-which: 0 ::x::d
+rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
+rewrite-read: 0 global
+rewrite-global: 0 global
+rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
+removed 1 {can't read "released": no such variable} NONE
+declared 1 {can't read "reserved": no such variable} NONE
+linked 1 {can't read "target": no such variable} NONE
+held 1 {can't read "unseen": no such variable} NONE
+==== 8.5 file ====
+upvar-missing-child: 0 rootrel
+upvar-empty-child: 0 {rootrel 0}
+create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
+write-empty-child: 0 {W 0}
+create-empty-child: 0 {1 0}
+element: 0 ak
+nested: 0 subq
+exists: 0 {1 1}
+proc-read: 0 W
+array: 0 k
+upvar-zero: 0 W
+unset: 0 0
+F:1:can't upvar from variable to itself
+G:1:can't upvar from variable to itself
+H:1:can't upvar from variable to itself
+K:0:
+Q:1:can't upvar from variable to itself
+U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
+L:1:can't upvar from variable to itself
+existing-alias: G
+listing: ::tt::declared
+exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
+elem-read: 0 global
+elem-which: 0 {}
+elem-exists: 0 0
+elemonly-read: 1 {can't read "b(k)": no such element in array}
+elemonly-which: 0 ::x::b
+scalar-read: 1 {can't read "c": no such variable}
+scalar-which: 0 ::x::c
+fresh-read: 1 {can't read "d(k)": no such element in array}
+fresh-which: 0 ::x::d
+rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
+rewrite-read: 0 global
+rewrite-global: 0 global
+rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
+removed 1 {can't read "released": no such variable} NONE
+declared 1 {can't read "reserved": no such variable} NONE
+linked 1 {can't read "target": no such variable} NONE
+held 1 {can't read "unseen": no such variable} NONE
+==== 8.5 stdin ====
+upvar-missing-child: 0 rootrel
+upvar-empty-child: 0 {rootrel 0}
+create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
+write-empty-child: 0 {W 0}
+create-empty-child: 0 {1 0}
+element: 0 ak
+nested: 0 subq
+exists: 0 {1 1}
+proc-read: 0 W
+array: 0 k
+upvar-zero: 0 W
+unset: 0 0
+F:1:can't upvar from variable to itself
+G:1:can't upvar from variable to itself
+H:1:can't upvar from variable to itself
+K:0:
+Q:1:can't upvar from variable to itself
+U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
+L:1:can't upvar from variable to itself
+existing-alias: G
+listing: ::tt::declared
+exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
+elem-read: 0 global
+elem-which: 0 {}
+elem-exists: 0 0
+elemonly-read: 1 {can't read "b(k)": no such element in array}
+elemonly-which: 0 ::x::b
+scalar-read: 1 {can't read "c": no such variable}
+scalar-which: 0 ::x::c
+fresh-read: 1 {can't read "d(k)": no such element in array}
+fresh-which: 0 ::x::d
+rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
+rewrite-read: 0 global
+rewrite-global: 0 global
+rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
+removed 1 {can't read "released": no such variable} NONE
+declared 1 {can't read "reserved": no such variable} NONE
+linked 1 {can't read "target": no such variable} NONE
+held 1 {can't read "unseen": no such variable} NONE
+==== 8.6 file ====
+upvar-missing-child: 0 rootrel
+upvar-empty-child: 0 {rootrel 0}
+create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
+write-empty-child: 0 {W 0}
+create-empty-child: 0 {1 0}
+element: 0 ak
+nested: 0 subq
+exists: 0 {1 1}
+proc-read: 0 W
+array: 0 k
+upvar-zero: 0 W
+unset: 0 0
+F:1:can't upvar from variable to itself
+G:1:can't upvar from variable to itself
+H:1:can't upvar from variable to itself
+K:0:
+Q:1:can't upvar from variable to itself
+U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
+L:1:can't upvar from variable to itself
+existing-alias: G
+listing: ::tt::declared
+exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
+elem-read: 0 global
+elem-which: 0 {}
+elem-exists: 0 0
+elemonly-read: 1 {can't read "b(k)": no such element in array}
+elemonly-which: 0 ::x::b
+scalar-read: 1 {can't read "c": no such variable}
+scalar-which: 0 ::x::c
+fresh-read: 1 {can't read "d(k)": no such element in array}
+fresh-which: 0 ::x::d
+rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
+rewrite-read: 0 global
+rewrite-global: 0 global
+rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
+removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+held 1 {can't read "unseen": no such variable} {TCL LOOKUP VARNAME unseen}
+==== 8.6 stdin ====
+upvar-missing-child: 0 rootrel
+upvar-empty-child: 0 {rootrel 0}
+create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
+write-empty-child: 0 {W 0}
+create-empty-child: 0 {1 0}
+element: 0 ak
+nested: 0 subq
+exists: 0 {1 1}
+proc-read: 0 W
+array: 0 k
+upvar-zero: 0 W
+unset: 0 0
+F:1:can't upvar from variable to itself
+G:1:can't upvar from variable to itself
+H:1:can't upvar from variable to itself
+K:0:
+Q:1:can't upvar from variable to itself
+U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
+L:1:can't upvar from variable to itself
+existing-alias: G
+listing: ::tt::declared
+exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
+elem-read: 0 global
+elem-which: 0 {}
+elem-exists: 0 0
+elemonly-read: 1 {can't read "b(k)": no such element in array}
+elemonly-which: 0 ::x::b
+scalar-read: 1 {can't read "c": no such variable}
+scalar-which: 0 ::x::c
+fresh-read: 1 {can't read "d(k)": no such element in array}
+fresh-which: 0 ::x::d
+rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
+rewrite-read: 0 global
+rewrite-global: 0 global
+rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
+removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+held 1 {can't read "unseen": no such variable} {TCL LOOKUP VARNAME unseen}
+==== 9.0 file ====
+upvar-missing-child: 1 {can't access "rel::q": parent namespace doesn't exist}
+upvar-empty-child: 1 {can't read "alias": no such variable}
+create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
+write-empty-child: 0 {rootrel 1}
+create-empty-child: 0 {1 0}
+element: 1 {can't read "rel::a(k)": no such variable}
+nested: 1 {can't read "rel::sub::q": no such variable}
+exists: 0 {0 1}
+proc-read: 1 {can't read "rel::q": no such variable}
+array: 0 {}
+upvar-zero: 1 {can't access "rel::q": parent namespace doesn't exist}
+unset: 1 {can't unset "rel::q": no such variable}
+F:1:can't upvar from variable to itself
+G:1:can't upvar from variable to itself
+H:1:can't upvar from variable to itself
+K:0:
+Q:1:can't upvar from variable to itself
+U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
+L:1:can't upvar from variable to itself
+existing-alias: G
+listing: ::tt::declared
+exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
+elem-read: 1 {can't read "a(k)": no such variable}
+elem-which: 0 {}
+elem-exists: 0 0
+elemonly-read: 1 {can't read "b(k)": no such element in array}
+elemonly-which: 0 ::x::b
+scalar-read: 1 {can't read "c": no such variable}
+scalar-which: 0 ::x::c
+fresh-read: 1 {can't read "d(k)": no such element in array}
+fresh-which: 0 ::x::d
+rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
+rewrite-read: 1 {can't read "e(k)": no such variable}
+rewrite-global: 0 global
+rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
+removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+held 1 {can't read "unseen": no such variable} {TCL LOOKUP VARNAME unseen}
+==== 9.0 stdin ====
+upvar-missing-child: 1 {can't access "rel::q": parent namespace doesn't exist}
+upvar-empty-child: 1 {can't read "alias": no such variable}
+create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
+write-empty-child: 0 {rootrel 1}
+create-empty-child: 0 {1 0}
+element: 1 {can't read "rel::a(k)": no such variable}
+nested: 1 {can't read "rel::sub::q": no such variable}
+exists: 0 {0 1}
+proc-read: 1 {can't read "rel::q": no such variable}
+array: 0 {}
+upvar-zero: 1 {can't access "rel::q": parent namespace doesn't exist}
+unset: 1 {can't unset "rel::q": no such variable}
+F:1:can't upvar from variable to itself
+G:1:can't upvar from variable to itself
+H:1:can't upvar from variable to itself
+K:0:
+Q:1:can't upvar from variable to itself
+U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
+L:1:can't upvar from variable to itself
+existing-alias: G
+listing: ::tt::declared
+exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
+elem-read: 1 {can't read "a(k)": no such variable}
+elem-which: 0 {}
+elem-exists: 0 0
+elemonly-read: 1 {can't read "b(k)": no such element in array}
+elemonly-which: 0 ::x::b
+scalar-read: 1 {can't read "c": no such variable}
+scalar-which: 0 ::x::c
+fresh-read: 1 {can't read "d(k)": no such element in array}
+fresh-which: 0 ::x::d
+rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
+rewrite-read: 1 {can't read "e(k)": no such variable}
+rewrite-global: 0 global
+rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
+removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+held 1 {can't read "unseen": no such variable} {TCL LOOKUP VARNAME unseen}
+==== 9.1 file ====
+upvar-missing-child: 1 {can't access "rel::q": parent namespace doesn't exist}
+upvar-empty-child: 1 {can't read "alias": no such variable}
+create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
+write-empty-child: 0 {rootrel 1}
+create-empty-child: 0 {1 0}
+element: 1 {can't read "rel::a(k)": no such variable}
+nested: 1 {can't read "rel::sub::q": no such variable}
+exists: 0 {0 1}
+proc-read: 1 {can't read "rel::q": no such variable}
+array: 0 {}
+upvar-zero: 1 {can't access "rel::q": parent namespace doesn't exist}
+unset: 1 {can't unset "rel::q": no such variable}
+F:1:can't upvar from variable to itself
+G:1:can't upvar from variable to itself
+H:1:can't upvar from variable to itself
+K:0:
+Q:1:can't upvar from variable to itself
+U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
+L:1:can't upvar from variable to itself
+existing-alias: G
+listing: ::tt::declared
+exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
+elem-read: 1 {can't read "a(k)": no such variable}
+elem-which: 0 {}
+elem-exists: 0 0
+elemonly-read: 1 {can't read "b(k)": no such element in array}
+elemonly-which: 0 ::x::b
+scalar-read: 1 {can't read "c": no such variable}
+scalar-which: 0 ::x::c
+fresh-read: 1 {can't read "d(k)": no such element in array}
+fresh-which: 0 ::x::d
+rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
+rewrite-read: 1 {can't read "e(k)": no such variable}
+rewrite-global: 0 global
+rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
+removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+held 1 {can't read "unseen": no such variable} {TCL LOOKUP VARNAME unseen}
+==== 9.1 stdin ====
+upvar-missing-child: 1 {can't access "rel::q": parent namespace doesn't exist}
+upvar-empty-child: 1 {can't read "alias": no such variable}
+create-missing-child: 1 {can't set "rel::new": parent namespace doesn't exist}
+write-empty-child: 0 {rootrel 1}
+create-empty-child: 0 {1 0}
+element: 1 {can't read "rel::a(k)": no such variable}
+nested: 1 {can't read "rel::sub::q": no such variable}
+exists: 0 {0 1}
+proc-read: 1 {can't read "rel::q": no such variable}
+array: 0 {}
+upvar-zero: 1 {can't access "rel::q": parent namespace doesn't exist}
+unset: 1 {can't unset "rel::q": no such variable}
+F:1:can't upvar from variable to itself
+G:1:can't upvar from variable to itself
+H:1:can't upvar from variable to itself
+K:0:
+Q:1:can't upvar from variable to itself
+U:1:can't upvar from variable to itself
+self-missing: ::selfMissing {}
+L:1:can't upvar from variable to itself
+existing-alias: G
+listing: ::tt::declared
+exists: 0 0
+trace-lookup: ::tt::traced
+trace-released: {}
+trace-promoted: ::tt::declared ::tt::promoted
+elem-read: 1 {can't read "a(k)": no such variable}
+elem-which: 0 {}
+elem-exists: 0 0
+elemonly-read: 1 {can't read "b(k)": no such element in array}
+elemonly-which: 0 ::x::b
+scalar-read: 1 {can't read "c": no such variable}
+scalar-which: 0 ::x::c
+fresh-read: 1 {can't read "d(k)": no such element in array}
+fresh-which: 0 ::x::d
+rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
+rewrite-read: 1 {can't read "e(k)": no such variable}
+rewrite-global: 0 global
+rewrite-created: 1 {can't set "elink": upvar refers to element in deleted array}
+replacement: 0 replacement
+detached-read: 1 {can't read "old_link": no such variable}
+detached-index-read: 1 {can't read "old_link(other)": variable isn't array}
+detached-index-write: 1 {can't set "old_link(other)": variable isn't array}
+detached-traces: {{write list}} {}
+detached-untraced: {}
+detached-owner-traces: {{unset list}}
+detached-invalid-traces: {}
+pending-unset: 1 {can't unset "pending(k)": no such element in array}
+pending-traces: {}
+pending-alias-unset: 1 {can't unset "pending_link": no such variable}
+rearmed-traces: {{write {record_unset rearmed}}}
+unset-events: {direct whole alias frame rearmed}
+removed 1 {can't read "released": no such variable} {TCL LOOKUP VARNAME released}
+declared 1 {can't read "reserved": no such variable} {TCL READ VARNAME}
+linked 1 {can't read "target": no such variable} {TCL READ VARNAME}
+held 1 {can't read "unseen": no such variable} {TCL LOOKUP VARNAME unseen}

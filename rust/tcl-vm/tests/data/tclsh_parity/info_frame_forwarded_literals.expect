@@ -1,0 +1,160 @@
+==== 8.4 file ====
+eval legacy
+nested-call legacy
+uplevel legacy
+uplevel-0 legacy
+namespace-eval legacy
+copied legacy
+args legacy
+nested-eval legacy
+later-line legacy
+alias legacy
+alias-prefix legacy
+variable legacy
+rebuilt legacy
+default legacy
+returned legacy
+==== 8.4 stdin ====
+eval legacy
+nested-call legacy
+uplevel legacy
+uplevel-0 legacy
+namespace-eval legacy
+copied legacy
+args legacy
+nested-eval legacy
+later-line legacy
+alias legacy
+alias-prefix legacy
+variable legacy
+rebuilt legacy
+default legacy
+returned legacy
+==== 8.5 file ====
+eval source 18 1
+nested-call source 20 1
+uplevel source 22 1
+uplevel-0 source 24 1
+namespace-eval source 26 1
+copied source 28 1
+args source 30 1
+nested-eval source 32 1
+later-line source 34 1
+alias source 38 1
+alias-prefix source 40 1
+variable eval 1 0
+rebuilt eval 1 0
+default eval 1 0
+returned eval 1 0
+==== 8.5 stdin ====
+eval eval 1 0
+nested-call eval 1 0
+uplevel eval 1 0
+uplevel-0 eval 1 0
+namespace-eval eval 1 0
+copied eval 1 0
+args eval 1 0
+nested-eval eval 1 0
+later-line eval 2 0
+alias eval 1 0
+alias-prefix eval 1 0
+variable eval 1 0
+rebuilt eval 1 0
+default eval 1 0
+returned eval 1 0
+==== 8.6 file ====
+eval source 18 1
+nested-call source 20 1
+uplevel source 22 1
+uplevel-0 source 24 1
+namespace-eval source 26 1
+copied source 28 1
+args source 30 1
+nested-eval source 32 1
+later-line source 34 1
+alias source 38 1
+alias-prefix source 40 1
+variable eval 1 0
+rebuilt eval 1 0
+default eval 1 0
+returned eval 1 0
+==== 8.6 stdin ====
+eval eval 1 0
+nested-call eval 1 0
+uplevel eval 1 0
+uplevel-0 eval 1 0
+namespace-eval eval 1 0
+copied eval 1 0
+args eval 1 0
+nested-eval eval 1 0
+later-line eval 2 0
+alias eval 1 0
+alias-prefix eval 1 0
+variable eval 1 0
+rebuilt eval 1 0
+default eval 1 0
+returned eval 1 0
+==== 9.0 file ====
+eval source 18 1
+nested-call source 20 1
+uplevel source 22 1
+uplevel-0 source 24 1
+namespace-eval source 26 1
+copied source 28 1
+args source 30 1
+nested-eval source 32 1
+later-line source 34 1
+alias source 38 1
+alias-prefix source 40 1
+variable eval 1 0
+rebuilt eval 1 0
+default eval 1 0
+returned eval 1 0
+==== 9.0 stdin ====
+eval eval 1 0
+nested-call eval 1 0
+uplevel eval 1 0
+uplevel-0 eval 1 0
+namespace-eval eval 1 0
+copied eval 1 0
+args eval 1 0
+nested-eval eval 1 0
+later-line eval 2 0
+alias eval 1 0
+alias-prefix eval 1 0
+variable eval 1 0
+rebuilt eval 1 0
+default eval 1 0
+returned eval 1 0
+==== 9.1 file ====
+eval source 18 1
+nested-call source 20 1
+uplevel source 22 1
+uplevel-0 source 24 1
+namespace-eval source 26 1
+copied source 28 1
+args source 30 1
+nested-eval source 32 1
+later-line source 34 1
+alias source 38 1
+alias-prefix source 40 1
+variable eval 1 0
+rebuilt eval 1 0
+default eval 1 0
+returned eval 1 0
+==== 9.1 stdin ====
+eval eval 1 0
+nested-call eval 1 0
+uplevel eval 1 0
+uplevel-0 eval 1 0
+namespace-eval eval 1 0
+copied eval 1 0
+args eval 1 0
+nested-eval eval 1 0
+later-line eval 2 0
+alias eval 1 0
+alias-prefix eval 1 0
+variable eval 1 0
+rebuilt eval 1 0
+default eval 1 0
+returned eval 1 0

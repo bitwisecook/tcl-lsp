@@ -18,7 +18,6 @@
 @partitions	5
 @exclude	tcl-irule-test
 @exclude	tcl-irule-test-it
-@exclude	f5-cli
 @exclude	tcl-lsp-server
 @exclude	tcl-fuzz
 @exclude	tcl-engine-wasm
@@ -262,7 +261,6 @@
 1	tcl-native-plan	lib	tcl-native-plan	tcl_native_plan
 1	tcl-diagnostics	lib	tcl-diagnostics	tcl_diagnostics
 1	tcl-optimiser	lib	tcl-optimiser	tcl_optimiser
-2	bigip-report-gen-rust	lib	bigip-report-gen-rust	bigip_report_gen_rust
 2	bpf-tcl-codegen	lib	bpf-tcl-codegen	bpf_tcl_codegen
 2	bpf-tcl-codegen-it	lib	bpf-tcl-codegen-it	bpf_tcl_codegen_it
 2	bpf-tcl-codegen-it::it_2	test	bpf-tcl-codegen-it	it_2
@@ -270,9 +268,6 @@
 2	bpf-tcl-ir-it::it_1	test	bpf-tcl-ir-it	it_1
 2	bpf-tcl::hardening	test	bpf-tcl	hardening
 2	bpf-tcl::loops	test	bpf-tcl	loops
-2	tcl-bigip-io	lib	tcl-bigip-io	tcl_bigip_io
-2	tcl-bigip-query	lib	tcl-bigip-query	tcl_bigip_query
-2	tcl-bigip::integration	test	tcl-bigip	integration
 2	tcl-binding	lib	tcl-binding	tcl_binding
 2	tcl-engine-tclvm-it	lib	tcl-engine-tclvm-it	tcl_engine_tclvm_it
 2	tcl-engine-tclvm-it::it_2	test	tcl-engine-tclvm-it	it_2
@@ -324,9 +319,6 @@
 2	tcl-vm-cli::installs_surfaces	test	tcl-vm-cli	installs_surfaces
 2	bpf-tcl::installs_surfaces	test	bpf-tcl	installs_surfaces
 2	tcl-sslictcl::data_cli	test	tcl-sslictcl	data_cli
-2	bigip-report-gen-rust::installs_surfaces	test	bigip-report-gen-rust	installs_surfaces
-3	bigip-report-gen-rust::apm	test	bigip-report-gen-rust	apm
-3	bigip-report-gen-rust::gtm	test	bigip-report-gen-rust	gtm
 3	bpf-tcl	lib	bpf-tcl	bpf_tcl
 3	bpf-tcl::deploy	test	bpf-tcl	deploy
 3	bpf-tcl::diagnostics	test	bpf-tcl	diagnostics
@@ -352,7 +344,6 @@
 3	tcl-engine-tclvm	lib	tcl-engine-tclvm	tcl_engine_tclvm
 3	tcl-explorer	lib	tcl-explorer	tcl_explorer
 3	tcl-expr	lib	tcl-expr	tcl_expr
-3	tcl-f5mku	lib	tcl-f5mku	tcl_f5mku
 3	tcl-host-c-abi	lib	tcl-host-c-abi	tcl_host_c_abi
 3	tcl-lexer::edge_structural	test	tcl-lexer	edge_structural
 3	tcl-pkg::manifest_env_drift	test	tcl-pkg	manifest_env_drift
@@ -381,9 +372,6 @@
 3	tcl-vm-it::legacy_variable_traces_e2e	test	tcl-vm-it	legacy_variable_traces_e2e
 3	tcl-vm-it::variable_name_resolution_e2e	test	tcl-vm-it	variable_name_resolution_e2e
 3	tcl-vm-it::variable_trace_semantics_e2e	test	tcl-vm-it	variable_trace_semantics_e2e
-4	bigip-report-gen-rust::bin/bigip-report-gen	bin	bigip-report-gen-rust	bigip-report-gen
-4	bigip-report-gen-rust::certs	test	bigip-report-gen-rust	certs
-4	bigip-report-gen-rust::render_arch	test	bigip-report-gen-rust	render_arch
 4	bpf-tcl-ir	lib	bpf-tcl-ir	bpf_tcl_ir
 4	bpf-tcl::bin/bpf-tcl	bin	bpf-tcl	bpf-tcl
 4	bpf-tcl::composition	test	bpf-tcl	composition
@@ -394,8 +382,6 @@
 4	f5-xc-it::model	test	f5-xc-it	model
 4	f5-xc-it::report	test	f5-xc-it	report
 4	f5-xc-it::translator_source	test	f5-xc-it	translator_source
-4	tcl-bigip	lib	tcl-bigip	tcl_bigip
-4	tcl-bigip-io::ucs	test	tcl-bigip-io	ucs
 4	tcl-bytecode	lib	tcl-bytecode	tcl_bytecode
 4	tcl-bytecode-tables	lib	tcl-bytecode-tables	tcl_bytecode_tables
 4	tcl-bytecode-tables::it_4	test	tcl-bytecode-tables	it_4
@@ -456,17 +442,12 @@
 4	tcl-debugger::installs_surfaces	test	tcl-debugger	installs_surfaces
 4	xtask::installs_surfaces	test	xtask	installs_surfaces
 4	xtask-backing::installs_surfaces	test	xtask-backing	installs_surfaces
-5	bigip-report-gen-rust::architecture	test	bigip-report-gen-rust	architecture
-5	bigip-report-gen-rust::firewall	test	bigip-report-gen-rust	firewall
-5	bigip-report-gen-rust::report	test	bigip-report-gen-rust	report
 5	bpf-tcl::capability	test	bpf-tcl	capability
 5	bpf-tcl::loader_lifecycle	test	bpf-tcl	loader_lifecycle
 5	bpf-tcl::profiles	test	bpf-tcl	profiles
 5	bpf-tcl::signed_arith	test	bpf-tcl	signed_arith
 5	bpf-tcl::socket_filter	test	bpf-tcl	socket_filter
 5	bpf-tcl::xdp	test	bpf-tcl	xdp
-5	tcl-bigip-query::integration	test	tcl-bigip-query	integration
-5	tcl-bigip-query::x509_only	test	tcl-bigip-query	x509_only
 5	tcl-cli::it_5	test	tcl-cli	it_5
 5	tcl-cli::value_transfers_cli	test	tcl-cli	value_transfers_cli
 5	tcl-codegen-it::codegen_integration	test	tcl-codegen-it	codegen_integration
@@ -527,10 +508,6 @@
 4	tcl-ir	lib	tcl-ir	tcl_ir
 4	tcl-ir::cfg_and_procedure_identity	test	tcl-ir	cfg_and_procedure_identity
 4	tcl-source-store	lib	tcl-source-store	tcl_source_store
-2	tcl-bigip-it	lib	tcl-bigip-it	tcl_bigip_it
-2	tcl-bigip-it::integration	test	tcl-bigip-it	integration
-5	tcl-bigip-query-it	lib	tcl-bigip-query-it	tcl_bigip_query_it
-5	tcl-bigip-query-it::integration	test	tcl-bigip-query-it	integration
 4	tcl-irules-it	lib	tcl-irules-it	tcl_irules_it
 4	tcl-irules-it::it_1	test	tcl-irules-it	it_1
 2	tcl-irules::resolve_args	test	tcl-irules	resolve_args

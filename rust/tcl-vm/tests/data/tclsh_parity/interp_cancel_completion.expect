@@ -1,0 +1,158 @@
+==== 8.4 file ====
+legacy
+==== 8.4 stdin ====
+legacy
+==== 8.5 file ====
+legacy
+==== 8.5 stdin ====
+legacy
+==== 8.6 file ====
+{} bare ok 1 canceled {TCL CANCEL ICANCEL canceled} 0 no
+{} bare error 1 original {PARENT ORIGINAL} 0 no
+{} inline ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} inline error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes
+{} inline return 0 {2 original 0 1 {}} {} 0 yes
+{} inline custom 0 {7 original 7 0 {}} {} 0 yes
+{} dynamic ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} dynamic error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes
+{} dynamic return 0 {2 original 0 1 {}} {} 0 yes
+{} dynamic custom 0 {7 original 7 0 {}} {} 0 yes
+{} try ok 0 {canceled {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} try error 0 {original {PARENT ORIGINAL}} {} 0 yes
+-unwind bare ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind bare error 1 original {PARENT ORIGINAL} 0 no
+-unwind inline ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind try ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind try error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+==== 8.6 stdin ====
+{} bare ok 1 canceled {TCL CANCEL ICANCEL canceled} 0 no
+{} bare error 1 original {PARENT ORIGINAL} 0 no
+{} inline ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} inline error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes
+{} inline return 0 {2 original 0 1 {}} {} 0 yes
+{} inline custom 0 {7 original 7 0 {}} {} 0 yes
+{} dynamic ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} dynamic error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes
+{} dynamic return 0 {2 original 0 1 {}} {} 0 yes
+{} dynamic custom 0 {7 original 7 0 {}} {} 0 yes
+{} try ok 0 {canceled {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} try error 0 {original {PARENT ORIGINAL}} {} 0 yes
+-unwind bare ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind bare error 1 original {PARENT ORIGINAL} 0 no
+-unwind inline ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind try ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind try error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+==== 9.0 file ====
+{} bare ok 1 canceled {TCL CANCEL ICANCEL canceled} 0 no
+{} bare error 1 original {PARENT ORIGINAL} 0 no
+{} inline ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} inline error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes
+{} inline return 0 {2 original 0 1 {}} {} 0 yes
+{} inline custom 0 {7 original 7 0 {}} {} 0 yes
+{} dynamic ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} dynamic error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes
+{} dynamic return 0 {2 original 0 1 {}} {} 0 yes
+{} dynamic custom 0 {7 original 7 0 {}} {} 0 yes
+{} try ok 0 {canceled {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} try error 0 {original {PARENT ORIGINAL}} {} 0 yes
+-unwind bare ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind bare error 1 original {PARENT ORIGINAL} 0 no
+-unwind inline ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind try ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind try error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+==== 9.0 stdin ====
+{} bare ok 1 canceled {TCL CANCEL ICANCEL canceled} 0 no
+{} bare error 1 original {PARENT ORIGINAL} 0 no
+{} inline ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} inline error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes
+{} inline return 0 {2 original 0 1 {}} {} 0 yes
+{} inline custom 0 {7 original 7 0 {}} {} 0 yes
+{} dynamic ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} dynamic error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes
+{} dynamic return 0 {2 original 0 1 {}} {} 0 yes
+{} dynamic custom 0 {7 original 7 0 {}} {} 0 yes
+{} try ok 0 {canceled {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} try error 0 {original {PARENT ORIGINAL}} {} 0 yes
+-unwind bare ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind bare error 1 original {PARENT ORIGINAL} 0 no
+-unwind inline ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind try ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind try error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+==== 9.1 file ====
+{} bare ok 1 canceled {TCL CANCEL ICANCEL canceled} 0 no
+{} bare error 1 original {PARENT ORIGINAL} 0 no
+{} inline ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} inline error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes
+{} inline return 0 {2 original 0 1 {}} {} 0 yes
+{} inline custom 0 {7 original 7 0 {}} {} 0 yes
+{} dynamic ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} dynamic error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes
+{} dynamic return 0 {2 original 0 1 {}} {} 0 yes
+{} dynamic custom 0 {7 original 7 0 {}} {} 0 yes
+{} try ok 0 {canceled {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} try error 0 {original {PARENT ORIGINAL}} {} 0 yes
+-unwind bare ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind bare error 1 original {PARENT ORIGINAL} 0 no
+-unwind inline ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind try ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind try error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+==== 9.1 stdin ====
+{} bare ok 1 canceled {TCL CANCEL ICANCEL canceled} 0 no
+{} bare error 1 original {PARENT ORIGINAL} 0 no
+{} inline ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} inline error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes
+{} inline return 0 {2 original 0 1 {}} {} 0 yes
+{} inline custom 0 {7 original 7 0 {}} {} 0 yes
+{} dynamic ok 0 {1 canceled 1 0 {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} dynamic error 0 {1 original 1 0 {PARENT ORIGINAL}} {} 0 yes
+{} dynamic return 0 {2 original 0 1 {}} {} 0 yes
+{} dynamic custom 0 {7 original 7 0 {}} {} 0 yes
+{} try ok 0 {canceled {TCL CANCEL ICANCEL canceled}} {} 0 yes
+{} try error 0 {original {PARENT ORIGINAL}} {} 0 yes
+-unwind bare ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind bare error 1 original {PARENT ORIGINAL} 0 no
+-unwind inline ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind inline custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic return 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind dynamic custom 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind try ok 1 canceled {TCL CANCEL IUNWIND canceled} 0 no
+-unwind try error 1 canceled {TCL CANCEL IUNWIND canceled} 0 no

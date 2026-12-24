@@ -90,7 +90,7 @@ ev06-interp-bgerror.tcl	vm8.5	0	ns::h ¶ boom2 1 1 ::ns
 ev06-interp-bgerror.tcl	vm8.6	0	ns::h ¶ boom2 1 1 ::ns
 ev06-interp-bgerror.tcl	vm9.0	0	ns::h ¶ boom2 1 1 ::ns
 ev06-interp-bgerror.tcl	vm9.1	0	ns::h ¶ boom2 1 1 ::ns
-ev06-interp-bgerror.tcl	rt8.4	1	error: bad option "bgerror": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer
+ev06-interp-bgerror.tcl	rt8.4	1	bad option "bgerror": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer ¶     while executing ¶ "interp bgerror {} ns::h" ¶     (file "ev06-interp-bgerror.tcl" line 5)
 ev06-interp-bgerror.tcl	rt8.5	0	ns::h ¶ boom2 1 1 ::ns
 ev06-interp-bgerror.tcl	rt8.6	0	ns::h ¶ boom2 1 1 ::ns
 ev06-interp-bgerror.tcl	rt9.0	0	ns::h ¶ boom2 1 1 ::ns
@@ -133,16 +133,16 @@ ev09-fileevent.tcl	tclsh8.6	0	12 ¶ hello 1
 ev09-fileevent.tcl	tclsh9.0	0	12 ¶ hello 1
 ev09-fileevent.tcl	tclsh9.1	0	12 ¶ hello 1
 ev09-fileevent.tcl	jim	0	49 ¶ hello 1
-ev09-fileevent.tcl	vm8.4	1	command pipelines are not supported ¶     while executing ¶ "open |[list echo hello] r" ¶     invoked from within ¶ "set f [open |[list echo hello] r]" ¶     (file "ev09-fileevent.tcl" line 2)
-ev09-fileevent.tcl	vm8.5	1	command pipelines are not supported ¶     while executing ¶ "open |[list echo hello] r" ¶     invoked from within ¶ "set f [open |[list echo hello] r]" ¶     (file "ev09-fileevent.tcl" line 2)
-ev09-fileevent.tcl	vm8.6	1	command pipelines are not supported ¶     while executing ¶ "open |[list echo hello] r" ¶     invoked from within ¶ "set f [open |[list echo hello] r]" ¶     (file "ev09-fileevent.tcl" line 2)
-ev09-fileevent.tcl	vm9.0	1	command pipelines are not supported ¶     while executing ¶ "open |[list echo hello] r" ¶     invoked from within ¶ "set f [open |[list echo hello] r]" ¶     (file "ev09-fileevent.tcl" line 2)
-ev09-fileevent.tcl	vm9.1	1	command pipelines are not supported ¶     while executing ¶ "open |[list echo hello] r" ¶     invoked from within ¶ "set f [open |[list echo hello] r]" ¶     (file "ev09-fileevent.tcl" line 2)
-ev09-fileevent.tcl	rt8.4	1	error: couldn't open "|echo hello": no such file or directory
-ev09-fileevent.tcl	rt8.5	1	error: couldn't open "|echo hello": no such file or directory
-ev09-fileevent.tcl	rt8.6	1	error: couldn't open "|echo hello": no such file or directory
-ev09-fileevent.tcl	rt9.0	1	error: couldn't open "|echo hello": no such file or directory
-ev09-fileevent.tcl	rt9.1	1	error: couldn't open "|echo hello": no such file or directory
+ev09-fileevent.tcl	vm8.4	1	invalid command name "fileevent" ¶     while executing ¶ "fileevent $f readable [list onread $f] " ¶     invoked from within ¶ "if {[llength [info commands chan]]} { chan event $f readable [list onread $f] } else { fileevent $f readable [list onread $f] }" ¶     (file "ev09-fileevent.tcl" line 4)
+ev09-fileevent.tcl	vm8.5	1	invalid command name "fileevent" ¶     while executing ¶ "fileevent $f readable [list onread $f] " ¶     invoked from within ¶ "if {[llength [info commands chan]]} { chan event $f readable [list onread $f] } else { fileevent $f readable [list onread $f] }" ¶     (file "ev09-fileevent.tcl" line 4)
+ev09-fileevent.tcl	vm8.6	1	invalid command name "fileevent" ¶     while executing ¶ "fileevent $f readable [list onread $f] " ¶     invoked from within ¶ "if {[llength [info commands chan]]} { chan event $f readable [list onread $f] } else { fileevent $f readable [list onread $f] }" ¶     (file "ev09-fileevent.tcl" line 4)
+ev09-fileevent.tcl	vm9.0	1	invalid command name "fileevent" ¶     while executing ¶ "fileevent $f readable [list onread $f] " ¶     invoked from within ¶ "if {[llength [info commands chan]]} { chan event $f readable [list onread $f] } else { fileevent $f readable [list onread $f] }" ¶     (file "ev09-fileevent.tcl" line 4)
+ev09-fileevent.tcl	vm9.1	1	invalid command name "fileevent" ¶     while executing ¶ "fileevent $f readable [list onread $f] " ¶     invoked from within ¶ "if {[llength [info commands chan]]} { chan event $f readable [list onread $f] } else { fileevent $f readable [list onread $f] }" ¶     (file "ev09-fileevent.tcl" line 4)
+ev09-fileevent.tcl	rt8.4	1	couldn't open "|echo hello": no such file or directory ¶     while executing ¶ "open |[list echo hello] r" ¶     invoked from within ¶ "set f [open |[list echo hello] r]" ¶     (file "ev09-fileevent.tcl" line 2)
+ev09-fileevent.tcl	rt8.5	1	couldn't open "|echo hello": no such file or directory ¶     while executing ¶ "open |[list echo hello] r" ¶     invoked from within ¶ "set f [open |[list echo hello] r]" ¶     (file "ev09-fileevent.tcl" line 2)
+ev09-fileevent.tcl	rt8.6	1	couldn't open "|echo hello": no such file or directory ¶     while executing ¶ "open |[list echo hello] r" ¶     invoked from within ¶ "set f [open |[list echo hello] r]" ¶     (file "ev09-fileevent.tcl" line 2)
+ev09-fileevent.tcl	rt9.0	1	couldn't open "|echo hello": no such file or directory ¶     while executing ¶ "open |[list echo hello] r" ¶     invoked from within ¶ "set f [open |[list echo hello] r]" ¶     (file "ev09-fileevent.tcl" line 2)
+ev09-fileevent.tcl	rt9.1	1	couldn't open "|echo hello": no such file or directory ¶     while executing ¶ "open |[list echo hello] r" ¶     invoked from within ¶ "set f [open |[list echo hello] r]" ¶     (file "ev09-fileevent.tcl" line 2)
 ev09b-chan-pipe.tcl	tclsh8.4	1	invalid command name "chan" ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "ev09b-chan-pipe.tcl" line 2)
 ev09b-chan-pipe.tcl	tclsh8.5	1	unknown or ambiguous subcommand "pipe": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, postevent, puts, read, seek, tell, or truncate ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "ev09b-chan-pipe.tcl" line 2)
 ev09b-chan-pipe.tcl	tclsh8.6	0	onread file# ¶ hello 1
@@ -154,11 +154,11 @@ ev09b-chan-pipe.tcl	vm8.5	1	invalid command name "chan" ¶     while executing �
 ev09b-chan-pipe.tcl	vm8.6	1	invalid command name "chan" ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "ev09b-chan-pipe.tcl" line 2)
 ev09b-chan-pipe.tcl	vm9.0	1	invalid command name "chan" ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "ev09b-chan-pipe.tcl" line 2)
 ev09b-chan-pipe.tcl	vm9.1	1	invalid command name "chan" ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "ev09b-chan-pipe.tcl" line 2)
-ev09b-chan-pipe.tcl	rt8.4	1	error: invalid command name "chan"
-ev09b-chan-pipe.tcl	rt8.5	1	error: unknown or ambiguous subcommand "pipe": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, postevent, puts, read, seek, tell, or truncate
-ev09b-chan-pipe.tcl	rt8.6	1	error: chan pipe is not supported under the WASM runtime
-ev09b-chan-pipe.tcl	rt9.0	1	error: chan pipe is not supported under the WASM runtime
-ev09b-chan-pipe.tcl	rt9.1	1	error: chan pipe is not supported under the WASM runtime
+ev09b-chan-pipe.tcl	rt8.4	1	invalid command name "chan" ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "ev09b-chan-pipe.tcl" line 2)
+ev09b-chan-pipe.tcl	rt8.5	1	unknown or ambiguous subcommand "pipe": must be blocked, close, configure, copy, create, eof, event, flush, gets, names, pending, postevent, puts, read, seek, tell, or truncate ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "ev09b-chan-pipe.tcl" line 2)
+ev09b-chan-pipe.tcl	rt8.6	1	chan pipe is not supported under the WASM runtime ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "ev09b-chan-pipe.tcl" line 2)
+ev09b-chan-pipe.tcl	rt9.0	1	chan pipe is not supported under the WASM runtime ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "ev09b-chan-pipe.tcl" line 2)
+ev09b-chan-pipe.tcl	rt9.1	1	chan pipe is not supported under the WASM runtime ¶     while executing ¶ "chan pipe" ¶     invoked from within ¶ "lassign [chan pipe] r w" ¶     (file "ev09b-chan-pipe.tcl" line 2)
 ev10-vwait-name.tcl	tclsh8.4	0	global woke ns
 ev10-vwait-name.tcl	tclsh8.5	0	global woke ns
 ev10-vwait-name.tcl	tclsh8.6	0	global woke ns
@@ -218,11 +218,11 @@ ev13-tk-bind.tcl	vm8.5	1	can't find package Tk ¶     while executing ¶ "packag
 ev13-tk-bind.tcl	vm8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "ev13-tk-bind.tcl" line 2)
 ev13-tk-bind.tcl	vm9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "ev13-tk-bind.tcl" line 2)
 ev13-tk-bind.tcl	vm9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "ev13-tk-bind.tcl" line 2)
-ev13-tk-bind.tcl	rt8.4	1	error: can't find package Tk
-ev13-tk-bind.tcl	rt8.5	1	error: can't find package Tk
-ev13-tk-bind.tcl	rt8.6	1	error: can't find package Tk
-ev13-tk-bind.tcl	rt9.0	1	error: can't find package Tk
-ev13-tk-bind.tcl	rt9.1	1	error: can't find package Tk
+ev13-tk-bind.tcl	rt8.4	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "ev13-tk-bind.tcl" line 2)
+ev13-tk-bind.tcl	rt8.5	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "ev13-tk-bind.tcl" line 2)
+ev13-tk-bind.tcl	rt8.6	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "ev13-tk-bind.tcl" line 2)
+ev13-tk-bind.tcl	rt9.0	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "ev13-tk-bind.tcl" line 2)
+ev13-tk-bind.tcl	rt9.1	1	can't find package Tk ¶     while executing ¶ "package require Tk" ¶     (file "ev13-tk-bind.tcl" line 2)
 ev14-vwait-idle.tcl	tclsh8.4	0	idle-ran
 ev14-vwait-idle.tcl	tclsh8.5	0	idle-ran
 ev14-vwait-idle.tcl	tclsh8.6	0	idle-ran
@@ -245,12 +245,12 @@ ev15-update-not-due.tcl	tclsh8.6	0	0 1
 ev15-update-not-due.tcl	tclsh9.0	0	0 1
 ev15-update-not-due.tcl	tclsh9.1	0	0 1
 ev15-update-not-due.tcl	jim	0	0 1
-ev15-update-not-due.tcl	vm8.4	0	0 1
+ev15-update-not-due.tcl	vm8.4	1	bad option "milliseconds": must be clicks, format, scan, or seconds ¶     while executing ¶ "clock milliseconds" ¶     invoked from within ¶ "set t0 [clock milliseconds]" ¶     (file "ev15-update-not-due.tcl" line 3)
 ev15-update-not-due.tcl	vm8.5	0	0 1
 ev15-update-not-due.tcl	vm8.6	0	0 1
 ev15-update-not-due.tcl	vm9.0	0	0 1
-ev15-update-not-due.tcl	vm9.1	1	
-ev15-update-not-due.tcl	rt8.4	0	0 1
+ev15-update-not-due.tcl	vm9.1	0	0 1
+ev15-update-not-due.tcl	rt8.4	1	bad option "milliseconds": must be clicks, format, scan, or seconds ¶     while executing ¶ "clock milliseconds" ¶     invoked from within ¶ "set t0 [clock milliseconds]" ¶     (file "ev15-update-not-due.tcl" line 3)
 ev15-update-not-due.tcl	rt8.5	0	0 1
 ev15-update-not-due.tcl	rt8.6	0	0 1
 ev15-update-not-due.tcl	rt9.0	0	0 1
@@ -261,12 +261,12 @@ ev16-debug-vm-turn.tcl	tclsh8.6	0	(timing-sensitive output not compared)
 ev16-debug-vm-turn.tcl	tclsh9.0	0	(timing-sensitive output not compared)
 ev16-debug-vm-turn.tcl	tclsh9.1	0	(timing-sensitive output not compared)
 ev16-debug-vm-turn.tcl	jim	0	(timing-sensitive output not compared)
-ev16-debug-vm-turn.tcl	vm8.4	0	(timing-sensitive output not compared)
+ev16-debug-vm-turn.tcl	vm8.4	1	(timing-sensitive output not compared)
 ev16-debug-vm-turn.tcl	vm8.5	0	(timing-sensitive output not compared)
 ev16-debug-vm-turn.tcl	vm8.6	0	(timing-sensitive output not compared)
 ev16-debug-vm-turn.tcl	vm9.0	0	(timing-sensitive output not compared)
-ev16-debug-vm-turn.tcl	vm9.1	1	(timing-sensitive output not compared)
-ev16-debug-vm-turn.tcl	rt8.4	0	(timing-sensitive output not compared)
+ev16-debug-vm-turn.tcl	vm9.1	0	(timing-sensitive output not compared)
+ev16-debug-vm-turn.tcl	rt8.4	1	(timing-sensitive output not compared)
 ev16-debug-vm-turn.tcl	rt8.5	0	(timing-sensitive output not compared)
 ev16-debug-vm-turn.tcl	rt8.6	0	(timing-sensitive output not compared)
 ev16-debug-vm-turn.tcl	rt9.0	0	(timing-sensitive output not compared)

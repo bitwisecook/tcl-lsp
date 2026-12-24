@@ -74,7 +74,7 @@ restrictions may apply to an invocation form or subcommand within an event.
 
 | Verified result | Consumer consequence |
 | --- | --- |
-| `CLIENTSSL_CLIENTHELLO` preceded `CLIENTSSL_HANDSHAKE` on both TLS 1.2 requests. | The CLI candidate sequence already gives this order. Its separate lifecycle list reverses the labels and currently serves as a membership filter. Use registry facts when consolidating the CLI event tables. [CLI explain flow](../../../../rust/f5-cli/src/commands/explain_flow.rs) |
+| `CLIENTSSL_CLIENTHELLO` preceded `CLIENTSSL_HANDSHAKE` on both TLS 1.2 requests. | The CLI candidate sequence already gives this order. Its separate lifecycle list reverses the labels and currently serves as a membership filter. Use registry facts when consolidating the CLI event tables. [CLI explain flow](https://github.com/bitwisecook/f5q-rs/blob/main/crates/f5q-cli/src/commands/explain_flow.rs) |
 | The proxied flow fired `SERVERSSL_CLIENTHELLO_SEND`, then `SERVERSSL_SERVERHELLO`, then `SERVERSSL_HANDSHAKE` on its TLS 1.3 backend leg. TMSH rejects the spelling `SERVERSSL_CLIENTHELLO`. | Use the measured spelling and server-side order. Leave optional events conditional. |
 | TMSH rejected attaching ClientHello without CLIENTSSL/PERSIST, and rejected server handshake with CLIENTSSL alone. Persistence admitted client ClientHello, server ServerHello and server handshake, but did not admit client handshake or server ClientHello send. | Have [MCP scaffolding](../../../../rust/tcl-mcp/src/irule_gen.rs) add Client SSL or Server SSL on the proper side to cause the requested TLS flow. Keep PERSIST as an attachment alternative. |
 | TMSH warned on a literal `HTTP::header` in `RULE_INIT` but returned success. The same command ran under a configured HTTP event. | Store severity as well as eligibility. Keep compiler acceptance and runtime delivery separate. |
@@ -178,7 +178,7 @@ It rejected a monitor definition whose actual name contained a space.
 threshold must be positive and at most the number of references in the list.
 
 A small Rust driver invoked the checked-out
-[`MonitorExpression::try_parse`](../../../../rust/tcl-bigip/src/value/monitor_expression.rs)
+[`MonitorExpression::try_parse`](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/crates/bigip-conf-tree/src/value/monitor_expression.rs)
 directly with the same strings. The valid unquoted conjunction and minimum
 list returned both references. The quoted inputs returned names retaining
 quote characters, and the bad minimum cases returned ASTs:
@@ -237,7 +237,7 @@ facts. Existing query object projection already uses
 `object_path_partition`. Paths from archives, redaction and edits should
 preserve the original parts needed by their callers.
 [TMSH name and address checks](../../../../evidence/bigip/tmsh-21.1-name-handling.md#names-route-domains-and-services) ·
-[Shared name resolver](../../../../rust/tcl-bigip/src/object_names.rs) ·
+[Shared name resolver](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/crates/bigip-conf-tree/src/object_names.rs) ·
 [F5 REST identifier format](https://clouddocs.f5.com/training/community/firewall/html/archive/archive1/lab6/step5.html)
 
 ## Q9. Taint and credentials

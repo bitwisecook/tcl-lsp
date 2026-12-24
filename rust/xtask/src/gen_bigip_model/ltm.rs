@@ -708,6 +708,7 @@ pub(super) const RECORDS: &[Record] = &[
             Property(&["service-down-immediate-action"]),
             Property(&["source-port"]),
             Property(&["serverssl-use-sni"]),
+            Property(&["acmev2-challenge"]),
             Property(&["rate-class"]),
             Property(&["per-flow-request-access-policy"]),
             Property(&["transparent-nexthop"]),

@@ -10,11 +10,11 @@ itcl.tcl	vm8.5	1	can't find package itcl ¶     while executing ¶ "package requ
 itcl.tcl	vm8.6	1	can't find package itcl ¶     while executing ¶ "package require itcl" ¶     (file "itcl.tcl" line 2)
 itcl.tcl	vm9.0	1	can't find package itcl ¶     while executing ¶ "package require itcl" ¶     (file "itcl.tcl" line 2)
 itcl.tcl	vm9.1	1	can't find package itcl ¶     while executing ¶ "package require itcl" ¶     (file "itcl.tcl" line 2)
-itcl.tcl	rt8.4	1	error: can't find package itcl
-itcl.tcl	rt8.5	1	error: can't find package itcl
-itcl.tcl	rt8.6	1	error: can't find package itcl
-itcl.tcl	rt9.0	1	error: can't find package itcl
-itcl.tcl	rt9.1	1	error: can't find package itcl
+itcl.tcl	rt8.4	1	can't find package itcl ¶     while executing ¶ "package require itcl" ¶     (file "itcl.tcl" line 2)
+itcl.tcl	rt8.5	1	can't find package itcl ¶     while executing ¶ "package require itcl" ¶     (file "itcl.tcl" line 2)
+itcl.tcl	rt8.6	1	can't find package itcl ¶     while executing ¶ "package require itcl" ¶     (file "itcl.tcl" line 2)
+itcl.tcl	rt9.0	1	can't find package itcl ¶     while executing ¶ "package require itcl" ¶     (file "itcl.tcl" line 2)
+itcl.tcl	rt9.1	1	can't find package itcl ¶     while executing ¶ "package require itcl" ¶     (file "itcl.tcl" line 2)
 tcloo.tcl	tclsh8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create $c { method m {} {} } " ¶     ("foreach" body line 1) ¶     invoked from within ¶ "foreach c {A B C D X Y Z M F} { oo::class create $c { method m {} {} } }" ¶     (file "tcloo.tcl" line 2)
 tcloo.tcl	tclsh8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create $c { method m {} {} } " ¶     ("foreach" body line 1) ¶     invoked from within ¶ "foreach c {A B C D X Y Z M F} { oo::class create $c { method m {} {} } }" ¶     (file "tcloo.tcl" line 2)
 tcloo.tcl	tclsh8.6	0	diamond D(B,C) B(A) C(A): ::D:method ::B:method ::C:method ::A:method ¶ conflict Z(X,Y) X(A,B) Y(B,A): ::Z:method ::X:method ::Y:method ::B:method ::A:method ¶ mixins: ::F:method ::M:method object:method ::D:method ::B:method ::C:method ::A:method ¶ filter: {filter f ::D method} {method m ::F method}
@@ -23,11 +23,11 @@ tcloo.tcl	tclsh9.1	0	diamond D(B,C) B(A) C(A): ::D:method ::B:method ::C:method 
 tcloo.tcl	jim	1	tcloo.tcl:2: Error: invalid command name "oo::class" ¶ Traceback (most recent call last): ¶   File "tcloo.tcl", line 2
 tcloo.tcl	vm8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create $c { method m {} {} } " ¶     ("foreach" body line 1) ¶     invoked from within ¶ "foreach c {A B C D X Y Z M F} { oo::class create $c { method m {} {} } }" ¶     (file "tcloo.tcl" line 2)
 tcloo.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create $c { method m {} {} } " ¶     ("foreach" body line 1) ¶     invoked from within ¶ "foreach c {A B C D X Y Z M F} { oo::class create $c { method m {} {} } }" ¶     (file "tcloo.tcl" line 2)
-tcloo.tcl	vm8.6	1	unsupported info object subcommand "call" ¶     while executing ¶ "info object call $o m" ¶     (procedure "chain" line 1) ¶     invoked from within ¶ "chain [D new]" ¶     invoked from within ¶ "puts "diamond D(B,C) B(A) C(A): [chain [D new]]"" ¶     (file "tcloo.tcl" line 7)
-tcloo.tcl	vm9.0	1	unsupported info object subcommand "call" ¶     while executing ¶ "info object call $o m" ¶     (procedure "chain" line 1) ¶     invoked from within ¶ "chain [D new]" ¶     invoked from within ¶ "puts "diamond D(B,C) B(A) C(A): [chain [D new]]"" ¶     (file "tcloo.tcl" line 7)
-tcloo.tcl	vm9.1	1	unsupported info object subcommand "call" ¶     while executing ¶ "info object call $o m" ¶     (procedure "chain" line 1) ¶     invoked from within ¶ "chain [D new]" ¶     invoked from within ¶ "puts "diamond D(B,C) B(A) C(A): [chain [D new]]"" ¶     (file "tcloo.tcl" line 7)
-tcloo.tcl	rt8.4	1	error: invalid command name "oo::class"
-tcloo.tcl	rt8.5	1	error: invalid command name "oo::class"
+tcloo.tcl	vm8.6	0	diamond D(B,C) B(A) C(A): ::D:method ::B:method ::C:method ::A:method ¶ conflict Z(X,Y) X(A,B) Y(B,A): ::Z:method ::X:method ::Y:method ::B:method ::A:method ¶ mixins: ::F:method object:method ::M:method ::D:method ::B:method ::C:method ::A:method ¶ filter: {filter f ::D method} {method m ::F method}
+tcloo.tcl	vm9.0	0	diamond D(B,C) B(A) C(A): ::D:method ::B:method ::C:method ::A:method ¶ conflict Z(X,Y) X(A,B) Y(B,A): ::Z:method ::X:method ::Y:method ::B:method ::A:method ¶ mixins: ::F:method object:method ::M:method ::D:method ::B:method ::C:method ::A:method ¶ filter: {filter f ::D method} {method m ::F method}
+tcloo.tcl	vm9.1	0	diamond D(B,C) B(A) C(A): ::D:method ::B:method ::C:method ::A:method ¶ conflict Z(X,Y) X(A,B) Y(B,A): ::Z:method ::X:method ::Y:method ::B:method ::A:method ¶ mixins: ::F:method object:method ::M:method ::D:method ::B:method ::C:method ::A:method ¶ filter: {filter f ::D method} {method m ::F method}
+tcloo.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create $c { method m {} {} } " ¶     ("foreach" body line 1) ¶     invoked from within ¶ "foreach c {A B C D X Y Z M F} { oo::class create $c { method m {} {} } }" ¶     (file "tcloo.tcl" line 2)
+tcloo.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create $c { method m {} {} } " ¶     ("foreach" body line 1) ¶     invoked from within ¶ "foreach c {A B C D X Y Z M F} { oo::class create $c { method m {} {} } }" ¶     (file "tcloo.tcl" line 2)
 tcloo.tcl	rt8.6	0	diamond D(B,C) B(A) C(A): ::D:method ::B:method ::C:method ::A:method ¶ conflict Z(X,Y) X(A,B) Y(B,A): ::Z:method ::X:method ::Y:method ::B:method ::A:method ¶ mixins: ::F:method object:method ::M:method ::D:method ::B:method ::C:method ::A:method ¶ filter: {filter f ::D method} {method m ::F method}
 tcloo.tcl	rt9.0	0	diamond D(B,C) B(A) C(A): ::D:method ::B:method ::C:method ::A:method ¶ conflict Z(X,Y) X(A,B) Y(B,A): ::Z:method ::X:method ::Y:method ::B:method ::A:method ¶ mixins: ::F:method object:method ::M:method ::D:method ::B:method ::C:method ::A:method ¶ filter: {filter f ::D method} {method m ::F method}
 tcloo.tcl	rt9.1	0	diamond D(B,C) B(A) C(A): ::D:method ::B:method ::C:method ::A:method ¶ conflict Z(X,Y) X(A,B) Y(B,A): ::Z:method ::X:method ::Y:method ::B:method ::A:method ¶ mixins: ::F:method object:method ::M:method ::D:method ::B:method ::C:method ::A:method ¶ filter: {filter f ::D method} {method m ::F method}

@@ -8,11 +8,11 @@ sv03-values.tcl	tcl9.0	-	review
 sv04-platform-keys.tcl	tcl8.6	-	review
 sv04-platform-keys.tcl	tcl9.0	-	review
 sv05-precision.tcl	tcl8.6	-	correct
-sv05-precision.tcl	tcl9.0	W210@9	review
+sv05-precision.tcl	tcl9.0	W210@3 W210@9	review
 sv06-errorinfo.tcl	tcl8.6	W302@3 W233@6 W302@6 W302@8 W302@10 W302@12	review
 sv06-errorinfo.tcl	tcl9.0	W302@3 W233@6 W302@6 W302@8 W302@10 W302@12	review
-sv07-env.tcl	tcl8.6	W210@7	review
-sv07-env.tcl	tcl9.0	W210@7	review
+sv07-env.tcl	tcl8.6	-	review
+sv07-env.tcl	tcl9.0	-	review
 sv08-wordchars.tcl	tcl8.6	-	review
 sv08-wordchars.tcl	tcl9.0	-	review
 sv09-proc-shadow.tcl	tcl8.6	W210@2	review

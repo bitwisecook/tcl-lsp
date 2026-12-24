@@ -29,6 +29,7 @@ trap 'rm -rf -- "$test_root"' EXIT
 
 installer="$test_root/install.sh"
 sums="$test_root/SHA256SUMS"
+f5q_sums="$test_root/f5q-SHA256SUMS"
 
 cat > "$installer" <<'FIXTURE'
 #!/bin/sh
@@ -64,10 +65,14 @@ if [ "${SMOKE_FIXTURE_NO_SKILLS:-0}" != 1 ]; then
 fi
 
 for name in tcl f5; do
+    case "$name" in
+        f5) reported="f5-query ${TCL_LSP_F5Q_VERSION#v}" ;;
+        *)  reported="$name $version" ;;
+    esac
     cat > "$prefix/$name" <<CLI
 #!/bin/sh
 case "\${1:-}" in
-    --version) echo "$name $version" ;;
+    --version) echo "$reported" ;;
     --help) echo "usage: $name" ;;
     *) exit 2 ;;
 esac
@@ -83,13 +88,18 @@ MCP
 chmod +x "$prefix/tcl-mcp"
 
 : > "$SMOKE_FIXTURE_SUMS"
+: > "$SMOKE_FIXTURE_F5Q_SUMS"
 for name in tcl f5 tcl-mcp; do
     if command -v sha256sum >/dev/null 2>&1; then
         digest="$(sha256sum "$prefix/$name" | awk '{print $1}')"
     else
         digest="$(shasum -a 256 "$prefix/$name" | awk '{print $1}')"
     fi
-    printf '%s  %s-fixture\n' "$digest" "$name" >> "$SMOKE_FIXTURE_SUMS"
+    case "$name" in
+        f5) manifest="$SMOKE_FIXTURE_F5Q_SUMS" ;;
+        *)  manifest="$SMOKE_FIXTURE_SUMS" ;;
+    esac
+    printf '%s  %s-fixture\n' "$digest" "$name" >> "$manifest"
 done
 FIXTURE
 chmod +x "$installer"
@@ -98,8 +108,11 @@ output="$({
     TMPDIR="$test_root" \
     SMOKE_FIXTURE_PARENT="$test_root" \
     SMOKE_FIXTURE_SUMS="$sums" \
+    SMOKE_FIXTURE_F5Q_SUMS="$f5q_sums" \
     TCL_LSP_INSTALLER_URL="file://$installer" \
     TCL_LSP_SUMS_URL="file://$sums" \
+    TCL_LSP_F5Q_VERSION=v2.2.8 \
+    TCL_LSP_F5Q_SUMS_URL="file://$f5q_sums" \
     MIN_SKILLS=2 \
         bash "$repo_root/scripts/release/smoke_installer.sh" v9.9.9
 } 2>&1)"
@@ -107,6 +120,10 @@ output="$({
 case "$output" in
     *"[ok]   MCP server answers initialize and reports 9.9.9"*) ;;
     *) printf '%s\n' "$output" >&2; echo "missing MCP protocol/version success" >&2; exit 1 ;;
+esac
+case "$output" in
+    *"[ok]   f5 sha256 present in bitwisecook/f5q-rs v2.2.8 SHA256SUMS"*"[ok]   f5 --version reports 2.2.8"*) ;;
+    *) printf '%s\n' "$output" >&2; echo "missing f5-query release verification" >&2; exit 1 ;;
 esac
 case "$output" in
     *"[ok]   2 skills under"*) ;;
@@ -127,9 +144,12 @@ missing_output="$({
     TMPDIR="$test_root" \
     SMOKE_FIXTURE_PARENT="$test_root" \
     SMOKE_FIXTURE_SUMS="$sums" \
+    SMOKE_FIXTURE_F5Q_SUMS="$f5q_sums" \
     SMOKE_FIXTURE_NO_SKILLS=1 \
     TCL_LSP_INSTALLER_URL="file://$installer" \
     TCL_LSP_SUMS_URL="file://$sums" \
+    TCL_LSP_F5Q_VERSION=v2.2.8 \
+    TCL_LSP_F5Q_SUMS_URL="file://$f5q_sums" \
     MIN_SKILLS=2 \
         bash "$repo_root/scripts/release/smoke_installer.sh" v9.9.9
 } 2>&1)"

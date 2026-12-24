@@ -31,6 +31,10 @@ names are the executable truth.
   find and report the rest as skipped; set `TCL_LSP_REQUIRE_TCLSH` (`1` for
   all five, or the releases, `8.6,9.0`) to make a missing one fail the test.
 
+Run `make ensure-bigip-control-rs` before invoking Cargo in a fresh checkout.
+It fetches the pinned BIG-IP dependencies, including the
+[iRule simulator](https://github.com/bitwisecook/bigip-irule-testing), into `rust/.deps/`.
+
 ## Remote agent sessions
 
 `.claude/hooks/session-start.sh` runs only where `CLAUDE_CODE_REMOTE=true`
@@ -46,7 +50,7 @@ idempotent; a warm container re-runs it in seconds.
 | Rust | floating `stable` | `/root/.rustup`, `/root/.cargo` |
 | Node.js | `NODE_MIN_MAJOR` (26), latest release, with Corepack's npm | `/opt/node26/`, linked into `~/.local/bin` ahead of the image's `/opt/node22` |
 | Python | 3.14 (`PYTHON_VERSION`), via `uv python install --default` | `~/.local/bin/python3`, ahead of the image's 3.13 |
-| Tcl + Tk source trees | 8.4.20, 8.5.19, 8.6.18, 9.0.4, 9.1.0 | `tmp/tcl<ver>/`, `tmp/tk<ver>/` |
+| Tcl + Tk source trees | 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0 | `tmp/tcl<ver>/`, `tmp/tk<ver>/` |
 | tcllib | 2.0 | `tmp/tcllib-2.0/` |
 | host test tools | distro | via `ensure-test-deps.sh` |
 
@@ -66,13 +70,12 @@ upstream than `tcl.tk` / SourceForge on every cold session. The hook exports
 | Tcl / Tk patchlevels and source tags | `rust/tcl-dialect/data/reference-toolchains.tsv` (the fetch skill, host installer, and `tcl docker` source-build layers consume it) |
 | Wasmtime, Binaryen, wasi-sdk, tcllib, Python (remote) | variables at the top of `.claude/hooks/session-start.sh` |
 | Wasmtime, wasi-sdk, tcllib (laptop) | variables near the top of `scripts/dev/ensure-test-deps.sh` |
-| Rust dependencies, including standalone WASM/VM/editor/Python crates | every tracked `Cargo.lock`; manifests beside each lockfile |
+| Rust dependencies, including standalone WASM/VM/editor crates | every tracked `Cargo.lock`; manifests beside each lockfile |
 | npm dependencies and npm CLI | the three application `package.json` / `package-lock.json` pairs |
 | Python lint/typecheck/test tooling | `Makefile` `RUFF_VERSION`, `TY_VERSION`, `PYRIGHT_VERSION`, `PYTEST_VERSION` |
-| Python packaging tools | `rust/bigip-report-gen/python/deploy/*-build-requirements.in` and their hashed `.txt` locks |
 | Gradle, Kotlin, IntelliJ SDK and verifier targets | `editors/jetbrains/build.gradle.kts`, `settings.gradle.kts`, `gradle/wrapper/gradle-wrapper.properties` |
 | Mermaid | `Makefile` `MERMAID_VERSION`; the browser fallback in `editors/vscode/src/diagramPanelHtml.ts` must match |
-| CI actions and tool binaries | SHA pins and tool versions in `.github/`; canonical report workflows under `rust/bigip-report-gen/python/deploy/` |
+| CI actions and tool binaries | SHA pins and tool versions in `.github/` |
 
 Dependency upgrades preserve host compatibility: `@types/vscode` follows the
 supported VS Code API floor, and the extension's `@types/node` stays on the
@@ -81,15 +84,15 @@ Electron 32 on Node.js 20.18, so `~20.17`). The WASI transport requires
 the Preview 1 `wasi` 0.11 API; the 0.12+ component API is not an in-place
 replacement. Browser crypto requires both the `getrandom` 0.2 `js` and 0.4
 `wasm_js` backends for the dependency generations that consume them. Keep
-wasm-bindgen's exact report/query pins and every CI CLI pin on the same
-release when refreshing all twelve Cargo roots.
+wasm-bindgen's locked crate version and every CI CLI pin on the same
+release when refreshing all nine Cargo roots.
 
 Audit every Rust root with `bash scripts/dev/cargo-deny-all.sh` and each
 application lockfile with `npm audit`. The Rust wrapper reports each tracked
 workspace and returns a failed status if any audit fails. An existing green
 test run does not replace a fresh advisory check. The root workspace audit
-checks each target separately. The native-only `f5-cli` and `tcl-mcp` roots
-are excluded only for WebAssembly; their complete dependency graphs remain
+checks each target separately. The native-only `tcl-mcp` root
+is excluded only for WebAssembly; its complete dependency graph remains
 audited on every native target. Standalone WebAssembly lockfiles are audited
 in full. Open VSX uses the same
 `@vscode/vsce` release as VS Code packaging through the `ovsx` dependency
@@ -128,13 +131,13 @@ sharing `CARGO_HOME` is fine are in
 
 | Target | Purpose |
 |---|---|
-| `make rust-check` | Rust fast worker: fmt + Clippy/test for the workspace/default graph and report-WASM x509-only graph, plus xtask drift gates (aggregated by CI `pr-gate`) |
+| `make rust-check` | Rust fast worker: fmt + Clippy/test for the workspace/default graph, plus xtask drift gates (aggregated by CI `pr-gate`) |
 | `make prep-pr` | pre-push gate: format + codegen + lint/typecheck + smoke |
 | `make check-all` | lint + typecheck across TypeScript, Rust, Python |
 | `make smoke`, `make smoke-p P=<crate>` | the smoke tier |
 | `make test` | workspace + extension + runtime port + Zed query check. CI also runs `make test-spectcl-compat` and the browser host (`make lsp-server-wasm`, then `npm run test:web` in `editors/vscode`), which have no umbrella target |
 | `make codegen` | regenerate every generated file via `cargo xtask` |
-| `make rust-server` / `rust-tcl` / `rust-f5` / `rust-mcp` | build one native binary |
+| `make rust-server` / `rust-tcl` / `rust-mcp` | build one native binary |
 | `make build-editor-vsix` | the VS Code package (bundles the native servers + the WASI fallback) |
 
 The four build layers (entry points → `scripts/` helpers → CI → gated

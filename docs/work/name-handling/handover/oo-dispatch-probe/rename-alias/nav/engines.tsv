@@ -106,8 +106,8 @@ n07-forward-target.tcl	vm8.5	1	invalid command name "oo::class" ¶     while exe
 n07-forward-target.tcl	vm8.6	0	t:a b
 n07-forward-target.tcl	vm9.0	0	t:a b
 n07-forward-target.tcl	vm9.1	0	t:a b
-n07-forward-target.tcl	rt8.4	1	error: invalid command name "oo::class"
-n07-forward-target.tcl	rt8.5	1	error: invalid command name "oo::class"
+n07-forward-target.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { forward f target a }" ¶     (file "n07-forward-target.tcl" line 2)
+n07-forward-target.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { forward f target a }" ¶     (file "n07-forward-target.tcl" line 2)
 n07-forward-target.tcl	rt8.6	0	t:a b
 n07-forward-target.tcl	rt9.0	0	t:a b
 n07-forward-target.tcl	rt9.1	0	t:a b

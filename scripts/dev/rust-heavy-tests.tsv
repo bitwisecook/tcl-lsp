@@ -9,34 +9,9 @@
 # for hosted-runner speed variance (the same shard ranged 107-166 s).
 # A light test that grows past 30 seconds fails under the ci-light profile:
 # make it faster, or list it here. Keep rows sorted.
-bigip-report-gen-rust::apm	graph_model_is_vpe_shaped
-bigip-report-gen-rust::apm	model_carries_apm_walk
-bigip-report-gen-rust::apm	report_has_apm_tab
-bigip-report-gen-rust::certs	cert_fields_and_chain_parsed_from_ucs_filestore
-bigip-report-gen-rust::certs	constrained_pattern_filters_orphans_by_name
-bigip-report-gen-rust::certs	cross_irule_proc_call_links_library
-bigip-report-gen-rust::certs	default_objects_are_tagged_and_never_orphans
-bigip-report-gen-rust::certs	dynamic_irule_demotes_orphan_to_possible
-bigip-report-gen-rust::certs	irule_flowchart_is_graph_json
-bigip-report-gen-rust::certs	irule_highlight_marks_commands_vars_events
-bigip-report-gen-rust::certs	multi_ucs_shared_cache_path_does_not_collide
-bigip-report-gen-rust::certs	orphan_reachability_is_partition_aware
-bigip-report-gen-rust::report	build_report_html_self_contained
-bigip-report-gen-rust::report	configuration_diagnostics_render_in_their_object_tabs
-bigip-report-gen-rust::report	console_can_be_disabled
-bigip-report-gen-rust::report	footer_shows_version_and_git_hash
-bigip-report-gen-rust::report	project_marks_inlined_as_svg_with_unique_ids
-bigip-report-gen-rust::report	the_estate_model_has_the_shape_the_report_renders_from
-bigip-report-gen-rust::report	web_shell_irule_surfaces_forensics_tab_without_files
 bpf-tcl::elf	matches_clang_reference_machine_and_type
 bpf-tcl::hardening	stack_pressure_is_reported_with_source_context
 f5-xc-it::differential	rust_translator_matches_golden_fixture
-tcl-bigip-it::integration	integration_cleanup::cleanup
-tcl-bigip-it::integration	integration_graph_edges::graph_edges
-tcl-bigip-it::integration	integration_stats::stats
-tcl-bigip-query-it::integration	graph::graph
-tcl-bigip-query-it::integration	projection::projection
-tcl-bigip-query-it::integration	registry_refs::projection_pathref_targets_agree_with_the_registry
 tcl-cli	commands::graphs::tests::logical_cli_symbols_share_current_outline_and_parameter_owners
 tcl-cli	tui::tests::cursor_clamps_to_visible_rows
 tcl-cli	tui::tests::detail_reflects_cursor_node
@@ -1099,7 +1074,7 @@ tcl-vm-it::it_4	selected_frame_coroutines::selected_proc_upvar
 tcl-vm-it::it_4	selected_frame_coroutines::shifted_error_stack_survives_suspension
 tcl-vm-it::it_4	selected_frame_coroutines::twice_yield
 tcl-vm-it::it_4	selected_frame_coroutines::two_coroutines
-tcl-vm-it::it_4	tcltest_load::real_tcl_9_0_4_init_discovers_tcltest_via_package_require
+tcl-vm-it::it_4	tcltest_load::real_tcl_9_0_5_init_discovers_tcltest_via_package_require
 tcl-vm-it::it_4	tcltest_load::upstream_array_get_read_trace_definitions_pass_after_real_startup
 tcl-vm-it::it_4	tcltest_load::upstream_channel_output_cases_use_real_tcltest
 tcl-vm-it::it_4	tcltest_load::upstream_dict_info_definitions_pass_after_real_startup

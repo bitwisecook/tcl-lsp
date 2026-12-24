@@ -20,7 +20,7 @@
 
 use core::str::FromStr;
 
-use tcl_bigip::validator::{ConfigDiagnostic, DiagSeverity};
+use bigip_conf::validator::{ConfigDiagnostic, DiagSeverity};
 use tcl_core_types::{DiagCode, Severity, UnknownDiagCode};
 use tcl_ide_diagnostics::diagnostic_policy::Finding;
 use tcl_lexer::Span;
@@ -58,10 +58,10 @@ pub fn configuration_finding(diagnostic: &ConfigDiagnostic) -> Result<Finding, U
 const BIGIP_DEFAULT_PARTITION: &str = "Common";
 
 /// The BIG-IP config / iApp model validators' output as findings. A
-/// [`tcl_bigip::validator::ConfigDiagnostic`] carries an **inclusive** end
+/// [`bigip_conf::validator::ConfigDiagnostic`] carries an **inclusive** end
 /// offset; the conversion makes it exclusive, as every other producer's is.
 /// A spelling the catalogue lacks is a conversion failure and is dropped.
-fn model_findings(diagnostics: &[tcl_bigip::validator::ConfigDiagnostic]) -> Vec<Finding> {
+fn model_findings(diagnostics: &[bigip_conf::validator::ConfigDiagnostic]) -> Vec<Finding> {
     diagnostics
         .iter()
         .filter_map(|d| configuration_finding(d).ok())
@@ -71,11 +71,11 @@ fn model_findings(diagnostics: &[tcl_bigip::validator::ConfigDiagnostic]) -> Vec
 /// BIG-IP config findings (`BIGIP6001`–
 /// `BIGIP6012`).  BIG-IP `.conf` text is not Tcl source — it has its own
 /// model-level validator
-/// ([`tcl_bigip::validator::validate_bigip_source`]). A conversion; the
+/// ([`bigip_conf::validator::validate_bigip_source`]). A conversion; the
 /// policy step decides what shows.
 #[must_use]
 pub fn bigip_config_findings(text: &str) -> Vec<Finding> {
-    model_findings(&tcl_bigip::validator::validate_bigip_source(
+    model_findings(&bigip_conf::validator::validate_bigip_source(
         text,
         BIGIP_DEFAULT_PARTITION,
     ))
@@ -89,7 +89,7 @@ pub fn refine_signed_data_group_diagnostics<'a>(
     use std::fmt::Write as _;
     let configs: Vec<_> = configuration_texts
         .map(|text| {
-            tcl_bigip::parser::driver::parse_bigip_conf(
+            bigip_conf::parser::driver::parse_bigip_conf(
                 &tcl_lexer::normalise_lone_cr(text),
                 BIGIP_DEFAULT_PARTITION,
             )
@@ -98,7 +98,7 @@ pub fn refine_signed_data_group_diagnostics<'a>(
     if configs.is_empty() {
         return;
     }
-    let groups = tcl_bigip::model::DataGroupKeys::from_configs(&configs);
+    let groups = bigip_conf::model::DataGroupKeys::from_configs(&configs);
     for diagnostic in diagnostics {
         let Some(comparison) = &diagnostic.evidence.signed_data_group_comparison else {
             continue;
@@ -120,13 +120,13 @@ pub fn refine_signed_data_group_diagnostics<'a>(
 }
 
 /// A retained iApp implementation analysis for a presentation's sibling.
-pub struct IappImplementationReferences(tcl_bigip::apl::IappSourceReferences);
+pub struct IappImplementationReferences(bigip_conf::apl::IappSourceReferences);
 
 /// Analyse implementation references in the caller's selected iApp dialect.
 #[must_use]
 pub fn iapp_implementation_references(source: &str, dialect: &str) -> IappImplementationReferences {
     let environment = tcl_registry::model::ingress::resolve_environment(dialect);
-    IappImplementationReferences(tcl_bigip::apl::extract_iapp_var_refs_with_context(
+    IappImplementationReferences(bigip_conf::apl::extract_iapp_var_refs_with_context(
         source,
         environment.analyser_profile(),
         environment.default_context_registry(),
@@ -141,9 +141,9 @@ pub fn apl_presentation_findings(
     implementation: Option<&IappImplementationReferences>,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> Vec<Finding> {
-    let model = tcl_bigip::apl::parse_apl(text);
+    let model = bigip_conf::apl::parse_apl(text);
     let references = implementation.and_then(|source| source.0.complete_references());
-    model_findings(&tcl_bigip::apl::validate_iapp_presentation(
+    model_findings(&bigip_conf::apl::validate_iapp_presentation(
         &model, references, dialect,
     ))
 }
