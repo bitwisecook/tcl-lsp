@@ -92,6 +92,15 @@ impl CfgBuilder<'_> {
                 .collect();
             let texts: Vec<String> = args.iter().map(|word| word.text.clone()).collect();
             let command = target.command.trim_start_matches(':');
+            // The link of `dict with` lasts for its script.
+            let spellings: Vec<&str> = texts.iter().map(String::as_str).collect();
+            if !self
+                .registry
+                .plain_body_arg_indices(command, &spellings)
+                .is_empty()
+            {
+                continue;
+            }
             if crate::var_scoping::is_scope_alias_call(self.registry, command, &texts)
                 || !crate::lowering::variable_trace_write_indices(self.registry, command, &texts)
                     .is_empty()
