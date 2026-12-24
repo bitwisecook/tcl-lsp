@@ -4201,6 +4201,20 @@ async fn report_analysis_worker_panic(
     );
     eprintln!("{message}");
     client.log_message(MessageType::ERROR, message).await;
+    log_diagnostics_failed(client, uri).await;
+}
+
+/// End a run that published nothing because its worker panicked with a marker
+/// of its own, where a finished run logs its timing, so that a client waiting
+/// for `uri` to settle can tell the two apart (#3460).
+async fn log_diagnostics_failed(client: &Client, uri: &Uri) {
+    client
+        .log_message(MessageType::LOG, diagnostics_failed_marker(uri))
+        .await;
+}
+
+fn diagnostics_failed_marker(uri: &Uri) -> String {
+    format!("[timing] deep diagnostics failed (uri={})", uri.as_str())
 }
 
 /// Run `work` on this worker thread with the workspace's `SpecTcl` hook host
@@ -7566,6 +7580,7 @@ async fn publish_diagnostics_result(
                     format!("diagnostics worker panicked: {err}"),
                 )
                 .await;
+            log_diagnostics_failed(delivery.client, delivery.uri).await;
             return true;
         }
     };
@@ -45127,6 +45142,34 @@ proc p {} {
             files.get(&uri).map(|file| file.text(&*db).as_str()),
             Some("set release_ready 2\n"),
             "the deferred setter must publish after the census reaches zero",
+        );
+    }
+
+    /// A run that ends in a panic says so where a finished one logs its timing,
+    /// or a client waiting for the document to settle cannot tell it from a
+    /// slow run (#3460).
+    #[tokio::test]
+    async fn a_diagnostics_worker_panic_ends_with_a_failed_marker() {
+        use futures_util::StreamExt as _;
+        let (service, mut socket) = tower_lsp_server::LspService::new(Backend::new);
+        let client = service.inner().client.clone();
+        let uri = Uri::from_str("file:///proj/a.tcl").unwrap();
+        let panicked = crate::rt::spawn_blocking(|| panic!("a worker panic of the test"))
+            .await
+            .expect_err("the worker panics");
+        let report = crate::rt::spawn(async move {
+            report_analysis_worker_panic(&client, &uri, "incremental", &panicked).await;
+        });
+        let mut messages = Vec::new();
+        while messages.len() < 2 {
+            let sent = socket.next().await.expect("the client sends two messages");
+            messages.push(sent.params().unwrap()["message"].as_str().unwrap().to_owned());
+        }
+        report.await.unwrap();
+        assert!(messages[0].contains("NOT known to be clean"), "{messages:?}");
+        assert_eq!(
+            messages[1],
+            "[timing] deep diagnostics failed (uri=file:///proj/a.tcl)"
         );
     }
 
