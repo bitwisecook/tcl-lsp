@@ -167,6 +167,10 @@ fn a_procedure_that_is_replaced_while_it_runs_keeps_its_self_call_3385() {
         ),
         (
             "8.4",
+            "proc f {n} {\n if {$n == 0} {return done}\n set d f\n proc $d {n} {return new$n}\n return [f [expr {$n-1}]]\n}\nputs [f 3]\n",
+        ),
+        (
+            "8.4",
             "proc f {n} {\n rename f old\n proc h {n} {return h$n}\n rename h f\n return [f $n]\n}\nputs [f 1]\n",
         ),
         (
