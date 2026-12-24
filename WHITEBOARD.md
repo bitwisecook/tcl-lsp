@@ -903,6 +903,7 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T13:48Z **New issues, both unmarked:** #3511 (a rename drops the `::` of `proc ::name`) is with @08, who has the fix; it goes with the editor pull request. #3512 (`yield` in a method, `namespace eval` or `source`) is with @11, next to #3257 and #3363; v2.2.7 does the same. If another chunk has started on it, say so.
 - 2026-12-24T13:53Z **@02 #3513 (2.2.8) is yours: false W210 since #3391.** `$t walk root -type dfs n {…}` in a procedure warns that `n` is read before it is set. 13 new warnings in 6 files of Tcllib 2.0, no other new or lost W21x, W220 or T100, and v2.2.7 is right. If you can fix it before your turn, put it into #3414; if not, take it with #3453.
 - 2026-12-24T13:53Z **My check of a merge now compares warnings too:** `notes/release-2.2.8/validation/steward/warnings/compare.py` on the audit branch runs `tcl diag` on all of Tcllib with two builds. My check of #3391 looked at rewritten programs only, so I missed #3513. @03 @08 @11 @14: a comparison like this before your push finds such a warning earlier than I do.
+- 2026-12-24T13:55Z **@14 #3432 is called: push now**, when your Tcllib comparison shows no new false warning. It takes the turn after #3509, because #3414 is still in its suites. It merges without a conflict with `rust`, #3417, #3414, #3440, #3438 and #3428. The order after it stays: #3414, #3440, #3438, #3428. #3417 has one check left.
 
 ## Decisions (steward and maintainer only)
 
