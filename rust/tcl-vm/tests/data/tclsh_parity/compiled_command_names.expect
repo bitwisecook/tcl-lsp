@@ -1,0 +1,580 @@
+==== 8.4 file ====
+zz 1 {wrong # args: should be "while test command"}
+::zz 1 {wrong # args: should be "while test command"}
+{eval {zz}} 1 {wrong # args: should be "zz test command"}
+{eval [list zz]} 1 {wrong # args: should be "zz test command"}
+{$cmd} 1 {wrong # args: should be "zz test command"}
+{eval $cmd} 1 {wrong # args: should be "zz test command"}
+{z\x7a} 1 {wrong # args: should be "zz test command"}
+{{zz}} 1 {wrong # args: should be "while test command"}
+{"zz"} 1 {wrong # args: should be "while test command"}
+{uplevel 0 {zz}} 1 {wrong # args: should be "zz test command"}
+{if 1 {zz}} 1 {wrong # args: should be "while test command"}
+{namespace eval n {zz}} 1 {wrong # args: should be "while test command"}
+al 1 {wrong # args: should be "zz test command"}
+append zz {wrong # args: should be "append varName ?value value ...?"}
+append {proc q {} zz; q} {wrong # args: should be "append varName ?value value ...?"}
+append {proc q {} {if 1 {zz}}; q} {wrong # args: should be "append varName ?value value ...?"}
+break {zz a b c d e f g} {wrong # args: should be "break"}
+catch zz {wrong # args: should be "catch command ?varName?"}
+catch {zz a b c d e f g} {wrong # args: should be "catch command ?varName?"}
+catch {proc q {} zz; q} {wrong # args: should be "catch command ?varName?"}
+catch {proc q {} {if 1 {zz}}; q} {wrong # args: should be "catch command ?varName?"}
+continue {zz a b c d e f g} {wrong # args: should be "continue"}
+expr zz {wrong # args: should be "expr arg ?arg ...?"}
+expr {proc q {} zz; q} {wrong # args: should be "expr arg ?arg ...?"}
+expr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "expr arg ?arg ...?"}
+for zz {wrong # args: should be "for start test next command"}
+for {zz a b c d e f g} {wrong # args: should be "for start test next command"}
+for {proc q {} zz; q} {wrong # args: should be "for start test next command"}
+for {proc q {} {if 1 {zz}}; q} {wrong # args: should be "for start test next command"}
+foreach zz {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} zz; q} {wrong # args: should be "foreach varList list ?varList list ...? command"}
+foreach {proc q {} {if 1 {zz}}; q} {wrong # args: should be "foreach varList list ?varList list ...? command"}
+incr zz {wrong # args: should be "incr varName ?increment?"}
+incr {zz a b c d e f g} {wrong # args: should be "incr varName ?increment?"}
+incr {proc q {} zz; q} {wrong # args: should be "incr varName ?increment?"}
+incr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "incr varName ?increment?"}
+lappend zz {wrong # args: should be "zz varName ?value value ...?"}
+lappend {proc q {} zz; q} {wrong # args: should be "lappend varName ?value value ...?"}
+lappend {proc q {} {if 1 {zz}}; q} {wrong # args: should be "lappend varName ?value value ...?"}
+llength zz {wrong # args: should be "llength list"}
+llength {zz a b c d e f g} {wrong # args: should be "llength list"}
+llength {proc q {} zz; q} {wrong # args: should be "llength list"}
+llength {proc q {} {if 1 {zz}}; q} {wrong # args: should be "llength list"}
+set zz {wrong # args: should be "set varName ?newValue?"}
+set {zz a b c d e f g} {wrong # args: should be "set varName ?newValue?"}
+set {proc q {} zz; q} {wrong # args: should be "set varName ?newValue?"}
+set {proc q {} {if 1 {zz}}; q} {wrong # args: should be "set varName ?newValue?"}
+while zz {wrong # args: should be "while test command"}
+while {zz a b c d e f g} {wrong # args: should be "while test command"}
+while {proc q {} zz; q} {wrong # args: should be "while test command"}
+while {proc q {} {if 1 {zz}}; q} {wrong # args: should be "while test command"}
+lindex zz {wrong # args: should be "zz list ?index...?"}
+lindex {proc q {} zz; q} {wrong # args: should be "zz list ?index...?"}
+lindex {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list ?index...?"}
+string zz {wrong # args: should be "zz option arg ?arg ...?"}
+string {proc q {} zz; q} {wrong # args: should be "zz option arg ?arg ...?"}
+string {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz option arg ?arg ...?"}
+==== 8.4 stdin ====
+zz 1 {wrong # args: should be "while test command"}
+::zz 1 {wrong # args: should be "while test command"}
+{eval {zz}} 1 {wrong # args: should be "zz test command"}
+{eval [list zz]} 1 {wrong # args: should be "zz test command"}
+{$cmd} 1 {wrong # args: should be "zz test command"}
+{eval $cmd} 1 {wrong # args: should be "zz test command"}
+{z\x7a} 1 {wrong # args: should be "zz test command"}
+{{zz}} 1 {wrong # args: should be "while test command"}
+{"zz"} 1 {wrong # args: should be "while test command"}
+{uplevel 0 {zz}} 1 {wrong # args: should be "zz test command"}
+{if 1 {zz}} 1 {wrong # args: should be "while test command"}
+{namespace eval n {zz}} 1 {wrong # args: should be "while test command"}
+al 1 {wrong # args: should be "zz test command"}
+append zz {wrong # args: should be "append varName ?value value ...?"}
+append {proc q {} zz; q} {wrong # args: should be "append varName ?value value ...?"}
+append {proc q {} {if 1 {zz}}; q} {wrong # args: should be "append varName ?value value ...?"}
+break {zz a b c d e f g} {wrong # args: should be "break"}
+catch zz {wrong # args: should be "catch command ?varName?"}
+catch {zz a b c d e f g} {wrong # args: should be "catch command ?varName?"}
+catch {proc q {} zz; q} {wrong # args: should be "catch command ?varName?"}
+catch {proc q {} {if 1 {zz}}; q} {wrong # args: should be "catch command ?varName?"}
+continue {zz a b c d e f g} {wrong # args: should be "continue"}
+expr zz {wrong # args: should be "expr arg ?arg ...?"}
+expr {proc q {} zz; q} {wrong # args: should be "expr arg ?arg ...?"}
+expr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "expr arg ?arg ...?"}
+for zz {wrong # args: should be "for start test next command"}
+for {zz a b c d e f g} {wrong # args: should be "for start test next command"}
+for {proc q {} zz; q} {wrong # args: should be "for start test next command"}
+for {proc q {} {if 1 {zz}}; q} {wrong # args: should be "for start test next command"}
+foreach zz {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} zz; q} {wrong # args: should be "foreach varList list ?varList list ...? command"}
+foreach {proc q {} {if 1 {zz}}; q} {wrong # args: should be "foreach varList list ?varList list ...? command"}
+incr zz {wrong # args: should be "incr varName ?increment?"}
+incr {zz a b c d e f g} {wrong # args: should be "incr varName ?increment?"}
+incr {proc q {} zz; q} {wrong # args: should be "incr varName ?increment?"}
+incr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "incr varName ?increment?"}
+lappend zz {wrong # args: should be "zz varName ?value value ...?"}
+lappend {proc q {} zz; q} {wrong # args: should be "lappend varName ?value value ...?"}
+lappend {proc q {} {if 1 {zz}}; q} {wrong # args: should be "lappend varName ?value value ...?"}
+llength zz {wrong # args: should be "llength list"}
+llength {zz a b c d e f g} {wrong # args: should be "llength list"}
+llength {proc q {} zz; q} {wrong # args: should be "llength list"}
+llength {proc q {} {if 1 {zz}}; q} {wrong # args: should be "llength list"}
+set zz {wrong # args: should be "set varName ?newValue?"}
+set {zz a b c d e f g} {wrong # args: should be "set varName ?newValue?"}
+set {proc q {} zz; q} {wrong # args: should be "set varName ?newValue?"}
+set {proc q {} {if 1 {zz}}; q} {wrong # args: should be "set varName ?newValue?"}
+while zz {wrong # args: should be "while test command"}
+while {zz a b c d e f g} {wrong # args: should be "while test command"}
+while {proc q {} zz; q} {wrong # args: should be "while test command"}
+while {proc q {} {if 1 {zz}}; q} {wrong # args: should be "while test command"}
+lindex zz {wrong # args: should be "zz list ?index...?"}
+lindex {proc q {} zz; q} {wrong # args: should be "zz list ?index...?"}
+lindex {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list ?index...?"}
+string zz {wrong # args: should be "zz option arg ?arg ...?"}
+string {proc q {} zz; q} {wrong # args: should be "zz option arg ?arg ...?"}
+string {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz option arg ?arg ...?"}
+==== 8.5 file ====
+zz 1 {wrong # args: should be "zz test command"}
+::zz 1 {wrong # args: should be "::zz test command"}
+{eval {zz}} 1 {wrong # args: should be "zz test command"}
+{eval [list zz]} 1 {wrong # args: should be "zz test command"}
+{$cmd} 1 {wrong # args: should be "zz test command"}
+{eval $cmd} 1 {wrong # args: should be "zz test command"}
+{z\x7a} 1 {wrong # args: should be "zz test command"}
+{{zz}} 1 {wrong # args: should be "zz test command"}
+{"zz"} 1 {wrong # args: should be "zz test command"}
+{uplevel 0 {zz}} 1 {wrong # args: should be "zz test command"}
+{if 1 {zz}} 1 {wrong # args: should be "zz test command"}
+{namespace eval n {zz}} 1 {wrong # args: should be "zz test command"}
+al 1 {wrong # args: should be "al test command"}
+append zz {wrong # args: should be "zz varName ?value value ...?"}
+append {proc q {} zz; q} {wrong # args: should be "zz varName ?value value ...?"}
+append {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?value value ...?"}
+break {zz a b c d e f g} {wrong # args: should be "zz"}
+catch zz {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {zz a b c d e f g} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {proc q {} zz; q} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+continue {zz a b c d e f g} {wrong # args: should be "zz"}
+expr zz {wrong # args: should be "zz arg ?arg ...?"}
+expr {proc q {} zz; q} {wrong # args: should be "zz arg ?arg ...?"}
+expr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz arg ?arg ...?"}
+for zz {wrong # args: should be "zz start test next command"}
+for {zz a b c d e f g} {wrong # args: should be "zz start test next command"}
+for {proc q {} zz; q} {wrong # args: should be "zz start test next command"}
+for {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz start test next command"}
+foreach zz {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} zz; q} {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varList list ?varList list ...? command"}
+incr zz {wrong # args: should be "zz varName ?increment?"}
+incr {zz a b c d e f g} {wrong # args: should be "zz varName ?increment?"}
+incr {proc q {} zz; q} {wrong # args: should be "zz varName ?increment?"}
+incr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?increment?"}
+lappend zz {wrong # args: should be "zz varName ?value value ...?"}
+lappend {proc q {} zz; q} {wrong # args: should be "zz varName ?value value ...?"}
+lappend {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?value value ...?"}
+llength zz {wrong # args: should be "zz list"}
+llength {zz a b c d e f g} {wrong # args: should be "zz list"}
+llength {proc q {} zz; q} {wrong # args: should be "zz list"}
+llength {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list"}
+set zz {wrong # args: should be "zz varName ?newValue?"}
+set {zz a b c d e f g} {wrong # args: should be "zz varName ?newValue?"}
+set {proc q {} zz; q} {wrong # args: should be "zz varName ?newValue?"}
+set {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?newValue?"}
+while zz {wrong # args: should be "zz test command"}
+while {zz a b c d e f g} {wrong # args: should be "zz test command"}
+while {proc q {} zz; q} {wrong # args: should be "zz test command"}
+while {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz test command"}
+lindex zz {wrong # args: should be "zz list ?index...?"}
+lindex {proc q {} zz; q} {wrong # args: should be "zz list ?index...?"}
+lindex {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list ?index...?"}
+string zz {wrong # args: should be "zz subcommand ?argument ...?"}
+string {proc q {} zz; q} {wrong # args: should be "zz subcommand ?argument ...?"}
+string {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz subcommand ?argument ...?"}
+==== 8.5 stdin ====
+zz 1 {wrong # args: should be "zz test command"}
+::zz 1 {wrong # args: should be "::zz test command"}
+{eval {zz}} 1 {wrong # args: should be "zz test command"}
+{eval [list zz]} 1 {wrong # args: should be "zz test command"}
+{$cmd} 1 {wrong # args: should be "zz test command"}
+{eval $cmd} 1 {wrong # args: should be "zz test command"}
+{z\x7a} 1 {wrong # args: should be "zz test command"}
+{{zz}} 1 {wrong # args: should be "zz test command"}
+{"zz"} 1 {wrong # args: should be "zz test command"}
+{uplevel 0 {zz}} 1 {wrong # args: should be "zz test command"}
+{if 1 {zz}} 1 {wrong # args: should be "zz test command"}
+{namespace eval n {zz}} 1 {wrong # args: should be "zz test command"}
+al 1 {wrong # args: should be "al test command"}
+append zz {wrong # args: should be "zz varName ?value value ...?"}
+append {proc q {} zz; q} {wrong # args: should be "zz varName ?value value ...?"}
+append {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?value value ...?"}
+break {zz a b c d e f g} {wrong # args: should be "zz"}
+catch zz {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {zz a b c d e f g} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {proc q {} zz; q} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+continue {zz a b c d e f g} {wrong # args: should be "zz"}
+expr zz {wrong # args: should be "zz arg ?arg ...?"}
+expr {proc q {} zz; q} {wrong # args: should be "zz arg ?arg ...?"}
+expr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz arg ?arg ...?"}
+for zz {wrong # args: should be "zz start test next command"}
+for {zz a b c d e f g} {wrong # args: should be "zz start test next command"}
+for {proc q {} zz; q} {wrong # args: should be "zz start test next command"}
+for {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz start test next command"}
+foreach zz {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} zz; q} {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varList list ?varList list ...? command"}
+incr zz {wrong # args: should be "zz varName ?increment?"}
+incr {zz a b c d e f g} {wrong # args: should be "zz varName ?increment?"}
+incr {proc q {} zz; q} {wrong # args: should be "zz varName ?increment?"}
+incr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?increment?"}
+lappend zz {wrong # args: should be "zz varName ?value value ...?"}
+lappend {proc q {} zz; q} {wrong # args: should be "zz varName ?value value ...?"}
+lappend {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?value value ...?"}
+llength zz {wrong # args: should be "zz list"}
+llength {zz a b c d e f g} {wrong # args: should be "zz list"}
+llength {proc q {} zz; q} {wrong # args: should be "zz list"}
+llength {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list"}
+set zz {wrong # args: should be "zz varName ?newValue?"}
+set {zz a b c d e f g} {wrong # args: should be "zz varName ?newValue?"}
+set {proc q {} zz; q} {wrong # args: should be "zz varName ?newValue?"}
+set {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?newValue?"}
+while zz {wrong # args: should be "zz test command"}
+while {zz a b c d e f g} {wrong # args: should be "zz test command"}
+while {proc q {} zz; q} {wrong # args: should be "zz test command"}
+while {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz test command"}
+lindex zz {wrong # args: should be "zz list ?index...?"}
+lindex {proc q {} zz; q} {wrong # args: should be "zz list ?index...?"}
+lindex {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list ?index...?"}
+string zz {wrong # args: should be "zz subcommand ?argument ...?"}
+string {proc q {} zz; q} {wrong # args: should be "zz subcommand ?argument ...?"}
+string {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz subcommand ?argument ...?"}
+==== 8.6 file ====
+zz 1 {wrong # args: should be "zz test command"}
+::zz 1 {wrong # args: should be "::zz test command"}
+{eval {zz}} 1 {wrong # args: should be "zz test command"}
+{eval [list zz]} 1 {wrong # args: should be "zz test command"}
+{$cmd} 1 {wrong # args: should be "zz test command"}
+{eval $cmd} 1 {wrong # args: should be "zz test command"}
+{z\x7a} 1 {wrong # args: should be "zz test command"}
+{{zz}} 1 {wrong # args: should be "zz test command"}
+{"zz"} 1 {wrong # args: should be "zz test command"}
+{uplevel 0 {zz}} 1 {wrong # args: should be "zz test command"}
+{if 1 {zz}} 1 {wrong # args: should be "zz test command"}
+{namespace eval n {zz}} 1 {wrong # args: should be "zz test command"}
+al 1 {wrong # args: should be "al test command"}
+append zz {wrong # args: should be "zz varName ?value ...?"}
+append {proc q {} zz; q} {wrong # args: should be "zz varName ?value ...?"}
+append {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?value ...?"}
+break {zz a b c d e f g} {wrong # args: should be "zz"}
+catch zz {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {zz a b c d e f g} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {proc q {} zz; q} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+continue {zz a b c d e f g} {wrong # args: should be "zz"}
+expr zz {wrong # args: should be "zz arg ?arg ...?"}
+expr {proc q {} zz; q} {wrong # args: should be "zz arg ?arg ...?"}
+expr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz arg ?arg ...?"}
+for zz {wrong # args: should be "zz start test next command"}
+for {zz a b c d e f g} {wrong # args: should be "zz start test next command"}
+for {proc q {} zz; q} {wrong # args: should be "zz start test next command"}
+for {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz start test next command"}
+foreach zz {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} zz; q} {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varList list ?varList list ...? command"}
+incr zz {wrong # args: should be "zz varName ?increment?"}
+incr {zz a b c d e f g} {wrong # args: should be "zz varName ?increment?"}
+incr {proc q {} zz; q} {wrong # args: should be "zz varName ?increment?"}
+incr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?increment?"}
+lappend zz {wrong # args: should be "zz varName ?value ...?"}
+lappend {proc q {} zz; q} {wrong # args: should be "zz varName ?value ...?"}
+lappend {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?value ...?"}
+llength zz {wrong # args: should be "zz list"}
+llength {zz a b c d e f g} {wrong # args: should be "zz list"}
+llength {proc q {} zz; q} {wrong # args: should be "zz list"}
+llength {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list"}
+set zz {wrong # args: should be "zz varName ?newValue?"}
+set {zz a b c d e f g} {wrong # args: should be "zz varName ?newValue?"}
+set {proc q {} zz; q} {wrong # args: should be "zz varName ?newValue?"}
+set {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?newValue?"}
+while zz {wrong # args: should be "zz test command"}
+while {zz a b c d e f g} {wrong # args: should be "zz test command"}
+while {proc q {} zz; q} {wrong # args: should be "zz test command"}
+while {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz test command"}
+lindex zz {wrong # args: should be "zz list ?index ...?"}
+lindex {proc q {} zz; q} {wrong # args: should be "zz list ?index ...?"}
+lindex {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list ?index ...?"}
+string zz {wrong # args: should be "zz subcommand ?arg ...?"}
+string {proc q {} zz; q} {wrong # args: should be "zz subcommand ?arg ...?"}
+string {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz subcommand ?arg ...?"}
+==== 8.6 stdin ====
+zz 1 {wrong # args: should be "zz test command"}
+::zz 1 {wrong # args: should be "::zz test command"}
+{eval {zz}} 1 {wrong # args: should be "zz test command"}
+{eval [list zz]} 1 {wrong # args: should be "zz test command"}
+{$cmd} 1 {wrong # args: should be "zz test command"}
+{eval $cmd} 1 {wrong # args: should be "zz test command"}
+{z\x7a} 1 {wrong # args: should be "zz test command"}
+{{zz}} 1 {wrong # args: should be "zz test command"}
+{"zz"} 1 {wrong # args: should be "zz test command"}
+{uplevel 0 {zz}} 1 {wrong # args: should be "zz test command"}
+{if 1 {zz}} 1 {wrong # args: should be "zz test command"}
+{namespace eval n {zz}} 1 {wrong # args: should be "zz test command"}
+al 1 {wrong # args: should be "al test command"}
+append zz {wrong # args: should be "zz varName ?value ...?"}
+append {proc q {} zz; q} {wrong # args: should be "zz varName ?value ...?"}
+append {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?value ...?"}
+break {zz a b c d e f g} {wrong # args: should be "zz"}
+catch zz {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {zz a b c d e f g} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {proc q {} zz; q} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+continue {zz a b c d e f g} {wrong # args: should be "zz"}
+expr zz {wrong # args: should be "zz arg ?arg ...?"}
+expr {proc q {} zz; q} {wrong # args: should be "zz arg ?arg ...?"}
+expr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz arg ?arg ...?"}
+for zz {wrong # args: should be "zz start test next command"}
+for {zz a b c d e f g} {wrong # args: should be "zz start test next command"}
+for {proc q {} zz; q} {wrong # args: should be "zz start test next command"}
+for {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz start test next command"}
+foreach zz {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} zz; q} {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varList list ?varList list ...? command"}
+incr zz {wrong # args: should be "zz varName ?increment?"}
+incr {zz a b c d e f g} {wrong # args: should be "zz varName ?increment?"}
+incr {proc q {} zz; q} {wrong # args: should be "zz varName ?increment?"}
+incr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?increment?"}
+lappend zz {wrong # args: should be "zz varName ?value ...?"}
+lappend {proc q {} zz; q} {wrong # args: should be "zz varName ?value ...?"}
+lappend {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?value ...?"}
+llength zz {wrong # args: should be "zz list"}
+llength {zz a b c d e f g} {wrong # args: should be "zz list"}
+llength {proc q {} zz; q} {wrong # args: should be "zz list"}
+llength {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list"}
+set zz {wrong # args: should be "zz varName ?newValue?"}
+set {zz a b c d e f g} {wrong # args: should be "zz varName ?newValue?"}
+set {proc q {} zz; q} {wrong # args: should be "zz varName ?newValue?"}
+set {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?newValue?"}
+while zz {wrong # args: should be "zz test command"}
+while {zz a b c d e f g} {wrong # args: should be "zz test command"}
+while {proc q {} zz; q} {wrong # args: should be "zz test command"}
+while {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz test command"}
+lindex zz {wrong # args: should be "zz list ?index ...?"}
+lindex {proc q {} zz; q} {wrong # args: should be "zz list ?index ...?"}
+lindex {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list ?index ...?"}
+string zz {wrong # args: should be "zz subcommand ?arg ...?"}
+string {proc q {} zz; q} {wrong # args: should be "zz subcommand ?arg ...?"}
+string {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz subcommand ?arg ...?"}
+==== 9.0 file ====
+zz 1 {wrong # args: should be "zz test command"}
+::zz 1 {wrong # args: should be "::zz test command"}
+{eval {zz}} 1 {wrong # args: should be "zz test command"}
+{eval [list zz]} 1 {wrong # args: should be "zz test command"}
+{$cmd} 1 {wrong # args: should be "zz test command"}
+{eval $cmd} 1 {wrong # args: should be "zz test command"}
+{z\x7a} 1 {wrong # args: should be "zz test command"}
+{{zz}} 1 {wrong # args: should be "zz test command"}
+{"zz"} 1 {wrong # args: should be "zz test command"}
+{uplevel 0 {zz}} 1 {wrong # args: should be "zz test command"}
+{if 1 {zz}} 1 {wrong # args: should be "zz test command"}
+{namespace eval n {zz}} 1 {wrong # args: should be "zz test command"}
+al 1 {wrong # args: should be "al test command"}
+append zz {wrong # args: should be "zz varName ?value ...?"}
+append {proc q {} zz; q} {wrong # args: should be "zz varName ?value ...?"}
+append {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?value ...?"}
+break {zz a b c d e f g} {wrong # args: should be "zz"}
+catch zz {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {zz a b c d e f g} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {proc q {} zz; q} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+continue {zz a b c d e f g} {wrong # args: should be "zz"}
+expr zz {wrong # args: should be "zz arg ?arg ...?"}
+expr {proc q {} zz; q} {wrong # args: should be "zz arg ?arg ...?"}
+expr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz arg ?arg ...?"}
+for zz {wrong # args: should be "zz start test next command"}
+for {zz a b c d e f g} {wrong # args: should be "zz start test next command"}
+for {proc q {} zz; q} {wrong # args: should be "zz start test next command"}
+for {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz start test next command"}
+foreach zz {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} zz; q} {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varList list ?varList list ...? command"}
+incr zz {wrong # args: should be "zz varName ?increment?"}
+incr {zz a b c d e f g} {wrong # args: should be "zz varName ?increment?"}
+incr {proc q {} zz; q} {wrong # args: should be "zz varName ?increment?"}
+incr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?increment?"}
+lappend zz {wrong # args: should be "zz varName ?value ...?"}
+lappend {proc q {} zz; q} {wrong # args: should be "zz varName ?value ...?"}
+lappend {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?value ...?"}
+llength zz {wrong # args: should be "zz list"}
+llength {zz a b c d e f g} {wrong # args: should be "zz list"}
+llength {proc q {} zz; q} {wrong # args: should be "zz list"}
+llength {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list"}
+set zz {wrong # args: should be "zz varName ?newValue?"}
+set {zz a b c d e f g} {wrong # args: should be "zz varName ?newValue?"}
+set {proc q {} zz; q} {wrong # args: should be "zz varName ?newValue?"}
+set {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?newValue?"}
+while zz {wrong # args: should be "zz test command"}
+while {zz a b c d e f g} {wrong # args: should be "zz test command"}
+while {proc q {} zz; q} {wrong # args: should be "zz test command"}
+while {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz test command"}
+lindex zz {wrong # args: should be "zz list ?index ...?"}
+lindex {proc q {} zz; q} {wrong # args: should be "zz list ?index ...?"}
+lindex {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list ?index ...?"}
+string zz {wrong # args: should be "zz subcommand ?arg ...?"}
+string {proc q {} zz; q} {wrong # args: should be "zz subcommand ?arg ...?"}
+string {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz subcommand ?arg ...?"}
+==== 9.0 stdin ====
+zz 1 {wrong # args: should be "zz test command"}
+::zz 1 {wrong # args: should be "::zz test command"}
+{eval {zz}} 1 {wrong # args: should be "zz test command"}
+{eval [list zz]} 1 {wrong # args: should be "zz test command"}
+{$cmd} 1 {wrong # args: should be "zz test command"}
+{eval $cmd} 1 {wrong # args: should be "zz test command"}
+{z\x7a} 1 {wrong # args: should be "zz test command"}
+{{zz}} 1 {wrong # args: should be "zz test command"}
+{"zz"} 1 {wrong # args: should be "zz test command"}
+{uplevel 0 {zz}} 1 {wrong # args: should be "zz test command"}
+{if 1 {zz}} 1 {wrong # args: should be "zz test command"}
+{namespace eval n {zz}} 1 {wrong # args: should be "zz test command"}
+al 1 {wrong # args: should be "al test command"}
+append zz {wrong # args: should be "zz varName ?value ...?"}
+append {proc q {} zz; q} {wrong # args: should be "zz varName ?value ...?"}
+append {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?value ...?"}
+break {zz a b c d e f g} {wrong # args: should be "zz"}
+catch zz {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {zz a b c d e f g} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {proc q {} zz; q} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+continue {zz a b c d e f g} {wrong # args: should be "zz"}
+expr zz {wrong # args: should be "zz arg ?arg ...?"}
+expr {proc q {} zz; q} {wrong # args: should be "zz arg ?arg ...?"}
+expr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz arg ?arg ...?"}
+for zz {wrong # args: should be "zz start test next command"}
+for {zz a b c d e f g} {wrong # args: should be "zz start test next command"}
+for {proc q {} zz; q} {wrong # args: should be "zz start test next command"}
+for {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz start test next command"}
+foreach zz {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} zz; q} {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varList list ?varList list ...? command"}
+incr zz {wrong # args: should be "zz varName ?increment?"}
+incr {zz a b c d e f g} {wrong # args: should be "zz varName ?increment?"}
+incr {proc q {} zz; q} {wrong # args: should be "zz varName ?increment?"}
+incr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?increment?"}
+lappend zz {wrong # args: should be "zz varName ?value ...?"}
+lappend {proc q {} zz; q} {wrong # args: should be "zz varName ?value ...?"}
+lappend {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?value ...?"}
+llength zz {wrong # args: should be "zz list"}
+llength {zz a b c d e f g} {wrong # args: should be "zz list"}
+llength {proc q {} zz; q} {wrong # args: should be "zz list"}
+llength {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list"}
+set zz {wrong # args: should be "zz varName ?newValue?"}
+set {zz a b c d e f g} {wrong # args: should be "zz varName ?newValue?"}
+set {proc q {} zz; q} {wrong # args: should be "zz varName ?newValue?"}
+set {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?newValue?"}
+while zz {wrong # args: should be "zz test command"}
+while {zz a b c d e f g} {wrong # args: should be "zz test command"}
+while {proc q {} zz; q} {wrong # args: should be "zz test command"}
+while {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz test command"}
+lindex zz {wrong # args: should be "zz list ?index ...?"}
+lindex {proc q {} zz; q} {wrong # args: should be "zz list ?index ...?"}
+lindex {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list ?index ...?"}
+string zz {wrong # args: should be "zz subcommand ?arg ...?"}
+string {proc q {} zz; q} {wrong # args: should be "zz subcommand ?arg ...?"}
+string {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz subcommand ?arg ...?"}
+==== 9.1 file ====
+zz 1 {wrong # args: should be "zz test command"}
+::zz 1 {wrong # args: should be "::zz test command"}
+{eval {zz}} 1 {wrong # args: should be "zz test command"}
+{eval [list zz]} 1 {wrong # args: should be "zz test command"}
+{$cmd} 1 {wrong # args: should be "zz test command"}
+{eval $cmd} 1 {wrong # args: should be "zz test command"}
+{z\x7a} 1 {wrong # args: should be "zz test command"}
+{{zz}} 1 {wrong # args: should be "zz test command"}
+{"zz"} 1 {wrong # args: should be "zz test command"}
+{uplevel 0 {zz}} 1 {wrong # args: should be "zz test command"}
+{if 1 {zz}} 1 {wrong # args: should be "zz test command"}
+{namespace eval n {zz}} 1 {wrong # args: should be "zz test command"}
+al 1 {wrong # args: should be "al test command"}
+append zz {wrong # args: should be "zz varName ?value ...?"}
+append {proc q {} zz; q} {wrong # args: should be "zz varName ?value ...?"}
+append {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?value ...?"}
+break {zz a b c d e f g} {wrong # args: should be "zz"}
+catch zz {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {zz a b c d e f g} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {proc q {} zz; q} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+continue {zz a b c d e f g} {wrong # args: should be "zz"}
+expr zz {wrong # args: should be "zz arg ?arg ...?"}
+expr {proc q {} zz; q} {wrong # args: should be "zz arg ?arg ...?"}
+expr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz arg ?arg ...?"}
+for zz {wrong # args: should be "zz start test next command"}
+for {zz a b c d e f g} {wrong # args: should be "zz start test next command"}
+for {proc q {} zz; q} {wrong # args: should be "zz start test next command"}
+for {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz start test next command"}
+foreach zz {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} zz; q} {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varList list ?varList list ...? command"}
+incr zz {wrong # args: should be "zz varName ?increment?"}
+incr {zz a b c d e f g} {wrong # args: should be "zz varName ?increment?"}
+incr {proc q {} zz; q} {wrong # args: should be "zz varName ?increment?"}
+incr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?increment?"}
+lappend zz {wrong # args: should be "zz varName ?value ...?"}
+lappend {proc q {} zz; q} {wrong # args: should be "zz varName ?value ...?"}
+lappend {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?value ...?"}
+llength zz {wrong # args: should be "zz list"}
+llength {zz a b c d e f g} {wrong # args: should be "zz list"}
+llength {proc q {} zz; q} {wrong # args: should be "zz list"}
+llength {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list"}
+set zz {wrong # args: should be "zz varName ?newValue?"}
+set {zz a b c d e f g} {wrong # args: should be "zz varName ?newValue?"}
+set {proc q {} zz; q} {wrong # args: should be "zz varName ?newValue?"}
+set {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?newValue?"}
+while zz {wrong # args: should be "zz test command"}
+while {zz a b c d e f g} {wrong # args: should be "zz test command"}
+while {proc q {} zz; q} {wrong # args: should be "zz test command"}
+while {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz test command"}
+lindex zz {wrong # args: should be "zz list ?index ...?"}
+lindex {proc q {} zz; q} {wrong # args: should be "zz list ?index ...?"}
+lindex {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list ?index ...?"}
+string zz {wrong # args: should be "zz subcommand ?arg ...?"}
+string {proc q {} zz; q} {wrong # args: should be "zz subcommand ?arg ...?"}
+string {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz subcommand ?arg ...?"}
+==== 9.1 stdin ====
+zz 1 {wrong # args: should be "zz test command"}
+::zz 1 {wrong # args: should be "::zz test command"}
+{eval {zz}} 1 {wrong # args: should be "zz test command"}
+{eval [list zz]} 1 {wrong # args: should be "zz test command"}
+{$cmd} 1 {wrong # args: should be "zz test command"}
+{eval $cmd} 1 {wrong # args: should be "zz test command"}
+{z\x7a} 1 {wrong # args: should be "zz test command"}
+{{zz}} 1 {wrong # args: should be "zz test command"}
+{"zz"} 1 {wrong # args: should be "zz test command"}
+{uplevel 0 {zz}} 1 {wrong # args: should be "zz test command"}
+{if 1 {zz}} 1 {wrong # args: should be "zz test command"}
+{namespace eval n {zz}} 1 {wrong # args: should be "zz test command"}
+al 1 {wrong # args: should be "al test command"}
+append zz {wrong # args: should be "zz varName ?value ...?"}
+append {proc q {} zz; q} {wrong # args: should be "zz varName ?value ...?"}
+append {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?value ...?"}
+break {zz a b c d e f g} {wrong # args: should be "zz"}
+catch zz {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {zz a b c d e f g} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {proc q {} zz; q} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+catch {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz script ?resultVarName? ?optionVarName?"}
+continue {zz a b c d e f g} {wrong # args: should be "zz"}
+expr zz {wrong # args: should be "zz arg ?arg ...?"}
+expr {proc q {} zz; q} {wrong # args: should be "zz arg ?arg ...?"}
+expr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz arg ?arg ...?"}
+for zz {wrong # args: should be "zz start test next command"}
+for {zz a b c d e f g} {wrong # args: should be "zz start test next command"}
+for {proc q {} zz; q} {wrong # args: should be "zz start test next command"}
+for {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz start test next command"}
+foreach zz {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} zz; q} {wrong # args: should be "zz varList list ?varList list ...? command"}
+foreach {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varList list ?varList list ...? command"}
+incr zz {wrong # args: should be "zz varName ?increment?"}
+incr {zz a b c d e f g} {wrong # args: should be "zz varName ?increment?"}
+incr {proc q {} zz; q} {wrong # args: should be "zz varName ?increment?"}
+incr {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?increment?"}
+lappend zz {wrong # args: should be "zz varName ?value ...?"}
+lappend {proc q {} zz; q} {wrong # args: should be "zz varName ?value ...?"}
+lappend {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?value ...?"}
+llength zz {wrong # args: should be "zz list"}
+llength {zz a b c d e f g} {wrong # args: should be "zz list"}
+llength {proc q {} zz; q} {wrong # args: should be "zz list"}
+llength {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list"}
+set zz {wrong # args: should be "zz varName ?newValue?"}
+set {zz a b c d e f g} {wrong # args: should be "zz varName ?newValue?"}
+set {proc q {} zz; q} {wrong # args: should be "zz varName ?newValue?"}
+set {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz varName ?newValue?"}
+while zz {wrong # args: should be "zz test command"}
+while {zz a b c d e f g} {wrong # args: should be "zz test command"}
+while {proc q {} zz; q} {wrong # args: should be "zz test command"}
+while {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz test command"}
+lindex zz {wrong # args: should be "zz list ?index ...?"}
+lindex {proc q {} zz; q} {wrong # args: should be "zz list ?index ...?"}
+lindex {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz list ?index ...?"}
+string zz {wrong # args: should be "zz subcommand ?arg ...?"}
+string {proc q {} zz; q} {wrong # args: should be "zz subcommand ?arg ...?"}
+string {proc q {} {if 1 {zz}}; q} {wrong # args: should be "zz subcommand ?arg ...?"}

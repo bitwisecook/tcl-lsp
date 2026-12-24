@@ -926,6 +926,32 @@ impl ArityError {
     }
 }
 
+/// Whether a call was written with a fixed command name in a script that Tcl
+/// compiles, and where.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CompiledCall {
+    /// Evaluated directly, or its command name was computed.
+    No,
+    /// Compiled outside a procedure.
+    InScript,
+    /// Compiled as part of a procedure.
+    InProcedure,
+}
+
+/// Whether the argument-count error of the builtin `canonical` prints its own
+/// name however it was called. Tcl 8.4's compile procedures raise theirs as
+/// fixed text; `foreach` and `lappend` have one only within a procedure.
+#[must_use]
+pub fn names_itself_compiled(canonical: &str, call: CompiledCall, release: TclVersion) -> bool {
+    release == TclVersion::V8_4
+        && match canonical.trim_start_matches("::") {
+            "append" | "break" | "catch" | "continue" | "expr" | "for" | "incr" | "llength"
+            | "set" | "while" => call != CompiledCall::No,
+            "foreach" | "lappend" => call == CompiledCall::InProcedure,
+            _ => false,
+        }
+}
+
 /// The operands of a command with subcommands, called without one.
 #[must_use]
 pub const fn subcommand_operands(release: TclVersion) -> &'static str {

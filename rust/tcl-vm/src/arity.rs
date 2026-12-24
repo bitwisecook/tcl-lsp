@@ -19,7 +19,7 @@
 //! is kept beside its completion until a command logs it, so that the aliases,
 //! ensembles and forwards the call went through can word it for their caller.
 
-use tcl_registry::usage::{ArityError, procedure_rest};
+use tcl_registry::usage::{ArityError, CompiledCall, names_itself_compiled, procedure_rest};
 use tcl_runtime_api::{Code, Completion};
 
 use crate::command::{ProcDef, opt_get};
@@ -39,11 +39,12 @@ impl Vm {
     }
 
     /// What the builtin `name` answered. Its own argument-count error names
-    /// the command as it was called.
+    /// the command as it was called, or as `call` compiled it.
     pub(crate) fn builtin_answer(
         &mut self,
         name: &str,
         args: &[Value],
+        call: CompiledCall,
         mut completion: Completion<Value>,
     ) -> Completion<Value> {
         // An error with a trace is of a command this one evaluated.
@@ -72,7 +73,12 @@ impl Vm {
         {
             return completion;
         }
-        let mut words = vec![name.to_owned()];
+        let invoked = if names_itself_compiled(&canonical, call, release) {
+            canonical.clone()
+        } else {
+            name.to_owned()
+        };
+        let mut words = vec![invoked];
         words.extend(texts(args));
         if let Some(error) = ArityError::of_builtin(&message, &canonical, &words, release) {
             completion.result = Value::string(error.message(release));

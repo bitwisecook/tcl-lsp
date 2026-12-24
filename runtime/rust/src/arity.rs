@@ -22,7 +22,7 @@
 
 use tcl_dialect::TclVersion;
 use tcl_registry::usage::{
-    compiler_words_arity_error, procedure_rest, subcommand_operands, ArityError,
+    names_itself_compiled, procedure_rest, subcommand_operands, ArityError, CompiledCall,
 };
 
 use crate::interp::{obj_bytes, Code, Interp, Param};
@@ -70,9 +70,12 @@ impl Interp {
         };
         let canonical = text(&canonical);
         let release = self.runtime_version();
-        if self.calls_by_compiled_literal(argv)
-            && compiler_words_arity_error(&canonical, release, self.compiles_locals())
-        {
+        let call = match (self.calls_by_compiled_literal(argv), self.compiles_locals()) {
+            (false, _) => CompiledCall::No,
+            (true, false) => CompiledCall::InScript,
+            (true, true) => CompiledCall::InProcedure,
+        };
+        if names_itself_compiled(&canonical, call, release) {
             words[0] = canonical.trim_start_matches("::").to_owned();
         }
         if let Some(error) = ArityError::of_builtin(&text(&message), &canonical, &words, release) {

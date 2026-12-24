@@ -2824,6 +2824,9 @@ pub(crate) fn upvar_link_error(
 /// proc — at top level and inside `namespace eval`, even `global (x)` and
 /// `global a(b)` are accepted. Verified on 8.6.16 and 9.0.4, which agree.
 fn cmd_global(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    if args.is_empty() && vm.runtime_version() < TclVersion::V8_6 {
+        return err("wrong # args: should be \"global varName ?varName ...?\"");
+    }
     let in_proc = vm.in_proc_frame();
     if !in_proc {
         return ok(Value::empty());

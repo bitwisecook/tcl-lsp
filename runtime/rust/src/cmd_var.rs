@@ -288,7 +288,10 @@ fn inverted_upvar(interp: &mut Interp, local: &[u8]) -> Code {
 /// `global varName ?varName ...?` — link each name's tail to the global of that
 /// name (resolved in the global namespace context).
 fn global(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    // `global` with no names is a no-op (TIP 323).
+    // Without a name it does nothing from 8.6 (TIP 323).
+    if argv.len() < 2 && interp.runtime_version() < tcl_dialect::TclVersion::V8_6 {
+        return interp.set_error(b"wrong # args: should be \"global varName ?varName ...?\"");
+    }
     for &a in &argv[1..] {
         let name = obj_bytes(a);
         match interp.resolve_var_target(GLOBAL, &name) {

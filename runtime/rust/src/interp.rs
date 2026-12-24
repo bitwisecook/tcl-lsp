@@ -11721,7 +11721,7 @@ impl Interp {
         };
         if path.is_empty() {
             reset_descendants(self);
-            return self.eval_str(script);
+            return self.eval_str_boundary(script, CommandEvaluation::Compiled, |_, code| code);
         }
         match self.with_child_path(path, |target| {
             reset_descendants(target);
@@ -11729,7 +11729,7 @@ impl Interp {
             // completion as it leaves (`numLevels == 0`), though it lets an
             // exceptional one through (`Tcl_AllowExceptions`).
             let outermost = target.eval_depth.get() == 0;
-            target.eval_str_boundary(script, CommandEvaluation::Direct, |target, code| {
+            target.eval_str_boundary(script, CommandEvaluation::Compiled, |target, code| {
                 let code = if outermost {
                     target.settle_return(code)
                 } else {
