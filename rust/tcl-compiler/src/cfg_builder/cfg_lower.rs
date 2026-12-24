@@ -27,7 +27,7 @@ use tcl_lexer::{LexerConfig, Span};
 
 use crate::cfg::{LoopNode, Terminator};
 use crate::expr_ast::{BinOp, ExprNode};
-use crate::ir::Statement;
+use crate::ir::{CommandBindingSite, Statement};
 use crate::ir_helpers::expr_has_command;
 use crate::lowering::structured::parse_switch_options;
 use crate::value_transfer::recorded_word_value;
