@@ -1,0 +1,1 @@
+puts [catch {expr {"NaN" || 2}} m]:$m; proc f {a} {expr {$a+1}}; puts [catch {f NaN} m]:$m; proc g {a} {expr {-$a}}; puts [catch {g NaN} m]:$m; proc h {a} {if {$a} {puts y}}; puts [catch {h NaN} m]:$m

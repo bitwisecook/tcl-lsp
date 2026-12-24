@@ -1,0 +1,1 @@
+array set d {a 1 b 2}; set i a; set j b; puts [expr {$d($i)}]; puts [catch {expr {$d($i) != $d($j)}} e]:$e; proc f {} {array set d {a 1}; set i a; puts [expr {$d($i)}]; puts [expr {$d($i)+$d($i)}]}; puts [catch f e]:$e

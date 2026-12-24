@@ -6,7 +6,7 @@
 
 | Work | Branch, head | State |
 |---|---|---|
-| Closeout, [PR #3440](https://github.com/bitwisecook/tcl-lsp/pull/3440): #3354, #3356, #3361, C109 to C114 (#2990), C53 (#3003), C208 (#3014), tests for #3357 and #3367 | `claude/2.2.8-04-closeout`, `cf15ba088` | Ready for review, batch 3. Contains `rust` `b1337f041` and the `etherparse` commit of #3402. Codex clean on this head, no threads. CI was queued or running at the stop, no failure. |
+| Closeout, [PR #3440](https://github.com/bitwisecook/tcl-lsp/pull/3440): #3354, #3356, #3361, C109 to C114 (#2990), C53 (#3003), C208 (#3014), tests for #3357 and #3367 | `claude/2.2.8-04-closeout`, `cf15ba088` | **Do not merge yet: it has a regression** ([comment](https://github.com/bitwisecook/tcl-lsp/pull/3440#issuecomment-8031182745)). Batch 3. Contains `rust` `b1337f041` and the `etherparse` commit of #3402. Codex clean on this head, no threads. CI was queued or running at the stop, no failure. |
 | #3444 (unmarked) | `claude/2.2.8-04-3444`, `e3dd254af` | No PR. The fix works; `rust-check` fails on two clippy errors (below). |
 
 `claude/2.2.8-04-3301`, `-3382` and `-3308` are merged. `claude/2.2.8-04-3301-wip` (`0c0326944`) only holds a local trial merge of `rust` into #3360; it has no work in it and can be deleted.
@@ -19,6 +19,8 @@
 - `cf15ba088` (adds lockfile changes only): `rust-check`; `tcl-bigip` 224 tests; `cargo metadata --locked` for all eight lockfiles.
 
 ## Next steps
+
+0. #3440, before anything else: under `--profile aggressive` a string or list build on a name that holds `"` or `]` is deleted (`filed/q1.tcl`, `filed/q2.tcl`). The fold writes `set a\"b 12`, and the second run of the passes does not know that spelling (#3383). Write such a name in braces when it can be braced, otherwise decline; add a test with the `aggressive` profile; then the gates and the review again.
 
 1. #3440: when CI is green on `cf15ba088` and the review is clean, and merging is allowed again, merge it. If `rust` has changed `cfg_builder/mod.rs`, `cfg_lower.rs`, `ir_helpers.rs` or `lowering/mod.rs`, merge `rust` locally first and run the shorter gates; push only if git conflicts or a gate fails.
 2. Replay a clean build of the merge with `diff.py` and `closeout/*.tcl` (`g3356`, `garr`, `gfl` and `grev9` need 9.0 or 9.1) and `../gn.tcl`. Then comment on and close #3354, #3356 and #3361, and set their rows in `findings.json`.
@@ -35,3 +37,13 @@
 ## Files
 
 - `*.tcl`: replayed for the merged PRs (see `README.md`). `closeout/`: for #3440 and #3444. `early/`: first programs for the issues, and the `tclvm` check. `review/`: (`a` for #3360, `c1` and `c2` for #3410, `closeout` for #3440) programs and generators of the independent reviews; the generators have paths of the old machine in them.
+- `filed/`: programs for the issues filed on 2026-12-24 after the stop. `sweep.py` runs every program here through one mode (`opt`, `agg`, `min`, `mincomp`, `minagg` or `vm`) and compares with tclsh; `vmcmp.sh` compares `tclvm` only; `review/reports/` holds the four review reports. `early/vm3003.sh` calls `tcl run`, which does not exist: use `sweep.py vm`.
+
+## Filed on 2026-12-24
+
+- Optimiser: #3478 (`[uplevel 1 ...]` in a helper), #3479 (O122 and methods), #3480 (`\x20b` in a list, 8.4 and 8.5; also TclVM), #3488 (endless recursion), #3489 (invalid input).
+- TclVM: #3481 to #3487.
+- Minifier: #3491 to #3494.
+- New cases added to #3077, #3260, #3340, #3366, #3387 and #3444.
+
+The sweep on `cf15ba088`: 1,700 programs; `opt` on 8.4, 8.6 and 9.0, `aggressive` on 8.6 and 9.0, the three `minify` modes on 8.6, `tclvm` on all five releases. Every difference belongs to an issue, or to one of these that are not faults of the tools: invalid scripts (#3327, #3489), the order of `info vars` (#3077), and error text (#3348, #3487).
