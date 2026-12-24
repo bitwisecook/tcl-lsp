@@ -1552,6 +1552,13 @@ impl<'a> Guards<'a> {
             })
     }
 
+    /// Whether `head`, called at `at`, is a procedure of the document that may
+    /// use a variable its caller has.
+    pub(super) fn procedure_reaches_caller(&self, head: &str, at: u32) -> bool {
+        let call = (self.namespace_at(at), head.to_owned());
+        !self.index().called(&call).is_empty() && self.reaches_caller(&call)
+    }
+
     /// Whether `call` may use a variable its caller has. One the document does
     /// not define may.
     fn reaches_caller(&self, call: &Call) -> bool {
