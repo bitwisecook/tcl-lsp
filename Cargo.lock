@@ -5808,6 +5808,7 @@ dependencies = [
  "tcl-registry",
  "tcl-sslictcl",
  "tcl-syntax",
+ "tcl-test-support",
  "xxhash-rust",
 ]
 

@@ -286,6 +286,8 @@ pub fn spec() -> CommandSpec {
         arity: Arity::exact(1),
         return_type: Some(TclType::String),
         side_effects: SIDE_EFFECTS,
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: OPTIONS,
         option_relations: OPTION_RELATIONS,
         hover: Some(HoverSnippet {
