@@ -16,9 +16,210 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Shared argument and evaluation state for `interp cancel`.
+//! Shared state, arguments and refusals of the `interp` command.
 
-use crate::{CmdError, prefix::OptionTable};
+use std::collections::HashMap;
+
+use tcl_dialect::TclVersion;
+
+use crate::{CmdError, namespace::TclStringHashOrder, prefix::OptionTable};
+
+/// An operation C refuses to a script running in a safe interpreter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UnsafeOperation {
+    /// `interp hide`.
+    Hide,
+    /// `interp expose`.
+    Expose,
+    /// `interp invokehidden`.
+    InvokeHidden,
+    /// `interp marktrusted`.
+    MarkTrusted,
+    /// `interp recursionlimit` with a new limit.
+    RecursionLimit,
+}
+
+impl UnsafeOperation {
+    /// The refusal a safe interpreter gets.
+    #[must_use]
+    pub fn refusal(self) -> CmdError {
+        let message = match self {
+            Self::Hide => "permission denied: safe interpreter cannot hide commands",
+            Self::Expose => "permission denied: safe interpreter cannot expose commands",
+            Self::InvokeHidden => "not allowed to invoke hidden commands from safe interpreter",
+            Self::MarkTrusted => "permission denied: safe interpreter cannot mark trusted",
+            Self::RecursionLimit => {
+                "permission denied: safe interpreters cannot change recursion limit"
+            }
+        };
+        operation_error(message, "UNSAFE")
+    }
+}
+
+/// `interp limit` on the interpreter that runs it.
+#[must_use]
+pub fn limits_inaccessible() -> CmdError {
+    operation_error("limits on current interpreter inaccessible", "SELF")
+}
+
+/// `interp delete {}`.
+#[must_use]
+pub fn delete_self() -> CmdError {
+    operation_error("cannot delete the current interpreter", "DELETESELF")
+}
+
+/// `interp target` for a name the interpreter at `path` has no alias under.
+#[must_use]
+pub fn target_alias_not_found(alias: &str, path: &str) -> CmdError {
+    CmdError::with_error_code(
+        format!("alias \"{alias}\" in path \"{path}\" not found"),
+        tcl_syntax::list::join_list(["TCL", "LOOKUP", "ALIAS", alias]),
+    )
+}
+
+/// `interp target` for an alias whose target the caller cannot name.
+#[must_use]
+pub fn target_not_descendant(alias: &str, path: &str) -> CmdError {
+    operation_error(
+        format!(
+            "target interpreter for alias \"{alias}\" in path \"{path}\" is not my descendant"
+        ),
+        "TARGETSHROUDED",
+    )
+}
+
+/// An `interp limit` value outside its option's range.
+#[must_use]
+pub fn bad_limit_value(message: &str) -> CmdError {
+    operation_error(message, "BADVALUE")
+}
+
+/// A negative `interp limit … time` value for `unit`.
+#[must_use]
+pub fn negative_time_limit(unit: &str, release: TclVersion) -> CmdError {
+    let requirement = if release < TclVersion::V9_0 {
+        "at least 0"
+    } else {
+        "non-negative"
+    };
+    bad_limit_value(&format!("{unit} must be {requirement}"))
+}
+
+/// The operands `interp limit` and `$child limit` print after the path.
+#[must_use]
+pub fn limit_operands(release: TclVersion) -> &'static str {
+    if release < TclVersion::V8_6 {
+        "limitType ?options?"
+    } else {
+        "limitType ?-option value ...?"
+    }
+}
+
+/// The options with an option but no value after the last pair: `words` is the
+/// invocation up to the limit type.
+#[must_use]
+pub fn limit_value_missing(words: &str, release: TclVersion) -> CmdError {
+    let options = if release < TclVersion::V8_6 {
+        "?-option? ?value? ?-option value ...?"
+    } else {
+        "?-option value ...?"
+    };
+    CmdError::wrong_args(&format!("{words} {options}"))
+}
+
+/// The operands `interp invokehidden` and `$child invokehidden` print after
+/// the path.
+#[must_use]
+pub fn invokehidden_operands(release: TclVersion) -> &'static str {
+    if release < TclVersion::V8_5 {
+        "?-global? ?--? cmd ?arg ..?"
+    } else {
+        "?-namespace ns? ?-global? ?--? cmd ?arg ..?"
+    }
+}
+
+/// The operands of `interp share` and `interp transfer`.
+#[must_use]
+pub fn pass_channel_operands(release: TclVersion) -> &'static str {
+    if release < TclVersion::V9_0 {
+        "srcPath channelId destPath"
+    } else {
+        "srcPath channel destPath"
+    }
+}
+
+/// `interp expose` under a qualified name.
+#[must_use]
+pub fn expose_to_namespace(release: TclVersion) -> CmdError {
+    let cannot = if release < TclVersion::V8_5 {
+        "can not"
+    } else {
+        "cannot"
+    };
+    CmdError::with_error_code(
+        format!("{cannot} expose to a namespace (use expose to toplevel, then rename)"),
+        "TCL EXPOSE NON_GLOBAL",
+    )
+}
+
+fn operation_error(message: impl Into<String>, reason: &str) -> CmdError {
+    CmdError::with_error_code(message, format!("TCL OPERATION INTERP {reason}"))
+}
+
+/// One interpreter's children by name, listed in the order of C's
+/// `childTable`.
+#[derive(Clone, Debug)]
+pub struct ChildTable<T> {
+    children: HashMap<Vec<u8>, T>,
+    order: TclStringHashOrder,
+}
+
+impl<T> Default for ChildTable<T> {
+    fn default() -> Self {
+        Self {
+            children: HashMap::new(),
+            order: TclStringHashOrder::default(),
+        }
+    }
+}
+
+impl<T> ChildTable<T> {
+    /// The child called `name`.
+    #[must_use]
+    pub fn get(&self, name: &[u8]) -> Option<&T> {
+        self.children.get(name)
+    }
+
+    /// Add a child, replacing any other of that name.
+    pub fn insert(&mut self, name: &[u8], child: T) {
+        self.order.insert(name);
+        self.children.insert(name.to_vec(), child);
+    }
+
+    /// Remove the child called `name`.
+    pub fn remove(&mut self, name: &[u8]) -> Option<T> {
+        self.order.remove(name);
+        self.children.remove(name)
+    }
+
+    /// The names, in `interp children` order.
+    #[must_use]
+    pub fn names(&self) -> Vec<Vec<u8>> {
+        self.order.keys().into_iter().map(<[u8]>::to_vec).collect()
+    }
+
+    /// The names and children, unordered.
+    pub fn iter(&self) -> impl Iterator<Item = (&[u8], &T)> {
+        self.children
+            .iter()
+            .map(|(name, child)| (name.as_slice(), child))
+    }
+
+    /// The children, unordered.
+    pub fn values(&self) -> impl Iterator<Item = &T> {
+        self.children.values()
+    }
+}
 
 /// Read the optional leading switches and leave the path and result words.
 ///
@@ -128,5 +329,41 @@ impl Cancellation {
         };
         tcl_syntax::list::append_list_element(&mut error_code, message, false);
         Some((message, error_code))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn children_list_in_hash_order() {
+        let mut table = ChildTable::default();
+        for name in ["b", "x y"] {
+            table.insert(name.as_bytes(), ());
+        }
+        assert_eq!(table.names(), [b"x y".to_vec(), b"b".to_vec()]);
+        table.insert(b"nope", ());
+        assert_eq!(
+            table.names(),
+            [b"x y".to_vec(), b"nope".to_vec(), b"b".to_vec()]
+        );
+        assert_eq!(table.remove(b"x y"), Some(()));
+        assert_eq!(table.names(), [b"nope".to_vec(), b"b".to_vec()]);
+    }
+
+    #[test]
+    fn refusals_carry_the_operation_code() {
+        assert_eq!(
+            UnsafeOperation::Hide.refusal().into_parts(),
+            (
+                "permission denied: safe interpreter cannot hide commands".to_owned(),
+                Some("TCL OPERATION INTERP UNSAFE".to_owned())
+            )
+        );
+        assert_eq!(
+            target_alias_not_found("a b", "p").into_parts().1,
+            Some("TCL LOOKUP ALIAS {a b}".to_owned())
+        );
     }
 }

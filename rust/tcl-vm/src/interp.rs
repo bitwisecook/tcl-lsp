@@ -35,6 +35,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use tcl_dialect::{PackagePrefer, model::SurfaceQuery};
 
 use tcl_bytecode::{FunctionAsm, ModuleAsm, ProcedureProvenance};
+use tcl_cmd_core::interp::{UnsafeOperation, bad_limit_value, negative_time_limit};
 use tcl_cmd_core::var::{VarShape, classify_miss};
 use tcl_cmd_core::{CmdError, VarLookup, VarMiss, VarOp};
 use tcl_core_types::RecursionLimit;
@@ -130,7 +131,7 @@ pub(crate) enum CommandVisibilityError {
 }
 
 impl CommandVisibilityError {
-    pub(crate) fn into_completion(self) -> Completion<Value> {
+    pub(crate) fn into_completion(self, release: tcl_dialect::TclVersion) -> Completion<Value> {
         match self {
             Self::InvalidHiddenToken => err_with_code(
                 "cannot use namespace qualifiers in hidden command token (rename)",
@@ -140,10 +141,9 @@ impl CommandVisibilityError {
                 "can only hide global namespace commands (use rename then hide)",
                 "TCL HIDE NON_GLOBAL",
             ),
-            Self::ExposeNonGlobal => err_with_code(
-                "cannot expose to a namespace (use rename then expose)",
-                "TCL EXPOSE NON_GLOBAL",
-            ),
+            Self::ExposeNonGlobal => {
+                completion_from_cmd_error(tcl_cmd_core::interp::expose_to_namespace(release))
+            }
             Self::MissingCommand(name) => {
                 lookup_error(format!("unknown command \"{name}\""), "COMMAND", &name)
             }
@@ -296,18 +296,9 @@ pub(crate) const LIMIT_TYPES: tcl_cmd_core::prefix::OptionTable<'static> =
 /// `bad option ""` where C reports `ambiguous option ""`.
 /// `OptionTable::abbreviating` owns both verdicts and the `", or"`
 /// enumeration.
-fn resolve_limit_opt<'a>(arg: &str, opts: &'a [&'a str]) -> Result<&'a str, String> {
+fn resolve_limit_opt<'a>(arg: &str, opts: &'a [&'a str]) -> Result<&'a str, CmdError> {
     let table = tcl_cmd_core::prefix::OptionTable::abbreviating("option", opts);
-    match table.index_of(arg.as_bytes()) {
-        Ok(i) => Ok(opts[i]),
-        Err(m) => Err(String::from_utf8_lossy(&m).into_owned()),
-    }
-}
-
-/// An `interp limit` value outside its option's range (`TCL OPERATION INTERP
-/// BADVALUE`).
-fn bad_limit_value(message: &str) -> TclError {
-    TclError::with_error_code(message, "TCL OPERATION INTERP BADVALUE")
+    table.index_of_str(arg).map(|index| opts[index])
 }
 
 /// The on-demand autoloader bootstrap (see [`Vm::init_auto_load`]). A focused
@@ -545,6 +536,9 @@ pub struct Vm {
     /// Mutable standard-channel handles shared by every interpreter in this
     /// VM, just like the process-wide handles in C Tcl.
     pub(crate) standard_channels: RefCell<tcl_cmd_core::channel::StandardChannelConfigs>,
+    /// Monotonic counter for minting fresh channel ids, which no two
+    /// interpreters of the tree share.
+    chan_counter: u32,
     /// The event loop is shared by the interpreter tree. Each callback records
     /// the interpreter in which it was scheduled.
     pub(crate) events: crate::cmd_event::EventQueue,
@@ -1383,12 +1377,13 @@ pub struct InterpState {
     /// lifecycle-aware handlers (currently coroutine resume) so an equal
     /// visible spelling cannot select the wrong sidecar state.
     pub(crate) invoked_sidecar: Option<CommandSidecarKey>,
-    /// Open I/O channels (file handles), keyed by channel id (`file3`, …). The
+    /// Open I/O channels (file handles), keyed by channel id (`file3`, …).
+    /// `interp share` gives another interpreter the same handle. The
     /// predefined `stdin`/`stdout`/`stderr` are not stored here; commands
     /// special-case those names.
-    channels: HashMap<String, crate::cmd_chan::Channel>,
-    /// Monotonic counter for minting fresh channel ids.
-    chan_counter: u32,
+    channels: HashMap<String, Rc<RefCell<crate::cmd_chan::Channel>>>,
+    /// The predefined channels this interpreter can name.
+    pub(crate) std_channels: tcl_cmd_core::channel::StandardChannelSet,
     /// The filename object reported by `info script`.
     script_filename: Option<Value>,
     /// Active call-nesting depth — C Tcl's `interp recursionlimit`. Bounds proc
@@ -1439,7 +1434,7 @@ pub struct InterpState {
     /// sink and compile service; command tables, namespaces, variables, and
     /// channels are isolated. A child is reachable both here and as a command
     /// (`Command::ChildInterp`) in this interp.
-    children: HashMap<String, InterpId>,
+    children: tcl_cmd_core::interp::ChildTable<InterpId>,
     /// Whether this interp is safe (`interp create -safe` / `interp issafe`).
     is_safe: bool,
     /// Per-interp recursion bound (`interp recursionlimit`), default
@@ -2277,6 +2272,7 @@ impl Vm {
             activation_depth: 0,
             next_frame_id: 1,
             standard_channels,
+            chan_counter: 2,
             events: crate::cmd_event::EventQueue::new(0),
             system_encoding,
             alias_backrefs: Vec::new(),
@@ -2465,13 +2461,13 @@ impl InterpState {
             invoked_name: None,
             invoked_sidecar: None,
             channels: HashMap::new(),
-            chan_counter: 2,
+            std_channels: tcl_cmd_core::channel::StandardChannelSet::ALL,
             script_filename: None,
             recursion_depth: 0,
             control_fallback_depth: 0,
             oo_dispatch_depth: 0,
             host: Rc::new(DefaultHost::new()),
-            children: HashMap::new(),
+            children: tcl_cmd_core::interp::ChildTable::default(),
             is_safe: false,
             recursion_limit: RECURSION_LIMIT,
             hidden_commands: HashMap::new(),
@@ -2664,7 +2660,7 @@ impl Vm {
         for name in &elems {
             let next = self
                 .st_of(cur)
-                .and_then(|st| st.children.get(name.as_str()).copied());
+                .and_then(|st| st.children.get(name.as_bytes()).copied());
             match next {
                 Some(c) if self.interp_alive(c) => cur = c,
                 _ => return Err(crate::command::interp_not_found(path)),
@@ -4616,6 +4612,7 @@ impl Vm {
         let parent = self.cur;
         let pin = self.inherited_pin();
         let mut child = InterpState::fresh(Rc::clone(&self.out));
+        child.std_channels = self.std_channels;
         child.compiler.clone_from(&self.compiler);
         child.host = Rc::clone(&self.host);
         let id = self.new_interp_slot(Box::new(child), parent);
@@ -4635,7 +4632,7 @@ impl Vm {
         // their own universe, never namespace-parsed); the command it creates
         // in this interp is an ordinary command name, so its key qualifies.
         let cmd_key = self.qualify_name(&name);
-        self.children.insert(name.clone(), id);
+        self.children.insert(name.as_bytes(), id);
         let registered_key = self.register_command(&cmd_key, Command::ChildInterp(id));
         // Replacing a command can run Tcl callbacks that remove the child.
         if !self.interp_alive(id) {
@@ -4645,8 +4642,8 @@ impl Vm {
             {
                 self.retire_command_lifecycle_key(&key);
             }
-            if self.children.get(&name) == Some(&id) {
-                self.children.remove(&name);
+            if self.children.get(name.as_bytes()) == Some(&id) {
+                self.children.remove(name.as_bytes());
             }
             return Err(err("interpreter no longer exists"));
         }
@@ -4672,7 +4669,7 @@ impl Vm {
 
     /// The [`InterpId`] of a direct child by name, or `None`.
     pub(crate) fn child_id(&self, name: &str) -> Option<InterpId> {
-        self.children.get(name).copied()
+        self.children.get(name.as_bytes()).copied()
     }
 
     /// Locate the exact command token that currently names `child`. Child
@@ -4722,7 +4719,7 @@ impl Vm {
     /// Whether a child interpreter `name` exists (and is not being torn down).
     pub(crate) fn child_exists(&self, name: &str) -> bool {
         self.children
-            .get(name)
+            .get(name.as_bytes())
             .is_some_and(|&id| self.interp_alive(id))
     }
 
@@ -4733,26 +4730,27 @@ impl Vm {
     /// `interp debug i -x 1 2` is `wrong # args`, not `bad debug option`;
     /// `usage` is the caller's own `should be` text, which differs between the
     /// `interp debug path …` and `$child debug …` spellings.
-    pub(crate) fn debug_apply(&mut self, args: &[Value], usage: &str) -> Result<Value, String> {
+    pub(crate) fn debug_apply(&mut self, args: &[Value], usage: &str) -> Completion<Value> {
         let (opt, rest) = match args {
             [] => {
-                return Ok(Value::list(vec![
+                return ok(Value::list(vec![
                     Value::string("-frame"),
                     Value::int(i64::from(self.debug_frame)),
                 ]));
             }
             [opt, rest @ ..] if rest.len() <= 1 => (opt, rest),
-            _ => return Err(format!("wrong # args: should be \"{usage}\"")),
+            _ => return err_wrong_args(usage),
         };
-        DEBUG_OPTIONS
-            .index_of_str(&opt.to_str())
-            .map_err(tcl_cmd_core::CmdError::into_message)?;
-        if let [val] = rest
-            && val.as_bool().unwrap_or(false)
-        {
-            self.debug_frame = true;
+        if let Err(error) = DEBUG_OPTIONS.index_of_str(&opt.to_str()) {
+            return self.cmd_error(error);
         }
-        Ok(Value::int(i64::from(self.debug_frame)))
+        if let [val] = rest {
+            match val.as_bool() {
+                Ok(on) => self.debug_frame |= on,
+                Err(error) => return crate::command::completion_from_tcl_error(error),
+            }
+        }
+        ok(Value::int(i64::from(self.debug_frame)))
     }
 
     /// `interp bgerror ?cmdPrefix?` on this interp — get/set the background-error
@@ -5014,13 +5012,23 @@ impl Vm {
 
     /// `interp limit limitType ?-option value …?` on this interp (query / set;
     /// enforced for `time`).
-    pub(crate) fn limit_apply(&mut self, ltype: &str, args: &[Value]) -> Result<Value, TclError> {
-        match LIMIT_TYPES
-            .index_of_str(ltype)
-            .map_err(|error| TclError::new(error.into_message()))?
-        {
-            0 => self.limit_commands(args),
-            _ => self.limit_time(args),
+    /// `words` is the invocation up to the path, for the arity message.
+    pub(crate) fn limit_apply(
+        &mut self,
+        words: &str,
+        ltype: &str,
+        args: &[Value],
+    ) -> Result<Value, TclError> {
+        let kind = LIMIT_TYPES.index_of_str(ltype)?;
+        if args.len() > 1 && args.len() % 2 != 0 {
+            let words = format!("{words} {ltype}");
+            let release = self.runtime_version();
+            return Err(tcl_cmd_core::interp::limit_value_missing(&words, release).into());
+        }
+        if kind == 0 {
+            self.limit_commands(args)
+        } else {
+            self.limit_time(args)
         }
     }
 
@@ -5042,25 +5050,17 @@ impl Vm {
                 l.cmd_value.map_or_else(|| Value::string(""), Value::int),
             ])),
             [opt] => Ok(query(
-                resolve_limit_opt(&opt.to_str(), OPTS).map_err(TclError::new)?,
+                resolve_limit_opt(&opt.to_str(), OPTS)?,
             )),
             _ => {
-                for pair in args.chunks(2) {
-                    // A trailing option with no value is a catchable error, not a
-                    // panic (`interp limit c commands -value 1 -granularity`).
-                    let [opt, val] = pair else {
-                        return Err(TclError::new(
-                            "wrong # args: should be \"interp limit path commands \
-                             ?-option value ...?\"",
-                        ));
-                    };
-                    let opt = resolve_limit_opt(&opt.to_str(), OPTS).map_err(TclError::new)?;
+                for [opt, val] in args.as_chunks::<2>().0 {
+                    let opt = resolve_limit_opt(&opt.to_str(), OPTS)?;
                     match opt {
                         "-command" => self.limits.cmd_command = val.clone(),
                         "-granularity" => {
                             let n = i64::from(val.as_c_int()?);
                             if n < 1 {
-                                return Err(bad_limit_value("granularity must be at least 1"));
+                                return Err(bad_limit_value("granularity must be at least 1").into());
                             }
                             self.limits.cmd_granularity = n;
                         }
@@ -5069,7 +5069,8 @@ impl Vm {
                             if n < 0 {
                                 return Err(bad_limit_value(
                                     "command limit value must be at least 0",
-                                ));
+                                )
+                                .into());
                             }
                             self.forget_exceeded(LimitKind::Commands);
                             self.limits.cmd_value = Some(n);
@@ -5108,32 +5109,27 @@ impl Vm {
                     .map_or_else(|| Value::string(""), |(s, _)| Value::int(s)),
             ])),
             [opt] => Ok(query(
-                resolve_limit_opt(&opt.to_str(), OPTS).map_err(TclError::new)?,
+                resolve_limit_opt(&opt.to_str(), OPTS)?,
             )),
             _ => {
+                let release = self.runtime_version();
                 let (mut sec, mut ms) = self.limits.time_value.unwrap_or((0, 0));
                 let mut touched = self.limits.time_value.is_some();
-                for pair in args.chunks(2) {
-                    let [opt, val] = pair else {
-                        return Err(TclError::new(
-                            "wrong # args: should be \"interp limit path time \
-                             ?-option value ...?\"",
-                        ));
-                    };
-                    let opt = resolve_limit_opt(&opt.to_str(), OPTS).map_err(TclError::new)?;
+                for [opt, val] in args.as_chunks::<2>().0 {
+                    let opt = resolve_limit_opt(&opt.to_str(), OPTS)?;
                     match opt {
                         "-command" => self.limits.time_command = val.clone(),
                         "-granularity" => {
                             let n = i64::from(val.as_c_int()?);
                             if n < 1 {
-                                return Err(bad_limit_value("granularity must be at least 1"));
+                                return Err(bad_limit_value("granularity must be at least 1").into());
                             }
                             self.limits.time_granularity = n;
                         }
                         "-seconds" => {
                             let n = val.as_int()?;
                             if n < 0 {
-                                return Err(bad_limit_value("seconds must be non-negative"));
+                                return Err(negative_time_limit("seconds", release).into());
                             }
                             sec = n;
                             touched = true;
@@ -5141,7 +5137,7 @@ impl Vm {
                         _ => {
                             let n = val.as_int()?;
                             if n < 0 {
-                                return Err(bad_limit_value("milliseconds must be non-negative"));
+                                return Err(negative_time_limit("milliseconds", release).into());
                             }
                             ms = n;
                             touched = true;
@@ -5161,13 +5157,50 @@ impl Vm {
     }
 
     /// `interp children ?path?` — the sorted direct child names of the
-    /// interpreter at `path` (the current one when empty), or `None` when the
-    /// path names no interpreter.
-    pub(crate) fn child_names(&self, path: &str) -> Option<Vec<String>> {
-        let id = self.resolve_interp_path(path).ok()?;
-        let mut names: Vec<String> = self.st_of(id)?.children.keys().cloned().collect();
-        names.sort();
-        Some(names)
+    /// interpreter `id`, in C's order.
+    pub(crate) fn child_names(&self, id: InterpId) -> Vec<Value> {
+        self.st_of(id).map_or_default(|st| {
+            st.children
+                .names()
+                .iter()
+                .map(|name| Value::string(String::from_utf8_lossy(name)))
+                .collect()
+        })
+    }
+
+    /// The name `parent` gives its child `id`.
+    fn child_name(&self, parent: InterpId, id: InterpId) -> Option<Vec<u8>> {
+        self.st_of(parent)?
+            .children
+            .iter()
+            .find_map(|(name, &child)| (child == id).then(|| name.to_vec()))
+    }
+
+    /// `interp target`: the path from this interpreter to the one where the
+    /// alias `token` of `src` runs. `Err(true)` when `src` has no such alias,
+    /// `Err(false)` when its target is not a descendant.
+    pub(crate) fn alias_target_path(&mut self, src: InterpId, token: &str) -> Result<Value, bool> {
+        let target = self
+            .in_interp(src, |vm| {
+                let (generation, _) = vm.command_identity.alias_tokens.get(token.as_bytes())?;
+                let live = vm.command_token_at_generation(generation)?;
+                match vm.command_at_sidecar_key(&live.key)? {
+                    Command::Alias(_) => Some(src),
+                    Command::CrossAlias { target, .. } => Some(*target),
+                    _ => None,
+                }
+            })
+            .ok_or(true)?;
+        let mut path = Vec::new();
+        let mut at = target;
+        while at != self.cur {
+            let parent = self.interps[at.0].parent.ok_or(false)?;
+            let name = self.child_name(parent, at).ok_or(false)?;
+            path.push(Value::string(String::from_utf8_lossy(&name)));
+            at = parent;
+        }
+        path.reverse();
+        Ok(Value::list(path))
     }
 
     /// `interp issafe ?path?` for the current interp.
@@ -5175,30 +5208,19 @@ impl Vm {
         self.state.is_safe
     }
 
-    /// Whether the interpreter at `path` is safe (`interp issafe path`).
-    pub(crate) fn child_is_safe(&self, path: &str) -> Option<bool> {
-        let id = self.resolve_interp_path(path).ok()?;
-        self.st_of(id).map(|st| st.is_safe)
+    /// Whether the interpreter `id` is safe (`interp issafe path`).
+    pub(crate) fn interp_is_safe(&self, id: InterpId) -> bool {
+        self.st_of(id).is_some_and(|st| st.is_safe)
     }
 
-    /// Get/set the recursion limit of the interpreter at `path`; `None` if
-    /// the path names no interpreter.
-    pub(crate) fn child_recursion_limit_apply(
-        &mut self,
-        path: &str,
-        newlimit: Option<&Value>,
-    ) -> Option<Result<i64, TclError>> {
-        let id = self.resolve_interp_path(path).ok()?;
-        Some(self.in_interp(id, |vm| vm.recursion_limit_apply(newlimit)))
-    }
-
-    /// Sorted hidden-command names of the interpreter at `path`
+    /// Sorted hidden-command names of the interpreter `id`
     /// (`interp hidden path`).
-    pub(crate) fn child_hidden_names(&self, path: &str) -> Option<Vec<String>> {
-        let id = self.resolve_interp_path(path).ok()?;
-        let mut names: Vec<String> = self.st_of(id)?.hidden_commands.keys().cloned().collect();
+    pub(crate) fn interp_hidden_names(&self, id: InterpId) -> Value {
+        let mut names: Vec<String> = self
+            .st_of(id)
+            .map_or_default(|st| st.hidden_commands.keys().cloned().collect());
         names.sort();
-        Some(names)
+        Value::list(names.into_iter().map(Value::string).collect())
     }
 
     /// Invoke a hidden command in the interpreter at `path`, optionally with a
@@ -5267,18 +5289,9 @@ impl Vm {
         self.invoked_sidecar.take()
     }
 
-    /// `interp marktrusted path` — clear the safe flag of the interpreter at
-    /// `path`; hidden commands stay hidden, as in C Tcl. `false` if the path
-    /// names no interpreter.
-    pub(crate) fn child_mark_trusted(&mut self, path: &str) -> bool {
-        let Ok(id) = self.resolve_interp_path(path) else {
-            return false;
-        };
-        self.mark_interp_trusted(id);
-        true
-    }
-
-    fn mark_interp_trusted(&mut self, id: InterpId) {
+    /// `interp marktrusted path` — clear the safe flag of the interpreter
+    /// `id`; hidden commands stay hidden, as in C Tcl.
+    pub(crate) fn mark_interp_trusted(&mut self, id: InterpId) {
         self.in_interp(id, |vm| {
             vm.bump_cmd_epoch();
             vm.on_namespace_event(NamespaceEvent::InterpreterPolicyChanged);
@@ -5765,38 +5778,6 @@ impl Vm {
         Ok(())
     }
 
-    /// Sorted hidden-command names of *this* interp (`interp hidden {}`).
-    pub(crate) fn own_hidden_names(&self) -> Vec<String> {
-        let mut names: Vec<String> = self.hidden_commands.keys().cloned().collect();
-        names.sort();
-        names
-    }
-
-    /// `interp hide|expose path cmd ?token?` on the interpreter at `path`.
-    /// When hiding, the command `cmd` is filed under `token`; when exposing,
-    /// the hidden `cmd` is restored as the command `token`.
-    pub(crate) fn child_hide(
-        &mut self,
-        path: &str,
-        cmd: &str,
-        token: &str,
-        hide: bool,
-    ) -> Result<bool, CommandVisibilityError> {
-        let Ok(id) = self.resolve_interp_path(path) else {
-            return Ok(false);
-        };
-        // Enter the child so public hide uses the same visibility-aware
-        // removal seam as `rename` and same-interpreter `interp hide`.
-        self.in_interp(id, |vm| {
-            if hide {
-                vm.hide_command(cmd, token)
-            } else {
-                vm.expose_own_command(cmd, token)
-            }
-        })?;
-        Ok(true)
-    }
-
     /// Make this interp safe (`interp create -safe`): hide the commands that
     /// reach the host (filesystem, processes, sockets, the interpreter loader).
     /// Hidden commands move to `hidden_commands`, invocable via
@@ -5853,6 +5834,7 @@ impl Vm {
             }
         }
         self.scrub_host_globals_for_safe();
+        self.std_channels = tcl_cmd_core::channel::StandardChannelSet::NONE;
         self.is_safe = true;
     }
 
@@ -6015,12 +5997,7 @@ impl Vm {
         // that created it — where the `children` entry and the naming command
         // live), which may or may not be the current interp.
         if let Some(parent) = self.interps[id.0].parent {
-            let name = self.st_of(parent).and_then(|st| {
-                st.children
-                    .iter()
-                    .find(|&(_, &v)| v == id)
-                    .map(|(k, _)| k.clone())
-            });
+            let name = self.child_name(parent, id);
             if let Some(name) = name {
                 self.in_interp(parent, |vm| {
                     let command_key = vm.child_command_sidecar_key(id);
@@ -6288,18 +6265,10 @@ impl Vm {
         let Some((sub, rest)) = argv.split_first() else {
             return err(format!("wrong # args: should be \"{name} cmd ?arg ...?\""));
         };
-        let word = sub.to_str();
-        // `$child delete` is this engine's own extra — C's child table has no
-        // `delete` (it is only ever spelled `interp delete path`) — so it is
-        // matched exactly, never abbreviates, and stays out of the enumeration.
         let options = interp_options(self, CHILD_OPTIONS);
-        let sub = if &*word == "delete" {
-            "delete"
-        } else {
-            match crate::command::resolve_interp_option(options, options, &word) {
-                Ok(canonical) => canonical,
-                Err(m) => return err(m),
-            }
+        let sub = match crate::command::resolve_interp_option(options, options, &sub.to_str()) {
+            Ok(canonical) => canonical,
+            Err(error) => return self.cmd_error(error),
         };
         match sub {
             "alias" => self.dispatch_child_alias(name, id, rest),
@@ -6307,6 +6276,7 @@ impl Vm {
             "aliases" => err_wrong_args(&format!("{name} aliases")),
             "bgerror" if rest.len() <= 1 => self.in_interp(id, |child| child.bgerror_apply(rest)),
             "bgerror" => err_wrong_args(&format!("{name} bgerror ?cmdPrefix?")),
+            "eval" if rest.is_empty() => err_wrong_args(&format!("{name} eval arg ?arg ...?")),
             "eval" => {
                 let script = rest
                     .iter()
@@ -6323,68 +6293,43 @@ impl Vm {
                 self.in_interp(id, |target| crate::command::cmd_set(target, rest))
             }
             "set" => err_wrong_args(&format!("{name} set varName ?value?")),
-            "issafe" => ok(Value::bool(self.st_of(id).is_some_and(|st| st.is_safe))),
-            "delete" => {
-                self.delete_interp(id);
-                ok(Value::empty())
-            }
-            "hidden" => {
-                let mut names: Vec<String> = self
-                    .st_of(id)
-                    .map_or_default(|st| st.hidden_commands.keys().cloned().collect());
-                names.sort();
-                ok(Value::list(names.into_iter().map(Value::string).collect()))
-            }
-            "hide" | "expose" => {
-                let hide = sub == "hide";
+            "issafe" if rest.is_empty() => ok(Value::bool(self.interp_is_safe(id))),
+            "issafe" => err_wrong_args(&format!("{name} issafe")),
+            "hidden" if rest.is_empty() => ok(self.interp_hidden_names(id)),
+            "hidden" => err_wrong_args(&format!("{name} hidden")),
+            "hide" | "expose" => match rest {
                 // `$child hide   cmdName    ?hiddenCmdName?`
                 // `$child expose hiddenName ?cmdName?`
-                let (cmd, token) = match rest {
-                    [cmd] => (cmd.to_str(), cmd.to_str()),
-                    [cmd, token] => (cmd.to_str(), token.to_str()),
-                    _ => {
-                        let form = if hide {
-                            "hide cmdName ?hiddenCmdName?"
-                        } else {
-                            "expose hiddenCmdName ?cmdName?"
-                        };
-                        return err(format!("wrong # args: should be \"{name} {form}\""));
+                [cmd] => self.hide_or_expose(id, cmd, cmd, sub == "hide"),
+                [cmd, token] => self.hide_or_expose(id, cmd, token, sub == "hide"),
+                _ if sub == "hide" => {
+                    err_wrong_args(&format!("{name} hide cmdName ?hiddenCmdName?"))
+                }
+                _ => err_wrong_args(&format!("{name} expose hiddenCmdName ?cmdName?")),
+            },
+            "marktrusted" if rest.is_empty() => self.mark_trusted_by_caller(id),
+            "marktrusted" => err_wrong_args(&format!("{name} marktrusted")),
+            "invokehidden" => {
+                let usage = format!(
+                    "{name} invokehidden {}",
+                    tcl_cmd_core::interp::invokehidden_operands(self.runtime_version())
+                );
+                self.invoke_hidden_by_caller(rest, &usage, |vm| {
+                    if vm.interp_alive(id) {
+                        Ok(id)
+                    } else {
+                        Err(crate::command::interp_not_found(name))
                     }
-                };
-                if self.is_safe() {
-                    let verb = if hide { "hide" } else { "expose" };
-                    return err(format!(
-                        "permission denied: safe interpreter cannot {verb} commands"
-                    ));
-                }
-                match self.child_hide_by_id(id, &cmd, &token, hide) {
-                    Ok(()) => ok(Value::empty()),
-                    Err(problem) => problem.into_completion(),
-                }
+                })
             }
-            "marktrusted" => {
-                if self.is_safe() {
-                    return err("permission denied: safe interpreter cannot mark trusted");
-                }
-                self.mark_interp_trusted(id);
-                ok(Value::empty())
-            }
-            "invokehidden" => self.dispatch_child_invokehidden(name, id, rest),
-            "recursionlimit" if rest.len() <= 1 => {
-                self.dispatch_child_recursionlimit(name, id, rest)
-            }
-            "recursionlimit" => err(format!(
-                "wrong # args: should be \"{name} recursionlimit ?newlimit?\""
-            )),
+            "recursionlimit" if rest.len() <= 1 => self.recursion_limit_by_caller(id, rest.first()),
+            "recursionlimit" => err_wrong_args(&format!("{name} recursionlimit ?newlimit?")),
             // `$child debug ?-frame ?bool??` — the same switch `interp debug
             // path …` reaches, with the child spelling in the arity message.
             "debug" => {
                 let dargs = rest.to_vec();
                 let usage = format!("{name} debug ?-frame ?bool??");
-                match self.in_interp(id, |vm| vm.debug_apply(&dargs, &usage)) {
-                    Ok(v) => ok(v),
-                    Err(m) => err(m),
-                }
+                self.in_interp(id, |vm| vm.debug_apply(&dargs, &usage))
             }
             "limit" => self.dispatch_child_limit(name, id, rest),
             // Unreachable: every name in `CHILD_OPTIONS` has an arm above.
@@ -6414,47 +6359,80 @@ impl Vm {
         }
     }
 
-    /// [`Self::dispatch_child`]'s `invokehidden` arm.
-    fn dispatch_child_invokehidden(
+    /// Hide or expose from the interpreter now running, which must be trusted.
+    pub(crate) fn hide_or_expose(
         &mut self,
-        name: &str,
         id: InterpId,
-        rest: &[Value],
+        cmd: &Value,
+        token: &Value,
+        hide: bool,
     ) -> Completion<Value> {
         if self.is_safe() {
-            return err("not allowed to invoke hidden commands from safe interpreter");
+            let operation = if hide {
+                UnsafeOperation::Hide
+            } else {
+                UnsafeOperation::Expose
+            };
+            return completion_from_cmd_error(operation.refusal());
         }
-        let invocation = match crate::command::parse_hidden_options(rest, self.runtime_version()) {
-            Ok(invocation) => invocation,
-            Err(message) => return err(message),
-        };
-        match invocation.command_words {
-            [cmd, args @ ..] => self
-                .invoke_hidden_by_id(id, &cmd.to_str(), args, invocation.namespace.as_deref())
-                .unwrap_or_else(|| crate::command::interp_not_found(name)),
-            [] => err(format!(
-                "wrong # args: should be \"{name} invokehidden ?-namespace ns? \
-                 ?-global? ?--? cmd ?arg ..?\""
-            )),
+        match self.set_command_visibility(id, &cmd.to_str(), &token.to_str(), hide) {
+            Ok(()) => ok(Value::empty()),
+            Err(problem) => problem.into_completion(self.runtime_version()),
         }
     }
 
-    /// [`Self::dispatch_child`]'s `recursionlimit` arm.
-    fn dispatch_child_recursionlimit(
-        &mut self,
-        name: &str,
-        id: InterpId,
-        rest: &[Value],
-    ) -> Completion<Value> {
-        let nl = rest.first();
-        if !self.interp_alive(id) {
-            return crate::command::interp_not_found(name);
+    /// Mark `id` trusted from the interpreter now running.
+    pub(crate) fn mark_trusted_by_caller(&mut self, id: InterpId) -> Completion<Value> {
+        if self.is_safe() {
+            return completion_from_cmd_error(UnsafeOperation::MarkTrusted.refusal());
         }
-        // C answers a new limit with the word it was given.
-        match self.in_interp(id, |vm| vm.recursion_limit_apply(nl)) {
-            Ok(n) => ok(nl.cloned().unwrap_or_else(|| Value::int(n))),
+        self.mark_interp_trusted(id);
+        ok(Value::empty())
+    }
+
+    /// Get or set the recursion limit of `id` from the interpreter now
+    /// running. C answers a new limit with the word it was given.
+    pub(crate) fn recursion_limit_by_caller(
+        &mut self,
+        id: InterpId,
+        limit: Option<&Value>,
+    ) -> Completion<Value> {
+        if limit.is_some() && self.is_safe() {
+            return completion_from_cmd_error(UnsafeOperation::RecursionLimit.refusal());
+        }
+        match self.in_interp(id, |vm| vm.recursion_limit_apply(limit)) {
+            Ok(n) => ok(limit.cloned().unwrap_or_else(|| Value::int(n))),
             Err(e) => crate::command::completion_from_tcl_error(e),
         }
+    }
+
+    /// Run a hidden command of `id` from the interpreter now running: `words`
+    /// are the options, the command and its arguments, and `usage` the
+    /// caller's own form.
+    pub(crate) fn invoke_hidden_by_caller(
+        &mut self,
+        words: &[Value],
+        usage: &str,
+        id: impl FnOnce(&Self) -> Result<InterpId, Completion<Value>>,
+    ) -> Completion<Value> {
+        let invocation = match crate::command::parse_hidden_options(words, self.runtime_version()) {
+            Ok(invocation) => invocation,
+            Err(error) => return self.cmd_error(error),
+        };
+        let [cmd, args @ ..] = invocation.command_words else {
+            return err_wrong_args(usage);
+        };
+        let id = match id(self) {
+            Ok(id) => id,
+            Err(completion) => return completion,
+        };
+        if self.is_safe() {
+            return completion_from_cmd_error(UnsafeOperation::InvokeHidden.refusal());
+        }
+        let namespace = invocation.namespace.as_deref();
+        self.in_interp(id, |vm| {
+            vm.invoke_own_hidden_in_namespace(&cmd.to_str(), args, namespace)
+        })
     }
 
     /// [`Self::dispatch_child`]'s `limit` arm.
@@ -6467,23 +6445,26 @@ impl Vm {
         let (ltype, opts) = match rest {
             [ltype, opts @ ..] => (ltype.to_str().to_string(), opts.to_vec()),
             _ => {
-                return err(format!(
-                    "wrong # args: should be \"{name} limit limitType ?-option value ...?\""
+                return err_wrong_args(&format!(
+                    "{name} limit {}",
+                    tcl_cmd_core::interp::limit_operands(self.runtime_version())
                 ));
             }
         };
         if !self.interp_alive(id) {
             return crate::command::interp_not_found(name);
         }
-        match self.in_interp(id, |vm| vm.limit_apply(&ltype, &opts)) {
+        let words = format!("{name} limit");
+        match self.in_interp(id, |vm| vm.limit_apply(&words, &ltype, &opts)) {
             Ok(v) => ok(v),
             Err(e) => crate::command::completion_from_tcl_error(e),
         }
     }
 
-    /// [`Self::child_hide`] addressing the child by id (the `$child hide/expose`
-    /// form, whose id is already resolved).
-    fn child_hide_by_id(
+    /// `interp hide|expose path cmd ?token?` on the interpreter `id`. When
+    /// hiding, the command `cmd` is filed under `token`; when exposing, the
+    /// hidden `cmd` is restored as the command `token`.
+    fn set_command_visibility(
         &mut self,
         id: InterpId,
         cmd: &str,
@@ -6493,7 +6474,8 @@ impl Vm {
         if !self.interp_alive(id) {
             return Err(CommandVisibilityError::InterpreterGone);
         }
-        // This is the `$child hide` spelling of the same public operation.
+        // Enter the child so public hide uses the same visibility-aware
+        // removal seam as `rename` and same-interpreter `interp hide`.
         self.in_interp(id, |vm| {
             if hide {
                 vm.hide_command(cmd, token)
@@ -8303,7 +8285,9 @@ impl Vm {
             // The naming command owns the child interpreter. Replacement and
             // rename-to-empty retire it at this shared lifecycle seam, after
             // command delete traces have observed the child as still alive.
-            self.children.retain(|_, candidate| candidate != child);
+            if let Some(name) = self.child_name(self.cur, *child) {
+                self.children.remove(&name);
+            }
             self.retire_interp(*child);
         }
     }
@@ -11598,7 +11582,7 @@ impl Vm {
         match newlimit {
             None => Ok(i64::try_from(self.recursion_limit).unwrap_or(i64::MAX)),
             Some(word) => {
-                let n = word.as_int()?;
+                let n = i64::from(word.as_c_int()?);
                 if n <= 0 {
                     return Err(TclError::with_error_code(
                         "recursion limit must be > 0",
@@ -14329,24 +14313,47 @@ impl Vm {
     pub(crate) fn add_channel(&mut self, chan: crate::cmd_chan::Channel) -> String {
         let id = format!("file{}", self.chan_counter);
         self.chan_counter += 1;
-        self.channels.insert(id.clone(), chan);
+        self.channels
+            .insert(id.clone(), Rc::new(RefCell::new(chan)));
         id
     }
 
-    /// Borrow an open channel by id (`None` for unknown ids and the predefined
+    /// An open channel by id (`None` for unknown ids and the predefined
     /// std channels, which callers handle by name).
-    pub(crate) fn channel_mut(&mut self, id: &str) -> Option<&mut crate::cmd_chan::Channel> {
-        self.channels.get_mut(id)
+    pub(crate) fn channel(&self, id: &str) -> Option<Rc<RefCell<crate::cmd_chan::Channel>>> {
+        self.channels.get(id).cloned()
     }
 
-    /// Borrow an open channel by id without mutating its handle.
-    pub(crate) fn channel(&self, id: &str) -> Option<&crate::cmd_chan::Channel> {
-        self.channels.get(id)
-    }
-
-    /// Close and drop a channel by id, returning `true` if it existed.
+    /// Drop this interpreter's hold on a channel, which closes a file no other
+    /// interpreter shares. Returns `true` if the channel existed.
     pub(crate) fn remove_channel(&mut self, id: &str) -> bool {
-        self.channels.remove(id).is_some()
+        self.std_channels.remove(id) || self.channels.remove(id).is_some()
+    }
+
+    /// `interp share` and `interp transfer`: let `to` use the channel `from`
+    /// knows as `id`, and for a transfer take it away from `from`.
+    pub(crate) fn pass_channel(
+        &mut self,
+        from: InterpId,
+        id: &str,
+        to: InterpId,
+        transfer: bool,
+    ) {
+        if let Some(channel) = self.in_interp(from, |vm| vm.channel(id)) {
+            self.in_interp(to, |vm| vm.channels.insert(id.to_owned(), channel));
+        } else {
+            self.in_interp(to, |vm| vm.std_channels.insert(id));
+        }
+        if transfer {
+            self.in_interp(from, |vm| vm.remove_channel(id));
+        }
+    }
+
+    /// Whether the interpreter `id` knows a channel called `name`.
+    pub(crate) fn interp_has_channel(&mut self, id: InterpId, name: &str) -> bool {
+        self.in_interp(id, |vm| {
+            vm.std_channels.contains(name) || vm.channels.contains_key(name)
+        })
     }
 
     /// Register a user procedure under its canonical (namespace-qualified)
