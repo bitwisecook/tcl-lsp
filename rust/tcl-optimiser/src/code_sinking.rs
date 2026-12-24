@@ -1700,8 +1700,15 @@ mod tests {
             tokens: None,
         };
         assert!(statement_uses_var(&native, "result", 0, braced));
-        assert!(statement_defines_var(&native, "source"));
-        assert!(stmt_redefines_sink_read(&native, &sink, 0, braced));
+        let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
+        assert!(stmt_redefines_sink_read(
+            &native,
+            &sink,
+            0,
+            braced,
+            tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
+            context.commands().facts(),
+        ));
         assert_eq!(stmt_defined_vars(&native), [] as [&str; 0]);
     }
 

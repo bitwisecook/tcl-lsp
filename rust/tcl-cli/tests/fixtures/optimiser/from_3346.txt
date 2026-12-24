@@ -1,0 +1,347 @@
+=== #3346
+set g 1
+proc p {} {
+    puts [if 1 {global g}]
+    set g 7
+    return
+}
+p
+puts $g
+=== #3346
+proc p {} {
+    set m 1
+    puts [if 1 {upvar 0 m k}]
+    set k 8
+    puts $m
+}
+p
+=== #3346
+proc p {} {set g 7}
+puts [p]
+=== #3346
+proc p {} {set k 8}
+puts [p]
+=== #3346
+proc p {c} {set n 0; set r [switch $c 1 {set n 5} default {set n 6}]; puts $n}
+p 1
+p 2
+=== #3347
+proc setn {} {set ::n 5}
+set n 41
+puts [eval {setn}]
+puts $n
+=== #3347
+set n 41
+puts [namespace eval :: {set n 5}]
+puts $n
+=== #3347
+set n 41
+puts [uplevel #0 {set n 5}]
+puts $n
+=== #3347
+proc p {} {
+    set n 41
+    puts [apply {{} {upvar 1 n x; incr x}}]
+    puts $n
+}
+p
+=== #3347
+proc p {} {
+    set n 41
+    puts [uplevel #1 {incr n}]
+    puts $n
+}
+p
+=== #3347
+proc cmp {a b} {upvar 1 n n; incr n; string compare $a $b}
+proc p {} {
+    set n 0
+    puts [lsort -command cmp {b a}]
+    puts $n
+}
+p
+=== #3347
+proc cmp {a b} {upvar 1 n v; incr v; return 0}
+proc p {} {set n 0; set r [lsort -command cmp {2 1}]; puts $n}
+p
+=== #3349
+set g 3
+upvar #0 g z
+set z 5
+puts $g
+=== #3349
+set g 3
+upvar 0 ::g z
+puts $z
+set g 4
+puts $g
+=== #3349
+proc p {} {upvar #0 g z}
+puts [p]
+=== #3349
+proc p {} {upvar 0 ::g z}
+puts [p]
+=== #3349
+proc p {} {namespace upvar :: g z}
+puts [p]
+=== #3349
+proc p {} {upvar 0 g z}
+puts [p]
+=== #3349
+set g 3; puts [set \x3a:g]; set g 4
+=== #3350
+namespace eval ns {
+    variable kind
+    array set kind {}
+}
+proc ns::put {name v} {
+    variable kind
+    switch -exact -- $kind($name) {
+        0 {error bad}
+        default {
+            # nothing
+        }
+    }
+    return ok
+}
+set ns::kind(q) 0
+puts [catch {ns::put q a} m]:$m
+=== #3354
+proc f {} {set {my var} 1; append {my var} 2; puts ${my var}}
+f
+=== #3354
+proc p {} {proc f {} {set my var 12; puts ${my var}}}
+puts [p]
+=== #3354
+proc p {} {lappend {my var} 3}
+puts [p]
+=== #3355
+set errorCode none
+catch {error boo {} {A B}}
+puts $errorCode
+=== #3355
+set errorInfo zz
+catch {error boo}
+puts [string range $errorInfo 0 2]
+=== #3355
+proc p {} {global errorInfo}
+puts [p]
+=== #3356
+puts one.txt
+=== #3357
+namespace eval tcl::mathfunc {proc sum3 {a b c} {expr {$a+$b+$c}}}
+puts [expr "sum3(1,2,3)"]
+=== #3357
+puts sum3(1,2,3)
+=== #3358
+proc p {} {set mode}
+puts [p]
+=== #3358
+proc p {} {after 100 { log local0. $mode }}
+puts [p]
+=== #3358
+proc p {} {set r [eval {set mode}]; log local0. $r}
+puts [p]
+=== #3358
+proc p {} {catch {log local0. $mode}}
+puts [p]
+=== #3358
+proc p {} {set r [catch {log local0. $mode}]}
+puts [p]
+=== #3358
+proc p {} {eval {log local0. $mode}}
+puts [p]
+=== #3361
+proc f {p} {if {$p <= 0} {return $b}; set b 5; puts x}
+puts [catch {f 0} m]:$m
+=== #3361
+proc p {} {return $b}
+puts [p]
+=== #3367
+proc p {c} {if {[expr $c]} {puts yes} else {puts no}}
+p {1==1}
+=== #3367
+proc p {c} {if {$c} {puts yes} else {puts no}}
+p {1==1}
+=== #3367
+proc p {} {if {[expr $c] + 1 == 3}}
+puts [p]
+=== #3368
+proc g x {return $x}
+proc f {p} {
+    if {$p <= 0} {return $p}
+    set p 7
+    return [g [expr {$p-1}]]
+}
+puts [f 3]
+=== #3368
+proc p {} {set p 7}
+puts [p]
+=== #3368
+proc p {} {return [g $p]}
+puts [p]
+=== #3368
+proc p {} {return [g [string length $p]]}
+puts [p]
+=== #3368
+proc p {} {return [string length [expr {$p-1}]]}
+puts [p]
+=== #3368
+proc p {} {puts [g [expr {$p-1}]]}
+puts [p]
+=== #3368
+proc p {} {set r [g [expr {$p-1}]]; return $r}
+puts [p]
+=== #3368
+proc p {} {return $p}
+puts [p]
+=== #3369
+proc g {} {set c uplevel; $c 1 {puts [info exists k]}}
+proc f {n} {set k $n; g; return x}
+puts [catch {f 2} m]$m
+=== #3369
+proc f {n} {set c uplevel; set k $n; if {$n == 0} {foreach a 1 {$c 1 {puts [info exists k]}}; return x}; f [expr {$n-1}]}
+puts [catch {f 2} m]$m
+=== #3369
+proc p {} {set k $n}
+puts [p]
+=== #3370
+set w 0
+set m 41
+set s 41
+puts [expr {$m + $argc}]
+puts $s
+=== #3370
+puts [expr {$m + $argc}]
+puts 41
+=== #3371
+proc p {} {
+    foreach i {1 2 3} {set n $i; set r [break]; set n 9}
+    puts $n
+}
+p
+=== #3371
+proc p {} {set n $i}
+puts [p]
+=== #3371
+proc p {} {set n 9}
+puts [p]
+=== #3371
+proc p {} {set r [if 1 {break}]}
+puts [p]
+=== #3372
+proc p {} {
+    set n 41
+    set \x6e 5
+    puts $n
+}
+p
+=== #3372
+proc p {} {set \x6e 5}
+puts [p]
+=== #3375
+proc p {} {set {a(x y)} 1; set z $a(x\ y); return $z}
+puts [p]
+=== #3375
+proc p {} {set {a(x y)} 1}
+puts [p]
+=== #3381
+proc p n {
+    set i 5
+    if {[catch {set $n} v]} {puts none} else {puts $v}
+    set i 7; puts $i
+}
+p i
+=== #3381
+proc p {} {set i 5}
+puts [p]
+=== #3381
+puts [catch {set $n} v]$v
+=== #3381
+proc p {} {set r [catch {set $n} v]}
+puts [p]
+=== #3381
+catch {unset $n} m; puts $m
+=== #3381
+proc p {} {puts [unset $n]}
+puts [p]
+=== #3381
+proc p {} {puts "{[incr $n]}"}
+puts [p]
+=== #3381
+proc p {} {catch {set $n} v}
+puts [p]
+=== #3381
+proc p {} {puts [set $n]}
+puts [p]
+=== #3381
+proc p {} {puts [incr $n]}
+puts [p]
+=== #3382
+proc f {n} {
+    set d(b) 9
+    set d(a) [expr {$n % 7}]
+    if {$d(a) < $d(b)} {return less}
+    return more
+}
+puts [f 3]
+=== #3382
+proc p {} {if { $date(DAY_OF_WEEK) < $date(FIRST_DAY_OF_WEEK) }}
+puts [p]
+=== #3383
+set a 3; set \x61 5; puts $a
+=== #3383
+set a 3; incr \x61; puts $a
+=== #3383
+set a 3; puts [set \x61]; set a 4; puts $a
+=== #3383
+set a 3; puts [info exists \x61]
+=== #3383
+proc p {} {set "\x61"}
+puts [p]
+=== #3383
+proc p {} {set \x3a:g 5}
+puts [p]
+=== #3383
+proc p {} {append \x61 5}
+puts [p]
+=== #3385
+proc ::f {n} {
+    proc [namespace current]::f {n} {return new$n}
+    return [f $n]
+}
+puts [f 1]
+=== #3386
+proc f {a c} {set b [expr {1/$a}]; if {$c} {puts $b}; return ok}
+puts [catch {f 0 0} m]$m
+=== #3386
+proc p {} {set b $nope}
+puts [p]
+=== #3386
+proc p {} {set b [expr {$a+1}]}
+puts [p]
+=== #3386
+proc p {} {set b [lindex $a 0]}
+puts [p]
+=== #3389
+proc d {a} {
+    set t 0
+    foreach t $a {break}
+    puts $t
+}
+d {}
+=== #3389
+proc p {} {set t 0}
+puts [p]
+=== #3389
+proc p {} {puts x; break}
+puts [p]
+=== #3389
+proc p {} {dict for {t w} $a {break}}
+puts [p]
+=== #3389
+proc p {} {foreach t $a {puts x}}
+puts [p]
+=== #3390
+proc p {} {set authed 1}
+puts [p]

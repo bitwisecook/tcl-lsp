@@ -103,6 +103,23 @@ fn widen_source_may_statement(
     changed
 }
 
+/// The evaluation of a statement whose definitions need none, where a raise
+/// ends the path: whether it raises is then part of what it does.
+fn path_ending_answer(
+    stmt_ssa: &tcl_lowering::ssa::SsaStatement,
+    values: &HashMap<ValueKey, LatticeValue>,
+    ssa: &SsaFunction,
+    driver: &LatticeDriver<'_>,
+) -> Option<crate::sccp::evaluation::DefValues> {
+    if !driver.raises_end_paths() {
+        None
+    } else if stmt_ssa.defs.is_empty() {
+        driver.probe_completion(stmt_ssa, values, ssa)
+    } else {
+        Some(evaluate_defs_under(stmt_ssa, values, ssa, driver))
+    }
+}
+
 /// Evaluate each statement's defs for one block, widening across barriers.
 /// Returns `true` if any lattice value changed. Extracted from [`sccp`].
 ///
@@ -191,7 +208,7 @@ pub(in super::super) fn sccp_process_statements(
         driver.take_completed_normally();
         // The statement is evaluated once, when a definition first needs
         // it: a call's ordered stores give each definition its own value.
-        let mut evaluated = body_run
+        let evaluated = body_run
             .or_else(|| {
                 driver.evaluate_catch_end((ssa_block, index), values, ssa, |entry| {
                     existence
@@ -200,16 +217,8 @@ pub(in super::super) fn sccp_process_statements(
                 })
             })
             .or_else(|| pair_answer(&mut prepared, (ssa_block, index), values, (ssa, driver)))
-            .or_else(|| driver.procedure_answer((ssa_block, index), values, ssa));
-        // Where a raise ends the path, whether the statement raises is part
-        // of what it does, so it is evaluated whatever its definitions need.
-        if driver.raises_end_paths() && evaluated.is_none() {
-            evaluated = if stmt_ssa.defs.is_empty() {
-                driver.probe_completion(stmt_ssa, values, ssa)
-            } else {
-                Some(evaluate_defs_under(stmt_ssa, values, ssa, driver))
-            };
-        }
+            .or_else(|| driver.procedure_answer((ssa_block, index), values, ssa))
+            .or_else(|| path_ending_answer(stmt_ssa, values, ssa, driver));
         let raised = raised_writes(evaluated.as_ref());
         driver.record_raised((block, index), raised.is_some());
         let site = StatementSite {

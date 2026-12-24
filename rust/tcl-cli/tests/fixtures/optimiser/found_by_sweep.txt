@@ -1,0 +1,92 @@
+=== tcl9.0
+proc p {} {set k "a \{ b"; if {1 in $k} {return y}; return n}
+puts [catch p m]:$m
+=== tcl8.5
+proc p {a} {if [string length $a]==0 {return e}; return f}
+puts [p {}][p b]
+=== tcl8.4
+proc p {} {puts "x[string range "a\{b" 0 1]"}
+p
+=== tcl8.6
+proc p {} {set x 1; puts [unset x]; if {[info exists x]} {puts yes} else {puts no}}
+p
+=== tcl8.4
+set g 1
+proc b {} {upvar #0 g(k) v; return 5}
+proc p {} {b; return 7}
+puts [p]
+=== tcl8.6
+puts a[string length abc]\
+=== tcl8.5
+puts [expr {-9223372036854775807 - 1}]
+puts [string length [expr {~9223372036854775807}]]
+proc h {} {return [expr {int(-9223372036854775808.0)}]}
+puts [h]
+=== tcl9.0
+puts "$:[string toupper :bar]"
+=== tcl8.5
+proc p {a} {incr a; return foo}
+puts [p nope]
+=== tcl8.6
+puts a"x[string length abc]y
+=== tcl8.6
+proc p {} {set x 1; set r [unset x]; if {[info exists x]} {puts yes} else {puts no}}
+p
+=== tcl8.5
+proc p {} {if {$undefined} {return foo}; return foo}
+puts [p]
+=== tcl9.0
+proc answer {} {return GLOBAL}
+namespace eval ops {proc p {} {set x [answer]; return $x}}
+puts [ops::p]
+proc ops::answer {} {return LOCAL}
+puts [ops::p]
+=== tcl9.1
+proc wide_replacement {} {return [string replace abc 0xffffffffffffffff+1 1 X]}
+puts [list [catch {wide_replacement} result] $result]
+puts [list [string replace {} -1 0 X] [string replace {} 0 0 X] [string replace abc 2 0 X] [string replace abc 1 end ZZ]]
+set rep [string replace abc 1 1 𝄞]
+binary scan [encoding convertto utf-8 $rep] H* rephex
+puts [list [string length $rep] $rephex]
+=== tcl8.6
+set n 1
+foreach v [incr n] {}
+puts $n
+=== tcl8.5
+proc mb {x} {incr x}
+proc c {} {mb foo; return 0}
+puts [c]
+=== tcl8.5
+proc p {a} {string index abc $a; return foo}
+puts [p bogus]
+=== tcl8.6
+proc ginc {} {global n; incr n}
+proc lk {} {uplevel 1 {global n}}
+proc w {} {upvar 1 n x; set x 7}
+set ::n 0
+proc t {} {tailcall w}
+proc q {} {set n 1; t; return $n}
+puts [q]
+=== tcl8.6
+proc w {} {upvar 2 n x; set x 7}
+proc t {} {tailcall w}
+proc q {} {t}
+proc r {} {set n 1; set call [q]; set value $n; return $value}
+puts [r]
+=== tcl8.6
+proc t {} {tailcall uplevel 2 {set n 7}}
+proc q {} {t}
+proc r {} {q}
+proc s {} {set n 1; r; return $n}
+puts [s]
+=== tcl8.6
+proc t {} {tailcall uplevel 1 {set n 7}}
+proc q {} {t}
+proc r {} {set n 1; q; return $n}
+puts [r]
+=== tcl8.6
+proc t {} {uplevel 1 {::tailcall ::uplevel 1 {set n 9}}}
+proc q {} {t}
+proc r {} {q}
+proc s {} {set n 1; r; return $n}
+puts [s]

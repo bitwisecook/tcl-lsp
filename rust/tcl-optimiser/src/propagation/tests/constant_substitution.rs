@@ -96,9 +96,8 @@ fn interpolation_element_indices_keep_literal_braced_names_and_dynamic_refusal()
         Some("v=ELEMENT")
     );
     assert_eq!(
-        substitute_dollar_refs("v=${a($idx}", &constants, config).as_deref(),
-        Some("v=SCALAR"),
-        &|_, _| true
+        substitute_dollar_refs("v=${a($idx}", &constants, config, &|_, _| true).as_deref(),
+        Some("v=SCALAR")
     );
 }
 
