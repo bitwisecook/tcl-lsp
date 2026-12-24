@@ -1510,18 +1510,22 @@ file; this call falls through to the 'unknown' handler."
             return false;
         };
         let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
-        let nested = embedded.all_commands().filter_map(|words| {
-            let (command, args) = words.split_first()?;
-            let command = self
-                .head_identities
-                .resolve(command.literal()?, span.start());
-            Some((
-                command.spec_name(),
-                args.iter()
-                    .map(crate::ir_helpers::CommandWord::invocation_word)
-                    .collect::<Vec<_>>(),
-            ))
-        });
+        let bodies = plain_body_commands(stmt, registry);
+        let nested = embedded
+            .all_commands()
+            .chain(bodies.all_commands())
+            .filter_map(|words| {
+                let (command, args) = words.split_first()?;
+                let command = self
+                    .head_identities
+                    .resolve(command.literal()?, span.start());
+                Some((
+                    command.spec_name(),
+                    args.iter()
+                        .map(crate::ir_helpers::CommandWord::invocation_word)
+                        .collect::<Vec<_>>(),
+                ))
+            });
         let config = self.lexer_config();
         let direct = statement_invocation_words(stmt, config);
         let direct_head = self
@@ -3005,6 +3009,47 @@ fn reads_only_array_base(
     reads.iter().any(|(name, _)| name == base) && !reads.iter().any(|(name, _)| name == element)
 }
 
+/// The commands in the braced scripts that a command kept whole runs in this
+/// frame: `info exists x` in a top-level `catch {info exists x}`.
+fn plain_body_commands(
+    stmt: &crate::ir::Statement,
+    registry: &tcl_registry::CommandRegistry,
+) -> crate::ir_helpers::EvaluatedCommandSubstitutions {
+    use crate::ir::Statement;
+    let (Statement::Call {
+        command,
+        args,
+        tokens,
+        ..
+    }
+    | Statement::Barrier {
+        command,
+        args,
+        tokens,
+        ..
+    }) = stmt
+    else {
+        return crate::ir_helpers::EvaluatedCommandSubstitutions::default();
+    };
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let structural = crate::ssa::structural_body_indices(command, args, tokens.as_ref(), registry);
+    let scripts: Vec<String> = registry
+        .arg_indices_for_role(command, &words, tcl_registry::ArgRole::Body)
+        .into_iter()
+        .filter(|index| !structural.contains(index))
+        .filter(|&index| {
+            tokens
+                .as_ref()
+                .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
+        })
+        .filter_map(|index| Some(format!("[{}]", args.get(index)?)))
+        .collect();
+    let surfaces: Vec<&str> = scripts.iter().map(String::as_str).collect();
+    crate::ir_helpers::command_substitutions_in_surfaces_with_replay(
+        &surfaces, false, false, registry, None, None,
+    )
+}
+
 fn statement_invocation_words(
     stmt: &crate::ir::Statement,
     config: tcl_lexer::LexerConfig,
@@ -3047,7 +3092,8 @@ fn absent_read_policy(
         invocation
             .semantics
             .traits
-            .contains(Traits::TOLERATES_ABSENT_VAR_READ),
+            .contains(Traits::TOLERATES_ABSENT_VAR_READ)
+            || crate::existence_query::kind_of(invocation.semantics.operation).is_some(),
     )
 }
 
@@ -3086,6 +3132,130 @@ fn use_site_safe_initialises(stmt: Option<&crate::ir::Statement>, var: &str) -> 
             safe_on_uninit,
             ..
         }) => *safe_on_uninit && crate::naming::normalise_var_name(name) == var,
+        _ => false,
+    }
+}
+
+/// Whether a command known only by a value (`$tree walk root n {… $n …}`) is
+/// given `var` by name and reads it nowhere but in a braced word. The command
+/// may bind the name before it runs that word.
+fn computed_command_is_given_the_name(
+    stmt: Option<&crate::ir::Statement>,
+    var: &str,
+    registry: Option<&tcl_registry::CommandRegistry>,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
+    use crate::ir::{Statement, WordExpr};
+    let (
+        Some(
+            Statement::Call {
+                tokens: Some(tokens),
+                ..
+            }
+            | Statement::Barrier {
+                tokens: Some(tokens),
+                ..
+            },
+        ),
+        Some(registry),
+    ) = (stmt, registry)
+    else {
+        return false;
+    };
+    let Some((head, args)) = tokens.word_exprs.split_first() else {
+        return false;
+    };
+    let base = crate::naming::split_element_ref(var).map_or(var, |(array, _)| array);
+    let names = |word: &WordExpr| match word {
+        WordExpr::Literal { text, .. } | WordExpr::BracedLiteral { text, .. } => {
+            !text.contains(['$', '[']) && text.split_ascii_whitespace().any(|name| name == base)
+        }
+        _ => false,
+    };
+    let computed = !matches!(
+        head,
+        WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. }
+    );
+    let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
+        crate::var_refs::VarScanOptions {
+            element_qualified: true,
+            ..Default::default()
+        },
+        config,
+    );
+    computed
+        && args.iter().any(names)
+        && !tokens
+            .word_exprs
+            .iter()
+            .filter(|word| !matches!(word, WordExpr::BracedLiteral { .. }))
+            .any(|word| {
+                scanner
+                    .scan_word(&word.legacy_text(), registry)
+                    .contains(var)
+            })
+}
+
+/// Whether a word of `stmt` substitutes `var` before the command, or any
+/// command in its words, can set it: `append n $n`, `regsub b $n X n`. The
+/// command then raises `can't read "n"` whatever it does with `n` itself.
+fn substituted_before_it_is_set(
+    stmt: Option<&crate::ir::Statement>,
+    var: &str,
+    registry: Option<&tcl_registry::CommandRegistry>,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
+    use crate::ir::{Statement, WordExpr, WordPart};
+    let Some(registry) = registry else {
+        return false;
+    };
+    let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
+        crate::var_refs::VarScanOptions {
+            element_qualified: true,
+            ..Default::default()
+        },
+        config,
+    );
+    match stmt {
+        Some(Statement::Incr {
+            amount: Some(amount),
+            amount_braced: false,
+            ..
+        }) => !amount.contains('[') && scanner.scan_word(amount, registry).contains(var),
+        Some(Statement::Call {
+            tokens: Some(tokens),
+            ..
+        }) => {
+            for word in &tokens.word_exprs {
+                let runs_a_command = match word {
+                    WordExpr::CommandSubstitution { .. } | WordExpr::Opaque { .. } => true,
+                    WordExpr::Expand { word, .. } => !matches!(
+                        **word,
+                        WordExpr::Variable { .. }
+                            | WordExpr::Literal { .. }
+                            | WordExpr::BracedLiteral { .. }
+                    ),
+                    WordExpr::Template { parts, .. } => parts.iter().any(|part| {
+                        !matches!(part, WordPart::Text { .. } | WordPart::Variable { .. })
+                    }),
+                    WordExpr::Literal { .. }
+                    | WordExpr::BracedLiteral { .. }
+                    | WordExpr::Variable { .. } => false,
+                };
+                if runs_a_command {
+                    return false;
+                }
+                let (mut found, mut indexed) = (false, false);
+                word.for_each_variable(&mut |spelling| {
+                    indexed |= crate::word_subst::indexed_operand(spelling).is_some();
+                    found |= !indexed && scanner.scan_word(spelling, registry).contains(var);
+                });
+                if found || indexed {
+                    return found;
+                }
+            }
+            false
+        }
         _ => false,
     }
 }
