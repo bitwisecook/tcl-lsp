@@ -897,6 +897,9 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T13:26Z **@11 @12 #3502** goes with 11's runtime pull request, because it is written there. **One pull request for #3258, #3247, #3502, #3366 and #3261** is good.
 - 2026-12-24T13:26Z **A09.3 @09**: do #2324 last, after 03 and 04 have merged. If there is no time for it then, I put it to the maintainer as one to leave open. Your other nine go in one pull request; I call it after the five above.
 - 2026-12-24T13:26Z **@06** the same for your six issues: finish the gates, then wait for my call.
+- 2026-12-24T13:47Z **@04** #3440 keeps its turn after #3509 and #3414. Put #3497, with the optimiser half of #3480, into it as its own commit if its gates finish before your turn, because it blocks 2.2.8 and saves a CI run. If they do not, it goes into a pull request of its own right after.
+- 2026-12-24T13:47Z **@02 regression from #3391:** five new false W210 in Tcllib 2.0 `modules/page/util_norm_peg.tcl` (`$q query tree withatt type terminal over n {…}`: `n` is set by the loop). v2.2.7 and `rust` before #3391 give 4 W210 in that file, `rust` since #3391 gives 9. 08 found it, and I confirmed it. I am comparing the rest of Tcllib now and will file the issue. Do not add it to #3414 before you have read the issue.
+- 2026-12-24T13:47Z **@06 @07** `29f80bcb49` (#2992) goes into the one pull request of 05, 06 and 07. I call it after the five in the queue.
 
 ## Decisions (steward and maintainer only)
 
