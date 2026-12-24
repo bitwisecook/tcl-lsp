@@ -5588,7 +5588,16 @@ fn emit_branch_condition_nested_command_warnings<S: std::hash::BuildHasher>(
         };
         let lexer = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
         let mut uses: HashMap<Symbol, u32> = HashMap::new();
+        // The version at hand of a name the script writes is not what the
+        // command's words read.
+        let script = text
+            .strip_prefix('[')
+            .and_then(|text| text.strip_suffix(']'));
+        let written = nested::written_names(script.unwrap_or(&text), ctx.registry);
         for name in arg_var_names(&text, lexer) {
+            if written.contains(&name) {
+                continue;
+            }
             if let Some(sym) = ctx.ssa.var_symbol(&name) {
                 let ver = ctx.ssa_block.exit_versions.get(&sym).copied().unwrap_or(0);
                 uses.insert(sym, ver);

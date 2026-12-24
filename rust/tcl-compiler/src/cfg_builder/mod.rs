@@ -3052,6 +3052,7 @@ impl<'a> CfgBuilder<'a> {
             self.caller_frame_barrier_except_computed_heads;
         func.caller_frame_unspelled_writes = self.caller_frame_unspelled_writes;
         func.declared_frame_effects = self.command_bindings.declared_frame_effects();
+        func.rebound_builtins = self.command_bindings.rebound_builtins();
         self.alias_observations
             .names
             .extend(crate::var_observability::same_frame_alias_targets(

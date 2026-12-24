@@ -186,7 +186,16 @@ an array. A script that is run-time data (`[catch $script]`, `[if 1 "incr
 $name"]`) may write any name, so it puts a barrier ahead of the statement, as
 the statement form does. A name read in a script other than a protected one is
 live and never read before set, because the script's own command may bind it
-(`dict with`).
+(`dict with`). A name that only a script here may set, and that some path
+through it leaves alone, is still reported where it is read later: `set r
+[if {$c} {set a 1}]; puts $a` is a W210, and with an `else` that sets `a` it
+is not (#3404, `certain_writes.rs`). A script for a named child interpreter
+writes nothing here.
+
+In a file that redefines a builtin, a W210 or a T101 after such a script can be
+missed: after `puts [catch {set b $a; set a 1}]` where the file has its own
+`set`, or after a condition such as `if {[uplevel 0 {set a 1}] ne ""} {}` where
+it has its own `if`.
 
 Inside a substitution these writes are still missed, and a rewrite can be wrong:
 

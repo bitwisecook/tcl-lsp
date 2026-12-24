@@ -2298,6 +2298,23 @@ impl FrameExpressionWalk<'_> {
     }
 }
 
+/// Whether the command gives its script to another interpreter
+/// (`interp eval child {…}`), where `written` gives the word of an argument.
+fn runs_in_a_child<'w>(
+    registry: &CommandRegistry,
+    (command, args): (&str, &[&str]),
+    written: impl Fn(usize) -> Option<&'w CommandWord>,
+) -> bool {
+    let interpreter = registry
+        .body_interpreter(command, args)
+        .resolve_with(|index| {
+            let word = written(index)?;
+            word.literal()
+                .or_else(|| word.braced_literal.then_some(word.text.as_str()))
+        });
+    matches!(interpreter, tcl_registry::InterpreterScope::Named(_))
+}
+
 /// Descend the scripts a recovered command runs in this frame: a protected
 /// script, any other plain body (`if`, `foreach`, `time`), the words `eval`
 /// and `uplevel 0` join, and the command regions of a `subst` template. Any
@@ -2352,7 +2369,7 @@ fn walk_frame_scripts(
         }
         return;
     }
-    let mut bodies = if unresolved {
+    let mut bodies = if unresolved || runs_in_a_child(registry, (lookup, args), written) {
         Vec::new()
     } else {
         registry.plain_body_arg_indices(lookup, args)
@@ -3506,6 +3523,8 @@ mod tests {
             "[switch a \"a \\{incr x\\}\"]",
             "[catch \"incr x\\n\"]",
             "[subst {<[incr x]>}]",
+            "[interp eval {} {incr x}]",
+            "[interp eval $child {incr x}]",
         ] {
             let embedded = recovered(script);
             assert_eq!(heads(&embedded.protected_commands), ["incr"], "{script}");
@@ -3527,6 +3546,15 @@ mod tests {
             "[namespace code {incr x}]",
             "[namespace code $script]",
             "[after 100 {incr x}]",
+            "[interp eval child {incr x}]",
+            "[interp eval {a b} {incr x}]",
+            "[console eval {incr x}]",
+            "[consoleinterp eval {incr x}]",
+            "[consoleinterp record {incr x}]",
+            "[itcl::body C::m {} {incr x}]",
+            "[itcl::configbody C::v {incr x}]",
+            "[generator define g {} {incr x}]",
+            "[snit::compile type ::t {incr x}]",
         ] {
             let embedded = recovered(other);
             assert!(
