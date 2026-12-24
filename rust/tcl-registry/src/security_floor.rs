@@ -41,7 +41,8 @@
 //! site rests on without the site knowing, so each takes the shipped value; a
 //! stamp the shipped command carries in any form — beside its windows or in
 //! them — leaves the override no window of its own, because a window selected
-//! at one release is a swap at that release. This is a contract about the
+//! at one release is a swap at that release. The same fields of a subcommand
+//! and of a call form are restored on the override's matching one. This is a contract about the
 //! closed catalogues, not a trust gate on analysis facts: an override still
 //! changes arity, roles and hover.
 //!

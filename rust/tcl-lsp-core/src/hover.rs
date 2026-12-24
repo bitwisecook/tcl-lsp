@@ -1351,6 +1351,12 @@ fn subcommand_hover_text(
         }
     } else {
         let _ = write!(out, "\nSubcommand of `{cmd_name}`.\n");
+        if let Some(synopsis) = sub
+            .primary_synopsis()
+            .filter(|_| registry.pack_origin(spec).is_some())
+        {
+            let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
+        }
     }
     Some(out)
 }

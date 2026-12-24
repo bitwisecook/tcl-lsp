@@ -2325,6 +2325,32 @@ fn diag_accepts_tcllib_virtchannel_class_constructors() {
     }
 }
 
+/// A callback the document does not define may write any variable, but not
+/// before the command that stores it has read its own words (#2453).
+#[test]
+fn diag_reads_a_proven_option_before_an_unread_callback_is_stored() {
+    let option = "set o [string range -recordcommandxx 0 13]\n";
+    let parse = "::bibtex::parse -command handle $o rec\n";
+    let conflicts = |body: &str| {
+        let source = format!("package require bibtex\n{body}");
+        diag_messages(&["diag", "--json", "--dialect", "tcl8.6", "--source", &source])
+            .iter()
+            .filter(|m| m.starts_with("W147") || m.starts_with("W152"))
+            .count()
+    };
+    let written = conflicts("::bibtex::parse -command handle -recordcommand rec\n");
+    assert!(written > 0);
+    assert_eq!(conflicts(&format!("{option}{parse}")), written);
+    // The callback, a loop's earlier turn or a called body may have changed it.
+    for unknown in [
+        format!("{option}after 100 other\nupdate\n{parse}"),
+        format!("{option}while {{[incr n] < 3}} {{\n{parse}update\n}}\n"),
+        format!("proc arm {{}} {{after 1 other; update}}\n{option}arm\n{parse}"),
+    ] {
+        assert_eq!(conflicts(&unknown), 0, "{unknown}");
+    }
+}
+
 /// tclsh 8.6.18 / 9.0.5: `unknown method "frobnicate": must be create, destroy
 /// or new`; `events` has `constructor {}` and rejects extra words, `core` and
 /// `transform` ignore them; a method added with `oo::define` keeps its own
