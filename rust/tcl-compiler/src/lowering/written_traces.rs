@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Variable traces the source spells outside the commands of its bodies:
+//! Variable and execution traces the source spells outside the commands of its bodies:
 //! `uplevel #0 [list trace add variable $n write cb]`, a script kept in a
 //! variable, a lambda, or `$k add variable $n write cb` under a computed head
-//! (#3294).
+//! (#3294, #3456).
 //!
 //! A trace outlives the call that installs it, so no call site can account for
 //! it. Reading a spelling that never runs only costs a rewrite.
@@ -27,7 +27,7 @@
 use tcl_lexer::{LexerConfig, TokenType};
 use tcl_registry::{CommandRegistry, CommandSpec, Traits};
 
-use super::{MAX_LOWER_NEST_DEPTH, populate_variable_trace_facts};
+use super::{MAX_LOWER_NEST_DEPTH, populate_execution_trace_facts, populate_variable_trace_facts};
 use crate::ir::Module;
 use crate::segmenter::{SegmentedCommand, segment_commands_local};
 
@@ -37,7 +37,7 @@ const COMPUTED_WORD: &str = "$_";
 /// The words after a trace command that say what it traces.
 const INSTALLATION_WORDS: usize = 5;
 
-/// Record in `module` every variable trace its source spells.
+/// Record in `module` every variable or execution trace its source spells.
 pub(super) fn scan(module: &mut Module, registry: &CommandRegistry) {
     let source = std::mem::take(&mut module.source);
     Scan {
@@ -65,6 +65,7 @@ impl Scan<'_, '_> {
         }
         if MAX_LOWER_NEST_DEPTH.exceeded(depth) {
             self.module.has_dynamic_variable_trace = true;
+            self.module.has_dynamic_trace = true;
             return;
         }
         for command in segment_commands_local(text, self.config) {
@@ -133,6 +134,7 @@ impl Scan<'_, '_> {
                     })
                     .map(str::to_owned)
                     .collect();
+                populate_execution_trace_facts(tracer.name, &args, self.module, self.registry);
                 populate_variable_trace_facts(tracer.name, &args, self.module, self.registry);
             }
         }

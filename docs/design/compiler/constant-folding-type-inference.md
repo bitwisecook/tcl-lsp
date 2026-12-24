@@ -183,6 +183,19 @@ beside the value (`h#1 = const('ABCDEF')` · `type: bytearray
 - **Variable traces**: tclsh does not fold through variables (observable side
   effects), so our bytecode matches the non-folded output
 
+### Execution traces
+
+A callback added with `trace add execution` runs with each call of the command,
+so evaluating or deleting a call ahead of time loses a run of it (#3456). The
+same source scan records them: `Module::traced_commands` for a command the
+trace names, `Module::has_dynamic_trace` for a computed name and for a step
+trace, which watches every command its target runs. The command-binding trust
+(`scan_module_command_mutations`) then treats a traced command as it does one
+that is bound to something else, so no fold, inlining or purity claim holds for
+it. A trace on any command may also watch the command that stores a variable, so
+O108, O109, O125 and O126 leave stores alone in such a file
+(`ModuleCommandMutations::assignment_may_be_traced`).
+
 ### Type inference lattice
 
 ```

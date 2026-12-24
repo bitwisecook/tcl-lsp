@@ -6306,7 +6306,9 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
     // Project its closed may-state into the same optimiser trust summary so
     // every compiler consumer agrees about those runtime-created procedures.
     let projected = command_bindings.mutation_projection(registry);
-    let beyond_computed_heads = dynamic || projected.has_dynamic_mutation_except_computed_heads();
+    let beyond_computed_heads = dynamic
+        || ir_module.has_dynamic_trace
+        || projected.has_dynamic_mutation_except_computed_heads();
     names.extend(projected.names);
     rebound.extend(projected.rebound);
     let several_targets = projected.several_targets;
@@ -6318,6 +6320,30 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
     rebinding_subjects = rebinding_subjects.join(projected.rebinding_subjects);
     resolution_changed |= projected.resolution_changed;
     opaque_namespaces.extend(projected.opaque_namespaces);
+    // An execution trace runs its callback with each call of the command, so
+    // a call evaluated or removed ahead of time is as wrong as one of a
+    // command bound to something else (#3456).
+    // `trace` resolves a relative name from the namespace it runs in, so the
+    // name may be that of a procedure in any.
+    let traced = ir_module.traced_commands.iter().flat_map(|name| {
+        let tail = nqn(name);
+        let procedures = ir_module.procedures.keys();
+        let relative = procedures.filter(|it| it.ends_with(&tail)).cloned();
+        relative.chain([nqn(name)]).collect::<Vec<_>>()
+    });
+    for traced in traced {
+        untrusted_names_for(
+            &traced,
+            default_binding(&traced, registry).kind,
+            registry,
+            &mut names,
+        );
+        rebound.insert(traced);
+    }
+    if ir_module.has_dynamic_trace {
+        dynamic = true;
+        rebinding_subjects = RebindingSubjects::SomeUnnameable;
+    }
 
     ModuleCommandMutations {
         names,

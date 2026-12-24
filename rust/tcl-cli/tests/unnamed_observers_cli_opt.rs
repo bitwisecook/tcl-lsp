@@ -18,7 +18,8 @@
 
 //! `tcl opt` keeps what a call may observe where no statement names it: a
 //! local a callee reads through a computed name (#3293), and a variable a
-//! trace is put on by a script (#3294).
+//! trace is put on by a script (#3294). A call that an execution trace watches
+//! is kept (#3456).
 
 mod common;
 
@@ -374,4 +375,74 @@ fn an_escaped_bracket_in_a_braced_body_is_no_call_3441() {
     let optimised = opt_under(source, "8.6");
     assert!(optimised.contains("O112"), "{optimised}");
     assert_rewrites_behave_alike(&[("8.4", source)]);
+}
+
+const COUNT: &str = "proc cb args {incr ::k}\nset k 0\nproc sq x {return [expr {$x*$x}]}\n";
+
+/// The callback runs once for each call of the traced command, so a call is
+/// neither folded nor deleted, whichever words install the trace.
+#[test]
+fn a_call_an_execution_trace_watches_is_kept_3456() {
+    let programs: Vec<(&str, String)> = [
+        ("8.4", "trace add execution sq enter cb\nputs [sq 3]"),
+        (
+            "8.4",
+            "proc p {} {set y [sq 3]; return 1}\ntrace add execution sq {enter leave} cb\np",
+        ),
+        (
+            "8.4",
+            "trace add execution expr enter cb\nputs [expr {1+2}]",
+        ),
+        (
+            "8.4",
+            "trace add execution ::llength enter cb\nputs [llength {a b}]",
+        ),
+        (
+            "8.4",
+            "proc arm n {uplevel #0 [list trace add execution $n enter cb]}\narm sq\nputs [sq 3]",
+        ),
+        (
+            "8.4",
+            "set s {trace add execution sq enter cb}\neval $s\nputs [sq 3]",
+        ),
+        (
+            "8.4",
+            "trace add execution while enter cb\nwhile {0} {puts a}",
+        ),
+        (
+            "8.4",
+            "trace add execution for enter cb\nfor {} {0} {} {puts a}",
+        ),
+        (
+            "8.4",
+            "trace add execution switch enter cb\nswitch a {a {set x 1} default {}}",
+        ),
+    ]
+    .map(|(first, body)| (first, format!("{COUNT}{body}\nputs $k\n")))
+    .into();
+    let programs: Vec<(&str, &str)> = programs.iter().map(|(v, it)| (*v, it.as_str())).collect();
+    assert_rewrites_behave_alike(&programs);
+}
+
+/// A trace on `set`, or a step trace, watches the stores themselves.
+#[test]
+fn a_store_an_execution_trace_watches_is_kept_3456() {
+    assert_rewrites_behave_alike(&[
+        (
+            "8.4",
+            "proc cb args {puts [lindex $args 0]}\nproc p {} {set a 1; return 2}\ntrace add execution set enter cb\np\n",
+        ),
+        (
+            "8.4",
+            "proc cb args {incr ::k}\nset k 0\nproc q {} {set a 1; return 2}\nproc p {} {q}\ntrace add execution p enterstep cb\np\nputs $k\n",
+        ),
+    ]);
+}
+
+/// A trace on one command takes nothing from the others.
+#[test]
+fn a_trace_on_another_command_costs_no_fold_3456() {
+    let source = format!("{COUNT}proc o {{}} {{}}\ntrace add execution o enter cb\nputs [sq 3]\n");
+    let optimised = opt_under(&source, "8.6");
+    assert!(optimised.contains("puts 9"), "{optimised}");
 }

@@ -5350,27 +5350,6 @@ fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
     written_traces::scan(module, registry);
 }
 
-/// Resolve a `trace add|remove` type word (`variable`/`command`/
-/// `execution`) against C Tcl 9.0's `Tcl_GetIndexFromObj` abbreviation
-/// rule: a unique, non-empty prefix is accepted (`trace add e foo enter
-/// h` installs the same execution trace as the full spelling, checked
-/// against tclsh 8.6.14). Mirrors
-/// `tcl_registry::commands::tcl::trace`'s private resolver of the same
-/// name — duplicated rather than exposed across the crate boundary for
-/// one three-word list.
-fn resolve_trace_type_word(word: &str) -> Option<&'static str> {
-    const TYPES: &[&str] = &["variable", "command", "execution"];
-    if word.is_empty() {
-        return None;
-    }
-    let mut hits = TYPES.iter().copied().filter(|t| t.starts_with(word));
-    let first = hits.next()?;
-    if hits.next().is_some() {
-        return None; // ambiguous prefix
-    }
-    Some(first)
-}
-
 /// `depth` is the nesting level of `script` — see [`MAX_LOWER_NEST_DEPTH`]
 /// (this post-lower scan reuses the same cap `lower_script`/`lower_body`
 /// already build every `Script` under, for consistency; every input this
@@ -5390,26 +5369,7 @@ fn walk_for_trace(script: &Script, module: &mut Module, registry: &CommandRegist
                 if stmt.canonical_command_or_source().trim_start_matches("::") == "trace" =>
             {
                 let command = stmt.canonical_command_or_source();
-                let is_add = args.first().is_some_and(|w| {
-                    registry
-                        .get(command)
-                        .and_then(|spec| spec.resolve_subcommand(w))
-                        .is_some_and(|sub| sub.name == "add")
-                });
-                if args.len() >= 4
-                    && is_add
-                    && resolve_trace_type_word(&args[1]) == Some("execution")
-                {
-                    let target = &args[2];
-                    if is_literal_trace_target(target) {
-                        let canonical = target.trim_start_matches("::").to_string();
-                        if !canonical.is_empty() {
-                            module.traced_commands.insert(canonical);
-                        }
-                    } else {
-                        module.has_dynamic_trace = true;
-                    }
-                }
+                populate_execution_trace_facts(command, args, module, registry);
                 populate_variable_trace_facts(command, args, module, registry);
             }
             Statement::If {
@@ -5495,6 +5455,61 @@ pub(crate) fn variable_trace_write_indices(
     }
     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
     registry.arg_indices_for_role(command, &arg_strs, ArgRole::VarWrite)
+}
+
+/// Record the execution trace `command` installs, as the registry states it.
+/// A step trace watches every command its target runs, so it counts as a trace
+/// on a command the source does not name.
+fn populate_execution_trace_facts(
+    command: &str,
+    args: &[String],
+    module: &mut Module,
+    registry: &CommandRegistry,
+) {
+    use tcl_registry::{
+        InvocationWord, InvocationWords, StateTransition, TraceOperation, TraceOperationSet,
+        TraceTarget, TraceTransition,
+    };
+    let words: Vec<InvocationWord<'_>> = args
+        .iter()
+        .map(|word| match word.contains(['$', '[']) {
+            true => InvocationWord::Dynamic,
+            false => InvocationWord::Literal(word),
+        })
+        .collect();
+    let words = InvocationWords::structured(InvocationWord::Literal(command), &words);
+    let Some(invocation) = registry
+        .resolve_structured_invocation(words, registry.own_surface_query())
+        .resolved()
+    else {
+        return;
+    };
+    for fact in invocation.state_transitions().facts() {
+        let StateTransition::Trace(TraceTransition::Add {
+            target: TraceTarget::Execution(target),
+            operations,
+            ..
+        }) = &fact.transition
+        else {
+            continue;
+        };
+        let steps = match operations {
+            TraceOperationSet::Known(operations) => operations.iter().any(|operation| {
+                matches!(
+                    operation,
+                    TraceOperation::EnterStep | TraceOperation::LeaveStep
+                )
+            }),
+            TraceOperationSet::Unknown(_) => true,
+        };
+        match target.literal().map(|name| name.trim_start_matches("::")) {
+            Some("") => {}
+            Some(name) if !steps => {
+                module.traced_commands.insert(name.to_owned());
+            }
+            _ => module.has_dynamic_trace = true,
+        }
+    }
 }
 
 /// Registry-driven half of [`walk_for_trace`]: record every literal
