@@ -797,7 +797,10 @@ fn traces_a_computed_name(
     arguments: tcl_registry::InvocationArguments<'_>,
     registry: &tcl_registry::CommandRegistry,
 ) -> bool {
-    let words: Vec<String> = spellings(arguments).into_iter().map(str::to_owned).collect();
+    let words: Vec<String> = spellings(arguments)
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
     crate::lowering::variable_trace_write_indices(registry, head, &words)
         .into_iter()
         .any(|index| index < arguments.len() && arguments.literal_at(index).is_none())

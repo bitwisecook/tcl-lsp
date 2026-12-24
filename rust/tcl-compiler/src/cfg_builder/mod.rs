@@ -655,11 +655,9 @@ impl<'a> CfgBuilder<'a> {
         registry: &'a CommandRegistry,
         command_classes: CfgCommandClasses,
     ) -> Self {
-        let global_observers = global_write_procs
-            .values()
-            .any(|info| {
-                !info.names.is_empty() || !info.observed.is_empty() || info.observes_computed
-            });
+        let global_observers = global_write_procs.values().any(|info| {
+            !info.names.is_empty() || !info.observed.is_empty() || info.observes_computed
+        });
         Self {
             counter: 0,
             blocks: HashMap::new(),
