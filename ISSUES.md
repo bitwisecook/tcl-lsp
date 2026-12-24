@@ -10,16 +10,16 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Lane | fails | check | unproven | passes | covered | total |
 | --- | --- | --- | --- | --- | --- | --- |
-| A | 4 | 2 | 0 | 174 | 0 | 180 |
+| A | 0 | 2 | 0 | 126 | 52 | 180 |
 | B | 17 | 18 | 29 | 51 | 0 | 115 |
-| C | 1 | 1 | 5 | 12 | 1 | 20 |
+| C | 1 | 1 | 5 | 13 | 1 | 21 |
 | D | 5 | 0 | 4 | 0 | 122 | 131 |
 | E | 9 | 3 | 12 | 4 | 58 | 86 |
-| F | 0 | 5 | 16 | 130 | 26 | 177 |
+| F | 1 | 5 | 16 | 129 | 29 | 180 |
 | G | 0 | 0 | 18 | 1 | 0 | 19 |
 | H | 0 | 1 | 12 | 3 | 0 | 16 |
-| J | 1 | 0 | 0 | 0 | 0 | 1 |
-| all | 33 | 30 | 96 | 324 | 262 | 745 |
+| J | 2 | 0 | 0 | 0 | 0 | 2 |
+| all | 35 | 30 | 96 | 327 | 262 | 750 |
 
 ## Lane A
 
@@ -330,6 +330,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3550](https://github.com/bitwisecook/tcl-lsp/issues/3550) `tcl diag` never finishes on a loop that swaps Tk widget commands with `rename` | open | passes | `tcl diag` finishes in 0.4 s on the example. Needs a named test |
 | [#3499](https://github.com/bitwisecook/tcl-lsp/issues/3499) iRule test harness: `~`, unary `-` and `+` before a word comparison are grouped differently from BIG-IP | open | covered | fixed in PR 3534; test `expr_grouping` runs the harness code in tclsh 8.4 to 9.1 |
 | [#3497](https://github.com/bitwisecook/tcl-lsp/issues/3497) Miscompile: in an iRule, `\x0a` before a hex letter is read with the Tcl 8.4 rule, but BIG-IP takes two digits (2.2.8) | open | passes | fixed in PR 3534 with a named test, except that the regular expression engine still reads every hex digit after `\x` (lane C) |
 | [#3475](https://github.com/bitwisecook/tcl-lsp/issues/3475) T100 false positive: a value replaced later in the same nested loop body (PR #3419 only) | open | fails | T100 is still false for a value replaced in the same body when that body sits in `[…]`; next in lane C |
@@ -582,6 +583,9 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3548](https://github.com/bitwisecook/tcl-lsp/issues/3548) Optimise and taint-check scripts inside tcltest tests | open | fails | a feature for after 2.2.8. `tcl opt` leaves the `expr` in the test body, and `tcl diag` gives T100 only in the procedure |
+| [#3551](https://github.com/bitwisecook/tcl-lsp/issues/3551) W140 is missing for an eval inside `if`, a loop or `catch` after a called procedure deletes the child | open | passes | W140 for the `interp eval` inside `if`; the other commands and the silent cases were not run. Needs a named test |
+| [#3546](https://github.com/bitwisecook/tcl-lsp/issues/3546) vivado dialect doesn't appropriately handle set_property with -dict arg. | open | passes | reported by a user. No diagnostics for `set_property -dict {…}`, `-dict [list …]` or the plain form with `--dialect vivado`. Needs a named test |
 | [#3515](https://github.com/bitwisecook/tcl-lsp/issues/3515) S101 on a `foreach` element of an integer list when the loop body calls unseen code (2.2.8) | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): already right; named test |
 | [#3498](https://github.com/bitwisecook/tcl-lsp/issues/3498) `tcl minify` writes `proc p {n}{…}`, and BIG-IP refuses that iRule over REST (2.2.8) | open | passes | `tcl minify` keeps the space between the arguments and the body; needs a named test |
 | [#3494](https://github.com/bitwisecook/tcl-lsp/issues/3494) `tcl minify` loses the meaning of a backslash at the very end of a file | open | passes | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
@@ -809,6 +813,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 Speed of the analysis. Owner: the "Review newly opened tcl-lsp issues" thread.
 
+| [#3552](https://github.com/bitwisecook/tcl-lsp/issues/3552) Find References on a method takes seconds in a large class (regression from #3544) (2.2.8) | open | fails | Find References on a method takes about 15 s in a class of 401 methods (15 KB), on a busy machine |
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
-| [#3462](https://github.com/bitwisecook/tcl-lsp/issues/3462) Analysis time grows quadratically with the number of `if` commands in one procedure (tcllib `filetypes.tcl` does not finish) | open | fails | much better with PR 3510 and PR 3534 (400 `if` commands 6.5 s in a release build, `httpd.tcl` 2.2 s), but time still grows somewhat faster than the file |
+| [#3462](https://github.com/bitwisecook/tcl-lsp/issues/3462) Analysis time grows quadratically with the number of `if` commands in one procedure (tcllib `filetypes.tcl` does not finish) | open | fails | PR 3554 (seven steps): 2,000 `if` commands 67 s to 40 s in a release build. Memory is about 1 MB for each `if`, so tcllib `filetypes.tcl` runs out of memory at 15 GB instead of finishing |
