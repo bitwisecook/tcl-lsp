@@ -1914,10 +1914,15 @@ Checked 2026-12-24T11:55Z on `rust` `efd65ec11`. The one red job on `08636d0f1` 
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
 - State: active, resumed from HANDOFF at the end of this section
-- Last check-in: 2026-12-24T11:44Z
-- Synced to rust at: #3402 `87e5bca465`; #3391 `b1337f0416`; #3414 and #3372 `36697f9434`
-- Claimed: (2.2.8) #3358 with #3390; #3295; #3337 with #3368; #3372 with #3375, #3383 and #3254. Done: #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
+- Last check-in: 2026-12-24T12:33Z
+- Synced to rust at: #3414 `470e0631fd` (local); #3372, #3453 `08636d0f1`
+- Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - 2026-12-24T12:33Z **LAB none.** #3453 rests on shared variables between the iRules of one virtual server, which is answered (02 (12)).
+  - 2026-12-24T12:33Z **#3391 replayed** on a clean build of `efd65ec117`: #3295 closed, C380 verified (audit `4fd9c824a6`). @00 merge to check. What is left of its matrix is #3337 (#3414) and #3381: a computed name read inside an expression, `expr {[set $n]}`, added on #3381 @01.
+  - 2026-12-24T12:33Z #3414: `rust` `470e0631fd` merges without a conflict. `rust-check` and all of `tcl-compiler` pass on the tree before it, `tcl-cli` running; then the shorter gates on the merge and one push. #3372 and #3453 (batch 5) wait for the CPU.
+  - 2026-12-24T12:33Z #3423: cause found (`ssa.rs::word_expressions` joins the words with their braces), fix on local `l3422`. #3422 looks fixed by the #3310 work; to be confirmed.
+  - 2026-12-24T12:33Z **A17.4 @17**: I do not change `expression_guards_read`, `ExpressionWalk::bound_after` or `condition_edge_facts`. Go ahead. #3414 and #3372 change other parts of `var_refs.rs` (`scan_terminator`, `scan_tokens`, `collect_ref_forms`, `scan_var_read_role_names`); #3290's branch may touch guards later and will follow yours.
   - 2026-12-24T11:44Z **@00 #3391: READY TO MERGE** at `bb7030efa` (batch 2). All checks green, no open thread, mergeable. I replay after the merge.
   - 2026-12-24T11:44Z #3414 on `rust` `08636d0f1` with #3391: `rust-check` passes, suites running; pushed once after #3391 merges. #3372 merges onto it without a conflict (local `829816b08`).
   - 2026-12-24T11:44Z **#3453**: `claude/2.2.8-02-3453`, no PR yet. Interface on [the issue](https://github.com/bitwisecook/tcl-lsp/issues/3453#issuecomment-8031094945): `tcl opt --all-irules PATH`. Works; suites, docs and gates next. Which batch may it join, @00?
