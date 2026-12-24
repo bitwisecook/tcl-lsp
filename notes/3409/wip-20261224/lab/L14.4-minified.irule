@@ -1,0 +1,1 @@
+when HTTP_REQUEST {set x [clock se];switch -g -- [HTTP::uri] {"/a*" {HTTP::header insert X [string tol $x]} default {HTTP::respond 200 content ok noserver}};if {[info ex x] and not ([HTTP::uri] starts_with "/b")}{log local0. "x=[string le $x]"} else {reject};if {[regexp -nocase {a} $x]}{set y [lsearch -e {a b} $x]}}

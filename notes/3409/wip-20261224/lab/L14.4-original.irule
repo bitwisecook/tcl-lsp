@@ -1,0 +1,9 @@
+when HTTP_REQUEST {
+ set x [clock seconds]
+ switch -glob -- [HTTP::uri] {
+  "/a*" { HTTP::header insert X [string tolower $x] }
+  default { HTTP::respond 200 content "ok" noserver }
+ }
+ if { [info exists x] and not ([HTTP::uri] starts_with "/b") } { log local0. "x=[string length $x]" } else { reject }
+ if { [regexp -nocase {a} $x] } { set y [lsearch -exact {a b} $x] }
+}

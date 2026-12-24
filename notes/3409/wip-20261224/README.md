@@ -13,3 +13,5 @@ All scripts compare a program under Jim before and after `tcl opt --profile full
 | `ctx.py` | a sample of 252 of the 682 calls whose result differs between Jim and tclsh 8.6, each in 12 contexts | **stopped before the end**: `ctx.out` has no `BAD` line, but no total either, so rerun it on `7228b875f7` |
 
 `folds.py` and `bat.py` ran on `d2faceed2d`, not on `7228b875f7`.
+
+The `lab/` files are the iRules of the `LAB:` list in section 14 of the board.
