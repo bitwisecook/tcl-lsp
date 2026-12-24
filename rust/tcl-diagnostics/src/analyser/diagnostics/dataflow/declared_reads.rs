@@ -180,6 +180,9 @@ impl Analyser {
                 || report.has_declared_alias(name)
                 || ctx.supp.suppresses(name)
                 || ctx.extra_known_defined.contains(name)
+                || super::super::helpers::original_read_occurrence_at_span(fu, span)
+                    .and_then(|(cell, version)| Some((fu.ssa.cell_symbol(&cell)?, version)))
+                    .is_some_and(|read| self.is_a_loop_variable(fu, read))
                 || super::super::helpers::original_read_cannot_be_undefined_at_span(
                     fu,
                     span,
@@ -219,6 +222,36 @@ impl Analyser {
             }
         }
         Some(reads)
+    }
+
+    /// Whether a `foreach` binds what is read. After the loop it is missing only
+    /// if the list was empty; a loop that may run is taken to run.
+    fn is_a_loop_variable(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        (symbol, version): (tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version),
+    ) -> bool {
+        use tcl_binding::command_binding::ir::Statement;
+        let rules = tcl_syntax::word_rules::WordValueRules::from_config(&self.lexer_config());
+        fu.ssa.blocks.iter().any(|(&block, data)| {
+            let binds = data
+                .statements
+                .iter()
+                .enumerate()
+                .any(|(index, statement)| {
+                    statement.defs.get(&symbol) == Some(&version)
+                        && fu.cfg.blocks.get(&block).is_some_and(|block| {
+                            matches!(
+                                block.statements.get(index),
+                                Some(Statement::Call {
+                                    foreach_groups: Some(_),
+                                    ..
+                                })
+                            )
+                        })
+                });
+            binds && !super::super::helpers::foreach_header_provably_empty(fu, block, rules)
+        })
     }
 
     /// Keep existing flow-report projection and source-only occurrences distinct.
@@ -479,7 +512,7 @@ impl Analyser {
 
     /// The variable accesses of the statement at `index`, less the local ones
     /// of a procedure it calls: that procedure's own analysis answers for them.
-    fn own_accesses<'t>(
+    pub(super) fn own_accesses<'t>(
         &self,
         fu: &tcl_unit::api::FunctionUnit,
         block: tcl_binding::command_binding::cfg::BlockId,
@@ -578,6 +611,13 @@ impl Analyser {
                             || read_reference.is_some_and(|read| {
                                 written_on_success(fu, read, (block, index), registry.facts())
                             })
+                            || presence.may_be_defined()
+                                && read_reference
+                                    .and_then(|read| {
+                                        let version = version_read(fu, read, (block, index))?;
+                                        Some((read.symbol, version))
+                                    })
+                                    .is_some_and(|read| self.is_a_loop_variable(fu, read))
                             || computed_writes.may_precede(
                                 &fu.cfg,
                                 block,
@@ -635,11 +675,7 @@ fn written_on_success(
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     use tcl_binding::command_binding::ir::Statement;
-    let used = || {
-        let reader = fu.ssa.blocks.get(&block)?.statements.get(index)?;
-        reader.uses.get(&read.symbol).copied()
-    };
-    let Some(version) = read.version.or_else(used) else {
+    let Some(version) = version_read(fu, read, (block, index)) else {
         return false;
     };
     let writer = fu.ssa.blocks.iter().find_map(|(block, data)| {
@@ -658,6 +694,19 @@ fn written_on_success(
     registry
         .invocation_traits(command, &args, registry.own_surface_query())
         .contains(tcl_registry::Traits::CONDITIONAL_VARIABLE_WRITE)
+}
+
+/// The version `read` takes, or the one its statement uses where the reference
+/// records none.
+fn version_read(
+    fu: &tcl_unit::api::FunctionUnit,
+    read: tcl_lowering::ssa::SsaReadReference,
+    (block, index): (tcl_binding::command_binding::cfg::BlockId, usize),
+) -> Option<tcl_lowering::ssa::Version> {
+    read.version.or_else(|| {
+        let reader = fu.ssa.blocks.get(&block)?.statements.get(index)?;
+        reader.uses.get(&read.symbol).copied()
+    })
 }
 
 /// Reading a live array as a scalar is a wrong-kind error, rather than evidence

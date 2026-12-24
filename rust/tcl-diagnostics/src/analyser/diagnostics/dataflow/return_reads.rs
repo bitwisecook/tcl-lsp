@@ -213,10 +213,11 @@ impl Analyser {
         }
     }
 
-    /// Adds the plain names a `return` reads after a call whose writes are
-    /// unknown. The SSA form gives such a read no version, and no definition of
-    /// the name holds it, so the function's text decides whether it is missing.
-    pub(super) fn collect_unplaced_return_reads(
+    /// Adds the plain names the SSA form gives no version, whose definition no
+    /// chain holds, so the function's text decides whether one is missing: a
+    /// name a `return` reads after a call whose writes are unknown, and every
+    /// read of a declaration whose variables the SSA form does not place.
+    pub(super) fn collect_unplaced_reads(
         &self,
         fu: &tcl_unit::api::FunctionUnit,
         procedure: &tcl_binding::command_binding::ir::Procedure,
@@ -225,52 +226,75 @@ impl Analyser {
         missing: &mut std::collections::HashMap<String, tcl_lexer::Span>,
     ) {
         use tcl_binding::command_binding::cfg::Terminator;
+        use tcl_binding::command_binding::ir::ProcedureBodyKind;
         if !exists_guards.is_empty() {
             return;
         }
-        let grammar = self.lexer_config().braced_var;
+        let nothing_placed = procedure.body_kind == ProcedureBodyKind::OriginalDeclaration
+            && fu.def_use.chains.is_empty();
         for &block in fu.diagnostic_value_facts().executable_blocks() {
-            let returns =
-                fu.cfg.blocks.get(&block).is_some_and(|block| {
-                    matches!(block.terminator, Some(Terminator::Return { .. }))
-                });
-            let view = tcl_lowering::ssa::SsaSourceView::at_terminator(&fu.ssa, block);
-            let Some(tokens) = view.source_tokens().filter(|_| returns) else {
+            let Some(data) = fu.cfg.blocks.get(&block) else {
                 continue;
             };
-            for access in &tokens.facts.variable_accesses {
-                let name =
-                    tcl_syntax::naming::var_reference_for_style(&access.original_spelling, grammar);
-                let placed = view
-                    .read_reference(&access.source, &access.original_spelling)
-                    .is_none_or(|read| {
-                        read.version.is_some()
-                            || fu
-                                .def_use
-                                .chains
-                                .keys()
-                                .any(|(symbol, _)| *symbol == read.symbol)
-                    });
-                if placed
-                    || tcl_syntax::naming::is_qualified(name.as_bytes())
-                    || tcl_syntax::naming::split_element_ref(name).is_some()
-                    || procedure.params.iter().any(|param| param == name)
-                    || ctx.scope_aliases.contains(name)
-                    || ctx.extra_known_defined.contains(name)
-                    || ctx.supp.suppresses(name)
-                {
+            let returns = matches!(data.terminator, Some(Terminator::Return { .. }));
+            let statements = if nothing_placed {
+                0..data.statements.len()
+            } else {
+                0..0
+            };
+            for index in statements.chain((nothing_placed || returns).then_some(usize::MAX)) {
+                let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                let Some(tokens) = view.source_tokens() else {
                     continue;
+                };
+                for access in self.own_accesses(fu, block, index, tokens) {
+                    let unplaced = view
+                        .read_reference(&access.source, &access.original_spelling)
+                        .map_or(nothing_placed, |read| {
+                            read.version.is_none()
+                                && !fu
+                                    .def_use
+                                    .chains
+                                    .keys()
+                                    .any(|(symbol, _)| *symbol == read.symbol)
+                        });
+                    if unplaced {
+                        self.collect_unplaced_read(fu, procedure, ctx, access, missing);
+                    }
                 }
-                let span = fu.abs_span(access.source.span);
-                if !self.text_leaves_unset(fu, Some(procedure), ctx, name, span) {
-                    continue;
-                }
-                missing
-                    .entry(name.to_owned())
-                    .and_modify(|old| *old = super::declared_reads::earlier_span(*old, span))
-                    .or_insert(span);
             }
         }
+    }
+
+    fn collect_unplaced_read(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        procedure: &tcl_binding::command_binding::ir::Procedure,
+        ctx: &super::ReadBeforeSetCtx<'_>,
+        access: &tcl_binding::command_binding::SourceVariableAccess,
+        missing: &mut std::collections::HashMap<String, tcl_lexer::Span>,
+    ) {
+        let grammar = self.lexer_config().braced_var;
+        let name = tcl_syntax::naming::var_reference_for_style(&access.original_spelling, grammar);
+        if tcl_syntax::naming::is_qualified(name.as_bytes())
+            || tcl_syntax::naming::split_element_ref(name).is_some()
+            || procedure.params.iter().any(|param| param == name)
+            || ctx.scope_aliases.contains(name)
+            || ctx.extra_known_defined.contains(name)
+            || ctx.supp.suppresses_unplaced(name)
+        {
+            return;
+        }
+        let span = fu.abs_span(access.source.span);
+        if ctx.constrained.may_bind(self, ctx.frame(), name, span)
+            || !self.text_leaves_unset(fu, Some(procedure), ctx, name, span)
+        {
+            return;
+        }
+        missing
+            .entry(name.to_owned())
+            .and_modify(|old| *old = super::declared_reads::earlier_span(*old, span))
+            .or_insert(span);
     }
 
     /// Decide whether a single `return`-value read of `(name, ver)` in block

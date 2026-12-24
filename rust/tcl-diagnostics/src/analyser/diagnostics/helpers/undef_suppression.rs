@@ -136,6 +136,12 @@ impl UndefSuppression {
         self.suppresses_strict(name) || self.dict_with_blanket(name)
     }
 
+    /// [`Self::suppresses`] for a read the SSA form gives no version, which
+    /// has no proof of its own.
+    pub(in super::super) fn suppresses_unplaced(&self, name: &str) -> bool {
+        self.suppresses(name) || self.unsettled_dict_with && !self.explicitly_defined.contains(name)
+    }
+
     /// [`Self::suppresses`] for a read of the version `key`. A version in
     /// [`Self::preserved_undef`] was written by no substitution, so the
     /// condition-write suppression does not speak for it; every other one
@@ -807,7 +813,7 @@ fn build_loop_entry_only_undef(
 /// loop header records each iterator list's text in `args`; an argument splits
 /// to zero elements only for an empty literal (a `$`/`[` substitution splits
 /// to a single opaque element, a non-empty literal to ≥1 element).
-fn foreach_header_provably_empty(
+pub(in super::super) fn foreach_header_provably_empty(
     fu: &tcl_unit::api::FunctionUnit,
     header_id: BlockId,
     rules: tcl_syntax::word_rules::WordValueRules,

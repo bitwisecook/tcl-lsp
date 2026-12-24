@@ -211,7 +211,7 @@ impl Analyser {
 
         if let Some(procedure) = ir_proc {
             self.collect_failed_helper_reads(fu, procedure, ctx, &mut w210_min);
-            self.collect_unplaced_return_reads(fu, procedure, ctx, &exists_guards, &mut w210_min);
+            self.collect_unplaced_reads(fu, procedure, ctx, &exists_guards, &mut w210_min);
         }
 
         self.collect_opaque_loop_unset_reads(fu, &mut w210_min);

@@ -437,3 +437,62 @@ fn w210_a_body_run_in_another_frame_sets_a_global_3538() {
         ],
     );
 }
+
+/// The body is handed to an object, whose method runs it in the caller's frame.
+#[test]
+fn w210_a_switch_arm_of_an_object_script_sets_its_variable_3541() {
+    let tree = "proc tree {op args} {
+  if {$op ne \"walk\"} {return Command}
+  upvar 1 [lindex $args 1] v
+  set v 1
+  uplevel 1 [lindex $args 2]
+}
+proc p t {$t walk root n {switch -exact -- [$t get $n type] {Command {BODY}}}}
+p tree";
+    let with = |body: &str| tree.replace("BODY", body);
+    let (sets, reads) = (with("set x [$t get $n text]; puts $x"), with("puts $x"));
+    check("8.5", &[(&sets, false), (&reads, true)]);
+}
+
+#[test]
+fn w210_a_loop_variable_is_set_when_the_list_may_have_items() {
+    check(
+        "8.4",
+        &[
+            ("proc p m {foreach {x b} $m break; puts $x}\np {1 2}", false),
+            ("proc p m {foreach x $m {}; puts $x}\np 1", false),
+            ("proc p {} {foreach {x b} {} break; puts $x}\np", true),
+            (
+                "proc p {m c} {if {$c} {foreach x $m {}}; puts $x}\np 1 0",
+                true,
+            ),
+            (
+                "proc p m {foreach y $m {set x 1; break}; puts $x}\np {}",
+                true,
+            ),
+        ],
+    );
+}
+
+/// Once `puts` may be another command, or a file may define any, `p` is still
+/// checked where it stands.
+#[test]
+fn w210_a_procedure_declared_after_a_redefinition_is_still_checked() {
+    let first = "proc g n {if {$n} {proc puts a {}; g 0}}\ng 1\n";
+    let rows = [
+        ("proc p {} {puts $x}\np", true),
+        ("proc p {} {return $x}\np", true),
+        ("proc p c {if {$c} {set x 1}; puts $x}\np 0", true),
+        ("proc p {} {set x 1; puts $x}\np", false),
+        ("proc p x {puts $x}\np 1", false),
+        ("proc p {} {if {[info exists x]} {puts $x}}\np", false),
+        ("proc p {} {foreach x {1 2} {puts $x}}\np", false),
+        ("proc p {} {catch {error e} x; puts $x}\np", false),
+        (
+            "proc set1 n {upvar 1 $n v; set v 1}\nproc p {} {set1 x; puts $x}\np",
+            false,
+        ),
+    ]
+    .map(|(text, warns)| (format!("{first}{text}"), warns));
+    check_against_tclsh("8.4", &at_x(rows.to_vec()));
+}

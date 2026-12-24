@@ -56,6 +56,7 @@ pub(super) use phi_undef::{
 };
 pub(super) use undef_suppression::{
     UndefSuppression, UndefSuppressionSemantics, build_undef_suppression,
+    foreach_header_provably_empty,
 };
 
 /// Find a case-insensitive match for `variable` in `defined_vars`.
