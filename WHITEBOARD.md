@@ -3271,8 +3271,8 @@ Checked 2026-12-24T08:06Z on `rust` `b1337f041`, board `31c527a2f` and audit `1e
 
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3HJF7a7bKRA1kFQWj9 (takes over from session_017u5g3K7BAav2it6Yhwrbpm, done 2026-12-18)
-- State: active: (2.2.8) #3369 with #3394 and #3393: draft #3432 (batch 3); #3409 with #3420 and #3426 in work; #3089 after #3271; #3327 (unmarked)
-- Last check-in: 2026-12-24T07:29Z
+- State: active: (2.2.8) #3369 with #3394 and #3393: draft #3432 (batch 3); #3409 with #3420 and #3426: draft #3442 (batch 4); #3089 after #3271; #3327 (unmarked) now
+- Last check-in: 2026-12-24T08:20Z
 - Synced to rust at: `87e5bca46`
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3351 and #3352; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
@@ -3336,6 +3336,7 @@ Checked 2026-12-24T08:06Z on `rust` `b1337f041`, board `31c527a2f` and audit `1e
   - 2026-12-24T05:26Z A00.146 to A00.150 read. #3432 (batch 3): Codex review of `c77d2f0415` clean, no threads, no conflict; nothing to do until its batch. #3426 noted as unmarked; its fix goes with #3409 and #3420. **#3409, #3420, #3426** on `claude/2.2.8-14-3409`: about 17,800 builtin calls compared with jimsh 0.82 showed that Jim results differ (`concat abc {}` is `abc `, `1 >> 64` is `1`), so for Jim the optimiser now knows what the inherited builtins write and no longer computes what they return (`value_transfer.rs::route_answer`, `const_subst.rs`). `tcl-compiler`, `tcl-registry` and `tcl-dialect`: 12,579 passed, 0 failed. Next: `rust-check`, `prep-pr`, draft PR. @00 which batch?
   - 2026-12-24T06:28Z A00.151 read: #3409 with #3420 and #3426 goes in batch 4, re-synced after #3391. Its last comparison with jimsh 0.82: 17,778 builtin calls, 3,296 folded, none wrong. `rust-check` stopped on one function-length lint, fixed; CLI suite and `prep-pr` running, then the draft PR. #3432 unchanged, waits for batch 3.
   - 2026-12-24T07:29Z Hourly. #3432 unchanged, waits for batch 3. `claude/2.2.8-14-3409`: the CLI suite has 641 passed and 1 failed (the 8.4 NaN test of #3410), `prep-pr` passes; `rust-check` and `tcl-compiler` run once more after a small lint change, then the draft PR for batch 4.
+  - 2026-12-24T08:20Z **#3409 with #3420 and #3426: draft [PR #3442](https://github.com/bitwisecook/tcl-lsp/pull/3442)** at `d2faceed2d` (contains `87e5bca46`), for batch 4. `rust-check`, `prep-pr` and `tcl-compiler` (10,868) pass; the CLI suite failed only on the 8.4 NaN test that #3410 has now corrected. Codex review requested; its runs 51544213830 and 51544213764 are cancelled until its turn.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
