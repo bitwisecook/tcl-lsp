@@ -426,6 +426,7 @@ fn rewrite_binding_scope(stmt: &Statement, rename: &Renaming<'_>) -> Statement {
                 .iter()
                 .map(|it| crate::ir::ForeachIterator {
                     vars: it.vars.iter().map(|v| rename_local(v, rename)).collect(),
+                    vars_computed: it.vars_computed,
                     // A brace-quoted value word substitutes nothing, so a
                     // `$v` inside it is literal text and must survive
                     // inlining unrewritten.
@@ -482,6 +483,7 @@ fn rewrite_binding_scope(stmt: &Statement, rename: &Renaming<'_>) -> Statement {
                     trap_pattern: h.trap_pattern.clone(),
                     var_name: h.var_name.as_ref().map(|v| rename_local(v, rename)),
                     options_var: h.options_var.as_ref().map(|v| rename_local(v, rename)),
+                    vars_computed: h.vars_computed,
                     body: rewrite_script(&h.body, rename),
                     body_span: h.body_span,
                     fallthrough: h.fallthrough,

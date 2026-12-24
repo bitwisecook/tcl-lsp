@@ -534,6 +534,8 @@ pub(crate) struct CfgBuilder<'a> {
     caught_steps: FxHashMap<Span, Vec<crate::cfg::CaughtStep>>,
     /// [`crate::cfg::Function::arm_unbinds`].
     arm_unbinds: FxHashMap<Span, BTreeSet<String>>,
+    /// [`crate::cfg::Function::computed_binders`].
+    computed_binders: rustc_hash::FxHashSet<Span>,
     /// [`crate::cfg::Function::condition_body_writes`].
     condition_body_writes: FxHashMap<Span, BTreeSet<String>>,
     /// User-procedure dependencies retained by executable IR inlining.
@@ -703,6 +705,7 @@ impl<'a> CfgBuilder<'a> {
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
+            computed_binders: rustc_hash::FxHashSet::default(),
             condition_body_writes: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
@@ -2988,6 +2991,7 @@ impl<'a> CfgBuilder<'a> {
         func.callee_writes = std::mem::take(&mut self.callee_writes);
         func.caught_steps = std::mem::take(&mut self.caught_steps);
         func.arm_unbinds = std::mem::take(&mut self.arm_unbinds);
+        func.computed_binders = std::mem::take(&mut self.computed_binders);
         func.condition_body_writes = std::mem::take(&mut self.condition_body_writes);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
@@ -6396,11 +6400,13 @@ mod tests {
             iterators: vec![
                 ForeachIterator {
                     vars: vec!["a".into(), "b".into()],
+                    vars_computed: false,
                     list_arg: "L1".into(),
                     list_braced: false,
                 },
                 ForeachIterator {
                     vars: vec!["c".into()],
+                    vars_computed: false,
                     list_arg: "L2".into(),
                     list_braced: false,
                 },

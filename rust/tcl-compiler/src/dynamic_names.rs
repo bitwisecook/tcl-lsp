@@ -131,7 +131,7 @@
 //!   invents false positives.
 
 use tcl_lexer::LexerConfig;
-use tcl_registry::frame_effect::{FrameArgLayout, FrameEffectSpec};
+use tcl_registry::frame_effect::{FrameArgLayout, FrameEffectSpec, FrameLevel};
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 use tcl_syntax::naming::split_written_element_ref;
 
@@ -509,13 +509,15 @@ pub(crate) fn statement_barrier_in_cfg(
 ) -> DynamicNameBarrier {
     let dispatches_to_procedure = matches!(stmt, Statement::Call { command, .. }
         if cfg.procedure_calls.get(command).is_some_and(Option::is_some));
-    scan_statement_barrier(
+    let mut barrier = scan_statement_barrier(
         stmt,
         registry,
         &cfg.declared_frame_effects,
         config,
         !dispatches_to_procedure,
-    )
+    );
+    barrier.writes |= cfg.computed_binders.contains(&stmt.span());
+    barrier
 }
 
 fn scan_statement_barrier(
@@ -552,19 +554,20 @@ pub fn terminator_barrier(
 ) -> DynamicNameBarrier {
     let commands = Commands { registry, declared };
     let mut barrier = DynamicNameBarrier::default();
-    match terminator {
-        Terminator::Branch { condition, .. } => {
-            scan_expr(condition, commands, &mut barrier, config);
-        }
-        Terminator::Return { value, expr, .. } => {
-            if let Some(v) = value {
-                scan_text(v, commands, &mut barrier, 0, config);
-            }
-            if let Some(e) = expr {
-                scan_expr(e, commands, &mut barrier, config);
-            }
-        }
-        Terminator::Goto { .. } => {}
+    let (value, expr) = match terminator {
+        Terminator::Branch { condition, .. } => (None, Some(condition)),
+        Terminator::Return { value, expr, .. } => (value.as_ref(), expr.as_ref()),
+        Terminator::Goto { .. } => (None, None),
+    };
+    if let Some(value) = value {
+        scan_text(value, commands, &mut barrier, 0, config);
+        let embedded = crate::ir_helpers::text_command_substitutions(value, registry);
+        scan_in_frame_commands(&embedded, commands, &mut barrier, config);
+    }
+    if let Some(expr) = expr {
+        scan_expr(expr, commands, &mut barrier, config);
+        let embedded = crate::ir_helpers::expression_command_substitutions(expr, registry, None);
+        scan_in_frame_commands(&embedded, commands, &mut barrier, config);
     }
     barrier
 }
@@ -674,11 +677,39 @@ fn scan_statement(
         Statement::Switch { subject, .. } => {
             scan_text(subject, commands, barrier, 0, config);
         }
+        Statement::Foreach { iterators, .. } => {
+            barrier.writes |= iterators.iter().any(|group| group.vars_computed);
+        }
+        Statement::Try { handlers, .. } => {
+            barrier.writes |= handlers.iter().any(|handler| handler.vars_computed);
+        }
         // `Incr` names its target literally: `try_lower_incr` declines the
         // specialisation for a computed name word — as `lower_set` does —
         // and falls back to `Call`, which the arm above already scans. Every
         // remaining statement carries no word text.
         _ => {}
+    }
+    // The commands of the bodies those substitutions run in this frame
+    // (`[catch {foreach $v …}]`), which the text scans above do not open.
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, commands.registry);
+    scan_in_frame_commands(&embedded, commands, barrier, config);
+    let own = crate::ir_helpers::own_script_commands(stmt, commands.registry);
+    scan_in_frame_commands(&own, commands, barrier, config);
+}
+
+fn scan_in_frame_commands(
+    embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+    commands: Commands<'_>,
+    barrier: &mut DynamicNameBarrier,
+    config: LexerConfig,
+) {
+    for words in &embedded.in_frame_commands {
+        *barrier = barrier.union(invocation_barrier(
+            words,
+            commands.registry,
+            commands.declared,
+            config,
+        ));
     }
 }
 
@@ -832,7 +863,19 @@ fn scan_frame_effect(
                 *barrier = barrier.union(DynamicNameBarrier::OPAQUE_SCRIPT);
             }
         }
-        FrameArgLayout::AliasPairs => {}
+        FrameArgLayout::AliasPairs => {
+            let taken = frame.level_word_len(args);
+            let (level, pairs) = frame.resolve(args);
+            // An alias of a computed name in this very frame, which a computed
+            // level may select, stands for any variable of it.
+            if (level.is_current_frame() || level == FrameLevel::Dynamic)
+                && pairs.iter().enumerate().step_by(2).any(|(index, _)| {
+                    script_words_are_opaque(&pairs[index..=index], arg_braced, taken + index)
+                })
+            {
+                *barrier = barrier.union(DynamicNameBarrier::OPAQUE_SCRIPT);
+            }
+        }
     }
 }
 
@@ -919,7 +962,9 @@ fn scan_command(
     {
         if dynamic_name_at(idx) {
             if destroys {
+                // An unbind fails where its name is not set, so it reads that.
                 barrier.destroys = true;
+                barrier.reads = true;
             } else {
                 barrier.writes = true;
                 barrier.reads |= reads_before_write;
@@ -933,6 +978,27 @@ fn scan_command(
         if dynamic_name_at(idx) {
             barrier.reads = true;
         }
+    }
+    let binder_lists = commands
+        .registry
+        .arg_indices_for_role(command, &arg_strs, ArgRole::LoopVarList)
+        .into_iter()
+        .chain(
+            commands
+                .registry
+                .clause_plan(command, &arg_strs)
+                .into_iter()
+                .flat_map(|plan| plan.clauses)
+                .filter_map(|clause| clause.operand(ArgRole::LoopVarList)),
+        );
+    for idx in binder_lists {
+        barrier.writes |= arg_strs.get(idx).is_some_and(|word| {
+            !arg_braced
+                .and_then(|braced| braced.get(idx))
+                .copied()
+                .unwrap_or(false)
+                && (word.contains('$') || word.contains('['))
+        });
     }
     // An ENUMERATING variable introspection — an
     // [`Traits::INTROSPECTS_BY_NAME`] subcommand that names no specific

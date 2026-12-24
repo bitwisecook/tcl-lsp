@@ -464,6 +464,9 @@ pub struct Function {
     /// The names a body inside a control statement's own words may write
     /// (`if {[f [if $c {set n 1}]]} …`), by the statement's span.
     pub(crate) condition_body_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// The loops, and the `try` commands, whose handler or loop variables are
+    /// named by a word that substitutes, by the statement's span.
+    pub(crate) computed_binders: FxHashSet<Span>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
@@ -560,6 +563,7 @@ impl Function {
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
             condition_body_writes: FxHashMap::default(),
+            computed_binders: FxHashSet::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),

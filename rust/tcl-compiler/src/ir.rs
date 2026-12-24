@@ -1049,6 +1049,9 @@ pub struct TryHandler {
     pub var_name: Option<String>,
     /// Variable bound to the options dict, if any.
     pub options_var: Option<String>,
+    /// Whether the variable-list word substitutes (`on error $names …`), so
+    /// the two fields above hold its spelling and it may bind any variable.
+    pub vars_computed: bool,
     /// Handler body.
     pub body: Script,
     /// Source span of the handler body.
@@ -1095,6 +1098,10 @@ pub struct SwitchArm {
 pub struct ForeachIterator {
     /// Variable names assigned each iteration.
     pub vars: Vec<String>,
+    /// Whether the variable-list word substitutes (`foreach $v …`), so
+    /// [`vars`](Self::vars) is its spelling and the loop may assign any
+    /// variable.
+    pub vars_computed: bool,
     /// Source text of the list argument.
     pub list_arg: String,
     /// Whether the *list* word was a brace-string literal
@@ -2763,6 +2770,7 @@ mod tests {
             span: Span::new(0, 30),
             iterators: vec![ForeachIterator {
                 vars: vec!["k".into(), "v".into()],
+                vars_computed: false,
                 list_arg: "$dict".into(),
                 list_braced: false,
             }],
@@ -2820,6 +2828,7 @@ mod tests {
                 trap_pattern: None,
                 var_name: Some("e".into()),
                 options_var: None,
+                vars_computed: false,
                 body: Script::new(),
                 body_span: Span::new(30, 40),
                 fallthrough: false,

@@ -5198,6 +5198,7 @@ mod tests {
             span: Span::new(0, 20),
             iterators: vec![crate::ir::ForeachIterator {
                 vars: vec!["n".into()],
+                vars_computed: false,
                 list_arg: "a $y c".into(),
                 list_braced: true,
             }],
@@ -5223,6 +5224,7 @@ mod tests {
             span: Span::new(0, 20),
             iterators: vec![crate::ir::ForeachIterator {
                 vars: vec!["n".into()],
+                vars_computed: false,
                 list_arg: "a $y c".into(),
                 list_braced: false,
             }],

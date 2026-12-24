@@ -2518,6 +2518,34 @@ pub(crate) fn expression_command_substitutions_with_replay(
     )
 }
 
+/// The commands of the scripts `stmt`'s own command runs in this frame: the
+/// `unset $n` of a `catch {unset $n}` kept whole.
+#[must_use]
+pub(crate) fn own_script_commands(
+    stmt: &Statement,
+    registry: &CommandRegistry,
+) -> EvaluatedCommandSubstitutions {
+    let mut out = EvaluatedCommandSubstitutions::default();
+    if let Some(words) = statement_command_words(stmt) {
+        let config = registry
+            .profile()
+            .map_or_else(LexerConfig::default, |profile| {
+                LexerConfig::from_grammar(profile.grammar)
+            });
+        let context = SubstitutionWalkContext {
+            config,
+            registry,
+            heads: None,
+            observe: None,
+            observe_source: None,
+            conditional: false,
+            in_body: false,
+        };
+        walk_in_frame_words(&words, &context, (0, false), &mut out);
+    }
+    out
+}
+
 /// The commands the `[…]` substitutions of a value word run, as
 /// [`evaluated_command_substitutions`] recovers them for a statement.
 #[must_use]
@@ -2983,6 +3011,7 @@ mod tests {
             span: Span::new(0, 30),
             iterators: vec![ForeachIterator {
                 vars: vec!["k".into(), "v".into()],
+                vars_computed: false,
                 list_arg: "$d".into(),
                 list_braced: false,
             }],

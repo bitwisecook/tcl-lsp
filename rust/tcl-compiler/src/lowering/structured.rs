@@ -704,6 +704,7 @@ impl Lowerer<'_> {
             }
             iterators.push(ForeachIterator {
                 vars: var_names,
+                vars_computed: super::seg_word_substitutes(seg, i + 1),
                 list_arg: args[i + 1].clone(),
                 list_braced: cmd_tokens.arg_is_braced_literal(i + 1),
             });
@@ -813,6 +814,7 @@ impl Lowerer<'_> {
         };
         let iterators = vec![ForeachIterator {
             vars,
+            vars_computed: super::seg_word_substitutes(seg, 1),
             list_arg: args[1].clone(),
             list_braced: cmd_tokens.arg_is_braced_literal(1),
         }];
@@ -1070,6 +1072,7 @@ impl Lowerer<'_> {
             trap_pattern,
             var_name,
             options_var,
+            vars_computed: super::seg_word_substitutes(seg, var_list_idx + 1),
             body,
             body_span: handler_tok.map_or(seg.span, |t| t.span),
             fallthrough,
@@ -1337,6 +1340,16 @@ impl Lowerer<'_> {
             .contains(&1)
     }
 
+    /// Whether this `dict` invocation runs a script argument in this frame
+    /// (`dict filter $d script {k v} {…}`).
+    fn dict_sub_runs_a_script(&self, args: &[String]) -> bool {
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        !self
+            .registry
+            .arg_indices_for_role("dict", &args, tcl_registry::prelude::ArgRole::Body)
+            .is_empty()
+    }
+
     /// Lower `dict` subcommands.
     pub(super) fn lower_dict(&mut self, seg: &SegmentedCommand, namespace: &str) -> Statement {
         let args = seg.args();
@@ -1369,6 +1382,7 @@ impl Lowerer<'_> {
                     span: seg.span,
                     iterators: vec![ForeachIterator {
                         vars: var_names,
+                        vars_computed: super::seg_word_substitutes(seg, 2),
                         list_arg: sub_args[1].clone(),
                         // `dict for {k v} {a $b} …` iterates the literal
                         // dictionary; the value word is `args[2]` in the
@@ -1389,14 +1403,16 @@ impl Lowerer<'_> {
             // mapping is runtime behaviour) — ordered before the generic
             // sub-mutator arm below, whose registry query also matches
             // their `VarWrite` role.
-            "update" | "with" => Statement::Barrier {
-                span: seg.span,
-                reason: format!("dict {sub}"),
-                command: seg.name().into(),
-                canonical_command: None,
-                args: args.to_vec(),
-                tokens: Some(self.cmd_tokens(seg)),
-            },
+            _ if matches!(sub.as_str(), "update" | "with") || self.dict_sub_runs_a_script(args) => {
+                Statement::Barrier {
+                    span: seg.span,
+                    reason: format!("dict {sub}"),
+                    command: seg.name().into(),
+                    canonical_command: None,
+                    args: args.to_vec(),
+                    tokens: Some(self.cmd_tokens(seg)),
+                }
+            }
 
             // A sub-mutator (`dict set/unset/append/lappend/incr …`) tags
             // the lowered call with the dict variable as a def.  Membership

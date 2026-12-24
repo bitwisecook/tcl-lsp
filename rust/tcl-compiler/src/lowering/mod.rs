@@ -3367,6 +3367,7 @@ impl<'r> Lowerer<'r> {
                 span: seg.span,
                 iterators: vec![ForeachIterator {
                     vars,
+                    vars_computed: seg_word_substitutes(seg, 2),
                     list_arg: args[2].clone(),
                     // `array for {k v} {arr} …` — a braced array-name word
                     // is a literal name, not a substitution.

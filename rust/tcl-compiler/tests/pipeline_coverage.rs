@@ -499,6 +499,7 @@ mod defs_from_ir_script_arms {
             span: Span::new(0, 20),
             iterators: vec![ForeachIterator {
                 vars: vec!["k".into(), "v".into()],
+                vars_computed: false,
                 list_arg: "$d".into(),
                 list_braced: false,
             }],
@@ -528,6 +529,7 @@ mod defs_from_ir_script_arms {
                 trap_pattern: None,
                 var_name: Some("e".into()),
                 options_var: Some("opts".into()),
+                vars_computed: false,
                 body: Script::from_statements(vec![assign("hb")]),
                 body_span: Span::new(30, 40),
                 fallthrough: false,
