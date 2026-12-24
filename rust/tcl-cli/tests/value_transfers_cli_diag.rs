@@ -3086,3 +3086,28 @@ fn w210_a_query_in_a_top_level_catch_is_no_read_3467() {
         ("catch {info exists x; set x}\n", vec![(1, 1)]),
     ]);
 }
+
+/// #3468: an imported `testConstraint` guards wherever it is called.
+#[test]
+fn w210_an_imported_test_constraint_in_a_block_guards_the_body_3468() {
+    let program = |import: &str, call: &str| {
+        format!(
+            "package require tcltest\n{import}\n{call}\n\
+             test a {{}} -constraints hasX -body {{ set x }} -result 1\n"
+        )
+    };
+    let every = "namespace import ::tcltest::*";
+    let named = "namespace import -force ::tcltest::test ::tcltest::testConstraint";
+    let mut cases = Vec::new();
+    for import in [every, named] {
+        for call in [
+            "testConstraint hasX [info exists x]",
+            "if {1} { testConstraint hasX [info exists x] }",
+            "foreach c {hasX} { testConstraint $c [info exists x] }",
+        ] {
+            cases.push((program(import, call), vec![]));
+        }
+        cases.push((program(import, "if {1} { testConstraint hasX 1 }"), vec![(4, 43)]));
+    }
+    check_w210(&cases);
+}
