@@ -1652,7 +1652,10 @@ fn method_items_reaching(
     // whole point of sharing the predicate.  Instance-only — the accessor
     // is an instance method on the configurable class, not a class-side one.
     if bucket == MethodBucket::Instance {
-        for name in hierarchy.property_accessor_methods(registry, class_q) {
+        for name in analysis
+            .class_hierarchy()
+            .property_accessor_methods(registry, class_q)
+        {
             if seen.insert(name.to_string()) {
                 items.push(CompletionItem {
                     label: name.to_string(),
