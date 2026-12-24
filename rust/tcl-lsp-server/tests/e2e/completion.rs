@@ -1113,6 +1113,29 @@ fn completion_3019_inside_nested_procedures() {
 }
 
 #[test]
+fn completion_3458_inside_a_procedure_defined_in_a_method() {
+    assert_string_length_offered(
+        true,
+        &[
+            "oo::class create C {method m {} {proc z {} {return [string le abc]}}}\n",
+            "oo::class create C {constructor {} {proc z {} {return [string le abc]}}}\n",
+            "oo::class create C {method m {} {proc a {} {proc b {} {return [string le abc]}}}}\n",
+            "namespace eval n {oo::class create C {method m {} {proc z {} {return [string le abc]}}}}\n",
+        ],
+    );
+    // `proc string` in a method makes `string` of the object's namespace, so
+    // the procedures defined there call it.
+    assert_string_length_offered(
+        false,
+        &[
+            "oo::class create C {method m {} {proc string {a b} {return local}\nproc z {} {return [string le abc]}}}\n",
+            "oo::class create C {constructor {} {proc string {a b} {return local}}\nmethod m {} {proc z {} {return [string le abc]}}}\n",
+            "proc ::oo::Helpers::string {a b} {return local}\noo::class create C {method m {} {proc z {} {return [string le abc]}}}\n",
+        ],
+    );
+}
+
+#[test]
 fn completion_3019_inside_apply_bodies() {
     assert_string_length_offered(
         true,

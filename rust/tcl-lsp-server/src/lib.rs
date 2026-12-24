@@ -45183,10 +45183,18 @@ proc p {} {
         let mut messages = Vec::new();
         while messages.len() < 2 {
             let sent = socket.next().await.expect("the client sends two messages");
-            messages.push(sent.params().unwrap()["message"].as_str().unwrap().to_owned());
+            messages.push(
+                sent.params().unwrap()["message"]
+                    .as_str()
+                    .unwrap()
+                    .to_owned(),
+            );
         }
         report.await.unwrap();
-        assert!(messages[0].contains("NOT known to be clean"), "{messages:?}");
+        assert!(
+            messages[0].contains("NOT known to be clean"),
+            "{messages:?}"
+        );
         assert_eq!(
             messages[1],
             "[timing] deep diagnostics failed (uri=file:///proj/a.tcl)"

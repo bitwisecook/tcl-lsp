@@ -2311,27 +2311,33 @@ impl Analyser {
         true
     }
 
-    /// Root definitions, and definitions in a captured namespace script or
-    /// procedure body, have a source-mapped command frame for completion. A
-    /// procedure defined under a method has the receiver's namespace, which
-    /// the source does not name.
+    /// Root definitions, and definitions in a captured namespace script,
+    /// procedure body or `TclOO` method body, have a source-mapped command
+    /// frame for completion. A procedure defined under a method has the
+    /// receiver's namespace, which the source does not name; its calls are
+    /// resolved as the method's own are
+    /// ([`super::types::Scope::oo_global_resolution`]).
     fn proc_completion_scope(&self, path: &[usize], qualified: &str, namespace: &str) -> bool {
+        use super::types::{Scope, ScopeKind};
         if path.is_empty() {
-            namespace == "::" && crate::naming::key_segments(qualified).len() == 1
-        } else {
-            use super::types::ScopeKind;
-            let kind_at = |depth: usize| {
-                super::scope::scope_at(&self.result.global_scope, &path[..depth])
-                    .map(|scope| scope.kind)
-            };
-            match kind_at(path.len()) {
-                Some(ScopeKind::Namespace) => true,
-                Some(ScopeKind::Proc) => (1..path.len()).all(|depth| {
-                    matches!(kind_at(depth), Some(ScopeKind::Namespace | ScopeKind::Proc))
-                }),
-                _ => false,
-            }
+            return namespace == "::" && crate::naming::key_segments(qualified).len() == 1;
         }
+        let is_routine = |scope: &Scope| match scope.kind {
+            ScopeKind::Proc => true,
+            ScopeKind::Method => scope.oo_global_resolution,
+            _ => false,
+        };
+        let scope_at =
+            |depth: usize| super::scope::scope_at(&self.result.global_scope, &path[..depth]);
+        scope_at(path.len()).is_some_and(|scope| {
+            scope.kind == ScopeKind::Namespace
+                || (is_routine(scope)
+                    && (1..path.len()).all(|depth| {
+                        scope_at(depth).is_some_and(|scope| {
+                            scope.kind == ScopeKind::Namespace || is_routine(scope)
+                        })
+                    }))
+        })
     }
 
     fn is_valid_irules_procedure_declaration(
