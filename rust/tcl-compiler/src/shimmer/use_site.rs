@@ -88,7 +88,7 @@ pub(crate) fn find_use_site_shimmers(
     // use site, exactly like one variable holding the wrong intrep — the same
     // conflation the S102 pass already guards. Reuse its exclusion so S100 /
     // S101 don't false-positive on independent array elements.
-    let array_syms = super::thunking::array_element_symbols(cfg, ssa);
+    let array_syms = super::thunking::array_element_symbols(ssa);
     let mut out: Vec<ShimmerWarning> = Vec::new();
 
     for block_id in cfg_order(cfg) {

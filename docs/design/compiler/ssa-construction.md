@@ -43,7 +43,9 @@ Phi nodes are placed at dominance frontier blocks — where a variable's
 dominance "ends" — but only for **non-local** names, the semi-pruned rule
 (see [algorithms.md](algorithms.md)).  A name
 no block reads before redefining it gets no phi at all, because such a phi
-would have no reader.
+would have no reader. In a function with a call that may read any name of the
+frame (the unseen-call and caller-frame-opaque markers), every name counts as
+non-local.
 
 For `set x 1; if {$c} { set x 10 }; puts $x`:
 

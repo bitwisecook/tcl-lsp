@@ -447,7 +447,7 @@ fn a_replay_that_cannot_reach_an_outside_file_says_so_3136() {
         scratch.write("ws/main.tcl", "source link/lib/out.tcl\noutproc\n");
         scratch.report(&["main.tcl:2:2", "--root", "."]);
         let replay = scratch.replay(&scratch.dir.join("report.md"));
-        assert_eq!(replay, (0, not_compared("link/lib/out.tcl")));
+        assert_eq!(replay, (0, not_compared("link/lib/out.tcl, outproc")));
     }
 }
 

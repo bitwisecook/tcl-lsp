@@ -3044,6 +3044,15 @@ fn a_literal_accumulator_does_not_shimmer_3155() {
     let first = looped("set ys {}", "lappend ys $i", "");
     clean.push(looped(&first, "lappend ys $i", length));
     clean.push("set ys {a b}; if {[llength $argv]} {lappend ys c}; puts [llength $ys]\n".into());
+    clean.push(looped(
+        "array set a {x {}}",
+        "lappend a(x) $i",
+        "puts [llength $a(x)]",
+    ));
+    let swap = "lappend ys $i}; set t $ys; set ys $zs; set zs $t; if 0 {";
+    clean.push(looped("set ys {}; set zs {a b}", swap, length));
+    let by_copy = "set t $ys; lappend t $i; set ys $t";
+    clean.push(looped("set ys {}", by_copy, length));
     for script in clean {
         assert!(codes(&script).is_empty(), "{:?}\n{script}", codes(&script));
     }

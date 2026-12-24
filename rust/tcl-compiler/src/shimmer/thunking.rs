@@ -112,6 +112,8 @@ pub(super) struct Seeds {
     /// value parses it, once; inside a loop that is once a pass, so there
     /// only the empty literal is left out.
     built_on: HashSet<ValueKey>,
+    /// The version each `set x $y` copies.
+    pub(super) copies: HashMap<ValueKey, ValueKey>,
 }
 
 impl Seeds {
@@ -128,7 +130,8 @@ impl Seeds {
 
 /// The [`Seeds`] of a function.
 pub(super) fn seed_versions(ssa: &SsaFunction, types: &HashMap<ValueKey, TypeLattice>) -> Seeds {
-    let literals = literal_versions(ssa);
+    let copies = copied_versions(ssa);
+    let literals = literal_versions(ssa, &copies);
     let phis = phis_by_value(ssa);
     let mut out = Seeds::default();
     for (&key, text) in &literals {
@@ -145,23 +148,23 @@ pub(super) fn seed_versions(ssa: &SsaFunction, types: &HashMap<ValueKey, TypeLat
             let Some(built) = built.filter(|t| matches!(t, TclType::List | TclType::Dict)) else {
                 continue;
             };
-            let mut pending = vec![used];
+            let mut pending = vec![(sym, used)];
             let mut seen = HashSet::new();
-            while let Some(ver) = pending.pop() {
-                if !seen.insert(ver) {
+            while let Some(key) = pending.pop() {
+                if !seen.insert(key) {
                     continue;
                 }
-                if let Some(phi) = phis.get(&(sym, ver)) {
-                    pending.extend(phi.incoming.values());
-                } else if literals
-                    .get(&(sym, ver))
-                    .is_some_and(|text| spells(text, built))
-                {
-                    out.built_on.insert((sym, ver));
+                if literals.get(&key).is_some_and(|text| spells(text, built)) {
+                    out.built_on.insert(key);
+                }
+                pending.extend(copies.get(&key));
+                if let Some(phi) = phis.get(&key) {
+                    pending.extend(phi.incoming.values().map(|&ver| (key.0, ver)));
                 }
             }
         }
     }
+    out.copies = copies;
     out
 }
 
@@ -175,57 +178,61 @@ fn phis_by_value(ssa: &SsaFunction) -> HashMap<ValueKey, &Phi> {
 }
 
 /// The text of every version a plain literal defines, directly or by a copy.
-fn literal_versions(ssa: &SsaFunction) -> HashMap<ValueKey, &str> {
+fn literal_versions<'a>(
+    ssa: &'a SsaFunction,
+    copies: &HashMap<ValueKey, ValueKey>,
+) -> HashMap<ValueKey, &'a str> {
     let mut literals: HashMap<ValueKey, &str> = HashMap::new();
-    let mut copies: Vec<(ValueKey, ValueKey)> = Vec::new();
     for stmt in ssa.blocks.values().flat_map(|block| &block.statements) {
-        let (text, may_copy) = match &stmt.statement {
-            Statement::AssignConst { value, .. } => (Some(value.as_str()), false),
-            Statement::AssignValue { value, .. } => {
-                let is_literal = !value.contains(['$', '[', '\\']);
-                (is_literal.then_some(value.as_str()), true)
-            }
+        let text = match &stmt.statement {
+            Statement::AssignConst { value, .. } => value,
+            Statement::AssignValue { value, .. } if !value.contains(['$', '[', '\\']) => value,
             _ => continue,
         };
-        for (&sym, &ver) in &stmt.defs {
-            if let Some(text) = text {
-                literals.insert((sym, ver), text);
-            } else if may_copy && let Some(from) = copied_version(&stmt.statement, &stmt.uses, ssa)
-            {
-                copies.push(((sym, ver), from));
-            }
+        literals.extend(
+            stmt.defs
+                .iter()
+                .map(|(&sym, &ver)| ((sym, ver), text.as_str())),
+        );
+    }
+    for &copy in copies.keys() {
+        let mut from = copy;
+        // A version is defined after the one it copies, except round a loop.
+        for _ in 0..copies.len() {
+            let Some(&source) = copies.get(&from) else {
+                break;
+            };
+            from = source;
+        }
+        if let Some(&text) = literals.get(&from) {
+            literals.insert(copy, text);
         }
     }
-    loop {
-        let before = copies.len();
-        copies.retain(|(to, from)| {
-            literals.get(from).copied().is_none_or(|text| {
-                literals.insert(*to, text);
-                false
-            })
-        });
-        if copies.len() == before {
-            return literals;
-        }
-    }
+    literals
 }
 
-/// The version `set x $y` copies.
-fn copied_version(
-    stmt: &Statement,
-    uses: &HashMap<Symbol, Version>,
-    ssa: &SsaFunction,
-) -> Option<ValueKey> {
-    let Statement::AssignValue { value, .. } = stmt else {
-        return None;
-    };
-    let name = value.strip_prefix('$')?;
-    let name = name
-        .strip_prefix('{')
-        .and_then(|name| name.strip_suffix('}'))
-        .unwrap_or(name);
-    let sym = ssa.var_symbol(name)?;
-    uses.get(&sym).map(|&ver| (sym, ver))
+/// The version each `set x $y` copies.
+fn copied_versions(ssa: &SsaFunction) -> HashMap<ValueKey, ValueKey> {
+    let mut copies = HashMap::new();
+    for stmt in ssa.blocks.values().flat_map(|block| &block.statements) {
+        let Statement::AssignValue { value, .. } = &stmt.statement else {
+            continue;
+        };
+        let Some(name) = value.strip_prefix('$') else {
+            continue;
+        };
+        let name = name
+            .strip_prefix('{')
+            .and_then(|name| name.strip_suffix('}'))
+            .unwrap_or(name);
+        let from = ssa
+            .var_symbol(name)
+            .and_then(|sym| Some((sym, *stmt.uses.get(&sym)?)));
+        if let Some(from) = from {
+            copies.extend(stmt.defs.iter().map(|(&sym, &ver)| ((sym, ver), from)));
+        }
+    }
+    copies
 }
 
 /// Whether `text` is already the string form of a `built` value.
@@ -307,8 +314,8 @@ pub(super) fn per_loop_body_types(
     out
 }
 
-/// The *base* symbols of every array-element write (`arr(key)`) in the
-/// function — `arr`, not the per-element symbols.
+/// The *base* symbols of every array element (`arr(key)`) the function
+/// names — `arr`, not the per-element symbols.
 ///
 /// A literal-key element interns as its own symbol (`arr(k)`), but every
 /// element write also refreshes the array base as a synthetic may-def
@@ -325,26 +332,11 @@ pub(super) fn per_loop_body_types(
 /// passes share the *same* exclusion: the conflated base reaches all three,
 /// so any one of them could otherwise turn two stable-but-different elements
 /// into a spurious shimmer (FP-SH-13).
-pub(super) fn array_element_symbols(cfg: &CfgFunction, ssa: &SsaFunction) -> HashSet<Symbol> {
-    let mut out = HashSet::new();
-    for block in cfg.blocks.values() {
-        for stmt in &block.statements {
-            let raw = match stmt {
-                Statement::AssignConst { name, .. }
-                | Statement::AssignExpr { name, .. }
-                | Statement::AssignValue { name, .. }
-                | Statement::Incr { name, .. } => name.as_str(),
-                _ => continue,
-            };
-            let Some((base, _key)) = split_array_ref(raw) else {
-                continue;
-            };
-            if let Some(sym) = ssa.var_symbol(base) {
-                out.insert(sym);
-            }
-        }
-    }
-    out
+pub(super) fn array_element_symbols(ssa: &SsaFunction) -> HashSet<Symbol> {
+    ssa.var_names()
+        .iter()
+        .filter_map(|name| ssa.var_symbol(split_array_ref(name)?.0))
+        .collect()
 }
 
 /// True when some statement inside `loop_block_set` both reads and writes a
@@ -478,16 +470,18 @@ pub(super) fn per_loop_type_span(
 impl<'a> ThunkCtx<'a> {
     /// Whether every definition that reaches `key` through phis is a seed or
     /// a `built` value.
-    fn only_builds(&self, key: ValueKey, built: TclType, seen: &mut HashSet<Version>) -> bool {
-        let (sym, ver) = key;
-        if !seen.insert(ver) || self.seeds.holds(key) {
+    fn only_builds(&self, key: ValueKey, built: TclType, seen: &mut HashSet<ValueKey>) -> bool {
+        if !seen.insert(key) || self.seeds.holds(key) {
             return true;
+        }
+        if let Some(&from) = self.seeds.copies.get(&key) {
+            return self.only_builds(from, built, seen);
         }
         if let Some(phi) = self.phis.get(&key) {
             return phi
                 .incoming
                 .values()
-                .all(|&ver| self.only_builds((sym, ver), built, seen));
+                .all(|&ver| self.only_builds((key.0, ver), built, seen));
         }
         self.types
             .get(&key)
@@ -722,7 +716,7 @@ fn classify_thunking_phi(
         .and_then(|types| types.iter().next())
         .filter(|t| matches!(t, TclType::List | TclType::Dict))
     {
-        let mut seen = HashSet::from([phi.version]);
+        let mut seen = HashSet::from([(phi.name, phi.version)]);
         let mut entries = phi
             .incoming
             .iter()
@@ -878,7 +872,7 @@ pub(crate) fn find_thunking_warnings<S: std::hash::BuildHasher>(
     let seeds = seed_versions(ssa, types);
     let phis = phis_by_value(ssa);
     let destructure = destructure_foreach_blocks(cfg);
-    let array_syms = array_element_symbols(cfg, ssa);
+    let array_syms = array_element_symbols(ssa);
     // Alias-shaped names: explicit `global`/`variable`/`upvar` declarations
     // in this body, plus the caller-supplied implicit set (a method's
     // class-declared instance variables, which never appear as statements

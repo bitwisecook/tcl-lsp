@@ -147,6 +147,9 @@ fn resolve_shimmered_incoming(
         out.extend(lattice.tcl_type());
         return true;
     }
+    if let Some(&from) = ctx.seeds.copies.get(&key) {
+        return resolve_shimmered_incoming(ctx, from, seen, out);
+    }
     let Some(&(block, phi)) = ctx.phis.get(&key) else {
         return false;
     };
@@ -340,7 +343,7 @@ pub(crate) fn find_phi_shimmers(
     // does: a sibling loop that reuses the name (`for {set i 0} …` then
     // `foreach i $l …`) never carries its type around this loop's back edge.
     let enclosing = enclosing_loop_blocks(cfg, loop_blocks);
-    let array_syms = super::thunking::array_element_symbols(cfg, ssa);
+    let array_syms = super::thunking::array_element_symbols(ssa);
     let ctx = PhiCtx {
         cfg,
         ssa,
