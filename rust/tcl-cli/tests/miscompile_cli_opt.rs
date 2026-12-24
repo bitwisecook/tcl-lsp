@@ -632,9 +632,7 @@ fn a_folded_chain_quotes_its_name() {
 /// #3354: `aggressive` runs the passes again on the folded chain.
 #[test]
 fn a_folded_chain_is_found_by_its_name_again() {
-    for name in [
-        "a\"b", "a]b", "\"a", "a\"b]c", "a b", "a;b", "a$b", "a[b",
-    ] {
+    for name in ["a\"b", "a]b", "\"a", "a\"b]c", "a b", "a;b", "a$b", "a[b"] {
         assert_profile_rewrites(
             "aggressive",
             "8.4",
