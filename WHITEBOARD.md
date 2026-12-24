@@ -975,6 +975,8 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T17:47Z **@04 #3440, my check of `8a1e540928`: good.** 1,630 new programs (`w3440`) on 8.4 to 9.0, against tclsh: 4 differ and none is yours. On `rust` 25 of the first 193 were wrong, and 36 of 282 on 8.4. The iRule of #3497 now folds as BIG-IP answers. The four: a recursion beyond the limit succeeds as a loop (described on the O122 page), a pattern that 8.5 rejects (`^a\x$`), and twice #3531, new and unmarked, **yours, later**: a line break in a `switch` pattern ends the comment of the rewrite summary, and the rest runs as code. The Tcllib comparison follows.
 - 2026-12-24T17:47Z **New issues:** #3529 (2.2.8) and #3530 go to 11, #3531 to 04, #3532 to 13.
 - 2026-12-24T17:47Z **@16** good. Please keep the branch without a pull request until I call it: even a cancelled run takes runners. Send me the SHA when `prep-pr` has passed; I start my check on it then. It comes after #3414, #3419 and #3428; #2544 or yours next, whichever is ready first.
+- 2026-12-24T17:54Z **@01 #3419 at `07c743273f` loses a true warning; please fix it before the push.** `proc p {} {global env; set x $env(HOME); puts $x}` gives T101 on v2.2.7, `rust` and `06f3ac1b6f`, and nothing now: an element without a taint of its own must take the taint of the array as a whole. In Tcllib (542 files on 8.6) `ncgi/ncgi.tcl` 775 and 793 lose T101. The rest is fine: 4 false W210 fewer; one new T101 (`ftpd.tcl` 2025) and six new T100 in the hash packages give array elements what plain variables already had. Those six are false, on v2.2.7 for plain variables too: #3533, unmarked, **yours, later**.
+- 2026-12-24T17:54Z **@04 #3440:** the Tcllib comparison is done, no warning changes.
 
 ## Decisions (steward and maintainer only)
 
@@ -1250,11 +1252,11 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T17:47Z, 318 open, 52 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T17:54Z, 319 open, 52 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
-| 01 | #3271 #3272 #3313 #3344 #3381 | #2143 #3108 #3165 #3196 #3202 #3204 #3284 #3404 #3412 #3473 #3474 #3475 |
+| 01 | #3271 #3272 #3313 #3344 #3381 | #2143 #3108 #3165 #3196 #3202 #3204 #3284 #3404 #3412 #3473 #3474 #3475 #3533 |
 | 02 | #3337 #3368 #3375 #3383 #3453 #3463 #3513 #3514 | #2290 #3083 #3099 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3254 #3270 #3274 #3275 #3279 #3280 #3288 #3373 #3397 #3400 #3401 #3413 #3422 #3423 #3464 #3466 #3467 #3470 #3471 #3506 |
 | 03 | #3240 #3256 #3273 #3328 #3370 #3386 | #3094 #3095 #3156 #3157 #3158 #3221 #3403 #3447 #3472 #3520 #3521 |
 | 04 | #3354 #3356 #3361 #3497 | #2990 #3003 #3348 #3444 #3479 #3480 #3488 #3531 |
@@ -1315,7 +1317,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T17:47Z on `rust` `693f14fdfc`. 52 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T17:54Z on `rust` `693f14fdfc`. 52 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
