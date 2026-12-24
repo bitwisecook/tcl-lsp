@@ -135,7 +135,7 @@ pub struct ParseFlags {
 mod ambient {
     use super::{DoubleFormat, NumberSyntax};
     use std::cell::Cell;
-    use tcl_dialect::TclVersion;
+    use tcl_dialect::{EscapeSyntax, TclVersion};
 
     thread_local! {
         // Spelled out rather than `NumberSyntax::default()` because `Default` is
@@ -159,11 +159,24 @@ mod ambient {
     thread_local! {
         static PRINT: Cell<Option<DoubleFormat>> = const { Cell::new(None) };
         static RELEASE: Cell<Option<TclVersion>> = const { Cell::new(None) };
+        static ESCAPES: Cell<Option<EscapeSyntax>> = const { Cell::new(None) };
     }
 
     pub fn set_release(release: TclVersion) {
         set(release.number_syntax());
         RELEASE.with(|c| c.set(Some(release)));
+        ESCAPES.with(|c| c.set(None));
+    }
+
+    pub fn set_escapes(escapes: EscapeSyntax) {
+        ESCAPES.with(|c| c.set(Some(escapes)));
+    }
+
+    pub fn escapes() -> Option<EscapeSyntax> {
+        let release = release()?;
+        ESCAPES
+            .with(Cell::get)
+            .or_else(|| Some(EscapeSyntax::of_release(release)))
     }
 
     pub fn release() -> Option<TclVersion> {
@@ -172,16 +185,27 @@ mod ambient {
             .filter(|release| release.number_syntax() == get())
     }
 
-    pub type State = (NumberSyntax, Option<TclVersion>, Option<DoubleFormat>);
+    pub type State = (
+        NumberSyntax,
+        Option<TclVersion>,
+        Option<DoubleFormat>,
+        Option<EscapeSyntax>,
+    );
 
     pub fn state() -> State {
-        (get(), RELEASE.with(Cell::get), PRINT.with(Cell::get))
+        (
+            get(),
+            RELEASE.with(Cell::get),
+            PRINT.with(Cell::get),
+            ESCAPES.with(Cell::get),
+        )
     }
 
-    pub fn restore((syntax, release, print): State) {
+    pub fn restore((syntax, release, print, escapes): State) {
         SYNTAX.with(|c| c.set(syntax));
         RELEASE.with(|c| c.set(release));
         PRINT.with(|c| c.set(print));
+        ESCAPES.with(|c| c.set(escapes));
     }
 
     pub fn set_print(format: DoubleFormat) {
@@ -234,7 +258,19 @@ pub fn runtime_release() -> Option<tcl_dialect::TclVersion> {
     ambient::release()
 }
 
-/// This thread's numeric grammar, release and print format, as
+/// Install the backslash grammar of a build that differs from its release's
+/// stock one, as F5's 8.4.6 does. Installing a release resets it.
+pub fn set_runtime_escapes(escapes: tcl_dialect::EscapeSyntax) {
+    ambient::set_escapes(escapes);
+}
+
+/// The backslash grammar of this thread's runtime, if one is installed.
+#[must_use]
+pub fn runtime_escapes() -> Option<tcl_dialect::EscapeSyntax> {
+    ambient::escapes()
+}
+
+/// This thread's numeric grammar, release, escapes and print format, as
 /// [`runtime_numbers`] saves them for [`restore_runtime_numbers`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RuntimeNumbers(ambient::State);

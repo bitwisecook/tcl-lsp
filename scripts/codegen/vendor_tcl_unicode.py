@@ -62,7 +62,12 @@ def array(source: str, name: str, full: bool) -> list[int]:
     if body is None:
         sys.exit(f"no array {name}")
     text = re.sub(r"/\*.*?\*/", "", body[1], flags=re.S)
-    kept = re.sub(r"#if TCL_UTF_MAX.*?\n(.*?)#endif[^\n]*", r"\1" if full else "", text, flags=re.S)
+    kept = re.sub(
+        r"#if TCL_UTF_MAX.*?\n(.*?)#endif[^\n]*",
+        r"\1" if full else "",
+        text,
+        flags=re.S,
+    )
     return [int(word) for word in re.findall(r"-?\d+", kept)]
 
 

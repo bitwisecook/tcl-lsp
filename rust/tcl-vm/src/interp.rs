@@ -1942,6 +1942,9 @@ impl Vm {
     pub(crate) fn claim_number_grammar(&self) {
         let syntax = self.runtime_version.number_syntax();
         tcl_syntax::number::set_runtime_release(self.runtime_version);
+        if self.pin.profile.runtime_base == Some(self.runtime_version) {
+            tcl_syntax::number::set_runtime_escapes(self.pin.profile.grammar.escapes);
+        }
         tcl_syntax::number::set_runtime_print(syntax.double_format(self.precision));
     }
 
