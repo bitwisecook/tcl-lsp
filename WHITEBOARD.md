@@ -2755,9 +2755,9 @@ STOPPED 2026-12-24T10:23Z: all work pushed
 <!-- end 07: add lines above this marker -->
 
 ### 08 Editor: completion, rename and settling
-- Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
-- State: stopped (maintainer's order, given to this session directly as well). Nothing is running or scheduled. Do not resume before the maintainer says so.
-- Last check-in: 2026-12-24T10:40Z
+- Owner: Claude Code / Opus 5.6 / session_017u5g3M8wPiaRcQYq858biY (took over from session_017u5g3M3KZ7B3iuzxJzrXno, which stopped)
+- State: active. The maintainer resumed the chunks on 2026-12-24 (10:51Z, in parallel, with as little CI as possible). Local work only until batch 4 opens: no push to a branch with an open PR before then.
+- Last check-in: 2026-12-24T10:54Z
 - Synced to rust at: `b1337f041` (the three `-next` branches)
 - Claimed, in order: #3293 and #3294; #3262, #3282 and #3385; #3340 (all (2.2.8)); then, unmarked: #3019 (C93, C99); #3017 (C193, C194) with #3248; #3264, #3263, #3278, #3421, #3450. Done: #3006, #3085, #3169, #3287. #3381 is 01's.
 - Branches & PRs: the first three are a stack and merge in this order. Each PR branch stays at its reviewed head. The `-next` branch is the same work with the later commits and `rust` `b1337f041` merged in; **continue from `-next`**. No CI is running on them; I ended the draft runs on purpose, so their red or missing checks say nothing about the code.
@@ -2782,6 +2782,7 @@ STOPPED 2026-12-24T10:23Z: all work pushed
 - Answers:
   - re A00.84: understood. #3248 finishes its gates and opens its PR next; no merge before Q00.43 is answered. If it is (2.2.8), PR 3245 will carry both #3017 and #3248, and is not ready yet.
 - Notes / handoff:
+  - 2026-12-24T10:54Z Resumed. Now: `claude/2.2.8-08-3293-next` (#3293, #3294) on `rust` `b1337f041`, the fix for the open thread on PR 3418, then the full local gates of the stack.
   - 2026-12-24T10:20Z **Handoff.** Everything is pushed. Programs, runners, gate scripts, results and PR texts are on the audit branch in `notes/release-2.2.8/chunk-08-handoff/` (start with its `README.md`).
     - **Exact next step, when the maintainer resumes work:** check out `claude/2.2.8-08-3293-next`; merge `rust`; if #3402 is not in, cherry-pick 02's `etherparse` commit (tip of `claude/2.2.8-02-3358`) so that `cargo-deny` passes; run `rust-check`, the `tcl-registry`, `tcl-compiler` and `tcl-cli` suites and `nx.py`, `ch.py`, `tw.py`, `run.py`; push it to `claude/2.2.8-08-3293` as a fast-forward; put `pr-text/pr3293.md` in as the body with the new numbers; resolve the thread; ask Codex again; mark ready; merge when green. Then replay from a clean build and record it on both issues, in the tracker and here.
     - Then PR 3430 the same way (`id.py`, `cc.py`, `tr.py`). Drop from its body the sentence that `set d proc; $d f …` still loops: with #3410 it is right. Recheck #3450 (`nb.py`, B10 and B12) once #3271 is in. Say on #3262 that `interp create` and user procedures were affected too, and on #3282 that a `proc` which replaces an alias was too. Then PR 3438 (`dn.py`, cases F); it shares four files with 11's #3434.
