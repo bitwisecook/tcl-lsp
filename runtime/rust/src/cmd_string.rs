@@ -509,7 +509,7 @@ fn tcl_prefix(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let canon = match tcl_cmd_core::ensemble::resolve_subcommand(PREFIX_SUBS, &word, true) {
         Some(index) => PREFIX_SUBS[index],
         None => {
-            return interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
+            return interp.report_cmd_error(tcl_cmd_core::ensemble::subcommand_error(
                 PREFIX_SUBS,
                 &word,
                 true,

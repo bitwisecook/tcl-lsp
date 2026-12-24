@@ -97,7 +97,7 @@ fn run_member(interp: &mut Interp, argv: &[*mut TclObj], ensemble: BuiltinFn, na
     words.push(argv[0]);
     words.push(word.as_ptr());
     words.extend_from_slice(&argv[1..]);
-    interp.with_suspended_ensemble_rewrite(|interp| ensemble(interp, &words))
+    ensemble(interp, &words)
 }
 
 /// Register the member commands no command module registered itself.

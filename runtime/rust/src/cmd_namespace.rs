@@ -84,8 +84,11 @@ pub(crate) fn namespace_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         NAMESPACE_SUBS,
     );
     let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(available, &raw, true) else {
-        return interp.set_error(&tcl_cmd_core::namespace::subcommand_error(
-            available, &raw, release,
+        return interp.report_cmd_error(tcl_cmd_core::ensemble::shipped_subcommand_error(
+            "namespace",
+            available,
+            &raw,
+            release,
         ));
     };
     let sub: &[u8] = available[index];
@@ -520,7 +523,7 @@ fn ns_forget(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `namespace path ?nsList?` — query (FQN list) or set the current ns's path.
 fn ns_path(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() > 3 {
-        return interp.wrong_args(b"namespace path ?nsList?");
+        return interp.wrong_args(b"namespace path ?pathList?");
     }
     let cur = interp.current_ns();
     if argv.len() == 2 {

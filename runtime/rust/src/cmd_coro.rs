@@ -612,7 +612,7 @@ fn coroutine_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 #[cfg(not(target_arch = "wasm32"))]
 fn yield_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() > 2 {
-        return interp.set_error(b"wrong # args: should be \"yield ?value?\"");
+        return interp.set_error(b"wrong # args: should be \"yield ?returnValue?\"");
     }
     let value = argv.get(1).map(|&a| obj_bytes(a)).unwrap_or_default();
     imp::do_yield(interp, value)

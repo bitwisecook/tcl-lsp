@@ -33,7 +33,7 @@ use crate::command::{
     completion_from_cmd_error, completion_from_tcl_error, err_with_code, lookup_error,
     settle_control_options,
 };
-use crate::interp::{Vm, err, ok};
+use crate::interp::{Vm, err, err_wrong_args, ok};
 use crate::value::Value;
 use tcl_dialect::model::surface_admits;
 
@@ -169,16 +169,28 @@ fn cmd_namespace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         // The sentence — including the ensemble's comma before `or`, even for
         // two entries — belongs to `tcl_cmd_core::ensemble`, not to a local
         // join beside it.
-        return err(
-            String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
+        return crate::command::completion_from_cmd_error(
+            tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "namespace",
                 &available,
                 sub_word.as_bytes(),
-                true,
-                b"::tcl::namespace",
-            ))
-            .into_owned(),
+                vm.runtime_version(),
+            ),
         );
     };
+    let usage = match (subcommand.name, rest.len()) {
+        ("current", 1..) => Some("namespace current"),
+        ("qualifiers", 0 | 2..) => Some("namespace qualifiers string"),
+        ("tail", 0 | 2..) => Some("namespace tail string"),
+        ("exists", 0 | 2..) => Some("namespace exists name"),
+        ("parent", 2..) => Some("namespace parent ?name?"),
+        ("children", 3..) => Some("namespace children ?name? ?pattern?"),
+        ("code", 0 | 2..) => Some("namespace code arg"),
+        _ => None,
+    };
+    if let Some(usage) = usage {
+        return err_wrong_args(usage);
+    }
     match subcommand.name {
         "eval" => ns_eval(vm, rest),
         "current" => ok(tcl_cmd_core::namespace::current(vm)),
@@ -324,7 +336,7 @@ fn cmd_namespace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 vm.ns_path_set(path);
                 ok(Value::empty())
             }
-            _ => err("wrong # args: should be \"namespace path ?nsList?\""),
+            _ => err("wrong # args: should be \"namespace path ?pathList?\""),
         },
         // `namespace forget ?pattern ...?` — remove previously imported commands
         // matching each pattern from the current namespace.
@@ -821,10 +833,10 @@ fn ns_text_op(rest: &[Value], op: fn(&[u8]) -> &[u8]) -> Completion<Value> {
 
 fn ns_inscope(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let Some((ns, parts)) = rest.split_first() else {
-        return err("wrong # args: should be \"namespace inscope namespace arg ?arg ...?\"");
+        return err("wrong # args: should be \"namespace inscope name arg ?arg...?\"");
     };
     let Some((script, extra)) = parts.split_first() else {
-        return err("wrong # args: should be \"namespace inscope namespace arg ?arg ...?\"");
+        return err("wrong # args: should be \"namespace inscope name arg ?arg...?\"");
     };
     let written = ns.to_str().to_string();
     let body = match inscope_script(vm, script, extra) {
@@ -890,10 +902,10 @@ fn inscope_script(
 
 fn ns_eval(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let Some((ns, body_parts)) = rest.split_first() else {
-        return err("wrong # args: should be \"namespace eval name arg ?arg ...?\"");
+        return err("wrong # args: should be \"namespace eval name arg ?arg...?\"");
     };
     if body_parts.is_empty() {
-        return err("wrong # args: should be \"namespace eval name arg ?arg ...?\"");
+        return err("wrong # args: should be \"namespace eval name arg ?arg...?\"");
     }
     let written = ns.to_str().to_string();
     // Multiple body args are concatenated (`Tcl_ConcatObj`), as a script.

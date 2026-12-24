@@ -107,7 +107,8 @@ fn cmd_if(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // evaluated (their side effects are skipped).
     let mut then_body: Option<Value> = None;
     // The keyword before the expected expression — for the "no expression" error.
-    let mut clause = "if";
+    let called = vm.invoked_name().unwrap_or("if").to_owned();
+    let mut clause = called.as_str();
 
     loop {
         if i >= objc {
@@ -117,18 +118,21 @@ fn cmd_if(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         }
         let cond = args[i].clone();
         i += 1;
+        let mut taken = false;
+        if then_body.is_none() {
+            match cond_bool(vm, &cond) {
+                Ok(holds) => taken = holds,
+                Err(c) => return c,
+            }
+        }
         if i < objc && &*args[i].to_str() == "then" {
             i += 1;
         }
         if i >= objc {
             return no_script_following(&args[i - 1].to_str());
         }
-        if then_body.is_none() {
-            match cond_bool(vm, &cond) {
-                Ok(true) => then_body = Some(args[i].clone()),
-                Ok(false) => {}
-                Err(c) => return c,
-            }
+        if taken {
+            then_body = Some(args[i].clone());
         }
         i += 1; // consume the body
         if i >= objc {

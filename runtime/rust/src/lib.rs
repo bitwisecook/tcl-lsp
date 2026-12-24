@@ -63,6 +63,7 @@
 pub mod bignum;
 // The `expr` evaluator (value-ops impl of the shared `tcl_syntax::expr` walk);
 // needs the bignum tower, so it tracks the same `have_tommath` cfg.
+pub(crate) mod arity;
 pub mod budget;
 pub mod builtins;
 pub mod bytearray;

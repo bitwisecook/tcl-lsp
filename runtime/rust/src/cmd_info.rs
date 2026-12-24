@@ -137,12 +137,12 @@ pub(crate) fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // arms below match on the canonical name, so a word the *pinned release*
     // does not have (`info cmdtype` under 8.6) would otherwise still dispatch.
     let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(subs, &raw, true) else {
-        return interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            subs,
-            &raw,
-            true,
-            b"::tcl::info",
-        ));
+        return {
+            let release = interp.runtime_version();
+            interp.report_cmd_error(tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "info", subs, &raw, release,
+            ))
+        };
     };
     let sub: &[u8] = subs[index];
     if interp.refuses_member("info", sub, &obj_bytes(argv[0])) {
@@ -295,12 +295,12 @@ pub(crate) fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Code::Ok
         }
         b"consts" => info_consts(interp, argv),
-        other => interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            SUBS,
-            other,
-            true,
-            b"::tcl::info",
-        )),
+        other => {
+            let release = interp.runtime_version();
+            interp.report_cmd_error(tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "info", SUBS, other, release,
+            ))
+        }
     }
 }
 

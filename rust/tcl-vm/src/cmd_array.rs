@@ -88,7 +88,7 @@ fn cmd_array(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         "array",
         ARRAY_SUBS,
     );
-    let invoked = |vm: &Vm| vm.invoked_usage(args).unwrap_or_else(|| "array".to_owned());
+    let invoked = |vm: &Vm| vm.invoked_name().unwrap_or("array").to_owned();
     let word = args.first().map(Value::to_str);
     let word = word.as_deref().map(str::as_bytes);
     // Only an error needs the spelling, so look again with it on a miss.
@@ -106,8 +106,8 @@ fn cmd_array(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// A separately invocable member command, such as `::tcl::array::set`.
 fn member_op(vm: &mut Vm, sub: &'static str, args: &[Value]) -> Completion<Value> {
     let misuse = misuse(vm, sub, args, |vm| {
-        vm.invoked_usage(args)
-            .unwrap_or_else(|| format!("::tcl::array::{sub}"))
+        vm.invoked_name()
+            .map_or_else(|| format!("::tcl::array::{sub}"), str::to_owned)
     });
     array_op(vm, sub, args, misuse)
 }
@@ -333,14 +333,13 @@ fn array_op_after_trace(
         // Unreachable from `cmd_array` (every `ARRAY_SUBS` name is handled
         // above or by the shared core); the registered `::tcl::array::*`
         // entry points pass canonical names.
-        other => err(
-            String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
+        other => crate::command::completion_from_cmd_error(
+            tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "array",
                 ARRAY_SUBS,
                 other.as_bytes(),
-                true,
-                b"::tcl::array",
-            ))
-            .into_owned(),
+                vm.runtime_version(),
+            ),
         ),
     }
 }

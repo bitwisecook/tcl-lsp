@@ -21,6 +21,7 @@
 use std::rc::Rc;
 
 use tcl_cmd_core::list as list_core;
+use tcl_dialect::TclVersion;
 use tcl_runtime_api::Completion;
 
 use crate::command::err_with_code;
@@ -131,6 +132,9 @@ fn cmd_lassign(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((list, names)) = args.split_first() else {
         return err_wrong_args("lassign list ?varName ...?");
     };
+    if names.is_empty() && vm.runtime_version() < TclVersion::V8_6 {
+        return err_wrong_args("lassign list ?varName ...?");
+    }
     let items = match as_list(list) {
         Ok(i) => i,
         Err(c) => return c,
@@ -161,6 +165,9 @@ fn cmd_lrepeat(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((count, elems)) = args.split_first() else {
         return err_wrong_args("lrepeat count ?value ...?");
     };
+    if elems.is_empty() && vm.runtime_version() < TclVersion::V8_6 {
+        return err_wrong_args("lrepeat count ?value ...?");
+    }
     adapt(vm, |vm| list_core::lrepeat(vm, count, elems))
 }
 

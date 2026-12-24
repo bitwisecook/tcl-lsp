@@ -440,7 +440,8 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // after the first true one are not evaluated (their side effects are skipped).
     let mut then_body: Option<*mut TclObj> = None;
     // The keyword before the expected expression — for the "no expression" error.
-    let mut clause: &[u8] = b"if";
+    let called = obj_bytes(argv[0]);
+    let mut clause: &[u8] = &called;
 
     loop {
         if i >= objc {
@@ -451,6 +452,13 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         let cond_obj = argv[i];
         i += 1;
+        let mut taken = false;
+        if then_body.is_none() {
+            match crate::builtins::eval_bool_expr(interp, cond_obj) {
+                Ok(holds) => taken = holds,
+                Err(code) => return code,
+            }
+        }
         // Optional `then` keyword.
         if i < objc && obj_bytes(argv[i]).as_slice() == b"then" {
             i += 1;
@@ -458,12 +466,8 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         if i >= objc {
             return no_script_following(interp, &obj_bytes(argv[i - 1]));
         }
-        if then_body.is_none() {
-            match crate::builtins::eval_bool_expr(interp, cond_obj) {
-                Ok(true) => then_body = Some(argv[i]),
-                Ok(false) => {}
-                Err(code) => return code,
-            }
+        if taken {
+            then_body = Some(argv[i]);
         }
         i += 1; // consume the body
         if i >= objc {

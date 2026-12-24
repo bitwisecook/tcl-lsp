@@ -298,12 +298,12 @@ pub(crate) fn chan_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     );
     let Some(idx) = tcl_cmd_core::ensemble::resolve_subcommand(names, &sub, true) else {
         // The whole sentence, not just its enumeration, is the owner's.
-        return interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            names,
-            &sub,
-            true,
-            b"::tcl::chan",
-        ));
+        return {
+            let release = interp.runtime_version();
+            interp.report_cmd_error(tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "chan", names, &sub, release,
+            ))
+        };
     };
     // `argv[1..]` is `subcommand args…`; each target reads its arguments from
     // `argv[1..]` and uses `argv[0]` (the subcommand word) only for error text.

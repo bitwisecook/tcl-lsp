@@ -366,25 +366,6 @@ pub(crate) struct CatchReq {
     pub(crate) evaluates_word: bool,
 }
 
-/// Original command words replaced by an ensemble implementation.
-pub(crate) struct EnsembleUsage {
-    args_address: usize,
-    source: Vec<Value>,
-    removed: usize,
-}
-
-impl EnsembleUsage {
-    /// A nested dispatch has a different argument vector and its own usage.
-    fn words(&self, args: &[Value]) -> Option<&[Value]> {
-        (self.args_address == args.as_ptr() as usize).then(|| &self.source[..self.removed])
-    }
-
-    pub(crate) fn prefix(&self, args: &[Value]) -> Option<String> {
-        self.words(args)
-            .map(|words| Value::list(words.to_vec()).to_str().to_string())
-    }
-}
-
 /// A `subst` deferred to the explicit stack: the template plus its three
 /// substitution switches. Parked in `Vm.pending.subst` by `cmd_subst` and drained
 /// into a subst activation (see [`Frame::subst`]), so a `yield` inside a `[…]`
@@ -1474,45 +1455,18 @@ fn irule(f: &mut Frame, op: BinOp) -> Result<(), Completion<Value>> {
     }
 }
 
-/// The Tcl `wrong # args` usage message for a proc.
-fn proc_usage(proc: &ProcDef, rewritten: Option<&EnsembleUsage>, argv: &[Value]) -> String {
-    // `proc.name` is the VM's unrooted key: construction-inverse tail —
-    // an `rsplit` would misread a lone-colon name.
-    let simple = proc.usage_name.as_deref().map_or_else(
-        || crate::interp::key_holder_and_tail_unrooted(&proc.name).1,
-        str::to_owned,
-    );
-    // Each desired-arg word is list-quoted (C's `Tcl_WrongNumArgs`), so a param
-    // name containing spaces shows as `{a b c}` and an empty name as `{}`
-    // (proc-3.6/3.7). A trailing `args` becomes the raw `?arg ...?` suffix — not
-    // a list element, so its space isn't braced.
-    //
-    // A multi-word `usage_name` (`apply lambdaExpr`, a method's `<obj> <method>`)
-    // is already several leading words, not one name — split it so each is its
-    // own (unbraced) list element rather than one `{apply lambdaExpr}` blob.
-    let mut elems: Vec<Value> = rewritten.and_then(|usage| usage.words(argv)).map_or_else(
-        || {
-            if proc.usage_name.is_some() {
-                simple.split(' ').map(Value::string).collect()
-            } else {
-                vec![Value::string(simple)]
-            }
-        },
-        <[Value]>::to_vec,
-    );
-    let mut suffix = "";
-    for p in &proc.params {
-        if p.name == "args" {
-            suffix = " ?arg ...?";
-            break;
-        } else if p.default.is_some() {
-            elems.push(Value::string(format!("?{}?", p.name)));
-        } else {
-            elems.push(Value::string(p.name.clone()));
-        }
+/// The words an `INVOKE_REPLACE` call was written as, its subcommand spelt out
+/// where the script abbreviated it.
+fn invoke_replace_source(words: &[Value], implementation: &Value) -> Vec<String> {
+    let mut source = crate::arity::texts(words);
+    let implementation = implementation.to_str();
+    if let Some(word) = source.last_mut()
+        && let Some((_, member)) = implementation.rsplit_once("::")
+        && member.starts_with(word.as_str())
+    {
+        member.clone_into(word);
     }
-    let joined = Value::list(elems).to_str();
-    format!("wrong # args: should be \"{joined}{suffix}\"")
+    source
 }
 
 impl Vm {
@@ -3146,6 +3100,9 @@ impl Vm {
         if self.recursion_depth() >= self.recursion_limit() {
             return Err(err("too many nested evaluations (infinite loop?)"));
         }
+        if let Some(error) = self.procedure_arity_error(proc, &invoked.to_str(), argv.len()) {
+            return Err(error);
+        }
         let call_argv = proc.call_identity.clone().unwrap_or_else(|| {
             let mut words = Vec::with_capacity(argv.len() + 1);
             words.push(invoked.clone());
@@ -3167,22 +3124,7 @@ impl Vm {
                 i += 1;
             } else if let Some(d) = &p.default {
                 self.set_local(&p.name, d.clone());
-            } else {
-                self.pop_call_frame();
-                return Err(err(proc_usage(
-                    proc,
-                    self.pending.ensemble_usage.as_ref(),
-                    argv,
-                )));
             }
-        }
-        if i < argv.len() {
-            self.pop_call_frame();
-            return Err(err(proc_usage(
-                proc,
-                self.pending.ensemble_usage.as_ref(),
-                argv,
-            )));
         }
         // The body resolves names in the proc's defining namespace — the exact
         // token it was bound in, not whatever currently answers to that name.
@@ -5445,8 +5387,20 @@ impl Vm {
                 let removed = opnd.min(words.len());
                 rewritten.extend_from_slice(&words[removed..]);
                 self.pending.release_compiled = None;
-                let outcome = self.with_ensemble_usage(&rewritten[1..], words, removed, |vm| {
-                    vm.dispatch_words_in_unit(f, &rewritten, None, None)
+                let mut outcome = self.dispatch_words_in_unit(f, &rewritten, None, None);
+                if let Ok(Some(Tick::Call {
+                    proc,
+                    invoked,
+                    argv,
+                })) = &outcome
+                    && let Some(error) =
+                        self.procedure_arity_error(proc, &invoked.to_str(), argv.len())
+                {
+                    outcome = Err(error);
+                }
+                let outcome = outcome.map_err(|error| {
+                    let source = invoke_replace_source(&words[..removed], &rewritten[0]);
+                    self.redirected_answer(source, 1, error)
                 });
                 match outcome {
                     Ok(Some(call)) => return call,
@@ -6665,11 +6619,13 @@ impl Vm {
             Some(Command::Builtin(bf)) => {
                 self.set_invoked_name(&name);
                 let res = bf(self, &words[1..]);
+                let res = self.builtin_answer(&name, &words[1..], res);
                 self.settle_native_dispatch(f, res)
             }
             Some(Command::Native(cmd)) => {
                 self.set_invoked_name(&name);
                 let res = cmd.invoke(self, &words[1..]);
+                let res = self.builtin_answer(&name, &words[1..], res);
                 self.settle_native_dispatch(f, res)
             }
             Some(Command::Alias(target)) => {
@@ -6688,7 +6644,7 @@ impl Vm {
                 let mut argv: Vec<Value> = (*target).clone();
                 argv.extend_from_slice(&words[1..]);
                 let here = self.cur_interp();
-                let res = self.invoke_alias_words(here, &argv);
+                let res = self.invoke_alias_words(here, &name, target.len(), &argv);
                 Self::deliver_sync(f, res)
             }
             Some(Command::CrossAlias {
@@ -6705,7 +6661,7 @@ impl Vm {
                 // the stack: there is no shared C stack to be busy.
                 let mut argv: Vec<Value> = (*target).clone();
                 argv.extend_from_slice(&words[1..]);
-                let res = self.invoke_alias_words(target_interp, &argv);
+                let res = self.invoke_alias_words(target_interp, &name, target.len(), &argv);
                 Self::deliver_sync(f, res)
             }
             Some(Command::ChildInterp(child)) => {
@@ -6755,23 +6711,6 @@ impl Vm {
                 dispatched
             }
         }
-    }
-
-    pub(crate) fn with_ensemble_usage<T>(
-        &mut self,
-        args: &[Value],
-        source: Vec<Value>,
-        removed: usize,
-        invoke: impl FnOnce(&mut Self) -> T,
-    ) -> T {
-        let saved = self.pending.ensemble_usage.replace(EnsembleUsage {
-            args_address: args.as_ptr() as usize,
-            source,
-            removed,
-        });
-        let result = invoke(self);
-        self.pending.ensemble_usage = saved;
-        result
     }
 
     /// Dispatch a fully-resolved command by `name` + `argv` to a completion —
@@ -7083,6 +7022,7 @@ impl Vm {
                 let saved = std::mem::replace(&mut self.invoked_sidecar, sidecar);
                 let res = bf(self, argv);
                 self.invoked_sidecar = saved;
+                let res = self.builtin_answer(name, argv, res);
                 self.settle_native_invoke(res)
             }
             Command::Native(cmd) => {
@@ -7090,6 +7030,7 @@ impl Vm {
                 let saved = std::mem::replace(&mut self.invoked_sidecar, sidecar);
                 let res = cmd.invoke(self, argv);
                 self.invoked_sidecar = saved;
+                let res = self.builtin_answer(name, argv, res);
                 self.settle_native_invoke(res)
             }
             Command::Proc(p) => {
@@ -7108,7 +7049,7 @@ impl Vm {
                 let mut full: Vec<Value> = (*target).clone();
                 full.extend_from_slice(argv);
                 let here = self.cur_interp();
-                self.invoke_alias_words(here, &full)
+                self.invoke_alias_words(here, name, target.len(), &full)
             }
             // Cross-interp alias: switch to the target interp and run the words
             // there.  Identical to the bytecode path — a cross-interp alias
@@ -7122,7 +7063,7 @@ impl Vm {
             } => {
                 let mut full: Vec<Value> = (*target).clone();
                 full.extend_from_slice(argv);
-                self.invoke_alias_words(target_interp, &full)
+                self.invoke_alias_words(target_interp, name, target.len(), &full)
             }
             Command::ChildInterp(child) => self.dispatch_child(name, child, argv),
             Command::Ensemble(e) => self.dispatch_ensemble(name, &e, argv),

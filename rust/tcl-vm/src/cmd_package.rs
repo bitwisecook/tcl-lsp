@@ -113,6 +113,7 @@ fn cmd_package(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         "present" => pkg_require(vm, rest, false),
         "vsatisfies" => pkg_vsatisfies(vm, rest),
         "vcompare" => pkg_vcompare(vm, rest),
+        "names" if !rest.is_empty() => err_wrong_args("package names"),
         "names" => {
             let mut names = vm.package_names();
             names.sort();
@@ -187,7 +188,10 @@ pub(crate) fn pkg_provide(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 
 fn pkg_vsatisfies(vm: &Vm, rest: &[Value]) -> Completion<Value> {
     match rest {
-        [version, reqs @ ..] if !reqs.is_empty() => {
+        [version, reqs @ ..]
+            if !reqs.is_empty()
+                && (reqs.len() == 1 || vm.runtime_version().has_package_requirement_ranges()) =>
+        {
             let v = version.to_str();
             let release = vm.runtime_version();
             if !validate_version_for(&v, release) {
@@ -201,9 +205,7 @@ fn pkg_vsatisfies(vm: &Vm, rest: &[Value]) -> Completion<Value> {
             let satisfied = reqs.iter().any(|r| vsatisfies(&v, &r.to_str(), release));
             ok(Value::bool(satisfied))
         }
-        _ => err(
-            "wrong # args: should be \"package vsatisfies version requirement ?requirement ...?\"",
-        ),
+        _ => err("wrong # args: should be \"package vsatisfies version ?requirement ...?\""),
     }
 }
 
@@ -292,7 +294,7 @@ fn pkg_prefer(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
                 ),
             }
         }
-        _ => err("wrong # args: should be \"package prefer ?preference?\""),
+        _ => err("wrong # args: should be \"package prefer ?latest|stable?\""),
     }
 }
 
@@ -310,16 +312,16 @@ fn pkg_require(vm: &mut Vm, rest: &[Value], discover: bool) -> Completion<Value>
     let exact = rest.first().is_some_and(|v| &*v.to_str() == "-exact");
     let rest = if exact { &rest[1..] } else { rest };
     let release = vm.runtime_version();
-    let legacy_require = discover && !release.has_package_requirement_ranges();
-    let usage = if legacy_require {
-        "package require ?-exact? package ?version?"
-    } else {
+    let one_version = !release.has_package_requirement_ranges();
+    let usage = if discover {
         "package require ?-exact? package ?requirement ...?"
+    } else {
+        "package present ?-exact? package ?requirement ...?"
     };
     let Some((name, reqs)) = rest.split_first() else {
         return err_wrong_args(usage);
     };
-    if (exact && reqs.len() != 1) || (legacy_require && reqs.len() > 1) {
+    if (exact && reqs.len() != 1) || (one_version && reqs.len() > 1) {
         return err_wrong_args(usage);
     }
     let name = name.to_str();

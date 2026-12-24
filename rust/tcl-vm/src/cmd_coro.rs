@@ -196,7 +196,7 @@ pub(crate) fn on_command_exposed(vm: &mut Vm, token: &str, new_fqn: &str) {
     }
 }
 
-/// `coroutine name command ?arg ...?` — create a coroutine that runs
+/// `coroutine name cmd ?arg ...?` — create a coroutine that runs
 /// `command arg…`, register `name` as its resume command, and run it to the
 /// first `yield` (or completion), returning that value.
 fn cmd_coroutine(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
@@ -204,7 +204,7 @@ fn cmd_coroutine(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // as a top-level command does, on every resume (C's `auxNumLevels`).
     let top_level = std::mem::take(&mut vm.pending.top_level_command);
     if args.len() < 2 {
-        return err("wrong # args: should be \"coroutine name command ?arg ...?\"");
+        return err("wrong # args: should be \"coroutine name cmd ?arg ...?\"");
     }
     let name = args[0].to_str();
     if tcl_syntax::naming::is_qualified(name.as_bytes()) {
@@ -531,7 +531,7 @@ pub(crate) fn request_yieldto(vm: &mut Vm, words: &[Value]) -> Result<(), Comple
 /// `yield ?value?` — suspend the current coroutine.
 fn cmd_yield(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if args.len() > 1 {
-        return err("wrong # args: should be \"yield ?value?\"");
+        return err("wrong # args: should be \"yield ?returnValue?\"");
     }
     let value = args.first().cloned().unwrap_or_else(Value::empty);
     match request_yield(vm, value) {

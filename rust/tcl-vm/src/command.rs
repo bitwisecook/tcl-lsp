@@ -984,8 +984,11 @@ fn interp_bgerror_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 fn interp_debug_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     const USAGE: &str = "interp debug path ?-frame ?bool??";
     let Some((path, dargs)) = rest.split_first() else {
-        return err(format!("wrong # args: should be \"{USAGE}\""));
+        return err_wrong_args(USAGE);
     };
+    if dargs.len() > 2 {
+        return err_wrong_args(USAGE);
+    }
     match vm.resolve_interp_path(&path.to_str()) {
         Ok(id) => {
             let dargs = dargs.to_vec();
@@ -1581,16 +1584,6 @@ pub(crate) fn err_with_code(message: impl Into<String>, code: &str) -> Completio
 }
 
 impl Vm {
-    /// The command words `Tcl_WrongNumArgs` prints for the builtin now called
-    /// with `args`, as the script spelled them.
-    pub(crate) fn invoked_usage(&self, args: &[Value]) -> Option<String> {
-        self.pending
-            .ensemble_usage
-            .as_ref()
-            .and_then(|usage| usage.prefix(args))
-            .or_else(|| self.invoked_name().map(str::to_owned))
-    }
-
     /// A command core's error as this VM's completion, its error code the one
     /// the emulated release sets ([`TclVersion::release_error_code`]).
     pub(crate) fn cmd_error(&self, error: CmdError) -> Completion<Value> {
@@ -2126,7 +2119,14 @@ fn cmd_time(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// 9.0's table also carries `profiles` and `user`, which need the encoding
 /// machinery this engine does not model; like its other ensembles it names
 /// only what it dispatches.
-const ENCODING_SUBS: &[&str] = &["convertfrom", "convertto", "dirs", "names", "system"];
+const ENCODING_SUBS: &[&str] = &[
+    "convertfrom",
+    "convertto",
+    "dirs",
+    "names",
+    "profiles",
+    "system",
+];
 
 fn cmd_encoding(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some(sub) = args.first() else {
@@ -2143,18 +2143,19 @@ fn cmd_encoding(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         match tcl_cmd_core::ensemble::resolve_subcommand(subs, sub.to_str().as_bytes(), true) {
             Some(index) => subs[index],
             None => {
-                return err(String::from_utf8_lossy(
-                    &tcl_cmd_core::ensemble::unknown_subcommand_message(
+                return crate::command::completion_from_cmd_error(
+                    tcl_cmd_core::ensemble::shipped_subcommand_error(
+                        "encoding",
                         subs,
                         sub.to_str().as_bytes(),
-                        true,
-                        b"::tcl::encoding",
+                        vm.runtime_version(),
                     ),
-                )
-                .into_owned());
+                );
             }
         };
     match canon {
+        "dirs" if args.len() > 2 => err_wrong_args("encoding dirs ?dirList?"),
+        "names" | "profiles" if args.len() > 1 => err_wrong_args(&format!("encoding {canon}")),
         "dirs" => ok(Value::empty()),
         "system" => match args {
             [_] => ok(Value::string(vm.system_encoding().as_str())),
@@ -2170,6 +2171,7 @@ fn cmd_encoding(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         "names" => ok(Value::string(tcl_cmd_core::encoding::names(
             vm.runtime_version(),
         ))),
+        "profiles" => ok(Value::string(tcl_cmd_core::encoding::PROFILES)),
         "convertfrom" => encoding_convert(vm, tcl_cmd_core::encoding::Direction::From, &args[1..]),
         _ => encoding_convert(vm, tcl_cmd_core::encoding::Direction::To, &args[1..]),
     }
@@ -2825,8 +2827,8 @@ pub(crate) fn cmd_variable(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if let Some(res) = crate::cmd_oo::maybe_declare_variable(vm, args) {
         return res;
     }
-    if args.is_empty() {
-        return err("wrong # args: should be \"variable ?name value ...? name ?value?\"");
+    if args.is_empty() && vm.runtime_version() < TclVersion::V8_6 {
+        return err("wrong # args: should be \"variable ?name value...? name ?value?\"");
     }
     let mut i = 0;
     while i < args.len() {

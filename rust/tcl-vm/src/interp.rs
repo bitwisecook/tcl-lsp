@@ -537,6 +537,8 @@ pub struct Vm {
     /// Monotonic counter for minting fresh channel ids, which no two
     /// interpreters of the tree share.
     chan_counter: u32,
+    /// The argument-count error now unwinding, until a command logs it.
+    pub(crate) arity_error: Option<Box<tcl_registry::usage::ArityError>>,
     /// The event loop is shared by the interpreter tree. Each callback records
     /// the interpreter in which it was scheduled.
     pub(crate) events: crate::cmd_event::EventQueue,
@@ -863,8 +865,6 @@ pub(crate) struct PendingControl {
     /// builtin that reads its words as that compiled command does takes it
     /// at entry.
     pub(crate) release_compiled: Option<tcl_bytecode::ReleaseCompiled>,
-    /// Source words for an `INVOKE_REPLACE` command's arity message.
-    pub(crate) ensemble_usage: Option<crate::exec::EnsembleUsage>,
     /// Words an unknown-command handler's invocation adds before the words
     /// that missed, for the procedure activation it is about to start.
     pub(crate) handler_words: usize,
@@ -2273,6 +2273,7 @@ impl Vm {
             next_frame_id: 1,
             standard_channels,
             chan_counter: 2,
+            arity_error: None,
             events: crate::cmd_event::EventQueue::new(0),
             system_encoding,
             alias_backrefs: Vec::new(),
@@ -5967,6 +5968,8 @@ impl Vm {
     pub(crate) fn invoke_alias_words(
         &mut self,
         target_interp: InterpId,
+        alias: &str,
+        inserted: usize,
         argv: &[Value],
     ) -> Completion<Value> {
         if target_interp == self.cur {
@@ -5997,6 +6000,7 @@ impl Vm {
                 Ok(c) => c,
                 Err(e) => err(e.message),
             };
+            let completion = self.alias_answer(alias, inserted, completion);
             return settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED);
         }
         if !self.interp_alive(target_interp) {
@@ -6023,6 +6027,7 @@ impl Vm {
                 .unwrap_or_else(|e| err(e.message))
             };
             vm.pop_ns();
+            completion = vm.alias_answer(alias, inserted, completion);
             if completion.code == Code::Error && !redact_trace {
                 completion.options = vm.completion_options_snapshot(&completion);
             }
@@ -6136,12 +6141,12 @@ impl Vm {
     /// `tcl_cmd_core::ensemble` scan and invoke the mapped target (`-map`, else
     /// `namespace::sub`), threading any `-parameters` values in after the
     /// target prefix (`NsEnsembleImplementationCmd`, `tclEnsemble.c`).
-    fn ensemble_wrong_args(ens_name: &str, parameters: &[String]) -> Completion<Value> {
-        let usage = tcl_syntax::list::join_list(
-            std::iter::once(ens_name).chain(parameters.iter().map(String::as_str)),
-        );
-        err(format!(
-            "wrong # args: should be \"{usage} subcommand ?arg ...?\""
+    fn ensemble_wrong_args(&mut self, ens_name: &str, parameters: &[String]) -> Completion<Value> {
+        let mut operands = parameters.to_vec();
+        operands.push(tcl_registry::usage::subcommand_operands(self.runtime_version()).to_owned());
+        self.raise_arity_error(tcl_registry::usage::ArityError::new(
+            vec![ens_name.to_owned()],
+            &operands.join(" "),
         ))
     }
 
@@ -6162,7 +6167,7 @@ impl Vm {
             let Some(layout) =
                 tcl_cmd_core::ensemble::invocation_layout(argv.len(), 0, e.parameters.len())
             else {
-                return Self::ensemble_wrong_args(ens_name, &e.parameters);
+                return self.ensemble_wrong_args(ens_name, &e.parameters);
             };
             let params = &argv[layout.parameters];
             let sub = argv[layout.subcommand].to_str().to_string();
@@ -6187,10 +6192,7 @@ impl Vm {
                 full.extend_from_slice(params);
                 full.extend_from_slice(rest);
                 let target = full[0].to_str();
-                let target = if mapped.is_some()
-                    && token.shipped_name().is_some()
-                    && !target.starts_with("::")
-                {
+                let target = if mapped.is_some() && !target.starts_with("::") {
                     format!("::{target}")
                 } else {
                     target.to_string()
@@ -6200,18 +6202,11 @@ impl Vm {
                         .resolve_command_fqn(self.current_ns(), &target)
                         .is_none();
                 let target_args = &full[1..];
-                // The member's usage replaces only its command name. A map
-                // prefix or ensemble parameters may insert additional words.
-                let mut completion = if token.shipped_name().is_some()
-                    && full.len() == rest.len() + 1
-                {
-                    let source = vec![Value::string(ens_name), Value::string(resolved.as_str())];
-                    self.with_ensemble_usage(target_args, source, 2, |vm| {
-                        vm.invoke_command(&target, target_args)
-                    })
-                } else {
-                    self.invoke_command(&target, target_args)
-                };
+                let mut completion = self.invoke_command(&target, target_args);
+                let mut source = vec![ens_name.to_owned()];
+                source.extend(crate::arity::texts(params));
+                source.push(resolved.clone());
+                completion = self.redirected_answer(source, full.len() - rest.len(), completion);
                 if target_was_missing && completion.code == Code::Error {
                     // The default target's fully-qualified spelling is an
                     // ensemble implementation detail. C rewrites only the
@@ -6247,12 +6242,16 @@ impl Vm {
                     0,
                     current.parameters.len(),
                 ) else {
-                    return Self::ensemble_wrong_args(ens_name, &current.parameters);
+                    return self.ensemble_wrong_args(ens_name, &current.parameters);
                 };
                 replacement.extend_from_slice(&argv[live_layout.parameters]);
                 replacement.extend_from_slice(&argv[live_layout.arguments..]);
                 let target = replacement[0].to_str().to_string();
-                return self.invoke_command(&target, &replacement[1..]);
+                let completion = self.invoke_command(&target, &replacement[1..]);
+                let mut source = vec![ens_name.to_owned()];
+                source.extend(crate::arity::texts(&argv[..live_layout.arguments]));
+                let inserted = replacement.len() - (argv.len() - live_layout.arguments);
+                return self.redirected_answer(source, inserted, completion);
             }
             let message =
                 String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
@@ -13915,6 +13914,7 @@ impl Vm {
     /// ErrorInfo-only half of command logging, for a parse error whose TIP 348
     /// context is recorded where it is raised.
     pub(crate) fn log_command_info_only(&mut self, cmd_text: &str, msg: &str, line: u32) {
+        self.arity_error = None;
         if self.error_logged() {
             return;
         }
@@ -13998,6 +13998,7 @@ impl Vm {
     /// so the enclosing command then logs its `invoked from within` frame.
     /// Used by `apply` for the `(parsing lambda expression "…")` frame.
     pub(crate) fn seed_error_info_frame(&mut self, msg: &str, frame: &str) {
+        self.arity_error = None;
         if self.error_info.as_ref().is_some_and(String::is_empty) {
             self.error_info = None;
         }

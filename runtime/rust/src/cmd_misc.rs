@@ -121,7 +121,14 @@ fn noop(interp: &mut Interp, _argv: &[*mut TclObj]) -> Code {
 /// 9.0's table also carries `profiles` and `user`, which need the encoding
 /// machinery this runtime does not model. `dirs` arrives in 8.5, so the table
 /// is filtered to the emulated release before the scan.
-const ENCODING_SUBS: &[&[u8]] = &[b"convertfrom", b"convertto", b"dirs", b"names", b"system"];
+const ENCODING_SUBS: &[&[u8]] = &[
+    b"convertfrom",
+    b"convertto",
+    b"dirs",
+    b"names",
+    b"profiles",
+    b"system",
+];
 
 pub(crate) fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
@@ -135,14 +142,17 @@ pub(crate) fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         ENCODING_SUBS,
     );
     let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(subs, &word, true) else {
-        return interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            subs,
-            &word,
-            true,
-            b"::tcl::encoding",
-        ));
+        return {
+            let release = interp.runtime_version();
+            interp.report_cmd_error(tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "encoding", subs, &word, release,
+            ))
+        };
     };
     match subs[index] {
+        b"dirs" if argv.len() > 3 => interp.wrong_args(b"encoding dirs ?dirList?"),
+        b"names" if argv.len() > 2 => interp.wrong_args(b"encoding names"),
+        b"profiles" if argv.len() > 2 => interp.wrong_args(b"encoding profiles"),
         // `encoding dirs ?list?` — we don't search encoding files; accept + ignore.
         b"dirs" => {
             interp.set_result_bytes(b"");
@@ -172,16 +182,20 @@ pub(crate) fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             interp.set_result_bytes(names.as_bytes());
             Code::Ok
         }
+        b"profiles" => {
+            interp.set_result_bytes(tcl_cmd_core::encoding::PROFILES.as_bytes());
+            Code::Ok
+        }
         b"convertfrom" => {
             encoding_convert(interp, tcl_cmd_core::encoding::Direction::From, &argv[2..])
         }
         b"convertto" => encoding_convert(interp, tcl_cmd_core::encoding::Direction::To, &argv[2..]),
-        other => interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            subs,
-            other,
-            true,
-            b"::tcl::encoding",
-        )),
+        other => {
+            let release = interp.runtime_version();
+            interp.report_cmd_error(tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "encoding", subs, other, release,
+            ))
+        }
     }
 }
 

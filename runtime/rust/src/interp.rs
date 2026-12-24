@@ -42,6 +42,7 @@ use std::rc::{Rc, Weak};
 
 use tcl_cmd_core::{VarLookup, VarMiss, VarOp};
 use tcl_core_types::{OoId, RecursionLimit};
+use tcl_registry::usage::ArityError;
 use tcl_runtime_api::codegen_abi::NATIVE_PROC_STATUS_DECLINED;
 use tcl_runtime_api::error_stack::{validate_error_stack, ErrorStack};
 use tcl_runtime_api::guard::{
@@ -49,6 +50,7 @@ use tcl_runtime_api::guard::{
 };
 use tcl_runtime_api::{CommandEvaluation, RegisteredBacking};
 
+use crate::arity::UsageWords;
 use crate::builtins;
 use crate::frame::{FrameStack, Link, VarError};
 use crate::namespace::{CommandBinding, Namespaces, NsId, RenameOutcome, GLOBAL};
@@ -225,11 +227,9 @@ pub(crate) struct CallMeta<'a> {
     /// constructor (the `create`/`new` invocation, e.g. `oo::object create foo`)
     /// so `info level 0` reflects the instantiation, not `<constructor>`.
     pub level_words: Option<Vec<Vec<u8>>>,
-    /// List-quote the command name in a `wrong # args` message (Bug 942757) — a
-    /// genuine single-word proc name (`a b  c` → `{a b  c}`, `` → `{}`). Off for
-    /// `apply`/TclOO whose `usage_called`/`usage_prefix` is a pre-joined
-    /// multi-word string (`apply lambdaExpr`, `obj method`) that must stay raw.
-    pub quote_name: bool,
+    /// How `usage_called`/`usage_prefix` divides into words in a `wrong # args`
+    /// message.
+    pub usage_words: UsageWords,
     /// The compiled body to run instead of the source one, from
     /// [`ProcDef::native`]. `None` for `apply` and every TclOO method: only a
     /// `proc` definition can carry a compiled body.
@@ -450,6 +450,9 @@ pub(crate) struct ExceptionState {
     /// `ERR_ALREADY_LOGGED`: the current command has already been logged deeper
     /// in the same script, so its enclosing command must not re-log it.
     already_logged: bool,
+    /// The argument-count error this is, until a command logs it, so that the
+    /// commands the call went through can word it for their caller.
+    arity: Option<Box<ArityError>>,
 }
 
 struct TraceCompletionState {
@@ -1220,12 +1223,6 @@ pub struct InterpState {
     /// the coroutine's saved execution context (swapped in/out on resume/yield)
     /// and the handoff channels to its worker thread (`cmd_coro`).
     coros: RefCell<std::collections::BTreeMap<Vec<u8>, crate::cmd_coro::CoroEntry>>,
-    /// The active ensemble-rewrite, if any (C's `iPtr->ensembleRewrite`): the
-    /// original command words a forward / ensemble / constructor dispatch
-    /// replaced, so a downstream `wrong # args` can report the call as the user
-    /// wrote it. `removed` is how many leading words of `source` map to the
-    /// rewritten prefix. Set at the root dispatch, cleared when it returns.
-    ensemble_rewrite: RefCell<Option<EnsembleRewrite>>,
     /// The `expr rand()`/`srand()` PRNG seed (C's `iPtr->randSeed`); `None`
     /// until first seeded (lazily from a nondeterministic source on first
     /// `rand()`, or explicitly by `srand()`). Kept in `[1, 2^31-2]`.
@@ -1311,33 +1308,6 @@ pub struct InterpState {
     /// being retired. Delete traces are re-entrant, so the stable owner guards
     /// the one retirement transaction instead of any mutable spelling.
     retiring_oo_commands: RefCell<std::collections::HashSet<OoId>>,
-}
-
-/// An ensemble-rewrite record (C's `iPtr->ensembleRewrite`, see
-/// `InterpState::ensemble_rewrite`). `Tcl_WrongNumArgs` prints the first
-/// `removed` words of `source` in place of the `inserted` leading words of the
-/// actual (rewritten) call.
-#[derive(Clone)]
-pub(crate) struct EnsembleRewrite {
-    /// The original command words as the user wrote them (e.g. `foo test 1 2 3`),
-    /// with the subcommand spell-fixed to its resolved name. Retain the objects
-    /// and only read their string representations when formatting usage.
-    pub source: Rc<[Owned]>,
-    /// How many leading `source` words to print (C's `numRemovedObjs`).
-    pub removed: usize,
-    /// How many leading words of the rewritten call the inserted prefix occupies
-    /// (C's `numInsertedObjs`); `inserted - 1` formal parameters are already
-    /// filled and so dropped from the usage message.
-    pub inserted: usize,
-}
-
-impl EnsembleRewrite {
-    pub(crate) fn prefix_words(&self) -> impl Iterator<Item = Vec<u8>> + '_ {
-        self.source
-            .iter()
-            .take(self.removed)
-            .map(|word| obj_bytes(word.as_ptr()))
-    }
 }
 
 /// `interp limit` configuration for one interpreter — the `commands` and `time`
@@ -1599,7 +1569,6 @@ impl Interp {
             bg_queue: RefCell::default(),
             events,
             coros: RefCell::new(std::collections::BTreeMap::new()),
-            ensemble_rewrite: RefCell::new(None),
             #[cfg(have_tommath)]
             rand_seed: Cell::new(None),
             error_stack: RefCell::new(ErrorStack::default()),
@@ -3708,65 +3677,6 @@ impl Interp {
             crate::frame::Var::Scalar(value) => Some(*value),
             _ => None,
         }
-    }
-
-    /// Begin an ensemble-rewrite (a forward / ensemble / constructor replacing
-    /// the original command words). Returns `true` if this is the *root* rewrite
-    /// (no rewrite was active) — the caller must `clear_ensemble_rewrite` when
-    /// its dispatch returns. Only the root records source words. Nested steps
-    /// update the counts in the root, as in C's `TclInitRewriteEnsemble`.
-    pub(crate) fn begin_ensemble_rewrite(
-        &self,
-        removed: usize,
-        inserted: usize,
-        source: impl FnOnce() -> Vec<Owned>,
-    ) -> bool {
-        let mut rw = self.ensemble_rewrite.borrow_mut();
-        match rw.as_mut() {
-            None => {
-                *rw = Some(EnsembleRewrite {
-                    source: source().into(),
-                    removed,
-                    inserted,
-                });
-                true
-            }
-            // A nested rewrite chains onto the root (C's `TclInitRewriteEnsemble`):
-            // the root `source` is kept, but its removed/inserted counts absorb the
-            // inner step so a deeply forwarded `wrong # args` still prints the full
-            // original prefix.
-            Some(r) => {
-                if r.inserted < removed {
-                    r.removed += removed - r.inserted;
-                    r.inserted = inserted;
-                } else {
-                    r.inserted = (r.inserted + inserted).saturating_sub(removed);
-                }
-                false
-            }
-        }
-    }
-
-    /// Clear the active ensemble-rewrite (paired with a root `begin_…`).
-    pub(crate) fn clear_ensemble_rewrite(&self) {
-        *self.ensemble_rewrite.borrow_mut() = None;
-    }
-
-    /// The active ensemble-rewrite, if any.
-    pub(crate) fn ensemble_rewrite(&self) -> Option<EnsembleRewrite> {
-        self.ensemble_rewrite.borrow().clone()
-    }
-
-    /// Suspend an outer usage rewrite while running a trace callback or a
-    /// native member that has already captured its usage prefix.
-    pub(crate) fn with_suspended_ensemble_rewrite(
-        &mut self,
-        run: impl FnOnce(&mut Self) -> Code,
-    ) -> Code {
-        let rewrite = self.ensemble_rewrite.take();
-        let code = run(self);
-        *self.ensemble_rewrite.borrow_mut() = rewrite;
-        code
     }
 
     /// The namespace tree (read) — for the `namespace` builtin's queries. The
@@ -6033,7 +5943,7 @@ impl Interp {
             drop_fresh(args);
             self.traces.borrow_mut().firing_exec_traces.push(id);
             self.clear_return_options();
-            let c = self.with_suspended_ensemble_rewrite(|interp| interp.eval_str(&line));
+            let c = self.eval_str(&line);
             self.traces.borrow_mut().firing_exec_traces.pop();
             if c != Code::Ok {
                 // The callback's result becomes the command's result; abort.
@@ -6113,7 +6023,7 @@ impl Interp {
             drop_fresh(args);
             self.traces.borrow_mut().firing_exec_traces.push(id);
             self.clear_return_options();
-            let c = self.with_suspended_ensemble_rewrite(|interp| interp.eval_str(&line));
+            let c = self.eval_str(&line);
             self.traces.borrow_mut().firing_exec_traces.pop();
             if c != Code::Ok {
                 override_code = Some(c);
@@ -7046,6 +6956,7 @@ impl Interp {
             code: code.map(<[u8]>::to_vec).unwrap_or_default(),
             code_explicit: code.is_some(),
             already_logged: false,
+            arity: None,
         };
         self.c_api_errors.set(self.c_api_errors.get() + 1);
     }
@@ -7058,6 +6969,7 @@ impl Interp {
             code: code.to_vec(),
             code_explicit: true,
             already_logged: false,
+            arity: None,
         };
         self.c_api_errors.set(self.c_api_errors.get() + 1);
     }
@@ -7248,6 +7160,7 @@ impl Interp {
             code: code.to_vec(),
             code_explicit: false,
             already_logged: false,
+            arity: None,
         };
         Code::Error
     }
@@ -7263,8 +7176,53 @@ impl Interp {
             code: code.to_vec(),
             code_explicit: false,
             already_logged: false,
+            arity: None,
         };
         Code::Error
+    }
+
+    /// Whether the current error has no trace yet: no command has logged it and
+    /// no script supplied one.
+    pub(crate) fn error_is_unlogged(&self) -> bool {
+        let exception = self.exc.borrow();
+        !exception.already_logged && exception.info.is_none()
+    }
+
+    pub(crate) fn has_arity_error(&self) -> bool {
+        self.exc.borrow().arity.is_some()
+    }
+
+    pub(crate) fn keep_arity_error(&self, error: ArityError) {
+        self.exc.borrow_mut().arity = Some(Box::new(error));
+    }
+
+    pub(crate) fn take_arity_error(&self) -> Option<Box<ArityError>> {
+        self.exc.borrow_mut().arity.take()
+    }
+
+    /// The name the builtin that `called` resolves to was registered under.
+    pub(crate) fn registered_builtin_name(&self, called: &[u8]) -> Option<Vec<u8>> {
+        let mut generation = {
+            let namespaces = self.namespaces.borrow();
+            namespaces.resolve_generation(self.current_ns.get(), called)?
+        };
+        // Bounded as in `ensemble_config_at`.
+        for _ in 0..64 {
+            if let Some(name) = self.registry_builtin_names.borrow().get(&generation) {
+                return Some(name.clone());
+            }
+            match self.command_by_generation(generation) {
+                CommandGenerationLookup::Found {
+                    command:
+                        Command::Imported {
+                            source_generation, ..
+                        },
+                    ..
+                } => generation = source_generation,
+                _ => return None,
+            }
+        }
+        None
     }
 
     /// Start the error trace at the result message, where none is started, so
@@ -7293,6 +7251,7 @@ impl Interp {
                 // The variable-trace frame is already present, but the array
                 // command which propagated it still has to log while unwinding.
                 already_logged: false,
+                arity: None,
             };
             if let Some(line) = line.and_then(|value| u32::try_from(value).ok()) {
                 self.error_line.set(line);
@@ -7644,6 +7603,7 @@ impl Interp {
             code: code.to_vec(),
             code_explicit: false,
             already_logged: true,
+            arity: None,
         };
         Code::Error
     }
@@ -7657,6 +7617,7 @@ impl Interp {
             code: code.to_vec(),
             code_explicit: false,
             already_logged: false,
+            arity: None,
         };
         Code::Error
     }
@@ -7685,6 +7646,7 @@ impl Interp {
             code: errorcode.unwrap_or(b"NONE").to_vec(),
             code_explicit: errorcode.is_some(),
             already_logged,
+            arity: None,
         };
         if let Some(es) = errorstack.filter(|_| self.runtime_version().has_error_stack()) {
             if let Ok(parts) = validate_error_stack(crate::parse::split_list(es)) {
@@ -7730,6 +7692,7 @@ impl Interp {
         // TIP 348: record this frame's inner context / uplevel boundary into the
         // error stack (the errorStack half of C's `Tcl_LogCommandInfo`).
         self.error_stack_log(cmd_bytes);
+        self.exc.borrow_mut().arity = None;
         // errorLine, measured against the enclosing `codePtr->source` (C's
         // `TclLogCommandInfo`): the command's file-absolute line
         // (`line_base + 1 + count('\n')`) minus the proc/eval body's base, so an
@@ -8511,8 +8474,6 @@ impl Interp {
         if let Some(f) = owned {
             self.cmd_frames.borrow_mut().push(f);
         }
-        // Commands in an evaluated script start their own usage rewrites.
-        let rewrite = self.ensemble_rewrite.take();
         let mut last = Code::Ok;
         let commands = script.parse(self.lexer_config());
         if commands.is_empty() {
@@ -8532,7 +8493,6 @@ impl Interp {
                 break; // error/return/break/continue propagate up
             }
         }
-        *self.ensemble_rewrite.borrow_mut() = rewrite;
         if pushed {
             self.cmd_frames.borrow_mut().pop();
         }
@@ -8959,9 +8919,7 @@ impl Interp {
             // SAFETY: live element; take an owning +1 for the call.
             unsafe { obj::incr_ref_count(e) };
         }
-        let rewrite = self.ensemble_rewrite.take();
         let code = self.dispatch(&elems);
-        *self.ensemble_rewrite.borrow_mut() = rewrite;
         release_all(&elems);
         self.cmd_frames.borrow_mut().pop();
         code
@@ -9764,7 +9722,7 @@ impl Interp {
             line.extend_from_slice(&obj_bytes(args));
             drop_fresh(args);
             self.clear_return_options();
-            let c = self.with_suspended_ensemble_rewrite(|interp| interp.eval_str(&line));
+            let c = self.eval_str(&line);
             if c != Code::Ok {
                 outcome = Some(c);
                 break;
@@ -9862,7 +9820,10 @@ impl Interp {
     /// Invoke an already-resolved command handle with `argv`.
     fn invoke(&mut self, cmd: Command, argv: &[*mut TclObj]) -> Code {
         match cmd {
-            Command::Builtin(f) => f(self, argv),
+            Command::Builtin(f) => {
+                let code = f(self, argv);
+                self.builtin_answer(argv, code)
+            }
             Command::ObjCmd(command) => self.invoke_obj_cmd(&command, argv),
             Command::Alias { target, prefix, .. } => self.dispatch_alias(&target, &prefix, argv),
             Command::Imported {
@@ -11350,6 +11311,7 @@ impl Interp {
         // runs has not reached the top level.
         callee.eval_depth.set(callee.eval_depth.get() + 1);
         let code = callee.dispatch(&new_argv);
+        let code = callee.alias_answer(argv[0], prefix.len() + 1, code);
         callee.eval_depth.set(callee.eval_depth.get() - 1);
         let res = callee.result_bytes();
         let mut options = callee.pending_return_options();
@@ -11412,7 +11374,7 @@ impl Interp {
                 same_level: false,
                 usage_prefix: None,
                 level_words: None,
-                quote_name: true,
+                usage_words: UsageWords::Name,
                 native: def.native,
             },
         )
@@ -11462,7 +11424,7 @@ impl Interp {
         let supplied = call_args.len();
         let required = positional.iter().filter(|p| p.default.is_none()).count();
         if supplied < required || (!has_args && supplied > positional.len()) {
-            return self.error(&self.proc_wrong_args(usage, params, supplied, meta.quote_name));
+            return self.procedure_wrong_args(usage, params, &meta.usage_words);
         }
         // Recursion bound (catchable, not a stack overflow).
         if self.recursion_depth.get() >= self.recursion_limit.get() {
@@ -11527,7 +11489,7 @@ impl Interp {
                 self.current_ns.set(saved_ns);
                 self.leave_namespace_activation(popped);
                 self.recursion_depth.set(self.recursion_depth.get() - 1);
-                return self.error(&self.proc_wrong_args(usage, params, supplied, meta.quote_name));
+                return self.procedure_wrong_args(usage, params, &meta.usage_words);
             };
             if stored.is_err() {
                 let popped = self.frames.borrow_mut().pop();
@@ -11618,9 +11580,6 @@ impl Interp {
             .native
             .filter(|_| self.traces.borrow().step_active.is_empty());
         self.clear_return_options();
-        // The usage rewrite belongs to the call's arity check. The body runs
-        // its own commands in a separate scope.
-        let rewrite = self.ensemble_rewrite.take();
         let code = match native {
             Some(entry) => match self.run_native_body(entry, call_args, proc_frame) {
                 Ok(code) => code,
@@ -11628,7 +11587,6 @@ impl Interp {
             },
             None => self.eval_proc_body(body, proc_frame),
         };
-        *self.ensemble_rewrite.borrow_mut() = rewrite;
         // The frame's local variables (and any traces on them) die with it.
         let proc_level = self.frames.borrow().current_level();
         // Capture `[info level 0]` (the invocation words) before the frame is
@@ -11800,14 +11758,7 @@ impl Interp {
             let Some(layout) =
                 tcl_cmd_core::ensemble::invocation_layout(argv.len(), 1, cfg.parameters.len())
             else {
-                let mut m = b"wrong # args: should be \"".to_vec();
-                m.extend_from_slice(&obj_bytes(argv[0]));
-                for p in &cfg.parameters {
-                    m.push(b' ');
-                    crate::list::append_list_element(&mut m, p, false);
-                }
-                m.extend_from_slice(b" subcommand ?arg ...?\"");
-                return self.error(&m);
+                return self.ensemble_wrong_args(argv[0], &cfg.parameters);
             };
             let sub = obj_bytes(argv[layout.subcommand]);
             let subs = self.ensemble_subcommands(cfg);
@@ -11851,14 +11802,7 @@ impl Interp {
                             1,
                             live.parameters.len(),
                         ) else {
-                            let mut m = b"wrong # args: should be \"".to_vec();
-                            m.extend_from_slice(&obj_bytes(argv[0]));
-                            for parameter in &live.parameters {
-                                m.push(b' ');
-                                crate::list::append_list_element(&mut m, parameter, false);
-                            }
-                            m.extend_from_slice(b" subcommand ?arg ...?\"");
-                            return self.error(&m);
+                            return self.ensemble_wrong_args(argv[0], &live.parameters);
                         };
                         return self.dispatch_ensemble_target(
                             &prefix,
@@ -11939,24 +11883,6 @@ impl Interp {
             unsafe { obj::incr_ref_count(a) };
             new_argv.push(a);
         }
-        // Record the call as the user wrote it so a `wrong # args` from the target
-        // is reported in ensemble terms (C's `TclInitRewriteEnsemble`): the
-        // ensemble command, its `-parameters`, and the subcommand word (`2 +
-        // nparams`) are removed; the target prefix + `-parameters` are inserted.
-        let nparams = layout.parameters.len();
-        let is_root = self.begin_ensemble_rewrite(layout.arguments, prefix.len() + nparams, || {
-            argv.iter()
-                .enumerate()
-                .map(|(index, &word)| match resolved_subcommand {
-                    // Spell-fix an abbreviation in usage messages (C's TclSpellFix).
-                    Some(spelling) if index == layout.subcommand => {
-                        Owned::fresh(new_string(spelling))
-                    }
-                    // SAFETY: argv owns a live reference to each word.
-                    _ => unsafe { Owned::retain_live(word) },
-                })
-                .collect()
-        });
         let literals = match prefix {
             [target]
                 if accepts_compiled_target && self.shipped_builtin_generation(target).is_some() =>
@@ -11974,7 +11900,9 @@ impl Interp {
                 .into_iter()
                 .skip(layout.arguments)
                 .enumerate()
-                .filter_map(|(index, literal)| literal.then_some(prefix.len() + nparams + index));
+                .filter_map(|(index, literal)| {
+                    literal.then_some(prefix.len() + layout.parameters.len() + index)
+                });
             self.dispatch_with_literals(&new_argv, std::iter::once(0).chain(operand_literals))
         } else {
             self.dispatch(&new_argv)
@@ -11998,11 +11926,15 @@ impl Interp {
                 }
             }
         }
-        if is_root {
-            self.clear_ensemble_rewrite();
+        let mut source: Vec<Vec<u8>> = argv[..layout.arguments]
+            .iter()
+            .map(|&word| obj_bytes(word))
+            .collect();
+        if let Some(resolved) = resolved_subcommand {
+            source[layout.subcommand] = resolved.to_vec();
         }
         release_all(&new_argv);
-        code
+        self.redirected_answer(&source, prefix.len() + layout.parameters.len(), code)
     }
 
     /// Invoke an ensemble's `-unknown` handler on a subcommand miss
@@ -12158,7 +12090,10 @@ impl Interp {
         let located = self.forward_arg_locations(argv, &new_argv);
         ALIAS_DISPATCH_DEPTH.with(|d| d.set(d.get() + 1));
         let code = match target_cmd {
-            Some(target_cmd) => self.invoke(target_cmd, &new_argv),
+            Some(target_cmd) => {
+                let code = self.invoke(target_cmd, &new_argv);
+                self.alias_answer(argv[0], prefix.len() + 1, code)
+            }
             None => {
                 // Lazily bound: the target was deleted, never existed, or is
                 // a builtin the emulated release does not carry. Feed the
@@ -12575,102 +12510,6 @@ impl Interp {
         m.push(b'"');
         self.set_error(&m)
     }
-}
-
-/// The `wrong # args: should be "name p1 ?p2? ?arg ...?"` message for a proc
-/// call — required params bare, defaulted params `?p?`, the `args` catch-all
-/// `?arg ...?` (mirrors C's `Tcl_WrongNumArgs` for procs).
-impl Interp {
-    /// The `wrong # args` message for a proc/method, applying any active
-    /// ensemble-rewrite so the call is reported as the user wrote it (C's
-    /// `Tcl_WrongNumArgs` rewrite path). When a rewrite is active and all the
-    /// inserted words are accounted for, the leading `removed` words of the
-    /// original `source` replace the rewritten prefix, and the formal parameters
-    /// already satisfied by the inserted arguments are dropped.
-    pub(crate) fn proc_wrong_args(
-        &self,
-        called: &[u8],
-        params: &[Param],
-        supplied: usize,
-        quote_name: bool,
-    ) -> Vec<u8> {
-        if let Some(rw) = self.ensemble_rewrite() {
-            // Print the first `removed` words of `source` (the chained
-            // `numRemovedObjs`) in place of the target prefix, then the formal
-            // parameters not already satisfied by the supplied arguments. Using
-            // the runtime `supplied` count (rather than the static `inserted`)
-            // keeps the dropped-parameter count right across an OO forward, where
-            // the inserted prefix words (`my method …`) are dispatch verbs that do
-            // not themselves fill the target's parameters.
-            let user_args = rw.source.len().saturating_sub(rw.removed);
-            let drop = supplied.saturating_sub(user_args);
-            // Only rewrite when the dropped parameters are actually present (C's
-            // `objc < toSkip` guard); otherwise fall back to the plain message.
-            if drop <= params.len() {
-                return proc_usage_words(rw.prefix_words(), &params[drop..], params);
-            }
-        }
-        proc_usage(called, params, quote_name)
-    }
-}
-
-/// Build a `wrong # args` message from explicit leading `words` followed by the
-/// formal `shown` parameters (`all` is the full parameter list, for the `args`
-/// catch-all test).
-fn proc_usage_words(
-    words: impl Iterator<Item = Vec<u8>>,
-    shown: &[Param],
-    all: &[Param],
-) -> Vec<u8> {
-    let mut m = b"wrong # args: should be \"".to_vec();
-    for (i, w) in words.enumerate() {
-        if i > 0 {
-            m.push(b' ');
-        }
-        m.extend_from_slice(&w);
-    }
-    let last_is_args = all.last().is_some_and(|p| p.name == b"args");
-    for p in shown {
-        m.push(b' ');
-        if last_is_args && std::ptr::eq(p, all.last().unwrap()) {
-            m.extend_from_slice(b"?arg ...?");
-        } else if p.default.is_some() {
-            m.push(b'?');
-            m.extend_from_slice(&p.name);
-            m.push(b'?');
-        } else {
-            m.extend_from_slice(&p.name);
-        }
-    }
-    m.push(b'"');
-    m
-}
-
-fn proc_usage(called: &[u8], params: &[Param], quote_name: bool) -> Vec<u8> {
-    let mut m = b"wrong # args: should be \"".to_vec();
-    // A single-word proc name is list-quoted if it needs it — `a b  c` → `{a b  c}`,
-    // `` → `{}` (C's `Tcl_WrongNumArgs` via `TclScanElement`, Bug 942757). `apply`
-    // and TclOO pass a pre-joined multi-word usage prefix that must stay raw.
-    if quote_name {
-        crate::list::append_list_element(&mut m, called, false);
-    } else {
-        m.extend_from_slice(called);
-    }
-    let n = params.len();
-    for (i, p) in params.iter().enumerate() {
-        m.push(b' ');
-        if i + 1 == n && p.name == b"args" {
-            m.extend_from_slice(b"?arg ...?");
-        } else if p.default.is_some() {
-            m.push(b'?');
-            m.extend_from_slice(&p.name);
-            m.push(b'?');
-        } else {
-            m.extend_from_slice(&p.name);
-        }
-    }
-    m.push(b'"');
-    m
 }
 
 /// The word a call was written with — `argv[0]`, C's `objv[0]`.

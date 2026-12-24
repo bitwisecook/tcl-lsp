@@ -569,6 +569,53 @@ pub fn unknown_subcommand_message<T: AsRef<[u8]>>(
     m
 }
 
+/// An ensemble's dispatch miss: [`unknown_subcommand_message`] and its error
+/// code.
+#[must_use]
+pub fn subcommand_error<T: AsRef<[u8]>>(
+    subs: &[T],
+    sub: &[u8],
+    prefixes: bool,
+    ns_fqn: &[u8],
+) -> CmdError {
+    let message = unknown_subcommand_message(subs, sub, prefixes, ns_fqn);
+    CmdError::with_error_code(
+        String::from_utf8_lossy(&message).into_owned(),
+        tcl_syntax::list::join_list(["TCL", "LOOKUP", "SUBCOMMAND", &String::from_utf8_lossy(sub)]),
+    )
+}
+
+/// The error of a shipped command with subcommands, `info` say, called with one
+/// it does not have. Such a command reads the word from an option table until
+/// the release that makes it an ensemble.
+#[must_use]
+pub fn shipped_subcommand_error<T: AsRef<[u8]>>(
+    command: &str,
+    subs: &[T],
+    word: &[u8],
+    release: TclVersion,
+) -> CmdError {
+    let since = match command {
+        "chan" | "clock" | "dict" | "info" | "string" => TclVersion::V8_5,
+        _ => TclVersion::V8_6,
+    };
+    if release < since {
+        let mut table: Vec<&[u8]> = subs.iter().map(AsRef::as_ref).collect();
+        // `file`'s table is alphabetical but for this pair.
+        if command == "file"
+            && let Some(at) = table.iter().position(|&name| name == b"mkdir")
+            && table.get(at + 1) == Some(&b"mtime".as_slice())
+        {
+            table.swap(at, at + 1);
+        }
+        if let Err(error) = OptionTable::abbreviating("option", &table).index_of_in(word, release) {
+            return error;
+        }
+    }
+    let namespace = format!("::tcl::{command}");
+    subcommand_error(subs, word, true, namespace.as_bytes())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

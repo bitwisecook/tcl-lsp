@@ -24,6 +24,7 @@
 //! (`Interp::call_proc`) pushes a frame, binds the args, and runs the body —
 //! see `proc-call-and-stack-traces.md`. `puts` writes to stdout/stderr.
 
+use crate::arity::UsageWords;
 use crate::interp::{obj_bytes, CallMeta, Code, Interp, Param, ProcFrame};
 use crate::obj::TclObj;
 use crate::parse::split_list;
@@ -172,7 +173,7 @@ fn apply_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             same_level: false,
             usage_prefix: None,
             level_words: Some(level_words),
-            quote_name: false,
+            usage_words: UsageWords::Lambda(obj_bytes(argv[0])),
             // A lambda has no definition to carry a compiled body on.
             native: None,
         },

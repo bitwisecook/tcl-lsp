@@ -85,8 +85,8 @@ type DictPathFrame = (StringPairs, String, Option<usize>);
 /// `rename`, rather than reconstructing `dict <subcommand>`.
 fn member_op(vm: &mut Vm, sub: &str, args: &[Value]) -> Completion<Value> {
     let invoked = vm
-        .invoked_usage(args)
-        .unwrap_or_else(|| format!("::tcl::dict::{sub}"));
+        .invoked_name()
+        .map_or_else(|| format!("::tcl::dict::{sub}"), str::to_owned);
     dict_op(vm, sub, args, &invoked)
 }
 
@@ -350,6 +350,9 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
             let [varname, key, amt @ ..] = rest else {
                 return mutation_wrong_args(vm, invoked, "key ?increment?");
             };
+            if amt.len() > 1 {
+                return mutation_wrong_args(vm, invoked, "key ?increment?");
+            }
             // The same tower addition `incr` uses (`value_ops::int_add`): a sum
             // past `i64` promotes to `i128` and past that to an
             // arbitrary-precision bignum, matching tclsh ( —

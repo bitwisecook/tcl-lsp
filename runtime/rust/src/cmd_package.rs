@@ -212,15 +212,33 @@ fn package_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         b"vcompare" => vcompare_cmd(interp, argv),
         b"forget" => forget(interp, argv),
         b"files" => files(interp, argv),
-        // Resolved so the release's prefix verdicts hold; this runtime has no
-        // preference latch to answer it.
-        other => {
-            let mut m = b"package ".to_vec();
-            m.extend_from_slice(other);
-            m.extend_from_slice(b" is not supported by this runtime");
-            interp.set_error(&m)
-        }
+        // `prefer`, the table's last word.
+        _ => prefer(interp, argv),
     }
+}
+
+/// `package prefer`'s words, read by `Tcl_GetIndexFromObj(…, "preference", 0)`.
+const PREFERENCES: tcl_cmd_core::prefix::OptionTable<'static> =
+    tcl_cmd_core::prefix::OptionTable::abbreviating("preference", &["latest", "stable"]);
+
+/// `package prefer ?latest|stable?`. Once `latest` is chosen, asking for
+/// `stable` leaves it.
+fn prefer(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    match argv {
+        [_, _] => {}
+        [_, _, preference] => match PREFERENCES.index_of_cmd(&obj_bytes(*preference)) {
+            Ok(0) => interp.packages.borrow_mut().prefer_latest(),
+            Ok(_) => {}
+            Err(error) => return interp.report_cmd_error(error),
+        },
+        _ => return interp.wrong_args(b"package prefer ?latest|stable?"),
+    }
+    let preference = interp.packages.borrow().preference;
+    interp.set_result_bytes(match preference {
+        PackagePrefer::Stable => b"stable",
+        PackagePrefer::Latest => b"latest",
+    });
+    Code::Ok
 }
 
 /// `package provide name ?version?`.
@@ -247,7 +265,7 @@ fn provide(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
             refused => refused,
         },
-        _ => interp.wrong_args(b"package provide name ?version?"),
+        _ => interp.wrong_args(b"package provide package ?version?"),
     }
 }
 
@@ -302,10 +320,8 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
         index += 1;
     }
     let release = interp.runtime_version();
-    let legacy_require = load && !release.has_package_requirement_ranges();
-    let usage: &[u8] = if legacy_require {
-        b"package require ?-exact? package ?version?"
-    } else if load {
+    let one_version = !release.has_package_requirement_ranges();
+    let usage: &[u8] = if load {
         b"package require ?-exact? package ?requirement ...?"
     } else {
         b"package present ?-exact? package ?requirement ...?"
@@ -314,7 +330,7 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
         return interp.wrong_args(usage);
     };
     let requirement_args = &argv[index + 1..];
-    if (exact && requirement_args.len() != 1) || (legacy_require && requirement_args.len() > 1) {
+    if (exact && requirement_args.len() != 1) || (one_version && requirement_args.len() > 1) {
         return interp.wrong_args(usage);
     }
     let requirements: Vec<Vec<u8>> = requirement_args.iter().map(|&arg| obj_bytes(arg)).collect();
@@ -789,11 +805,11 @@ fn versions(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 }
 
 fn vsatisfies_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() < 4 {
-        return interp.wrong_args(b"package vsatisfies version requirement ?requirement ...?");
+    let release = interp.runtime_version();
+    if argv.len() < 4 || (argv.len() > 4 && !release.has_package_requirement_ranges()) {
+        return interp.wrong_args(b"package vsatisfies version ?requirement ...?");
     }
     let version = obj_bytes(argv[2]);
-    let release = interp.runtime_version();
     if !valid_version(&version, release) {
         return invalid_version(interp, &version);
     }

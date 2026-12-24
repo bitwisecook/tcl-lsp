@@ -271,7 +271,7 @@ fn interp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         b"debug" => {
             const USAGE: &[u8] = b"interp debug path ?-frame ?bool??";
-            if argv.len() < 3 {
+            if argv.len() < 3 || argv.len() > 5 {
                 return interp.wrong_args(USAGE);
             }
             match resolve_path(interp, argv[2]) {

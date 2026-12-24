@@ -68,6 +68,9 @@ impl Encoding {
     }
 }
 
+/// `encoding profiles`.
+pub const PROFILES: &str = "replace strict tcl8";
+
 /// `encoding names`: the encodings `version` converts.
 #[must_use]
 pub fn names(version: TclVersion) -> String {

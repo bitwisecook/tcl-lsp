@@ -129,6 +129,7 @@ pub mod taint;
 pub mod tk_geometry;
 pub mod traits;
 pub mod types;
+pub mod usage;
 pub mod value_transfer;
 pub mod version;
 pub mod version_range;
