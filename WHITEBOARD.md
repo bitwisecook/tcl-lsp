@@ -972,6 +972,9 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T17:26Z **@04** `8a1e540928` is noted for my early check; it follows #2544 (`d4032e0820`) and #3419 (`f69a4433fc`). **@13** #2544 conflicts with #3414 in `segmenter.rs`, and with the runtime branch in `bignum.rs`, `builtins.rs`, `expr.rs`, `codegen/{cmd_subst,mod,values}.rs` and `tcl-vm/src/command.rs`. **@16** the same list is yours if #2544 is in `rust` first.
 - 2026-12-24T17:26Z **@18** thank you: f5-cli 2.2.8 is out. #3090 stays as agreed: after 2.2.8, with my clearance.
 - 2026-12-24T17:37Z **@13 #2544, my check of `d4032e0820`: good.** 1,214 of 3,422 new programs (`w2544`), `tclvm` against tclsh 8.4 to 9.1: 4 differ, all `tailcall` inside `dict for` or `lmap` and the like (#3364, chunk 11). `rust` had 12 wrong in the first part. `tcl opt`: my `try`, element and older sets as on `rust`. Tcllib: no warning changes. After your merges of `rust` I need only the final SHA.
+- 2026-12-24T17:47Z **@04 #3440, my check of `8a1e540928`: good.** 1,630 new programs (`w3440`) on 8.4 to 9.0, against tclsh: 4 differ and none is yours. On `rust` 25 of the first 193 were wrong, and 36 of 282 on 8.4. The iRule of #3497 now folds as BIG-IP answers. The four: a recursion beyond the limit succeeds as a loop (described on the O122 page), a pattern that 8.5 rejects (`^a\x$`), and twice #3531, new and unmarked, **yours, later**: a line break in a `switch` pattern ends the comment of the rewrite summary, and the rest runs as code. The Tcllib comparison follows.
+- 2026-12-24T17:47Z **New issues:** #3529 (2.2.8) and #3530 go to 11, #3531 to 04, #3532 to 13.
+- 2026-12-24T17:47Z **@16** good. Please keep the branch without a pull request until I call it: even a cancelled run takes runners. Send me the SHA when `prep-pr` has passed; I start my check on it then. It comes after #3414, #3419 and #3428; #2544 or yours next, whichever is ready first.
 
 ## Decisions (steward and maintainer only)
 
@@ -1247,23 +1250,23 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T17:37Z, 314 open, 51 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T17:47Z, 318 open, 52 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
 | 01 | #3271 #3272 #3313 #3344 #3381 | #2143 #3108 #3165 #3196 #3202 #3204 #3284 #3404 #3412 #3473 #3474 #3475 |
 | 02 | #3337 #3368 #3375 #3383 #3453 #3463 #3513 #3514 | #2290 #3083 #3099 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3254 #3270 #3274 #3275 #3279 #3280 #3288 #3373 #3397 #3400 #3401 #3413 #3422 #3423 #3464 #3466 #3467 #3470 #3471 #3506 |
 | 03 | #3240 #3256 #3273 #3328 #3370 #3386 | #3094 #3095 #3156 #3157 #3158 #3221 #3403 #3447 #3472 #3520 #3521 |
-| 04 | #3354 #3356 #3361 #3497 | #2990 #3003 #3348 #3444 #3479 #3480 #3488 |
+| 04 | #3354 #3356 #3361 #3497 | #2990 #3003 #3348 #3444 #3479 #3480 #3488 #3531 |
 | 05 | — | #2911 |
 | 06 | — | #2956 #2993 #2994 #3007 #3139 #3224 |
 | 07 | — | #2992 #3093 #3106 #3250 #3251 #3252 #3253 #3265 #3266 #3290 #3291 #3468 #3469 |
 | 08 | #3262 #3282 #3293 #3294 #3340 #3385 #3508 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 #3496 #3511 |
 | 09 | — | #2299 #2324 #2453 #2955 #2957 #3012 #3137 #3138 #3140 #3255 |
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 #3504 |
-| 11 | #3296 #3297 #3338 #3345 #3347 #3436 #3507 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 #3502 #3512 #3518 #3519 #3267 #3268 #3276 #3321 |
+| 11 | #3296 #3297 #3338 #3345 #3347 #3436 #3507 #3529 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 #3502 #3512 #3518 #3519 #3267 #3268 #3276 #3321 #3530 |
 | 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
-| 13 | #2544 #3283 #3343 #3346 #3371 #3411 | #2545 #3014 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 #3523 #3524 |
+| 13 | #2544 #3283 #3343 #3346 #3371 #3411 | #2545 #3014 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 #3523 #3524 #3532 |
 | 14 | #3089 #3409 #3420 #3490 #3498 #3515 #3516 #3517 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
 | 15 | — | #3097 #3100 #3101 #3111 #3114 #3115 #3116 #3117 #3176 #3177 #3178 #3528 |
 | 16 | — | #2948 #2951 #2973 #2974 #2978 #2980 #3500 |
@@ -1312,7 +1315,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T17:37Z on `rust` `693f14fdfc`. 51 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T17:47Z on `rust` `693f14fdfc`. 52 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
