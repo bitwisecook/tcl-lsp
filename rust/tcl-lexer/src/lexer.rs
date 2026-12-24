@@ -1627,7 +1627,7 @@ fn is_eol_byte(byte: u8) -> bool {
 /// Union of `is_horizontal_whitespace_byte` and `is_eol_byte`.
 /// Used by the `{*}` expansion-prefix guard to test the byte after `}`.
 #[inline]
-fn is_separator_byte(byte: u8, seps: tcl_dialect::WordSeparators) -> bool {
+pub(crate) fn is_separator_byte(byte: u8, seps: tcl_dialect::WordSeparators) -> bool {
     is_horizontal_whitespace_byte(byte, seps) || is_eol_byte(byte)
 }
 

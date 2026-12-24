@@ -1,0 +1,2460 @@
+==== 8.4 file ====
+<puts [list {a}{b}> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list {a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list "a"b> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+<puts [list {a}b]> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b]"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list "a"b]> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a"b]"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+<puts [list "a> 0
+  eval 1 missing "
+  info missing "
+    while executing
+"puts [list "a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing "
+<puts [list {a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+<puts [list [list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list [list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list {a}b; foo> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b; foo"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list $x(a> 0
+  eval 1 missing )
+  info missing )
+    while executing
+"puts [list $x(a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing )
+<puts [list ${a> 0
+  eval 1 missing close-brace for variable name
+  info missing close-brace for variable name
+    while executing
+"puts [list ${a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace for variable name
+<puts "[list {a}b"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts "[list {a}b]"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b]""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list a> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts [list a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+<puts [list {a} ;# x> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts [list {a} ;# x"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+<puts [list a;foo {b}c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list a;foo {b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<set x [foo {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set x [foo {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts "
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+<puts a[list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts a[list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<set y $z([list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set y $z([list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<{a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"{a}b [c"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list {*}{a> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {*}{a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list {*}{a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {*}{a}{b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list {a}\> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<lindex {a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"lindex {a}b [c"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+==== 8.4 stdin ====
+<puts [list {a}{b}> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list {a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list "a"b> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+<puts [list {a}b]> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b]"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list "a"b]> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a"b]"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+<puts [list "a> 0
+  eval 1 missing "
+  info missing "
+    while executing
+"puts [list "a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing "
+<puts [list {a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+<puts [list [list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list [list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list {a}b; foo> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b; foo"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list $x(a> 0
+  eval 1 missing )
+  info missing )
+    while executing
+"puts [list $x(a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing )
+<puts [list ${a> 0
+  eval 1 missing close-brace for variable name
+  info missing close-brace for variable name
+    while executing
+"puts [list ${a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace for variable name
+<puts "[list {a}b"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts "[list {a}b]"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b]""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list a> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts [list a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+<puts [list {a} ;# x> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts [list {a} ;# x"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+<puts [list a;foo {b}c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list a;foo {b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<set x [foo {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set x [foo {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts "
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+<puts a[list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts a[list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<set y $z([list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set y $z([list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<{a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"{a}b [c"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list {*}{a> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {*}{a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list {*}{a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {*}{a}{b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<puts [list {a}\> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+<lindex {a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"lindex {a}b [c"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+==== 8.5 file ====
+<puts [list {a}{b}> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list "a"b> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+  subst 1 extra characters after close-quote
+<puts [list {a}b]> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b]"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list "a"b]> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a"b]"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+  subst 1 extra characters after close-quote
+<puts [list "a> 0
+  eval 1 missing "
+  info missing "
+    while executing
+"puts [list "a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing "
+  subst 1 missing "
+<puts [list {a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+  subst 1 missing close-brace
+<puts [list [list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list [list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}b; foo> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b; foo"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list $x(a> 0
+  eval 1 missing )
+  info missing )
+    while executing
+"puts [list $x(a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing )
+  subst 1 missing )
+<puts [list ${a> 0
+  eval 1 missing close-brace for variable name
+  info missing close-brace for variable name
+    while executing
+"puts [list ${a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace for variable name
+  subst 1 missing close-brace for variable name
+<puts "[list {a}b"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts "[list {a}b]"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b]""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list a> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts [list a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts [list {a} ;# x> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts [list {a} ;# x"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts [list a;foo {b}c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list a;foo {b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<set x [foo {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set x [foo {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts "
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts a[list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts a[list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<set y $z([list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set y $z([list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<{a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"{a}b [c"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 missing close-bracket
+<puts [list {*}{a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {*}{a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+  subst 1 missing close-brace
+<puts [list {*}{a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {*}{a}{b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}\> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<lindex {a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"lindex {a}b [c"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 missing close-bracket
+==== 8.5 stdin ====
+<puts [list {a}{b}> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list "a"b> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+  subst 1 extra characters after close-quote
+<puts [list {a}b]> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b]"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list "a"b]> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a"b]"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+  subst 1 extra characters after close-quote
+<puts [list "a> 0
+  eval 1 missing "
+  info missing "
+    while executing
+"puts [list "a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing "
+  subst 1 missing "
+<puts [list {a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+  subst 1 missing close-brace
+<puts [list [list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list [list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}b; foo> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b; foo"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list $x(a> 0
+  eval 1 missing )
+  info missing )
+    while executing
+"puts [list $x(a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing )
+  subst 1 missing )
+<puts [list ${a> 0
+  eval 1 missing close-brace for variable name
+  info missing close-brace for variable name
+    while executing
+"puts [list ${a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace for variable name
+  subst 1 missing close-brace for variable name
+<puts "[list {a}b"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts "[list {a}b]"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b]""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list a> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts [list a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts [list {a} ;# x> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts [list {a} ;# x"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts [list a;foo {b}c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list a;foo {b}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<set x [foo {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set x [foo {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts "
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts a[list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts a[list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<set y $z([list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set y $z([list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<{a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"{a}b [c"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 missing close-bracket
+<puts [list {*}{a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {*}{a"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+  subst 1 missing close-brace
+<puts [list {*}{a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {*}{a}{b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}\> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<lindex {a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"lindex {a}b [c"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 missing close-bracket
+==== 8.6 file ====
+<puts [list {a}{b}> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list "a"b> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+  subst 1 extra characters after close-quote
+<puts [list {a}b]> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list "a"b]> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+  subst 1 extra characters after close-quote
+<puts [list "a> 0
+  eval 1 missing "
+  info missing "
+    while executing
+"puts [list ""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing "
+  subst 1 missing "
+<puts [list {a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+  subst 1 missing close-brace
+<puts [list [list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}b; foo> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list $x(a> 0
+  eval 1 missing )
+  info missing )
+    while executing
+"puts [list $x("
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing )
+  subst 1 missing )
+<puts [list ${a> 0
+  eval 1 missing close-brace for variable name
+  info missing close-brace for variable name
+    while executing
+"puts [list ${"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace for variable name
+  subst 1 missing close-brace for variable name
+<puts "[list {a}b"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts "[list {a}b]"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list a> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts [list {a} ;# x> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts [list a;foo {b}c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list a;foo {b}c"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<set x [foo {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set x [foo {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts a[list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts a[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<set y $z([list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set y $z([list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<{a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"{a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 missing close-bracket
+<puts [list {*}{a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {*}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+  subst 1 missing close-brace
+<puts [list {*}{a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {*}{a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}\> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}\"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<lindex {a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"lindex {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 missing close-bracket
+==== 8.6 stdin ====
+<puts [list {a}{b}> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list "a"b> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+  subst 1 extra characters after close-quote
+<puts [list {a}b]> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list "a"b]> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+  subst 1 extra characters after close-quote
+<puts [list "a> 0
+  eval 1 missing "
+  info missing "
+    while executing
+"puts [list ""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing "
+  subst 1 missing "
+<puts [list {a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+  subst 1 missing close-brace
+<puts [list [list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}b; foo> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list $x(a> 0
+  eval 1 missing )
+  info missing )
+    while executing
+"puts [list $x("
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing )
+  subst 1 missing )
+<puts [list ${a> 0
+  eval 1 missing close-brace for variable name
+  info missing close-brace for variable name
+    while executing
+"puts [list ${"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace for variable name
+  subst 1 missing close-brace for variable name
+<puts "[list {a}b"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts "[list {a}b]"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list a> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts [list {a} ;# x> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts [list a;foo {b}c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list a;foo {b}c"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<set x [foo {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set x [foo {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts a[list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts a[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<set y $z([list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set y $z([list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<{a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"{a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 missing close-bracket
+<puts [list {*}{a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {*}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+  subst 1 missing close-brace
+<puts [list {*}{a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {*}{a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}\> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}\"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<lindex {a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"lindex {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 missing close-bracket
+==== 9.0 file ====
+<puts [list {a}{b}> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list "a"b> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+  subst 1 extra characters after close-quote
+<puts [list {a}b]> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list "a"b]> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+  subst 1 extra characters after close-quote
+<puts [list "a> 0
+  eval 1 missing "
+  info missing "
+    while executing
+"puts [list ""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing "
+  subst 1 missing "
+<puts [list {a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+  subst 1 missing close-brace
+<puts [list [list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}b; foo> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list $x(a> 0
+  eval 1 missing )
+  info missing )
+    while executing
+"puts [list $x("
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing )
+  subst 1 missing )
+<puts [list ${a> 0
+  eval 1 missing close-brace for variable name
+  info missing close-brace for variable name
+    while executing
+"puts [list ${"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace for variable name
+  subst 1 missing close-brace for variable name
+<puts "[list {a}b"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts "[list {a}b]"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list a> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts [list {a} ;# x> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts [list a;foo {b}c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list a;foo {b}c"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<set x [foo {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set x [foo {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts a[list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts a[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<set y $z([list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set y $z([list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<{a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"{a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 missing close-bracket
+<puts [list {*}{a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {*}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+  subst 1 missing close-brace
+<puts [list {*}{a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {*}{a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}\> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}\"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<lindex {a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"lindex {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 missing close-bracket
+==== 9.0 stdin ====
+<puts [list {a}{b}> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list "a"b> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+  subst 1 extra characters after close-quote
+<puts [list {a}b]> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list "a"b]> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+  subst 1 extra characters after close-quote
+<puts [list "a> 0
+  eval 1 missing "
+  info missing "
+    while executing
+"puts [list ""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing "
+  subst 1 missing "
+<puts [list {a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+  subst 1 missing close-brace
+<puts [list [list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}b; foo> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list $x(a> 0
+  eval 1 missing )
+  info missing )
+    while executing
+"puts [list $x("
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing )
+  subst 1 missing )
+<puts [list ${a> 0
+  eval 1 missing close-brace for variable name
+  info missing close-brace for variable name
+    while executing
+"puts [list ${"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace for variable name
+  subst 1 missing close-brace for variable name
+<puts "[list {a}b"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts "[list {a}b]"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list a> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts [list {a} ;# x> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts [list a;foo {b}c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list a;foo {b}c"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<set x [foo {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set x [foo {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts a[list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts a[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<set y $z([list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set y $z([list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<{a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"{a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 missing close-bracket
+<puts [list {*}{a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {*}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+  subst 1 missing close-brace
+<puts [list {*}{a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {*}{a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}\> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}\"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<lindex {a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"lindex {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 missing close-bracket
+==== 9.1 file ====
+<puts [list {a}{b}> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list "a"b> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+  subst 1 extra characters after close-quote
+<puts [list {a}b]> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list "a"b]> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+  subst 1 extra characters after close-quote
+<puts [list "a> 0
+  eval 1 missing "
+  info missing "
+    while executing
+"puts [list ""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing "
+  subst 1 missing "
+<puts [list {a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+  subst 1 missing close-brace
+<puts [list [list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}b; foo> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list $x(a> 0
+  eval 1 missing )
+  info missing )
+    while executing
+"puts [list $x("
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing )
+  subst 1 missing )
+<puts [list ${a> 0
+  eval 1 missing close-brace for variable name
+  info missing close-brace for variable name
+    while executing
+"puts [list ${"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace for variable name
+  subst 1 missing close-brace for variable name
+<puts "[list {a}b"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts "[list {a}b]"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list a> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts [list {a} ;# x> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts [list a;foo {b}c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list a;foo {b}c"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<set x [foo {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set x [foo {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts a[list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts a[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<set y $z([list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set y $z([list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<{a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"{a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 missing close-bracket
+<puts [list {*}{a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {*}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+  subst 1 missing close-brace
+<puts [list {*}{a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {*}{a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}\> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}\"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<lindex {a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"lindex {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 missing close-bracket
+==== 9.1 stdin ====
+<puts [list {a}{b}> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list "a"b> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+  subst 1 extra characters after close-quote
+<puts [list {a}b]> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list "a"b]> 1
+  eval 1 extra characters after close-quote
+  info extra characters after close-quote
+    while executing
+"puts [list "a"b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-quote
+  subst 1 extra characters after close-quote
+<puts [list "a> 0
+  eval 1 missing "
+  info missing "
+    while executing
+"puts [list ""
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing "
+  subst 1 missing "
+<puts [list {a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+  subst 1 missing close-brace
+<puts [list [list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}b; foo> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list $x(a> 0
+  eval 1 missing )
+  info missing )
+    while executing
+"puts [list $x("
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing )
+  subst 1 missing )
+<puts [list ${a> 0
+  eval 1 missing close-brace for variable name
+  info missing close-brace for variable name
+    while executing
+"puts [list ${"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace for variable name
+  subst 1 missing close-brace for variable name
+<puts "[list {a}b"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts "[list {a}b]"> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts "[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list a> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts [list {a} ;# x> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts [list a;foo {b}c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list a;foo {b}c"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<set x [foo {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set x [foo {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [> 0
+  eval 1 missing close-bracket
+  info missing close-bracket
+    while executing
+"puts ["
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-bracket
+  subst 1 missing close-bracket
+<puts a[list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts a[list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<set y $z([list {a}b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"set y $z([list {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<{a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"{a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 missing close-bracket
+<puts [list {*}{a> 0
+  eval 1 missing close-brace
+  info missing close-brace
+    while executing
+"puts [list {*}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 missing close-brace
+  subst 1 missing close-brace
+<puts [list {*}{a}{b> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {*}{a}{"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<puts [list {a}\> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"puts [list {a}\"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 extra characters after close-brace
+<lindex {a}b [c> 1
+  eval 1 extra characters after close-brace
+  info extra characters after close-brace
+    while executing
+"lindex {a}b"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+  proc 1 extra characters after close-brace
+  subst 1 missing close-bracket
