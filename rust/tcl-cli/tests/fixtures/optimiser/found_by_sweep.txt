@@ -353,3 +353,55 @@ set b foo; set cb {after 0 {set b bar}}; puts [string length [if 1 $cb]]x; set b
 set b foo; set cb {after 0 {set b bar}}; namespace eval n $cb; set b foo; update; puts $b
 === tcl8.6
 set b foo; set cb {after 0 {set b bar}}; subst {[eval $cb]}; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {uplevel 1 $x}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {uplevel $x}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {uplevel #0 $x}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; uplevel #0 $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {eval $x}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {catch $x}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {namespace eval :: $x}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {namespace inscope :: $x}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {if 1 $x}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {} $cb; r; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {{*}$x}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {apply [list {} $x]}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {tailcall {*}$x}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {interp eval {} $x}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {after 0 $x}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {lsort -command $x {1 2}}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {trace add variable ::q write $x}; r $cb; set q 1; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {uplevel 1 [list {*}$x]}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {x} {uplevel 1 {if 1 $::cb}}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; uplevel 0 $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set ::b bar}}; proc r {} {uplevel 1 {after 0 {set b bar}}}; r; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; proc r {} {uplevel 1 $::cb}; r; set b foo; update; puts $b
+=== tcl8.6
+set b 1; proc r {x} {uplevel 1 $x}; r {set c 2}; set b foo; puts $b
+=== tcl8.6
+set b 1; namespace eval n {proc f {} {return 3}; f}; set b foo; puts $b
+=== tcl8.6
+set b 1; apply {{x} {return $x}} 3; set b foo; puts $b
+=== tcl8.6
+proc each {v l s} {upvar 1 $v x; foreach x $l {uplevel 1 $s}}; set b 5; each i {1 2} {puts $i}; puts $b

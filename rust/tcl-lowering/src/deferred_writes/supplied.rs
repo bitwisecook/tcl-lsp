@@ -23,7 +23,7 @@ use std::collections::{HashMap, HashSet};
 use tcl_registry::facts::FactView;
 
 use tcl_lexer::LexerConfig;
-use tcl_registry::{ArgRole, BodyKind, ScriptLookupScope, ScriptTiming, Traits};
+use tcl_registry::{ArgRole, ScriptLookupScope, ScriptTiming, Traits};
 
 use crate::cfg_builder::global_write_info::{
     GlobalWriteInfo, detect_global_write_procs_with_registry,
@@ -199,7 +199,7 @@ impl SourceScan<'_> {
         // A lowered `switch` runs its arms and stores none of them. The caller
         // scans them as child scripts.
         if !matches!(statement, Statement::Switch { .. }) {
-            self.original_registration(tokens);
+            self.original_registration(tokens, statement.child_scripts().is_empty());
         }
         // A nested command that is also a statement of one of this statement's
         // own lowered body scripts is scanned there, with its own retained
@@ -229,7 +229,7 @@ impl SourceScan<'_> {
             // The original vector comes from this exact nested source receipt.
             // Setting its retained binding restores that receipt, not a new lookup.
             nested.facts.source_binding = Some(binding.clone());
-            self.original_registration(&nested);
+            self.original_registration(&nested, true);
         }
     }
 
@@ -259,7 +259,9 @@ impl SourceScan<'_> {
             })
     }
 
-    fn original_registration(&mut self, tokens: &CommandTokens) {
+    /// `unlowered` says the module holds no lowered form of the scripts the
+    /// invocation runs, so they are read here.
+    fn original_registration(&mut self, tokens: &CommandTokens, unlowered: bool) {
         let Some(binding) = tokens.source_binding() else {
             self.out.any = true;
             return;
@@ -309,6 +311,23 @@ impl SourceScan<'_> {
         };
         self.out.any |= selected.computed_script;
         let global = footprint.deferred_namespace(Some(ScriptLookupScope::GlobalFrame));
+        if unlowered {
+            let context = ValueContext {
+                metadata,
+                namespace: ExecutionNamespace::SourceContext(footprint.namespace().clone()),
+                global_namespace: global.clone(),
+                config: footprint.lexer_config().nested(),
+            };
+            for text in &selected.immediate {
+                self.value_script(text, footprint.bindings(), &context, false, 0);
+            }
+            for lambda in &selected.lambdas {
+                match lambda {
+                    Some(lambda) => self.lambda(lambda, footprint.bindings(), &context, 0),
+                    None => self.out.any = true,
+                }
+            }
+        }
         for value in selected.deferred {
             let Some(namespace) = footprint.deferred_namespace(value.scope) else {
                 self.out.any = true;
@@ -643,9 +662,8 @@ fn selected_values(
                 });
             }
             Some(ScriptTiming::SameInvocation)
-                if schema.semantics.body_kind == BodyKind::Plain
-                    && schema.semantics.body_interpreter.resolve(arguments)
-                        == tcl_registry::InterpreterScope::Current =>
+                if schema.semantics.body_interpreter.resolve(arguments)
+                    == tcl_registry::InterpreterScope::Current =>
             {
                 match value {
                     Some(value) => values.immediate.push(value),

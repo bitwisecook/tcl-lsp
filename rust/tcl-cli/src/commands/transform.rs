@@ -248,7 +248,7 @@ pub fn run_opt(
             document.label.clone(),
             out.applied
                 .iter()
-                .map(|o| format!("# {}  {}", o.code, o.message))
+                .map(|o| format!("# {}  {}", o.code, one_comment_line(&o.message)))
                 .collect(),
         ));
         sections.push(tcl_ide_format::formatting::close_final_backslash(&out.text).into_owned());
@@ -299,6 +299,17 @@ pub fn run_opt(
         );
     }
     Ok(0)
+}
+
+/// `message` as text that stays on one Tcl comment line: a line break is
+/// written `\n`, and a final backslash, which would continue the comment, is
+/// followed by a full stop.
+fn one_comment_line(message: &str) -> String {
+    let mut line = message.replace('\r', "\\r").replace('\n', "\\n");
+    if line.ends_with('\\') {
+        line.push('.');
+    }
+    line
 }
 
 /// Which minification tier `tcl minify` runs.
