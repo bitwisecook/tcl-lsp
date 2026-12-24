@@ -1065,6 +1065,10 @@ pub struct Lowerer<'r> {
     /// `oo::`, `when`, or nested `proc`) where isolated lowering is byte-identical;
     /// `None` ⇒ the normal whole-file lowering.  See [`lower_to_ir_with_body_cache`].
     body_cache: Option<&'r BodyCacheFn<'r>>,
+    /// The last segment of each registered command that defines a procedure,
+    /// a pack's included: the isolated lowering of a body that names one would
+    /// drop the procedure it defines. Filled with [`Self::body_cache`].
+    procedure_definers: Vec<&'r str>,
     /// Current `lower_script` / `lower_body` recursion depth, bounded by
     /// [`MAX_LOWER_NEST_DEPTH`] so deeply-nested bodies cannot overflow the
     /// stack. Mirrors [`crate::cfg_builder::CfgBuilder`]'s `depth` field —
@@ -1211,6 +1215,7 @@ impl<'r> Lowerer<'r> {
             dialect_context: None,
             target: CompileTarget::Analysis,
             body_cache: None,
+            procedure_definers: Vec::new(),
             nest_depth: 0,
             source: String::new(),
             source_base: 0,
@@ -1262,6 +1267,12 @@ impl<'r> Lowerer<'r> {
     #[must_use]
     pub fn with_body_cache(mut self, cache: &'r BodyCacheFn<'r>) -> Self {
         self.body_cache = Some(cache);
+        self.procedure_definers = self
+            .registry
+            .commands_with_trait(tcl_registry::prelude::Traits::DEFINES_PROCEDURE)
+            .into_iter()
+            .map(|name| name.rsplit("::").next().unwrap_or(name))
+            .collect();
         self
     }
 
@@ -2779,6 +2790,10 @@ impl<'r> Lowerer<'r> {
                         .profile()
                         .is_some_and(tcl_dialect::DialectProfile::is_irules)
                     && body_cache_eligible(body_text)
+                    && !lowerer
+                        .procedure_definers
+                        .iter()
+                        .any(|name| contains_word_followed_by_ws(body_text, name))
             }) {
                 // Only context-free Tcl bodies can use the offset-zero body cache.
                 let mut script = cache(body_text, body_namespace);
