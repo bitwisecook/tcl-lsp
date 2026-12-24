@@ -2031,6 +2031,35 @@ fn a_pack_procedure_definer_binds_its_formal_parameters() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// #2955: a pack procedure-definer inside a procedure keeps its body's
+/// findings in the final publication, which reads the outer body from the
+/// incremental lowering.
+#[test]
+fn a_pack_procedure_definer_inside_a_procedure_reports_an_unset_name() {
+    let root = workspace("pack-formals-nested");
+    write(&root.join(".tcl-lsp/definer.tclspec"), KEYWORD_DEFINER_PACK);
+    let source = "proc host {} { MyDef q {a} { puts $a$absent } }\n";
+    let doc = root.join("use.tcl");
+    write(&doc, source);
+
+    let mut lsp = Lsp::with_config_at_root(json!({}), &root);
+    await_pack_named(&mut lsp, "definer");
+    let uri = file_uri(&doc);
+    let since = lsp.notification_cursor();
+    lsp.open_document(&uri, source);
+    let diagnostics = lsp.await_deep_diagnostics(&uri, std::time::Duration::from_secs(20), since);
+    let unset: Vec<&Value> = diagnostics.iter().filter(|d| d["code"] == "W210").collect();
+    assert_eq!(unset.len(), 1, "{diagnostics:#?}");
+    assert!(
+        unset[0]["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("'absent'")),
+        "{unset:?}"
+    );
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 #[test]
 fn pack_environment_roles_survive_document_edits() {
     let root = workspace("environment-edit-roles");
