@@ -33,6 +33,17 @@ Measured 2026-12-23 on `work` `e9dc18bc9f` against `rust` `3dcd25f300`. The bran
 5. `rust` keeps moving. Take the difference from the snapshot above, then repeat for what landed since.
 6. When every lane is covered, merge `rust` into `work` so that `git merge-base --is-ancestor origin/rust work` holds (plan item 235).
 
+## Merging into `work`
+
+Lane G runs the queue. The maintainer asked on 2026-12-24 for as little CI as possible, so pull requests are tested locally and `work` gets one CI run at the end.
+
+1. Merge the current `origin/work` into your branch, run your local checks, and push once.
+2. Put `[skip ci]` in the message of the last commit you push.
+3. Send lane G the final commit, what you ran, and the failures that `work` also has.
+4. Do not merge it yourself. Lane G tests the combined code and merges in order.
+
+Merged: 3399, 3477 and 3427 (`d47865077d`). Waiting: 3429, 3431, 3433, 3449 and lane D's branch. 3431 imports `upframe_body_is_braced` in two files, and 3449 removes that function.
+
 ## Lanes
 
 One owner per lane. Put your session, branch and the UTC time in the row before you start, and push this file.
@@ -164,3 +175,4 @@ Board items there with no issue number: QSS.3 is #3351 and #3352 (lane F, PR 343
 - 2026-12-24: lane C opened [PR 3477](https://github.com/bitwisecook/tcl-lsp/pull/3477) (E208, E209, IRULE2102, 2201, 4006, W303, W316 to W320), stacked on PR 3399. IRULE3102, 3103, 2005 and the taint fixes are local and follow in a third PR.
 - 2026-12-24: 76 issues opened since the list was made (#3393 to #3494) are now in `ISSUES.md`. They were run on a local merge of `work` and the seven lane branches: `v02vn0` baf7b3da, `yw6rom` 5a510d71, `ytc1fr` 48974758, `r7atqk-irules` 6a0cdff8, `azlo84` 3c90d065, `v5wx4v` 32209097, `6qfoof` f1e5438b. 19 are wrong there, 2 need a decision or a look, and 55 are right but need a test that names them. `tools/variants.py` holds the variants from the issue tables and comments.
 - 2026-12-24: for the merge queue. The seven branches merge with few conflicts, but two problems do not show as conflicts: `rust/tcl-irules/Cargo.toml` gets `tcl-expr` twice (lanes C and H), and lane A's imports of `upframe_body_is_braced` in `body_walk.rs` and `selected_frame_bodies.rs` name a function lane B removed. Its call sites merge correctly, so dropping the two imports is enough to build.
+- 2026-12-24: 3399, 3477 and 3427 merged into `work` as `d47865077d`, tested locally on that exact tree. The full server suite was not run on it.
