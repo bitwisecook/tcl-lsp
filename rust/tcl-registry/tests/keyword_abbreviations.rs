@@ -295,3 +295,32 @@ fn words_compared_in_full_have_no_abbreviation() {
         );
     }
 }
+
+/// A word lookup considers only the keywords that start with the word
+/// (#3180). It must answer as the whole table does, for every prefix of every
+/// subcommand the registry ships and for a word that extends one.
+#[test]
+fn a_word_lookup_answers_as_the_whole_subcommand_table_does() {
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0", "f5-irules"] {
+        let reg = static_context_for(dialect).commands();
+        let query = tcl_dialect::DialectProfile::find(dialect)
+            .map(tcl_dialect::DialectProfile::surface_query);
+        let mut asked = 0;
+        for spec in reg.command_names().filter_map(|name| reg.get(name)) {
+            let table = spec.subcommand_table(query, None, None);
+            for name in spec.subcommands.iter().map(|sub| sub.name) {
+                let prefixes = (0..=name.len()).filter_map(|end| name.get(..end));
+                for word in prefixes.map(str::to_owned).chain([format!("{name}x")]) {
+                    assert_eq!(
+                        spec.resolve_subcommand_word(&word, query, None, None),
+                        table.resolve(&word),
+                        "{dialect}: {} {word:?}",
+                        spec.name
+                    );
+                    asked += 1;
+                }
+            }
+        }
+        assert!(asked > 1_000, "{dialect}: {asked} words");
+    }
+}

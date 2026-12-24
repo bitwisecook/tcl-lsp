@@ -539,6 +539,8 @@ pub struct CommandRegistry {
     effective_semantics: OnceLock<Arc<EffectiveRegistrySemantics>>,
     /// Last-registered specs that can classify constructor invocations.
     construction_specs: OnceLock<Vec<&'static CommandSpec>>,
+    /// The specs behind [`Self::object_command_method`].
+    object_surface_specs: OnceLock<Vec<&'static CommandSpec>>,
     availability_windows: tcl_dialect::model::AvailabilityWindows,
     /// The workspace pack overlay this registry was built with
     /// ([`crate::registry_for_profile_with_overlay`]), when it was one.
@@ -1660,6 +1662,7 @@ impl CommandRegistry {
             document_grammar: None,
             effective_semantics: OnceLock::new(),
             construction_specs: OnceLock::new(),
+            object_surface_specs: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: None,
             pack_origins: FxHashMap::default(),
@@ -2002,6 +2005,7 @@ impl CommandRegistry {
             document_grammar: overlaid.document_grammar,
             effective_semantics: OnceLock::new(),
             construction_specs: OnceLock::new(),
+            object_surface_specs: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: overlaid.overlay,
             pack_origins: overlaid.pack_origins.clone(),
@@ -2707,13 +2711,16 @@ impl CommandRegistry {
     /// accidental duplicate is treated conservatively as no unique answer.
     #[must_use]
     pub fn object_command_method(&self, word: &str) -> Option<&SubCommand> {
-        let mut matches = self.by_name.values().filter_map(|specs| {
-            let spec = specs.last()?;
-            spec.traits
-                .contains(Traits::OBJECT_COMMAND_SURFACE)
-                .then_some(spec)?
-                .resolve_subcommand(word)
+        let specs = self.object_surface_specs.get_or_init(|| {
+            self.by_name
+                .values()
+                .filter_map(|specs| specs.last().copied())
+                .filter(|spec| spec.traits.contains(Traits::OBJECT_COMMAND_SURFACE))
+                .collect()
         });
+        let mut matches = specs
+            .iter()
+            .filter_map(|spec| spec.resolve_subcommand(word));
         let method = matches.next()?;
         matches.next().is_none().then_some(method)
     }
@@ -3155,6 +3162,7 @@ impl CommandRegistry {
     fn invalidate_effective_semantics(&mut self) {
         self.effective_semantics = OnceLock::new();
         self.construction_specs = OnceLock::new();
+        self.object_surface_specs = OnceLock::new();
         self.generation = next_registry_generation();
     }
 
@@ -11278,6 +11286,29 @@ mod tests {
         for cmd in ["set", "unset", "puts", "nosuchcmd"] {
             assert!(!reg.rmw_first_arg_variable(cmd), "{cmd} must not match");
         }
+    }
+
+    /// The memo behind `object_command_method` must not outlive the command
+    /// table it was read from.
+    #[test]
+    fn object_command_methods_follow_an_inserted_surface() {
+        let mut registry = CommandRegistry::build_default();
+        assert!(registry.is_destructive_object_method("destroy"));
+        let surface = registry
+            .by_name
+            .values()
+            .filter_map(|specs| specs.last())
+            .find(|spec| spec.traits.contains(Traits::OBJECT_COMMAND_SURFACE))
+            .copied()
+            .expect("an object-command surface");
+        registry.insert(CommandSpec {
+            name: "::another::surface",
+            ..surface.clone()
+        });
+        assert!(
+            registry.object_command_method("destroy").is_none(),
+            "two surfaces declare it, so the word names neither"
+        );
     }
 
     #[test]

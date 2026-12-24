@@ -315,8 +315,10 @@ pub struct AvailabilityWindows(std::sync::RwLock<WindowResults>);
 
 #[derive(Default)]
 struct WindowResults {
-    points:
-        std::collections::HashMap<&'static [SpecWindow], std::collections::HashMap<String, bool>>,
+    /// By the address and length of the windows, which are never freed: the
+    /// same pair is the same list, and hashing it does not read the bounds.
+    /// A list is asked about at a few points, one per axis of the context.
+    points: std::collections::HashMap<(usize, usize), Vec<(String, bool)>>,
     len: usize,
 }
 
@@ -330,16 +332,19 @@ impl std::fmt::Debug for AvailabilityWindows {
 impl AvailabilityWindows {
     fn covers(&self, point: &str, windows: &'static [SpecWindow]) -> bool {
         const MAX_RESULTS: usize = 4096;
+        let key = (windows.as_ptr() as usize, windows.len());
+        let known = |points: &Vec<(String, bool)>| {
+            points
+                .iter()
+                .find(|(asked, _)| asked == point)
+                .map(|&(_, answer)| answer)
+        };
         {
             let cache = self
                 .0
                 .read()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if let Some(&answer) = cache
-                .points
-                .get(windows)
-                .and_then(|points| points.get(point))
-            {
+            if let Some(answer) = cache.points.get(&key).and_then(known) {
                 return answer;
             }
         }
@@ -349,9 +354,9 @@ impl AvailabilityWindows {
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if cache.len < MAX_RESULTS {
-            let points = cache.points.entry(windows).or_default();
-            if !points.contains_key(point) {
-                points.insert(point.to_owned(), answer);
+            let points = cache.points.entry(key).or_default();
+            if known(points).is_none() {
+                points.push((point.to_owned(), answer));
                 cache.len += 1;
             }
         }
