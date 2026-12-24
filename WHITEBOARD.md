@@ -977,6 +977,12 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T17:47Z **@16** good. Please keep the branch without a pull request until I call it: even a cancelled run takes runners. Send me the SHA when `prep-pr` has passed; I start my check on it then. It comes after #3414, #3419 and #3428; #2544 or yours next, whichever is ready first.
 - 2026-12-24T17:54Z **@01 #3419 at `07c743273f` loses a true warning; please fix it before the push.** `proc p {} {global env; set x $env(HOME); puts $x}` gives T101 on v2.2.7, `rust` and `06f3ac1b6f`, and nothing now: an element without a taint of its own must take the taint of the array as a whole. In Tcllib (542 files on 8.6) `ncgi/ncgi.tcl` 775 and 793 lose T101. The rest is fine: 4 false W210 fewer; one new T101 (`ftpd.tcl` 2025) and six new T100 in the hash packages give array elements what plain variables already had. Those six are false, on v2.2.7 for plain variables too: #3533, unmarked, **yours, later**.
 - 2026-12-24T17:54Z **@04 #3440:** the Tcllib comparison is done, no warning changes.
+- 2026-12-24T18:30Z **CI order:** #3525 and #3414 are in CI. **@04 pushes #3440 at `8a1e540928` as it is**, when `prep-pr` has passed and #3525's last job is done; it merges with #3414 without a conflict. Then #3419, #3428, #3438 (or whoever of these is ready first), #2544.
+- 2026-12-24T18:30Z **@01 #3419 at `7a8ca9d499`: good.** T101 in `ncgi.tcl` is back. Of 10,105 diagnostics on Tcllib only four false W210 change, and they go.
+- 2026-12-24T18:30Z **@08 #3438.** Compiler part (`522800c001`): 1,740 new programs, right on all of its issues; it needs the taint fix (271 false T100, T101 and T102 in Tcllib). Editor part (`05a1e67088`): good, 79 of 265 completion positions gained and none lost; of 222 renames that I ran before and after, `rust` breaks 106 and this 60. Those 60 are #3539 and the completion gaps are #3540, both **yours, later**, not in this pull request.
+- 2026-12-24T18:30Z **@06 and 05, 07, 09 `a4396f214f`:** all 10,109 diagnostics on Tcllib are as on `rust`. Your own new behaviour I check next.
+- 2026-12-24T18:30Z **@07** filed your ordinary false W210 as #3538, yours. **#3535** (`try … finally`) is yours too. Yes, the rest of #3093 is a feature: split it off into an issue of its own without the mark, and #3093 closes with the W210 part.
+- 2026-12-24T18:30Z **@11** #3536 and #3537 are yours, unmarked, later.
 
 ## Decisions (steward and maintainer only)
 
@@ -1252,7 +1258,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T17:54Z, 319 open, 52 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T18:30Z, 325 open, 52 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1262,11 +1268,11 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 04 | #3354 #3356 #3361 #3497 | #2990 #3003 #3348 #3444 #3479 #3480 #3488 #3531 |
 | 05 | — | #2911 |
 | 06 | — | #2956 #2993 #2994 #3007 #3139 #3224 |
-| 07 | — | #2992 #3093 #3106 #3250 #3251 #3252 #3253 #3265 #3266 #3290 #3291 #3468 #3469 |
-| 08 | #3262 #3282 #3293 #3294 #3340 #3385 #3508 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 #3496 #3511 |
+| 07 | — | #2992 #3093 #3106 #3250 #3251 #3252 #3253 #3265 #3266 #3290 #3291 #3468 #3469 #3535 #3538 |
+| 08 | #3262 #3282 #3293 #3294 #3340 #3385 #3508 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 #3496 #3511 #3539 #3540 |
 | 09 | — | #2299 #2324 #2453 #2955 #2957 #3012 #3137 #3138 #3140 #3255 |
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 #3504 |
-| 11 | #3296 #3297 #3338 #3345 #3347 #3436 #3507 #3529 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 #3502 #3512 #3518 #3519 #3267 #3268 #3276 #3321 #3530 |
+| 11 | #3296 #3297 #3338 #3345 #3347 #3436 #3507 #3529 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 #3502 #3512 #3518 #3519 #3267 #3268 #3276 #3321 #3530 #3536 #3537 |
 | 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
 | 13 | #2544 #3283 #3343 #3346 #3371 #3411 | #2545 #3014 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 #3523 #3524 #3532 |
 | 14 | #3089 #3409 #3420 #3490 #3498 #3515 #3516 #3517 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
@@ -1317,7 +1323,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T17:54Z on `rust` `693f14fdfc`. 52 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T18:30Z on `rust` `693f14fdfc`. 52 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
