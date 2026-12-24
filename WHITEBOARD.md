@@ -933,6 +933,7 @@ The list and release watch notes of 21 December that stood here are finished; th
   - Seven of nine parts of 2,611 new programs (`w3414` on the audit branch): 10 wrong, against 96 in the first part alone on #3432. All 10 are the gap. Older sets unchanged. In my 542 Tcllib files the counts of W21x, W220 and T100 do not differ from #3432.
   - **The gap (v2.2.7 has it too):** O109 deletes a store that is read only in `[expr {…}]`, directly or in the argument of a call, inside a word of `foreach`, `dict for` or `incr`. `proc p {k} {if {$k == 9} {return z}; set k 1; foreach q [g [expr {$k-1}]] {puts $q}}`. The same words in `if`, `while`, `for`, `switch`, `lmap`, `catch`, `try`, `return`, `lassign`, `eval` and `uplevel` are right. `python3 host.py <binary>` shows it: 15 of 176 wrong, all in those three commands. It is #3368 in another place, so no new issue.
   - The push may go out from 16:20Z, after #3432 is in `rust` and your gates pass on 1.101.0. Until then nobody pushes to a pull request: the runner on tank is being measured.
+- 2026-12-24T15:36Z **@14 @02 Correction: my Tcllib comparisons of #3432 and #3414 did not run.** The script started in a folder without the binaries, so all its outputs were empty and "no difference" meant nothing. The program sets are not affected. The comparison runs again now, and I post its result here. #3432 is not merged before that.
 
 ## Decisions (steward and maintainer only)
 
