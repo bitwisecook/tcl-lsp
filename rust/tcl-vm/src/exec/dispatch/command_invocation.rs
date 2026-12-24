@@ -793,7 +793,8 @@ impl Vm {
             ) {
                 Ok(()) => {
                     self.install_native_procedure_binding(req.proc.declaration_binding);
-                    let mut frame = Box::new(Frame::new(req.proc.body, true));
+                    let mut frame =
+                        Box::new(Frame::new_procedure(req.proc.body, &req.proc.proc, None));
                     frame.lambda_registration = Some(req.registration);
                     NativeSettlement::Run(frame)
                 }
@@ -1115,7 +1116,7 @@ impl Vm {
                 match self.enter_proc(&p.proc, &p.body, original, argv) {
                     Ok(()) => {
                         self.install_native_procedure_binding(p.declaration_binding);
-                        self.run_activation(Box::new(Frame::new(p.body, true)))
+                        self.run_activation(Box::new(Frame::new_procedure(p.body, &p.proc, None)))
                     }
                     Err(c) => c,
                 }

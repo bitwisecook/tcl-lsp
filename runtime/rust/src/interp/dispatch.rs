@@ -56,6 +56,7 @@ pub(crate) enum ProcFrame<'a> {
     /// `owner` is that entity's name, and `what` selects the method/ctor/dtor.
     Method {
         kind: &'a [u8],
+        declarer: tcl_core_types::OoId,
         owner: &'a [u8],
         what: MethodFrameWhat<'a>,
     },
@@ -71,8 +72,6 @@ pub(crate) struct CallMeta<'a> {
     pub original_argv: Option<&'a [*mut TclObj]>,
     /// The errorInfo `(procedure/lambda ...)` frame.
     pub err: ProcFrame<'a>,
-    /// The proc's FQN — the `info frame` `proc` key (`None` for a lambda).
-    pub fqn: Option<&'a [u8]>,
     /// The file the body was defined in (`source`d) — makes its `info frame`
     /// `type source` with this `file`.
     pub source: Option<Rc<[u8]>>,

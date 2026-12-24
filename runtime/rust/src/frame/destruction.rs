@@ -515,10 +515,7 @@ impl RetainedArrayCell {
     }
     /// The entry of a traced element outlives its aliases.
     pub(crate) fn mark_trace_member(&self, element: &[u8]) {
-        self.contents
-            .borrow_mut()
-            .rmw_member_shells
-            .remove(element);
+        self.contents.borrow_mut().rmw_member_shells.remove(element);
     }
 
     pub(crate) fn publish_remove(

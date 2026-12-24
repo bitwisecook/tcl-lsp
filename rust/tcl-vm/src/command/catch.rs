@@ -37,11 +37,13 @@ fn finish_catch_preparation(
 ) -> Completion<Value> {
     match prepared {
         Ok(prepared) if prepared.prefix.is_some() => {
+            let frame = vm.control_script_location(script);
             vm.pending.catch = Some(crate::exec::CatchReq {
                 script: prepared
                     .prefix
                     .expect("checked above")
-                    .with_source_location(script.source_location()),
+                    .with_source_location(script.source_location())
+                    .with_frame(frame),
                 resvar: resvar.map(|v| (*v).clone()),
                 optvar: optvar.map(|v| (*v).clone()),
                 fatal_tail: prepared.fatal_tail,

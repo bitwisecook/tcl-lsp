@@ -276,6 +276,7 @@ fn publish_procedure(vm: &mut Vm, input: ProcedurePublication<'_>) -> Completion
         Ok(report) => report,
         Err(error) => return completion_from_cmd_error(vm, error),
     };
+    let body_location = vm.literal_body_location(&body);
     vm.define_proc_binding_with_jim_key(
         ProcDef {
             formals: crate::command::FormalParameterCache::default(),
@@ -297,6 +298,7 @@ fn publish_procedure(vm: &mut Vm, input: ProcedurePublication<'_>) -> Completion
             statics,
             body: None,
             body_src: body,
+            body_location,
             usage_name: None,
             call_identity: None,
             lambda_term: None,

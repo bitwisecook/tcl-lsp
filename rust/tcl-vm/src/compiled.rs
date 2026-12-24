@@ -177,6 +177,8 @@ pub(crate) struct CompiledUnit {
     pub(crate) direct_source_operands: Option<Box<crate::literal_pool::PlainSourceOperands>>,
     pub(crate) source_location:
         Option<tcl_runtime_api::script_source_location::ScriptSourceLocation>,
+    /// Where `info frame` places the commands of this unit.
+    pub(crate) frame: crate::cmd_frames::ScriptFrame,
     pub(crate) source_namespace: CompiledUnitNamespace,
     pub(crate) profile_generation: u64,
     pub(crate) command_epoch: u64,
@@ -309,6 +311,7 @@ impl CompiledUnit {
             literal_pool: Err(crate::literal_pool::NativeLiteralUnavailable::uninitialized()),
             direct_source_operands: None,
             source_location: None,
+            frame: crate::cmd_frames::ScriptFrame::Eval,
             source_namespace: CompiledUnitNamespace::NativeScript(context),
             profile_generation,
             command_epoch: 0,
@@ -361,6 +364,7 @@ impl CompiledUnit {
             literal_pool: Err(crate::literal_pool::NativeLiteralUnavailable::uninitialized()),
             direct_source_operands: None,
             source_location: None,
+            frame: crate::cmd_frames::ScriptFrame::Eval,
             source_namespace: CompiledUnitNamespace::CompiledPath(source_namespace),
             profile_generation,
             command_epoch,
@@ -386,6 +390,11 @@ impl CompiledUnit {
         location: Option<tcl_runtime_api::script_source_location::ScriptSourceLocation>,
     ) -> Self {
         self.source_location = location;
+        self
+    }
+
+    pub(crate) fn with_frame(mut self, frame: crate::cmd_frames::ScriptFrame) -> Self {
+        self.frame = frame;
         self
     }
 

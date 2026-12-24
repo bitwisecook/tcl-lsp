@@ -377,7 +377,16 @@ pub(super) fn evaluate_class_definition(
                     return crate::command::completion_from_cmd_error(vm, error);
                 }
             };
-            let reached = vm.eval_source_image_at_internal(&source, body.source_location());
+            // C hands the body to `oo::define`, which reads the line of word 2
+            // of the command that was written: usually the class name.
+            let frame = vm
+                .command_frame
+                .as_ref()
+                .and_then(|frame| frame.literal_argument_at_index(vm.lexer_config(), 2, 4))
+                .into();
+            let reached = vm.evaluating_at(frame, |vm| {
+                vm.eval_source_image_at_internal(&source, body.source_location())
+            });
             definition_script_completion(vm, &definition, reached)
         });
         definition.finish(vm, res)

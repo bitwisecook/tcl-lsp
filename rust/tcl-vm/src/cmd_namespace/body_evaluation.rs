@@ -144,6 +144,12 @@ fn eval_namespace_body(
     vm: &mut Vm,
     body: NamespaceBody<'_>,
 ) -> Result<Completion<Value>, crate::error::TclError> {
+    let frame = match body {
+        NamespaceBody::Eval([script]) => vm
+            .literal_body_location(script)
+            .or_else(|| vm.forwarded_literal_location(script)),
+        _ => None,
+    };
     let concatenated;
     let (body, purpose, location) = match body {
         NamespaceBody::Eval([original]) => (
@@ -170,7 +176,9 @@ fn eval_namespace_body(
             }
         }
     };
-    vm.eval_original_script_value(body, purpose, location)
+    vm.evaluating_at(frame.into(), |vm| {
+        vm.eval_original_script_value(body, purpose, location)
+    })
 }
 
 /// Carry the genuine invocation values into the selected namespace frame.

@@ -18,12 +18,31 @@
 
 //! Evaluating the body of a control command, `eval`, `uplevel` or a definition: located and unlocated bodies, body objects and command substitution.
 
-use super::super::{native_jim_lookup, obj_bytes, CmdFrame, Code, FrameKind, Interp};
+use super::super::{native_jim_lookup, obj_bytes, ArgLoc, CmdFrame, Code, FrameKind, Interp};
 use super::{line_of, scan_list_offsets, OriginalBodyEvaluation, PreparedOriginalBodyEvaluation};
 use crate::obj;
 use crate::obj::TclObj;
 use std::rc::Rc;
 use tcl_runtime_api::CommandEvaluation;
+
+/// The `info frame` level the commands an expression or a `subst` template
+/// substitutes run in.
+#[cfg(have_tommath)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SubstitutionFrame {
+    /// The level of the command holding the text, which is compiled with it.
+    Shared,
+    /// A level of its own.
+    Own,
+    /// A level of its own that stands in for the one running it.
+    InPlaceOfCaller,
+}
+
+#[cfg(have_tommath)]
+pub(crate) enum EnteredSubstitutionFrame {
+    Shared,
+    Own { hidden: Option<Box<CmdFrame>> },
+}
 
 impl Interp {
     /// Evaluate a TclOO definition body. With `src = Some((file, line_base))`
@@ -40,7 +59,7 @@ impl Interp {
                 frame.kind = FrameKind::Source;
                 frame.file = Some(file);
                 frame.line_base = line_base;
-                frame.oo = None;
+                frame.owner = None;
                 self.eval_framed(body, frame)
             }
             None => self.eval_str(body),
@@ -73,16 +92,12 @@ impl Interp {
         self.current_ns
             .set(self.frames.borrow().frame_ns(target_level));
         // The `uplevel` body is a fresh dynamically-evaluated script: `type
-        // eval`, **no** file, body-relative lines (base 0) — but it keeps the
-        // invoking proc's name and runs at the target call level (with no
-        // `level` key, the redirected scope). Matches tclsh, where `uplevel`'s
-        // body is not inlined into the proc bytecode.
+        // eval`, **no** file, body-relative lines (base 0). It keeps the
+        // invoking procedure and that procedure's call frame.
         let mut frame = self.inherited_cmd_frame();
         frame.kind = FrameKind::Eval;
         frame.file = None;
         frame.line_base = 0;
-        frame.level = target_level;
-        frame.omit_level = true;
         let code = self.eval_framed(script, frame);
         self.frames.borrow_mut().set_active_level(prev_level);
         self.current_ns.set(prev_ns);
@@ -224,6 +239,58 @@ impl Interp {
     /// enclosing file + the list word's line, to derive its sub-bodies' lines.
     pub(crate) fn arg_location(&self, obj: *mut TclObj) -> Option<(Option<Rc<[u8]>>, u32)> {
         self.arg_loc(obj)
+    }
+
+    /// Enter the `info frame` level the commands substituted in `source` run
+    /// in.
+    #[cfg(have_tommath)]
+    pub(crate) fn enter_substitution_frame(
+        &self,
+        frame: SubstitutionFrame,
+        source: &[u8],
+    ) -> EnteredSubstitutionFrame {
+        if frame == SubstitutionFrame::Shared || !source.contains(&b'[') {
+            return EnteredSubstitutionFrame::Shared;
+        }
+        let own = self.unlocated_frame();
+        let mut frames = self.cmd_frames.borrow_mut();
+        let hidden = if frame == SubstitutionFrame::InPlaceOfCaller {
+            frames.pop().map(Box::new)
+        } else {
+            None
+        };
+        frames.push(own);
+        EnteredSubstitutionFrame::Own { hidden }
+    }
+
+    /// Leave a level [`Self::enter_substitution_frame`] entered.
+    #[cfg(have_tommath)]
+    pub(crate) fn leave_substitution_frame(&self, entered: EnteredSubstitutionFrame) {
+        if let EnteredSubstitutionFrame::Own { hidden } = entered {
+            let mut frames = self.cmd_frames.borrow_mut();
+            frames.pop();
+            frames.extend(hidden.map(|frame| *frame));
+        }
+    }
+
+    /// The `info frame` level of the expression the command `argv` is given.
+    #[cfg(have_tommath)]
+    pub(crate) fn substitution_frame(&self, argv: &[*mut TclObj]) -> SubstitutionFrame {
+        match self.compiled_words(argv) {
+            None => SubstitutionFrame::Own,
+            Some(literal) if literal.iter().all(|&literal| literal) => SubstitutionFrame::Shared,
+            Some(_) => self.computed_expression_frame(),
+        }
+    }
+
+    /// The `info frame` level of an expression that compiled code computes.
+    #[cfg(have_tommath)]
+    pub(crate) fn computed_expression_frame(&self) -> SubstitutionFrame {
+        if self.runtime_version().computed_expression_hides_caller() {
+            SubstitutionFrame::InPlaceOfCaller
+        } else {
+            SubstitutionFrame::Own
+        }
     }
 
     /// Point the current shared frame's `line_base` at `line` (a condition word's
@@ -409,6 +476,27 @@ impl Interp {
 
     pub(crate) fn eval_body_obj(&mut self, obj: *mut TclObj) -> Code {
         self.eval_body_obj_with_inventory(obj, &mut None)
+    }
+
+    /// [`Self::eval_body_obj`] for a script another interpreter was given at
+    /// `location`.
+    pub(in super::super) fn eval_body_obj_at(
+        &mut self,
+        obj: *mut TclObj,
+        location: Option<(Option<Rc<[u8]>>, u32)>,
+    ) -> Code {
+        let Some((file, line)) = location else {
+            return self.eval_body_obj(obj);
+        };
+        self.arg_locs.borrow_mut().push(ArgLoc {
+            object: obj,
+            file,
+            line,
+            direct: true,
+        });
+        let code = self.eval_body_obj(obj);
+        self.arg_locs.borrow_mut().pop();
+        code
     }
 
     pub(in super::super) fn eval_body_obj_with_inventory(
@@ -618,14 +706,12 @@ impl Interp {
         if let Err(first) = self.clear_return_options_checked() {
             return self.refuse_native_execution(first);
         }
-        let loc = self.arg_loc(obj);
+        let loc = self.directly_evaluated_arg_loc(obj);
         let prev_level = self.frames.borrow_mut().set_active_level(target_level);
         let prev_ns = self.current_ns.get();
         self.current_ns
             .set(self.frames.borrow().frame_ns(target_level));
         let mut frame = self.inherited_cmd_frame();
-        frame.level = target_level;
-        frame.omit_level = true;
         match loc {
             Some((file, line)) => {
                 frame.kind = FrameKind::Source;

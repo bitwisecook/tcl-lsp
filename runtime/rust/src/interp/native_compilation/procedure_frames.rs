@@ -19,8 +19,8 @@
 //! Entering a procedure through its compiled body: the frame, the formal parameters and the admission that keeps the body active.
 
 use super::super::{
-    drop_fresh, obj, obj_bytes, CallMeta, CmdFrame, Code, FrameKind, Interp, MethodFrameWhat, NsId,
-    Param, ProcFrame, Rc, TclObj,
+    drop_fresh, obj, obj_bytes, CallMeta, CmdFrame, Code, FrameKind, FrameOwner, Interp,
+    MethodFrameWhat, NsId, Param, ProcFrame, Rc, TclObj,
 };
 use super::{direct_activation, CompiledChunk, NativeCompilerAdmissionFailure, ScriptActivation};
 use tcl_native_model::native_compilation::{
@@ -371,25 +371,29 @@ impl Interp {
             }
         }
 
-        // The proc body runs as its own `info frame` level: `type proc` (or
-        // `source` if defined in a sourced file), the proc FQN, and the new call
-        // level (set after `frames.push`, so `current_level` is the proc's).
-        // A TclOO method body carries its method context for `info frame`
-        // (`method`/`class`|`object`), which displaces the `proc` key.
-        let oo = match &meta.err {
-            ProcFrame::Method { kind, owner, what } => {
-                let method = match what {
-                    MethodFrameWhat::Named(n) => n.to_vec(),
-                    MethodFrameWhat::Constructor | MethodFrameWhat::Destructor => Vec::new(),
-                };
-                Some((method, kind.to_vec(), owner.to_vec()))
-            }
-            _ => None,
-        };
-        // An `apply` lambda reports `lambda <expr>` (not `proc`) in `info frame`.
-        let lambda = match &meta.err {
-            ProcFrame::Lambda(expr) => Some(expr.to_vec()),
-            _ => None,
+        // The body runs as its own `info frame` level, at the call level that
+        // `frames.push` has just entered.
+        let owner = match &meta.err {
+            ProcFrame::Method {
+                kind,
+                declarer,
+                what,
+                ..
+            } => Some(FrameOwner::Method {
+                name: match what {
+                    MethodFrameWhat::Named(name) => *name,
+                    MethodFrameWhat::Constructor => b"<constructor>",
+                    MethodFrameWhat::Destructor => b"<destructor>",
+                }
+                .into(),
+                kind: (*kind).into(),
+                declarer: *declarer,
+            }),
+            ProcFrame::Lambda(expression) => Some(FrameOwner::Lambda((*expression).into())),
+            ProcFrame::Proc(_) => meta
+                .c_procedure
+                .map(|declaration| FrameOwner::Procedure(Rc::downgrade(declaration))),
+            ProcFrame::JimLambda => None,
         };
         let (proc_lvl, proc_idx) = {
             let f = self.frames.borrow();
@@ -402,17 +406,14 @@ impl Interp {
                 FrameKind::Proc
             },
             file: meta.source.take(),
-            proc: meta.fqn.map(<[u8]>::to_vec),
+            owner,
             level: proc_lvl,
-            omit_level: false,
             frame_index: proc_idx,
             line_base: meta.body_line_base,
             proc_line_base: meta.body_line_base,
             cmd: Vec::new(),
             original_command: None,
             line: 1,
-            oo,
-            lambda,
         };
         Ok((saved_ns, Box::new(proc_frame)))
     }

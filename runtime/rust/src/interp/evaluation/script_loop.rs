@@ -22,8 +22,8 @@ use super::super::limits::NATIVE_EVAL_DEPTH_LIMIT;
 #[cfg(debug_assertions)]
 use super::super::trace_native_depth_refusal;
 use super::super::{
-    native_compilation, native_operation_currency, new_string, obj_bytes, release_all, CmdFrame,
-    Code, FrameKind, Interp, OriginalJimEvaluationFrame,
+    native_compilation, native_operation_currency, new_string, obj_bytes, release_all, ArgLoc,
+    CmdFrame, Code, FrameKind, Interp, OriginalJimEvaluationFrame,
 };
 use super::{count_newlines, line_of, scan_list_offsets};
 use crate::obj::TclObj;
@@ -266,11 +266,8 @@ impl Interp {
         CmdFrame {
             kind: top.map_or(FrameKind::Eval, |f| f.kind),
             file: top.and_then(|f| f.file.clone()),
-            proc: top.and_then(|f| f.proc.clone()),
+            owner: top.and_then(|f| f.owner.clone()),
             level: top.map_or(0, |f| f.level),
-            // Inherit the enclosing frame's level-reachability (an inline body
-            // of an `uplevel`-redirected script also omits `level`).
-            omit_level: top.is_some_and(|f| f.omit_level),
             // An `eval`/body frame runs in the enclosing call frame — inherit its
             // identity so the `info frame` `level` reachability test sees it as
             // the same CallFrame.
@@ -280,8 +277,6 @@ impl Interp {
             cmd: Vec::new(),
             original_command: None,
             line: 1,
-            oo: top.and_then(|f| f.oo.clone()),
-            lambda: top.and_then(|f| f.lambda.clone()),
         }
     }
 
@@ -480,9 +475,15 @@ impl Interp {
         // Popped after dispatch (dynamic scope; the objs live until then).
         let pushed = labc.len();
         if pushed > 0 {
+            let direct = self.evaluation.get() == CommandEvaluation::Direct;
             let mut locs = self.arg_locs.borrow_mut();
             for &idx in &labc {
-                locs.push((argv[idx], file.clone(), arg_lines[idx]));
+                locs.push(ArgLoc {
+                    object: argv[idx],
+                    file: file.clone(),
+                    line: arg_lines[idx],
+                    direct,
+                });
                 if self.uses_jim_error_stack() {
                     obj::retain_script_location(argv[idx], file.clone(), arg_lines[idx]);
                 }

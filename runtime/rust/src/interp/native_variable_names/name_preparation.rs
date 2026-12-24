@@ -408,9 +408,8 @@ impl Interp {
                     root: &root_bytes,
                     element: Some(element),
                 };
-                return Err(self.original_c_variable_failure_input_using(
-                    input, purpose, reason, site, stage,
-                ));
+                return Err(self
+                    .original_c_variable_failure_input_using(input, purpose, reason, site, stage));
             }
             Err(_) => return Ok(None),
         };

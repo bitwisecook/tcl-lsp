@@ -869,8 +869,8 @@ fn resolve_start_word<O: NativeIndexOps>(
     if syntax.regex_start_grammar() == tcl_dialect::RegexStartGrammar::Integer {
         return resolve_start_checked(ops, spec, char_len);
     }
-    let idx = crate::index::resolve_value(ops, word, end_basis(char_len))
-        .map_err(RegexError::from)?;
+    let idx =
+        crate::index::resolve_value(ops, word, end_basis(char_len)).map_err(RegexError::from)?;
     Ok(usize::try_from(idx).unwrap_or(0))
 }
 

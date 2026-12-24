@@ -415,39 +415,19 @@ impl Interp {
             new_argv.push(original);
         }
         CROSS_INTERP_DEPTH.with(|d| d.set(d.get() + 1));
-        let code = match parent.begin_control_options_checked(policy) {
-            Ok(()) => parent.with_alias_usage(argv, new_argv.len(), |parent| {
-                parent.dispatch_in_lookup_namespace(GLOBAL, &new_argv)
-            }),
-            Err(first) => parent.refuse_native_execution(first),
-        };
+        let code = self.call_in_interpreter(&mut parent, |parent| {
+            match parent.begin_control_options_checked(policy) {
+                Ok(()) => parent.with_alias_usage(argv, new_argv.len(), |parent| {
+                    parent.dispatch_in_lookup_namespace(GLOBAL, &new_argv)
+                }),
+                Err(first) => parent.refuse_native_execution(first),
+            }
+        });
         CROSS_INTERP_DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
         release_all(&new_argv);
         if let Err(first) = scope.currency().ensure_current_or_refuse() {
             parent.refuse_native_execution(first);
             return self.transport_host_refusal_from(&parent);
-        }
-        let result = match parent.native_object_string_bytes(parent.result_obj()) {
-            Ok(result) => result,
-            Err(error) => {
-                parent.refuse_completion_value_access(error);
-                return self.transport_host_refusal_from(&parent);
-            }
-        };
-        let options = match parent.pending_return_option_objects_checked(scope.currency()) {
-            Ok(options) => options,
-            Err(first) => {
-                parent.refuse_native_execution(first);
-                return self.transport_host_refusal_from(&parent);
-            }
-        };
-        if let Err(first) = scope.currency().ensure_current_or_refuse() {
-            parent.refuse_native_execution(first);
-            return self.transport_host_refusal_from(&parent);
-        }
-        self.set_result_bytes(&result);
-        if let Err(error) = self.set_return_option_objects_checked(options) {
-            return self.report_cmd_error(error);
         }
         code
     }

@@ -188,10 +188,11 @@ impl Interp {
             self.exc.borrow_mut().already_logged = false;
             return Some(code);
         }
+        let location = self.arg_loc(script.as_ptr());
         let code = self.call_at_child_path(path, |child| {
             let idle = child.eval_depth.get() == 0;
             child.reset_idle_descendant_cancellations();
-            let code = child.eval_body_obj(script.as_ptr());
+            let code = child.eval_body_obj_at(script.as_ptr(), location);
             // C settles a `return` where the interpreter's own evaluation ends.
             if idle {
                 child.settle_return(code)
@@ -224,52 +225,71 @@ impl Interp {
         if path.is_empty() {
             return Some(call(self));
         }
-        let outcome = self.with_child_path(path, |child| {
-            let scope = match super::native_operation_currency::NativeOperationScope::enter(child) {
-                Ok(scope) => scope,
-                Err(first) => {
-                    child.refuse_native_execution(first);
-                    return Err(child.clone());
-                }
-            };
-            let code = call(child);
-            if code == Code::Error && !child.host_refusal_pending() {
-                let started = child.unwinding_error_info().is_some();
-                if child.seed_error_info_checked(scope.currency()).is_err() {
-                    return Err(child.clone());
-                }
-                if !started {
-                    child.publish_c84_child_error();
-                }
+        let outcome = self.with_child_path(path, |child| child.complete_for_caller(call))?;
+        Some(self.adopt_completion(outcome))
+    }
+
+    /// Run `call` here for another interpreter: its result and return options,
+    /// or this interpreter once it refuses to run.
+    fn complete_for_caller(
+        &mut self,
+        call: impl FnOnce(&mut Self) -> Code,
+    ) -> Result<(obj::Owned, obj::Owned), Self> {
+        let scope = match super::native_operation_currency::NativeOperationScope::enter(self) {
+            Ok(scope) => scope,
+            Err(first) => {
+                self.refuse_native_execution(first);
+                return Err(self.clone());
             }
-            let completion = match crate::state_traits::capture_completion_checked(
-                child,
-                scope.currency(),
-                code,
-            ) {
+        };
+        let code = call(self);
+        if code == Code::Error && !self.host_refusal_pending() {
+            let started = self.unwinding_error_info().is_some();
+            if self.seed_error_info_checked(scope.currency()).is_err() {
+                return Err(self.clone());
+            }
+            if !started {
+                self.publish_c84_child_error();
+            }
+        }
+        let completion =
+            match crate::state_traits::capture_completion_checked(self, scope.currency(), code) {
                 Ok(completion) => completion,
                 Err(first) => {
-                    child.refuse_native_execution(first);
-                    return Err(child.clone());
+                    self.refuse_native_execution(first);
+                    return Err(self.clone());
                 }
             };
-            // SAFETY: checked capture transfers one owning reference to each handle.
-            let completion = unsafe {
-                (
-                    obj::Owned::from_raw(completion.result),
-                    obj::Owned::from_raw(completion.options),
-                )
-            };
-            // The error is the parent's from here on.
-            if code == Code::Error {
-                child.publish_and_reset_error();
-            } else if let Err(first) = child.reset_original_c_result() {
-                child.refuse_native_execution(first);
-                return Err(child.clone());
-            }
-            Ok(completion)
-        })?;
-        Some(match outcome {
+        // SAFETY: checked capture transfers one owning reference to each handle.
+        let completion = unsafe {
+            (
+                obj::Owned::from_raw(completion.result),
+                obj::Owned::from_raw(completion.options),
+            )
+        };
+        // The error is the caller's from here on.
+        if code == Code::Error {
+            self.publish_and_reset_error();
+        } else if let Err(first) = self.reset_original_c_result() {
+            self.refuse_native_execution(first);
+            return Err(self.clone());
+        }
+        Ok(completion)
+    }
+
+    /// Run `call` in `target` and take its completion with the `errorInfo` and
+    /// `errorCode` it holds there.
+    pub(crate) fn call_in_interpreter(
+        &mut self,
+        target: &mut Self,
+        call: impl FnOnce(&mut Self) -> Code,
+    ) -> Code {
+        let outcome = target.complete_for_caller(call);
+        self.adopt_completion(outcome)
+    }
+
+    fn adopt_completion(&mut self, outcome: Result<(obj::Owned, obj::Owned), Self>) -> Code {
+        match outcome {
             Ok((result, options)) => {
                 let code = self.transfer_child_completion(result, options);
                 if code == Code::Error {
@@ -278,8 +298,8 @@ impl Interp {
                 self.exc.borrow_mut().already_logged = false;
                 code
             }
-            Err(child) => self.transport_host_refusal_from(&child),
-        })
+            Err(refused) => self.transport_host_refusal_from(&refused),
+        }
     }
 
     /// JimInterpCopyObj crosses a counted String, never a Script/Source/List

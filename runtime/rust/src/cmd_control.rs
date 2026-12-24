@@ -43,6 +43,8 @@ struct EachLoopAssignment {
 type PreparedEachLoopGroups = (Vec<EachLoopGroup>, Vec<(usize, usize)>);
 
 use crate::interp::native_arguments::OriginalArguments;
+#[cfg(have_tommath)]
+use crate::interp::SubstitutionFrame;
 use crate::interp::{drop_fresh, new_string, obj_bytes, Code, Interp};
 use crate::obj::TclObj;
 
@@ -110,7 +112,8 @@ fn time_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let start = interp.host().clock().now_micros();
     let mut i = count;
     while i > 0 {
-        let code = interp.eval_generic_control_body(argv[1]);
+        // `Tcl_TimeObjCmd` evaluates the script without saying where it stands.
+        let code = interp.eval_original_control_body_location(argv[1], None);
         if code != Code::Ok {
             // The `time` command logs its own frame around the script's.
             if code == Code::Error {
@@ -430,6 +433,16 @@ fn tailcall_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     interp.schedule_tailcall(&argv[1..])
 }
 
+/// The `info frame` level a control command's condition runs in.
+#[cfg(have_tommath)]
+fn condition_frame(compiled: bool) -> SubstitutionFrame {
+    if compiled {
+        SubstitutionFrame::Shared
+    } else {
+        SubstitutionFrame::Own
+    }
+}
+
 // if
 
 /// `if expr1 ?then? body1 elseif expr2 ?then? body2 ... ?else? ?bodyN?`.
@@ -442,6 +455,8 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // a matched branch still rejects malformed trailing clauses, and conditions
     // after the first true one are not evaluated (their side effects are skipped).
     let mut then_body: Option<*mut TclObj> = None;
+    let compiled = interp.release_compiles_control(argv);
+    let frame = condition_frame(compiled);
     // The keyword before the expected expression — for the "no expression" error.
     let called = obj_bytes(argv[0]);
     let mut clause: &[u8] = &called;
@@ -463,7 +478,7 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             return no_script_following(interp, &obj_bytes(argv[i - 1]));
         }
         if then_body.is_none() {
-            match crate::builtins::eval_bool_expr(interp, cond_obj) {
+            match crate::builtins::eval_bool_expr(interp, cond_obj, frame) {
                 Ok(true) => then_body = Some(argv[i]),
                 Ok(false) => {}
                 Err(code) => return code,
@@ -495,7 +510,6 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         );
     }
 
-    let compiled = interp.release_compiles_control(argv);
     let code = match then_body {
         Some(body) => interp.eval_compiled_control_body(body, compiled),
         None if i < objc => interp.eval_compiled_control_body(argv[i], compiled),
@@ -531,6 +545,7 @@ fn while_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"while test command");
     }
     let compiled = interp.release_compiles_control(argv);
+    let frame = condition_frame(compiled);
     let cond = argv[1];
     let body = argv[2];
     let import = match interp.original_import_while(argv) {
@@ -546,7 +561,7 @@ fn while_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 return interp.report_cmd_error(error.into());
             }
         }
-        match crate::builtins::eval_bool_expr(interp, cond) {
+        match crate::builtins::eval_bool_expr(interp, cond, frame) {
             Ok(value) => {
                 if let Some(import) = &import {
                     if let Err(error) = import.condition_completed(interp, value) {
@@ -592,6 +607,7 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"for start test next command");
     }
     let compiled = interp.release_compiles_control(argv);
+    let frame = condition_frame(compiled);
     let (init, cond, next, body) = (argv[1], argv[2], argv[3], argv[4]);
     // `TclCompileForCmd` compiles a substituted start with the command
     // beside literal clauses (`INST_EVAL_STK`), the value with it.
@@ -619,7 +635,7 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         if let Some(code) = interp.limit_check_tick() {
             return code;
         }
-        match crate::builtins::eval_bool_expr(interp, cond) {
+        match crate::builtins::eval_bool_expr(interp, cond, frame) {
             Ok(true) => {}
             Ok(false) => break,
             Err(code) => return code,

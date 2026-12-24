@@ -18,7 +18,9 @@
 
 //! What the emulated release compiles: index and literal words, control commands, compiled locals and the 8.4 compile failure.
 
-use super::super::{native_operation_currency, new_string, obj_bytes, release_all, Code, Interp};
+use super::super::{
+    native_operation_currency, new_string, obj_bytes, release_all, ArgLoc, Code, Interp,
+};
 use crate::namespace::NsId;
 use crate::obj;
 use crate::obj::TclObj;
@@ -305,12 +307,30 @@ impl Interp {
         {
             return Some(location);
         }
+        self.recorded_arg_loc(|location| location.object == obj)
+    }
+
+    /// [`Self::arg_loc`] of an argument to a command evaluated directly.
+    pub(in super::super) fn directly_evaluated_arg_loc(
+        &self,
+        obj: *mut TclObj,
+    ) -> Option<(Option<Rc<[u8]>>, u32)> {
+        if self.uses_jim_error_stack() {
+            return self.arg_loc(obj);
+        }
+        self.recorded_arg_loc(|location| location.direct && location.object == obj)
+    }
+
+    fn recorded_arg_loc(
+        &self,
+        selects: impl Fn(&ArgLoc) -> bool,
+    ) -> Option<(Option<Rc<[u8]>>, u32)> {
         self.arg_locs
             .borrow()
             .iter()
             .rev()
-            .find(|(o, _, _)| *o == obj)
-            .map(|(_, f, l)| (f.clone(), *l))
+            .find(|location| selects(location))
+            .map(|location| (location.file.clone(), location.line))
     }
 }
 

@@ -123,7 +123,11 @@ fn actual_expression_command_source_retains_its_birth_and_interpreter() {
     .unwrap();
     let root = native_source::retain_original_source_origin(original.as_ptr(), &context).unwrap();
     assert_eq!(
-        crate::builtins::eval_bool_expr(&mut interp, original.as_ptr()),
+        crate::builtins::eval_bool_expr(
+            &mut interp,
+            original.as_ptr(),
+            crate::interp::SubstitutionFrame::Own
+        ),
         Ok(true)
     );
     let observed = native_source::original_source_origin(original.as_ptr(), &context)

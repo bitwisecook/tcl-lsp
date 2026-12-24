@@ -239,6 +239,16 @@ impl Namespaces {
         )
     }
 
+    /// The present name of the visible or retained command that `matches`.
+    pub(crate) fn command_fqn_where(&self, matches: impl Fn(&Command) -> bool) -> Option<Vec<u8>> {
+        self.arena.iter().enumerate().find_map(|(ns, node)| {
+            node.commands.entries.iter().find_map(|(name, slot)| {
+                let binding = slot.binding.as_ref()?;
+                matches(&binding.command).then(|| self.command_fqn(ns, name))
+            })
+        })
+    }
+
     /// Every command generation currently resident in a visible or retained
     /// namespace table.
     pub(crate) fn command_generations(&self) -> std::collections::HashSet<u64> {

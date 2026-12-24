@@ -21,10 +21,13 @@
 use super::super::{
     DriveMode, Frame, OriginalExecutionOwner, RunExit, ScriptNamespace, Tick, TickAction,
 };
+use crate::cmd_frames::{CommandFrame, ScriptFrame};
 use crate::exec::ActivationUnit;
 use crate::interp::{Vm, err};
 use crate::value::Value;
-use tcl_runtime_api::{Code, Completion};
+use std::rc::Rc;
+use tcl_bytecode::Op;
+use tcl_runtime_api::{Code, CommandEvaluation, Completion};
 
 impl Vm {
     /// Run one activation stack to completion (the ordinary, non-coroutine path).
@@ -81,7 +84,18 @@ impl Vm {
         let previous_outer = std::mem::replace(&mut self.jim_errors.outer, current_evaluations);
         self.activation_depth += 1;
         self.evaluation_depth += 1;
-        let exit = self.drive_loop(acts, mode);
+        let caller = self.command_frame.clone();
+        let mut previous = caller.as_ref();
+        for frame in acts.iter().filter_map(|act| act.command_location.as_ref()) {
+            frame.attach(previous);
+            previous = Some(frame);
+        }
+        let exit = self.drive_loop(acts, mode, caller.as_ref());
+        if let Some(frame) = acts.iter().find_map(|act| act.command_location.as_ref()) {
+            // A suspended chain is attached to its next caller on resume.
+            frame.attach(None);
+        }
+        self.command_frame = caller;
         self.evaluation_depth -= 1;
         self.finish_cancellation();
         let restored = original.in_original(self, |vm| {
@@ -242,7 +256,7 @@ impl Vm {
                 match self.enter_proc_with_usage(&usage, &proc.proc, &proc.body, &invoked, &argv) {
                     Ok(()) => {
                         self.install_native_procedure_binding(proc.declaration_binding);
-                        let mut frame = Frame::new(proc.body, true);
+                        let mut frame = Frame::new_procedure(proc.body, &proc.proc, None);
                         // The C bytecode caller keeps its operand stack until
                         // TclNREvalObjv returns (tclExecute.c doInvocation/cleanupV).
                         // Move those same owning references with this activation.
@@ -269,7 +283,12 @@ impl Vm {
                 let mut frame = Frame::new_script(*script, label);
                 frame.cleanup_proc = cleanup_proc;
                 frame.fatal_tail = fatal_tail.or(frame.fatal_tail);
+                let parent = acts.last().expect("a child script has a parent");
                 if let ScriptNamespace::CommandBoundary(namespace) = namespace {
+                    frame.location = ScriptFrame::Substitution {
+                        first_line: Some(parent.running_line()),
+                        display_file: None,
+                    };
                     match self.enter_replay_namespace(&namespace) {
                         Ok(previous) => frame.replay_namespace_restore = previous,
                         Err(message) => {
@@ -281,6 +300,18 @@ impl Vm {
                             );
                         }
                     }
+                } else if parent.compiles_child_scripts() {
+                    frame.location = self.substitution_location(parent);
+                } else if parent.expression.is_some()
+                    && self.runtime_version().computed_expression_hides_caller()
+                    && acts.iter().nth_back(1).is_some_and(|frame| {
+                        frame.running_instruction().is_some_and(|instruction| {
+                            instruction.op == Op::EXPR_STK
+                                && instruction.evaluation == CommandEvaluation::Compiled
+                        })
+                    })
+                {
+                    frame.location = ScriptFrame::InPlaceOfCaller;
                 }
                 self.push_frame(acts, frame);
                 TickAction::Resume
@@ -371,10 +402,66 @@ impl Vm {
         self.poll_cancellation()
     }
 
+    /// Where a script substituted into the command `parent` runs is placed.
+    fn substitution_location(&self, parent: &Frame) -> ScriptFrame {
+        let direct = parent.running_instruction().is_some_and(|instruction| {
+            instruction.op == Op::EVAL_STK && instruction.evaluation == CommandEvaluation::Direct
+        });
+        ScriptFrame::Substitution {
+            first_line: Some(parent.running_line()),
+            display_file: (direct && self.direct_source_frame_active())
+                .then(|| self.normalised_script_filename())
+                .flatten(),
+        }
+    }
+
+    /// Point `info frame` at the command the top activation is about to run.
+    fn select_command_frame(&mut self, acts: &mut [Frame], caller: Option<&Rc<CommandFrame>>) {
+        let Some((top, parents)) = acts.split_last_mut() else {
+            return;
+        };
+        if top.command_location.is_none() {
+            let parent = parents
+                .iter()
+                .rev()
+                .find_map(|frame| frame.command_location.as_ref())
+                .or(caller);
+            let Some(context) = top
+                .location
+                .context(self.current_frame_id(), parent.map(Rc::as_ref))
+            else {
+                self.command_frame = parent.cloned();
+                return;
+            };
+            let frame = Rc::new(CommandFrame::new(
+                Rc::clone(&top.asm),
+                context,
+                top.unit != ActivationUnit::Script,
+            ));
+            if matches!(top.location, ScriptFrame::InPlaceOfCaller) {
+                frame.attach(parent.and_then(|frame| frame.physical_caller()).as_ref());
+            } else {
+                frame.attach(parent);
+            }
+            top.command_location = Some(frame);
+        }
+        if let Some(frame) = &top.command_location {
+            frame.set_pc(top.pc, || self.normalised_script_filename());
+            if !self
+                .command_frame
+                .as_ref()
+                .is_some_and(|active| Rc::ptr_eq(active, frame))
+            {
+                self.command_frame = Some(Rc::clone(frame));
+            }
+        }
+    }
+
     pub(in super::super) fn drive_loop(
         &mut self,
         acts: &mut Vec<Frame>,
         mode: DriveMode,
+        caller: Option<&Rc<CommandFrame>>,
     ) -> RunExit {
         // The top activation the previous tick's freshness check accepted, when
         // that tick resumed it without running anything else.
@@ -382,6 +469,7 @@ impl Vm {
         // The top activation last found fresh, and the world it was found in.
         let mut verified: Option<((usize, u64), crate::interp::ActivationFreshnessWorld)> = None;
         loop {
+            self.select_command_frame(acts, caller);
             let fresh = fresh_top.take();
             let top = acts.last().map(|frame| (acts.len(), frame.serial));
             if let Some(exit) = self.refused_before_tick(acts) {

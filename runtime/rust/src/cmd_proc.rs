@@ -692,7 +692,6 @@ fn apply_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         CallMeta {
             original_argv: Some(argv),
             err: ProcFrame::Lambda(&lambda),
-            fqn: None,
             source,
             body_line_base,
             link_vars: &[],
@@ -881,7 +880,6 @@ fn apply_native_c(
         CallMeta {
             original_argv: Some(argv),
             err: ProcFrame::Lambda(&lambda),
-            fqn: None,
             source: procedure.source.clone(),
             body_line_base: procedure.body_line_base,
             link_vars: &[],

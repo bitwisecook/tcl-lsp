@@ -390,7 +390,19 @@ impl Vm {
             tcl_runtime_api::CommandEvaluation::Compiled
         };
         self.push_script(path.to_owned());
-        let mut c = match self.eval_source_as(src, evaluation) {
+        let origin = crate::cmd_frames::FrameOrigin {
+            file: self
+                .normalised_script_filename()
+                .or_else(|| Some(Rc::from(path.as_bytes()))),
+            line_base: 0,
+        };
+        let frame = if evaluation == tcl_runtime_api::CommandEvaluation::Direct {
+            crate::cmd_frames::ScriptFrame::DirectSource(origin)
+        } else {
+            crate::cmd_frames::ScriptFrame::Source(origin)
+        };
+        let reached = self.evaluating_at(frame, |vm| vm.eval_source_as(src, evaluation));
+        let mut c = match reached {
             Ok(completion) => completion,
             Err(error) => crate::command::completion_from_tcl_error(self, error),
         };
@@ -896,7 +908,12 @@ impl Vm {
             OriginalScriptRun::Words(words) => {
                 return Ok(self.run_original_object_body(value.clone(), words));
             }
-            OriginalScriptRun::Unit(unit) => self.run_compiled_unit(*unit),
+            OriginalScriptRun::Unit(unit) => {
+                if self.pending.script_frame.is_none() {
+                    self.pending.script_frame = Some(self.control_script_location(value));
+                }
+                self.run_compiled_unit(*unit)
+            }
             OriginalScriptRun::Finished(completion) => completion,
         };
         if completion.code == Code::Error {

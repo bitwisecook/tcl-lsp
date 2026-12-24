@@ -171,6 +171,25 @@ impl Vm {
         }
     }
 
+    pub(crate) fn current_frame_id(&self) -> Option<u64> {
+        self.frames.last().map(|frame| frame.activation.serial)
+    }
+
+    pub(crate) fn frame_distance(&self, id: u64) -> Option<usize> {
+        self.frames
+            .iter()
+            .rev()
+            .position(|frame| frame.activation.serial == id)
+    }
+
+    /// The words of the call that made the frame `id`, while it is active.
+    pub(crate) fn frame_arguments(&self, id: u64) -> Option<&[Value]> {
+        self.frames
+            .iter()
+            .find(|frame| frame.activation.serial == id)
+            .map(|frame| frame.call_argv.as_slice())
+    }
+
     /// Issued identity of the actual selected variable activation.
     pub(crate) fn native_oo_variable_activation(&self) -> u64 {
         self.frames

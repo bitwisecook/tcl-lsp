@@ -493,8 +493,9 @@ impl Vm {
         }
         let completion = match self.prepare_script_commands_value(body) {
             Ok(prepared) if prepared.prefix.is_some() => {
+                let prefix = prepared.prefix.expect("selected prefix");
                 return Err(Box::new(Tick::PushScript {
-                    script: Box::new(prepared.prefix.expect("selected prefix")),
+                    script: Box::new(prefix.with_frame(self.control_script_location(body))),
                     label: None,
                     cleanup_proc: None,
                     fatal_tail: prepared.fatal_tail,
@@ -896,8 +897,11 @@ impl Vm {
                 crate::cmd_control::ControlStep::Script(script) => {
                     match self.prepare_script_commands_value(&script) {
                         Ok(prepared) if prepared.prefix.is_some() => {
+                            let prefix = prepared.prefix.expect("prefix present");
                             return Tick::PushScript {
-                                script: Box::new(prepared.prefix.expect("prefix present")),
+                                script: Box::new(
+                                    prefix.with_frame(self.control_script_location(&script)),
+                                ),
                                 label: None,
                                 cleanup_proc: None,
                                 fatal_tail: prepared.fatal_tail,

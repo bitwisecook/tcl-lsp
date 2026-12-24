@@ -1067,7 +1067,8 @@ pub unsafe extern "C" fn tcl_expr_bool(expr: *mut TclObj) -> i32 {
 /// `expr` must be live; `interp` is the retained original operation target.
 #[cfg(have_tommath)]
 unsafe fn expr_bool_impl(interp: &mut Interp, expr: *mut TclObj) -> i32 {
-    let ok = crate::builtins::eval_bool_expr(interp, expr);
+    let ok =
+        crate::builtins::eval_bool_expr(interp, expr, crate::interp::SubstitutionFrame::Shared);
     i32::from(matches!(ok, Ok(true)))
 }
 

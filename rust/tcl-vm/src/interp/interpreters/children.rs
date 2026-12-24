@@ -609,10 +609,17 @@ impl Vm {
             Err(error) => return crate::command::completion_from_cmd_error(self, error),
         };
         let source = tcl_lexer::SourceImage::native(bytes.as_ref());
+        let frame = match operands {
+            [script] => self.literal_body_location(script),
+            _ => None,
+        };
         let completion = self.in_interp(id, |vm| {
             let idle = vm.evaluation_depth == 0;
             vm.reset_idle_descendant_cancellations();
-            let mut completion = match vm.eval_source_image_at_internal(&source, None) {
+            let reached = vm.evaluating_at(frame.into(), |vm| {
+                vm.eval_source_image_at_internal(&source, None)
+            });
+            let mut completion = match reached {
                 Ok(completion) => completion,
                 Err(error) => crate::command::completion_from_tcl_error(vm, error),
             };
@@ -620,15 +627,7 @@ impl Vm {
             if idle {
                 vm.update_return_info(&mut completion);
             }
-            completion = vm.settle_child_error(completion);
-            // C hands the child's result to the caller (`TclTransferResult`)
-            // before `Tcl_Release` can delete the child, so the result
-            // outlives the child's objects.
-            if vm.interp_retires_on_return(id) {
-                completion.result = completion.result.into_native_reference();
-                completion.options = completion.options.into_native_reference();
-            }
-            completion
+            vm.settle_child_error(completion)
         });
         if let Err(error) = original_name_scope.check(self) {
             drop(completion);
@@ -682,6 +681,11 @@ impl Vm {
     /// Give a child's error the options its parent adopts. An error no command
     /// has logged starts its `errorInfo` with its message.
     fn settle_child_error(&mut self, mut completion: Completion<Value>) -> Completion<Value> {
+        // C hands the child's result to the caller (`TclTransferResult`)
+        // before it resets the child or `Tcl_Release` can delete it, so the
+        // result outlives the child's objects.
+        completion.result = completion.result.into_native_reference();
+        completion.options = completion.options.into_native_reference();
         if self.execution_refusal.is_some() {
             return completion;
         }

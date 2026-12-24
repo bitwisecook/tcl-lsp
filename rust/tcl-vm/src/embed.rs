@@ -758,6 +758,7 @@ impl Vm {
                 statics: None,
                 body: None,
                 body_src: Value::new_native_string_bytes(body.as_bytes()),
+                body_location: None,
                 usage_name: None,
                 call_identity: None,
                 lambda_term: None,

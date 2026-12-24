@@ -253,16 +253,12 @@ pub(crate) struct CmdFrame {
     /// The file this script came from (`source`d / a proc defined in one) — the
     /// `file` key (present for `source` frames).
     file: Option<Rc<[u8]>>,
-    /// The proc FQN this frame runs in (a proc call; `eval`/`uplevel` bodies
-    /// inherit the enclosing proc) — the `proc` key. `None` at the global level.
-    proc: Option<Vec<u8>>,
+    /// The procedure, lambda, or method this frame runs in (`eval`/`uplevel`
+    /// bodies inherit the enclosing one). `None` at the global level.
+    owner: Option<FrameOwner>,
     /// The proc (call) level this frame runs in; the `level` key is the distance
     /// from the current level (`current_level - this`).
     level: usize,
-    /// Omit the `level` key — C drops it when the frame's CallFrame is not on the
-    /// current var-scope chain, which is the `uplevel` case (its body runs in a
-    /// redirected scope).
-    omit_level: bool,
     /// The **stack index** (identity, not logical level) of the CallFrame this
     /// cmd-frame runs in — C's `framePtr->framePtr`. `level` alone can't identify
     /// the frame (an `uplevel`-invoked proc shares its caller's level), so the
@@ -288,19 +284,34 @@ pub(crate) struct CmdFrame {
     cmd: Vec<u8>,
     original_command: Option<obj::Owned>,
     line: u32,
-    /// TclOO method context for `info frame`: `(method-name, declarer-kind,
-    /// declarer-name)` where kind is `class`/`object`. Present for a method
-    /// body, where C reports `method`/`class`|`object` instead of `proc`.
-    /// `method-name` is empty for a constructor/destructor.
-    oo: Option<(Vec<u8>, Vec<u8>, Vec<u8>)>,
-    /// The lambda expression for an `apply` body's `info frame` (`lambda <expr>`
-    /// in place of `proc`, C's `TclInfoFrame`). `None` for a normal proc/method.
-    lambda: Option<Vec<u8>>,
 }
 
-/// A TIP 280 literal-argument location: `(objPtr, file, line)` (C's `lineLABCPtr`
-/// entry) — see [`Interp::arg_locs`].
-type ArgLoc = (*mut TclObj, Option<Rc<[u8]>>, u32);
+/// What a frame's body belongs to. A command is held by identity, so that
+/// `info frame` reports the name it has when asked, or none once it is gone.
+#[derive(Clone)]
+enum FrameOwner {
+    /// The `proc` key.
+    Procedure(std::rc::Weak<ProcDef>),
+    /// The `lambda` key: the whole lambda expression.
+    Lambda(Rc<[u8]>),
+    /// The `method` key, with the `class` or `object` that declares it.
+    Method {
+        name: Rc<[u8]>,
+        kind: Rc<[u8]>,
+        declarer: tcl_core_types::OoId,
+    },
+}
+
+/// A TIP 280 literal-argument location (C's `lineLABCPtr` entry) — see
+/// [`Interp::arg_locs`].
+struct ArgLoc {
+    object: *mut TclObj,
+    file: Option<Rc<[u8]>>,
+    line: u32,
+    /// The command holding the argument is evaluated directly rather than
+    /// compiled, so `uplevel` finds the location too.
+    direct: bool,
+}
 
 /// One variable-trace callback collected during namespace teardown: the
 /// variable's reported name (including any `(element)`), the trace's command
@@ -336,17 +347,14 @@ impl CmdFrame {
         CmdFrame {
             kind: FrameKind::Eval,
             file: None,
-            proc: None,
+            owner: None,
             level: 0,
-            omit_level: false,
             frame_index: 0,
             line_base: 0,
             proc_line_base: 0,
             cmd: Vec::new(),
             original_command: None,
             line: 1,
-            oo: None,
-            lambda: None,
         }
     }
 }
@@ -734,6 +742,8 @@ pub(crate) use commands::CommandVisibilityOutcome;
 pub(crate) use commands::{CommandVisibilityOp, OoCommandRole};
 pub(crate) use dispatch::{CallMeta, MethodFrameWhat, ProcFrame};
 use evaluation::line_of;
+#[cfg(have_tommath)]
+pub(crate) use evaluation::{EnteredSubstitutionFrame, SubstitutionFrame};
 #[cfg(debug_assertions)]
 use limits::trace_native_depth_refusal;
 use limits::NATIVE_EVAL_DEPTH_LIMIT;

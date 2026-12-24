@@ -20,6 +20,7 @@
 
 use super::super::{
     cmd_trace_owned_by, CommandGenerationLookup, ImportQueryPurpose, ImportQueryTarget, Interp,
+    ProcDef,
 };
 use super::Command;
 use crate::namespace::{NsId, GLOBAL};
@@ -65,6 +66,27 @@ impl Interp {
             }
             let fqn = tcl_syntax::naming::root_unrooted_key_bytes(name);
             Some((fqn, binding.command.clone()))
+        })
+    }
+
+    /// The present name of the command `declaration` defines, `None` once the
+    /// command is deleted or redefined.
+    pub(in super::super) fn procedure_command_name(
+        &self,
+        declaration: &std::rc::Weak<ProcDef>,
+    ) -> Option<Vec<u8>> {
+        let declaration = declaration.upgrade()?;
+        let holds = |command: &Command| {
+            matches!(command, Command::Proc(procedure)
+                if Rc::ptr_eq(&procedure.declaration(), &declaration))
+        };
+        let visible = self.namespaces.borrow().command_fqn_where(holds);
+        visible.or_else(|| {
+            self.hidden
+                .borrow()
+                .iter()
+                .find(|(_, binding)| holds(&binding.command))
+                .map(|(name, _)| tcl_syntax::naming::root_unrooted_key_bytes(name))
         })
     }
 

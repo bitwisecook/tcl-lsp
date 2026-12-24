@@ -453,10 +453,10 @@ impl Interp {
                 original_argv: original_argv.as_deref(),
                 err: ProcFrame::Method {
                     kind,
+                    declarer: prov,
                     owner: &self.oo_name(prov),
                     what,
                 },
-                fqn: None,
                 source,
                 body_line_base,
                 link_vars: &vars,

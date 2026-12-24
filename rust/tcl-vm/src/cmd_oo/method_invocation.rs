@@ -531,6 +531,7 @@ fn prepare_method_step(
         statics: None,
         body,
         body_src: m.body_src.clone(),
+        body_location: m.body_location.clone(),
         usage_name: Some(usage_prefix.to_vec()),
         call_identity: Some(call_identity),
         lambda_term: None,
@@ -784,13 +785,21 @@ pub(super) fn builtin_method(
                     let result = crate::command::completion_from_cmd_error(vm, error);
                     return active.finish(vm, result);
                 }
-                let res = match vm.eval_original_script_value(
-                    &script,
-                    tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody,
-                    args.first()
-                        .filter(|_| args.len() == 1)
-                        .and_then(Value::source_location),
-                ) {
+                let location = args
+                    .first()
+                    .filter(|_| args.len() == 1)
+                    .and_then(Value::source_location);
+                let frame = match args {
+                    [body] => vm.literal_body_location(body),
+                    _ => None,
+                };
+                let res = match vm.evaluating_at(frame.into(), |vm| {
+                    vm.eval_original_script_value(
+                        &script,
+                        tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody,
+                        location,
+                    )
+                }) {
                     Ok(c) => c,
                     Err(e) => crate::command::completion_from_tcl_error(vm, e),
                 };

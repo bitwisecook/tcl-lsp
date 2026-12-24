@@ -535,7 +535,7 @@ pub unsafe extern "C" fn tcl_codegen_expr_bool(
 
 #[cfg(have_tommath)]
 fn expr_bool_eval_impl(interp: &mut Interp, expr: *mut TclObj) -> Result<bool, Code> {
-    crate::builtins::eval_bool_expr(interp, expr)
+    crate::builtins::eval_bool_expr(interp, expr, crate::interp::SubstitutionFrame::Shared)
 }
 
 #[cfg(not(have_tommath))]

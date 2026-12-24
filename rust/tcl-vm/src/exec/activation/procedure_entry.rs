@@ -488,6 +488,7 @@ impl Vm {
         self.install_native_procedure_binding(activation.declaration_binding);
         let mut frame = frame;
         frame.activation = Some(self.native_oo_variable_activation());
+        let owner = frame.command_frame_owner();
         if let Err(error) = active.push_method(self, frame) {
             crate::interp::oo_cleanup::retain_error(self, &error);
             active.retire_call(self, false);
@@ -495,7 +496,11 @@ impl Vm {
             let result = crate::command::completion_from_cmd_error(self, error);
             return Err(result);
         }
-        let mut body = Box::new(Frame::new(activation.body, true));
+        let mut body = Box::new(Frame::new_procedure(
+            activation.body,
+            &activation.proc,
+            Some(owner),
+        ));
         body.oo_call_exit = active.saved_call_exit();
         Ok(body)
     }

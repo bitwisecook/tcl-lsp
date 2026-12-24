@@ -523,6 +523,8 @@ pub(crate) struct PendingControl {
     /// The activation deferred by the command being dispatched is part of the
     /// procedure body that holds the command, not a unit of its own.
     pub(crate) procedure_body: bool,
+    /// The location of the script the command being dispatched evaluates.
+    pub(crate) script_frame: Option<crate::cmd_frames::ScriptFrame>,
 }
 
 /// Written invocation and selected native implementation are independent.
@@ -918,6 +920,8 @@ pub struct InterpState {
     ns_vars: HashMap<NsId, VarTable>,
     /// Stable cells declared through TIP 677 `const`.
     const_vars: rustc_hash::FxHashSet<VarId>,
+    /// The location of the command being run (TIP 280).
+    pub(crate) command_frame: Option<Rc<crate::cmd_frames::CommandFrame>>,
     /// Command table (builtins + user procs), keyed by canonical name — a
     /// builtin's simple name, or a proc's namespace-qualified name without the
     /// leading `::` (e.g. `foo::bar`; a global proc is just `bar`).

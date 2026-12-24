@@ -778,6 +778,7 @@ pub(super) fn default_method(original: &Value, writable: bool) -> Method {
         },
         compiled_body: None,
         body_src: Value::empty(),
+        body_location: None,
         forward: None,
         property: Some(Rc::new(NativePropertyAccessor {
             original: original.clone(),

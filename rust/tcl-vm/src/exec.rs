@@ -41,6 +41,7 @@ use crate::interp::native_operation_currency::{NativeOperationCurrency, NativeOp
 use tcl_bytecode::{FunctionAsm, ModuleAsm, Op};
 use tcl_runtime_api::{Code, Completion, FatalTail};
 
+use crate::cmd_frames::{CommandFrame, ScriptFrame};
 use crate::command::Command;
 use crate::interp::{CmdTraceEntry, CommandSidecarHandle, CommandSidecarKey, Vm, err};
 use crate::value::Value;
@@ -183,6 +184,8 @@ pub(crate) struct Frame {
     direct_source_operands: Option<Box<crate::literal_pool::PlainSourceOperands>>,
     jim_evaluation: crate::interp::OriginalJimEvaluationFrame,
     source_location: Option<tcl_runtime_api::script_source_location::ScriptSourceLocation>,
+    location: ScriptFrame,
+    command_location: Option<Rc<CommandFrame>>,
     /// Canonical unrooted namespace whose command bindings this bytecode was
     /// specialised against.
     source_namespace: crate::compiled::CompiledUnitNamespace,
@@ -1135,6 +1138,10 @@ impl Vm {
                 "compiled artifact identity or pack claims are no longer available".into(),
             );
         }
+        let unit = match self.pending.script_frame.take() {
+            Some(frame) => unit.with_frame(frame),
+            None => unit,
+        };
         self.run_activation(Box::new(Frame::new(unit, false)))
     }
 
@@ -1144,6 +1151,7 @@ impl Vm {
         original: Value,
         words: crate::NativeListItems,
     ) -> Completion<Value> {
+        self.pending.script_frame = None;
         let state = crate::cmd_control::ControlState::object_body_eval(original, words);
         let placeholder = self.current_placeholder_unit();
         self.run_activation(Box::new(Frame::new_control(state, placeholder)))

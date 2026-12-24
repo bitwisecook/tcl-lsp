@@ -18,7 +18,7 @@
 
 //! Executing one instruction: source revalidation, the generic invocation and the opcode dispatch.
 
-use super::super::{line_of, obj, Code, Interp};
+use super::super::{line_of, obj, ArgLoc, Code, Interp};
 use super::native_list_conversion::{BodyListArguments, BodyListFrame};
 use super::{
     native_list_conversion, unavailable, BodyExecution, CommandInstruction, EvaluatedTarget,
@@ -182,9 +182,12 @@ impl Interp {
                                 artifact.image.bytes(),
                                 word.original.span().start() as usize,
                             );
-                        self.arg_locs
-                            .borrow_mut()
-                            .push((value.as_ptr(), file.clone(), line));
+                        self.arg_locs.borrow_mut().push(ArgLoc {
+                            object: value.as_ptr(),
+                            file: file.clone(),
+                            line,
+                            direct: false,
+                        });
                         added += 1;
                     }
                 }
@@ -311,38 +314,7 @@ impl Interp {
                     obj::Owned::fresh(value)
                 };
                 let target = crate::cmd_eval::select_compiled_uplevel_frame(self, level.as_ptr())?;
-                let location = if recipe.script_words.len() == 1 {
-                    command.words[recipe.script_words.start]
-                        .literal
-                        .and_then(|_| {
-                            let frames = self.cmd_frames.borrow();
-                            let frame = frames.last()?;
-                            let file = frame.file.clone()?;
-                            Some((
-                                Some(file),
-                                frame.line_base
-                                    + line_of(
-                                        artifact.image.bytes(),
-                                        command.words[recipe.script_words.start]
-                                            .original
-                                            .span()
-                                            .start()
-                                            as usize,
-                                    ),
-                            ))
-                        })
-                } else {
-                    None
-                };
-                if let Some((file, line)) = location.as_ref() {
-                    self.arg_locs
-                        .borrow_mut()
-                        .push((script.as_ptr(), file.clone(), *line));
-                }
                 let code = self.eval_uplevel_obj(target, script.as_ptr());
-                if location.is_some() {
-                    self.arg_locs.borrow_mut().pop();
-                }
                 if code == Code::Error {
                     self.append_body_frame(b"uplevel");
                 }

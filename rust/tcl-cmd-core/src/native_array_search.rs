@@ -215,12 +215,7 @@ fn failure_error(protocol: Protocol, failure: Failure, handle: &[u8], name: &[u8
             primitive_getter: None,
         });
     }
-    error(
-        protocol,
-        message,
-        b"ARRAYSEARCH",
-        protocol.c_string(handle),
-    )
+    error(protocol, message, b"ARRAYSEARCH", protocol.c_string(handle))
 }
 
 fn error(protocol: Protocol, message: Vec<u8>, category: &[u8], name: &[u8]) -> CmdError {

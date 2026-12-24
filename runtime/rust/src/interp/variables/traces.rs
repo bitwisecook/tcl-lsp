@@ -598,7 +598,7 @@ impl Interp {
                             .native_variable_trace_protocol()
                         {
                             Some(protocol) => {
-                                self.eval_str(protocol.variable_callback_source(&line))
+                                self.eval_callback(protocol.variable_callback_source(&line))
                             }
                             None => self.report_cmd_error(
                                 tcl_syntax::value::ValueError::CommandProtocolUnavailable(

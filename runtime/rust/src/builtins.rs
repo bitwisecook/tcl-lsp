@@ -30,6 +30,8 @@ use tcl_syntax::expr::operators::{ALL_BIN_OPS, ALL_UNARY_OPS};
 use crate::frame::VarError;
 use crate::interp::native_arguments::OriginalArguments;
 use crate::interp::{obj_bytes, Code, Interp};
+#[cfg(have_tommath)]
+use crate::interp::{EnteredSubstitutionFrame, SubstitutionFrame};
 // The transient `1` of a tower `incr` is the only fresh object left to drop
 // by hand; every other path now stores through `store_var_result`.
 use crate::interp::drop_fresh;
@@ -904,16 +906,46 @@ fn subst_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Err(code) => code,
         };
     }
-    if matches!(
+    let src = obj_bytes(last);
+    let frame = if compiles_templates(interp) {
+        interp.substitution_frame(argv)
+    } else {
+        SubstitutionFrame::Own
+    };
+    let entered = interp.enter_substitution_frame(frame, &src);
+    let shared_line = match (&entered, interp.arg_location(last)) {
+        (EnteredSubstitutionFrame::Shared, Some((_, line))) => interp.push_cond_line_base(line),
+        _ => None,
+    };
+    let code = substitute_template(interp, last, &src, flags);
+    if let Some(line) = shared_line {
+        interp.restore_line_base(line);
+    }
+    interp.leave_substitution_frame(entered);
+    code
+}
+
+/// Whether the release compiles a `subst` template (`TclSubstCompile`).
+fn compiles_templates(interp: &Interp) -> bool {
+    matches!(
         interp.native_invocation_dialect().tcl_version,
         Some(
             tcl_dialect::TclVersion::V8_6
                 | tcl_dialect::TclVersion::V9_0
                 | tcl_dialect::TclVersion::V9_1
         )
-    ) {
+    )
+}
+
+fn substitute_template(
+    interp: &mut Interp,
+    template: *mut TclObj,
+    src: &[u8],
+    flags: crate::subst::SubstFlags,
+) -> Code {
+    if compiles_templates(interp) {
         return interp.substitute_original_c_template(
-            last,
+            template,
             tcl_runtime_api::native_substitution::NativeSubstitutionFlags::new(
                 flags.backslashes,
                 flags.cmds,
@@ -921,11 +953,7 @@ fn subst_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             ),
         );
     }
-    let src = obj_bytes(last);
-    // TIP 280: a `[...]` inside the substituted string reports the line it sits
-    // on, derived from the argument word's recorded source location.
-    let loc = interp.arg_location(last);
-    match interp.do_subst_located(&src, flags, loc) {
+    match interp.do_subst(src, flags) {
         Ok(bytes) => {
             match interp.native_invocation_dialect().native_string_protocol() {
                 Some(protocol) => interp.set_result_bytes(&protocol.host_decoded_bytes(&bytes)),
@@ -1275,7 +1303,11 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // on that object. A multi-word `expr` concatenates into fresh text that
     // belongs to no object, and re-parses.
     let cached_on = (argv.len() == 2).then(|| argv[1]);
-    eval_expr_prepared_source(interp, cached_on, &src)
+    let frame = interp.substitution_frame(argv);
+    let entered = interp.enter_substitution_frame(frame, &src);
+    let code = eval_expr_prepared_source(interp, cached_on, &src);
+    interp.leave_substitution_frame(entered);
+    code
 }
 
 /// Evaluate an original expression token without command lookup or argv reconstruction.
@@ -1285,7 +1317,10 @@ pub(crate) fn eval_expr_original(interp: &mut Interp, original: *mut TclObj) -> 
         Ok(bytes) => bytes,
         Err(error) => return interp.report_cmd_error(error.into()),
     };
-    eval_expr_prepared_source(interp, Some(original), &bytes)
+    let entered = interp.enter_substitution_frame(interp.computed_expression_frame(), &bytes);
+    let code = eval_expr_prepared_source(interp, Some(original), &bytes);
+    interp.leave_substitution_frame(entered);
+    code
 }
 
 #[cfg(have_tommath)]
@@ -1534,9 +1569,15 @@ fn raise_expr_parse_error(
 /// carries the completion code (with the interp result already set to the error
 /// message). A located-literal condition shifts the shared frame's `line_base` to
 /// the condition word so a `[cmd]` substitution inside reports its file-absolute
-/// line (TIP 280); the base is restored afterward.
+/// line (TIP 280); the base is restored afterward. `frame` is
+/// [`SubstitutionFrame::Shared`](crate::interp::SubstitutionFrame) for a condition
+/// compiled with its command.
 #[cfg(have_tommath)]
-pub(crate) fn eval_bool_expr(interp: &mut Interp, cond: *mut TclObj) -> Result<bool, Code> {
+pub(crate) fn eval_bool_expr(
+    interp: &mut Interp,
+    cond: *mut TclObj,
+    frame: crate::interp::SubstitutionFrame,
+) -> Result<bool, Code> {
     let currency = crate::interp::native_operation_currency::NativeOperationCurrency::issue(interp)
         .map_err(|error| {
             interp.report_cmd_error(tcl_cmd_core::CmdError::from_execution_refusal(error))
@@ -1546,18 +1587,16 @@ pub(crate) fn eval_bool_expr(interp: &mut Interp, cond: *mut TclObj) -> Result<b
     currency.ensure_current().map_err(|error| {
         interp.report_cmd_error(tcl_cmd_core::CmdError::from_execution_refusal(error))
     })?;
-    let saved = match interp.arg_location(cond) {
-        Some((_, line)) => interp.push_cond_line_base(line),
-        None => None,
-    };
     let node = match parse_runtime_expr_cached(interp, Some(cond), &src) {
         Ok(node) => node,
-        Err(e) => {
-            if let Some(old) = saved {
-                interp.restore_line_base(old);
-            }
-            return Err(raise_expr_parse_error(interp, &src, e));
+        Err(e) => return Err(raise_expr_parse_error(interp, &src, e)),
+    };
+    let entered = interp.enter_substitution_frame(frame, &src);
+    let saved = match (&entered, interp.arg_location(cond)) {
+        (crate::interp::EnteredSubstitutionFrame::Shared, Some((_, line))) => {
+            interp.push_cond_line_base(line)
         }
+        _ => None,
     };
     let mut ctx = InterpExprCtx {
         interp: &mut *interp,
@@ -1575,6 +1614,7 @@ pub(crate) fn eval_bool_expr(interp: &mut Interp, cond: *mut TclObj) -> Result<b
     if let Some(old) = saved {
         interp.restore_line_base(old);
     }
+    interp.leave_substitution_frame(entered);
     // Keep the entry world across effectful raw evaluation. A changed-and-
     // restored engine cannot donate a fresh result-producer receipt.
     currency.ensure_current().map_err(|error| {

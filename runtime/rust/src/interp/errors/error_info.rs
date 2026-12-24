@@ -384,9 +384,9 @@ impl Interp {
             ProcFrame::JimLambda => return,
             ProcFrame::Proc(name) => callable_frame_text("procedure", name),
             ProcFrame::Lambda(name) => callable_frame_text("lambda term", name),
-            ProcFrame::Method { kind, owner, what } => {
-                method_frame_text(kind == b"object", owner, what)
-            }
+            ProcFrame::Method {
+                kind, owner, what, ..
+            } => method_frame_text(kind == b"object", owner, what),
         };
         self.append_frame_line(&inner);
         self.exc.borrow_mut().already_logged = false;

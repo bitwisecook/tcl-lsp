@@ -387,6 +387,7 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     "wrong # args: should be \"info complete command\"",
                 ),
             },
+            "frame" => crate::cmd_frames::info_frame(vm, rest),
             // `info level ?number?` — the shared Family-B core over `Introspect`
             // (`tcl_cmd_core::info::level`); the VM is a thin adapter mapping
             // `Result<Value, CmdError>` onto its completion ABI.

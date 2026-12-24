@@ -99,6 +99,7 @@ mod cmd_dict;
 mod cmd_event;
 mod cmd_file;
 mod cmd_format;
+mod cmd_frames;
 mod cmd_info;
 mod cmd_list;
 mod cmd_lseq;

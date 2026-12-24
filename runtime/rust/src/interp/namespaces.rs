@@ -185,17 +185,14 @@ impl Interp {
         let frame = CmdFrame {
             kind,
             file,
-            proc: None,
+            owner: None,
             level: ns_level,
-            omit_level: false,
             frame_index: ns_index,
             line_base,
             proc_line_base: line_base,
             cmd: Vec::new(),
             original_command: None,
             line: 1,
-            oo: None,
-            lambda: None,
         };
         let code = match original_body {
             Some((purpose, original)) => self.eval_original_body_framed(purpose, original, frame),

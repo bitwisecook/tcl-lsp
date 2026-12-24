@@ -81,7 +81,6 @@ fn entered_import(
     let mut meta = CallMeta {
         original_argv: Some(&argv),
         err: ProcFrame::Proc(helper.name().as_bytes()),
-        fqn: Some(&location.qualified_name),
         source: declaration.source.clone(),
         body_line_base: declaration.body_line_base,
         link_vars: &[],

@@ -183,8 +183,7 @@ fn shared_math_using(
             if let Some(integer) = crate::expr::value_as_bigint_with_stages(value, original)? {
                 return Ok(NumValue::Big(integer));
             }
-            if release == Some(tcl_dialect::TclVersion::V8_4)
-                && refused_range_84(value, original)?
+            if release == Some(tcl_dialect::TclVersion::V8_4) && refused_range_84(value, original)?
             {
                 return Err(TclError::Guest(non_numeric_84()));
             }

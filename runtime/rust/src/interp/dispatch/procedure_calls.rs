@@ -171,7 +171,6 @@ impl Interp {
                 CallMeta {
                     original_argv: Some(argv),
                     err: ProcFrame::Proc(&name),
-                    fqn: Some(&location.qualified_name),
                     source: def.source.clone(),
                     body_line_base: def.body_line_base,
                     link_vars: &[],

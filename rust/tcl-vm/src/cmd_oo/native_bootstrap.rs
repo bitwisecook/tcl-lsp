@@ -37,6 +37,7 @@ fn intrinsic(role: NativeOoIntrinsicMethod, public: bool) -> Method {
         },
         compiled_body: None,
         body_src: Value::empty(),
+        body_location: None,
         forward: None,
         property: None,
         intrinsic: Some(role),

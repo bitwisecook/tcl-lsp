@@ -481,6 +481,15 @@ impl TclVersion {
         matches!(self, Self::V9_0 | Self::V9_1)
     }
 
+    /// Whether an expression that a compiled `expr` computes hides the frame
+    /// running it from `info frame`. Measured with `expr $e` in a procedure,
+    /// `e` holding a command: tclsh 8.5.19 shows the procedure's caller above
+    /// the expression, 8.6.18 shows the procedure's own `expr $e`.
+    #[must_use]
+    pub const fn computed_expression_hides_caller(self) -> bool {
+        matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
     /// Whether `package require` runs an `ifneeded` script that `package
     /// unknown` registered even when the handler also provided the package.
     /// Earlier releases look for the provided version first.

@@ -1128,9 +1128,7 @@ impl OriginalVariableCleanup {
             .ok()
             .and_then(|state| state.var_arena.original_unset_search_owner(id))
             .filter(|owner| {
-                *owner == id
-                    || !named_whole
-                    || protocol.version().unset_alias_ends_array_searches()
+                *owner == id || !named_whole || protocol.version().unset_alias_ends_array_searches()
             });
         if let Some(searches) = searches {
             let _ = self.retire(vm, VariableRetirement::searches(searches));

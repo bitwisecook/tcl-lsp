@@ -55,7 +55,7 @@ impl Interp {
         // numbered by the file's own lines (base 0, the file *is* the script).
         let mut frame = self.inherited_cmd_frame();
         frame.kind = FrameKind::Source;
-        frame.file = Some(Rc::from(name));
+        frame.file = Some(self.script_file_location(name));
         frame.line_base = 0;
         self.next_evaluation.set(Some(evaluation));
         let code = if self.invocation_string_protocol()
@@ -113,6 +113,22 @@ impl Interp {
             CommandEvaluation::Compiled
         };
         self.eval_sourced_boundary(script, name, evaluation, |_, code| code)
+    }
+
+    /// The path `info frame` gives for the script file `name`: C normalises it,
+    /// Jim keeps it as given.
+    fn script_file_location(&self, name: &[u8]) -> Rc<[u8]> {
+        if name.is_empty() || self.uses_jim_error_stack() {
+            return Rc::from(name);
+        }
+        let host = self.host();
+        let path = tcl_cmd_core::path::normalize(
+            name,
+            self.runtime_version(),
+            host.env(),
+            host.filesystem(),
+        );
+        path.map_or_else(|_| Rc::from(name), Rc::from)
     }
 
     /// Run `f`, whose script loop evaluates the script the command `command`
@@ -339,6 +355,19 @@ impl Interp {
     /// a nested call takes the evaluation of the script it runs within.
     pub fn eval_str(&mut self, src: &[u8]) -> Code {
         self.eval_str_boundary(src, CommandEvaluation::Direct, |_, code| code)
+    }
+
+    /// Evaluate the script a callback assembled, in an `info frame` level of
+    /// its own.
+    pub(in super::super) fn eval_callback(&mut self, src: &[u8]) -> Code {
+        if self.cmd_frames.borrow().is_empty() {
+            return self.eval_str(src);
+        }
+        let frame = self.unlocated_frame();
+        self.cmd_frames.borrow_mut().push(frame);
+        let code = self.eval_str(src);
+        self.cmd_frames.borrow_mut().pop();
+        code
     }
 
     /// Evaluate a script and return an owned, byte-preserving completion.

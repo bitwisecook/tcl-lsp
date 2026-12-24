@@ -408,6 +408,19 @@ impl ControlState {
         state
     }
 
+    /// Where `info frame` places the command this state runs itself.
+    pub(crate) fn frame_location(&self) -> crate::cmd_frames::ScriptFrame {
+        match &self.kind {
+            ControlKind::ObjectEval {
+                original, label, ..
+            } => crate::cmd_frames::ScriptFrame::List {
+                command: original.clone(),
+                uplevel: *label == "uplevel",
+            },
+            _ => crate::cmd_frames::ScriptFrame::Transparent,
+        }
+    }
+
     pub(crate) fn original_object_invocation(&self) -> Option<&[Value]> {
         match &self.kind {
             ControlKind::ObjectEval { words, .. } => Some(words),

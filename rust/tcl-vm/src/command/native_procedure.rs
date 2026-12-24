@@ -450,6 +450,7 @@ mod tests {
             statics: None,
             body: None,
             body_src: body,
+            body_location: None,
             usage_name: None,
             call_identity: None,
             lambda_term: None,

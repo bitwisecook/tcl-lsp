@@ -829,6 +829,9 @@ impl Vm {
         c = self.validate_unwind_boundary(acts, c);
         loop {
             let mut act = acts.pop().expect("unwinding a non-empty stack");
+            if let Some(location) = &act.command_location {
+                self.command_frame = location.physical_caller();
+            }
             // An ordinary cancellation abandons the whole bytecode unit, whose
             // inline bodies can be activations of their own here.
             skip_handlers =

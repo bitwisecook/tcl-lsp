@@ -168,6 +168,8 @@ pub struct ProcDef {
     pub(crate) body: Option<crate::compiled::CompiledUnit>,
     /// Original body source text — used by `info body`.
     pub body_src: Value,
+    /// Where the body was written, for `info frame`.
+    pub(crate) body_location: Option<crate::cmd_frames::FrameOrigin>,
     /// Overrides the leading token of the `wrong # args` usage message. `None`
     /// uses the (simple) proc name; `apply` sets `"apply lambdaExpr"` so the
     /// message reads `wrong # args: should be "apply lambdaExpr …"` rather than
@@ -813,11 +815,13 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 vm.pending.eval = Some(crate::exec::EvalReq {
                     selected_frame_restore: None,
                     package: None,
-                    script: unit.with_source_location(
-                        args.first()
-                            .filter(|_| args.len() == 1)
-                            .and_then(Value::source_location),
-                    ),
+                    script: unit
+                        .with_source_location(
+                            args.first()
+                                .filter(|_| args.len() == 1)
+                                .and_then(Value::source_location),
+                        )
+                        .with_frame(eval_frame(vm, args)),
                     label: Some("eval"),
                     cleanup_proc: None,
                     fatal_tail: prepared.fatal_tail,
@@ -837,6 +841,28 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             ),
         },
         Err(e) => completion_from_tcl_error(vm, e),
+    }
+}
+
+/// Where `info frame` places the script `eval` runs for `args`.
+fn eval_frame(vm: &Vm, args: &[Value]) -> crate::cmd_frames::ScriptFrame {
+    use crate::cmd_frames::ScriptFrame;
+    let [body] = args else {
+        return ScriptFrame::Eval;
+    };
+    let origin = vm
+        .literal_body_location(body)
+        .or_else(|| vm.forwarded_literal_location(body));
+    let direct = tcl_registry::release_compilation::evaluates_script_directly(
+        vm.runtime_version(),
+        "eval",
+        1,
+    );
+    match origin {
+        Some(origin) if direct && vm.direct_source_frame_active() => {
+            ScriptFrame::DirectSource(origin)
+        }
+        origin => origin.into(),
     }
 }
 
@@ -1151,11 +1177,15 @@ fn cmd_time(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let start = vm.host_rc().clock().now_micros();
     let mut i = count;
     while i > 0 {
-        match vm.eval_original_script_value(
-            &args[0],
-            tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody,
-            args[0].source_location(),
-        ) {
+        // `Tcl_TimeObjCmd` evaluates the script without saying where it stands.
+        let reached = vm.evaluating_at(crate::cmd_frames::ScriptFrame::Eval, |vm| {
+            vm.eval_original_script_value(
+                &args[0],
+                tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody,
+                args[0].source_location(),
+            )
+        });
+        match reached {
             Ok(c) if c.code.is_ok() => {}
             Ok(c) => return c,
             Err(e) => return completion_from_tcl_error(vm, e),

@@ -456,12 +456,7 @@ impl Interp {
         } else {
             Site::NameLookup
         };
-        Err(self.original_c_variable_receiver_error(
-            input,
-            unset_purpose(true),
-            error,
-            Some(site),
-        ))
+        Err(self.original_c_variable_receiver_error(input, unset_purpose(true), error, Some(site)))
     }
 
     fn finish_original_unset_failure(
