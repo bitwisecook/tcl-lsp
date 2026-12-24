@@ -28,6 +28,9 @@ use tcl_registry::completion::CompletionCode;
 use tcl_registry::hooks::{CodegenHookId, InlineCodegenHookId, LoweringHookId};
 use tcl_registry::private_tcl_namespaces::classify_private_tcl_namespace_call;
 use tcl_registry::release_compilation::CompileWord;
+use tcl_registry::value_transfer::completion::{
+    ReturnCompletion, ReturnDecoding, ReturnWord, decode_return,
+};
 use tcl_registry::{CommandRegistry, Traits, TryClauseKind, TryControlInvocation};
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 
@@ -36,8 +39,8 @@ use crate::expr_ast::{BinOp, ExprNode};
 use crate::ir::Statement;
 
 use super::cmd_subst::{is_pure_cmd_subst, parse_cmd_parts, parse_cmd_parts_expand};
-use super::values::is_qualified;
-use super::{CodegenCtx, Op, Operand, bytecode_imm};
+use super::values::{is_qualified, needs_stk_var_ref};
+use super::{CodegenCtx, InlineLoop, Op, Operand, bytecode_imm};
 
 // Constant expression error detection
 
@@ -172,32 +175,6 @@ fn is_two_plain_names(vars_text: &str) -> Option<[String; 2]> {
         }
     }
     Some([a, b])
-}
-
-/// Normalise a parsed `return -code C -level L` into the `(code, level)`
-/// immediates `returnImm` carries, exactly as C's `TclMergeReturnOptions`
-/// hands them to `CompileReturnInternal`.
-///
-/// Two rules do all the work (`tclResult.c:866-974`):
-///
-/// 1. `-level` defaults to **1**, not 0 — a plain `return` is `(0, 1)`, and
-///    `(0, 0)` means something else entirely (`TclProcessReturn` at level 0
-///    with code OK falls through to the next instruction).
-/// 2. `-code return` is rewritten to `-code ok -level L+1`, so `TCL_RETURN`
-///    never reaches the operand: `return -code return` is `(0, 2)`, and
-///    `return -code return -level 3` is `(0, 4)`.
-///
-/// Every other code rides its own operand with the level untouched:
-/// `-code error` → `(1, 1)`, `-code break` → `(3, 1)`, `-code continue` →
-/// `(4, 1)`, `-code N` → `(N, 1)`.
-fn merge_return_operands(code: Option<i32>, level: Option<i32>) -> (i32, i32) {
-    let mut ret_code = code.unwrap_or(0);
-    let mut ret_level = level.unwrap_or(1);
-    if ret_code == 2 {
-        ret_level = ret_level.saturating_add(1);
-        ret_code = 0;
-    }
-    (ret_code, ret_level)
 }
 
 // CodegenCtx methods
@@ -679,9 +656,11 @@ impl CodegenCtx<'_> {
         &mut self,
         iter_name: &str,
         result_name: &str,
+        break_lbl: &str,
     ) -> (usize, usize, usize) {
         self.emit(Op::POP, vec![]);
         self.emit(Op::POP, vec![]);
+        self.place_label(break_lbl);
         self.emit(Op::END_CATCH, vec![]);
         let unset_it = self.emit_comment(
             Op::UNSET_SCALAR,
@@ -738,6 +717,34 @@ impl CodegenCtx<'_> {
         body_ir
     }
 
+    /// Emit the body of a catch range: `break` and `continue` complete in the
+    /// range instead of leaving it for an enclosing loop.
+    fn in_catch_range<T>(&mut self, emit: impl FnOnce(&mut Self) -> T) -> T {
+        let targets = (self.break_target.take(), self.continue_target.take());
+        let outer = std::mem::replace(&mut self.in_catch_range, true);
+        let emitted = emit(self);
+        self.in_catch_range = outer;
+        (self.break_target, self.continue_target) = targets;
+        emitted
+    }
+
+    /// Emit the body of a loop held in the current block, giving `break` and
+    /// `continue` its own targets.
+    fn in_inline_loop<T>(&mut self, targets: InlineLoop, emit: impl FnOnce(&mut Self) -> T) -> T {
+        let outer = (
+            self.break_target.replace(targets.exit.clone()),
+            self.continue_target.replace(targets.next.clone()),
+        );
+        let outer_range = std::mem::replace(&mut self.in_catch_range, false);
+        self.place_label(&targets.body);
+        let emitted = emit(self);
+        self.in_catch_range = outer_range;
+        (self.break_target, self.continue_target) = outer;
+        self.place_label(&targets.next);
+        self.inline_loops.push(targets);
+        emitted
+    }
+
     /// Emit a compiled `dict for {k v} DICT { body }` inline, matching C Tcl's
     /// low-level bytecode: `beginCatch4` → `dictFirst <iter>` → `jumpTrue`
     /// (skip empty) → store k/v → inline body → `dictNext` → `jumpFalse` (loop)
@@ -763,19 +770,9 @@ impl CodegenCtx<'_> {
         if !self.is_proc {
             return false;
         }
-        // The body must be a straight-line sequence of simple commands.
-        let body_ir = self.lower_inline_body(body_text);
-        if !body_ir.procedures.is_empty()
-            || !body_ir.methods.is_empty()
-            || !is_straight_line_body(&body_ir.top_level, self.registry)
-        {
-            // As `emit_dict_map`.
-            for name in &vnames {
-                self.intern_compiled_local(name);
-            }
-            self.intern_script_locals(body_text);
+        let Some(body_ir) = self.inline_dict_body(&vnames, body_text) else {
             return false;
-        }
+        };
 
         // Slot allocation mirrors C Tcl's `TclCompileDictForCmd`: the two loop
         // variables, then a spare temp, then the body's locals, and finally the
@@ -824,10 +821,18 @@ impl CodegenCtx<'_> {
         self.emit(Op::POP, vec![]);
         self.emit_comment(Op::STORE_SCALAR1, vec![Operand::Imm(v_slot)], &vnames[1]);
         self.emit(Op::POP, vec![]);
-        let mut ugi = false;
-        for stmt in &body_ir.top_level.statements {
-            self.emit_stmt(stmt, &mut ugi);
-        }
+        let targets = InlineLoop {
+            body: self.fresh_label("dict_for_body"),
+            next: self.fresh_label("dict_for_next"),
+            exit: self.fresh_label("dict_for_break"),
+        };
+        let break_lbl = targets.exit.clone();
+        self.in_inline_loop(targets, |ctx| {
+            let mut ugi = false;
+            for stmt in &body_ir.top_level.statements {
+                ctx.emit_stmt(stmt, &mut ugi);
+            }
+        });
         let dict_next_idx = self.emit(Op::DICT_NEXT, vec![Operand::Imm(0)]);
         self.emit_comment(Op::JUMP_FALSE4, vec![Operand::Label(loop_lbl)], "dict_for");
         self.emit_comment(Op::JUMP4, vec![Operand::Label(end_lbl.clone())], "");
@@ -857,10 +862,66 @@ impl CodegenCtx<'_> {
         let settle_idx = self.emit(Op::POP, vec![]);
         self.mark_completion_option_scope(settle_idx, ControlOptionPolicy::FRESH_SETTLED);
         self.emit(Op::POP, vec![]);
+        self.place_label(&break_lbl);
         // `dict for` yields the empty string.
         self.push_lit("");
         self.seen_generic_invoke = true;
         true
+    }
+
+    /// The body of a `dict for` or `dict map` as straight-line commands to emit
+    /// inline. Any other body is `None`; its loop variables and the variables
+    /// it names are compiled locals all the same (`CompileDictEachCmd` compiles
+    /// any body).
+    fn inline_dict_body(
+        &mut self,
+        variables: &[String; 2],
+        body_text: &str,
+    ) -> Option<crate::ir::Module> {
+        let body = self.lower_inline_body(body_text);
+        if body.procedures.is_empty()
+            && body.methods.is_empty()
+            && is_straight_line_body(&body.top_level, self.registry)
+        {
+            return Some(body);
+        }
+        for name in variables {
+            self.intern_compiled_local(name);
+        }
+        self.intern_script_locals(body_text);
+        None
+    }
+
+    /// Emit the body of a `dict map` and store its value under the key held by
+    /// the local `key`. The last statement's trailing `pop` is taken off so
+    /// that its value stays on the stack; `None` when it left no `pop`.
+    fn emit_dict_map_body(
+        &mut self,
+        targets: InlineLoop,
+        statements: &[Statement],
+        key: (i32, &str),
+        result_name: &str,
+    ) -> Option<usize> {
+        self.in_inline_loop(targets, |ctx| {
+            let mut ugi = false;
+            for stmt in statements {
+                ctx.emit_stmt(stmt, &mut ugi);
+            }
+            if ctx.instructions.last().map(|i| i.op) != Some(Op::POP) {
+                return None;
+            }
+            ctx.instructions.pop();
+            ctx.emit_comment(Op::LOAD_SCALAR1, vec![Operand::Imm(key.0)], key.1);
+            ctx.emit(Op::OVER, vec![Operand::Imm(1)]);
+            let dict_set_idx = ctx.emit_comment(
+                Op::DICT_SET,
+                vec![Operand::Imm(1), Operand::Imm(0)],
+                result_name,
+            );
+            ctx.emit(Op::POP, vec![]);
+            ctx.emit(Op::POP, vec![]);
+            Some(dict_set_idx)
+        })
     }
 
     /// Emit a compiled `dict map {k v} DICT { body }` inline, matching C Tcl:
@@ -878,20 +939,12 @@ impl CodegenCtx<'_> {
         if !self.is_proc {
             return false;
         }
-        let body_ir = self.lower_inline_body(body_text);
-        if !body_ir.procedures.is_empty()
-            || !body_ir.methods.is_empty()
-            || body_ir.top_level.statements.is_empty()
-            || !is_straight_line_body(&body_ir.top_level, self.registry)
-        {
-            // `CompileDictEachCmd` compiles any body, its loop variables
-            // locals of the procedure all the same.
-            for name in &vnames {
-                self.intern_compiled_local(name);
-            }
-            self.intern_script_locals(body_text);
+        let Some(body_ir) = self
+            .inline_dict_body(&vnames, body_text)
+            .filter(|body| !body.top_level.statements.is_empty())
+        else {
             return false;
-        }
+        };
 
         // Slots: the result accumulator and iterator temps are allocated after
         // the loop vars and the body's locals (interned during body emission),
@@ -907,6 +960,7 @@ impl CodegenCtx<'_> {
         // not leave a trailing `pop`, e.g. one ending in `return`) rolls back to
         // a pristine context for the caller's runtime-invoke fallback.
         let insns_mark = self.instructions.len();
+        let loops_mark = self.inline_loops.len();
         let catch_mark = self.catch_depth;
 
         // Initialise the accumulator to the empty dict.
@@ -939,29 +993,24 @@ impl CodegenCtx<'_> {
         self.emit(Op::POP, vec![]);
         self.emit_comment(Op::STORE_SCALAR1, vec![Operand::Imm(v_slot)], &vnames[1]);
         self.emit(Op::POP, vec![]);
-        // Emit the body; strip the final statement's trailing `pop` so its
-        // result (the mapped value) stays on the stack. If the last statement
-        // left no `pop`, bail out — an unusual body shape we don't model.
-        let mut ugi = false;
-        for stmt in &body_ir.top_level.statements {
-            self.emit_stmt(stmt, &mut ugi);
-        }
-        if self.instructions.last().map(|i| i.op) != Some(Op::POP) {
-            self.instructions.truncate(insns_mark);
-            self.catch_depth = catch_mark;
-            return false;
-        }
-        self.instructions.pop();
-        // Accumulate: result[key] = mapped value.
-        self.emit_comment(Op::LOAD_SCALAR1, vec![Operand::Imm(k_slot)], &vnames[0]);
-        self.emit(Op::OVER, vec![Operand::Imm(1)]);
-        let dict_set_idx = self.emit_comment(
-            Op::DICT_SET,
-            vec![Operand::Imm(1), Operand::Imm(0)],
+        let targets = InlineLoop {
+            body: self.fresh_label("dict_map_body"),
+            next: self.fresh_label("dict_map_next"),
+            exit: self.fresh_label("dict_map_break"),
+        };
+        let break_lbl = targets.exit.clone();
+        let dict_set_idx = self.emit_dict_map_body(
+            targets,
+            &body_ir.top_level.statements,
+            (k_slot, &vnames[0]),
             &result_name,
         );
-        self.emit(Op::POP, vec![]);
-        self.emit(Op::POP, vec![]);
+        let Some(dict_set_idx) = dict_set_idx else {
+            self.instructions.truncate(insns_mark);
+            self.inline_loops.truncate(loops_mark);
+            self.catch_depth = catch_mark;
+            return false;
+        };
 
         let dict_next_idx = self.emit(Op::DICT_NEXT, vec![Operand::Imm(0)]);
         self.emit_comment(Op::JUMP_FALSE4, vec![Operand::Label(loop_lbl)], "dict_for");
@@ -976,7 +1025,7 @@ impl CodegenCtx<'_> {
         // iterator, load the accumulated dict as the result, unset the temp.
         self.place_label(&end_lbl);
         let (unset_it_exit_idx, res_load_idx, unset_res_exit_idx) =
-            self.emit_dict_map_normal_exit(&iter_name, &result_name);
+            self.emit_dict_map_normal_exit(&iter_name, &result_name, &break_lbl);
 
         // Now intern the result + iterator temps (highest slots) and back-patch.
         let res_slot = bytecode_imm(self.lvt.intern_synthetic(&result_name));
@@ -1051,6 +1100,7 @@ impl CodegenCtx<'_> {
         // not leave a trailing `pop`, e.g. one ending in `return`) rolls back to
         // a pristine context for the caller's runtime-invoke fallback.
         let insns_mark = self.instructions.len();
+        let loops_mark = self.inline_loops.len();
         let catch_mark = self.catch_depth;
 
         // Push the key list.
@@ -1067,22 +1117,19 @@ impl CodegenCtx<'_> {
         );
         self.instructions[start_idx].dict_vars = Some(vars.clone());
 
-        self.emit(
-            Op::BEGIN_CATCH4,
-            vec![Operand::Imm(
-                i32::try_from(self.catch_depth).expect("catch_depth fits in i32"),
-            )],
-        );
-        self.catch_depth += 1;
+        let begin_idx = self.begin_inline_catch_range();
 
         // Body; strip the trailing pop so its result stays on the stack (the
         // `dict update` result). Straight-line statements always end in a pop.
-        let mut ugi = false;
-        for stmt in &body_ir.top_level.statements {
-            self.emit_stmt(stmt, &mut ugi);
-        }
+        self.in_catch_range(|ctx| {
+            let mut ugi = false;
+            for stmt in &body_ir.top_level.statements {
+                ctx.emit_stmt(stmt, &mut ugi);
+            }
+        });
         if self.instructions.last().map(|i| i.op) != Some(Op::POP) {
             self.instructions.truncate(insns_mark);
+            self.inline_loops.truncate(loops_mark);
             self.catch_depth = catch_mark;
             return false;
         }
@@ -1100,7 +1147,10 @@ impl CodegenCtx<'_> {
         self.instructions[end_idx].dict_vars = Some(vars.clone());
         self.emit_comment(Op::JUMP4, vec![Operand::Label(end_lbl.clone())], "");
 
-        // Error epilogue (dead in our VM; present for C-Tcl byte fidelity).
+        // Any other completion writes the dictionary back, then goes on.
+        let handler = self.fresh_label("dict_handler");
+        self.place_label(&handler);
+        self.instructions[begin_idx].catch_target = Some(handler);
         self.emit(Op::PUSH_RESULT, vec![]);
         self.emit(Op::PUSH_RETURN_OPTS, vec![]);
         self.emit(Op::END_CATCH, vec![]);
@@ -1151,6 +1201,7 @@ impl CodegenCtx<'_> {
         // not leave a trailing `pop`, e.g. one ending in `return`) rolls back to
         // a pristine context for the caller's runtime-invoke fallback.
         let insns_mark = self.instructions.len();
+        let loops_mark = self.inline_loops.len();
         let catch_mark = self.catch_depth;
 
         // Prologue: expand the dict into per-key locals; stash the recombine
@@ -1169,20 +1220,17 @@ impl CodegenCtx<'_> {
         );
         self.emit(Op::POP, vec![]);
 
-        self.emit(
-            Op::BEGIN_CATCH4,
-            vec![Operand::Imm(
-                i32::try_from(self.catch_depth).expect("catch_depth fits in i32"),
-            )],
-        );
-        self.catch_depth += 1;
+        let begin_idx = self.begin_inline_catch_range();
 
-        let mut ugi = false;
-        for stmt in &body_ir.top_level.statements {
-            self.emit_stmt(stmt, &mut ugi);
-        }
+        self.in_catch_range(|ctx| {
+            let mut ugi = false;
+            for stmt in &body_ir.top_level.statements {
+                ctx.emit_stmt(stmt, &mut ugi);
+            }
+        });
         if self.instructions.last().map(|i| i.op) != Some(Op::POP) {
             self.instructions.truncate(insns_mark);
+            self.inline_loops.truncate(loops_mark);
             self.catch_depth = catch_mark;
             return false;
         }
@@ -1203,7 +1251,10 @@ impl CodegenCtx<'_> {
         );
         self.emit_comment(Op::JUMP4, vec![Operand::Label(end_lbl.clone())], "");
 
-        // Error epilogue (dead in our VM; present for C-Tcl byte fidelity).
+        // Any other completion writes the dictionary back, then goes on.
+        let handler = self.fresh_label("dict_handler");
+        self.place_label(&handler);
+        self.instructions[begin_idx].catch_target = Some(handler);
         self.emit(Op::PUSH_RETURN_OPTS, vec![]);
         self.emit(Op::PUSH_RESULT, vec![]);
         self.emit(Op::END_CATCH, vec![]);
@@ -1283,7 +1334,9 @@ impl CodegenCtx<'_> {
         // complete prefix executable, then raises the catchable parse error if
         // that prefix finishes normally; substitutions in the bad command do
         // not run.
-        self.emit_segmented_inline_body(body, InlineBodyEmitter::Catch);
+        self.in_catch_range(|ctx| {
+            ctx.emit_segmented_inline_body(body, InlineBodyEmitter::Catch);
+        });
 
         // Normal completion: push code "0".
         self.push_lit("0");
@@ -1412,17 +1465,21 @@ impl CodegenCtx<'_> {
                 self.emit_catch_set_value(&body_args[1], sc_label.is_some());
                 self.store_var(&body_args[0].0);
             }
-            Some(InlineCodegenHookId::Return) => self.emit_catch_return(body_args),
+            Some(InlineCodegenHookId::Return)
+                if let Some(completion) = self.inline_return(body_args) =>
+            {
+                self.emit_catch_return(body_args, completion);
+            }
             // The inline form throws with empty options, so only the
             // one-word `error msg` takes it; `error msg info code` keeps its
             // `-errorinfo` and `-errorcode` through the generic invoke.
             Some(InlineCodegenHookId::Error) if body_args.len() == 1 => {
                 self.emit_catch_error(body_cmd, body, body_args);
             }
-            Some(InlineCodegenHookId::Break) => {
+            Some(InlineCodegenHookId::Break) if body_args.is_empty() => {
                 self.emit(Op::BREAK, vec![]);
             }
-            Some(InlineCodegenHookId::Continue) => {
+            Some(InlineCodegenHookId::Continue) if body_args.is_empty() => {
                 self.emit(Op::CONTINUE, vec![]);
             }
             Some(InlineCodegenHookId::Expr)
@@ -1479,66 +1536,40 @@ impl CodegenCtx<'_> {
         }
     }
 
-    /// Compile `return ?-code C? ?-level L? ?value?` inside a catch body.
-    pub fn emit_catch_return(&mut self, args: &[(String, bool)]) {
-        let code_names: &[(&str, i32)] = &[
-            ("ok", 0),
-            ("error", 1),
-            ("return", 2),
-            ("break", 3),
-            ("continue", 4),
-        ];
-        let mut i = 0;
-        let mut code: Option<i32> = None;
-        let mut level: Option<i32> = None;
-
-        while i < args.len() {
-            let flag = &args[i].0;
-            if flag == "-code" && i + 1 < args.len() {
-                let val = &args[i + 1].0;
-                code = code_names
-                    .iter()
-                    .find(|(n, _)| *n == val)
-                    .map(|(_, c)| *c)
-                    .or_else(|| {
-                        self.parse_int_operand(val)
-                            .and_then(|v| i32::try_from(v).ok())
-                    });
-                if code.is_none() {
-                    break;
-                }
-                i += 2;
-            } else if flag == "-level" && i + 1 < args.len() {
-                level = self
-                    .parse_int_operand(&args[i + 1].0)
-                    .and_then(|v| i32::try_from(v).ok());
-                if level.is_none() {
-                    break;
-                }
-                i += 2;
-            } else if flag == "--" {
-                i += 1;
-                break;
+    /// What a `return` with these words completes with, where
+    /// `TclCompileReturnCmd` compiles it to `returnImm`: only literal `-code`
+    /// and `-level` pairs before the result. Any other option, or a value the
+    /// command rejects, is left to run.
+    fn inline_return(&self, args: &[(String, bool)]) -> Option<ReturnCompletion> {
+        let release = self.vm_release().dialect_profile_name();
+        let profile = tcl_dialect::DialectProfile::find(release);
+        let decoding = decode_return(profile, args.len(), |at| {
+            let (text, braced) = &args[at];
+            if *braced || !(text.contains('\\') || tcl_syntax::naming::is_dynamic_word(text)) {
+                ReturnWord::Text(text)
             } else {
-                // Non-flag or unknown flag: stop option parsing
-                break;
+                ReturnWord::Unknown
             }
+        });
+        match decoding {
+            ReturnDecoding::Completes(completion) if !completion.other_options => Some(completion),
+            _ => None,
         }
+    }
 
-        let remaining = &args[i..];
-        let value = if remaining.is_empty() {
-            ""
-        } else {
-            &remaining[0].0
-        };
-
-        let (ret_code, ret_level) = merge_return_operands(code, level);
-
-        self.emit_value(value, true);
+    /// Compile the result word and `returnImm` of a `return` in a catch body.
+    fn emit_catch_return(&mut self, args: &[(String, bool)], completion: ReturnCompletion) {
+        match completion.result.map(|at| &args[at]) {
+            Some((value, braced)) => self.emit_cmd_subst_arg(value, *braced),
+            None => self.push_lit(""),
+        }
         self.push_lit("");
         self.emit(
             Op::RETURN_IMM,
-            vec![Operand::Imm(ret_code), Operand::Imm(ret_level)],
+            vec![
+                Operand::Imm(i32::try_from(completion.code.as_int()).unwrap_or(i32::MAX)),
+                Operand::Imm(i32::try_from(completion.level).unwrap_or(i32::MAX)),
+            ],
         );
     }
 
@@ -1704,7 +1735,9 @@ impl CodegenCtx<'_> {
 
         // Compile the complete try body in this activation so a yield freezes
         // this phase's live exception range.
-        self.emit_segmented_inline_body(try_body_text, InlineBodyEmitter::Catch);
+        self.in_catch_range(|ctx| {
+            ctx.emit_segmented_inline_body(try_body_text, InlineBodyEmitter::Catch);
+        });
 
         // Normal exit from try body
         self.emit(Op::END_CATCH, vec![]);
@@ -1763,7 +1796,7 @@ impl CodegenCtx<'_> {
         let handler_begin_idx = self.begin_inline_catch_range();
 
         // Compile handler body
-        self.emit_try_handler_body(handler_body_text);
+        self.in_catch_range(|ctx| ctx.emit_try_handler_body(handler_body_text));
 
         // Normal exit from handler body
         self.emit(Op::END_CATCH, vec![]);
@@ -1941,12 +1974,12 @@ impl CodegenCtx<'_> {
         self.emit(Op::END_CATCH, vec![]);
 
         if let Some(ov) = options_var {
-            self.store_var(ov);
+            self.store_catch_var(ov);
             self.emit(Op::POP, vec![]);
         }
         self.emit(Op::REVERSE, vec![Operand::Imm(2)]);
         if let Some(rv) = result_var {
-            self.store_var(rv);
+            self.store_catch_var(rv);
         }
         self.emit(Op::POP, vec![]);
 
@@ -1955,6 +1988,17 @@ impl CodegenCtx<'_> {
         // `remove_trailing_pop` takes this one back off again, which is how C
         // ends `proc p {x} {catch {…}}` with the code still on the stack.
         self.emit(Op::POP, vec![]);
+    }
+
+    /// Store the top of the stack in the scalar `name`. A same-frame `eval`
+    /// body has no compiled locals, so its store takes the name from below the
+    /// value.
+    fn store_catch_var(&mut self, name: &str) {
+        if needs_stk_var_ref(name, self.compiles_locals()) {
+            self.push_lit_exact(name);
+            self.emit(Op::REVERSE, vec![Operand::Imm(2)]);
+        }
+        self.store_var(name);
     }
 
     /// Emit a whole `catch` region: open the range, compile the body, close it.
@@ -1987,18 +2031,20 @@ impl CodegenCtx<'_> {
             .statements
             .iter()
             .rposition(Statement::is_executable_invocation);
-        for (index, stmt) in body_blk.statements.iter().enumerate() {
-            if !stmt.is_executable_invocation() {
-                continue;
+        self.in_catch_range(|ctx| {
+            for (index, stmt) in body_blk.statements.iter().enumerate() {
+                if !stmt.is_executable_invocation() {
+                    continue;
+                }
+                if Some(index) == last {
+                    ctx.emit_try_body_stmt(stmt);
+                } else {
+                    let mut ugi = false;
+                    ctx.emit_stmt(stmt, &mut ugi);
+                    ctx.cmd_index += 1;
+                }
             }
-            if Some(index) == last {
-                self.emit_try_body_stmt(stmt);
-            } else {
-                let mut ugi = false;
-                self.emit_stmt(stmt, &mut ugi);
-                self.cmd_index += 1;
-            }
-        }
+        });
         if last.is_none() {
             self.push_lit("");
         }
@@ -2110,18 +2156,23 @@ impl CodegenCtx<'_> {
     /// equality on the spec keeps qualified spellings on the generic
     /// statement path, as the retired `command == "error"` check did.
     pub fn emit_try_body_stmt(&mut self, stmt: &Statement) {
-        if let Statement::Call { command, args, .. } = stmt
+        if let Statement::Call {
+            command,
+            args,
+            tokens,
+            ..
+        } = stmt
+            && let [message] = args.as_slice()
             && self.inline_codegen_hook(
                 command,
                 &args.iter().map(String::as_str).collect::<Vec<_>>(),
             ) == Some(InlineCodegenHookId::Error)
         {
             let error_info_command = self.error_info_source_text(stmt.span());
-            if let Some(arg) = args.first() {
-                self.emit_value(arg, false);
-            } else {
-                self.push_lit("");
-            }
+            let braced = tokens
+                .as_ref()
+                .is_some_and(|tokens| tokens.arg_is_braced_literal(0));
+            self.emit_value_word(message, braced);
             self.push_lit("");
             let throw = self.emit(Op::RETURN_IMM, vec![Operand::Imm(1), Operand::Imm(0)]);
             self.instructions[throw].error_stack_context = Some(ErrorStackContext::CommandResult {
@@ -2627,7 +2678,7 @@ mod tests {
     fn catch_return_simple() {
         let registry = CommandRegistry::build_default();
         let mut ctx = CodegenCtx::new(true, &[], &registry);
-        ctx.emit_catch_return(&[("hello".into(), false)]);
+        ctx.emit_catch_body("return hello");
         let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
         assert!(ops.contains(&Op::RETURN_IMM));
     }
@@ -2636,13 +2687,29 @@ mod tests {
     fn catch_return_with_code() {
         let registry = CommandRegistry::build_default();
         let mut ctx = CodegenCtx::new(true, &[], &registry);
-        ctx.emit_catch_return(&[
-            ("-code".into(), false),
-            ("error".into(), false),
-            ("oops".into(), false),
-        ]);
+        ctx.emit_catch_body("return -code error oops");
         let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
         assert!(ops.contains(&Op::RETURN_IMM));
+    }
+
+    #[test]
+    fn catch_return_leaves_computed_and_unknown_options_to_the_command() {
+        let registry = CommandRegistry::build_default();
+        for body in [
+            "return -code $code oops",
+            "return -code bad oops",
+            "return -level -1 oops",
+            "return -errorcode X oops",
+            "return -- oops",
+            "return a b",
+        ] {
+            let mut ctx = CodegenCtx::new(true, &[], &registry);
+            ctx.emit_catch_body(body);
+            assert!(
+                ctx.instructions.iter().all(|i| i.op != Op::RETURN_IMM),
+                "{body}"
+            );
+        }
     }
 
     #[test]
