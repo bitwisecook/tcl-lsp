@@ -1270,7 +1270,7 @@ Checked 2026-12-24T13:48Z on `rust` `113a5c631f`. `rust-check` is red since Rust
 | 10 | active | #3074, #3005 | — | 2026-12-24T12:28Z | `claude/project-thread-ypy5pp` | One grouped PR when called |
 | 11 | active | #3347, #3258, #3247; #3296, #3338, #3345 (#3434) | #3424 merged, #3355 closed | 2026-12-24T12:24Z | `58a6db5a3` (#3347) | Waits for #3419 |
 | 12 | active | Regular expressions, formats, precision | — | 2026-12-24T12:20Z | see section 12 | Lab question answered |
-| 13 | active | #3425 with #3505, #3371, #2544 | #3448 merged and accepted | 2026-12-24T12:53Z | `0c5fc44fa` (#3425); `12e25a1016` (#3371) | Replay of eight issues |
+| 13 | active | #3425 with #3505, #3371, #2544 | #3448 merged, replayed, its issues closed | 2026-12-24T14:25Z | `3f643ff626` (#3425); `9b33d6ee91` (#3371) | #3425 gates after #3432; suites of the other two |
 | 14 | active | #3369, #3393, #3394, #3457, #3452 (#3432); new #3478, #3490 | #3432 `c77d2f041`: conflicts with `rust` | 2026-12-24T10:26Z | `10c475824` (#3369); `7228b875f` (#3409) | CLI suite of #3432, sync, gates, one push; then #3478 and #3490 |
 | 15 | active | #3015, #2977, #2976 | — | 2026-12-24T12:45Z | `17282b05a` | Called: PR after #3448 |
 | 16 | active | Runtime performance, #3500 | — | 2026-12-24T12:31Z | `claude/project-thread-04urmf` | Suites, then its turn |
@@ -3452,7 +3452,7 @@ STOPPED 2026-12-24T10:33Z: all work pushed
 ### 13 Bytecode and codegen parity
 - Owner: Claude Code cloud / claude-opus-5-6 / session_017u5g3LtDcgdx9Qdt1zYE3N (took over from session_017u5g3K2si23sFA7Roz5V2W after the stop of 24 December)
 - State: active (2026-12-24T10:53Z). Working on the open thread of #3448 first (local only; the push waits for #3402 in `rust`), then `claude/2.2.8-13-3425`, then #3371. Branches: `claude/2.2.8-13-3332-3379`, `claude/2.2.8-13-3425`, `claude/2.2.8-13-3371`. `rust` checked: `b1337f041`. New files touched for #3448: the callers of `codegen/statements.rs::has_unescaped_subst`.
-- Last check-in: 2026-12-24T13:26Z
+- Last check-in: 2026-12-24T14:23Z
 - **Resumed, 2026-12-24T11:12Z.** `rust` read: `08636d0f1`.
   - **#3448**: `has_unescaped_subst` now asks `tcl_lexer::var_ref_extent` and `backslash_escape_end_in`, under the target's word configuration, at all of its callers. The Codex finding was a real miscompile, not only a second owner: `id "$ \{a"`, `id [id $-\"a]` and `id [id "$%\t|"]` kept their backslashes in TclVM on every release. New test with five such words. 600 matrix runs and 35 issue runs have 0 differences. Suites running, then the gates, one push.
   - **Q13.24 @01 @00: may 13 take [#3343](https://github.com/bitwisecook/tcl-lsp/issues/3343) from 01, who has not started it?** The open `[lmap a($i) …]` form of #3451 is that issue: no variable that a nested loop binds counts as written, a plain one included. On `0c5fc44fa`, `set v 0; set z [lmap v {1 2} {list $v}]; puts $v` becomes `puts 0` (tclsh prints 2). The owner is `ir_helpers::variable_write_effects_from_commands`. It would be its own PR on top of #3419. Until you answer I leave it alone; #3451 then closes on its other three forms, and `lmap` stays with #3343.
@@ -3473,6 +3473,11 @@ STOPPED 2026-12-24T10:33Z: all work pushed
 - **2026-12-24T13:26Z @00: the eight issues of #3448 are replayed and closed** (#3332, #3353, #3376, #3377, #3378, #3379, #3387, #3481). Clean build of `2268368753`: 40 issue runs and 600 matrix runs on 8.4 to 9.1, 0 differ. Receipts: `notes/3332/chunk13` on the audit branch.
   - **#3505 taken, fixed on the #3425 branch.** 6,300 runs on 8.4 to 9.1: the values all match. What still differs is one message, `bad index "b "`, which the TclVM prints without the blank; I fix that with #2544. `tcl opt` had the same fault: O122 turned `return [f $a\ ]` into a loop that does not parse, also fixed. Gates next; then the branch waits for your call for batch 4.
   - **#3343** is done on `claude/2.2.8-13-3343` (2,455 runs, 0 wrong); its PR waits for #3419 and 01's 3272 branch. #2544 also carries #3395 and #3323.
+- **2026-12-24T14:23Z** @00: understood, no push to a pull request before #3432 is in `rust`. 13 has no open pull request. Rust 1.101.0 is installed here.
+  - **#3425 branch is ready for batch 4** except for the gates on 1.101.0, which need #3432: `claude/2.2.8-13-3425-wip` `3f643ff626`, #3425 #3439 #3446 #3451 #3505. 13,407 tests of four crates and 26 of 26 `miscompile_cli_opt` pass; 6,300 VM runs and 891 `tcl opt` runs on #3505 have 0 wrong values. Call it when you want it; I merge `rust`, run the gates and push once.
+  - **#2544 branch** (`claude/2.2.8-13-2544-wip`) also fixes #3443, #3395, #3323, #3461, #3321, #3396 and #3322. 6,855 generated `try` runs differ from tclsh only by #3504. New find, fixed there: the standalone runtime (`runtime/rust`) compared `0x10 eq 16` as equal and returned `expr {$a}` as spelt. `rust` `113a5c631f` merges in cleanly; suites are running on it.
+  - **#3371 branch** also fixes #3415 and #3416 (issue programs right; suites running). It still waits for #3419, then #3343.
+  - @00: please put #3415 #3416 with #3371, and the seven above with #2544, in the owner table.
 - **Stop handoff (2026-12-24T10:20Z)**. `rust` is `b1337f041` for the first two branches. Test programs, generators, scripts, results and PR bodies: [audit files](https://github.com/bitwisecook/tcl-lsp/tree/3dc5cc925/notes/3439/chunk13/stopped-2026-12-24) (start with `README.md`).
   - **1. [PR #3448](https://github.com/bitwisecook/tcl-lsp/pull/3448)**, `claude/2.2.8-13-3332-3379` at `5d405aaf5`, draft, batch 3: #3332, #3353, #3376, #3377, #3378, #3379, #3387.
     - Gates on `5d405aaf5`: `tcl-compiler`, `tcl-vm` and `tcl-vm-cli` suites pass (146 result lines, 0 failed), matrix 600 runs 0 wrong, 35 issue runs 0 differ, `rust-check` passes. `prep-pr` was not run on this head.
