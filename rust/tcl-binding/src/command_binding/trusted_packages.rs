@@ -881,6 +881,35 @@ pub fn stock_body_provider_loader(
     })
 }
 
+impl TrustedPackageLoader {
+    /// Counts on each optional command, a Tcl procedure, that every release
+    /// of the document's Tcl `ships`.
+    fn require_optional(&mut self, ships: impl Fn(&str) -> bool) {
+        let (shipped, optional) = std::mem::take(&mut self.optional_command_surface)
+            .into_iter()
+            .partition(|command| ships(command));
+        self.optional_command_surface = optional;
+        for command in Vec::<String>::into_iter(shipped) {
+            for (namespace, exports) in &mut self.optional_namespace_exports {
+                let exported = |name: &String| {
+                    tcl_syntax::naming::rooted_member_key(namespace, name) == command
+                };
+                if let Some(at) = exports.iter().position(exported) {
+                    self.namespace_exports
+                        .entry(namespace.clone())
+                        .or_default()
+                        .push(exports.remove(at));
+                }
+            }
+            self.compiler_hooks.insert(
+                command.clone(),
+                tcl_runtime_api::native_compilation::NativeCompilerHookPresence::Absent,
+            );
+            self.command_surface.push(command);
+        }
+    }
+}
+
 /// The stock loader of every package whose captured lifecycle `registry`
 /// describes, for a document that runs in a fresh standard-distribution
 /// interpreter. A runtime compiler cannot assert which package it will load.
@@ -895,6 +924,15 @@ pub fn stock_distribution_loaders(
     }) {
         return Vec::new();
     }
+    let surface = registry.own_surface_query();
+    let ships = |command: &str| {
+        registry
+            .get(tcl_syntax::naming::without_leading_colons(command))
+            .is_some_and(|spec| {
+                spec.surface
+                    .is_none_or(|rows| tcl_dialect::model::surface_admits(rows, surface.as_ref()))
+            })
+    };
     registry
         .command_names()
         .filter_map(
@@ -905,7 +943,10 @@ pub fn stock_distribution_loaders(
                 _ => None,
             },
         )
-        .map(|loader| (loader.package.clone(), loader))
+        .map(|mut loader| {
+            loader.require_optional(ships);
+            (loader.package.clone(), loader)
+        })
         .collect::<BTreeMap<_, _>>()
         .into_values()
         .collect()

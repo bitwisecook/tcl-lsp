@@ -196,3 +196,63 @@ fn w210_counts_a_helper_called_on_every_path_of_a_caught_script() {
         &[(caught("h a"), vec![]), (caught("same a"), vec![(4, 6)])],
     );
 }
+
+#[test]
+fn w210_reports_a_read_once() {
+    let source = "proc d {s} {\n    switch -regexp -matchvar mv -- $s {\n        {(a)(b)} { return [lindex $mv 1] }\n    }\n    return no\n}\nputs [d ab]\n";
+    assert!(w210_positions(source, "tcl8.6").len() < 2);
+}
+
+#[test]
+fn w210_leaves_a_called_procedures_reads_to_that_procedure() {
+    let call = "puts [f k[clock seconds]=1]\n";
+    let cases = [
+        "if {[regexp {^(\\w+)=} $s all k]} { return $k }",
+        "if {[scan $s {k%d} k] == 1} { return $k }",
+        "switch -regexp -matchvar mv -- $s { {^(\\w+)=} { return [lindex $mv 1] } }",
+    ]
+    .map(|body| {
+        (
+            format!("proc f {{s}} {{ {body}; return {{}} }}\n{call}"),
+            vec![],
+        )
+    });
+    check_against_tclsh("8.5", &cases);
+}
+
+#[test]
+fn w210_keeps_a_local_set_before_a_global_script() {
+    let helper =
+        |script: &str| format!("proc h {{}} {{set v 10; uplevel #0 {script}; string length $v}}\n");
+    check_against_tclsh(
+        "8.4",
+        &[(helper("{set u 9}"), vec![]), (helper("{puts hi}"), vec![])],
+    );
+    assert_eq!(
+        w210_positions(
+            "proc h {} {uplevel #0 {set v 9}; string length $v}\n",
+            "tcl8.6"
+        ),
+        [(1, 48)]
+    );
+}
+
+#[test]
+fn w210_follows_what_a_matched_switch_arm_stores() {
+    let switch = |options: &str, arms: &str, after: &str| {
+        format!(
+            "proc f {{s}} {{\nswitch -regexp {options} -- $s {{ {arms} }}\n{after}\n}}\nf k[clock seconds]=1\n"
+        )
+    };
+    let both = "-matchvar mv -indexvar iv";
+    check_against_tclsh(
+        "8.5",
+        &[
+            (switch(both, "{^k} { puts $mv$iv }", ""), vec![]),
+            (switch(both, "{^z} { } default { puts $mv }", ""), vec![]),
+            (switch(both, "{^z} { } default { }", "puts $mv"), vec![]),
+            (switch(both, "{^z} { }", "puts $mv"), vec![(3, 6)]),
+            (switch("", "{^k} { puts $mv }", ""), vec![(2, 37)]),
+        ],
+    );
+}

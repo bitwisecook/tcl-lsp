@@ -35,9 +35,26 @@ pub struct CaseBodyOperands {
     /// A normal successor may be selected without entering any listed body.
     /// Only the descriptor's exhaustive fallback removes this alternative.
     pub no_match_possible: bool,
+    /// Arguments naming variables written as a listed body is entered, and
+    /// left alone where none is.
+    pub outputs: Vec<usize>,
 }
 
 impl CaseListSpec {
+    /// The operands of the options that name what a match stores.
+    fn output_operands(self, values: &[Option<&str>], subject: usize) -> Vec<usize> {
+        let mut outputs = Vec::new();
+        let mut index = 0;
+        while index + 1 < subject {
+            if values[index].is_some_and(|word| self.value_options_require_regex.contains(&word)) {
+                outputs.push(index + 1);
+                index += 1;
+            }
+            index += 1;
+        }
+        outputs
+    }
+
     /// Project possible bodies through this descriptor's existing option and
     /// clause grammar. Unknown subject bytes are never replaced with a literal.
     /// A two-operand subject/list shape may enter these bodies, while an opaque
@@ -153,6 +170,7 @@ impl CaseListSpec {
             patterns,
             selection_unknown,
             no_match_possible,
+            outputs: self.output_operands(&values, layout.subject_index.unwrap_or(0)),
         })
     }
 

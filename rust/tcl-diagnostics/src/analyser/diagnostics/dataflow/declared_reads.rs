@@ -465,6 +465,45 @@ impl Analyser {
             )
     }
 
+    /// The variable accesses of the statement at `index`, less the local ones
+    /// of a procedure it calls: that procedure's own analysis answers for them.
+    fn own_accesses<'t>(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        block: tcl_binding::command_binding::cfg::BlockId,
+        index: usize,
+        tokens: &'t tcl_binding::command_binding::ir::CommandTokens,
+    ) -> Vec<&'t tcl_binding::command_binding::SourceVariableAccess> {
+        use tcl_binding::command_binding::cfg::Terminator;
+        let registry = self.profile_registry();
+        let statement = fu.cfg.blocks.get(&block).and_then(|data| {
+            data.statements.get(index).map_or_else(
+                || data.terminator.as_ref().and_then(Terminator::span),
+                |statement| Some(statement.span()),
+            )
+        });
+        let caller = statement.map(|span| fu.abs_span(span));
+        let in_called_body = |read: u32| {
+            caller.is_some_and(|caller| {
+                !(caller.start()..caller.end()).contains(&read)
+                    && self.result.all_procs.values().any(|procedure| {
+                        let body = procedure.body_span.start()..procedure.body_span.end();
+                        body.contains(&read) && !body.contains(&caller.start())
+                    })
+            })
+        };
+        tokens
+            .facts
+            .variable_accesses
+            .iter()
+            .filter(|access| {
+                !in_called_body(fu.abs_span(access.source.span).start())
+                    || super::super::helpers::original_read_cell(access, registry.facts())
+                        .is_some_and(|cell| cell.namespace_membership_for_advice().is_some())
+            })
+            .collect()
+    }
+
     /// Potential missing contents require closed original read alternatives,
     /// independently of SSA versions. Unknown worlds and existing array roots
     /// cannot donate an undef finding.
@@ -492,7 +531,7 @@ impl Analyser {
                 let Some(tokens) = view.source_tokens() else {
                     continue;
                 };
-                for access in &tokens.facts.variable_accesses {
+                for access in self.own_accesses(fu, block, index, tokens) {
                     let Some(presence) = view
                         .read_contents_presence_alternatives_at(
                             &access.source,

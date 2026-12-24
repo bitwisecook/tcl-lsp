@@ -437,9 +437,10 @@ impl Analyser {
         mut potential: Option<std::collections::HashMap<String, tcl_lexer::Span>>,
     ) -> HashSet<String> {
         Self::retain_single_pass_reads(fu, ctx, &mut definite);
-        let reported = definite.keys().cloned().collect();
+        let reported: HashSet<String> = definite.keys().cloned().collect();
         self.emit_w210_read_spans(definite, ctx);
         if let Some(potential) = &mut potential {
+            potential.retain(|name, _| !reported.contains(name));
             Self::retain_single_pass_reads(fu, ctx, potential);
         }
         self.emit_declaration_potential_reads(potential);
