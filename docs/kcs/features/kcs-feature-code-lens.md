@@ -31,6 +31,9 @@ The number shown is exactly the number of locations the click opens, and both
 match **Find All References** on the same declaration — including a `TclOO`
 method or classmethod whose callers live in other files.
 
+A `method` written once in a loop that creates several classes gets one lens,
+counting the calls on all of them.
+
 A property's count comes from a class-local scan of `my <property>` sites —
 properties have no `$obj property` dispatch shape and no inheritance model,
 unlike methods and classmethods.

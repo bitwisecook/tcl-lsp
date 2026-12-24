@@ -2128,6 +2128,30 @@ impl Analyser {
         )
     }
 
+    /// Whether `scope_path` sits in a procedure, method or lambda body.
+    fn scope_path_is_callable(&self, scope_path: &[usize]) -> bool {
+        use super::types::ScopeKind;
+        let mut scope = &self.result.global_scope;
+        scope_path.iter().any(|&index| {
+            let Some(child) = scope.children.get(index) else {
+                return false;
+            };
+            scope = child;
+            matches!(scope.kind, ScopeKind::Proc | ScopeKind::Method)
+        })
+    }
+
+    /// A `proc` run by a callable body takes the name for the rest of it.
+    fn bind_procedure_in_body(&mut self, written: &str, proc: &ProcDef, scope_path: &[usize]) {
+        if self.scope_path_is_callable(scope_path) {
+            self.head_identities.bind_body_procedure(
+                written,
+                &proc.qualified_name,
+                proc.name_span.start(),
+            );
+        }
+    }
+
     /// [`Self::handle_proc_command`] for a definition whose written head
     /// `completion_owner` may own the body's substitution geometry.
     pub(super) fn handle_proc_command_with_completion_owner(
@@ -2192,7 +2216,6 @@ impl Analyser {
         // `key_tail` inverts the construction — a `char`-pattern colon trim or
         // an `rsplit("::")` here would collapse a lone-colon name.
         let qualified = qualify(&ns_prefix, &resolved_name);
-        let simple = crate::naming::key_tail(&qualified).to_string();
         let name_span = name_tok.span;
         let body_tok = arg_tokens[words.body];
         let body_span = body_tok.span;
@@ -2247,7 +2270,7 @@ impl Analyser {
             self.infer_proc_param_traits(&params, body_text);
 
         let proc = ProcDef {
-            name: simple,
+            name: crate::naming::key_tail(&qualified).to_string(),
             qualified_name: qualified.clone(),
             params: params.clone(),
             params_computed,
@@ -2269,6 +2292,7 @@ impl Analyser {
         self.register_proc_definition(&qualified, &proc, name_span);
         self.record_proc_replacement(&proc, args, arg_tokens, word_facts, words);
         self.record_two_word_proc_member(&resolved_name, &proc, scope_path);
+        self.bind_procedure_in_body(&resolved_name, &proc, scope_path);
         let simple_key = proc.name.clone();
         let path = scope_path.to_vec();
         if let Some(scope) = super::scope::scope_at_mut(&mut self.result.global_scope, &path) {
@@ -2432,10 +2456,6 @@ impl Analyser {
         self.result
             .proc_declaration_sites
             .push((qualified.to_string(), name_span));
-        if let Some((ns, _)) = qualified.rsplit_once("::") {
-            let ns = if ns.is_empty() { "::" } else { ns };
-            self.refresh_export_ensembles(ns);
-        }
     }
 
     /// Walks a `proc`'s body in a freshly created child scope: binds formal
@@ -2584,11 +2604,17 @@ impl Analyser {
         completion_owner: Option<std::sync::Arc<[Span]>>,
     ) {
         let enclosing = self.replace_event_control_body(body_tok, completion_owner);
+        // A call runs the body from its start, however its `proc` was reached.
+        let execution = self.interpreter_execution;
+        if execution != super::state::InterpreterExecution::Skipped {
+            self.interpreter_execution = super::state::InterpreterExecution::Definite;
+        }
         if no_statics {
             self.analyse_irules_proc_body(body_text, body_tok, child_path);
         } else {
             self.analyse_body(body_text, body_tok, child_path);
         }
+        self.interpreter_execution = execution;
         self.event_control_body = enclosing;
     }
 
@@ -3314,7 +3340,10 @@ impl Analyser {
         let scope_name = match resolved_dynamic {
             Some(resolved) => resolved,
             None if crate::naming::is_dynamic_word(&ns_name) => match arg_tokens.get(1) {
-                Some(tok) => self.mint_synthetic_offset_name("@dynns@", tok.span.start()),
+                Some(tok) => self.mint_synthetic_offset_name(
+                    super::scope::DYNAMIC_NAMESPACE_PREFIX,
+                    tok.span.start(),
+                ),
                 None => ns_name.clone(),
             },
             None => ns_name,
@@ -3471,16 +3500,17 @@ impl Analyser {
             .unwrap_or_else(|| self.qualified_interp_key(&args[1]));
         // Interpreter existence: evaluating into a child nothing created
         // raises `could not find interpreter` at run time. A load-time eval
-        // can count only on a load-time creation the walk has already met;
-        // anything else waits for `flush_w140_diagnostics`.
+        // can count only on a load-time creation the walk has already met.
+        // `flush_w140_diagnostics` decides every other eval, and whether a
+        // procedure deleted a child the walk still holds.
         let in_body = self.scope_path_in_proc_body(scope_path);
         if (literal_path || resolved_dynamic.is_some())
-            && !self
-                .interpreters
-                .values()
-                .any(|state| state.path == key && (in_body || state.load_time))
             && let Some(tok) = arg_tokens.get(1)
         {
+            let live = self
+                .interpreters
+                .values()
+                .any(|state| state.path == key && (in_body || state.load_time));
             let load_deletion_epoch = self.interp_load_deletion_epoch(&key);
             self.deferred_diagnostics
                 .pending_w140
@@ -3494,6 +3524,9 @@ impl Analyser {
                         .map_or(tok.span.start(), |word| word.span.end()),
                     load_deletion_epoch,
                     in_body,
+                    live,
+                    deferred: self.interpreter_execution
+                        == super::state::InterpreterExecution::Deferred,
                 });
         }
         // Multiple script words concatenate at run time (`Tcl_ConcatObj`),
@@ -3793,6 +3826,37 @@ impl Analyser {
         }
     }
 
+    /// The key of the literal child `transitions` create.
+    pub(super) fn created_interp_key(
+        &self,
+        transitions: &tcl_registry::StateTransitions,
+    ) -> Option<String> {
+        match created_interpreter(transitions)?.0? {
+            tcl_registry::TransitionSubject::Literal(path) => {
+                Some(self.qualified_interp_key(&path))
+            }
+            tcl_registry::TransitionSubject::Unknown { .. } => None,
+        }
+    }
+
+    pub(super) fn record_interp_event(
+        &mut self,
+        key: String,
+        words: Span,
+        in_body: bool,
+        kind: super::state::InterpEventKind,
+    ) {
+        self.deferred_diagnostics
+            .interp_events
+            .push(super::state::InterpEvent {
+                key,
+                offset: words.start(),
+                end: words.end(),
+                in_body,
+                kind,
+            });
+    }
+
     /// Record a fresh child interpreter at `key`, created at `body_site` in a
     /// procedure or method body, or at load time when `None`. An interpreter
     /// a load-time creation already made stays load-time when a body
@@ -3860,6 +3924,7 @@ impl Analyser {
     pub fn handle_interp_delete_command(
         &mut self,
         transitions: &tcl_registry::StateTransitions,
+        words: Span,
         scope_path: &[usize],
     ) {
         use tcl_registry::{InterpreterTransition, StateTransition, TransitionSubject};
@@ -3890,6 +3955,14 @@ impl Analyser {
             }
             let key = self.qualified_interp_key(word);
             let succeeds = reached && self.interp_path_proven_live(&key);
+            if reached {
+                self.record_interp_event(
+                    key.clone(),
+                    words,
+                    !load_time,
+                    super::state::InterpEventKind::Delete,
+                );
+            }
             self.retire_interp_target(&key, reached, load_time);
             reached = succeeds;
         }
@@ -4356,7 +4429,7 @@ impl Analyser {
         let option_specs = self.namespace_ensemble_option_specs();
 
         let mut i = 0usize;
-        let mut explicit_table = false;
+        let mut explicit = None;
         while i < opts.len() {
             let Some(spec) = option_specs.iter().find(|o| o.matches(opts[i].as_str())) else {
                 i += 1;
@@ -4384,31 +4457,31 @@ impl Analyser {
                 // the W129 safe-interpreter gate can resolve a call through
                 // this redirect to the target.
                 "-map" => {
-                    explicit_table = true;
+                    let entries = explicit.get_or_insert_with(Vec::new);
                     if let (Some(value), Some(tok)) = (value, value_tok)
                         && let Some((text, text_tok)) = self.ensemble_list_literal(value, tok)
                     {
-                        self.record_ensemble_map_targets(
+                        entries.extend(self.record_ensemble_map_targets(
                             &text,
                             text_tok,
                             scope_path,
                             ensemble_key.as_deref(),
-                        );
+                        ));
                     }
                 }
                 // `-subcommands {a b c}` — each subcommand `a` dispatches to
                 // the command `<ns>::a` in the ensemble's namespace.
                 "-subcommands" => {
-                    explicit_table = true;
+                    let entries = explicit.get_or_insert_with(Vec::new);
                     if let (Some(value), Some(tok)) = (value, value_tok)
                         && let Some((text, text_tok)) = self.ensemble_list_literal(value, tok)
                     {
-                        self.record_ensemble_subcommands(
+                        entries.extend(self.record_ensemble_subcommands(
                             &text,
                             text_tok,
                             &ns_prefix,
                             ensemble_key.as_deref(),
-                        );
+                        ));
                     }
                 }
                 "-prefixes" => self.record_ensemble_prefixes(value, ensemble_key.as_deref()),
@@ -4417,8 +4490,8 @@ impl Analyser {
             i += 1 + spec.value_word_count(opts, i);
         }
         if let Some(key) = ensemble_key {
-            let created_at = is_create.then(|| arg_tokens.get(1).map_or(0, |t| t.span.start()));
-            self.settle_export_ensemble(&ns, &key, explicit_table, created_at);
+            let at = arg_tokens.get(1).map_or(0, |t| t.span.start());
+            self.record_ensemble(&ns, &key, explicit, is_create, at);
         }
         if is_configure {
             self.record_load_time_ensemble_configuration(args, arg_tokens, words, scope_path);
@@ -4893,7 +4966,8 @@ impl Analyser {
         tok: Token,
         scope_path: &[usize],
         ensemble_key: Option<&str>,
-    ) {
+    ) -> Vec<(String, super::types::EnsembleSubcommandTarget)> {
+        let mut entries = Vec::new();
         if let Some(key) = ensemble_key {
             self.ensemble_command_maps
                 .entry(key.to_string())
@@ -4920,23 +4994,20 @@ impl Analyser {
             if let Some(key) = ensemble_key
                 && !crate::naming::is_dynamic_word(sub)
             {
+                let entry = super::types::EnsembleSubcommandTarget {
+                    target: resolved.clone(),
+                    provenance: crate::signature_scan::types::EnsembleSubcommandProvenance::Map,
+                };
                 self.result
                     .ensemble_subcommand_targets
                     .entry(key.to_owned())
                     .or_default()
-                    .insert(
-                        sub.clone(),
-                        super::types::EnsembleSubcommandTarget {
-                            target: resolved.clone(),
-                            provenance:
-                                crate::signature_scan::types::EnsembleSubcommandProvenance::Map,
-                        },
-                    );
-                self.ensemble_record_offsets
-                    .insert(key.to_owned(), tok.span.start());
+                    .insert(sub.clone(), entry.clone());
+                entries.push((sub.clone(), entry));
             }
             self.push_command_reference(head, head_span, resolved, None);
         }
+        entries
     }
 
     /// Record each `-subcommands` name as a reference to the command
@@ -4957,30 +5028,29 @@ impl Analyser {
         tok: Token,
         ns_prefix: &str,
         ensemble_key: Option<&str>,
-    ) {
+    ) -> Vec<(String, super::types::EnsembleSubcommandTarget)> {
+        let mut entries = Vec::new();
         for (elem, span) in Self::list_word_elements(list_text, tok) {
             if crate::naming::is_dynamic_word(&elem) {
                 continue;
             }
             let resolved = qualify(ns_prefix, &elem);
             if let Some(key) = ensemble_key {
+                let entry = super::types::EnsembleSubcommandTarget {
+                    target: resolved.clone(),
+                    provenance:
+                        crate::signature_scan::types::EnsembleSubcommandProvenance::Subcommands,
+                };
                 self.result
                     .ensemble_subcommand_targets
                     .entry(key.to_owned())
                     .or_default()
-                    .insert(
-                        elem.clone(),
-                        super::types::EnsembleSubcommandTarget {
-                            target: resolved.clone(),
-                            provenance: crate::signature_scan::types::
-                                EnsembleSubcommandProvenance::Subcommands,
-                        },
-                    );
-                self.ensemble_record_offsets
-                    .insert(key.to_owned(), tok.span.start());
+                    .insert(elem.clone(), entry.clone());
+                entries.push((elem.clone(), entry));
             }
             self.push_command_reference(elem, span, resolved, None);
         }
+        entries
     }
 
     /// Define a list of variables from a varList token (e.g. the
@@ -6267,6 +6337,13 @@ impl Analyser {
         // its own name takes its file-loading out of static view — see
         // [`Self::note_external_unit_command_moved`].
         self.note_external_unit_command_moved(&old);
+        if self.scope_path_is_callable(scope_path) {
+            let namespace = self.command_resolution_namespace(scope_path);
+            for name in [qualify(&namespace, &old_resolved), old.clone()] {
+                self.head_identities
+                    .unbind_body_procedure(&old_resolved, &name, offset);
+            }
+        }
         // `OLD` names an existing command as data — manipulated, not called —
         // the same shape `ArgRole::CommandName` already models for `info body
         // PROC` / `namespace origin NAME`. Recorded as an ordinary command
@@ -12020,13 +12097,12 @@ impl Analyser {
                 crate::signature_scan::types::SignatureNamespaceExport {
                     ns: exporting_ns.clone(),
                     pattern,
-                    range: arg_tokens[idx].span,
+                    range: super::diagnostics::subcommand_content_span(arg_tokens[idx]),
                     clears: false,
                 },
             );
             idx += 1;
         }
-        self.refresh_export_ensembles(&exporting_ns);
     }
 
     /// How many of `args`' leading words `namespace SUB` consumes as option
@@ -15683,7 +15759,7 @@ mod tests {
 
     /// Every `(written name, resolved name)` pair recorded as an
     /// existence-probed reference — the shape
-    /// `record_ensemble_subcommand_invocation` gives a subcommand word.
+    /// `settle_ensemble_dispatches` gives a subcommand word.
     fn probe_refs(r: &super::super::types::AnalysisResult) -> Vec<(String, String)> {
         r.command_invocations
             .iter()

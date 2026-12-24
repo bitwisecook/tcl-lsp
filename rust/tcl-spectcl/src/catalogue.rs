@@ -406,6 +406,7 @@ pub const ANALYSER_HOOKS: &[Variant] = &[
     v("InterpEval", "interp eval"),
     v("InterpCreate", "interp create"),
     v("InterpDelete", "interp delete"),
+    v("InterpQuery", "interp exists, interp children"),
     v("InterpHide", "interp hide"),
     v("InterpExpose", "interp expose"),
     v("Rename", "rename"),
@@ -1118,6 +1119,7 @@ mod tests {
             | AnalyserHookId::InterpEval
             | AnalyserHookId::InterpCreate
             | AnalyserHookId::InterpDelete
+            | AnalyserHookId::InterpQuery
             | AnalyserHookId::InterpHide
             | AnalyserHookId::InterpExpose
             | AnalyserHookId::Rename
