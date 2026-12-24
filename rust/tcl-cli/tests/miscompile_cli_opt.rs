@@ -528,6 +528,60 @@ fn an_operand_that_is_nan_keeps_its_error() {
     );
 }
 
+/// A substitution in the script of a handler or a `finally` runs after the
+/// body, so a store that the body reads stays (#3523). One in a word of a
+/// command that raises has run. And an element with a
+/// computed key as a handler variable or an `upvar` target reads the key and
+/// makes the array (#3524).
+#[test]
+fn a_try_clause_and_an_element_target_keep_what_they_read() {
+    assert_rewrites(
+        "8.6",
+        &[
+            (
+                "proc p {} {set z 0; try {append z q} finally {puts [set z 9]}}\nputs <[p]>\n",
+                "9\n<0q>\n",
+                "",
+            ),
+            (
+                "proc p {} {set z 0; try {set y $z} on ok {} {puts [set z 9]}; return $y}\nputs [p]\n",
+                "9\n0\n",
+                "",
+            ),
+            (
+                "proc p {} {set z 0; try {lappend z q} finally {set m [lassign {7 8} z]}}\nputs [p]\n",
+                "0 q\n",
+                "",
+            ),
+            (
+                "proc p {} {set z 4; catch {error [set z 9]}; puts $z}\np\n",
+                "9\n",
+                "",
+            ),
+            (
+                "proc p {} {set z 4; foreach q {1 2} {if {[catch {error [set z $q]}]} continue}; puts $z}\np\n",
+                "2\n",
+                "",
+            ),
+            (
+                "proc p {} {set z 4; try {if 1 {error [set z 9]}} on error {} {puts $z}}\np\n",
+                "9\n",
+                "",
+            ),
+            (
+                "proc p {} {set i 1; try {error x} on error a($i) {}; set i 2; return $i}\nputs [p]\n",
+                "2\n",
+                "",
+            ),
+            (
+                "proc p {i} {upvar 0 a($i) z; set z 1; if {[array exists a]} {puts yes} else {puts no}}\np 1\n",
+                "yes\n",
+                "",
+            ),
+        ],
+    );
+}
+
 /// A nested loop, handler or dictionary command writes the variables it binds
 /// itself, and may leave them alone (#3343).
 #[test]

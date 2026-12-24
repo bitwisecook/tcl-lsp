@@ -36,7 +36,7 @@ use tcl_registry::{
 use crate::depth_guard::{MAX_BRACKET_TEXT_DEPTH, MAX_EXPR_NODE_DEPTH};
 use crate::expr_ast::ExprNode;
 pub(crate) use crate::ir::ExecutionNamespace;
-use crate::ir::{CommandTokens, Script, Statement, WordExpr, WordPart};
+use crate::ir::{CommandTokens, Script, Statement, TryHandler, WordExpr, WordPart};
 use crate::naming::normalise_var_name;
 use crate::segmenter::SegmentedCommand;
 use crate::var_refs::VarReferenceScanner;
@@ -861,12 +861,10 @@ fn collect_control_command_substitution_surfaces<'a>(
                 push_command_substitution_text(arg, surfaces);
             }
         }
-        Statement::Try { raw_args, .. } => {
-            // `Try` does not retain per-word quoting. Include every raw word;
-            // literal-body substitutions are harmless over-approximation and
-            // the recursively lowered bodies supply the exact coverage.
-            for arg in raw_args {
-                push_command_substitution_text(arg, surfaces);
+        // The scripts are braced words, which `nested_bodies` gives.
+        Statement::Try { handlers, .. } => {
+            for word in handlers.iter().flat_map(TryHandler::substituted_words) {
+                push_command_substitution_text(word, surfaces);
             }
         }
         Statement::Switch {
