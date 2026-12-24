@@ -277,20 +277,78 @@ impl<'r> Frame<'r> {
             return;
         }
         let surface = registry.own_surface_query();
-        if effect.is_some()
-            || registry
-                .invocation_traits(&target.command, &words, surface)
-                .intersects(OTHER_FRAME_BODY)
-        {
+        let traits = registry.invocation_traits(&target.command, &words, surface);
+        if effect.is_some() || traits.intersects(OTHER_FRAME_BODY) {
             return;
         }
-        for index in registry.arg_indices_for_role(&target.command, &words, ArgRole::Body) {
+        let built = |index: &usize| values.literal_at(*index).is_none();
+        let template = traits
+            .contains(Traits::PERFORMS_SUBSTITUTION)
+            .then(|| words.len().checked_sub(1))
+            .flatten();
+        let expressions = registry.arg_indices_for_role(&target.command, &words, ArgRole::Expr);
+        for index in expressions.into_iter().chain(template).filter(built) {
+            if let Some(text) = words.get(index) {
+                self.constructed_template(text);
+            }
+        }
+        let clause_list = registry
+            .case_invocation(&target.command, &words, surface)
+            .and_then(|(_, invocation)| invocation.clause_list_index);
+        for index in registry
+            .arg_indices_for_role(&target.command, &words, ArgRole::Body)
+            .into_iter()
+            .chain(clause_list)
+            .filter(built)
+        {
             if registry.script_timing(&target.command, &words, index, surface)
-                == Some(ScriptTiming::SameInvocation)
-                && values.literal_at(index).is_none()
-                && let Some(script) = words.get(index)
+                != Some(ScriptTiming::SameInvocation)
             {
-                self.constructed_script(script, namespace);
+                continue;
+            }
+            let Some(text) = words.get(index) else {
+                continue;
+            };
+            if clause_list == Some(index) {
+                self.constructed_clauses(text, namespace);
+            } else {
+                self.constructed_script(text, namespace);
+            }
+        }
+    }
+
+    /// The scripts in the brackets of a string that is substituted again:
+    /// `subst "\[upvar 1 $nm v\]"`, `expr "\[upvar 1 $nm v\] eq {}"`.
+    fn constructed_template(&mut self, text: &str) {
+        let config = crate::dynamic_names::lexer_config_for(self.registry);
+        let text = tcl_lexer::backslash_subst_in(text, config.escapes);
+        let mut at = 0;
+        while let Some(open) = text[at..].find('[').map(|found| at + found) {
+            at = open + 1;
+            if let Some(end) = tcl_lexer::command_substitution_end(&text, open) {
+                self.pending.push(text[open + 1..end - 1].to_owned());
+                at = end;
+            }
+        }
+    }
+
+    /// The scripts in a clause list that is built: each element that
+    /// substitutes is read as one, since a pattern that does changes nothing.
+    fn constructed_clauses(&mut self, text: &str, namespace: &str) {
+        let config = crate::dynamic_names::lexer_config_for(self.registry);
+        if let Some(listed) = self.listed_command(text, config, namespace) {
+            for command in segment_commands_local(&listed, config) {
+                for word in &command.texts {
+                    self.constructed_script(word, namespace);
+                }
+            }
+            return;
+        }
+        let text = tcl_lexer::backslash_subst_in(text, config.escapes);
+        let rules = WordValueRules::of_profile(self.registry.profile());
+        for element in rules.split_list(&text).unwrap_or_default() {
+            if element.contains(['$', '[']) {
+                self.pending.push(element.to_string());
             }
         }
     }
