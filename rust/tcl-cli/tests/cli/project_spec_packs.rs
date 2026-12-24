@@ -215,3 +215,92 @@ fn highlight_uses_the_current_projects_spec_pack_registry() {
     let without_pack = String::from_utf8(without_pack.stdout).expect("UTF-8 highlight output");
     assert!(!without_pack.contains("color:#2c5282;\">names</span>"));
 }
+
+/// Regression for #2270: a workspace pack's `command lindex -override` with
+/// no `dialects` row answers for `lindex` under a profile, in `command-info`
+/// and in `tcl diag`, as the same override scoped to the release does. An
+/// override scoped to another release and a pack command without `-override`
+/// leave the shipped `lindex` in place.
+#[test]
+fn an_unscoped_pack_override_answers_under_a_profile() {
+    for (name, override_word, scope, dialect, overrides) in [
+        ("unscoped", "-override", "", "tcl8.6", true),
+        ("scoped", "-override", "dialects tcl8.6", "tcl8.6", true),
+        (
+            "other-release",
+            "-override",
+            "dialects tcl8.6",
+            "tcl9.0",
+            false,
+        ),
+        ("polite", "", "", "tcl8.6", false),
+    ] {
+        let project = Scratch::new(&format!("pack-override-{name}"));
+        project.write(
+            ".tcl-lsp/override.tclspec",
+            &format!(
+                "speclib probe 2.2 {{\ncommand lindex {override_word} {{\n{scope}\n\
+                 arity 7\nhover {{summary {{AUDIT_OVERRIDE}}}}\n}}\n}}\n"
+            ),
+        );
+        project.write("call.tcl", "puts [lindex {a b c} 1]\n");
+        let info = run_tcl_in(
+            &project.0,
+            &["command-info", "lindex", "--dialect", dialect, "--json"],
+        );
+        assert!(info.status.success(), "{name}: {info:?}");
+        let info = String::from_utf8(info.stdout).expect("utf-8 output");
+        assert_eq!(info.contains("AUDIT_OVERRIDE"), overrides, "{name}: {info}");
+        let diag = run_tcl_in(
+            &project.0,
+            &["diag", "--json", "--dialect", dialect, "call.tcl"],
+        );
+        let report: serde_json::Value = serde_json::from_slice(&diag.stdout).expect("diag JSON");
+        let codes: Vec<&str> = report[0]["diagnostics"]
+            .as_array()
+            .expect("diagnostics array")
+            .iter()
+            .filter_map(|diagnostic| diagnostic["code"].as_str())
+            .collect();
+        let expected: &[&str] = if overrides { &["E002"] } else { &[] };
+        assert_eq!(
+            codes, expected,
+            "{name}: the override's arity 7 decides the call"
+        );
+    }
+}
+
+/// #2955: the formals of a procedure a pack command defines are set in its
+/// body, and the body is still checked.
+#[test]
+fn issue_2955_a_pack_definers_formals_are_set_in_its_body() {
+    let project = std::env::temp_dir().join(format!("tcl-cli-2955-{}", std::process::id()));
+    let packs = project.join(".tcl-lsp");
+    std::fs::create_dir_all(&packs).expect("pack directory");
+    std::fs::write(
+        packs.join("definer.tclspec"),
+        "speclib definer 1.0 {\n command MyDef {\n arity 1..3\n \
+         traits {LANGUAGE_KEYWORD DEFINES_PROCEDURE}\n defines_command_at 0\n \
+         arg 0 -role Name\n arg 1 -role ParamList\n arg 2 -role Body\n }\n}\n",
+    )
+    .expect("pack file");
+    let output = tcl()
+        .current_dir(&project)
+        .args([
+            "diag",
+            "--source",
+            "MyDef foo {a {b 1} args} {puts $a$b$args; string nosuch x}\n",
+            "--json",
+        ])
+        .reused_output()
+        .expect("failed to spawn tcl binary");
+    let _ = std::fs::remove_dir_all(&project);
+    let analysed: serde_json::Value = serde_json::from_slice(&output.stdout).expect("diag JSON");
+    let codes: Vec<&str> = analysed[0]["diagnostics"]
+        .as_array()
+        .expect("diagnostics array")
+        .iter()
+        .filter_map(|diagnostic| diagnostic["code"].as_str())
+        .collect();
+    assert_eq!(codes, ["W001"]);
+}

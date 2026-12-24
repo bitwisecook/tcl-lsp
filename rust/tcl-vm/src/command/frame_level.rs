@@ -257,6 +257,7 @@ fn eval_original_uplevel(
                     fatal_tail: prepared.fatal_tail,
                     selected_frame_restore: selected,
                     package: None,
+                    source_file: None,
                 });
                 ok(Value::empty())
             } else {

@@ -121,6 +121,8 @@ pub fn spec() -> CommandSpec {
         // ``--`` is the option terminator that drives W304's
         // ``resolve_option_terminator`` lookup; the registry also
         // surfaces the two boolean switches for completion.
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: OPTIONS,
         hover: Some(HoverSnippet {
             summary: "Invoke one or more subprocesses as a shell-style pipeline.",

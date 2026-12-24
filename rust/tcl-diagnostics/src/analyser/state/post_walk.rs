@@ -308,6 +308,7 @@ impl Analyser {
         // verdict the floor produces still has to face the shadowing check.
         self.flush_gated_arity_calls();
         self.flush_gated_bare_ensembles();
+        self.withdraw_installed_ensemble_subcommands();
         self.flush_arity_diagnostics();
         self.flush_ctor_arity_diagnostics();
         self.flush_next_arity_diagnostics();

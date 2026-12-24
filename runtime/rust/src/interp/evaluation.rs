@@ -171,7 +171,6 @@ impl Interp {
             std::mem::swap(&mut *f, &mut ctx.frames);
         }
         std::mem::swap(&mut *self.cmd_frames.borrow_mut(), &mut ctx.cmd_frames);
-        std::mem::swap(&mut *self.script_stack.borrow_mut(), &mut ctx.script_stack);
         std::mem::swap(&mut *self.arg_lines.borrow_mut(), &mut ctx.arg_lines);
         std::mem::swap(&mut *self.exc.borrow_mut(), &mut ctx.exc);
         std::mem::swap(&mut *self.error_stack.borrow_mut(), &mut ctx.error_stack);
@@ -247,6 +246,37 @@ impl Interp {
             self.swap_coro_ctx(&mut ctx);
             if let Some(e) = self.coros.borrow_mut().get_mut(&generation) {
                 e.context = ctx;
+            }
+        }
+    }
+
+    /// Hand what a finished coroutine's flow left behind to its resumer, whose
+    /// context is live again. C keeps one set of return options and one error
+    /// trace per interp, so both cross the coroutine as they cross a procedure:
+    /// the resume command then logs its own `invoked from within` frame.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn adopt_coro_completion(&self, generation: u64, code: super::Code) {
+        let taken = self
+            .coros
+            .borrow_mut()
+            .get_mut(&generation)
+            .map(|e| std::mem::replace(&mut e.context, CoroContext::placeholder()));
+        let Some(mut ctx) = taken else {
+            return;
+        };
+        {
+            let mut options = self.return_options.borrow_mut();
+            std::mem::swap(&mut *options, &mut ctx.return_options);
+            options.renew_incarnation();
+        }
+        if code == super::Code::Error {
+            std::mem::swap(&mut *self.exc.borrow_mut(), &mut ctx.exc);
+            std::mem::swap(&mut *self.error_stack.borrow_mut(), &mut ctx.error_stack);
+            self.error_stack.borrow_mut().renew_incarnation();
+            self.error_line.set(ctx.error_line);
+            self.exc.borrow_mut().already_logged = false;
+            if let Err(first) = self.configure_native_error_stack_checked() {
+                self.clone().refuse_native_execution(first);
             }
         }
     }

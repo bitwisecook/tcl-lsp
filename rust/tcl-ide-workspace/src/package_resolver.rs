@@ -547,6 +547,8 @@ pub struct PackageResolver<Host: LoaderIndexAnalysis> {
     packages: HashMap<String, Vec<PackageInfo>>,
     auto_index: HashMap<String, Vec<PathBuf>>,
     source_auto_index: HashMap<tcl_core_types::ByteCommandSlot, Vec<PathBuf>>,
+    /// The `tclIndex` that first declared each auto-loadable file.
+    tcl_index_of: HashMap<PathBuf, PathBuf>,
     original_packages: HashMap<
         tcl_registry::native_package::NativePackageNameKey,
         Vec<original_names::OriginalPackageInfo>,
@@ -586,6 +588,7 @@ impl<Host: LoaderIndexAnalysis> Default for PackageResolver<Host> {
             packages: HashMap::new(),
             auto_index: HashMap::new(),
             source_auto_index: HashMap::new(),
+            tcl_index_of: HashMap::new(),
             original_auto_index: HashMap::new(),
             original_packages: HashMap::new(),
             modules: modules::ModuleCatalog::default(),
@@ -793,9 +796,13 @@ impl<Host: LoaderIndexAnalysis> PackageResolver<Host> {
                         &|p| store.is_file(p),
                         releases,
                     );
-                    self.add_tcl_index(parse_tcl_index(&content, &dir_owned, &|p| {
-                        store.is_file(p)
-                    }));
+                    let declared = parse_tcl_index(&content, &dir_owned, &|p| store.is_file(p));
+                    for entry_file in &declared {
+                        self.tcl_index_of
+                            .entry(entry_file.source_file.clone())
+                            .or_insert_with(|| entry.path.clone());
+                    }
+                    self.add_tcl_index(declared);
                 }
             }
         }
@@ -1051,6 +1058,57 @@ impl<Host: LoaderIndexAnalysis> PackageResolver<Host> {
             .get(candidate)
             .cloned()
             .unwrap_or_default()
+    }
+
+    /// The commands `namespace import PATTERN`, run in `namespace`, would
+    /// auto-load, each with the files that define it: C Tcl's `auto_import`.
+    ///
+    /// A pattern with no namespace qualifier imports nothing. Each
+    /// [`auto_qualify`] candidate of the pattern is glob-matched against the
+    /// `auto_index` keys that share its qualifiers. Sorted by command name.
+    #[must_use]
+    pub fn resolve_auto_import(&self, pattern: &str, namespace: &str) -> Vec<(&str, &[PathBuf])> {
+        use tcl_syntax::naming::key_holder_and_tail;
+        if !tcl_syntax::naming::is_qualified(pattern.as_bytes()) {
+            return Vec::new();
+        }
+        let mut hits: Vec<(&str, &[PathBuf])> = Vec::new();
+        for candidate in auto_qualify(pattern, namespace) {
+            let (wanted, _) = key_holder_and_tail(&candidate);
+            for (name, files) in &self.auto_index {
+                if key_holder_and_tail(name).0 == wanted
+                    && tcl_syntax::glob::string_match(&candidate, name)
+                    && !hits.iter().any(|(seen, _)| *seen == name.as_str())
+                {
+                    hits.push((name.as_str(), files.as_slice()));
+                }
+            }
+        }
+        hits.sort_by(|a, b| a.0.cmp(b.0));
+        hits
+    }
+
+    /// The `tclIndex` that declared `file` auto-loadable, if one did.
+    #[must_use]
+    pub fn tcl_index_for(&self, file: &Path) -> Option<&Path> {
+        self.tcl_index_of.get(file).map(PathBuf::as_path)
+    }
+
+    /// Every declaration of `name` the scanned paths hold, in discovery order,
+    /// whatever its version: index files, then modules.
+    #[must_use]
+    pub fn declarations(&self, name: &str) -> Vec<&PackageInfo> {
+        self.packages
+            .get(name)
+            .into_iter()
+            .flatten()
+            .chain(
+                self.modules
+                    .entries()
+                    .filter(|(_, info)| info.name == name)
+                    .map(|(_, info)| info),
+            )
+            .collect()
     }
 
     /// Every package name known to the scanned paths.

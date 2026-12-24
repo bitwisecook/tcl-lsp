@@ -57,7 +57,7 @@ use super::role_resolvers::{
 use super::world_state::{state_transitions_knowledge, world_effects_value};
 use super::{
     CommandAcc, case_list_value, definition_body_value, event_requires_value, hook_source,
-    native_fold,
+    install_native, native_fold,
 };
 use crate::backing::BackingSyntax;
 use tcl_registry::ScriptLookupScope;
@@ -66,6 +66,7 @@ use tcl_registry::arg_role::ArgRole;
 use tcl_registry::arity::ArityWindow;
 use tcl_registry::command_table::CommandTableEffect;
 use tcl_registry::hover::{FormKind, FormSpec};
+use tcl_registry::native_ids::NativeHook;
 use tcl_registry::pack_hooks::HookFamily;
 use tcl_registry::patterns::PatternType;
 use tcl_registry::spec::{CommandSpec, OptionPlacement};
@@ -558,7 +559,7 @@ pub(in super::super) fn apply_command_stmt(
         // Options.
         "option" => {
             let (row, evaluation) = semantics::option_flags(stmt, log);
-            let (option, hook) = option_row(&row, tables, log);
+            let (option, hook) = option_row(&row, Some(spec.name), tables, log);
             if let Some(evaluation) = evaluation {
                 acc.declarations
                     .decline_option(&option, evaluation, stmt.line, log);
@@ -720,23 +721,39 @@ pub(in super::super) fn apply_command_stmt(
                 log.say(stmt.line, format!("unreadable `{key}` hook dropped"));
                 return;
             };
+            let scope = log.command.clone();
+            let native = |family: HookFamily, log: &mut Log| match &source {
+                HookSource::Native { id } => install_native(&scope, family, id, stmt.line, log),
+                _ => None,
+            };
             let (field, family) = match key.as_str() {
                 "arg_role_resolver" => {
-                    spec.arg_role_resolver = Some(abstain_arg_roles);
+                    spec.arg_role_resolver = Some(match native(HookFamily::ArgRoleResolver, log) {
+                        Some(NativeHook::ArgRoleResolver(hook)) => hook,
+                        _ => abstain_arg_roles,
+                    });
                     ("arg_role_resolver", HookFamily::ArgRoleResolver)
                 }
                 "command_prefix_resolver" => {
-                    spec.command_prefix_resolver = Some(abstain_command_prefixes);
+                    spec.command_prefix_resolver =
+                        Some(match native(HookFamily::CommandPrefixResolver, log) {
+                            Some(NativeHook::CommandPrefixResolver(hook)) => hook,
+                            _ => abstain_command_prefixes,
+                        });
                     ("command_prefix_resolver", HookFamily::CommandPrefixResolver)
                 }
                 "script_timing_resolver" => {
-                    spec.script_timing_resolver = Some(abstain_script_timings);
+                    spec.script_timing_resolver =
+                        Some(match native(HookFamily::ScriptTimingResolver, log) {
+                            Some(NativeHook::ScriptTimingResolver(hook)) => hook,
+                            _ => abstain_script_timings,
+                        });
                     ("script_timing_resolver", HookFamily::ScriptTimingResolver)
                 }
                 "const_fold" => {
                     spec.const_fold = Some(match &source {
                         HookSource::Native { id } => native_fold(
-                            &log.command.clone(),
+                            &scope,
                             "const_fold",
                             id,
                             |table| table.const_fold,
@@ -751,7 +768,7 @@ pub(in super::super) fn apply_command_stmt(
                 "const_fold_versioned" => {
                     spec.const_fold_versioned = Some(match &source {
                         HookSource::Native { id } => native_fold(
-                            &log.command.clone(),
+                            &scope,
                             "const_fold_versioned",
                             id,
                             |table| table.const_fold_versioned,
@@ -764,15 +781,25 @@ pub(in super::super) fn apply_command_stmt(
                     ("const_fold_versioned", HookFamily::ConstFoldVersioned)
                 }
                 "taint_sink_gate" => {
-                    spec.taint_sink_gate = Some(sink_applies);
+                    spec.taint_sink_gate = Some(match native(HookFamily::TaintSinkGate, log) {
+                        Some(NativeHook::TaintSinkGate(hook)) => hook,
+                        _ => sink_applies,
+                    });
                     ("taint_sink_gate", HookFamily::TaintSinkGate)
                 }
                 "context_gate" => {
-                    spec.context_gate = Some(allow_context);
+                    spec.context_gate = Some(match native(HookFamily::ContextGate, log) {
+                        Some(NativeHook::ContextGate(hook)) => hook,
+                        _ => allow_context,
+                    });
                     ("context_gate", HookFamily::ContextGate)
                 }
                 "literal_argument_validator" => {
-                    spec.literal_argument_validator = Some(literals_valid);
+                    spec.literal_argument_validator =
+                        Some(match native(HookFamily::LiteralArgumentValidator, log) {
+                            Some(NativeHook::LiteralArgumentValidator(hook)) => hook,
+                            _ => literals_valid,
+                        });
                     (
                         "literal_argument_validator",
                         HookFamily::LiteralArgumentValidator,
@@ -782,11 +809,18 @@ pub(in super::super) fn apply_command_stmt(
                 // nothing, so a pack whose host never installs answers exactly
                 // as a pack with no hook: silence.
                 "constraints" => {
-                    spec.constraints = Some(no_constraint_reports);
+                    spec.constraints = Some(match native(HookFamily::Constraints, log) {
+                        Some(NativeHook::Constraints(hook)) => hook,
+                        _ => no_constraint_reports,
+                    });
                     ("constraints", HookFamily::Constraints)
                 }
                 _ => {
-                    spec.clause_shape_check = Some(accept_clause_shape);
+                    spec.clause_shape_check =
+                        Some(match native(HookFamily::ClauseShapeCheck, log) {
+                            Some(NativeHook::ClauseShapeCheck(hook)) => hook,
+                            _ => accept_clause_shape,
+                        });
                     ("clause_shape_check", HookFamily::ClauseShapeCheck)
                 }
             };

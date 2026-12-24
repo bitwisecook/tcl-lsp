@@ -633,8 +633,8 @@ enum SubjectDescription {
         purpose: RegisteredInstancePurposeDescription,
         #[serde(rename = "factoryCommand")]
         factory_command: String,
-        #[serde(rename = "instanceNameBytes")]
-        instance_name_bytes: Vec<u8>,
+        #[serde(rename = "instanceNameBytes", skip_serializing_if = "Option::is_none")]
+        instance_name_bytes: Option<Vec<u8>>,
         #[serde(rename = "factoryStart")]
         factory_start: u32,
         #[serde(rename = "sourceChannel")]
@@ -1118,7 +1118,10 @@ fn declared_subject_description(subject: &DiagnosticSubject) -> Option<SubjectDe
                     tcl_diagnostics::analyser::RegisteredInstanceSourceDiagnosticKind::OptionRelation => RegisteredInstancePurposeDescription::OptionRelation,
                 },
                 factory_command: words.instance().factory().command().to_owned(),
-                instance_name_bytes: words.instance().name_input().bytes().to_vec(),
+                instance_name_bytes: words
+                    .instance()
+                    .name_input()
+                    .map(|name| name.bytes().to_vec()),
                 factory_start: words.instance().factory().site().offset,
                 source_channel: match word.image().channel() {
                     tcl_lexer::SourceChannel::Document => "document",

@@ -33,6 +33,7 @@ use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 
 mod native_encoding_source;
+pub(crate) use native_encoding_source::SuspendedSource;
 mod native_procedure;
 pub use native_procedure::NativeProcedureCommand;
 pub(crate) use native_procedure::{NativeProcedureReference, NativeProcedureResources};
@@ -813,6 +814,7 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 vm.pending.eval = Some(crate::exec::EvalReq {
                     selected_frame_restore: None,
                     package: None,
+                    source_file: None,
                     script: unit.with_source_location(
                         args.first()
                             .filter(|_| args.len() == 1)

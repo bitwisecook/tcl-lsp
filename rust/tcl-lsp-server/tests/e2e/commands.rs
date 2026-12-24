@@ -757,6 +757,7 @@ const ADVERTISED_COMMANDS: &[&str] = &[
     "tcl-lsp.validateDiagnosticPublication",
     "tcl-lsp.proposalDiagnostics",
     "tcl-lsp.getEffectiveConfig",
+    "tcl-lsp.generateIssueReport",
     "tcl-lsp.fixAllSafeIssues",
     "tcl-lsp.listSubcommands",
     "tcl-lsp.insertPackageRequire",

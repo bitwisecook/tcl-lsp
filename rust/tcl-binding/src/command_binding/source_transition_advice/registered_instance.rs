@@ -35,8 +35,8 @@ use tcl_registry::model::ContextRegistry;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OriginalSourceRegisteredInstance {
     factory: Arc<OriginalSourceCommandTransitionAdvice>,
-    name: SourceAdviceNameInput,
-    slot: ByteCommandSlot,
+    name: Option<SourceAdviceNameInput>,
+    slot: Option<ByteCommandSlot>,
     descriptor: &'static str,
     lineage: Vec<Arc<OriginalSourceCommandTransition>>,
 }
@@ -47,14 +47,15 @@ impl OriginalSourceRegisteredInstance {
         &self.factory
     }
     /// Actual original naming operand, never a reconstructed class label.
+    /// Absent for a factory call that has its object named (`Cls new`).
     #[must_use]
-    pub const fn name_input(&self) -> &SourceAdviceNameInput {
-        &self.name
+    pub const fn name_input(&self) -> Option<&SourceAdviceNameInput> {
+        self.name.as_ref()
     }
     /// Conditional source command geometry, without a runtime slot grant.
     #[must_use]
-    pub const fn source_slot(&self) -> &ByteCommandSlot {
-        &self.slot
+    pub const fn source_slot(&self) -> Option<&ByteCommandSlot> {
+        self.slot.as_ref()
     }
     /// Complete original move and alias lineage for this source projection.
     #[must_use]
@@ -80,7 +81,7 @@ impl OriginalSourceRegisteredInstance {
         step: &Arc<OriginalSourceCommandTransition>,
     ) -> Self {
         let mut moved = self.clone();
-        moved.slot = slot;
+        moved.slot = Some(slot);
         moved.lineage.push(Arc::clone(step));
         moved
     }
@@ -345,7 +346,38 @@ pub(super) enum SourceHandleKey {
     Native(tcl_syntax::naming::NativeVariableRootGeometry),
     Logical(ByteCommandSlot),
 }
+/// What names the object a factory call makes.
+enum ObjectName {
+    /// The argument at this ordinal.
+    Argument(usize),
+    /// The class itself (`Cls new`).
+    Generated,
+}
+/// `None` when the call makes no object.
+fn naming_operand(
+    descriptor: &tcl_registry::CommandSpec,
+    arguments: &[SourceAdviceWord],
+) -> Option<ObjectName> {
+    if let Some(ordinal) = descriptor.creates_instance_at {
+        return Some(ObjectName::Argument(usize::from(ordinal)));
+    }
+    let keyword = arguments.first()?.value.as_deref()?;
+    descriptor
+        .manufacturer_methods
+        .iter()
+        .find(|method| method.keyword.as_bytes() == keyword)
+        .map(|method| {
+            method
+                .names_instance_at
+                .map_or(ObjectName::Generated, |at| ObjectName::Argument(at.into()))
+        })
+}
 impl AdviceGraph {
+    fn slot_is_free(&self, slot: &ByteCommandSlot) -> bool {
+        self.cells
+            .get(slot)
+            .is_none_or(|cell| matches!(cell, AdviceCell::Deleted | AdviceCell::Shadowed))
+    }
     /// Conditional Registry naming-layout candidate, not actual publication.
     /// Jim table comparison delegates the native counted owner; other source
     /// recipes retain the bounded ASCII authored geometry. Unknown factory
@@ -560,21 +592,30 @@ impl AdviceInvocationContext<'_> {
         if schema.facts().arity_accepts_frozen_arguments() != Some(true) {
             return None;
         }
-        let ordinal = usize::from(descriptor.creates_instance_at?);
-        let name = invocation.arguments.get(ordinal)?.input.as_ref()?.clone();
         if invocation.native.iter().any(|word| word.group().expand) {
             return None;
         }
-        let slot = graph.instance_key(name.bytes())?;
-        graph.namespaces.contains(&slot.namespace).then_some(())?;
-        // An opaque definition at the slot is the factory's own publication
-        // when its substitution already ran (`set w [entry .e]`).
-        if graph
-            .cells
-            .get(&slot)
-            .is_some_and(|cell| !matches!(cell, AdviceCell::Deleted | AdviceCell::Shadowed))
-        {
-            return None;
+        let name = match naming_operand(descriptor, invocation.arguments)? {
+            ObjectName::Argument(ordinal) => {
+                Some(invocation.arguments.get(ordinal)?.input.as_ref()?.clone())
+            }
+            ObjectName::Generated => None,
+        };
+        let slot = match &name {
+            Some(name) => Some(graph.instance_key(name.bytes())?),
+            None => None,
+        };
+        if let Some(slot) = &slot {
+            graph.namespaces.contains(&slot.namespace).then_some(())?;
+            // An opaque definition at the slot is the factory's own publication
+            // when its substitution already ran (`set w [entry .e]`).
+            if graph
+                .cells
+                .get(slot)
+                .is_some_and(|cell| !matches!(cell, AdviceCell::Deleted | AdviceCell::Shadowed))
+            {
+                return None;
+            }
         }
         let mut factory = self.schema_advice(invocation, graph, schema)?;
         factory
@@ -708,9 +749,14 @@ impl AdviceInvocationContext<'_> {
                 .iter()
                 .find(|(owned, _)| owned == &key)
                 .and_then(|(_, handle)| {
-                    let AdviceCell::RegisteredInstance(current) =
-                        graph.cells.get(handle.instance.source_slot())?
-                    else {
+                    let Some(slot) = handle.instance.source_slot() else {
+                        return Some((
+                            Arc::clone(&handle.instance),
+                            Vec::new(),
+                            Some(Arc::clone(handle)),
+                        ));
+                    };
+                    let AdviceCell::RegisteredInstance(current) = graph.cells.get(slot)? else {
                         return None;
                     };
                     (current.factory == handle.instance.factory).then(|| {
@@ -806,30 +852,30 @@ impl AdviceInvocationContext<'_> {
         // of the instance (a Tk constructor's path), which this cell refines.
         if let Some(instance) = factory
             && instance.factory.matches_context(self.context)
-            && graph
-                .cells
-                .get(&instance.slot)
-                .is_none_or(|cell| matches!(cell, AdviceCell::Deleted | AdviceCell::Shadowed))
+            && let Some(slot) = instance.slot.clone()
+            && graph.slot_is_free(&slot)
         {
-            graph.cells.insert(
-                instance.slot.clone(),
-                AdviceCell::RegisteredInstance(instance),
-            );
+            graph
+                .cells
+                .insert(slot, AdviceCell::RegisteredInstance(instance));
         }
         if let Some(handle) = handle
             && handle.setter.matches_context(self.context)
             && handle.instance.factory.matches_context(self.context)
-            && graph
-                .cells
-                .get(&handle.instance.slot)
-                .is_none_or(|cell| matches!(cell, AdviceCell::Deleted | AdviceCell::Shadowed))
+            && handle
+                .instance
+                .slot
+                .as_ref()
+                .is_none_or(|slot| graph.slot_is_free(slot))
             && let Some(key) = graph.handle_key(handle.variable.bytes())
         {
             graph.handles.retain(|(owned, _)| owned != &key);
-            graph.cells.insert(
-                handle.instance.slot.clone(),
-                AdviceCell::RegisteredInstance(Arc::clone(&handle.instance)),
-            );
+            if let Some(slot) = handle.instance.slot.clone() {
+                graph.cells.insert(
+                    slot,
+                    AdviceCell::RegisteredInstance(Arc::clone(&handle.instance)),
+                );
+            }
             graph.handles.push((key, Arc::clone(&handle)));
             let offset = handle.setter.site().offset;
             tape.registered_handles

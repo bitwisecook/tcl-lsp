@@ -441,7 +441,7 @@ pub fn compile_time_format(
         .iter()
         .map(|argument| ConstValue::bytes(argument, super::const_ops::Representation::String))
         .collect::<Vec<_>>();
-    match tcl_cmd_core::format::format_cmd_with_syntax(&mut ops, &values, release.number_syntax()) {
+    match tcl_cmd_core::format::format_cmd_for_release(&mut ops, &values, release) {
         Ok(result) => ops
             .take(result)
             .ok()

@@ -38,6 +38,8 @@ mod dialect_flag;
 mod inspection_verbs;
 #[path = "cli/irules_findings.rs"]
 mod irules_findings;
+#[path = "cli/issue_regressions.rs"]
+mod issue_regressions;
 #[path = "cli/opt_folds.rs"]
 mod opt_folds;
 #[path = "cli/policy_layers.rs"]

@@ -1,0 +1,180 @@
+==== 8.4 file ====
+boom
+boom
+    while executing
+"error boom"
+    ("package ifneeded" script)
+    invoked from within
+"package require er"
+1:attempt to provide package br 1.0 failed: bad return code: 3
+attempt to provide package br 1.0 failed: bad return code: 3
+    ("package ifneeded" script)
+    invoked from within
+"package require br"
+1:attempt to provide package up 1.0 failed: no version of package up provided
+attempt to provide package up 1.0 failed: no version of package up provided
+    ("package ifneeded" script)
+    invoked from within
+"package require up"
+==== 8.4 stdin ====
+boom
+boom
+    while executing
+"error boom"
+    ("package ifneeded" script)
+    invoked from within
+"package require er"
+1:attempt to provide package br 1.0 failed: bad return code: 3
+attempt to provide package br 1.0 failed: bad return code: 3
+    ("package ifneeded" script)
+    invoked from within
+"package require br"
+1:attempt to provide package up 1.0 failed: no version of package up provided
+attempt to provide package up 1.0 failed: no version of package up provided
+    ("package ifneeded" script)
+    invoked from within
+"package require up"
+==== 8.5 file ====
+boom
+boom
+    while executing
+"error boom"
+    ("package ifneeded er 1.0" script)
+    invoked from within
+"package require er"
+1:attempt to provide package br 1.0 failed: bad return code: 3
+attempt to provide package br 1.0 failed: bad return code: 3
+    ("package ifneeded br 1.0" script)
+    invoked from within
+"package require br"
+1:attempt to provide package up 1.0 failed: no version of package up provided
+attempt to provide package up 1.0 failed: no version of package up provided
+    ("package ifneeded up 1.0" script)
+    invoked from within
+"package require up"
+==== 8.5 stdin ====
+boom
+boom
+    while executing
+"error boom"
+    ("package ifneeded er 1.0" script)
+    invoked from within
+"package require er"
+1:attempt to provide package br 1.0 failed: bad return code: 3
+attempt to provide package br 1.0 failed: bad return code: 3
+    ("package ifneeded br 1.0" script)
+    invoked from within
+"package require br"
+1:attempt to provide package up 1.0 failed: no version of package up provided
+attempt to provide package up 1.0 failed: no version of package up provided
+    ("package ifneeded up 1.0" script)
+    invoked from within
+"package require up"
+==== 8.6 file ====
+boom
+boom
+    while executing
+"error boom"
+    ("package ifneeded er 1.0" script)
+    invoked from within
+"package require er"
+1:attempt to provide package br 1.0 failed: bad return code: 3
+attempt to provide package br 1.0 failed: bad return code: 3
+    ("package ifneeded br 1.0" script)
+    invoked from within
+"package require br"
+1:attempt to provide package up 1.0 failed: no version of package up provided
+attempt to provide package up 1.0 failed: no version of package up provided
+    ("package ifneeded up 1.0" script)
+    invoked from within
+"package require up"
+==== 8.6 stdin ====
+boom
+boom
+    while executing
+"error boom"
+    ("package ifneeded er 1.0" script)
+    invoked from within
+"package require er"
+1:attempt to provide package br 1.0 failed: bad return code: 3
+attempt to provide package br 1.0 failed: bad return code: 3
+    ("package ifneeded br 1.0" script)
+    invoked from within
+"package require br"
+1:attempt to provide package up 1.0 failed: no version of package up provided
+attempt to provide package up 1.0 failed: no version of package up provided
+    ("package ifneeded up 1.0" script)
+    invoked from within
+"package require up"
+==== 9.0 file ====
+boom
+boom
+    while executing
+"error boom"
+    ("package ifneeded er 1.0" script)
+    invoked from within
+"package require er"
+1:attempt to provide package br 1.0 failed: bad return code: 3
+attempt to provide package br 1.0 failed: bad return code: 3
+    ("package ifneeded br 1.0" script)
+    invoked from within
+"package require br"
+1:attempt to provide package up 1.0 failed: no version of package up provided
+attempt to provide package up 1.0 failed: no version of package up provided
+    ("package ifneeded up 1.0" script)
+    invoked from within
+"package require up"
+==== 9.0 stdin ====
+boom
+boom
+    while executing
+"error boom"
+    ("package ifneeded er 1.0" script)
+    invoked from within
+"package require er"
+1:attempt to provide package br 1.0 failed: bad return code: 3
+attempt to provide package br 1.0 failed: bad return code: 3
+    ("package ifneeded br 1.0" script)
+    invoked from within
+"package require br"
+1:attempt to provide package up 1.0 failed: no version of package up provided
+attempt to provide package up 1.0 failed: no version of package up provided
+    ("package ifneeded up 1.0" script)
+    invoked from within
+"package require up"
+==== 9.1 file ====
+boom
+boom
+    while executing
+"error boom"
+    ("package ifneeded er 1.0" script)
+    invoked from within
+"package require er"
+1:attempt to provide package br 1.0 failed: bad return code: 3
+attempt to provide package br 1.0 failed: bad return code: 3
+    ("package ifneeded br 1.0" script)
+    invoked from within
+"package require br"
+1:attempt to provide package up 1.0 failed: no version of package up provided
+attempt to provide package up 1.0 failed: no version of package up provided
+    ("package ifneeded up 1.0" script)
+    invoked from within
+"package require up"
+==== 9.1 stdin ====
+boom
+boom
+    while executing
+"error boom"
+    ("package ifneeded er 1.0" script)
+    invoked from within
+"package require er"
+1:attempt to provide package br 1.0 failed: bad return code: 3
+attempt to provide package br 1.0 failed: bad return code: 3
+    ("package ifneeded br 1.0" script)
+    invoked from within
+"package require br"
+1:attempt to provide package up 1.0 failed: no version of package up provided
+attempt to provide package up 1.0 failed: no version of package up provided
+    ("package ifneeded up 1.0" script)
+    invoked from within
+"package require up"

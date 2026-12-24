@@ -265,6 +265,9 @@ impl Analyser {
             .source_targets
             .extend(std::mem::take(&mut r.source_targets));
         self.result
+            .load_targets
+            .extend(std::mem::take(&mut r.load_targets));
+        self.result
             .namespace_imports
             .extend(std::mem::take(&mut r.namespace_imports));
         self.result

@@ -188,7 +188,7 @@ impl Analyser {
             ) {
                 continue;
             }
-            let var = fu.ssa.var_name(symbol);
+            let var = &*fu.ssa.written_name(symbol);
             // Namespace storage is visible beyond this unit. Local keys with
             // qualified-looking labels do not acquire namespace membership.
             if written_namespace_storage(cell_name, var) || written_object_storage(cell_name) {
@@ -630,7 +630,7 @@ impl Analyser {
 /// The names some version of which a call to a command the module cannot see
 /// holds where it runs: that code may read the name at any version it holds
 /// there, so such a name is never unused.
-fn names_observed_by_unseen_calls(fu: &tcl_unit::api::FunctionUnit) -> HashSet<&str> {
+fn names_observed_by_unseen_calls(fu: &tcl_unit::api::FunctionUnit) -> HashSet<String> {
     fu.def_use
         .chains
         .keys()
@@ -638,7 +638,7 @@ fn names_observed_by_unseen_calls(fu: &tcl_unit::api::FunctionUnit) -> HashSet<&
             let symbol = fu.def_use.symbol(&fu.ssa, *cell)?;
             fu.ssa
                 .is_observed_by_unseen_call(symbol, *held)
-                .then(|| fu.ssa.var_name(symbol))
+                .then(|| fu.ssa.written_name(symbol))
         })
         .collect()
 }

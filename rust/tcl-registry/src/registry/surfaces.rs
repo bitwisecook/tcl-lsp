@@ -345,6 +345,7 @@ pub struct SurfaceSet {
     taint_sources: OnceLock<FxHashMap<&'static str, TaintColour>>,
     safe_interp_hidden: OnceLock<Vec<&'static str>>,
     traits_by_name: OnceLock<FxHashMap<&'static str, Traits>>,
+    native_ids: OnceLock<crate::native_ids::NativeIndex>,
 }
 
 impl std::fmt::Debug for SurfaceSet {
@@ -366,6 +367,7 @@ impl SurfaceSet {
             taint_sources: OnceLock::new(),
             safe_interp_hidden: OnceLock::new(),
             traits_by_name: OnceLock::new(),
+            native_ids: OnceLock::new(),
         }
     }
 
@@ -468,6 +470,19 @@ impl SurfaceSet {
                 .find(|(key, _)| *key == id)
                 .map(|(_, value)| *value)
         })
+    }
+
+    /// What `FIELD -native ID` names among the specs of the surfaces authored
+    /// in Rust.
+    #[must_use]
+    pub fn shipped_native(
+        &self,
+        family: crate::pack_hooks::HookFamily,
+        id: &str,
+    ) -> crate::native_ids::NativeLookup {
+        self.native_ids
+            .get_or_init(|| crate::native_ids::NativeIndex::of(self.surfaces))
+            .lookup(family, id)
     }
 
     /// Every id registered in `family`, in install order.
