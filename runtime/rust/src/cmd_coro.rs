@@ -592,10 +592,27 @@ fn coroutine_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     imp::create(interp, argv)
 }
 
+thread_local! {
+    /// How many commands that cannot be suspended are running. Each coroutine
+    /// has a thread of its own, so this counts its own commands alone.
+    static UNSUSPENDABLE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Run a script that C evaluates natively, which no `yield` can leave.
+pub(crate) fn without_yield<T>(run: impl FnOnce() -> T) -> T {
+    UNSUSPENDABLE.with(|depth| depth.set(depth.get() + 1));
+    let result = run();
+    UNSUSPENDABLE.with(|depth| depth.set(depth.get() - 1));
+    result
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn yield_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() > 2 {
         return interp.set_error(b"wrong # args: should be \"yield ?value?\"");
+    }
+    if in_coroutine() && UNSUSPENDABLE.with(std::cell::Cell::get) > 0 {
+        return interp.error_with_code(b"cannot yield: C stack busy", b"TCL COROUTINE CANT_YIELD");
     }
     let value = argv.get(1).map(|&a| obj_bytes(a)).unwrap_or_default();
     imp::do_yield(interp, value)

@@ -117,14 +117,26 @@ impl Word<'_> {
 
     /// Whether the word is an element of a literally named array whose key is
     /// substituted (`a($k)`), which a compiled command reads as two words.
-    pub(crate) fn is_computed_element(&self) -> bool {
-        let WordBody::Parts(parts) = &self.body else {
+    /// `written` starts with the word and may go on with white space. C divides
+    /// the written word, so an escaped parenthesis divides it only once it is
+    /// built.
+    pub(crate) fn is_computed_element(&self, written: &[u8]) -> bool {
+        if matches!(self.body, WordBody::Literal(_)) {
+            return false;
+        }
+        let written = written.trim_ascii_end();
+        let written = written
+            .strip_prefix(b"\"")
+            .and_then(|text| text.strip_suffix(b"\""))
+            .unwrap_or(written);
+        let Some(open) = written.iter().position(|byte| *byte == b'(') else {
             return false;
         };
-        let literal = |part: Option<&WordPart>, holds: fn(&[u8]) -> bool| matches!(part, Some(WordPart::Text(text)) if holds(text));
-        parts.len() > 1
-            && literal(parts.first(), |text| text.contains(&b'('))
-            && literal(parts.last(), |text| text.ends_with(b")"))
+        !written[..open]
+            .iter()
+            .any(|byte| matches!(byte, b'\\' | b'$' | b'['))
+            && written.ends_with(b")")
+            && !written.ends_with(b"\\)")
     }
 }
 

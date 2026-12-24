@@ -11,8 +11,9 @@ traced_read_miss
 # tcl_precision: the WASM runtime prints every double at the release's default
 # precision, and its foreach reads the list's string without converting it.
 double_string_reread_precision
-# Dict bodies and alias calls: the WASM runtime keeps the original `dict map` key and lacks
-# the dict body frames and the alias in usage errors (#3519).
-dict_body_and_alias_frames
-# Unset traces: the WASM runtime divides an element name whose parenthesis or key is escaped otherwise (#3519).
-escaped_element_traces
+# Coroutines and method bodies: the WASM runtime loses a coroutine's error trace, runs a
+# method's `tailcall` inside the method, and suspends where C cannot (#3530).
+computed_control
+coroutine_methods
+coroutine_words
+method_errors

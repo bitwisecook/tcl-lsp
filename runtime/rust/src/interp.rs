@@ -7734,6 +7734,18 @@ impl Interp {
         buf.push(b')');
     }
 
+    /// The error trace so far.
+    pub(crate) fn error_trace(&self) -> Option<Vec<u8>> {
+        self.exc.borrow().info.clone()
+    }
+
+    /// Go on with an earlier trace for the error raised now.
+    pub(crate) fn keep_error_trace(&self, trace: Option<Vec<u8>>) {
+        if trace.is_some() {
+            self.exc.borrow_mut().info = trace;
+        }
+    }
+
     /// Append a frame with no `line N` suffix — `"\n    (<text>)"`, e.g.
     /// `("for" initial command)` / `("for" loop-end command)` (C's
     /// `Tcl_AddErrorInfo` for the `for` init/next scripts) — seeding errorInfo
@@ -8860,7 +8872,7 @@ impl Interp {
             self.log_parse_error_info(src, cmd, msg);
             return code;
         }
-        let code = self.eval_words(src, &cmd.words);
+        let code = self.eval_words(src, &cmd.words, cmd.end);
         if code == Code::Error {
             self.log_command_info(src, cmd);
         }
@@ -8884,7 +8896,7 @@ impl Interp {
     }
 
     /// Substitute each word of a command (with `{*}` expansion), then dispatch.
-    fn eval_words(&mut self, src: &[u8], words: &[parse::Word]) -> Code {
+    fn eval_words(&mut self, src: &[u8], words: &[parse::Word], end: usize) -> Code {
         // The command's reported line + source file (for TIP 280 argument-line
         // tracking and the LABC literal-location table), and the first word's
         // offset (to measure each word's line within the command).
@@ -8906,7 +8918,11 @@ impl Interp {
         let mut elements: Vec<usize> = Vec::new();
         let mut compiled = self.evaluation.get() == CommandEvaluation::Compiled;
 
-        for w in words {
+        let written = |k: usize| {
+            let end = words.get(k + 1).map_or(end, |next| next.start);
+            src.get(words[k].start..end).unwrap_or_default()
+        };
+        for (position, w) in words.iter().enumerate() {
             let word_line = cmd_line + count_newlines(&src[w0..w.start.min(src.len())]);
             let is_literal = w.is_literal();
             let obj = match self.substitute_word(src, &w.body) {
@@ -8965,7 +8981,7 @@ impl Interp {
                 }
                 if is_literal {
                     literals.push(idx);
-                } else if compiled && w.is_computed_element() {
+                } else if compiled && w.is_computed_element(written(position)) {
                     elements.push(idx | COMPUTED_ELEMENT);
                 }
             }
@@ -11973,6 +11989,11 @@ impl Interp {
             return self.error(b"too many nested alias invocations (infinite loop?)");
         }
         let target_cmd = self.resolve_dispatchable(GLOBAL, target);
+        let caller_ns = self.current_ns.replace(GLOBAL);
+        let target_binding = self
+            .resolve_cmd_fqn(target)
+            .zip(self.resolve_cmd_token(target));
+        self.current_ns.set(caller_ns);
         // Build [target, *prefix, *argv[1..]] — each element owned (+1).
         let mut new_argv: Vec<*mut TclObj> = Vec::with_capacity(prefix.len() + argv.len());
         let push_owned = |v: &mut Vec<*mut TclObj>, o: *mut TclObj| {
@@ -11988,9 +12009,26 @@ impl Interp {
             push_owned(&mut new_argv, a);
         }
         let located = self.forward_arg_locations(argv, &new_argv);
+        // A usage message names the alias, not its target and fixed words.
+        let is_root = self.runtime_version() != tcl_dialect::TclVersion::V8_4
+            && self.begin_ensemble_rewrite(1, 1 + prefix.len(), || {
+                argv.iter()
+                    // SAFETY: argv owns a live reference to each word.
+                    .map(|&word| unsafe { Owned::retain_live(word) })
+                    .collect()
+            });
         ALIAS_DISPATCH_DEPTH.with(|d| d.set(d.get() + 1));
         let code = match target_cmd {
-            Some(target_cmd) => self.invoke(target_cmd, &new_argv),
+            Some(command) => match target_binding {
+                Some((fqn, generation)) => {
+                    let binding = CommandBinding {
+                        generation,
+                        command,
+                    };
+                    self.dispatch_traced(&new_argv, Some((fqn, binding)))
+                }
+                None => self.invoke(command, &new_argv),
+            },
             None => {
                 // Lazily bound: the target was deleted, never existed, or is
                 // a builtin the emulated release does not carry. Feed the
@@ -12008,6 +12046,9 @@ impl Interp {
             }
         };
         ALIAS_DISPATCH_DEPTH.with(|d| d.set(d.get().saturating_sub(1)));
+        if is_root {
+            self.clear_ensemble_rewrite();
+        }
         self.arg_locs.borrow_mut().truncate(located);
         release_all(&new_argv);
         code
@@ -12318,6 +12359,20 @@ impl Interp {
             name,
             index,
         )
+    }
+
+    /// The value of the variable or array element `written`, its read traces
+    /// run; its error otherwise.
+    pub(crate) fn read_variable(&mut self, written: &[u8]) -> Result<*mut TclObj, Code> {
+        let (name, element) = crate::frame::split_array_ref(written);
+        if let Some(code) = self.fire_read_trace(&name, element.as_deref()) {
+            return Err(code);
+        }
+        match element.as_deref() {
+            Some(key) => self.var_get_elem(&name, key),
+            None => self.var_get(&name),
+        }
+        .ok_or_else(|| self.no_such_variable(&name, element.as_deref()))
     }
 
     fn no_such_variable(&mut self, name: &[u8], index: Option<&[u8]>) -> Code {
