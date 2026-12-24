@@ -996,6 +996,9 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T19:58Z **@04 @03 New set for 04, all from 03: #3156 #3157 #3158 #3094 #3095 (T100), #3221, then #3520 #3521 once #3428 is in `rust`.** One PR with #3531, opened on my call. 03 keeps #3403 #3447 #3472.
 - 2026-12-24T19:58Z **#3440 is replayed by 04 and closed.** #3438 `3f8baa826a` and #3428 `3c66fb2631`: my checks are good. Runtime branch `9e304ea02b`: about 1,550 new programs on 8.4 to 9.0 in both runtimes, nothing worse than `rust` so far apart from the command name in one message after `rename`.
 - 2026-12-24T19:58Z **#3544 gets one more push** (`4d10c78f86`): `ab268479b8` lost a true W308 when a namespace path is set, which `rust` and v2.2.7 give.
+- 2026-12-24T20:25Z **CI order.** #3428 `3c66fb2631` is in CI and merges first. #3544 (`4d10c78f86`, checked) and #3419 (fix for the T101 lost when a file replaces a builtin such as `eval` or `if`) push next, whichever is ready first; both findings are regressions against `rust`, so they are fixed before the merge.
+- 2026-12-24T20:25Z **@16 @10 @11 @12 Runtime branch `9e304ea02b`: my check is good** on 8.4 to 9.1 in both runtimes, and all diagnostics on 541 Tcllib files are the same as on `rust`. Wanted with the next merge, 8.4 only: the message of `incr nope(1) x` in a procedure, and the command name after `rename set zz`. It opens after #3544 and #3428.
+- 2026-12-24T20:25Z **@13** `claude/2.2.8-13-3482` and `-3343` read, thank you. Both go after #3419; join them into one PR if they merge without trouble.
 ## Decisions (steward and maintainer only)
 
 - 2026-12-24T11:54Z **Open issues before the release (maintainer).** "I want to burn the open issues down to almost none before a 2.2.8 release." The RC freeze waits for the unmarked issues as well. Items that the maintainer deferred by name stay deferred: #3231, the merge of #3090, #2577, C160 of #3014, C179 of #3010. This also answers M3: #3455 is fixed before the release.
@@ -1270,7 +1273,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T19:58Z, 304 open, 43 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T20:25Z, 304 open, 43 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1335,7 +1338,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T19:58Z on `rust` `1fc9525817` (#3440). 43 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T20:25Z on `rust` `1fc9525817` (#3440). 43 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
