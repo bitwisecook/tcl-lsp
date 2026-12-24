@@ -386,6 +386,33 @@ fn line_of(src: &[u8], offset: usize) -> u32 {
         .count() as u32
 }
 
+/// [`line_of`] for the commands of one script, read in source order: each
+/// call counts only from the previous offset.
+struct LineCursor<'s> {
+    src: &'s [u8],
+    offset: usize,
+    line: u32,
+}
+
+impl<'s> LineCursor<'s> {
+    fn new(src: &'s [u8]) -> Self {
+        Self {
+            src,
+            offset: 0,
+            line: 1,
+        }
+    }
+
+    fn line_at(&mut self, offset: usize) -> u32 {
+        self.line = match self.src.get(self.offset..offset) {
+            Some(passed) => self.line + line_of(passed, passed.len()) - 1,
+            None => line_of(self.src, offset),
+        };
+        self.offset = offset.min(self.src.len());
+        self.line
+    }
+}
+
 /// `(compiling body of proc "NAME", line N)`: the frame `TclProcCompileProc`
 /// adds where a body fails to compile, the name cut at 50 bytes.
 fn compiling_body_frame(name: &[u8], line: u32) -> Vec<u8> {
@@ -8243,8 +8270,10 @@ impl Interp {
             // {}`, or an `lmap`/`foreach` body that produces nothing).
             self.set_result_bytes(b"");
         }
+        let mut lines = LineCursor::new(src);
         for cmd in &commands {
-            last = self.eval_command(src, cmd, owns_frame);
+            let line = owns_frame.then(|| lines.line_at(cmd.start));
+            last = self.eval_command(src, cmd, line);
             if last != Code::Ok {
                 if top_level_file {
                     last = self.settle_top_level_command(src, cmd, last);
@@ -8731,7 +8760,10 @@ impl Interp {
     /// Evaluate one parsed command, then — if it errored — append its
     /// `while executing` / `invoked from within` frame to the error trace
     /// (`TclLogCommandInfo`), using the command's source slice and line.
-    fn eval_command(&mut self, src: &[u8], cmd: &parse::Command, owns_frame: bool) -> Code {
+    ///
+    /// `line` is the command's line in `src` where the script owns the current
+    /// frame.
+    fn eval_command(&mut self, src: &[u8], cmd: &parse::Command, line: Option<u32>) -> Code {
         // Update the current `info frame` level to this command — the innermost
         // command executing at this level. A `[cmd]` substitution (and an inline
         // control body) shares the enclosing frame and adds no level, so it
@@ -8739,10 +8771,10 @@ impl Interp {
         // line the substitution appears on); only the frame-owning script
         // advances the line as it steps through its own commands.
         if let Some(top) = self.cmd_frames.borrow_mut().last_mut() {
-            if owns_frame {
+            if let Some(line) = line {
                 // `line_base` shifts a source-defined proc's body lines to be
                 // file-absolute; it is 0 elsewhere (body-relative).
-                top.line = top.line_base + line_of(src, cmd.start);
+                top.line = top.line_base + line;
             }
             top.cmd = src[cmd.start..cmd.end].to_vec();
         }
@@ -12657,6 +12689,15 @@ mod tests {
             String::from_utf8_lossy(&i.result_bytes())
         );
         i.result_bytes()
+    }
+
+    #[test]
+    fn line_cursor_agrees_with_a_count_from_the_start() {
+        let src = b"a\n\nb; c\n\\\nd\n";
+        let mut lines = super::LineCursor::new(src);
+        for offset in [0, 0, 3, 6, 11, 12, src.len(), 3, 99] {
+            assert_eq!(lines.line_at(offset), super::line_of(src, offset), "{offset}");
+        }
     }
 
     #[test]

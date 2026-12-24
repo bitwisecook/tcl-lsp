@@ -1360,7 +1360,7 @@ const PATCH_CEILING: &str = "99999999999999999999";
 // |---------------------------|----------------------------|
 // | `CheckVersionAndConvert`  | [`ParsedVersion::parse`]   |
 // | `CompareVersions`         | [`compare_internal`]       |
-// | `RequirementSatisfied`    | [`satisfies_internal`]     |
+// | `RequirementSatisfied`    | [`Requirement`]            |
 // | `SelectPackage` (best/best-stable loop) | [`select_package_version`] |
 
 /// One element of a version's internal representation.
@@ -1818,7 +1818,7 @@ pub fn version_satisfies_for(version: &str, requirement: &str, release: TclVersi
     let Some(have) = ParsedVersion::parse_for(version, allow_plus_suffix) else {
         return false;
     };
-    satisfies_internal(&have.segments, requirement, allow_plus_suffix)
+    Requirement::parse(requirement, allow_plus_suffix).accepts(&have.segments)
 }
 
 /// Whether a package version returned by an `ifneeded` loader is accepted
@@ -1863,76 +1863,85 @@ pub fn version_matches_exact_for(version: &str, requested: &str, release: TclVer
     compare_internal(&version.segments, &requested.segments).0 == core::cmp::Ordering::Equal
 }
 
-/// [`version_satisfies`] against an already-parsed candidate — the form
-/// [`select_package_version`] needs so a candidate is converted once for the
-/// whole requirement list.
-fn satisfies_internal(have: &[Segment<'_>], requirement: &str, allow_plus_suffix: bool) -> bool {
-    let Some((lo, hi)) = requirement.split_once('-') else {
-        return satisfies_bare(have, requirement, allow_plus_suffix);
-    };
-    // Tcl 8 checks the whole range before splitting it. Tcl 9's version
-    // conversion stops at `+` for each endpoint, so dashes after a suffix
-    // belong to that ignored suffix rather than making the upper endpoint a
-    // second range.
-    if !allow_plus_suffix && hi.contains('-') {
-        return false;
+/// One `package require` requirement, parsed once to be tested against any
+/// number of candidates.
+enum Requirement<'r> {
+    /// A malformed requirement, which nothing satisfies.
+    Never,
+    /// The no-dash arm, a simple version. It is padded with an alpha segment,
+    /// and the candidate must be equal or greater *without* the difference
+    /// landing in the major component — which is what bounds a bare `X.Y` at
+    /// the next major without naming an upper bound.
+    Bare(Vec<Segment<'r>>),
+    /// `min-` — open-ended above, `min` padded.
+    From(Vec<Segment<'r>>),
+    /// `v-v` — the exact form. Compared unpadded, so an alpha/beta release of
+    /// `v` does *not* satisfy it.
+    Exactly(Vec<Segment<'r>>),
+    /// `min-max`, both padded.
+    Within(Vec<Segment<'r>>, Vec<Segment<'r>>),
+}
+
+impl<'r> Requirement<'r> {
+    fn parse(requirement: &'r str, allow_plus_suffix: bool) -> Self {
+        let Some((lo, hi)) = requirement.split_once('-') else {
+            return Self::padded(requirement, allow_plus_suffix).map_or(Self::Never, Self::Bare);
+        };
+        // Tcl 8 checks the whole range before splitting it. Tcl 9's version
+        // conversion stops at `+` for each endpoint, so dashes after a suffix
+        // belong to that ignored suffix rather than making the upper endpoint
+        // a second range.
+        if !allow_plus_suffix && hi.contains('-') {
+            return Self::Never;
+        }
+        Self::range(lo, (!hi.is_empty()).then_some(hi), allow_plus_suffix)
     }
-    satisfies_range_with_policy(have, lo, (!hi.is_empty()).then_some(hi), allow_plus_suffix)
-}
 
-/// The no-dash arm: a simple version. The requirement is padded with an alpha
-/// segment, and the candidate must be equal or greater *without* the
-/// difference landing in the major component — which is what bounds a bare
-/// `X.Y` at the next major without naming an upper bound.
-fn satisfies_bare(have: &[Segment<'_>], requirement: &str, allow_plus_suffix: bool) -> bool {
-    use core::cmp::Ordering;
-    let Some(mut req) =
-        ParsedVersion::parse_for(requirement, allow_plus_suffix).map(|p| p.segments)
-    else {
-        return false;
-    };
-    req.push(Segment::Alpha);
-    let (ord, is_major) = compare_internal(have, &req);
-    ord == Ordering::Equal || (ord == Ordering::Greater && !is_major)
-}
-
-/// The `min-max` arm, taking the two bounds rather than the string that
-/// spells them — so a caller holding a window already split in two
-/// ([`version_in_any_window`]) does not have to `format!` it back together
-/// only for this to split it again.
-fn satisfies_range(have: &[Segment<'_>], lo: &str, hi: Option<&str>) -> bool {
-    satisfies_range_with_policy(have, lo, hi, false)
-}
-
-fn satisfies_range_with_policy(
-    have: &[Segment<'_>],
-    lo: &str,
-    hi: Option<&str>,
-    allow_plus_suffix: bool,
-) -> bool {
-    use core::cmp::Ordering;
-    let Some(min) = ParsedVersion::parse_for(lo, allow_plus_suffix).map(|p| p.segments) else {
-        return false;
-    };
-    let Some(hi) = hi else {
-        // `min-` — open-ended above.
-        let mut min = min;
-        min.push(Segment::Alpha);
-        return compare_internal(have, &min).0 != Ordering::Less;
-    };
-    let Some(max) = ParsedVersion::parse_for(hi, allow_plus_suffix).map(|p| p.segments) else {
-        return false;
-    };
-    if compare_internal(&min, &max).0 == Ordering::Equal {
-        // `v-v` — the exact form. Compared unpadded, so an alpha/beta release
-        // of `v` does *not* satisfy it.
-        return compare_internal(&min, have).0 == Ordering::Equal;
+    /// The `min-max` arm, taking the two bounds rather than the string that
+    /// spells them — so a caller holding a window already split in two
+    /// ([`version_in_any_window`]) does not have to `format!` it back together
+    /// only for this to split it again.
+    fn range(lo: &'r str, hi: Option<&'r str>, allow_plus_suffix: bool) -> Self {
+        use core::cmp::Ordering;
+        let Some(min) = Self::padded(lo, allow_plus_suffix) else {
+            return Self::Never;
+        };
+        let Some(hi) = hi else {
+            return Self::From(min);
+        };
+        let Some(max) = Self::padded(hi, allow_plus_suffix) else {
+            return Self::Never;
+        };
+        let (bare_min, bare_max) = (&min[..min.len() - 1], &max[..max.len() - 1]);
+        if compare_internal(bare_min, bare_max).0 == Ordering::Equal {
+            return Self::Exactly(bare_min.to_vec());
+        }
+        Self::Within(min, max)
     }
-    let (mut min, mut max) = (min, max);
-    min.push(Segment::Alpha);
-    max.push(Segment::Alpha);
-    compare_internal(&min, have).0 != Ordering::Greater
-        && compare_internal(have, &max).0 == Ordering::Less
+
+    /// `version`'s segments and the alpha segment that pads a bound.
+    fn padded(version: &'r str, allow_plus_suffix: bool) -> Option<Vec<Segment<'r>>> {
+        let mut segments = ParsedVersion::parse_for(version, allow_plus_suffix)?.segments;
+        segments.push(Segment::Alpha);
+        Some(segments)
+    }
+
+    fn accepts(&self, have: &[Segment<'_>]) -> bool {
+        use core::cmp::Ordering;
+        match self {
+            Self::Never => false,
+            Self::Bare(min) => match compare_internal(have, min) {
+                (Ordering::Equal, _) => true,
+                (order, is_major) => order == Ordering::Greater && !is_major,
+            },
+            Self::From(min) => compare_internal(have, min).0 != Ordering::Less,
+            Self::Exactly(version) => compare_internal(version, have).0 == Ordering::Equal,
+            Self::Within(min, max) => {
+                compare_internal(min, have).0 != Ordering::Greater
+                    && compare_internal(have, max).0 == Ordering::Less
+            }
+        }
+    }
 }
 
 /// Whether `version` falls in any of the half-open `windows`, each given as
@@ -1955,7 +1964,7 @@ pub fn version_in_any_window(version: &str, windows: &[(&str, Option<&str>)]) ->
     };
     windows
         .iter()
-        .any(|&(from, until)| satisfies_range(&have.segments, from, until))
+        .any(|&(from, until)| Requirement::range(from, until, false).accepts(&have.segments))
 }
 
 /// The `VERSION-VERSION` word Tcl 8.5 and later pass to a package discovery
@@ -2054,6 +2063,10 @@ pub fn select_package_version_for<S: AsRef<str>>(
 ) -> Option<usize> {
     use core::cmp::Ordering;
     let allow_plus_suffix = release.allows_package_version_suffix();
+    let requirements: Vec<Requirement<'_>> = requirements
+        .iter()
+        .map(|requirement| Requirement::parse(requirement, allow_plus_suffix))
+        .collect();
     let mut best: Option<(usize, Vec<Segment<'_>>)> = None;
     let mut best_stable: Option<(usize, Vec<Segment<'_>>)> = None;
     for (i, candidate) in available.iter().enumerate() {
@@ -2063,7 +2076,7 @@ pub fn select_package_version_for<S: AsRef<str>>(
         if !requirements.is_empty()
             && !requirements
                 .iter()
-                .any(|r| satisfies_internal(&parsed.segments, r, allow_plus_suffix))
+                .any(|requirement| requirement.accepts(&parsed.segments))
         {
             continue;
         }

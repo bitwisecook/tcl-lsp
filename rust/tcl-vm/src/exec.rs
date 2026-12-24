@@ -4886,8 +4886,8 @@ impl Vm {
                 let idx = pop(f);
                 let string = pop(f);
                 let model = self.runtime_version().string_character_model();
-                let chars = string.to_char_text().index_units(model);
-                let i = match checked_index_value(self, &idx, chars.len()) {
+                let text = string.to_char_text();
+                let i = match checked_index_value(self, &idx, text.char_len(model)) {
                     Ok(i) => i,
                     Err(c) => {
                         f.failed_operands = vec![string, idx];
@@ -4897,8 +4897,8 @@ impl Vm {
                 f.stack.push(
                     usize::try_from(i)
                         .ok()
-                        .and_then(|i| chars.get(i))
-                        .map_or_else(Value::empty, |&point| {
+                        .and_then(|i| text.unit_at(model, i))
+                        .map_or_else(Value::empty, |point| {
                             Value::text(tcl_syntax::text::TclText::from_codepoints([point]))
                         }),
                 );
@@ -4914,26 +4914,28 @@ impl Vm {
                 let to = pop(f);
                 let from = pop(f);
                 let model = self.runtime_version().string_character_model();
-                let chars = pop(f).to_char_text().index_units(model);
-                let lo = match checked_index_value(self, &from, chars.len()) {
+                let text = pop(f).to_char_text();
+                let len = text.char_len(model);
+                let lo = match checked_index_value(self, &from, len) {
                     Ok(i) => i,
                     Err(c) => return Tick::Return(c),
                 };
-                let hi = match checked_index_value(self, &to, chars.len()) {
+                let hi = match checked_index_value(self, &to, len) {
                     Ok(i) => i,
                     Err(c) => return Tick::Return(c),
                 };
-                f.stack.push(Value::text(tcl_cmd_core::string::range_units(
-                    &chars, lo as i64, hi as i64,
+                f.stack.push(Value::text(tcl_cmd_core::string::range_text(
+                    &text, model, lo as i64, hi as i64,
                 )));
             }
             Op::STR_RANGE_IMM => {
                 let model = self.runtime_version().string_character_model();
-                let chars = pop(f).to_char_text().index_units(model);
-                let lo = imm_index(imm0(instr), chars.len());
-                let hi = imm_index(imm_at(instr, 1), chars.len());
-                f.stack.push(Value::text(tcl_cmd_core::string::range_units(
-                    &chars, lo as i64, hi as i64,
+                let text = pop(f).to_char_text();
+                let len = text.char_len(model);
+                let lo = imm_index(imm0(instr), len);
+                let hi = imm_index(imm_at(instr, 1), len);
+                f.stack.push(Value::text(tcl_cmd_core::string::range_text(
+                    &text, model, lo as i64, hi as i64,
                 )));
             }
             Op::STR_FIND | Op::STR_RFIND => {

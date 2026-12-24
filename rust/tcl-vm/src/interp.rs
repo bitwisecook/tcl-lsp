@@ -7420,20 +7420,12 @@ impl Vm {
     /// teardown reaches them, but Tcl must reject attempts to create a new
     /// namespace anywhere below a dying ancestor.
     fn namespace_in_dying_subtree_path(&self, ns: &[String]) -> bool {
-        let mut candidate = ns.to_vec();
-        loop {
-            if self
-                .ns_intern
-                .get(&candidate)
-                .is_some_and(|id| self.dying_namespaces.contains(id))
-            {
-                return true;
-            }
-            if candidate.is_empty() {
-                return false;
-            }
-            candidate.pop();
-        }
+        !self.dying_namespaces.is_empty()
+            && (0..=ns.len()).any(|end| {
+                self.ns_intern
+                    .get(&ns[..end])
+                    .is_some_and(|id| self.dying_namespaces.contains(id))
+            })
     }
 
     /// Whether a qualified command definition may name `namespace` (C's
@@ -7464,25 +7456,43 @@ impl Vm {
     }
 
     fn declare_namespace_path_with_origin(&mut self, path: NamespacePath, from_root: bool) {
-        if path.is_empty()
-            || self.namespace_in_dying_subtree_path(&path)
-            // A name the current frame reaches only through its retained token
-            // is that token's, and must not republish the spelling. An absolute
-            // lookup is rooted outside that activation and may recreate it.
-            || (!from_root && self.retained_owner_of_namespace(&path).is_some())
-        {
+        // No prefix of a path outside every dying subtree is in one either.
+        if path.is_empty() || self.namespace_in_dying_subtree_path(&path) {
             return;
         }
-        let mut parent = path.clone();
-        let tail = parent.pop().expect("non-root namespace has a tail");
-        self.declare_namespace_path_with_origin(parent.clone(), from_root);
-        let parent_id = self.ns_intern.get(&parent).copied().unwrap_or(ROOT_NS);
-        let created = self.namespaces.insert(path.clone());
-        let id = self.intern_ns_path(path);
-        if created {
-            self.ns_children.insert((parent_id, tail.clone()), id);
-            self.note_namespace_created(parent_id, &tail);
+        // A name the current frame reaches only through its retained token is
+        // that token's, and neither it nor its ancestors may republish the
+        // spelling. An absolute lookup is rooted outside that activation and
+        // may recreate it.
+        let held = if from_root {
+            0
+        } else {
+            (1..=path.len())
+                .rev()
+                .find(|&end| self.retained_owner_of_namespace(&path[..end]).is_some())
+                .unwrap_or(0)
+        };
+        for end in held + 1..=path.len() {
+            self.publish_namespace(&path[..end]);
         }
+    }
+
+    /// Publish one namespace whose ancestors are settled.
+    fn publish_namespace(&mut self, path: &[String]) {
+        if self.namespaces.contains(path) {
+            if !self.ns_intern.contains_key(path) {
+                self.intern_ns_path(path.to_vec());
+            }
+            return;
+        }
+        let Some((tail, parent)) = path.split_last() else {
+            return;
+        };
+        let parent_id = self.ns_intern.get(parent).copied().unwrap_or(ROOT_NS);
+        self.namespaces.insert(path.to_vec());
+        let id = self.intern_ns_path(path.to_vec());
+        self.ns_children.insert((parent_id, tail.clone()), id);
+        self.note_namespace_created(parent_id, tail);
     }
 
     pub(crate) fn declare_namespace(&mut self, ns: &str) {
@@ -9136,16 +9146,11 @@ impl Vm {
             .map_or(&[], Vec::as_slice)
     }
 
-    pub(crate) fn package_ifneeded_versions(&self, name: &str) -> Vec<String> {
+    pub(crate) fn package_ifneeded_versions(&self, name: &str) -> Vec<&str> {
         self.package_state
             .package_ifneeded
             .get(name)
-            .map_or_default(|versions| {
-                versions
-                    .iter()
-                    .map(|(version, _)| version.to_owned())
-                    .collect()
-            })
+            .map_or_default(|versions| versions.iter().map(|(version, _)| version).collect())
     }
 
     /// The selected loader version for a package currently being evaluated.

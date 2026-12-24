@@ -122,7 +122,7 @@ fn cmd_package(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             [name] => ok(Value::list(
                 vm.package_ifneeded_versions(&name.to_str())
                     .into_iter()
-                    .map(Value::string)
+                    .map(|version| Value::string(version.to_owned()))
                     .collect(),
             )),
             _ => err("wrong # args: should be \"package versions package\""),
@@ -684,7 +684,7 @@ fn selected_loader(
         let requirements: Vec<&str> = requirements.iter().map(String::as_str).collect();
         select_package_version_for(&versions, &requirements, vm.package_prefer(), release)?
     };
-    let version = versions[selected].clone();
+    let version = versions[selected].to_owned();
     let (script, index) = vm.package_ifneeded_with_index(name, &version)?;
     Some(SelectedLoader {
         script: script.to_owned(),
@@ -1014,7 +1014,7 @@ mod tests {
         assert_eq!(tcl8.package_version("p"), None);
         let rejected = package(&mut tcl8, &["ifneeded", "p", "1.2+platform", ""]);
         assert_eq!(rejected.code, Code::Error);
-        assert_eq!(tcl8.package_ifneeded_versions("p"), Vec::<String>::new());
+        assert_eq!(tcl8.package_ifneeded_versions("p"), Vec::<&str>::new());
 
         let mut tcl9 = Vm::new();
         tcl9.set_runtime_version(TclVersion::V9_0);

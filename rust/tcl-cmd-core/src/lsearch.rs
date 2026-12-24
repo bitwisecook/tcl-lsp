@@ -815,7 +815,7 @@ mod tests {
         }
         fn exec(
             _re: &mut (),
-            _cps: &[i32],
+            _cps: &[u32],
             _offset: usize,
             _notbol: bool,
         ) -> crate::regex::RegexpPrecision<RegMatch> {

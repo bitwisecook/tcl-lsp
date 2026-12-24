@@ -220,12 +220,65 @@ impl TclText {
             |text| {
                 if text.is_ascii() {
                     text.len()
+                } else if chars_are_units(text, model) {
+                    text.chars().count()
                 } else {
                     model.count(text)
                 }
             },
         )
     }
+
+    /// The indexable unit at `index`, read without collecting the rest.
+    #[must_use]
+    pub fn unit_at(&self, model: StringCharacterModel, index: usize) -> Option<u32> {
+        let head = self.as_bytes().get(..=index)?;
+        if head.is_ascii() {
+            return Some(u32::from(head[index]));
+        }
+        match self.as_utf8() {
+            Some(text) if chars_are_units(text, model) => text.chars().nth(index).map(u32::from),
+            _ => self.indexed_units(model).nth(index),
+        }
+    }
+
+    /// The indexable units from `from` up to `to`, clamped to the text.
+    #[must_use]
+    pub fn unit_range(&self, model: StringCharacterModel, from: usize, to: usize) -> Self {
+        if from >= to {
+            return Self::from("");
+        }
+        if let Some(text) = self.as_utf8() {
+            let end = to.min(text.len());
+            if text.as_bytes()[..end].is_ascii() {
+                return Self::from(text.get(from..end).unwrap_or_default());
+            }
+            if chars_are_units(text, model) {
+                let tail = skip_chars(text, from);
+                let rest = skip_chars(tail, to - from);
+                return Self::from(&tail[..tail.len() - rest.len()]);
+            }
+        }
+        Self::from_codepoints(self.indexed_units(model).skip(from).take(to - from))
+    }
+}
+
+/// Whether each character of `text` is one of `model`'s units: all but the
+/// supplementary ones are, whose UTF-8 starts with a byte from `0xf0`.
+fn chars_are_units(text: &str, model: StringCharacterModel) -> bool {
+    model == StringCharacterModel::UnicodeScalars
+        || !text
+            .bytes()
+            .fold(false, |found, byte| found | (byte >= 0xf0))
+}
+
+/// `text` after its first `count` characters.
+fn skip_chars(text: &str, count: usize) -> &str {
+    let mut chars = text.chars();
+    if let Some(last) = count.checked_sub(1) {
+        chars.nth(last);
+    }
+    chars.as_str()
 }
 
 impl From<&str> for TclText {
@@ -322,5 +375,35 @@ mod tests {
             scalar.class_chars(text).collect::<Vec<_>>(),
             text.chars().map(Some).collect::<Vec<_>>()
         );
+    }
+
+    /// Every read of a unit or a span agrees with the collected units.
+    #[test]
+    fn direct_unit_reads_agree_with_the_collected_units() {
+        let texts = [
+            TclText::from(""),
+            TclText::from("plain ascii"),
+            TclText::from("ab\u{e9}cd\u{20ac}ef"),
+            TclText::from("a\u{1d11e}b\u{e9}\u{1f600}"),
+            TclText::from_codepoints([0x61, 0xd800, 0x62, 0xe9]),
+        ];
+        for text in &texts {
+            for &model in StringCharacterModel::ALL {
+                let units = text.index_units(model);
+                assert_eq!(text.char_len(model), units.len(), "{text:?} {model:?}");
+                for from in 0..units.len() + 2 {
+                    assert_eq!(text.unit_at(model, from), units.get(from).copied());
+                    for to in (0..units.len() + 2).chain([usize::MAX]) {
+                        let end = to.min(units.len());
+                        let expected = units.get(from..end).unwrap_or_default().iter().copied();
+                        assert_eq!(
+                            text.unit_range(model, from, to),
+                            TclText::from_codepoints(expected),
+                            "{text:?} {model:?} {from}..{to}"
+                        );
+                    }
+                }
+            }
+        }
     }
 }
