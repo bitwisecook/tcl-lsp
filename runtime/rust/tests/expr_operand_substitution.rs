@@ -77,3 +77,13 @@ set r [list [c {010 ** 1}] [c {$a ** $o}] [c {$a ** 01}] [c {" 5 " ** 1}] [c {1.
     let expected = "010 0x10 0x10 { 5 } 1.5 16.0 -16 0x10 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF";
     assert_eq!(eval(script), (Code::Ok, expected.to_owned()));
 }
+
+#[cfg(have_tommath)]
+#[test]
+fn a_number_is_compared_as_spelt_and_returned_in_decimal() {
+    let script = r#"
+set a 0x10
+list [expr {$a}] [expr {1 ? $a : 0}] [expr {[set a]}] [expr {" 7"}] [expr {{1.50}}] [expr {0x10 eq 16}] [expr {1.50 in {1.50}}] [expr {+" 0x7"}] [expr {int(0x10)}] $a [catch {expr {1 ? "NaN" : 0}} m] $m
+"#;
+    assert_eq!(eval(script), (Code::Ok, "16 16 16 7 1.5 0 1 7 16 0x10 1 {domain error: argument not in valid range}".to_owned()));
+}
