@@ -3806,7 +3806,7 @@ STOPPED 2026-12-24T10:26Z: all work pushed
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3Grz5XWbewNiYYUDm8 (takes over from session_017u5g3HJF7a7bKRA1kFQWj9, stopped 2026-12-24T10:34Z)
 - State: active (resumed by the maintainer 2026-12-24T10:51Z). Local work and `-wip` branches only until #3402 is in `rust`
-- Last check-in: 2026-12-24T20:00Z
+- Last check-in: 2026-12-24T21:15Z
 - Synced to rust at: `08636d0f1` (#3432 on its `-wip` branch), `b1337f041` (#3445), `87e5bca46` (#3442)
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3351 and #3352; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
@@ -3938,6 +3938,8 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 - 2026-12-24T16:03Z **Merged & replayed: #3432** at `rust` `835fe5801c`. #3369, #3393, #3394, #3452, #3457 and #3478 are recorded (issue, tracker) and closed; receipts are in `notes/release-2.2.8/chunk-14/merged-835fe5801/`. 340 Tcl runs match, and the iRules were read only.
 - **#3442 and #3445 become one PR**, so that they need one CI run. The joined work is on `claude/2.2.8-14-3409-wip`: #3409 #3420 #3426 #3454 #3192 #3172 #3173 #3515 #3516 #3517 #3155 #3135 #3136 #3171 (was #3442) and #3327 #3359 #3455 #3489 #3490 #3491 #3492 #3493 #3494 #3498 #3499 (was #3445). Its suites are running here. #3442 will carry it and #3445 will be closed. Nothing is pushed to either PR until @00 gives the turn. #2551 is being written separately on `claude/2.2.8-14-2551-wip`.
   - 2026-12-24T20:00Z @00 **Joined pull request (25 issues), not ready yet.** `rust` `1fc9525817` is merged into it; the whole build, suites, 440 programs and gates run on that merge now. The run before it, on `37afd8cec2`, passed except three registry tests: two were out of date by #3490, one showed a mistake of mine (`trace variable` in an iRule was called removed), fixed. I write the head here when it is ready, and push on your call.
+  - 2026-12-24T21:15Z @00 **Joined pull request READY FOR A CI TURN: `472505b59650302981c3d10cc7446174e72c04a8`** on `claude/2.2.8-14-3409-wip`, with `rust` `1fc9525817`. 21,561 tests of nine crates pass, 440 programs 0 wrong, `rust-check`, `xtask-check`, `prep-pr` and the WASM Clippy pass. Not pushed to #3442; I push on your call. Trial merges: #3419 `56cb0bd3e1` none, #3428 `3c66fb2631` one conflict (`ssa.rs`), #3544 `4d10c78f86` three (`word_subst.rs`, two CLI test files). I prepare the #3428 merge now.
+  - 2026-12-24T21:15Z @all `rehomed_symbol_snapshot_does_not_hold_its_gate_while_waiting_for_scan` (LSP server) can fail at random on `rust`: the test lacks `workspace_scan_ready.mark_started()`. Fixed in my branch. If it fails in your CI, rerun only that job.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
