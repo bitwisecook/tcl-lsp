@@ -5997,6 +5997,55 @@ fn irules_opt_keeps_a_proc_called_from_any_evaluated_word_3167() {
     }
 }
 
+/// #3452: a `call` whose procedure name is computed may run any proc of the
+/// iRule. A name that is only its text keeps that proc alone.
+#[test]
+fn irules_opt_keeps_the_procs_a_computed_name_may_run_3452() {
+    let unused = |rest: &str| {
+        let source = format!(
+            "proc r-1 {{n}} {{ log local0. $n }}\nproc s {{n}} {{ log local0. $n }}\n{rest}\n"
+        );
+        let args = ["opt", "--dialect", "f5-irules", "--source", &source];
+        let out = String::from_utf8(run_tcl(&args)).expect("utf-8 output");
+        ["r-1", "s"]
+            .into_iter()
+            .filter(|name| out.contains(&format!("O124  Proc '{name}'")))
+            .collect::<Vec<_>>()
+    };
+    for body in [
+        "if {[HTTP::uri] eq \"/a\"} { set q r-1 } else { set q s }; call $q d",
+        "set q r-1; call $q d",
+        "set q [string range [HTTP::uri] 1 end]; call $q d",
+        "set q r-1; call ::$q d",
+        "call [HTTP::host] d",
+        "log local0. [call [HTTP::host] d]",
+        "set q [HTTP::host]; if {[call $q d] eq 1} { log local0. x }",
+        "set q [HTTP::host]; if {[HTTP::path] eq \"/\"} { call $q d }",
+        "set q [HTTP::host]; catch { call $q d }",
+        "set q [HTTP::host]; set x [catch { call $q d }]; log local0. $x",
+        "set q [HTTP::host]; foreach x {1 2} { call $q $x }",
+        "set q [HTTP::host]; switch [HTTP::path] { /a { call $q d } }",
+        "set c call; $c r-1 d",
+        "log local0. [$c r-1 d]",
+    ] {
+        let rest = format!("when HTTP_REQUEST {{\n    {body}\n}}");
+        assert_eq!(unused(&rest), [""; 0], "{rest}");
+    }
+    let through = "proc go {q} { call $q d }\nwhen HTTP_REQUEST { call go s }";
+    assert_eq!(unused(through), [""; 0], "{through}");
+    let uncalled = "proc go {q} { call $q d }\nwhen HTTP_REQUEST { call s d }";
+    assert_eq!(unused(uncalled), ["r-1"], "{uncalled}");
+    for (body, expected) in [
+        ("call r-1 d", vec!["s"]),
+        ("call {r-1} d", vec!["s"]),
+        ("log local0. [call \"r-1\" $d]", vec!["s"]),
+        ("call lib::r d", vec!["r-1", "s"]),
+    ] {
+        let rest = format!("when HTTP_REQUEST {{\n    {body}\n}}");
+        assert_eq!(unused(&rest), expected, "{rest}");
+    }
+}
+
 /// #2996: `tcl opt` must keep a store that a quoted `if` script reads, under
 /// each release's bare-name rule. tclsh 8.4.20-9.1.0 print `3` for the
 /// colon-run program, and 8.4.20 prints `3تغير` for the Arabic one (its name
