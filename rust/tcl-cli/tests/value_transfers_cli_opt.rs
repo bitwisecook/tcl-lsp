@@ -3624,8 +3624,6 @@ fn opt_still_rewrites_a_store_nothing_else_observes() {
     }
 }
 
-/// #3240: packing `set`s keeps the value the script returns and, on Tcl 8.4,
-/// the kind of number an `incr` reached at run time sees.
 /// An arm's value counts only where the `if` or `switch` ends the script.
 #[test]
 fn a_pack_in_an_arm_depends_on_what_follows() {
@@ -3662,6 +3660,8 @@ fn a_pack_is_applied_whole_or_not_at_all() {
     }
 }
 
+/// #3240: packing `set`s keeps the value the script returns and, on Tcl 8.4,
+/// the kind of number an `incr` reached at run time sees.
 #[test]
 fn packed_sets_keep_their_value_and_their_numbers() {
     for program in [
