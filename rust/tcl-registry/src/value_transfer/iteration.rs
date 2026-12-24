@@ -146,8 +146,8 @@ impl LoopResult {
                 })
                 .collect::<Option<Vec<&str>>>()
                 .and_then(|elements| target.render_list(&elements))
-                .map_or_else(
-                    || {
+                .map_or(
+                    {
                         ExactValueOrUnavailable::Unavailable(FactBounds {
                             existence: Existence::Bound(BindingKind::Scalar),
                             intrep: Some(TclType::List),

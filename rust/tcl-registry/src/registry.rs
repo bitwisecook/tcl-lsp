@@ -615,6 +615,7 @@ pub struct EffectiveRegistrySemantics {
     binding_names: BTreeSet<String>,
     unresolved_command_handlers: BTreeSet<String>,
     autoloaded_library_commands: BTreeSet<String>,
+    procedure_invokers: BTreeSet<String>,
     /// The namespaces and ensemble implementation namespaces a fresh
     /// interpreter holds, seeded together so the two agree.
     topology: NamespaceTopology,
@@ -733,6 +734,13 @@ impl EffectiveRegistrySemantics {
     #[must_use]
     pub const fn autoloaded_library_commands(&self) -> &BTreeSet<String> {
         &self.autoloaded_library_commands
+    }
+
+    /// Rooted spellings of the commands that run the procedure their first
+    /// argument names ([`Traits::INVOKES_USER_PROC`]).
+    #[must_use]
+    pub const fn procedure_invokers(&self) -> &BTreeSet<String> {
+        &self.procedure_invokers
     }
 
     /// Canonical namespaces other than `::` that exist before a script runs:
@@ -2241,6 +2249,16 @@ impl CommandRegistry {
             .is_some_and(|spec| surface_admits(spec.lazily_readable, dialect.as_ref()))
     }
 
+    /// Whether the runtime writes the special variable `name` of this
+    /// registry's profile while a script runs
+    /// ([`crate::special_vars::SpecialVarSpec::runtime_written`]).
+    #[must_use]
+    pub fn is_runtime_written(&self, name: &str) -> bool {
+        let dialect = crate::special_vars::surface_query_for_profile(self.profile());
+        self.special_var_in_dialect(name, Some(dialect))
+            .is_some_and(|spec| spec.runtime_written)
+    }
+
     /// Whether the runtime observes a write to `name` in `dialect` — the
     /// registry face of [`crate::special_vars::is_externally_read`], pack
     /// rows included.
@@ -3054,6 +3072,7 @@ impl CommandRegistry {
             let mut binding_names = BTreeSet::new();
             let mut unresolved_command_handlers = BTreeSet::new();
             let mut autoloaded_library_commands = BTreeSet::new();
+            let mut procedure_invokers = BTreeSet::new();
             let mut topology = NamespaceTopology::default();
             for (&name, specs) in &self.by_name {
                 let canonical = tcl_syntax::naming::normalise_qualified_name(name);
@@ -3080,6 +3099,9 @@ impl CommandRegistry {
                 let canonical = tcl_syntax::naming::normalise_qualified_name(name);
                 if spec.traits.contains(Traits::AUTOLOADED_LIBRARY_PROC) {
                     autoloaded_library_commands.insert(canonical.clone());
+                }
+                if spec.traits.contains(Traits::INVOKES_USER_PROC) {
+                    procedure_invokers.insert(canonical.clone());
                 }
                 if shipped {
                     topology.add_namespace(tcl_syntax::naming::key_holder_and_tail(&canonical).0);
@@ -3110,11 +3132,13 @@ impl CommandRegistry {
             binding_names.hash(&mut hasher);
             unresolved_command_handlers.hash(&mut hasher);
             autoloaded_library_commands.hash(&mut hasher);
+            procedure_invokers.hash(&mut hasher);
             Arc::new(EffectiveRegistrySemantics {
                 commands,
                 binding_names,
                 unresolved_command_handlers,
                 autoloaded_library_commands,
+                procedure_invokers,
                 topology,
                 binding_fingerprint: hasher.finish(),
             })
