@@ -1025,6 +1025,16 @@ impl Analyser {
                 module,
             },
         );
+        let unread_arguments = |head: &str, count: usize, taken_over: bool| {
+            let module = module?;
+            let function = &function_unit.cfg.name;
+            let callee = if taken_over {
+                module.resolve_taken_over(head, function)?
+            } else {
+                module.resolve(head, function, crate::sccp::FoldTrust::ObservedBindings)?
+            };
+            module.unread_arguments(&callee, count)
+        };
         let read_frame = dataflow::ReadFrame {
             initial_global,
             execution_namespace: ir_proc.map_or("::", |proc| proc.execution_namespace.as_str()),
@@ -1047,6 +1057,7 @@ impl Analyser {
             supp: &supp,
             unseen: w210_unseen(function_unit, &considered, initial_global),
             in_procedure: ir_proc.is_some(),
+            unread_arguments: &unread_arguments,
             command_mutations: module
                 .map(crate::interprocedural::ModuleProcedures::command_mutations),
             ordered_alias_mutations: function_unit

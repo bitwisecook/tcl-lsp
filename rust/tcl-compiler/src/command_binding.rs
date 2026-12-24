@@ -5681,6 +5681,11 @@ impl ModuleCommandMutations {
         !self.import_shadowed(proc_name) && !self.rebound.contains(&nqn(proc_name))
     }
 
+    /// Whether a `rename` or `interp alias` in the module names `name`.
+    pub(crate) fn moves_binding(&self, name: &str) -> bool {
+        self.rebound.contains(&nqn(name))
+    }
+
     /// Whether a `rename` or `interp alias` in the module names a command
     /// whose last component is `tail` in a namespace other than the global
     /// one — a candidate for shadowing the relative head `tail` in whichever

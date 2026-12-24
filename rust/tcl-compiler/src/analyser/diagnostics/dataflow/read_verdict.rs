@@ -49,8 +49,10 @@ use crate::cfg::{BlockId, Terminator};
 use crate::compilation_unit::{ExistencePoint, FunctionUnit};
 use crate::def_use::{DefKind, DefUseChain};
 use crate::ir::Statement;
+use crate::realm::HeadVerdict;
 use crate::ssa::{UseClass, Version};
 use crate::unseen_effects::UnseenView;
+use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(in crate::analyser::diagnostics) enum TraceEvidence {
@@ -92,6 +94,10 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     pub unseen: UnseenView<'a>,
     /// The function has a procedure behind it (a `proc`, method or lambda).
     pub in_procedure: bool,
+    /// Which arguments of a call `head` makes with that many words the
+    /// procedure of the module it names never looks at; the flag says a `proc`
+    /// is known to have taken the name over there.
+    pub unread_arguments: &'a dyn Fn(&str, usize, bool) -> Option<Vec<bool>>,
     /// Whole-module mutations that can invalidate a result-dependent write.
     pub command_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
     /// Whole-module dispatch and trace facts for the exact alias replay.
@@ -447,7 +453,7 @@ impl Analyser {
         if frame.unseen.may_write_by_name() || read.class == UseClass::Quoted {
             return Verdict::Silent;
         }
-        if self.rebound_name_read(fu, read) {
+        if self.rebound_name_read(fu, read) || self.only_in_unread_arguments(frame, read) {
             return Verdict::Silent;
         }
         let Some(facts) = self.read_name_facts(fu, frame, state, read) else {
@@ -523,6 +529,53 @@ impl Analyser {
             }
             _ => Verdict::Silent,
         }
+    }
+
+    /// Whether the statement mentions the name only in braced words of a call
+    /// to a procedure of the module that never looks at them (#3106). A braced
+    /// word is otherwise taken for a script the callee may run in this frame.
+    fn only_in_unread_arguments(&self, frame: &ReadFrame<'_>, read: &Read<'_>) -> bool {
+        let Some(
+            statement @ Statement::Call {
+                command,
+                args,
+                tokens: Some(tokens),
+                ..
+            },
+        ) = read.statement
+        else {
+            return false;
+        };
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        let taken_over = matches!(
+            self.head_identities.verdict_at(command, read.span.start()),
+            HeadVerdict::Rebound { .. }
+        );
+        if read.class != UseClass::Substituted
+            || !(0..args.len()).any(|index| tokens.arg_is_braced_literal(index))
+            || (registry.get(command).is_some() && !taken_over)
+        {
+            return false;
+        }
+        let head = statement.canonical_command_or_source();
+        let Some(unread) = (frame.unread_arguments)(head, args.len(), taken_over) else {
+            return false;
+        };
+        let mut scanner = VarReferenceScanner::with_config(
+            VarScanOptions {
+                include_var_read_roles: true,
+                element_qualified: true,
+                ..Default::default()
+            },
+            self.lexer_config(),
+        );
+        let mut mentions = |text: &str| scanner.scan_word(text, registry).contains(read.name);
+        !mentions(command)
+            && args.iter().zip(unread).enumerate().all(|(index, (arg, unread))| {
+                (unread && tokens.arg_is_braced_literal(index)) || !mentions(arg)
+            })
     }
 
     /// The registry's by-name role belongs to the command the head reaches.
