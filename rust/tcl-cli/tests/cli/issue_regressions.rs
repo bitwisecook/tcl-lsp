@@ -592,9 +592,7 @@ fn issue_3014_a_procedure_calling_a_missing_subcommand_is_not_folded() {
 fn issue_3012_a_glob_import_binds_every_tcltest_command() {
     let calls = "testConstraint fast 1\ncleanupTests\n";
     for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
-        let imported = format!(
-            "package require tcltest\nnamespace import ::tcltest::*\n{calls}"
-        );
+        let imported = format!("package require tcltest\nnamespace import ::tcltest::*\n{calls}");
         assert_silent(dialect, &imported, &["W123"]);
         let bare = format!("package require tcltest\n{calls}");
         assert_reported(dialect, &bare, "W123", "testConstraint");

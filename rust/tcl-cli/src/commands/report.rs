@@ -27,6 +27,7 @@
 //! this verb again there, as a child process whose `XDG_CONFIG_HOME` holds
 //! the reporter's user configuration rather than the replaying user's.
 
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -51,7 +52,13 @@ pub fn run(args: &IssueReportArgs) -> anyhow::Result<u8> {
     let report = local::generate(&request).map_err(|err| anyhow!(err))?;
     write_text_output(&target, &report.markdown)?;
     if let OutputTarget::File(path) = &target {
-        eprintln!("wrote {}\n{}", path.display(), issue_report::PRIVACY_NOTICE);
+        let mut err = tcl_cli_support::sink::stderr();
+        let _ = writeln!(
+            err,
+            "wrote {}\n{}",
+            path.display(),
+            issue_report::PRIVACY_NOTICE
+        );
     }
     Ok(0)
 }

@@ -274,9 +274,9 @@ fn an_unscoped_pack_override_answers_under_a_profile() {
 /// body, and the body is still checked.
 #[test]
 fn issue_2955_a_pack_definers_formals_are_set_in_its_body() {
-    let project = tempfile::tempdir().expect("project directory");
-    let packs = project.path().join(".tcl-lsp");
-    std::fs::create_dir(&packs).expect("pack directory");
+    let project = std::env::temp_dir().join(format!("tcl-cli-2955-{}", std::process::id()));
+    let packs = project.join(".tcl-lsp");
+    std::fs::create_dir_all(&packs).expect("pack directory");
     std::fs::write(
         packs.join("definer.tclspec"),
         "speclib definer 1.0 {\n command MyDef {\n arity 1..3\n \
@@ -285,7 +285,7 @@ fn issue_2955_a_pack_definers_formals_are_set_in_its_body() {
     )
     .expect("pack file");
     let output = tcl()
-        .current_dir(project.path())
+        .current_dir(&project)
         .args([
             "diag",
             "--source",
@@ -294,6 +294,7 @@ fn issue_2955_a_pack_definers_formals_are_set_in_its_body() {
         ])
         .reused_output()
         .expect("failed to spawn tcl binary");
+    let _ = std::fs::remove_dir_all(&project);
     let analysed: serde_json::Value = serde_json::from_slice(&output.stdout).expect("diag JSON");
     let codes: Vec<&str> = analysed[0]["diagnostics"]
         .as_array()
