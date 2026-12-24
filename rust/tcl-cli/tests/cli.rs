@@ -5255,7 +5255,7 @@ const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 79] = [
     ),
     (
         "proc p {} {\n    upvar 0 x y\n    set y [gets stdin]\n    set x {puts clean}\n    eval $y\n}\np\n",
-        Some((5, 10)),
+        None,
     ),
     (
         "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    eval $x\n    set y [gets stdin]\n}\np\n",
@@ -5347,7 +5347,7 @@ const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 79] = [
     ),
     (
         "proc p {} {\n    set x [gets stdin]\n    upvar 0 x a\n    set a {puts clean}\n    eval $x\n}\np\n",
-        Some((5, 10)),
+        None,
     ),
     (
         "proc p {} {\n    upvar 0 x y\n    set x clean\n    set y [gets stdin]\n    if {1} {set x {puts clean}}\n    eval $x\n}\np\n",
@@ -5547,14 +5547,250 @@ const SAME_FRAME_ALIAS_CASES: [(&str, Option<(u64, u64)>); 79] = [
     ),
 ];
 
+/// Programs and the line of their T100, if any, for
+/// [`diag_reports_t100_only_where_the_input_runs`].
+const TAINT_REACH_CASES: [(&str, Option<u64>); 39] = [
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    foreach i {} {set y [gets stdin]}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    set c 0; if {$c} {set y [gets stdin]}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    for {set i 0} {$i < 0} {incr i} {set y [gets stdin]}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    set n 3; if {$n > 5} {set y [gets stdin]}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    set c 0; if {$c} {set x [gets stdin]}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    foreach i {} {set x [gets stdin]}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    for {set i 0} {$i < 0} {incr i} {set x [gets stdin]}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    if {0} {set x [gets stdin]}\n    while {0} {set x [gets stdin]}\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {c} {\n    set x {puts clean}\n    if {$c} {set x [gets stdin]}\n    eval $x\n}\np 0\n",
+        Some(4),
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    foreach i {1} {set y [gets stdin]}\n    eval $x\n}\np\n",
+        Some(5),
+    ),
+    (
+        "proc p {} {\n    array set a {k {puts clean}}\n    upvar 0 a b\n    set b(k) [gets stdin]\n    eval $a(k)\n}\np\n",
+        Some(5),
+    ),
+    (
+        "proc p {} {\n    array set a {k {puts clean}}\n    upvar 0 a(k) b\n    set b [gets stdin]\n    eval $a(k)\n}\np\n",
+        Some(5),
+    ),
+    (
+        "proc p {} {\n    upvar 0 a b\n    set a(k) [gets stdin]\n    eval $b(k)\n}\np\n",
+        Some(4),
+    ),
+    (
+        "proc p {} {\n    array set a {k {puts clean}}\n    upvar 0 a b\n    set b(j) hello\n    eval $a(k)\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    upvar 0 a(k) b\n    set a(k) [gets stdin]\n    eval $b\n}\np\n",
+        Some(4),
+    ),
+    (
+        "proc p {} {\n    array set a {k {puts clean}}\n    upvar 0 a(j) b\n    set b [gets stdin]\n    eval $a(k)\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    foreach i {1 2} {\n        eval $x\n        set x [gets stdin]\n    }\n}\np\n",
+        Some(4),
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    for {set i 0} {$i < 2} {set x [gets stdin]; incr i} {eval $x}\n}\np\n",
+        Some(3),
+    ),
+    (
+        "proc p {} {\n    set x {puts clean}\n    set i 0\n    while {[incr i] < 3} {\n        eval $x\n        set x [gets stdin]\n    }\n}\np\n",
+        Some(5),
+    ),
+    (
+        "set x {puts clean}\nforeach i {1 2} {\n    eval $x\n    set x [gets stdin]\n}\n",
+        Some(3),
+    ),
+    (
+        "proc upvar args {}\nproc p {} {\n    set x [list puts clean]\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [list puts clean]\n    set z [list puts clean]\n    upvar 0 x a\n    set ignored [catch {error stop; upvar 0 z a}]\n    set a [gets stdin]\n    eval $z\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {} {\n    set x [gets stdin]\n    set y [list puts clean]\n    upvar 0 x a\n    eval \"[upvar 0 y a]$a\"\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {t} {\n    set x [gets stdin]\n    upvar 0 $t a\n    eval $a\n}\np x\n",
+        Some(4),
+    ),
+    (
+        "proc upvar args {return {}}\nproc p {} {\n    set x [list puts clean]\n    set ignored [upvar 0 x a]\n    set a [gets stdin]\n    eval $x\n}\np\n",
+        None,
+    ),
+    (
+        "proc p {k} {\n    upvar 0 a b\n    set a(k) {puts clean}\n    set b($k) [gets stdin]\n    eval $a($k)\n}\np k\n",
+        Some(5),
+    ),
+    (
+        "proc p {k} {\n    set a(k) {puts clean}\n    upvar 0 a(k) b\n    set b [gets stdin]\n    eval $a($k)\n}\np k\n",
+        Some(5),
+    ),
+    (
+        "proc p {k} {\n    set a(k) {puts clean}\n    upvar 0 a(k) b\n    set a($k) [gets stdin]\n    eval $b\n}\np k\n",
+        Some(5),
+    ),
+    (
+        "proc p {k} {\n    upvar 0 a($k) b\n    set a(k) [gets stdin]\n    eval $b\n}\np k\n",
+        Some(4),
+    ),
+    (
+        "proc p {} {\n    global a\n    set a(k) [gets stdin]\n    eval $::a(k)\n}\np\n",
+        Some(4),
+    ),
+    (
+        "set a(k) {puts clean}\nset ::a(k) [gets stdin]\neval $a(k)\n",
+        Some(3),
+    ),
+    (
+        "namespace eval nq {}\nset ::nq::x {puts clean}\nset nq::x [gets stdin]\neval $::nq::x\n",
+        Some(4),
+    ),
+    (
+        "set x {puts clean}\nset :::x [gets stdin]\neval $x\n",
+        Some(3),
+    ),
+    (
+        "namespace eval nq {variable x {puts clean}}\nupvar 0 ::nq::x y\nset y [gets stdin]\neval $nq::x\n",
+        Some(4),
+    ),
+    (
+        "proc q {s} {eval $s}\nproc p {} {\n    set x {puts clean}\n    upvar 0 x y\n    set y [gets stdin]\n    q $x\n}\np\n",
+        Some(1),
+    ),
+    (
+        "proc p {} {\n    upvar 0 a b\n    upvar 0 a(k) z\n    set b(k) [gets stdin]\n    eval $z\n}\np\n",
+        Some(5),
+    ),
+    (
+        "proc p {} {\n    upvar 0 y z\n    upvar 0 x y\n    set x [gets stdin]\n    eval $z\n}\np\n",
+        Some(5),
+    ),
+    (
+        "proc p {} {\n    set a(k) [gets stdin]\n    set x $a(k)\n    eval $x\n}\np\n",
+        Some(4),
+    ),
+    (
+        "proc p {} {\n    set a(k) [gets stdin]\n    set a(j) {puts clean}\n    set x $a(j)\n    eval $x\n}\np\n",
+        None,
+    ),
+];
+
+/// T100 fires where the input reaches the sink, and only there: past branches
+/// and loops that never run (#3156), across a loop's next iteration (#3094),
+/// through links of arrays, elements and qualified names (#3158), and past a
+/// link that a user's `upvar` makes nothing of, that never runs, or that a
+/// later word follows (#3095). tclsh 8.4.20 to 9.1.0 run the input in each
+/// warned case and print `clean` in each quiet one.
+#[test]
+fn diag_reports_t100_only_where_the_input_runs() {
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.1"] {
+        for (source, expected) in TAINT_REACH_CASES {
+            assert_eq!(
+                diag_lines(dialect, source, "T100"),
+                expected.into_iter().collect(),
+                "{dialect} {source:?}"
+            );
+        }
+    }
+}
+
+/// `global` in the frame of a `namespace eval` links nothing. 8.x then reads
+/// and writes the global of that name; 9.0 makes a namespace variable (#3157).
+#[test]
+fn diag_follows_global_in_a_namespace_frame_by_release() {
+    let source = "set ::x {puts clean}\nnamespace eval nq {\n    global x\n    set x [gets stdin]\n    eval $::x\n}\n";
+    for (dialect, expected) in [
+        ("tcl8.4", Some(5)),
+        ("tcl8.6", Some(5)),
+        ("tcl9.0", None),
+        ("tcl9.1", None),
+    ] {
+        assert_eq!(
+            diag_lines(dialect, source, "T100"),
+            expected.into_iter().collect(),
+            "{dialect}"
+        );
+    }
+}
+
+/// A caller may read a namespace variable a procedure writes, by whichever
+/// name (#3221). A dead local store keeps its hint.
+#[test]
+fn diag_keeps_a_qualified_store_live() {
+    for body in [
+        "set a::b 3; return",
+        "set ::a::b 3; return",
+        "set a::b 3; set a::b 4",
+        "set a::b(k) 3; return",
+    ] {
+        let source = format!("namespace eval a {{}}\nproc p {{}} {{{body}}}\np\n");
+        assert!(diag_lines("tcl8.6", &source, "W220").is_empty(), "{body}");
+    }
+    for body in [
+        "set a(x::y) 3; set a(x::y) 4; puts $a(x::y)",
+        "set b 3; set b 4; puts $b",
+    ] {
+        let source = format!("proc p {{}} {{{body}}}\np\n");
+        assert_eq!(diag_lines("tcl8.6", &source, "W220").len(), 1, "{body}");
+    }
+}
+
+/// The lines of `source` that `tcl diag` reports `code` on.
+fn diag_lines(dialect: &str, source: &str, code: &str) -> std::collections::BTreeSet<u64> {
+    diag_positioned_rows(&run_tcl_allow_failure(&[
+        "diag",
+        "--json",
+        "--dialect",
+        dialect,
+        "--source",
+        source,
+    ]))
+    .iter()
+    .filter(|(_, found, _, _)| found == code)
+    .map(|(_, _, line, _)| *line)
+    .collect()
+}
+
 /// A read of a cell another spelling of the same frame wrote carries that
 /// write's taint (#2823): an `upvar 0` alias, a `global` link and its `::`
 /// spelling, the root-frame `x` and `::x`, and two `upvar`s of one caller
 /// cell. A read before the write and a read of an unrelated cell stay clean.
-/// The read's own SSA value always joins, so the warning never drops one
-/// `rust` gives: a clean overwrite through another spelling (two cases)
-/// still warns, as it did before. tclsh 8.4.20 to 9.1.0 run the input in
-/// every other warned case and print `clean` in each quiet one.
+/// A clean overwrite through another spelling clears the taint (#3095).
+/// tclsh 8.4.20 to 9.1.0 run the input in every warned case and print `clean`
+/// in each quiet one.
 #[test]
 fn diag_follows_taint_through_a_same_frame_alias() {
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {

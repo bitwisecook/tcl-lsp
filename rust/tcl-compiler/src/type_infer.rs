@@ -2700,6 +2700,7 @@ mod tests {
                 .map(|n| f.block_id(n).expect("interned block"))
                 .collect(),
             executable_edges: HashSet::default(),
+            never_taken: HashSet::new(),
             constant_branches: Vec::new(),
         }
     }

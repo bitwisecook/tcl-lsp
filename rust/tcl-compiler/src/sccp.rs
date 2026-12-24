@@ -23,6 +23,7 @@
 //! using CFG reachability so unreachable branches never drag their
 //! targets down to `Overdefined`.
 
+use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use rustc_hash::FxHashSet;
@@ -294,6 +295,11 @@ pub struct SccpResult {
     pub executable_blocks: HashSet<BlockId>,
     /// `(from_block, to_block)` edges known executable.
     pub executable_edges: HashSet<(BlockId, BlockId)>,
+    /// The edges of [`Self::executable_edges`] no run takes: a condition
+    /// decides against each before the function first writes or destroys a
+    /// name it computes ([`edges_never_taken`]). The run above holds every
+    /// value unknown throughout such a function.
+    pub never_taken: HashSet<(BlockId, BlockId)>,
     /// Constant branches detected during propagation.
     pub constant_branches: Vec<ConstantBranch>,
     /// Per statement, the value-transfer route the resolved invocation
@@ -396,6 +402,42 @@ pub struct SccpResult {
     /// ([`ModuleRun::reads_exits`]): where it raises, and whether a call
     /// it made has a completion no re-run decided.
     pub completion: RunCompletion,
+}
+
+impl SccpResult {
+    /// The blocks a run from `entry` may reach and the edges it may take:
+    /// the executable ones less [`Self::never_taken`].
+    #[must_use]
+    pub fn taken_edges(
+        &self,
+        entry: BlockId,
+    ) -> (
+        Cow<'_, HashSet<BlockId>>,
+        Cow<'_, HashSet<(BlockId, BlockId)>>,
+    ) {
+        if self.never_taken.is_empty() {
+            return (
+                Cow::Borrowed(&self.executable_blocks),
+                Cow::Borrowed(&self.executable_edges),
+            );
+        }
+        let mut leaving: HashMap<BlockId, Vec<BlockId>> = HashMap::new();
+        for &(from, to) in self.executable_edges.difference(&self.never_taken) {
+            leaving.entry(from).or_default().push(to);
+        }
+        let mut blocks = HashSet::from([entry]);
+        let mut edges = HashSet::new();
+        let mut work = vec![entry];
+        while let Some(from) = work.pop() {
+            for &to in leaving.get(&from).into_iter().flatten() {
+                edges.insert((from, to));
+                if blocks.insert(to) {
+                    work.push(to);
+                }
+            }
+        }
+        (Cow::Owned(blocks), Cow::Owned(edges))
+    }
 }
 
 /// How a run made to read a procedure's exits found it may complete beside
@@ -1029,6 +1071,159 @@ pub(crate) fn sccp_in_module(inputs: &SolveInputs<'_>) -> SccpResult {
     let mut result = drive(|round| solve(inputs, round));
     proved_by_enumeration(inputs.cfg, &mut result);
     result
+}
+
+/// The edges `result` calls executable that no run takes: a condition decides
+/// against each before the function runs a command that may change any name
+/// (`eval $x`, `set $n 1`).
+///
+/// The solver widens every value for such a command, for want of the point it
+/// runs at. Until it may have run, though, each value is what the text says:
+/// a second run over the blocks none reaches decides their conditions.
+pub(crate) fn edges_never_taken(
+    inputs: &SolveInputs<'_>,
+    result: &SccpResult,
+) -> HashSet<(BlockId, BlockId)> {
+    let SolveInputs {
+        cfg,
+        ssa,
+        config,
+        trace,
+        ..
+    } = *inputs;
+    let grammar = trace
+        .registry
+        .profile()
+        .map_or_else(tcl_dialect::LexerGrammar::default, |p| p.grammar);
+    let candidates = undecided_over_literals(cfg, result, grammar);
+    if candidates.is_empty() {
+        return HashSet::new();
+    }
+    let Some(blinded) = blinded_blocks(cfg, trace.registry, config) else {
+        return HashSet::new();
+    };
+    let candidates: Vec<(BlockId, BlockId)> = candidates
+        .into_iter()
+        .filter(|(block, _)| !blinded.contains(block))
+        .collect();
+    if blinded.is_empty() || candidates.is_empty() {
+        return HashSet::new();
+    }
+    let (mut cfg, mut ssa) = (cfg.clone(), ssa.clone());
+    for block in &blinded {
+        if let Some(data) = cfg.blocks.get_mut(block) {
+            data.statements.clear();
+            data.terminator = None;
+        }
+        if let Some(data) = ssa.blocks.get_mut(block) {
+            data.statements.clear();
+        }
+    }
+    let clear = sccp_in_module(&SolveInputs {
+        cfg: &cfg,
+        ssa: &ssa,
+        trace: TraceInputs {
+            existence: None,
+            has_dynamic_variable_trace: false,
+            ..trace
+        },
+        ..*inputs
+    });
+    candidates
+        .into_iter()
+        .filter(|(block, _)| clear.executable_blocks.contains(block))
+        .filter(|edge| !clear.executable_edges.contains(edge))
+        .collect()
+}
+
+/// Both edges of each branch `result` leaves undecided whose condition reads a
+/// name the function sets to a literal.
+fn undecided_over_literals(
+    cfg: &CfgFunction,
+    result: &SccpResult,
+    grammar: tcl_dialect::LexerGrammar,
+) -> Vec<(BlockId, BlockId)> {
+    let literals: HashSet<&str> = cfg
+        .blocks
+        .values()
+        .flat_map(|block| &block.statements)
+        .filter_map(|statement| match statement {
+            Statement::AssignConst { name, .. } => Some(crate::naming::normalise_var_name(name)),
+            _ => None,
+        })
+        .collect();
+    cfg.blocks
+        .iter()
+        .filter_map(|(&block, data)| match &data.terminator {
+            Some(Terminator::Branch {
+                condition,
+                true_target,
+                false_target,
+                ..
+            }) => Some((condition, [(block, *true_target), (block, *false_target)])),
+            _ => None,
+        })
+        .filter(|(_, edges)| {
+            edges
+                .iter()
+                .all(|edge| result.executable_edges.contains(edge))
+        })
+        .filter(|(condition, _)| {
+            crate::var_refs::vars_in_expr(condition, grammar)
+                .iter()
+                .any(|name| literals.contains(name.as_str()))
+        })
+        .flat_map(|(_, edges)| edges)
+        .collect()
+}
+
+/// The blocks that hold, or follow, a command that may change any name of the
+/// frame; `None` when one such command has no block to name.
+fn blinded_blocks(
+    cfg: &CfgFunction,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+) -> Option<HashSet<BlockId>> {
+    use crate::dynamic_names::{statement_barrier_in_cfg, terminator_barrier};
+    let blinds = |statement: &Statement| {
+        let computed = statement_barrier_in_cfg(statement, cfg, registry, config);
+        computed.writes
+            || computed.destroys
+            || matches!(
+                statement,
+                Statement::Barrier { .. } | Statement::UpFrame { .. }
+            )
+    };
+    let mut work: Vec<BlockId> = cfg
+        .caller_frame_barrier_blocks
+        .as_ref()?
+        .iter()
+        .copied()
+        .collect();
+    work.extend(
+        cfg.blocks
+            .iter()
+            .filter(|(_, block)| {
+                block.statements.iter().any(blinds)
+                    || block.terminator.as_ref().is_some_and(|terminator| {
+                        let computed = terminator_barrier(
+                            terminator,
+                            registry,
+                            &cfg.declared_frame_effects,
+                            config,
+                        );
+                        computed.writes || computed.destroys
+                    })
+            })
+            .map(|(&block, _)| block),
+    );
+    let mut blinded = HashSet::new();
+    while let Some(block) = work.pop() {
+        if blinded.insert(block) {
+            work.extend(cfg.block_successors(block));
+        }
+    }
+    Some(blinded)
 }
 
 /// Drop from the run's unproven statements and terminators each one inside

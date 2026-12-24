@@ -31,9 +31,12 @@
 //! root frame's `x` and `::x` share one); a link points its local at the cells
 //! its target names then; a write goes to the cells its spelling names, and
 //! replaces a cell's writes only when the spelling names that cell alone and
-//! no link of the function is unresolved. A kill only drops writes through
-//! other spellings: the read's own SSA version always joins the view, so the
-//! answer never drops a value SSA's own chain carries.
+//! no link of the function is unresolved. The read's own SSA version joins the
+//! view unless every link surely runs the builtin it is spelled as and a write
+//! supplies the value on every path ([`CellRead::own`]).
+//!
+//! An array element with a literal key is a spelling of its own. A link of an
+//! array ties each element the frame spells under both names.
 //!
 //! A link that only binds a name writes no value, but one that also
 //! initialises the cell (`variable x v`, `VariableCellAliasTransition::writes_value`)
@@ -47,6 +50,7 @@ use rustc_hash::FxHashMap;
 use tcl_registry::{CommandRegistry, StateTransitionDomain, VariableAliasTarget};
 
 use crate::cfg::{BlockId, Function as CfgFunction};
+use crate::command_binding::ModuleCommandMutations;
 use crate::ssa::{SsaFunction, SsaStatement, Symbol, Version};
 
 /// One read of a name whose cell another spelling may have written.
@@ -59,12 +63,15 @@ pub struct CellRead {
     /// A version no definition holds, which stands for this read's value
     /// in [`SsaFunction::cell_view`].
     pub view: Version,
-    /// The writes, through any spelling, that may supply the value. The
-    /// read's own [`Self::version`] supplies it too: a consumer joins both.
+    /// The writes, through any spelling, that may supply the value.
     pub sources: Vec<(Symbol, Version)>,
+    /// Whether [`Self::version`] may supply the value too: a consumer then
+    /// joins both.
+    pub own: bool,
 }
 
-/// [`CellRead`]s by block and statement index.
+/// [`CellRead`]s by block and statement index. A block's terminator reads at
+/// the index after its last statement.
 pub type CellReads = HashMap<BlockId, HashMap<usize, Vec<CellRead>>>;
 
 type Cell = usize;
@@ -85,6 +92,9 @@ struct State {
     names: Vec<BTreeSet<Cell>>,
     cells: Vec<BTreeMap<Source, BTreeSet<usize>>>,
     same: Vec<BTreeSet<usize>>,
+    /// The spellings linked to a variable of this frame whose name is computed:
+    /// a read through one may see any cell's writes.
+    any: BTreeSet<usize>,
 }
 
 /// What a link points its local at: the cells a spelling of this frame names
@@ -93,18 +103,21 @@ struct State {
 enum Target {
     Spelling(usize),
     Cell(Cell),
+    /// A variable of this frame with a computed name.
+    Any(Cell),
 }
 
 /// A link of `local` to `target`. One that `may_not_run` (it sits in an
 /// expression or a protected script) adds the target's cells to the local's.
-/// An `embedded` one runs in a substitution, possibly before a word of the
-/// same statement reads the local.
+/// An `embedded` one runs in a substitution, as the statement's `command`th
+/// substituted command, possibly before a word of the statement reads the local.
 #[derive(Clone, Copy)]
 struct Link {
     local: usize,
     target: Target,
     may_not_run: bool,
     embedded: bool,
+    command: usize,
 }
 
 /// A write of `symbol` by a command the statement substitutes, made after the
@@ -137,6 +150,16 @@ struct Model {
     /// Some link's local or target is not literal, so any name may be
     /// retargeted: no write replaces a cell.
     weak: bool,
+    /// Every link surely runs the builtin it is spelled as.
+    proven: bool,
+    /// The cells a computed name may reach: the scalars' and the arrays'.
+    any_cells: [Vec<Cell>; 2],
+    /// The spellings used as arrays.
+    arrays: BTreeSet<usize>,
+    /// For a statement whose substitutions link, the points at which it reads
+    /// each name, counted in substituted commands run before the read. A name
+    /// without an entry may be read at any of them.
+    read_points: HashMap<(BlockId, usize), HashMap<Symbol, BTreeSet<usize>>>,
 }
 
 /// Compute the per-cell reads of `ssa`, built from `func`.
@@ -146,22 +169,24 @@ pub(crate) fn compute(
     ssa: &SsaFunction,
     registry: &CommandRegistry,
 ) -> CellReads {
-    compute_on(func, ssa, registry, None)
+    compute_on(func, ssa, registry, None, None)
 }
 
 /// Recompute `ssa`'s per-cell reads over the `executable` CFG edges only
 /// (SCCP's), so a write on a bypass SCCP proves dead reaches no read, as
-/// taint's φ join already does.
+/// taint's φ join already does. `trust` says which links surely run the
+/// builtin they are spelled as.
 pub(crate) fn restrict_to_edges(
     func: &CfgFunction,
     ssa: &mut SsaFunction,
     registry: &CommandRegistry,
     executable: &HashSet<(BlockId, BlockId)>,
+    trust: &ModuleCommandMutations,
 ) {
     if ssa.cell_reads.is_empty() {
         return;
     }
-    ssa.cell_reads = compute_on(func, ssa, registry, Some(executable));
+    ssa.cell_reads = compute_on(func, ssa, registry, Some(executable), Some(trust));
 }
 
 fn compute_on(
@@ -169,8 +194,9 @@ fn compute_on(
     ssa: &SsaFunction,
     registry: &CommandRegistry,
     executable: Option<&HashSet<(BlockId, BlockId)>>,
+    trust: Option<&ModuleCommandMutations>,
 ) -> CellReads {
-    let Some(model) = model(func, ssa, registry, executable) else {
+    let Some(model) = model(func, ssa, registry, executable, trust) else {
         return CellReads::new();
     };
     let preds = func.predecessors_fx();
@@ -194,6 +220,7 @@ fn compute_on(
         let mut state = block_entry(&model, block, func.entry, &preds, &out, executable);
         let mut found = Vec::new();
         transfer_block(ssa, &model, block, &mut state, Some(&mut found));
+        found.extend(terminator_reads(func, ssa, &model, block, &state));
         found.sort_by_key(|(index, read)| (*index, read.symbol.0));
         for (index, mut read) in found {
             next_view += 1;
@@ -247,6 +274,22 @@ impl SsaFunction {
             .map_or(version, |read| read.version)
     }
 
+    /// The version of `symbol` the terminator of `block` reads: its
+    /// [`CellRead::view`] where another spelling may have written the cell.
+    #[must_use]
+    pub fn exit_version(&self, block: BlockId, symbol: Symbol) -> Version {
+        let Some(ssa_block) = self.blocks.get(&block) else {
+            return 0;
+        };
+        self.cell_reads_at(block, ssa_block.statements.len())
+            .iter()
+            .find(|read| read.symbol == symbol)
+            .map_or_else(
+                || ssa_block.exit_versions.get(&symbol).copied().unwrap_or(0),
+                |read| read.view,
+            )
+    }
+
     /// The [`CellRead`]s of the statement at `index` of `block`.
     #[must_use]
     pub fn cell_reads_at(&self, block: BlockId, index: usize) -> &[CellRead] {
@@ -269,6 +312,7 @@ fn block_entry(
         names: vec![BTreeSet::new(); model.home.len()],
         cells: vec![BTreeMap::new(); model.cell_count],
         same: vec![BTreeSet::new(); model.home.len()],
+        any: BTreeSet::new(),
     };
     let mut same: Option<Vec<BTreeSet<usize>>> = None;
     if block == entry {
@@ -299,6 +343,7 @@ fn block_entry(
             for (names, from) in state.names.iter_mut().zip(&pred_out.names) {
                 names.extend(from);
             }
+            state.any.extend(&pred_out.any);
             match &mut same {
                 Some(same) => {
                     for (partners, from) in same.iter_mut().zip(&pred_out.same) {
@@ -340,11 +385,32 @@ fn transfer_block(
             .links_at
             .get(&(block, index))
             .map_or(&[][..], Vec::as_slice);
-        let mut reads: Vec<CellRead> = statement
-            .uses
-            .iter()
-            .filter_map(|(&symbol, &version)| read_of(model, state, symbol, version))
-            .collect();
+        let points = model.read_points.get(&(block, index));
+        let mut reads: BTreeMap<Symbol, BTreeSet<Source>> = BTreeMap::new();
+        let mut read = |state: &State, after: Option<usize>, before: Option<usize>| {
+            for &symbol in statement.uses.keys() {
+                let here = points
+                    .and_then(|points| points.get(&symbol))
+                    .is_none_or(|points| {
+                        points.iter().any(|&point| {
+                            after.is_none_or(|command| point > command)
+                                && before.is_none_or(|command| point <= command)
+                        })
+                    });
+                if here && let Some(sources) = sources_of(model, state, symbol) {
+                    reads.entry(symbol).or_default().extend(sources);
+                }
+            }
+        };
+        let next_link = |from: usize| {
+            links[from..]
+                .iter()
+                .find(|link| link.embedded)
+                .map(|link| link.command)
+        };
+        if found.is_some() {
+            read(state, None, next_link(0));
+        }
         let early = model
             .embedded_writes
             .get(&(block, index))
@@ -366,12 +432,15 @@ fn transfer_block(
             write_early(state, position);
             apply_link(model, state, link);
             if link.embedded && found.is_some() {
-                reads = join_reads(reads, statement, model, state);
+                read(state, Some(link.command), next_link(position + 1));
             }
         }
         write_early(state, links.len());
         if let Some(found) = found.as_deref_mut() {
-            found.extend(reads.into_iter().map(|read| (index, read)));
+            found.extend(reads.into_iter().filter_map(|(symbol, sources)| {
+                let version = *statement.uses.get(&symbol)?;
+                Some((index, read_of(model, symbol, version, &sources)?))
+            }));
         }
         if !model.binding_only.contains(&(block, index)) {
             for (&symbol, &version) in &statement.defs {
@@ -402,6 +471,11 @@ fn write(model: &Model, state: &mut State, symbol: Symbol, version: Version, str
     let Some(&spelling) = model.index.get(&symbol) else {
         return;
     };
+    if strong && state.any.contains(&spelling) {
+        for hidden in state.cells.iter_mut().flat_map(BTreeMap::values_mut) {
+            hidden.insert(spelling);
+        }
+    }
     let cells = &state.names[spelling];
     let replace = strong && !model.weak && cells.len() == 1;
     for &cell in cells {
@@ -420,7 +494,8 @@ fn write(model: &Model, state: &mut State, symbol: Symbol, version: Version, str
 /// Point `link`'s local at its target's cells. A definite link to a spelling
 /// also hides from the local whatever that spelling's own writes hide, and
 /// joins the local to the spellings that surely name its variable. In the
-/// root frame `x` and `::x` are one variable, so a link of either moves both.
+/// root frame `x` and `::x` are one variable, so a link of either moves both. A
+/// name linked to the local before follows it to the new target.
 fn apply_link(model: &Model, state: &mut State, link: &Link) {
     let definite = match link.target {
         Target::Spelling(spelling) if !link.may_not_run => Some(spelling),
@@ -452,17 +527,29 @@ fn apply_link(model: &Model, state: &mut State, link: &Link) {
     }
     let cells = match link.target {
         Target::Spelling(spelling) => state.names[spelling].clone(),
-        Target::Cell(cell) => BTreeSet::from([cell]),
+        Target::Cell(cell) | Target::Any(cell) => BTreeSet::from([cell]),
     };
+    let any = match link.target {
+        Target::Spelling(spelling) => state.any.contains(&spelling),
+        Target::Cell(_) => false,
+        Target::Any(_) => true,
+    } || (link.may_not_run && state.any.contains(&link.local));
+    for (spelling, names) in state.names.iter_mut().enumerate() {
+        if model.home[spelling] != home && names.contains(&home) {
+            names.extend(&cells);
+        }
+    }
     if link.may_not_run {
         state.names[link.local].extend(cells);
     } else {
         state.names[link.local] = cells;
     }
+    set_any(state, link.local, any);
     for twin in (0..model.home.len()).filter(|&twin| twin != link.local && model.home[twin] == home)
     {
         let names = state.names[link.local].clone();
         state.names[twin] = names;
+        set_any(state, twin, any);
         for cell in &mut state.cells {
             for hidden in cell.values_mut() {
                 if hidden.contains(&link.local) {
@@ -484,60 +571,92 @@ fn apply_link(model: &Model, state: &mut State, link: &Link) {
     }
 }
 
-/// The statement's reads so far, joined with the same reads after one of its
-/// substitutions links: a word may read the local between any two of them.
-fn join_reads(
-    before: Vec<CellRead>,
-    statement: &SsaStatement,
+/// What the terminator of `block` reads: the names a returned word spells, or
+/// for a branch any name.
+fn terminator_reads(
+    func: &CfgFunction,
+    ssa: &SsaFunction,
     model: &Model,
+    block: BlockId,
     state: &State,
-) -> Vec<CellRead> {
-    let mut joined: BTreeMap<Symbol, CellRead> =
-        before.into_iter().map(|read| (read.symbol, read)).collect();
-    for (&symbol, &version) in &statement.uses {
-        let Some(after) = read_of(model, state, symbol, version) else {
-            continue;
-        };
-        match joined.get_mut(&symbol) {
-            Some(read) => {
-                for source in after.sources {
-                    if !read.sources.contains(&source) {
-                        read.sources.push(source);
-                    }
-                }
-            }
-            None => {
-                joined.insert(symbol, after);
-            }
-        }
-    }
-    joined.into_values().collect()
+) -> Vec<(usize, CellRead)> {
+    use crate::cfg::Terminator;
+    let returned = match func.blocks.get(&block).map(|block| &block.terminator) {
+        Some(Some(Terminator::Return {
+            value: Some(value), ..
+        })) => Some(value),
+        Some(Some(Terminator::Branch { .. })) => None,
+        _ => return Vec::new(),
+    };
+    let Some(ssa_block) = ssa.blocks.get(&block) else {
+        return Vec::new();
+    };
+    model
+        .index
+        .keys()
+        .filter(|symbol| returned.is_none_or(|word| spells(word, ssa.var_name(**symbol))))
+        .filter_map(|&symbol| {
+            let version = ssa_block.exit_versions.get(&symbol).copied().unwrap_or(0);
+            let sources = sources_of(model, state, symbol)?;
+            Some((
+                ssa_block.statements.len(),
+                read_of(model, symbol, version, &sources)?,
+            ))
+        })
+        .collect()
 }
 
-fn read_of(model: &Model, state: &State, symbol: Symbol, version: Version) -> Option<CellRead> {
+fn set_any(state: &mut State, spelling: usize, any: bool) {
+    if any {
+        state.any.insert(spelling);
+    } else {
+        state.any.remove(&spelling);
+    }
+}
+
+/// The writes a read of `symbol` may see in `state`, or `None` for a name no
+/// link ties.
+fn sources_of(model: &Model, state: &State, symbol: Symbol) -> Option<BTreeSet<Source>> {
     let spelling = *model.index.get(&symbol)?;
-    let sources: BTreeSet<Source> = state.names[spelling]
+    let any = state
+        .any
+        .contains(&spelling)
+        .then(|| &model.any_cells[usize::from(model.arrays.contains(&spelling))]);
+    Some(
+        state.names[spelling]
+            .iter()
+            .chain(any.into_iter().flatten())
+            .flat_map(|&cell| &state.cells[cell])
+            .filter(|(_, hidden)| !hidden.contains(&spelling))
+            .map(|(&source, _)| source)
+            .collect(),
+    )
+}
+
+/// The [`CellRead`] of a read that sees `sources`, or `None` when no write
+/// through another spelling is among them.
+fn read_of(
+    model: &Model,
+    symbol: Symbol,
+    version: Version,
+    sources: &BTreeSet<Source>,
+) -> Option<CellRead> {
+    let writes: Vec<(Symbol, Version)> = sources
         .iter()
-        .flat_map(|&cell| &state.cells[cell])
-        .filter(|(_, hidden)| !hidden.contains(&spelling))
-        .map(|(&source, _)| source)
+        .filter_map(|&source| match source {
+            Source::Write(symbol, version) => Some((symbol, version)),
+            Source::Entry => None,
+        })
         .collect();
-    if sources.iter().all(|source| {
-        matches!(source, Source::Entry) || matches!(source, Source::Write(s, _) if *s == symbol)
-    }) {
+    if writes.iter().all(|&(written, _)| written == symbol) {
         return None;
     }
     Some(CellRead {
         symbol,
         version,
         view: 0,
-        sources: sources
-            .into_iter()
-            .filter_map(|source| match source {
-                Source::Write(symbol, version) => Some((symbol, version)),
-                Source::Entry => None,
-            })
-            .collect(),
+        sources: writes,
+        own: !model.proven || model.weak || sources.contains(&Source::Entry),
     })
 }
 
@@ -548,6 +667,7 @@ fn model(
     ssa: &SsaFunction,
     registry: &CommandRegistry,
     executable: Option<&HashSet<(BlockId, BlockId)>>,
+    trust: Option<&ModuleCommandMutations>,
 ) -> Option<Model> {
     let reached: Option<HashSet<BlockId>> = executable.map(|edges| {
         edges
@@ -556,29 +676,44 @@ fn model(
             .chain(std::iter::once(func.entry))
             .collect()
     });
-    let (mut sites, writes, weak) = link_sites(
-        ssa,
-        registry,
-        reached.as_ref(),
-        func.variable_namespace.as_deref(),
-    );
-    let pairs = if func.root_frame {
-        root_frame_pairs(ssa)
-    } else {
-        Vec::new()
-    };
-    let spelled = |name: &str| is_scalar(name).then(|| ssa.var_symbol(name)).flatten();
-    if func.root_frame {
-        for site in &mut sites {
-            if spelled(&site.key).is_none()
-                && let Some(twin) = root_twin(&site.key)
-                && spelled(&twin).is_some()
-            {
-                site.key = twin;
-            }
+    let spelled = |name: &str| ssa.var_symbol(name);
+    let mut links = link_sites(func, ssa, registry, (reached.as_ref(), trust), &[]);
+    // An element only a link spells (`upvar 0 a(k) b`) ties the same key of
+    // the array's other names.
+    let linked: Vec<String> = links
+        .sites
+        .iter()
+        .filter(|site| !is_scalar(&site.key) && spelled(&site.key).is_none())
+        .map(|site| site.key.clone())
+        .collect();
+    if !linked.is_empty() {
+        links = link_sites(func, ssa, registry, (reached.as_ref(), trust), &linked);
+    }
+    let Links {
+        mut sites,
+        writes,
+        unresolved: weak,
+        proven,
+        inert,
+    } = links;
+    let (pairs, absolute) = entry_pairs(func, ssa);
+    for site in &mut sites {
+        if spelled(&site.key).is_some() {
+            continue;
+        }
+        if let Some(spelling) = absolute.get(&site.key) {
+            site.key = (*spelling).clone();
+        } else if func.root_frame
+            && let Some(twin) = root_twin(&site.key)
+            && spelled(&twin).is_some()
+        {
+            site.key = twin;
         }
     }
-    let (index, home) = spellings(&sites, &pairs, &spelled)?;
+    let computed = sites.iter().any(|site| site.any);
+    let frame_names: &[String] = if computed { ssa.var_names() } else { &[] };
+    let (index, home) = spellings(&sites, &pairs, frame_names, &spelled)?;
+    let (arrays, any_cells) = frame_cells(ssa, frame_names, &index, &home);
     let mut cell_count = home.len();
     let mut key_cells: HashMap<&str, Cell> = HashMap::new();
     let mut writing: HashSet<(BlockId, usize)> = HashSet::new();
@@ -593,9 +728,13 @@ fn model(
         cell_count: 0,
         links_at: HashMap::new(),
         embedded_writes: HashMap::new(),
-        binding_only: HashSet::new(),
+        binding_only: inert,
         bound: HashSet::new(),
         weak,
+        proven,
+        any_cells,
+        arrays,
+        read_points: HashMap::new(),
     };
     let mut writes = writes.iter().peekable();
     for (position, site) in sites.iter().enumerate() {
@@ -604,12 +743,16 @@ fn model(
             continue;
         };
         let local = model.index[&local_symbol];
-        let target = match spelled(&site.key) {
-            Some(symbol) => Target::Spelling(model.index[&symbol]),
-            None => Target::Cell(*key_cells.entry(site.key.as_str()).or_insert_with(|| {
+        let mut key_cell = || {
+            *key_cells.entry(site.key.as_str()).or_insert_with(|| {
                 cell_count += 1;
                 cell_count - 1
-            })),
+            })
+        };
+        let target = match spelled(&site.key) {
+            _ if site.any => Target::Any(key_cell()),
+            Some(symbol) => Target::Spelling(model.index[&symbol]),
+            None => Target::Cell(key_cell()),
         };
         let at = (site.block, site.index);
         model.links_at.entry(at).or_default().push(Link {
@@ -617,8 +760,15 @@ fn model(
             target,
             may_not_run: site.may_not_run,
             embedded: site.embedded,
+            command: site.command,
         });
-        if !site.embedded {
+        if site.embedded {
+            let statement = &ssa.blocks[&site.block].statements[site.index];
+            model
+                .read_points
+                .entry(at)
+                .or_insert_with(|| read_points(statement, ssa, registry).unwrap_or_default());
+        } else {
             if !writing.contains(&at) {
                 model.binding_only.insert(at);
             } else if !site.writes_value {
@@ -632,11 +782,12 @@ fn model(
 }
 
 /// Each spelling the sites or root-frame pairs name, numbered, with the cell
-/// it names at entry: a root pair's `::x` shares its `x`'s. `None` when the
+/// it names at entry: paired names share one. `None` when the
 /// frame spells none of them.
 fn spellings(
     sites: &[LinkSite],
     pairs: &[(String, String)],
+    frame_names: &[String],
     spelled: &impl Fn(&str) -> Option<Symbol>,
 ) -> Option<(HashMap<Symbol, usize>, Vec<Cell>)> {
     let mut index: HashMap<Symbol, usize> = HashMap::new();
@@ -648,6 +799,7 @@ fn spellings(
                 .iter()
                 .flat_map(|(relative, global)| [relative.as_str(), global.as_str()]),
         )
+        .chain(frame_names.iter().map(String::as_str))
     {
         if let Some(symbol) = spelled(name) {
             let next = index.len();
@@ -664,6 +816,33 @@ fn spellings(
         }
     }
     Some((index, home))
+}
+
+/// Which spellings of `frame_names` the frame uses as arrays, and the cells a
+/// computed name of the frame may reach through a scalar and through an array.
+fn frame_cells(
+    ssa: &SsaFunction,
+    frame_names: &[String],
+    index: &HashMap<Symbol, usize>,
+    home: &[Cell],
+) -> (BTreeSet<usize>, [Vec<Cell>; 2]) {
+    let bases: HashSet<&str> = frame_names
+        .iter()
+        .filter_map(|name| Some(name.split_once('(')?.0))
+        .collect();
+    let mut arrays = BTreeSet::new();
+    let mut cells = [Vec::new(), Vec::new()];
+    for name in frame_names {
+        let Some(&spelling) = ssa.var_symbol(name).and_then(|symbol| index.get(&symbol)) else {
+            continue;
+        };
+        let array = bases.contains(name.as_str());
+        if array {
+            arrays.insert(spelling);
+        }
+        cells[usize::from(array)].push(home[spelling]);
+    }
+    (arrays, cells)
 }
 
 /// Place each embedded write made before the `position`th link site after
@@ -712,17 +891,42 @@ fn root_relative(relative: &str) -> bool {
     !relative.is_empty() && !relative.starts_with(':') && !relative.contains("::")
 }
 
-/// Each `::x` of the root frame whose `x` this frame also spells: both name
-/// one cell from entry.
-fn root_frame_pairs(ssa: &SsaFunction) -> Vec<(String, String)> {
-    ssa.var_names()
-        .iter()
-        .filter_map(|name| {
-            let relative = name.strip_prefix("::")?;
-            (is_scalar(relative) && root_relative(relative) && ssa.var_symbol(relative).is_some())
-                .then(|| (relative.to_owned(), name.clone()))
-        })
-        .collect()
+/// The names this frame spells differently for one variable from entry, each
+/// with the first of its spellings, and the first spelling of each by its
+/// absolute name: in a body that runs in the global
+/// namespace `n::x` is `::n::x`, and in the root frame `x` is `::x`.
+fn entry_pairs<'a>(
+    func: &CfgFunction,
+    ssa: &'a SsaFunction,
+) -> (Vec<(String, String)>, HashMap<String, &'a String>) {
+    let mut first: HashMap<String, &String> = HashMap::new();
+    if !func.root_frame && func.variable_namespace.as_deref() != Some("::") {
+        return (Vec::new(), first);
+    }
+    let mut pairs = Vec::new();
+    for name in ssa.var_names() {
+        let (variable, element) = name
+            .split_once('(')
+            .map_or((name.as_str(), None), |(array, key)| (array, Some(key)));
+        if !variable.contains("::") && (!func.root_frame || variable.starts_with(':')) {
+            continue;
+        }
+        let mut key = namespace_cell_key("::", variable);
+        if key.starts_with('\0') {
+            continue;
+        }
+        if let Some(element) = element {
+            key.push('(');
+            key.push_str(element);
+        }
+        match first.get(&key) {
+            Some(spelling) => pairs.push(((*spelling).clone(), name.clone())),
+            None => {
+                first.insert(key, name);
+            }
+        }
+    }
+    (pairs, first)
 }
 
 /// A literal local a statement links.
@@ -730,6 +934,8 @@ struct LinkSite {
     local: String,
     /// The cell it links to, as `cell_key` names it.
     key: String,
+    /// It links to a variable of this frame whose name is computed.
+    any: bool,
     block: BlockId,
     index: usize,
     /// The link also writes a value (`variable x v`).
@@ -739,6 +945,8 @@ struct LinkSite {
     /// That command sits in an expression or a protected script, so the link
     /// may not run.
     may_not_run: bool,
+    /// The substituted commands the statement runs before it.
+    command: usize,
 }
 
 /// A name a command the statement substitutes writes, made before the
@@ -753,64 +961,299 @@ struct WriteSite {
     last: bool,
 }
 
-/// Each literal local a statement in a `reached` block links, in statement
-/// order, with the names its substituted commands write between them. The flag is set when some link's local or target is not literal, or
-/// the registry widens the variable cells (an expanded word): such a link may
-/// retarget any name, so no write may replace a cell.
+/// The links a function makes, in statement order.
+struct Links {
+    sites: Vec<LinkSite>,
+    /// The names the substituted commands write between them.
+    writes: Vec<WriteSite>,
+    /// Some link's local or target is not literal, or the registry widens the
+    /// variable cells (an expanded word): such a link may retarget any name,
+    /// so no write may replace a cell.
+    unresolved: bool,
+    /// Every link surely runs the builtin it is spelled as.
+    proven: bool,
+    /// Statements spelled as a link that link nothing.
+    inert: HashSet<(BlockId, usize)>,
+}
+
+/// The links of the statements in the `reached` blocks. A head that runs a
+/// procedure of the module links nothing, nor does `global` in the frame of a
+/// `namespace eval` from Tcl 9.0: 8.x reads the bare name from the global
+/// namespace, 9.x does not. `linked` lists the elements that links name and
+/// the function does not spell otherwise.
 fn link_sites(
+    func: &CfgFunction,
     ssa: &SsaFunction,
     registry: &CommandRegistry,
-    reached: Option<&HashSet<BlockId>>,
-    namespace: Option<&str>,
-) -> (Vec<LinkSite>, Vec<WriteSite>, bool) {
-    let mut sites = Vec::new();
-    let mut writes = Vec::new();
-    let mut unresolved = false;
+    (reached, trust): (Option<&HashSet<BlockId>>, Option<&ModuleCommandMutations>),
+    linked: &[String],
+) -> Links {
+    let namespace = func.variable_namespace.as_deref();
+    let global_links = !func.namespace_frame
+        || registry
+            .runtime_version()
+            .is_none_or(|version| version < tcl_dialect::TclVersion::V9_0);
+    let elements = Elements::of(ssa, linked);
+    let mut found = Links {
+        sites: Vec::new(),
+        writes: Vec::new(),
+        unresolved: false,
+        proven: trust.is_some(),
+        inert: HashSet::new(),
+    };
     for (&block, ssa_block) in &ssa.blocks {
         if reached.is_some_and(|reached| !reached.contains(&block)) {
             continue;
         }
         for (index, statement) in ssa_block.statements.iter().enumerate() {
-            let transitions = link_transitions(&statement.statement, registry);
-            let own = if transitions.iter().any(|step| step.1) {
+            let steps = link_transitions(&statement.statement, registry);
+            let own = if steps.iter().any(|step| step.embedded) {
                 own_writes(&statement.statement, registry)
             } else {
                 None
             };
-            for (transitions, embedded, may_not_run, written) in transitions {
-                unresolved |= transitions.widens(StateTransitionDomain::VariableCells);
-                for alias in transitions.variable_aliases() {
-                    let (Some(local), Some(key)) = (
-                        alias.local.literal(),
-                        cell_key(&alias.target, registry, namespace),
-                    ) else {
-                        unresolved = true;
+            for step in steps {
+                let runs = |head: &String| {
+                    func.observed_procedure_calls
+                        .get(head)
+                        .is_some_and(Option::is_some)
+                };
+                let widens = step
+                    .transitions
+                    .widens(StateTransitionDomain::VariableCells);
+                let mut aliases = step.transitions.variable_aliases().peekable();
+                if step
+                    .behind
+                    .as_ref()
+                    .is_some_and(|exit| trust.is_some_and(|trust| is_builtin(func, trust, exit)))
+                {
+                    continue;
+                }
+                if aliases.peek().is_some() || widens {
+                    if step.head.as_ref().is_some_and(runs) {
+                        if !step.embedded {
+                            found.inert.insert((block, index));
+                        }
+                        continue;
+                    }
+                    found.proven &= step.head.as_ref().is_some_and(|head| {
+                        trust.is_some_and(|trust| is_builtin(func, trust, head))
+                    });
+                }
+                found.unresolved |= widens;
+                for alias in aliases {
+                    if !global_links && matches!(alias.target, VariableAliasTarget::Global { .. }) {
+                        if !step.embedded {
+                            found.inert.insert((block, index));
+                        }
+                        continue;
+                    }
+                    let computed = names_this_frame(&alias.target, registry);
+                    let key = if computed {
+                        Some("\0computed".to_owned())
+                    } else {
+                        cell_key(&alias.target, registry, namespace)
+                    };
+                    let (Some(local), Some(key)) = (alias.local.literal(), key) else {
+                        found.unresolved = true;
                         continue;
                     };
-                    sites.push(LinkSite {
+                    if !is_scalar(local) {
+                        continue;
+                    }
+                    let site = LinkSite {
                         local: local.to_owned(),
                         key,
+                        any: computed,
                         block,
                         index,
                         writes_value: alias.writes_value,
-                        embedded,
-                        may_not_run,
-                    });
+                        embedded: step.embedded,
+                        may_not_run: step.may_not_run,
+                        command: step.command,
+                    };
+                    let tied = elements.tied(&site);
+                    found.sites.push(site);
+                    found.sites.extend(tied);
                 }
-                for name in written {
-                    writes.push(WriteSite {
+                for name in step.written {
+                    found.writes.push(WriteSite {
                         last: own.as_ref().is_none_or(|own| own.contains(&name)),
                         name,
                         block,
                         index,
-                        before_site: sites.len(),
-                        may_not_run,
+                        before_site: found.sites.len(),
+                        may_not_run: step.may_not_run,
                     });
                 }
             }
         }
     }
-    (sites, writes, unresolved)
+    found
+}
+
+/// Whether `head` surely runs the builtin of that name in `func`.
+fn is_builtin(func: &CfgFunction, trust: &ModuleCommandMutations, head: &str) -> bool {
+    !func.observed_procedure_calls.contains_key(head)
+        && trust
+            .builtin_verdict(head, crate::sccp::FoldTrust::ObservedBindings)
+            .trusted()
+}
+
+/// Whether `target` is a variable of the linking frame with a computed name.
+fn names_this_frame(target: &VariableAliasTarget, registry: &CommandRegistry) -> bool {
+    matches!(target, VariableAliasTarget::CallerSelectedFrame { frame, variable }
+        if variable.literal().is_none()
+            && frame
+                .frame_level(registry)
+                .is_some_and(tcl_registry::FrameLevel::is_current_frame))
+}
+
+/// The array elements with literal keys a function spells, by array.
+struct Elements<'a> {
+    keys: HashMap<&'a str, Vec<&'a str>>,
+    /// How many arrays the function spells each key of.
+    arrays: HashMap<&'a str, usize>,
+}
+
+impl<'a> Elements<'a> {
+    fn of(ssa: &'a SsaFunction, linked: &'a [String]) -> Self {
+        let mut keys: HashMap<&str, Vec<&str>> = HashMap::new();
+        let mut arrays: HashMap<&str, usize> = HashMap::new();
+        for name in ssa.var_names() {
+            if let Some((array, key)) = name.split_once('(') {
+                keys.entry(array).or_default().push(key);
+                *arrays.entry(key).or_default() += 1;
+            }
+        }
+        for (_, key) in linked.iter().filter_map(|name| name.split_once('(')) {
+            *arrays.entry(key).or_default() += 1;
+        }
+        Self { keys, arrays }
+    }
+
+    /// The links `site` makes between elements of the arrays it ties, for the
+    /// keys another array of the function is spelled with.
+    fn tied(&self, site: &LinkSite) -> Vec<LinkSite> {
+        if site.any || !is_scalar(&site.key) {
+            return Vec::new();
+        }
+        self.keys
+            .get(site.local.as_str())
+            .into_iter()
+            .flatten()
+            .filter(|key| self.arrays[*key] > 1)
+            .map(|key| LinkSite {
+                local: format!("{}({key}", site.local),
+                key: format!("{}({key}", site.key),
+                ..*site
+            })
+            .collect()
+    }
+}
+
+/// Whether `text` holds `name` as a whole name.
+fn spells(text: &str, name: &str) -> bool {
+    let inside = |byte: Option<&u8>| byte.is_some_and(|b| b.is_ascii_alphanumeric() || *b == b'_');
+    text.match_indices(name).any(|(at, _)| {
+        !(inside(
+            at.checked_sub(1)
+                .and_then(|before| text.as_bytes().get(before)),
+        ) || inside(text.as_bytes().get(at + name.len())))
+    })
+}
+
+/// Whether the command `words` declares a variable link.
+fn is_link(words: &[crate::ir_helpers::CommandWord], registry: &CommandRegistry) -> bool {
+    let Some((head, args)) = words.split_first() else {
+        return false;
+    };
+    let args: Vec<String> = args.iter().map(|word| word.text.clone()).collect();
+    crate::alias::command_table_transitions(registry, &head.text, &args)
+        .variable_aliases()
+        .next()
+        .is_some()
+}
+
+/// How many substituted commands `statement` runs before each point at which
+/// it reads a name, or `None` where a read cannot be placed.
+fn read_points(
+    statement: &SsaStatement,
+    ssa: &SsaFunction,
+    registry: &CommandRegistry,
+) -> Option<HashMap<Symbol, BTreeSet<usize>>> {
+    use crate::ir::Statement;
+    let words: Vec<(&str, bool)> = match &statement.statement {
+        Statement::AssignValue { value, .. } => vec![(value, false)],
+        Statement::Call { args, tokens, .. } | Statement::Barrier { args, tokens, .. } => {
+            let tokens = tokens.as_ref()?;
+            args.iter()
+                .enumerate()
+                .map(|(at, arg)| (arg.as_str(), tokens.arg_is_braced_literal(at)))
+                .collect()
+        }
+        _ => return None,
+    };
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+    let names: Vec<(Symbol, &str)> = statement
+        .uses
+        .keys()
+        .map(|&symbol| {
+            let name = ssa.var_name(symbol);
+            (symbol, name.split_once('(').map_or(name, |(base, _)| base))
+        })
+        .collect();
+    let mut points: HashMap<Symbol, BTreeSet<usize>> = HashMap::new();
+    let mut read = |text: &str, from: usize, to: usize| {
+        for &(symbol, name) in &names {
+            if spells(text, name) {
+                points.entry(symbol).or_default().extend(from..=to);
+            }
+        }
+    };
+    let mut ran = 0;
+    let mut late = Vec::new();
+    for (word, braced) in words {
+        if braced {
+            late.push(word);
+            continue;
+        }
+        let map = tcl_lexer::SourceMap::new(word);
+        for token in crate::word_subst::substituted_text_lexer(word, config)
+            .tokenise_all()
+            .ok()?
+        {
+            let text = map.token_text(token);
+            match token.kind {
+                tcl_lexer::TokenType::Var if text.contains('[') => return None,
+                tcl_lexer::TokenType::Var => read(text, ran, ran),
+                tcl_lexer::TokenType::Cmd => {
+                    let script = format!("[{text}]");
+                    let commands = crate::ir_helpers::text_command_substitutions(&script, registry);
+                    let mut count = 0;
+                    for (at, words) in commands.all_commands().enumerate() {
+                        // A link names its local and its target; it reads neither.
+                        let links = is_link(words, registry);
+                        for word in words {
+                            if !links || word.text.contains(['$', '[']) {
+                                read(&word.text, ran, ran + at);
+                            }
+                        }
+                        count = at + 1;
+                    }
+                    ran += count;
+                }
+                _ => late.push(word),
+            }
+        }
+    }
+    // The command itself reads a name its own words spell, once every
+    // substitution has run.
+    for word in late {
+        read(word, ran, ran);
+    }
+    let all = crate::ir_helpers::evaluated_command_substitutions(&statement.statement, registry);
+    (all.all_commands().count() == ran).then_some(points)
 }
 
 /// The names `statement`'s own command writes, apart from the commands it
@@ -852,7 +1295,7 @@ pub(crate) fn linked_names(
     registry: &CommandRegistry,
 ) -> Option<Vec<String>> {
     let mut names = Vec::new();
-    for (transitions, _, _, _) in link_transitions(statement, registry) {
+    for LinkStep { transitions, .. } in link_transitions(statement, registry) {
         if transitions.widens(StateTransitionDomain::VariableCells) {
             return None;
         }
@@ -864,34 +1307,61 @@ pub(crate) fn linked_names(
     Some(names)
 }
 
+/// One command of a statement with the variable links it declares.
+struct LinkStep {
+    head: Option<String>,
+    transitions: tcl_registry::StateTransitions,
+    /// The statement substitutes it, after `command` other commands.
+    embedded: bool,
+    command: usize,
+    /// It sits in an expression or a protected script.
+    may_not_run: bool,
+    /// The head of a command that never completes normally, which the
+    /// protected script runs before it.
+    behind: Option<String>,
+    /// The names it writes.
+    written: Vec<String>,
+}
+
 /// The declared state transitions of each command `statement` substitutes
-/// (`set ignored [upvar 0 y a]` links `a` too), flagged as embedded and, for
-/// one in an expression or protected script, as one that may not run; then of
-/// `statement` itself: Tcl runs the substitutions before the command.
-fn link_transitions(
-    statement: &crate::ir::Statement,
-    registry: &CommandRegistry,
-) -> Vec<(tcl_registry::StateTransitions, bool, bool, Vec<String>)> {
+/// (`set ignored [upvar 0 y a]` links `a` too), then of `statement` itself:
+/// Tcl runs the substitutions before the command.
+fn link_transitions(statement: &crate::ir::Statement, registry: &CommandRegistry) -> Vec<LinkStep> {
     let mut out = Vec::new();
     let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
-    for (words, in_frame) in embedded.all_commands_flagging_in_frame() {
+    for (command, (words, in_frame)) in embedded.all_commands_flagging_in_frame().enumerate() {
         let Some(head) = words.first() else {
             continue;
         };
         let args: Vec<String> = words.iter().skip(1).map(|word| word.text.clone()).collect();
         let written =
             crate::ir_helpers::variable_write_effects_from_commands([words], registry).names;
-        out.push((
-            crate::alias::command_table_transitions(registry, &head.text, &args),
-            true,
-            in_frame,
+        out.push(LinkStep {
+            head: Some(head.text.clone()),
+            transitions: crate::alias::command_table_transitions(registry, &head.text, &args),
+            embedded: true,
+            command,
+            may_not_run: in_frame,
+            behind: embedded.behind_exit.get(&command).cloned(),
             written,
-        ));
+        });
     }
     if let Some(facts) = crate::var_escape::helpers::invocation_facts(statement, registry)
         && let Some(transitions) = facts.state_transitions.declared()
     {
-        out.push((transitions.clone(), false, false, Vec::new()));
+        out.push(LinkStep {
+            head: match statement {
+                crate::ir::Statement::Call { command, .. }
+                | crate::ir::Statement::Barrier { command, .. } => Some(command.clone()),
+                _ => None,
+            },
+            transitions: transitions.clone(),
+            embedded: false,
+            command: out.len(),
+            may_not_run: false,
+            behind: None,
+            written: Vec::new(),
+        });
     }
     out
 }

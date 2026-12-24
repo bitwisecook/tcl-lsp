@@ -51,6 +51,7 @@ use tcl_dialect::model::surface_admits;
 use tcl_syntax::word_rules::WordValueRules;
 
 pub(crate) mod hooks;
+mod loop_constants;
 // `pub(crate)` for one item: `structured::parse_switch_options`, which the
 // dispatch chain's lowering asks where a `switch`'s options end, and whether
 // `--` closed them, rather than carrying a second copy of that rule.
@@ -1741,6 +1742,13 @@ impl<'r> Lowerer<'r> {
         invalidate_const_map_for(stmt, scope);
         if aliases.is_none() {
             scope.clear();
+        }
+    }
+
+    /// Forget each literal the loop `seg` may replace before it runs again.
+    fn enter_loop(&mut self, seg: &SegmentedCommand) {
+        if let Some(scope) = self.const_map_stack.last_mut() {
+            loop_constants::forget_written(scope, seg.args(), self.registry, self.config);
         }
     }
 

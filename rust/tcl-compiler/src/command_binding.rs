@@ -1905,9 +1905,16 @@ impl ModuleCommandBindings {
     /// argument vector intact. Unknown, missing and registry alternatives
     /// prevent using a procedure body to predict the call's value.
     fn exact_procedure_call(&self, head: &str, namespace: &str) -> Option<String> {
-        if self.has_opaque_domain()
-            || (!head.starts_with("::") && self.namespace_resolution.changed)
-        {
+        (!self.has_opaque_domain())
+            .then(|| self.observed_procedure_call(head, namespace))
+            .flatten()
+    }
+
+    /// [`Self::exact_procedure_call`] over the bindings the module spells: code
+    /// it only runs as data (`eval $script`) is taken to rebind nothing, as
+    /// [`crate::sccp::FoldTrust::ObservedBindings`] takes it.
+    fn observed_procedure_call(&self, head: &str, namespace: &str) -> Option<String> {
+        if !head.starts_with("::") && self.namespace_resolution.changed {
             return None;
         }
         let keys = self.source_keys(head, namespace);
@@ -2632,6 +2639,9 @@ struct BindingWalkOutcome {
 pub(crate) struct SourceBindingTimeline {
     states: HashMap<tcl_lexer::Span, StatementBindingStates>,
     procedure_calls: HashMap<tcl_lexer::Span, BTreeMap<String, Option<String>>>,
+    /// The same calls over the bindings the module spells
+    /// ([`ModuleCommandBindings::observed_procedure_call`]).
+    observed_calls: HashMap<tcl_lexer::Span, BTreeMap<String, Option<String>>>,
     root_namespace: Option<crate::ir::ExecutionNamespace>,
     mixed_namespaces: bool,
     /// State after this source root completes. This is not historical
@@ -2653,16 +2663,18 @@ pub(crate) struct StatementBindingStates {
 impl SourceBindingTimeline {
     /// Combine the targets observed at every site of each written head. The
     /// result is usable by value consumers whose query has no source span.
-    pub(crate) fn into_procedure_calls(self) -> BTreeMap<String, Option<String>> {
-        let mut calls = BTreeMap::new();
-        for site in self.procedure_calls.into_values() {
-            for (head, target) in site {
-                if !self.mixed_namespaces || head.starts_with("::") {
+    /// The second map holds the same over the bindings the module spells.
+    pub(crate) fn into_procedure_calls(self) -> [BTreeMap<String, Option<String>>; 2] {
+        let mixed_namespaces = self.mixed_namespaces;
+        [self.procedure_calls, self.observed_calls].map(|sites| {
+            let mut calls = BTreeMap::new();
+            for (head, target) in sites.into_values().flatten() {
+                if !mixed_namespaces || head.starts_with("::") {
                     merge_procedure_call(&mut calls, &head, target);
                 }
             }
-        }
-        calls
+            calls
+        })
     }
 
     fn record_procedure_call(
@@ -2692,6 +2704,11 @@ impl SourceBindingTimeline {
             head,
             bindings.exact_procedure_call(head, namespace),
         );
+        merge_procedure_call(
+            self.observed_calls.entry(span).or_default(),
+            head,
+            bindings.observed_procedure_call(head, namespace),
+        );
     }
 
     fn join_procedure_calls(
@@ -2700,18 +2717,28 @@ impl SourceBindingTimeline {
         state: &ModuleCommandBindings,
         namespace: &crate::ir::ExecutionNamespace,
     ) {
-        if let Some(calls) = self.procedure_calls.get_mut(&span) {
-            for (head, target) in calls {
-                if target.is_some()
-                    && namespace
-                        .for_head(head)
-                        .and_then(|namespace| state.exact_procedure_call(head, namespace))
-                        != *target
-                {
-                    *target = None;
+        let join =
+            |sites: &mut HashMap<_, BTreeMap<String, Option<String>>>,
+             call: fn(&ModuleCommandBindings, &str, &str) -> Option<String>| {
+                for (head, target) in sites.get_mut(&span).into_iter().flatten() {
+                    if target.is_some()
+                        && namespace
+                            .for_head(head)
+                            .and_then(|namespace| call(state, head, namespace))
+                            != *target
+                    {
+                        *target = None;
+                    }
                 }
-            }
-        }
+            };
+        join(
+            &mut self.procedure_calls,
+            ModuleCommandBindings::exact_procedure_call,
+        );
+        join(
+            &mut self.observed_calls,
+            ModuleCommandBindings::observed_procedure_call,
+        );
     }
 
     /// States a procedure body may enter when it first runs after source

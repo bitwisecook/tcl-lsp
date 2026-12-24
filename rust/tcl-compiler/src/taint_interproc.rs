@@ -43,7 +43,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use tcl_lexer::{Lexer, SourceMap, TokenType};
 use tcl_registry::{Arity, CommandRegistry};
 
-use crate::cfg::Terminator;
+use crate::cfg::{BlockId, Terminator};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit, FunctionUnitIdentity};
 use crate::interprocedural::resolve_call_target;
 use crate::naming::normalise_var_name;
@@ -272,12 +272,12 @@ pub fn apply_proc_return_summary(
 
 // Return-taint collection
 
-/// Build a `symbol -> version` use map for `text` from a block's exit
-/// versions, scanning the word for `$var` references. A scanned name not
+/// Build a `symbol -> version` use map for `text`, which the terminator of
+/// `block` reads, scanning the word for `$var` references. A scanned name not
 /// interned in `ssa` is not an SSA variable here, so it is dropped.
-fn word_uses_from_versions(
+fn word_uses_at_exit(
     text: &str,
-    versions: &HashMap<Symbol, u32>,
+    block: BlockId,
     ssa: &SsaFunction,
     config: tcl_lexer::LexerConfig,
 ) -> HashMap<Symbol, u32> {
@@ -297,8 +297,7 @@ fn word_uses_from_versions(
         let Some(sym) = ssa.var_symbol(name) else {
             continue;
         };
-        let ver = versions.get(&sym).copied().unwrap_or(0);
-        uses.insert(sym, ver);
+        uses.insert(sym, ssa.exit_version(block, sym));
     }
     uses
 }
@@ -353,11 +352,7 @@ fn collect_return_taint(
         else {
             continue;
         };
-        let Some(ssa_block) = fu.ssa.blocks.get(bn) else {
-            continue;
-        };
-        let uses =
-            word_uses_from_versions(value, &ssa_block.exit_versions, &fu.ssa, ctx.lexer_config());
+        let uses = word_uses_at_exit(value, *bn, &fu.ssa, ctx.lexer_config());
         ret = ret.join(word_taint(
             value,
             &uses,
@@ -601,7 +596,7 @@ fn resolve_call_flows(
         let stmt_count = block.statements.len().min(ssa_block.statements.len());
         for idx in 0..stmt_count {
             let stmt = &block.statements[idx];
-            let ssa_stmt = &ssa_block.statements[idx];
+            let ssa_stmt = &*fu.ssa.cell_view(*bn, idx, &ssa_block.statements[idx]);
 
             let resolved: Option<(String, Vec<String>)> = match stmt {
                 crate::ir::Statement::Call { command, args, .. } => {

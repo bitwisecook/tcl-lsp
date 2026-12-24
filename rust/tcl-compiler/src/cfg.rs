@@ -38,7 +38,7 @@
 //! [`Terminator::Branch`] condition is the same type produced by the
 //! expression parser.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
@@ -412,6 +412,9 @@ pub struct Function {
     /// [`crate::ir::ExecutionNamespace`]; `None` where it is selected at run
     /// time (a method's object namespace).
     pub(crate) variable_namespace: Option<String>,
+    /// Whether the body runs in the frame of a `namespace eval`, which is no
+    /// procedure's.
+    pub(crate) namespace_frame: bool,
     /// Id of the entry block.
     pub entry: BlockId,
     /// All blocks in the function, keyed by block id.
@@ -467,6 +470,10 @@ pub struct Function {
     /// Retained procedure target shared by all observed invocations of a
     /// written head. An ambiguous, absent, or replaced target has no proof.
     pub(crate) procedure_calls: std::sync::Arc<std::collections::BTreeMap<String, Option<String>>>,
+    /// [`Self::procedure_calls`] where code the module only runs as data
+    /// (`eval $script`) is taken to rebind no command.
+    pub(crate) observed_procedure_calls:
+        std::sync::Arc<std::collections::BTreeMap<String, Option<String>>>,
     /// Exact owning Tcl command for synthetic runtime boundaries emitted at a
     /// block. Absence means compiler-generated control, not a replay point.
     pub command_boundary_sites: HashMap<BlockId, CommandBindingSite>,
@@ -513,6 +520,10 @@ pub struct Function {
     /// such a call may set another name only through code the module cannot
     /// see, which [`crate::unseen_effects::Policy::Lenient`] does not assume.
     pub caller_frame_unspelled_writes: bool,
+    /// The blocks whose commands raise the writes and destroys of
+    /// [`Self::caller_frame_barrier`], or `None` when one of them has no block
+    /// of its own to name.
+    pub caller_frame_barrier_blocks: Option<BTreeSet<BlockId>>,
     /// The commands the document declares as plain calls, with the frame
     /// effect each declaration states ([`crate::ir::DeclaredFrameEffects`]),
     /// as the module's command table holds them: the per-function
@@ -542,6 +553,7 @@ impl Function {
             top_level: false,
             root_frame: false,
             variable_namespace: None,
+            namespace_frame: false,
             entry: BlockId(0),
             blocks: HashMap::new(),
             loop_nodes: HashMap::new(),
@@ -557,6 +569,7 @@ impl Function {
             caught_steps: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
+            observed_procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
             command_boundary_continuations: HashMap::new(),
@@ -566,6 +579,7 @@ impl Function {
             caller_frame_barrier_except_computed_heads:
                 crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_unspelled_writes: false,
+            caller_frame_barrier_blocks: Some(BTreeSet::new()),
             declared_frame_effects: std::sync::Arc::default(),
             alias_observations: AliasObservations::default(),
             block_names: Vec::new(),
