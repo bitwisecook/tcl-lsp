@@ -84,6 +84,30 @@ fn a_destroyed_object_leaves_the_namespace_path_too_3224() {
 }
 
 #[test]
+fn a_teardown_reaches_what_the_namespace_path_finds_3224() {
+    let head = "oo::class create K {method m {} {return hi}}\nK create obj\n";
+    // The path leads to a procedure: `obj` stays, and so do its checks.
+    let src = format!(
+        "{head}namespace eval ::shim {{proc obj args {{}}}}\n\
+         namespace eval app {{\nnamespace path ::shim\nobj destroy\n}}\nobj m\nobj nope\n"
+    );
+    assert_eq!(places(&src, "W123"), []);
+    assert_eq!(places(&src, "W308"), [(9, 5)]);
+    // The path leads to another object, once it is set: only the object that
+    // is left still has its methods checked.
+    for (body, left) in [
+        ("namespace path ::shim\nobj destroy\n", (10, 5)),
+        ("obj destroy\nnamespace path ::shim\n", (9, 13)),
+    ] {
+        let src = format!(
+            "{head}namespace eval ::shim {{}}\nK create ::shim::obj\n\
+             namespace eval app {{\n{body}}}\n::shim::obj nope\nobj nope\n"
+        );
+        assert_eq!(places(&src, "W308"), [left], "{src}");
+    }
+}
+
+#[test]
 fn destroying_a_class_destroys_its_instances_and_subclasses_3224() {
     let src = "oo::class create K {method alpha {} {return hit}}\n\
                oo::class create S {superclass K}\n\
