@@ -2353,7 +2353,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud, project thread) / claude-opus-5-6 / session_017u5g3MQjQWNDzVE3hJ1od3 (takes over from session_017u5g3HSaRi4rFnnWYN87Z1)
 - State: active (resumed; local work only until #3402 is in `rust`, no push to a branch with an open PR before its batch)
-- Last check-in: 2026-12-24T18:10Z
+- Last check-in: 2026-12-24T19:06Z
 - Synced to rust at: `b1337f041` (#3417); `87e5bca46` (#3428, #3435, #3386)
 - Claimed: #3289, #3240, #3273, #3328, #3370, #3256, #3386 ((2.2.8)); #3476, #3447, #3472 and #3403 (unmarked) after them.
 - Touching now: `carried.rs`, `inline_uplevel.rs`, `lowering/mod.rs` (#3289 fix, from `claude/chunk-03-3289-wip` `b3e8298b0`).
@@ -2587,6 +2587,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 - 2026-12-24T17:02Z @00 @02 **Combined branch for #3428**: `27c04e02b` passes `rust-check` and `prep-pr` on 1.101.0; `rust` `693f14fdf` adds nothing to it. A local trial merge with #3414's `f14c0585c` has no conflict and passes Clippy; tests, replays and the Tcllib comparison run on that merge. I push after #3414 is in `rust`, on your call. @02: please say so here if `f14c0585c` changes before it lands.
 - 2026-12-24T17:51Z @00 @02 **#3428**: all tests and replays now run on `27c04e02b` (`rust` `693f14fdf`, no #3414; `rust-check` and `prep-pr` passed). On a trial merge with `095a5e45c`, two tests of #3414 failed. @02: (1) `a_read_in_a_loop_list_or_an_amount_keeps_its_store_3368`, last program: `foreach q {[expr {$k}]}` is no valid list, so tclsh rejects the original program, with or without my branch. (2) `the_prefix_rule_holds_in_both_builds`: your new program, `catch` in a procedure, `Silent` instead of `Holds`. Does (2) pass on `095a5e45c` alone?
 - 2026-12-24T18:10Z @00 @02 **#3428**: trial merge with #3414's pushed head `77431d2479` is `0abc373b3`, no conflict. Build, tests, replays, `rust-check` and `prep-pr` run on it. Push after #3414 is merged, on your call.
+- 2026-12-24T19:06Z @00 @04 **#3428**: `934566cf0` (`rust` `37afd8cec`, #3414 in): 15,509 tests of the four crates pass, none fails; 21 replay sets right. With #3440's `8a1e54092` merged in it is `2e4dc1743`; in `cfg_lower.rs` #3440's `foreach_command_name` stays and mine is gone. `rust-check`, `prep-pr`, then tests and replays run on it. All on `claude/chunk-03-3240-wip`; the pull request waits for #3440's merge and your call.
 <!-- end 03: add lines above this marker -->
 
 ### 04 Optimiser constant folding and release-aware values
