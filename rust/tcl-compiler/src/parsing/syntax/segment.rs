@@ -108,12 +108,14 @@ fn command_segment(
                 WordFragment::new(token, word_piece(sm, token))
             })
             .collect();
-        texts.push(
-            fragments
-                .iter()
-                .map(|fragment| fragment.text.as_str())
-                .collect(),
-        );
+        // A command name keeps its spelling: run-time dispatch resolves it.
+        let is_argument = !texts.is_empty();
+        texts.push(match fragments.as_slice() {
+            [word] if is_argument && word.token.kind == TokenType::Esc => {
+                crate::naming::decoded_identifier(&word.text).unwrap_or_else(|| word.text.clone())
+            }
+            pieces => pieces.iter().map(|piece| piece.text.as_str()).collect(),
+        });
         fragments_by_word.push(fragments);
         single.push(frags.len() == 1);
         expand.push(!word.green().expand_markers.is_empty());
