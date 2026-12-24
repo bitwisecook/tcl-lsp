@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**440 of 519 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 462 findings.
+**440 of 519 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 465 findings.
 
 0 issues have no individual review yet. 76 issues assigned here were open at the latest GitHub check.
 
@@ -500,6 +500,9 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] C398 A variable name written with an escaped space or punctuation is not seen as that variable. [Issue #3400](https://github.com/bitwisecook/tcl-lsp/issues/3400). Unmarked; same in v2.2.7. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3400)
 - [reproduced] C399 A write through `upvar 0` in a `catch` body is lost when the body also holds a nested script. [Issue #3401](https://github.com/bitwisecook/tcl-lsp/issues/3401). Unmarked; same in v2.2.7. No owner. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3401)
 - [verified complete] C400 Optimiser folds a global that a procedure writes through `apply`, a command prefix, `coroutine` or a callback. [Issue #3287](https://github.com/bitwisecook/tcl-lsp/issues/3287). Verified complete on merged `rust` `62b1b7eb7` (PR #3329): 11 programs, 144 runs on a clean build, 0 wrong (all wrong on `569b1f540`), Tcl 8.4 to 9.1, standard, full and aggressive. [Receipts](notes/release-2.2.8/3085/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3287#issuecomment-8014755597)
+- [reproduced] C401 W210 false negative: an iRule handler that reads before any store is silent when a later handler reads after it. [Issue #3413](https://github.com/bitwisecook/tcl-lsp/issues/3413). Unmarked, agreed by the steward (A00.140, A00.144); same in v2.2.7. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3413)
+- [reproduced] C402 A store is deleted (O108) while the store that reads it is kept, because of a rewrite in another procedure. [Issue #3422](https://github.com/bitwisecook/tcl-lsp/issues/3422). Unmarked, agreed by the steward (A00.140, A00.144); same in v2.2.7. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3422)
+- [reproduced] C403 O109 deletes a store read only in a braced word of a multi-word `expr` (`expr {$k} + 1`). [Issue #3423](https://github.com/bitwisecook/tcl-lsp/issues/3423). Unmarked, agreed by the steward (A00.140, A00.144); same in v2.2.7. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3423)
 
 ## Added since the initial inventory (148)
 

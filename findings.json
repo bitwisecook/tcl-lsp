@@ -3235,5 +3235,26 @@
     "status": "verified complete",
     "title": "Optimiser folds a global that a procedure writes through `apply`, a command prefix, `coroutine` or a callback",
     "evidence": "Verified complete on merged `rust` `62b1b7eb7` (PR #3329): 11 programs, 144 runs on a clean build, 0 wrong (all wrong on `569b1f540`), Tcl 8.4 to 9.1, standard, full and aggressive. [Receipts](notes/release-2.2.8/3085/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3287#issuecomment-8014755597)"
+  },
+  {
+    "key": "C401",
+    "github_issue": 3413,
+    "status": "reproduced",
+    "title": "W210 false negative: an iRule handler that reads before any store is silent when a later handler reads after it",
+    "evidence": "Unmarked, agreed by the steward (A00.140, A00.144); same in v2.2.7. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3413)"
+  },
+  {
+    "key": "C402",
+    "github_issue": 3422,
+    "status": "reproduced",
+    "title": "A store is deleted (O108) while the store that reads it is kept, because of a rewrite in another procedure",
+    "evidence": "Unmarked, agreed by the steward (A00.140, A00.144); same in v2.2.7. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3422)"
+  },
+  {
+    "key": "C403",
+    "github_issue": 3423,
+    "status": "reproduced",
+    "title": "O109 deletes a store read only in a braced word of a multi-word `expr` (`expr {$k} + 1`)",
+    "evidence": "Unmarked, agreed by the steward (A00.140, A00.144); same in v2.2.7. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3423)"
   }
 ]
