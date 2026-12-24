@@ -200,7 +200,9 @@ dispatches nothing and is excluded.
   substitutions, `return [callee …]`). An assignment's target word is read
   for substitutions as its value word is, unless it is braced: Tcl
   substitutes `set a([incr i]) 5`'s target before the store
-  (`ir_helpers::evaluated_command_substitution_surfaces`). An embedded
+  (`ir_helpers::evaluated_command_substitution_surfaces`). The index of a
+  `$name(index)` in any of these words is read the same way: `$a([incr i])`
+  writes `i`, and `${a([incr i])}` does not. An embedded
   substitution's names ride the statement's word effects, a definition
   point the builder pairs
   with the statement (`<word-effects>`), or, for a control statement's
