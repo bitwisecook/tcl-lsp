@@ -676,11 +676,8 @@ impl CfgBuilder<'_> {
             is_lmap,
             is_dict_iteration,
             is_array_iteration,
-<<<<<<< HEAD
             is_file_iteration,
-=======
             raw_tokens,
->>>>>>> claude/2.2.8-04-3308
             ..
         } = stmt
         else {
