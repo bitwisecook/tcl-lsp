@@ -2609,6 +2609,12 @@ struct ProjectionCall<'a> {
 }
 
 impl ProjectionCall<'_> {
+    /// Where the host starts: before the effects lowering gives its words.
+    fn start(&self) -> (BlockId, i32) {
+        let start = i32::try_from(self.prelude.start).expect("projection index");
+        (self.block, start)
+    }
+
     fn entry_existence(
         &self,
         analyser: &Analyser,
@@ -3042,7 +3048,7 @@ pub(super) fn collect(
     analyser: &Analyser,
     fu: &FunctionUnit,
     frame: &ReadFrame<'_>,
-    cells: &ReadFacts,
+    proven: &ReadFacts,
     first: &mut std::collections::HashMap<String, Span>,
 ) -> Replays {
     let projected = Replays::default();
@@ -3074,7 +3080,7 @@ pub(super) fn collect(
         calls: &calls,
         host_count,
         trace_possible,
-        cells,
+        proven,
         made,
         loops: calls
             .iter()
@@ -3250,7 +3256,7 @@ struct Hosts<'a> {
     host_count: usize,
     trace_possible: bool,
     /// What the straight-line start of the function proves of linked names.
-    cells: &'a ReadFacts,
+    proven: &'a ReadFacts,
     /// The links the function's own statements make.
     made: Vec<((BlockId, i32), Links)>,
     loops: FxHashMap<BlockId, HostLoop>,
@@ -3279,6 +3285,17 @@ impl Hosts<'_> {
             }
         }
         links
+    }
+
+    /// The names the script `prior` left for the host at `at`.
+    fn inherited(
+        &self,
+        prior: Option<&(BlockId, i32, FxHashSet<String>)>,
+        at: (BlockId, i32),
+    ) -> FxHashSet<String> {
+        prior.map_or_else(FxHashSet::default, |prior| {
+            prior_script_writes(self.analyser, self.fu, self.registry, at, prior)
+        })
     }
 
     /// Replays every host. `rebound` holds the names the loops around each
@@ -3315,20 +3332,11 @@ impl Hosts<'_> {
                 ..
             } = *call;
             let selected_script = matches!(projection, Projection::Phases(_));
-            let inherited = previous
-                .as_ref()
-                .filter(|_| selected_script)
-                .map_or_else(FxHashSet::default, |prior| {
-                    prior_script_writes(analyser, fu, registry, (block, index), prior)
-                });
             let at = (block, index);
+            let inherited = self.inherited(previous.as_ref().filter(|_| selected_script), at);
             let links = self.links_at(&projected.links, at, selected_script);
-            let block_name = fu.cfg.block_name(block);
-            // The effects of the host's own words are no earlier write.
-            let start = i32::try_from(call.prelude.start).expect("projection index");
-            let before = (block, start);
             let entry = |name: &str| {
-                if let Some(fact) = self.cells.at(block_name, index, name) {
+                if let Some(fact) = self.proven.at(fu.cfg.block_name(block), index, name) {
                     return fact;
                 }
                 let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed);
@@ -3339,7 +3347,7 @@ impl Hosts<'_> {
                 };
                 if matches!(fact, Existence::Unbound | Existence::MayBound)
                     && (inherited.contains(name)
-                        || links.may_have_written(fu, registry, before, name)
+                        || links.may_have_written(fu, registry, call.start(), name)
                         || (selected_script && bound_elsewhere()))
                 {
                     Existence::Pending

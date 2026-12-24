@@ -215,19 +215,18 @@ only at 8: every silencing rule above it also silences W213.
 
 ## Reads after a same-frame alias write
 
-A Deep root-namespace procedure can prove a read after an earlier eager
-substitution writes through a scalar `upvar 0` link. The existing
-same-frame prefix supplies the cell identity. Its bracket recovery can
-retain source words long enough to visit each argument read, the
-invocation's by-name reads, and a normally completed registry-owned cell
-write in evaluation order. A later word can read the stored cell once the
-eager writer has returned.
+The replay of a call's words (`ordered_scripts`) follows the variable links
+the function's own statements make. A write through `alias` after
+`upvar 0 target alias` sets `target` for every later word of the same call,
+condition or `return`, and the other way round (#2658, #3124). Links to a link
+and to an array element count.
 
-The proof requires trusted builtin dispatch, complete source recovery, and
-absence of variable and execution traces. Resolved command binding replay
-accounts for trace registrations in substitutions and through prefixed
-aliases. The proof suppresses W210 for a name only when it observes at
-least one read of that name and every observed read finds its cell bound.
+The replay needs to know the place behind each linked name. Where the function
+also has a link that leaves the frame (`global`, `upvar 1`, a computed target),
+its calls are not replayed and the statement's own verdict stands. In the
+straight-line start of a procedure the link facts of `same_frame_links` give
+the state of a linked name before the call. Elsewhere a name an earlier
+statement may have written through a link is `Pending`, and silent.
 
 ## Words a procedure never looks at
 

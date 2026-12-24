@@ -1056,7 +1056,6 @@ impl Analyser {
         let unread_arguments = |head: &str, count: usize, taken_over: bool| {
             module?.unread_arguments(head, &function_unit.cfg.name, count, taken_over)
         };
-        let cfg = &function_unit.cfg;
         let read_frame = dataflow::ReadFrame {
             initial_global,
             execution_namespace: ir_proc.map_or("::", |proc| proc.execution_namespace.as_str()),
@@ -1081,11 +1080,6 @@ impl Analyser {
             in_procedure: ir_proc.is_some(),
             unread_arguments: &unread_arguments,
             command_mutations: module.map(ModuleProcedures::command_mutations),
-            ordered_alias_mutations: cfg
-                .declared_frame_effects
-                .is_empty()
-                .then(|| module.and_then(|m| m.ordered_alias_mutations(&cfg.name)))
-                .flatten(),
         };
         self.emit_read_before_set_diagnostics(function_unit, &read_frame);
         self.emit_branch_fact_diagnostics(function_unit);

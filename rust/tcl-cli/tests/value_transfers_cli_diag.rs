@@ -67,6 +67,56 @@ fn same_frame_alias_reads_follow_word_evaluation_2658() {
     }
 }
 
+/// A write through a link sets its target for the rest of the call's words,
+/// whatever hosts them, and a read before it still warns.
+#[test]
+fn w210_reads_after_a_write_through_a_link_3124() {
+    let hosts = [
+        ("puts [list ", "]"),
+        ("set r [list ", "]"),
+        ("return [list ", "]"),
+        ("lappend r ", ""),
+        ("foreach i 1 {puts [list ", "]}"),
+        ("if 1 {puts [list ", "]}"),
+        ("puts \"", "\""),
+        ("set n 0; puts [list ", "]"),
+    ];
+    let writers = [
+        "set alias 7",
+        "incr alias",
+        "append alias 7",
+        "lappend alias 7",
+    ];
+    let links = [
+        ("upvar 0 target alias", "target"),
+        ("upvar 0 target a1; upvar 0 a1 alias", "target"),
+        ("upvar 0 target alias; upvar 0 target b", "b"),
+        ("upvar 0 target(k) alias", "target(k)"),
+    ];
+    let mut cases = Vec::new();
+    for (link, read) in links {
+        for (open, close) in hosts {
+            for writer in writers {
+                let body = format!("{open}[{writer}] ${read}{close}");
+                cases.push((format!("proc p {{}} {{{link}\n{body}\n}}\np\n"), Vec::new()));
+            }
+        }
+    }
+    for (open, close) in hosts {
+        let body = format!("{open}$target [set alias 7]{close}");
+        let column = u64::try_from(open.len() + 1).expect("a column");
+        cases.push((
+            format!("proc p {{}} {{upvar 0 target alias\n{body}\n}}\np\n"),
+            vec![(2, column)],
+        ));
+    }
+    cases.push((
+        "proc p {} {global g\nputs [list $g [set k 1]]\n}\nset g 1\np\n".to_owned(),
+        Vec::new(),
+    ));
+    check_w210(&cases);
+}
+
 fn w210_positions(source: &str, profile: &str) -> Vec<(u64, u64)> {
     diagnostics_at(source, profile, &["W210"])
         .into_iter()

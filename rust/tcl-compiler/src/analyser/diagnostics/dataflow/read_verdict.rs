@@ -103,8 +103,6 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     pub unread_arguments: UnreadArguments<'a>,
     /// Whole-module mutations that can invalidate a result-dependent write.
     pub command_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
-    /// Whole-module dispatch and trace facts for the exact alias replay.
-    pub ordered_alias_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
 }
 
 /// One read put to the verdict.
@@ -434,7 +432,6 @@ impl Analyser {
                 &frame.params,
                 frame.extra_known_defined,
                 &self.head_identities,
-                (&self.source, frame.ordered_alias_mutations),
             )
         } else {
             same_frame_links::ReadFacts::default()
@@ -510,12 +507,6 @@ impl Analyser {
             && super::destroys_variable(self.registry.as_deref(), command)
         {
             return destroy_verdict(args, facts, read, fact());
-        }
-        if state
-            .links
-            .ordered_bound(read.block_name, read.index, read.name)
-        {
-            return Verdict::Silent;
         }
         let sets_it_itself = use_site_safe_initialises(read.statement, read.name)
             || embedded_cell_update_read(read.statement, read.name);
