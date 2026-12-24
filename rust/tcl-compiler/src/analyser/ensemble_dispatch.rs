@@ -209,6 +209,54 @@ fn records_of<'r>(
         .map(|r| (&r.table, placed(result, r.at)))
 }
 
+/// The object commands of a document or a workspace. A `::`-rooted name is
+/// exact; any other was created in a namespace no record gives, and could be
+/// the command of that name in any.
+#[derive(Debug, Default)]
+pub struct ObjectCommands<'r>(HashSet<&'r str>);
+
+impl<'r> ObjectCommands<'r> {
+    /// Every object command `result` records a creation of.
+    #[must_use]
+    pub fn of(result: &'r AnalysisResult) -> Self {
+        let placed: HashSet<&str> = result
+            .instance_command_bindings
+            .iter()
+            .map(|binding| binding.qualified_name.as_str())
+            .collect();
+        let tails: HashSet<&str> = placed
+            .iter()
+            .map(|name| crate::naming::key_tail(name))
+            .collect();
+        let unplaced = result
+            .created_instance_commands
+            .iter()
+            .map(String::as_str)
+            .filter(|name| !tails.contains(crate::naming::key_tail(name)));
+        Self(placed.iter().copied().chain(unplaced).collect())
+    }
+
+    /// The names, for [`FromIterator`] to read back.
+    pub fn iter(&self) -> impl Iterator<Item = &'r str> + '_ {
+        self.0.iter().copied()
+    }
+
+    /// Whether `command` may be one of them.
+    #[must_use]
+    pub fn may_include(&self, command: &str) -> bool {
+        self.0.contains(command)
+            || command
+                .match_indices("::")
+                .any(|(at, separator)| self.0.contains(&command[at + separator.len()..]))
+    }
+}
+
+impl<'r> FromIterator<&'r str> for ObjectCommands<'r> {
+    fn from_iter<I: IntoIterator<Item = &'r str>>(names: I) -> Self {
+        Self(names.into_iter().collect())
+    }
+}
+
 /// Whether the document defines `command` as something other than an ensemble.
 fn defined_here(result: &AnalysisResult, command: &str) -> bool {
     result.all_procs.contains_key(command)
@@ -340,6 +388,7 @@ impl Analyser {
             .collect();
         let mut records: HashMap<&str, Vec<(&EnsembleTable, PlacedOffset)>> = HashMap::new();
         let mut namespaces: HashMap<&str, NamespaceCommands<'_>> = HashMap::new();
+        let objects = ObjectCommands::of(result);
         let mut settled = Vec::new();
         for inv in &result.command_invocations {
             let Some((word, sub)) = self.subcommand_text(inv) else {
@@ -353,6 +402,9 @@ impl Analyser {
             let Some(ensemble) = candidates
                 .iter()
                 .find_map(|c| {
+                    if objects.may_include(c) {
+                        return Some(None);
+                    }
                     ensembles
                         .get(c.as_str())
                         .map(|e| Some(*e))
@@ -398,6 +450,7 @@ impl Analyser {
             return;
         };
         let result = &self.result;
+        let objects = ObjectCommands::of(result);
         let settled: HashSet<u32> = result
             .command_invocations
             .iter()
@@ -412,6 +465,7 @@ impl Analyser {
                 let known = settled.contains(&word.start())
                     || inv.resolution_candidates.iter().any(|c| {
                         defined_here(result, c)
+                            || objects.may_include(c)
                             || builtins.contains(c.trim_start_matches("::"))
                             || crate::naming::is_dynamic_word(c)
                     });

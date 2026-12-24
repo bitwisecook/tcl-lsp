@@ -97,7 +97,7 @@ use tcl_lexer::Span;
 use tcl_registry::definer::DeclaredMemberVisibility;
 
 use ensembles::EnsembleIndex;
-pub use ensembles::{ExportRenameBreak, WorkspaceEnsemble};
+pub use ensembles::{ExportRenameBreak, WorkspaceEnsemble, WorkspaceObjectCommand};
 
 /// The class-object side's member kind — [`MethodKind::ClassMethod`]'s
 /// spelling, which the analyser records on every class-side member and this
@@ -1170,6 +1170,7 @@ struct DocumentRecords {
     glob_imports: Vec<WorkspaceGlobImport>,
     namespace_exports: Vec<WorkspaceNamespaceExport>,
     ensembles: Vec<WorkspaceEnsemble>,
+    object_commands: Vec<WorkspaceObjectCommand>,
     namespace_forgets: Vec<WorkspaceNamespaceForget>,
     command_deletions: Vec<WorkspaceCommandDeletion>,
     command_retirements: Vec<WorkspaceCommandRetirement>,
@@ -1327,6 +1328,7 @@ struct SettlementDependencies {
     glob_imports: Vec<WorkspaceGlobImport>,
     namespace_exports: Vec<WorkspaceNamespaceExport>,
     ensembles: Vec<WorkspaceEnsemble>,
+    object_commands: Vec<WorkspaceObjectCommand>,
     namespace_forgets: Vec<WorkspaceNamespaceForget>,
     command_deletions: Vec<WorkspaceCommandDeletion>,
     command_retirements: Vec<WorkspaceCommandRetirement>,
@@ -1362,6 +1364,7 @@ impl DocumentRecords {
             glob_imports: self.glob_imports.clone(),
             namespace_exports: self.namespace_exports.clone(),
             ensembles: self.ensembles.clone(),
+            object_commands: self.object_commands.clone(),
             namespace_forgets: self.namespace_forgets.clone(),
             command_deletions: self.command_deletions.clone(),
             command_retirements: self.command_retirements.clone(),
@@ -1398,6 +1401,7 @@ impl DocumentRecords {
             glob_imports,
             namespace_exports,
             ensembles,
+            object_commands,
             namespace_forgets,
             command_deletions,
             command_retirements,
@@ -1422,6 +1426,7 @@ impl DocumentRecords {
         glob_imports.clear();
         namespace_exports.clear();
         ensembles.clear();
+        object_commands.clear();
         namespace_forgets.clear();
         command_deletions.clear();
         command_retirements.clear();
@@ -3401,6 +3406,7 @@ impl WorkspaceIndex {
             glob_imports,
             namespace_exports,
             ensembles,
+            object_commands,
             namespace_forgets,
             command_deletions,
             command_retirements,
@@ -3428,6 +3434,7 @@ impl WorkspaceIndex {
         current.glob_imports.extend(glob_imports);
         current.namespace_exports.extend(namespace_exports);
         current.ensembles.extend(ensembles);
+        current.object_commands.extend(object_commands);
         current.namespace_forgets.extend(namespace_forgets);
         current.command_deletions.extend(command_deletions);
         current.command_retirements.extend(command_retirements);
