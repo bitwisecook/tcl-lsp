@@ -2580,9 +2580,9 @@
     "owner": "11"
   },
   "3160": {
-    "status": "reproduced",
-    "note": "Filed from 2.2.8 independent validation; see findings.json.",
-    "owner": "unassigned"
+    "status": "verified complete",
+    "note": "Rechecked on `87e5bca46`; the filed form was fixed earlier.",
+    "owner": "11"
   },
   "3161": {
     "status": "verified complete",
@@ -2933,5 +2933,35 @@
     "status": "verified complete",
     "owner": "2.2.8 chunk 13",
     "note": "PR #3365 merged at `rust` `22d509d7b5be3dd8c11fa4982e7e469b9f9ea487`. Clean merge build: all 5 runs of its program match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on five dialects. [Receipts](notes/3315/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3320#issuecomment-8007734190). Issue closed."
+  },
+  "3335": {
+    "status": "verified complete",
+    "note": "PR #3384, merged as 87e5bca46.",
+    "owner": "11"
+  },
+  "3349": {
+    "status": "verified complete",
+    "note": "PR #3384, merged as 87e5bca46.",
+    "owner": "11"
+  },
+  "3305": {
+    "status": "verified complete",
+    "note": "PR #3384, merged as 87e5bca46.",
+    "owner": "11"
+  },
+  "3311": {
+    "status": "verified complete",
+    "note": "PR #3384, merged as 87e5bca46.",
+    "owner": "11"
+  },
+  "3314": {
+    "status": "verified complete",
+    "note": "PR #3384, merged as 87e5bca46.",
+    "owner": "11"
+  },
+  "3389": {
+    "status": "verified complete",
+    "note": "PR #3384, merged as 87e5bca46.",
+    "owner": "11"
   }
 }

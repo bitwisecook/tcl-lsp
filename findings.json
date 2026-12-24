@@ -2693,9 +2693,9 @@
   {
     "key": "C323",
     "github_issue": 3160,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Colon-run spellings of one namespace variable treated as different",
-    "evidence": "notes/release-2.2.8/validation/chunk-14-2996/REPORT.md E4"
+    "evidence": "Verified complete on merged `rust` `87e5bca46`: 736 programs, 3,680 runs, 0 wrong on a clean build, Tcl 8.4 to 9.1. [Receipts](notes/release-2.2.8/3335/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3160#issuecomment-8016319694). History: notes/release-2.2.8/validation/chunk-14-2996/REPORT.md E4"
   },
   {
     "key": "C324",
