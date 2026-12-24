@@ -28,6 +28,7 @@ use std::collections::BTreeSet;
 
 use tcl_cmd_core::list::concat_strings;
 use tcl_lexer::{LexerConfig, SourceMap, Span, TokenType};
+use tcl_registry::BodyInterpreter;
 use tcl_registry::{ArgRole, CommandRegistry, InvocationWord, InvocationWords, Traits};
 
 use crate::depth_guard::{MAX_BRACKET_TEXT_DEPTH, MAX_EXPR_NODE_DEPTH};
@@ -2329,6 +2330,18 @@ fn walk_frame_scripts(
             })
         }
     };
+    // `interp eval child {…}` runs its script in another interpreter.
+    let selector = registry.get(lookup).map(|spec| {
+        args.first()
+            .and_then(|first| spec.resolve_subcommand(first))
+            .map_or(spec.body_interpreter, |sub| sub.body_interpreter)
+    });
+    if selector.is_some_and(|selector| {
+        let path = |index| written(index).and_then(script_text);
+        matches!(selector, BodyInterpreter::Argument(index) if path(usize::from(index)).is_some_and(|path| !path.is_empty()))
+    }) {
+        return;
+    }
     let joined = registry
         .frame_effect(lookup)
         .filter(|_| !unresolved)
