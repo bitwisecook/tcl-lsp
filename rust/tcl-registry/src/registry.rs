@@ -2126,6 +2126,19 @@ impl CommandRegistry {
                 .any(|(name, _)| *name == package)
     }
 
+    /// Whether requiring `package` only confirms what the interpreter already
+    /// holds: an ambient package, the core itself, or one compiled into this
+    /// dialect's release (`TclOO` from 8.6). Such a require loads nothing.
+    #[must_use]
+    pub fn interpreter_provides_package(&self, package: &str) -> bool {
+        package == "Tcl"
+            || self.is_ambient_package(package)
+            || self
+                .profile
+                .and_then(tcl_dialect::DialectProfile::runtime_version)
+                .is_some_and(|version| version.interpreter_provides_package(package))
+    }
+
     /// The version floor a pack declared for `package` as ambient, if any.
     ///
     /// The **highest** declared version wins when several packs name the same

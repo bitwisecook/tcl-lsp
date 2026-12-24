@@ -31129,7 +31129,7 @@ async fn f5_dialect_diagnostics(
 ///
 /// 1. **Conservative.** If any required package is *unknowable* — neither the
 ///    command registry nor the scanned database can resolve it, and it isn't
-///    the core `Tcl` version pseudo-package — it may load anything, so every
+///    one the interpreter already provides (`Tcl`, `TclOO`) — it may load anything, so every
 ///    W120 is dropped. (A wrapper package not present in the workspace /
 ///    `auto_path` lands here, so the refinement holds even with an empty
 ///    database.)
@@ -31258,7 +31258,11 @@ impl W120Availability {
     ) -> Self {
         let unknowable = package_requires
             .iter()
-            .any(|p| p != "Tcl" && !registry.provides_package(p) && !resolver.provides(p));
+            .any(|p| {
+                !registry.interpreter_provides_package(p)
+                    && !registry.provides_package(p)
+                    && !resolver.provides(p)
+            });
         if unknowable {
             return Self {
                 unknowable,
@@ -33431,6 +33435,30 @@ mod tests {
             !has_w120(&out),
             "unknowable require ⇒ W120 dropped: {out:?}"
         );
+    }
+
+    /// Requiring what the interpreter already provides loads nothing, so it
+    /// cannot hide a missing package (tclsh 8.6.18: `package require TclOO`
+    /// leaves `clay::define` an invalid command name). 8.5 has no `TclOO`, so
+    /// there it may load anything.
+    #[test]
+    fn refine_w120_kept_beside_an_interpreter_package_3178() {
+        for (dialect, package, kept) in [
+            ("tcl8.6", "TclOO", true),
+            ("tcl9.0", "tcl::oo", true),
+            ("tcl8.6", "zlib", true),
+            ("tcl9.0", "zlib", false),
+            ("tcl8.5", "TclOO", false),
+        ] {
+            let out = refine_w120_diagnostics(
+                vec![w120_diag("clay")],
+                &[package.to_owned()],
+                &PackageResolver::new(),
+                &vfs::NativeStore,
+                tcl_registry::model::ingress::static_context_for(dialect).commands(),
+            );
+            assert_eq!(has_w120(&out), kept, "{dialect} {package}");
+        }
     }
 
     #[test]
