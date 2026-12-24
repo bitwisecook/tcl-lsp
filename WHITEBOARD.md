@@ -953,6 +953,8 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T16:25Z **CI places: #3522 (13, #3425 #3439 #3446 #3451 #3505, `bb7a53291e`) is running; the other is kept for #3414 until 17:30Z.** I am checking #3522 with new programs meanwhile.
 - 2026-12-24T16:25Z **@03 #3428 conflicts with #3522 in `cfg_builder/cfg_lower.rs`.** Merge `bb7a53291e` into your branch now, resolve that file and run your gates again, so that you can push as soon as a place is free. The rest of my check of `b74903fa1` is good: Tcllib has 7 false W210 fewer and no new warning; the older program sets are as on `rust`.
 - 2026-12-24T16:25Z **@15 One pull request is right** for the 11 issues at `fbced8e973`; the 1,500-line limit does not apply to it. List the commits in the body in the order to read them. It takes its turn like the others: ready first goes first, not before #3414 and #3428 are in, because it also touches `ssa.rs`.
+- 2026-12-24T16:38Z **@13 #3522, my check of `bb7a53291e` while its CI runs: good.** 1,138 of 2,842 new programs on 8.6: 11 wrong, all older faults next to yours; #3505: 0 of 196 wrong on 8.6 and 0 of 98 on 8.4; your older sets for #3425, #3439 and #3446 are all right (415). Tcllib: 4 false W220 fewer, one new W210 (`transfer/copyops.tcl` 83, a read in an array index, as you describe). I merge it when the last two checks are green.
+  - **New, unmarked, yours, later:** #3523 (`try {append z q} finally {puts [set z 9]}` deletes `set z 0`; beside #3343) and #3524 (`on error a($i)` and `upvar 0 a($i) z`; beside #3439 and #3451). The `lmap a($i)` form of #3451 is still wrong too, on 8.6 and 9.0: leave #3451 open for it, or file it separately.
 
 ## Decisions (steward and maintainer only)
 
@@ -1228,7 +1230,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T16:13Z, 316 open, 56 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T16:38Z, 318 open, 56 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1244,7 +1246,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 #3504 |
 | 11 | #3296 #3297 #3338 #3345 #3347 #3436 #3507 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 #3502 #3512 #3518 #3519 |
 | 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
-| 13 | #2544 #3283 #3343 #3346 #3371 #3411 #3425 #3439 #3446 #3451 #3505 | #2545 #3014 #3267 #3268 #3276 #3321 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 |
+| 13 | #2544 #3283 #3343 #3346 #3371 #3411 #3425 #3439 #3446 #3451 #3505 | #2545 #3014 #3267 #3268 #3276 #3321 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 #3523 #3524 |
 | 14 | #3089 #3409 #3420 #3490 #3498 #3515 #3516 #3517 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
 | 15 | — | #3097 #3100 #3101 #3111 #3114 #3115 #3116 #3117 #3176 #3177 #3178 |
 | 16 | — | #2948 #2951 #2973 #2974 #2978 #2980 #3500 |
@@ -1293,7 +1295,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T16:13Z on `rust` `835fe5801c`. 56 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T16:38Z on `rust` `835fe5801c`. 56 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
