@@ -1899,8 +1899,8 @@ fn expr_has_command_subst_at(node: &ExprNode, depth: u32) -> bool {
         // `expr {"[incr x]" && 0}` to `0`, losing the `incr` (#2227, found in
         // review).
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text).is_some(),
+        ExprNode::Var { text, .. } => crate::word_subst::indexed_operand(text).is_some(),
         ExprNode::Literal { .. }
-        | ExprNode::Var { .. }
         | ExprNode::Raw { .. }
         // A word, not an expression: it holds no command substitution.
         | ExprNode::CompiledWord { .. } => false,
