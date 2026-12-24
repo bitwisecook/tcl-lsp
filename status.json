@@ -2095,8 +2095,9 @@
     "note": "Tracks P63. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2990": {
-    "status": "performance test",
-    "note": "Tracks P64, C109, C110, C111, C112, C113, C114. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 04",
+    "note": "PR #3440 merged at `rust` `1fc9525817`. Clean merge build: every program is right. [Receipts](notes/release-2.2.8/chunk-04/merged-1fc952581/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2990#issuecomment-8044339137). Issue closed."
   },
   "2991": {
     "status": "out of scope",
@@ -2149,8 +2150,9 @@
     "note": "Tracks C44, C79, C80, C81, C84, C118. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-16 chunk 10 handoff. Five pinned releases replayed with fresh TclVM and standalone builds. Recheck C44 and C79 after the release package work merges. [Controls and results](notes/3002/chunk-10/README.md)."
   },
   "3003": {
-    "status": "investigating",
-    "note": "Tracks C53, C153, C162. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 04",
+    "note": "PR #3440 merged at `rust` `1fc9525817`. Clean merge build: every program is right. [Receipts](notes/release-2.2.8/chunk-04/merged-1fc952581/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3003#issuecomment-8044339797). Issue closed."
   },
   "3004": {
     "status": "investigating",
@@ -2194,8 +2196,8 @@
     "note": "Tracks C150, C151, C169, C190 and C232. Fresh TclVM at e3cdf459a reports a read failure for a bare undefined upvar target after the linking procedure returned, where Tcl reports a lookup failure. See [the lifetime control](notes/2935/repros/undefined-cell-reads.tcl). Chunk 11 candidate on `codex/2.2.8-11-3013` matches all 32 file/stdin comparisons across eight Tcl releases in both runtimes. [Candidate replay](notes/3013/chunk-11/README.md). Candidate PR #3213 at 61e78e28e passed both local gates and the fresh probe on five pinned profiles. The eight-release runtime replay is recorded in notes/3013/chunk-11. CI, exact-head review and post-RC merged replay remain pending. Full standalone validation and CI on 61e78e28e caught an instance-constant listing regression. Candidate correction af1726ba0 passed 1,064 standalone tests, the corresponding VM control and 32/32 fresh eight-release comparisons. The correction passed both refreshed gates and was published on #3213 at af1726ba0. Exact CI and review rerun before the post-RC merge replay. All eight required checks and exact-head review passed on af1726ba0. Ready once post-RC runtime ordering permits an eligible-base resync, merge and clean replay. [CI and issue handoff](https://github.com/bitwisecook/tcl-lsp/issues/3013#issuecomment-7891868138). PR #3213 merged at 35d94bd546d12023b53b0e4f54fdda9d1dfef6e6 after both exact local gates, all eight required CI checks and clean exact review. Fresh merged products matched 32 linked-variable and 16 TclOO comparisons. The five fresh CLI profiles matched the candidate diagnostic baseline and the alias LSP probe settled cleanly. [Clean merged replay](notes/3013/chunk-11/merged-35d94bd54/README.md)."
   },
   "3014": {
-    "status": "investigating",
-    "note": "Tracks C160, C208. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "partly fixed",
+    "note": "PR #3440 merged at `rust` `1fc9525817`. Clean merge build: C208 is right. [Receipts](notes/release-2.2.8/chunk-04/merged-1fc952581/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3014#issuecomment-8044340459). C160 is open (chunk 13, after 2.2.8)."
   },
   "3015": {
     "status": "verified complete",
@@ -3141,5 +3143,50 @@
     "status": "verified complete",
     "owner": "2.2.8 chunk 02",
     "note": "PR #3414 merged at `rust` `37afd8cec2`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-37afd8cec/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3513#issuecomment-8043204893). Issue closed."
+  },
+  "3348": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 04",
+    "note": "PR #3440 merged at `rust` `1fc9525817`. Clean merge build: the O110 and O113 pages describe the changed error text. [Receipts](notes/release-2.2.8/chunk-04/merged-1fc952581/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3348#issuecomment-8044338172). Issue closed."
+  },
+  "3354": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 04",
+    "note": "PR #3440 merged at `rust` `1fc9525817`. Clean merge build: every program is right. [Receipts](notes/release-2.2.8/chunk-04/merged-1fc952581/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3354#issuecomment-8044333644). Issue closed."
+  },
+  "3356": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 04",
+    "note": "PR #3440 merged at `rust` `1fc9525817`. Clean merge build: every program is right. [Receipts](notes/release-2.2.8/chunk-04/merged-1fc952581/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3356#issuecomment-8044334308). Issue closed."
+  },
+  "3361": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 04",
+    "note": "PR #3440 merged at `rust` `1fc9525817`. Clean merge build: every program is right. [Receipts](notes/release-2.2.8/chunk-04/merged-1fc952581/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3361#issuecomment-8044334832). Issue closed."
+  },
+  "3444": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 04",
+    "note": "PR #3440 merged at `rust` `1fc9525817`. Clean merge build: every program is right. [Receipts](notes/release-2.2.8/chunk-04/merged-1fc952581/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3444#issuecomment-8044335431). Issue closed."
+  },
+  "3479": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 04",
+    "note": "PR #3440 merged at `rust` `1fc9525817`. Clean merge build: every program is right. [Receipts](notes/release-2.2.8/chunk-04/merged-1fc952581/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3479#issuecomment-8044336100). Issue closed."
+  },
+  "3480": {
+    "status": "partly fixed",
+    "owner": "2.2.8 chunk 04",
+    "note": "PR #3440 merged at `rust` `1fc9525817`. Clean merge build: the optimiser half is right. [Receipts](notes/release-2.2.8/chunk-04/merged-1fc952581/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3480#issuecomment-8044338868). Issue open for the runtime half (chunk 12)."
+  },
+  "3488": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 04",
+    "note": "PR #3440 merged at `rust` `1fc9525817`. Clean merge build: every program is right. [Receipts](notes/release-2.2.8/chunk-04/merged-1fc952581/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3488#issuecomment-8044336806). Issue closed."
+  },
+  "3497": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 04",
+    "note": "PR #3440 merged at `rust` `1fc9525817`. Clean merge build: every program is right. [Receipts](notes/release-2.2.8/chunk-04/merged-1fc952581/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3497#issuecomment-8044337517). Issue closed."
   }
 }

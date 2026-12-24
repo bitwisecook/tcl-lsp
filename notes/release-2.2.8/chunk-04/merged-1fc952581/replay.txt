@@ -1,0 +1,19 @@
+issues.tcl (8.4,8.5,8.6,9.0,9.1): 120 runs, 0 bad in 0 case/modes 
+issues86.tcl (8.6,9.0,9.1): 18 runs, 0 bad in 0 case/modes 
+i3488.tcl (8.4,8.6,9.1): 9 runs, 0 bad in 0 case/modes 
+g2990.tcl (8.4,8.5,8.6,9.0,9.1): === DIFF c114 [minagg] on 8.4,8.5,8.6,9.0,9.1 195 runs, 5 bad in 1 case/modes 
+g3003.tcl (8.4,8.5,8.6,9.0,9.1): === DIFF split-empty-6 [minagg] on 8.4,8.5,8.6,9.0,9.1 795 runs, 5 bad in 1 case/modes 
+g3003b.tcl (8.4,8.5,8.6,9.0,9.1): === DIFF split-empty [minagg] on 8.4,8.5,8.6,9.0,9.1 60 runs, 5 bad in 1 case/modes 
+c208.tcl (8.4,8.5,8.6,9.0,9.1): === DIFF n7 [minagg] on 8.4,8.5 === DIFF n7c [minagg] on 8.4,8.5 === DIFF lassign [minagg] on 8.4 === DIFF nested [minagg] on 8.4 === DIFF dictmap [minagg] on 8.5,8.6 === DIFF strcat [minagg] on 8.4,8.5 === DIFF infoargs [minagg] on 8.4,8.5 225 runs, 12 bad in 7 case/modes 
+g3356.tcl (9.0,9.1): === DIFF f3356 [minagg] on 9.0,9.1 36 runs, 2 bad in 1 case/modes 
+
+g3497.irul, tcl opt --profile full --dialect f5-irules
+when HTTP_REQUEST {
+    log local0. same
+    set b "\x41B"; log local0. "xAB"
+    set n 30; log local0. "n=30"
+    foreach e {a\x20b} { log local0. "e=3" }
+    log local0. "r=[regexp {^\x61b$} ab]"
+    log local0. "q=[regexp "^\x61b$" ab]"
+    log local0. "o=2"
+}

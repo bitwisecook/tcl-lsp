@@ -1,0 +1,9 @@
+when HTTP_REQUEST {
+    if {"\x61b" eq "ab"} { log local0. same } else { log local0. differ }
+    set b "\x41B"; log local0. "x$b"
+    set n [string length "\x0d\x0aContent-Length: 0\x0d\x0aAccept: x"]; log local0. "n=$n"
+    foreach e {a\x20b} { log local0. "e=[string length $e]" }
+    log local0. "r=[regexp {^\x61b$} ab]"
+    log local0. "q=[regexp "^\x61b$" ab]"
+    log local0. "o=[string length "\1012"]"
+}
