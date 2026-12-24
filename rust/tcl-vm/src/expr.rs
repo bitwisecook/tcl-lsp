@@ -951,18 +951,6 @@ fn word_or(left: &Value, right: &Value) -> Result<bool, TclError> {
     }
 }
 
-/// A math-function command's error completion as an expr error, **keeping the
-/// `-errorcode` it published**. Rebuilding the error from the message alone
-/// on the dynamic `expr $e` path would report `ARITH DOMAIN` when
-/// compiled as `expr {…}` but `NONE` when evaluated from a variable.
-fn call_error(c: &tcl_runtime_api::Completion<Value>) -> TclError {
-    let message = c.result.to_str().to_string();
-    match crate::command::opt_get(&c.options, "-errorcode") {
-        Some(code) => TclError::with_error_code(message, code.to_str().to_string()),
-        None => TclError::new(message),
-    }
-}
-
 /// An [`ExprOps`] adapter that evaluates an expression AST against the VM
 /// (resolving `$var` / `[cmd]` / math functions through it), reusing the shared
 /// `tcl-syntax` expr walker.
@@ -1003,19 +991,25 @@ impl ExprOps for ExprEval<'_> {
 
     fn var(&mut self, name: &str) -> Result<Value, TclError> {
         match self.vm.read_var_traced(name) {
-            Err(c) => Err(TclError::new(c.result.to_str().to_string())),
+            Err(c) => Err(TclError::from_completion(&c)),
             Ok(Some(value)) => Ok(value),
             Ok(None) => Err(self.vm.read_miss_error(name).into()),
         }
+    }
+
+    fn reference(&mut self, written: &str) -> Result<Value, TclError> {
+        if let Some(value) = crate::subst::element_reference(self.vm, written)? {
+            return Ok(value);
+        }
+        self.var(tcl_syntax::naming::var_reference(written))
     }
 
     fn command(&mut self, script: &str) -> Result<Value, TclError> {
         // A command substitution inside an expression yields the command's result
         // *only* when it completes normally; otherwise the completion must
         // propagate, not be taken as the value — otherwise `expr {[error msg]}`
-        // would silently evaluate to the string "msg" (if-5.2). An error becomes a
-        // plain `TclError`; a `break`/`continue`/`return` escaping the substitution
-        // carries its code so the enclosing construct sees it.
+        // would silently evaluate to the string "msg" (if-5.2). The error carries
+        // the completion's code and options, so the enclosing construct sees it.
         let c = self.vm.eval_source(script)?;
         match c.code {
             Code::Ok => Ok(c.result),
@@ -1027,9 +1021,9 @@ impl ExprOps for ExprEval<'_> {
                 {
                     self.vm.mark_error_logged_through_frames();
                 }
-                Err(TclError::new(c.result.to_str().to_string()))
+                Err(TclError::from_completion(&c))
             }
-            code => Err(TclError::with_code(c.result.to_str().to_string(), code)),
+            _ => Err(TclError::from_completion(&c)),
         }
     }
 
@@ -1045,8 +1039,7 @@ impl ExprOps for ExprEval<'_> {
                 let c = self.vm.invoke_fixed_math_builtin(spec, &args);
                 return match c.code {
                     Code::Ok => Ok(c.result),
-                    Code::Error => Err(call_error(&c)),
-                    code => Err(TclError::with_code(c.result.to_str().to_string(), code)),
+                    _ => Err(TclError::from_completion(&c)),
                 };
             }
             tcl_registry::expr_surface::MathFunctionCallTarget::FixedTableMiss => {
@@ -1083,8 +1076,7 @@ impl ExprOps for ExprEval<'_> {
         let c = self.vm.invoke_command(&name, &args);
         match c.code {
             Code::Ok => Ok(c.result),
-            Code::Error => Err(call_error(&c)),
-            code => Err(TclError::with_code(c.result.to_str().to_string(), code)),
+            _ => Err(TclError::from_completion(&c)),
         }
     }
 

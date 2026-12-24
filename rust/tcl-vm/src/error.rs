@@ -18,7 +18,7 @@
 
 //! The VM's internal error type.
 
-use tcl_runtime_api::Code;
+use tcl_runtime_api::{Code, Completion};
 
 use crate::value::Value;
 
@@ -42,6 +42,9 @@ pub struct TclError {
     /// completion such as `break`; this field preserves the structured code of
     /// an actual `TCL_ERROR` as it crosses expression helpers.
     pub error_code: Option<String>,
+    /// The return options of the completion this came from: a `return`'s
+    /// `-code` and `-level`, an error's `-errorcode`.
+    pub options: Option<Value>,
 }
 
 impl TclError {
@@ -51,16 +54,23 @@ impl TclError {
             message: message.into(),
             code: None,
             error_code: None,
+            options: None,
         }
     }
 
-    /// Build a propagating non-`Error` completion (a `break`/`continue`/`return`
-    /// escaping a command substitution).
-    pub fn with_code(message: impl Into<String>, code: Code) -> Self {
+    /// Carry a non-`Ok` completion out of an expression or a word with its
+    /// code and return options.
+    #[must_use]
+    pub fn from_completion(completion: &Completion<Value>) -> Self {
+        let error_code = (completion.code == Code::Error)
+            .then(|| crate::command::opt_get(&completion.options, "-errorcode"))
+            .flatten()
+            .map(|code| code.to_str().to_string());
         Self {
-            message: message.into(),
-            code: Some(code),
-            error_code: None,
+            message: completion.result.to_str().to_string(),
+            code: (completion.code != Code::Error).then_some(completion.code),
+            error_code,
+            options: Some(completion.options.clone()),
         }
     }
 
@@ -70,6 +80,7 @@ impl TclError {
             message: message.into(),
             code: None,
             error_code: Some(error_code.into()),
+            options: None,
         }
     }
 
@@ -87,6 +98,7 @@ impl From<tcl_cmd_core::CmdError> for TclError {
             message,
             code: None,
             error_code,
+            options: None,
         }
     }
 }

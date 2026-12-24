@@ -3721,11 +3721,7 @@ impl Vm {
                                     );
                                 }
                             }
-                            return Tick::Return(Completion::new(
-                                code,
-                                Value::string(e.message),
-                                Value::empty(),
-                            ));
+                            return Tick::Return(crate::command::completion_from_tcl_error(e));
                         }
                     }
                 }

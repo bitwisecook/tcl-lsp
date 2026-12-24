@@ -2767,6 +2767,121 @@ puts [p]; puts [q]
 }
 
 #[test]
+fn a_completion_leaves_a_word_or_an_expression_whole() {
+    let script = r#"proc a1 {} {set r x[return -code break v]y}
+proc a2 {} {set r {}; lappend r x[if 1 {return -code 7 v}]y}
+proc a3 {} {set r x[return -code error -errorcode {C 3} v]y}
+proc a4 {} {set r x[error v INFO {C 4}]y}
+proc a5 {} {set r x[return v]y; return no}
+proc a6 {} {expr {[return -code break v] + 1}}
+proc a7 {} {set e {[return -code 5 v] + 1}; expr $e}
+proc a8 {} {set e {"a[return -code error -errorcode {C 8} v]"}; expr $e}
+proc a9 {} {set e {[error v I {C 9}]}; expr $e}
+proc b2 {} {if {[return -code 5 v]} {}}
+proc b3 {} {foreach i {1 2} {set r x[continue]y}; return $i}
+proc b5 {} {subst {a[return -code break v]b[continue]c}}
+proc b6 {} {set e {$a(x[return -code 5 v])}; expr $e}
+foreach p {a1 a2 a3 a4 a5 a6 a7 a8 a9 b2 b3 b5 b6} {
+    set errorCode {}
+    puts "$p [catch $p m]:$m $errorCode"
+}
+"#;
+    let expected = concat!(
+        "a1 3:v \n",
+        "a2 7:v \n",
+        "a3 1:v C 3\n",
+        "a4 1:v C 4\n",
+        "a5 0:v \n",
+        "a6 3:v \n",
+        "a7 5:v \n",
+        "a8 1:v C 8\n",
+        "a9 1:v C 9\n",
+        "b2 5:v \n",
+        "b3 0:2 \n",
+        "b5 0:avbc \n",
+        "b6 5:v \n",
+    );
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn a_break_in_a_quoted_operand_leaves_the_expression() {
+    let script = r#"proc a1 {} {set r x[return -code break v]y}
+proc a2 {} {set r {}; lappend r x[if 1 {return -code 7 v}]y}
+proc a3 {} {set r x[return -code error -errorcode {C 3} v]y}
+proc a4 {} {set r x[error v INFO {C 4}]y}
+proc a5 {} {set r x[return v]y; return no}
+proc a6 {} {expr {[return -code break v] + 1}}
+proc a7 {} {set e {[return -code 5 v] + 1}; expr $e}
+proc a8 {} {set e {"a[return -code error -errorcode {C 8} v]"}; expr $e}
+proc a9 {} {set e {[error v I {C 9}]}; expr $e}
+proc b1 {} {set e {"a[break]b"}; foreach i {1 2} {expr $e}; return $i}
+proc b2 {} {if {[return -code 5 v]} {}}
+proc b3 {} {foreach i {1 2} {set r x[continue]y}; return $i}
+proc b4 {} {set a(xq) 1; subst {<$a(x[return -code break v])>[break]no}}
+proc b5 {} {subst {a[return -code break v]b[continue]c}}
+proc b6 {} {set e {$a(x[return -code 5 v])}; expr $e}
+foreach p {a1 a2 a3 a4 a5 a6 a7 a8 a9 b1 b2 b3 b4 b5 b6} {
+    set errorCode {}
+    puts "$p [catch $p m]:$m $errorCode"
+}
+"#;
+    let expected = concat!(
+        "a1 3:v \n",
+        "a2 7:v \n",
+        "a3 1:v C 3\n",
+        "a4 1:v C 4\n",
+        "a5 0:v \n",
+        "a6 3:v \n",
+        "a7 5:v \n",
+        "a8 1:v C 8\n",
+        "a9 1:v C 9\n",
+        "b1 0:1 \n",
+        "b2 5:v \n",
+        "b3 0:2 \n",
+        "b4 0:<v> \n",
+        "b5 0:avbc \n",
+        "b6 5:v \n",
+    );
+    assert_releases(&["8.6", "9.0", "9.1"], script, false, (expected, "", 0));
+}
+
+#[test]
+fn an_index_in_an_expression_read_at_run_time_is_substituted() {
+    let script = r#"proc c1 {} {set a(x1) 5; set q 1; set e {$a(x$q) + 1}; expr $e}
+proc c2 {} {set a(x1) 5; set q 1; set e {$a(x[set q]) + 1}; expr $e}
+proc c3 {} {set a(1) 5; set q 1; set e {$a([set q]) + 1}; expr $e}
+proc c4 {} {set a(1) 5; set q 1; set e {$a([set q])>3}; if $e {return yes}; return no}
+proc c5 {} {set a(1) 5; set q 1; set b(z) 1; set e {$a($b([string index z 0]))}; expr $e}
+proc c6 {} {set a(1) 5; set q 1; expr {$a([set q]) + 1}}
+proc c7 {} {set a(1) 5; set q 1; set e {"$a([set q])"}; expr $e}
+proc c8 {} {set a(x\ y) 5; set e {$a(x\ y)}; expr $e}
+foreach p {c1 c2 c3 c4 c5 c6 c7 c8} {puts "$p [catch $p m]:$m"}
+"#;
+    let expected = concat!(
+        "c1 0:6\n",
+        "c2 0:6\n",
+        "c3 0:6\n",
+        "c4 0:yes\n",
+        "c5 0:5\n",
+        "c6 0:6\n",
+        "c7 0:5\n",
+        "c8 0:5\n",
+    );
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
 fn a_bare_dollar_before_a_quote_is_word_text() {
     let script = r#"proc lb args {puts [llength $args]:[join $args |]}
 lb x"$" y
