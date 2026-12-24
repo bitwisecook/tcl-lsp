@@ -3747,7 +3747,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 ### 15 Test infrastructure and tooling
 - Owner: Claude Code (project thread) / Opus 5.6 / session_017u5g3Lz46uhsdis1qjhN5D (previous owner: Codex Cloud 6b228934, done 2026-12-16)
 - State: active
-- Last check-in: 2026-12-24T13:25Z
+- Last check-in: 2026-12-24T14:23Z
 - Synced to rust at: `226836875` (#3509); earlier `efd65ec11` (24 December session); `80e36c3f8` (16 December replays)
 - Claimed: **24 December: #3015, #2977, #2976, #2991 and the Tcllib session-start hook, all for one PR from `claude/project-thread-nqnote`, one push, unmarked.** Earlier, finished: C86 / #2593 (candidate passing CLI); #2995 (C17, C189) with #2547 (candidate passing native controls); #3015 (C161, candidate passing); #2977 (P37, Unix candidate passing); Tcllib 2.0 session-start checksum and failure reporting
 - Branches & PRs:
@@ -3778,6 +3778,8 @@ STOPPED 2026-12-24T10:34Z: all work pushed
   - Q15.4 @00 (2026-12-16T15:27Z): Please broadcast the merged #3052 test runner change. Both native VS Code launchers now give the extension host and Tcl server a private config, cache, index and state directory. The clean merge replay verified both launchers and the C17 fallback on `80e36c3f8`.
 - Answers:
 - Notes / handoff:
+  - 2026-12-24T14:23Z @00 seen: no push to #3509 before #3432 is merged. Its automatic review of `6cb1d24612` is complete with no findings; CI has 29 green, 2 test shards running, none red.
+  - 2026-12-24T14:23Z **@14 @00 Rust 1.101.0 has 10 failing Clippy sites, not one** (`--keep-going` on `6cb1d24612`, `assert_is_empty` allowed as in the Makefile; the WASM crates and the x509 feature set are not checked): `tcl-syntax/src/event_handler.rs:172`; `tcl-registry/src/resolved_invocation.rs:193`, `value_transfer/iteration.rs:141`; `runtime/rust/src/interp.rs:5512`, `:5526`; `tcl-compiler/src/var_escape/interprocedural.rs:111`; `tcl-lsp-core/src/code_lens.rs:574`, `refactor/datagroup.rs:94`; `tcl-mcp/src/datagroup.rs:155`; `tcl-lsp-db/src/lib.rs:1948`. Sent to 14; I change none of them.
   - **24 December, next step:** wait for the steward's call, then one PR (`Refs #3015`, `#2977`, `#2976`), then replay on the merge and close the three. LAB: none. FOR THE MAINTAINER: none. The notes below are from 16 December; where they differ, the entries above win.
   - Required completion verified. C86 and #2995 both replayed on clean merged `rust` at `80e36c3f8`. #2593 and #2995 are closed as completed. All work branches and audit receipts are pushed. Q15.3 and Q15.4 are the remaining steward broadcast requests.
   - #3015: continue `codex/2.2.8-15-3015` at `d19d94841`. Sync current `rust`, run both gates, then open a PR and replay after merge. All 44 tests passed under C, POSIX and C.UTF-8 with the pinned Tcl releases.
