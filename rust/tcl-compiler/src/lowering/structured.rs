@@ -1351,29 +1351,24 @@ impl Lowerer<'_> {
         // space plus an optional `body_arg_idx` into
         // `arg_tokens` so the body lowerer can still pick up
         // the right content offset / encoding flags.
-        let mut pairs: Vec<SwitchPair> = Vec::new();
-
+        let listed = i == args.len() - 1 && i < arg_single.len() && arg_single[i];
         // Patterns from a single braced body are literal list elements;
         // patterns supplied as separate words undergo runtime
         // `$var` / `[cmd]` substitution (the `switch $s $pat {body}`
         // wrapper form).
-        let mut patterns_braced = true;
-
-        // Single braced body form: switch subject { pat1 body1 pat2 body2 ... }
-        if i == args.len() - 1 && i < arg_single.len() && arg_single[i] {
-            match self.clause_list_pairs(seg, i) {
-                Ok(listed) => pairs = listed,
-                Err(reason) => return self.barrier(seg, reason),
-            }
+        let patterns_braced = listed;
+        let pairs = if listed {
+            // Single braced body form: switch subject { pat1 body1 pat2 body2 ... }
+            self.clause_list_pairs(seg, i)
         } else {
             // Multi-arg form: remaining args are pattern body pairs —
             // each pattern word substitutes at runtime.
-            patterns_braced = false;
-            match inline_switch_pairs(seg, case, i) {
-                Ok(inline) => pairs = inline,
-                Err(reason) => return self.barrier(seg, reason),
-            }
-        }
+            inline_switch_pairs(seg, case, i)
+        };
+        let pairs = match pairs {
+            Ok(pairs) => pairs,
+            Err(reason) => return self.barrier(seg, reason),
+        };
 
         if let Some(reason) = case_list_unrepresentable(case, &pairs) {
             return self.barrier(seg, reason);
