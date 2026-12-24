@@ -368,7 +368,8 @@ throughout (`0b101` fails everywhere except host 8.5).
 Tcl 8.4 and 8.5 read every hex digit after `\x` and keep the low byte. BIG-IP
 reads two, as 8.6 does, and has nothing else of 8.6's escapes. Measured on
 BIG-IP VE 21.1.0.4 in an iRule and in a `cli script`, with the same answers
-([#3497](https://github.com/bitwisecook/tcl-lsp/issues/3497)):
+([#3497](https://github.com/bitwisecook/tcl-lsp/issues/3497),
+[question](../../../evidence/bigip/questions/hex-escape-digit-count.md)):
 
 | Text | BIG-IP | tclsh 8.4.20 |
 | --- | --- | --- |
@@ -386,7 +387,8 @@ digit. iApps and iCall were not measured; they share the `f5-tcl` grammar.
 Every prefix operator binds tighter than a word comparison, measured in
 `RULE_INIT` on BIG-IP VE 21.1.0
 ([#2165](https://github.com/bitwisecook/tcl-lsp/issues/2165) for `!` and `not`,
-[#3499](https://github.com/bitwisecook/tcl-lsp/issues/3499) for the others):
+[#3499](https://github.com/bitwisecook/tcl-lsp/issues/3499) for the others,
+[question](../../../evidence/bigip/questions/expr-prefix-operator-grouping.md)):
 
 | Expression | TMM |
 | --- | --- |
