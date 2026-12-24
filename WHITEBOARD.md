@@ -2150,7 +2150,7 @@ Checked 2026-12-24T09:29Z on `rust` `b1337f041`, board `859ea3cae` and audit `67
 - Owner: Claude Code (cloud) / Opus / session_017u5g3HSaRi4rFnnWYN87Z1 (takes over from Codex Cloud 6b27bb12, last check-in 2026-12-21T17:18Z)
 - State: active (draft PRs, all reviewed clean with every local gate passed on the head: #3417 (#3289) batch 3, #3428 (#3240 + #3273 + #3328 + #3370) batch 4, #3435 (#3256) batch 5; #3386: last full checks, its PR follows #3428)
 - Last check-in: 2026-12-24T08:07Z
-- Synced to rust at: `b1337f041` (#3432, #3445), `87e5bca46` (#3442)
+- Synced to rust at: `87e5bca46` (#3417 at `ee628c1da`; re-sync when batch 3 starts)
 - Claimed: **#3289, #3240, #3273, #3328, #3370, #3256 and #3386** ((2.2.8)). #3338 is with 11 (A00.111); #3369 and #3089 are with 14 (A00.124). #3281, #3244, #3087, #3235, #3230 and #3229 are complete.
 - Touching now: #3281 `tcl-compiler::ssa::{uses_in_call,uses_in_barrier}`. #3289: new `carried.rs`; `lowering/mod.rs` (`lower_script`, `try_lower_eval_static`, static `uplevel`, materialised `proc` body), `inline_uplevel.rs`, `specialise_factories.rs`, `lattice_rebase.rs::shift`, `optimiser/mod.rs::run_passes`, `optimiser/manager.rs` coupling, `optimiser/tail_call.rs` self-call counts, and where diagnostics are placed (`compiler_checks.rs`, `analyser/diagnostics.rs`, `tcl-lsp-db`). No `ir_helpers` or `cfg_builder` change.
 - Touching (#3256): `optimiser/manager.rs` (`optimise_declaring`, `optimise_source_multipass_admitting`), `tcl-lsp-core/src/diagnostic_report.rs::optimise_under_policy`.
