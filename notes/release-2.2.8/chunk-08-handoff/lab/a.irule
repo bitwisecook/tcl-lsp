@@ -1,0 +1,10 @@
+when HTTP_REQUEST {
+    set x 0
+    if {[set x 1] == 5} {
+        log local0. "3340 a"
+    } elseif $x==1 {
+        log local0. "3340 yes"
+    } else {
+        log local0. "3340 no"
+    }
+}

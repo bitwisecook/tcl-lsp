@@ -1,0 +1,7 @@
+proc p {n} { upvar 1 $n x; log local0. "LAB3393 $x" }
+when HTTP_REQUEST {
+    call p d
+}
+when HTTP_RESPONSE {
+    call p d
+}

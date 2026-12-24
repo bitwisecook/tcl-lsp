@@ -1,0 +1,8 @@
+proc p {} { set c uplevel; $c 1 { log local0. "LAB3393 $d" } }
+proc r {n} { upvar 1 $n x; log local0. "LAB3393 $x" }
+when HTTP_REQUEST {
+    set d 0
+    call p
+    set q r
+    call $q d
+}

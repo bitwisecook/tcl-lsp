@@ -13,7 +13,7 @@ Copied when the maintainer stopped all work. The board section `### 08` has the 
 | `ch.py`, `tw.py` | 10 and 9 | #3293, trace names in #3294 |
 | `id.py`, `cc.py` | 45 and 9 | #3262, #3282 |
 | `tr.py` | `cases_tr.py`, 24 | #3385 |
-| `nb.py` | `cases_nb.py`, 12 | names taken over inside a nested body; B10 and B12 wait for #3271 |
+| `nb.py` | `cases_nb.py`, 12 | names taken over inside a nested body; B10 and B12 are #3450 |
 | `dn.py` | `cases_dn.py`: D, E, K | #3381, now with 01 |
 | `dn.py` | `cases_dn.py`: F, 15 | #3340 |
 | `corpnx.py`, `corptw.py` | `corptw.py STRIDE` | compares two binaries on real Tcl files |
@@ -31,3 +31,7 @@ A `target` folder grows to 24 GB, and the disk allowance holds two of them.
 ## `pr-text/`
 
 `pr3293.md` is the new body for PR 3418: put it in when `claude/2.2.8-08-3293-next` is pushed, with the numbers of that head. `pr3385.md` and `pr3340.md` are the bodies of PRs 3430 and 3438 as posted. `b3234.md` and `b3245.md` are older texts; both PR bodies need a rewrite.
+
+## `lab/`
+
+iRules for the `LAB:` list in the board section: `a` (#3340), `b` (#3293), `c` (#3294), `d1` to `d3` (#3393). None was run on a device.
