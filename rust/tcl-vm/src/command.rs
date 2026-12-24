@@ -1708,8 +1708,12 @@ pub(crate) fn command_lookup_error(name: &str) -> Completion<Value> {
 /// without losing either a propagating control code or an explicit
 /// `-errorcode` supplied by the registry or command implementation.
 pub(crate) fn completion_from_tcl_error(error: TclError) -> Completion<Value> {
-    if let Some(code) = error.code {
-        return Completion::new(code, Value::string(error.message), Value::empty());
+    if error.code.is_some() || error.options.is_some() {
+        return Completion::new(
+            error.code.unwrap_or(Code::Error),
+            Value::string(error.message),
+            error.options.unwrap_or_else(Value::empty),
+        );
     }
     match error.error_code {
         Some(code) => err_with_code(error.message, &code),
@@ -2520,8 +2524,9 @@ impl Vm {
             self.publish_error(&einfo, &ecode);
             opts
         } else {
+            let opts = self.completion_options_snapshot(comp);
             let _ = self.take_error_info();
-            completion_options(comp)
+            opts
         }
     }
 }

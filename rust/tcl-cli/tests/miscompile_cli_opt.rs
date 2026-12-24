@@ -28,6 +28,10 @@ use std::path::Path;
 /// rewrite does all that `source` does. The rewrite holds `rewritten` (empty
 /// where nothing need fire).
 fn assert_rewrites(since: &str, cases: &[(&str, &str, &str)]) {
+    assert_profile_rewrites("full", since, cases);
+}
+
+fn assert_profile_rewrites(profile: &str, since: &str, cases: &[(&str, &str, &str)]) {
     for (series, tclsh) in tclshs_from(since) {
         let tclsh = Path::new(&tclsh);
         for (source, expected, rewritten) in cases {
@@ -43,7 +47,7 @@ fn assert_rewrites(since: &str, cases: &[(&str, &str, &str)]) {
                 "--source",
                 source,
                 "--profile",
-                "full",
+                profile,
                 "--dialect",
                 &format!("tcl{series}"),
             ]);
@@ -508,22 +512,627 @@ fn a_dropped_operand_or_command_is_the_one_written() {
     );
 }
 
-/// NaN is a number that no arithmetic or boolean test takes.
+/// #2990: a constant folded into a word leaves the text around it as it was.
 #[test]
-fn an_operand_that_is_nan_keeps_its_error() {
+fn a_folded_substitution_stays_inside_its_word() {
     assert_rewrites(
         "8.4",
         &[
             (
-                "proc f {} {set x NaN; if {$x * 1 || 1} {puts y}}\nputs [catch f]\n",
+                "set \"x\\[string length abc\\]\" v\nputs \"a${x[string length abc]}b\"\n",
+                "avb\n",
+                "${x[string length abc]}",
+            ),
+            ("puts a\"x[string length abc]y\n", "a\"x3y\n", ""),
+            (
+                "puts [string length abc][string length xyz]\nputs x[string length abc]\n",
+                "33\nx3\n",
+                "puts x3",
+            ),
+            (
+                "set ::BAR 9\nputs \"$[string length abc] $[string range :::BAR 1 6]\"\n",
+                "$3 $::BAR\n",
+                "",
+            ),
+            (
+                "puts \"\\x[string range abc 2 1]3 \\1[string length a]\"\n",
+                "x3 \x011\n",
+                "",
+            ),
+            (
+                "set a 5; set a5 7\nputs \"$a[string length abcde] a[string length abc]\"\n",
+                "55 a3\n",
+                "",
+            ),
+            (
+                "proc p {} {puts \"a[string range x\\{y 1 1]\"}\np\n",
+                "a{\n",
+                "puts \"a\\{\"",
+            ),
+            ("puts a[string length abc]\\", "a3\\\n", ""),
+        ],
+    );
+}
+
+/// A read before the variable is set raises, whatever it is set to later.
+#[test]
+fn an_early_read_does_not_see_a_later_constant() {
+    assert_rewrites(
+        "8.4",
+        &[(
+            "proc f {p} {if {$p <= 0} {return $b}; set b 5; puts x$b}\n\
+             puts [catch {f 0} m]:$m; f 1\n",
+            "1:can't read \"b\": no such variable\nx5\n",
+            "return $b",
+        )],
+    );
+}
+
+/// NaN is a number that no arithmetic takes, and from 8.5 no boolean test.
+#[test]
+fn an_operand_that_is_nan_keeps_its_error() {
+    assert_rewrites(
+        "8.4",
+        &[(
+            "proc f {} {set x NaN; if {$x * 1 || 1} {puts y}}\nputs [catch f]\n",
+            "1\n",
+            "",
+        )],
+    );
+    assert_rewrites(
+        "8.5",
+        &[(
+            "puts [catch {if {\"NaN\" || 2} {puts y}}]\n",
+            "1\n",
+            "\"NaN\" || 2",
+        )],
+    );
+}
+
+/// #3354: a folded build chain writes its name as one word.
+#[test]
+fn a_folded_chain_quotes_its_name() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc f {} {set {my var} 1; append {my var} 2; puts ${my var}}\nf\n",
+                "12\n",
+                "",
+            ),
+            (
+                "proc f {} {set {my var} 1; lappend {my var} 3; puts ${my var}}\nf\n",
+                "1 3\n",
+                "",
+            ),
+            (
+                "proc f {} {set {a;b} 1; append {a;b} 2; puts ${a;b}}\nf\n",
+                "12\n",
+                "",
+            ),
+            (
+                "proc f {} {set {a$b} 1; append {a$b} 2; puts ${a$b}}\nf\n",
+                "12\n",
+                "",
+            ),
+            (
+                "proc f {} {set \"my var\" 1; append \"my var\" 2; puts ${my var}}\nf\n",
+                "12\n",
+                "",
+            ),
+            (
+                "proc f {} {set my\\ var 1; append my\\ var 2; puts ${my var}}\nf\n",
+                "12\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// #3354: `aggressive` runs the passes again on the folded chain.
+#[test]
+fn a_folded_chain_is_found_by_its_name_again() {
+    for name in ["a\"b", "a]b", "\"a", "a\"b]c", "a b", "a;b", "a$b", "a[b"] {
+        assert_profile_rewrites(
+            "aggressive",
+            "8.4",
+            &[
+                (
+                    &format!(
+                        "proc f {{}} {{set {{{name}}} 1; append {{{name}}} 2; puts ${{{name}}}}}\nf\n"
+                    ),
+                    "12\n",
+                    "",
+                ),
+                (
+                    &format!(
+                        "proc f {{}} {{set {{{name}}} 1; lappend {{{name}}} 2; puts ${{{name}}}}}\nf\n"
+                    ),
+                    "1 2\n",
+                    "",
+                ),
+            ],
+        );
+    }
+}
+
+/// #3357: a quoted `expr` that calls a function is not its own text.
+#[test]
+fn a_quoted_math_call_is_evaluated() {
+    assert_rewrites(
+        "8.6",
+        &[
+            (
+                "namespace eval tcl::mathfunc {proc sum3 {a b c} {expr {$a+$b+$c}}}\nputs [expr \"sum3(1,2,3)\"]\n",
+                "6\n",
+                "",
+            ),
+            (
+                "puts [catch {expr \"nofunc(1)\"} m]:$m\n",
+                "1:invalid command name \"tcl::mathfunc::nofunc\"\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// #3367: `[expr $c]` evaluates the text of `c`.
+#[test]
+fn an_unbraced_expr_keeps_its_second_reading() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc p {c} {if {[expr $c]} {puts yes} else {puts no}}\np {1==1}\n",
+                "yes\n",
+                "",
+            ),
+            (
+                "proc p {c} {puts [expr {[expr $c]}]}\np {1==1}\n",
                 "1\n",
                 "",
             ),
             (
-                "puts [catch {if {\"NaN\" || 2} {puts y}}]\n",
-                "1\n",
-                "\"NaN\" || 2",
+                "proc p {c} {puts [expr {[expr \"$c\"]}]; puts [expr {[expr $c + 1]}]}\np {1*2}\n",
+                "2\n3\n",
+                "",
             ),
         ],
     );
+}
+
+/// #3356: `foreachLine` reads lines from the file it names.
+#[test]
+fn a_line_loop_does_not_iterate_the_file_name() {
+    assert_rewrites(
+        "9.0",
+        &[
+            (
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h hello; close $h\nproc g {} {foreachLine line tcl-lsp-lines.txt {puts $line}}\ng\nfile delete tcl-lsp-lines.txt\n",
+                "hello\n",
+                "",
+            ),
+            (
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h hello; close $h\nproc g {} {set line x; foreachLine line tcl-lsp-lines.txt {append line 1; puts $line}; puts $line}\ng\nfile delete tcl-lsp-lines.txt\n",
+                "hello1\n\n",
+                "",
+            ),
+            (
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h hello; close $h\nproc g {} {set line x; foreachLine line tcl-lsp-lines.txt {}; puts $line}\ng\nfile delete tcl-lsp-lines.txt\n",
+                "\n",
+                "",
+            ),
+            (
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts -nonewline $h \"\"; close $h\nproc g {} {set line x; foreachLine line tcl-lsp-lines.txt {}; puts $line}\ng\nfile delete tcl-lsp-lines.txt\n",
+                "\n",
+                "",
+            ),
+            (
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h \"a\\nb\"; close $h\nproc g {} {set n 0; foreachLine line tcl-lsp-lines.txt {incr n; if {$line eq \"a\"} continue; break}; puts $n$line}\ng\nfile delete tcl-lsp-lines.txt\n",
+                "2b\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// #3361: a constant that a command substitution gives is no earlier either. An
+/// unreachable read stops nothing.
+#[test]
+fn an_early_read_stays_unset_beside_a_folded_command() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc f {p} {if {$p <= 0} {return $b}; set b [string length abcde]; puts x$b}\nputs [catch {f 0} m]:$m; f 1\n",
+                "1:can't read \"b\": no such variable\nx5\n",
+                "",
+            ),
+            (
+                "proc f {p} {set r [string length abc]; if {$p} {return $b}; set b 5; return $b$r}\nputs [catch {f 1} m]:$m; puts [f 0]\n",
+                "1:can't read \"b\": no such variable\n53\n",
+                "",
+            ),
+            (
+                "proc f {p} {if {$p} {return $b}; set c [string length abcde]; set b [expr {$c+1}]; return $b}\nputs [catch {f 1} m]:$m; puts [f 0]\n",
+                "1:can't read \"b\": no such variable\n6\n",
+                "",
+            ),
+            (
+                "proc f {p} {if 0 {return $b}; set b 5; if {$p} {return $b}; return x$b}\nputs [f 1][f 0]\n",
+                "5x5\n",
+                "{return 5}",
+            ),
+        ],
+    );
+}
+
+/// #3354: a name with a backslash or a loose brace is not written again.
+#[test]
+fn a_name_that_cannot_be_written_again_ends_the_chain() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc f {} {set {a\\\nb} 1; append {a\\\nb} 2; puts [set {a b}]}\nf\n",
+                "12\n",
+                "",
+            ),
+            (
+                "proc f {} {set \"a{b\" 1; append \"a{b\" 2; puts [set \"a{b\"]; puts \"}}}\"}\nf\n",
+                "12\n}}}\n",
+                "",
+            ),
+            (
+                "proc f {} {set {a{x}b} 1; append {a{x}b} 2; puts [set {a{x}b}]}\nf\n",
+                "12\n",
+                "",
+            ),
+            (
+                "proc f {} {set {a\\\nb} 1; lappend {a\\\nb} 2; puts [set {a b}]}\nf\n",
+                "1 2\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// #3356: `foreachLine` takes one name, spaces included.
+#[test]
+fn a_line_loop_binds_one_name() {
+    assert_rewrites(
+        "9.0",
+        &[
+            (
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h a\\nb; close $h\nproc f {} {set {l m} 1; foreachLine {l m} tcl-lsp-lines.txt {puts ${l m}}; puts <${l m}>}\nf\nfile delete tcl-lsp-lines.txt\n",
+                "a\nb\n<>\n",
+                "",
+            ),
+            (
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h a; close $h\nproc f {} {set {l m} 1; foreachLine {l m} tcl-lsp-lines.txt {}; if {${l m} == 1} {puts one} else {puts z}}\nf\nfile delete tcl-lsp-lines.txt\n",
+                "z\n",
+                "",
+            ),
+            (
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h a; close $h\nproc f {} {foreachLine l\\ m tcl-lsp-lines.txt {puts ${l m}}; puts <${l m}>}\nf\nfile delete tcl-lsp-lines.txt\n",
+                "a\n<>\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// #3405: a command in the index of an array element that an expression reads.
+#[test]
+fn an_element_index_command_in_an_expression_runs() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 0; if {$d([incr k]) eq \"a\"} {puts yes} \
+                 else {puts no}}\nf\n",
+                "yes\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 1; if {$d([incr k]) eq \"b\"} {puts yes} \
+                 else {puts no}}\nf\n",
+                "yes\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b 3 stop}; set k 0\n\
+                 while {$d([incr k]) ne \"stop\"} {puts $k}; puts end$k}\nf\n",
+                "1\n2\nend3\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set x 0; set y [expr {$d([incr x])}]; puts $x}\nf\n",
+                "1\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 5; if {$d([set k 2]) eq \"b\"} {puts $k}}\nf\n",
+                "2\n",
+                "",
+            ),
+            (
+                "proc f {p} {array set d {1 a 2 b}; set k 5; if {$d([set $p 2]) eq \"b\"} {puts $k}; \
+                 puts $k}\nf k\n",
+                "2\n2\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1,2 a}; set i 0; set j 1\n\
+                 if {$d([incr i],[incr j]) eq \"a\"} {puts $i$j}; puts $i$j}\nf\n",
+                "12\n12\n",
+                "",
+            ),
+            (
+                "proc bump {n} {upvar 1 $n v; incr v}\n\
+                 proc f {} {array set d {1 a 2 b}; set k 1; if {$d([bump k]) eq \"b\"} {puts yes$k}}\nf\n",
+                "yes2\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 1; puts $d([incr k]); puts $k}\nf\n",
+                "b\n2\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 1; set y \"<$d([incr k])>\"; puts $k}\nf\n",
+                "2\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 0; \
+                 puts [expr {\"$d([incr k])$d([incr k])\" eq \"ab\"}]}\nf\n",
+                "1\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 2 2 z}; set k 0\n\
+                 if {\"$d($d([incr k]))\" eq \"z\"} {puts $k}}\nf\n",
+                "1\n",
+                "",
+            ),
+            (
+                "proc f {} {array set d {1 a 2 b}; set k 1\n\
+                 switch $d([incr k]) {a {puts a$k} b {puts b$k}}}\nf\n",
+                "b2\n",
+                "",
+            ),
+            (
+                "proc f {} {set {d([incr k])} 4; set k 3; puts [expr {${d([incr k])} + 1}],$k}\nf\n",
+                "5,3\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// #3480: before 8.6 a `\x` takes every hex digit, in a list element and in a
+/// regular expression.
+#[test]
+fn a_fold_reads_hex_escapes_by_release() {
+    let cases = [
+        (
+            "proc p {} {foreach e {a\\x20b} {puts [string length $e]}}\np\n",
+            "2\n",
+            "3\n",
+        ),
+        ("proc p {} {puts [regexp {^\\x61b$} ab]}\np\n", "0\n", "1\n"),
+        (
+            "proc p {} {switch -regexp ab {{^\\x61b$} {puts y} default {puts n}}}\np\n",
+            "n\n",
+            "y\n",
+        ),
+        (
+            "proc p {} {regsub {\\x61b} ab z r; puts $r}\np\n",
+            "ab\n",
+            "z\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, before, since) in cases {
+            let expected = if series < "8.6" { before } else { since };
+            let optimised = run_tcl(&[
+                "opt",
+                "--source",
+                source,
+                "--profile",
+                "full",
+                "--dialect",
+                &format!("tcl{series}"),
+            ]);
+            for program in [source, &optimised] {
+                let run = run_tclsh_file(Path::new(&tclsh), program).expect("run program");
+                assert_eq!(
+                    String::from_utf8_lossy(&run.stdout),
+                    expected,
+                    "tclsh{series}:\n{program}"
+                );
+            }
+        }
+    }
+}
+
+/// #3497: BIG-IP takes two hex digits after `\x`, but all of them in a
+/// regular expression.
+#[test]
+fn an_irule_reads_two_hex_digits() {
+    let rule = |body: &str| format!("when HTTP_REQUEST {{\n    {body}\n}}\n");
+    let opt = |body: &str| {
+        run_tcl(&[
+            "opt",
+            "--source",
+            &rule(body),
+            "--profile",
+            "full",
+            "--dialect",
+            "f5-irules",
+        ])
+    };
+    let folded = opt(r#"if {"\x61b" eq "ab"} { log local0. same } else { log local0. differ }"#);
+    assert!(
+        folded.contains("same") && !folded.contains("differ"),
+        "{folded}"
+    );
+    let folded = opt(r#"set b "\x41B"; log local0. "x$b""#);
+    assert!(folded.contains("xAB"), "{folded}");
+    let folded = opt(r#"set n [string length "a\x20b"]; log local0. "n=$n""#);
+    assert!(folded.contains("n=3"), "{folded}");
+    let kept = opt(r#"set n [regexp {^\x61b$} ab]; log local0. "n=$n""#);
+    assert!(kept.contains("regexp"), "{kept}");
+}
+
+/// #3425: the last store of a `try` body is the value a handler's variable
+/// receives.
+#[test]
+fn a_value_a_try_handler_receives_is_kept() {
+    let program =
+        |body: &str| format!("proc f x {{return $x}}\nproc p n {{{body}\nreturn z}}\nputs [p 4]\n");
+    let cases: Vec<(String, &str, &str)> = [
+        ("try {set z 1} on ok m {}; puts $m", "1\nz\n", "set z 1"),
+        (
+            "try {set z 1} on ok m {set y 1}; puts $m",
+            "1\nz\n",
+            "set z 1",
+        ),
+        ("try {set z 1} on 0 {m o} {}; puts $m", "1\nz\n", "set z 1"),
+        (
+            "try {puts a; set z 1} on ok m {}; puts $m",
+            "a\n1\nz\n",
+            "set z 1",
+        ),
+        ("try {set x $n} on ok r {puts $r}", "4\nz\n", "set x"),
+        (
+            "try {set x [f $n]} on ok {r o} {puts $r} finally {puts e}",
+            "4\ne\nz\n",
+            "set x",
+        ),
+        (
+            "try {set x 5} on error e {puts $e} on ok r {puts $r}",
+            "5\nz\n",
+            "set x 5",
+        ),
+        (
+            "try {set x 5} on ok r - on error e {puts [info exists r]}",
+            "1\nz\n",
+            "set x 5",
+        ),
+        (
+            "try {if {$n > 3} {set x 5} else {set x 6}} on ok r {puts $r}",
+            "5\nz\n",
+            "set x 5",
+        ),
+        (
+            "while 1 {try {set x 5} on ok r {puts $r}; break}",
+            "5\nz\n",
+            "set x 5",
+        ),
+        (
+            "try {try {set x 5} finally {puts i}} on ok r {puts $r}",
+            "i\n5\nz\n",
+            "set x 5",
+        ),
+    ]
+    .map(|(body, expected, rewritten)| (program(body), expected, rewritten))
+    .into();
+    let cases: Vec<_> = cases.iter().map(|(s, e, r)| (s.as_str(), *e, *r)).collect();
+    assert_rewrites("8.6", &cases);
+}
+
+/// The index of an array write is read before the write (#3439).
+#[test]
+fn a_store_only_an_array_index_reads_is_kept() {
+    for write in [
+        "set arr($i) 1",
+        "set arr(${i}) 1",
+        "set arr(1,$i) 1; set arr(1) 1",
+        "set arr($i) [list 1]",
+        "set arr($i) [expr {[llength {a b}] - 1}]",
+        "set arr($i) 0; incr arr($i)",
+        "foreach arr($i) {0 1} {}",
+        "foreach {x y} {5 6} arr($i) {0 1} {}",
+        "if {$q} {set arr($i) 1}",
+    ] {
+        let source = format!(
+            "proc p {{{{q 1}}}} {{set i 1; {write}; set i 2; return $i$arr(1)}}\nputs [p]\nputs [p 2]\n"
+        );
+        let top = format!("set q 1; set i 1; {write}; set i 2; puts $i$arr(1)\n");
+        assert_rewrites("8.4", &[(&source, "21\n21\n", ""), (&top, "21\n", "")]);
+    }
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc p {} {set arr(1) 0; set i 1; incr arr($i); set i 2; puts $i$arr(1)}\np\n",
+                "21\n",
+                "",
+            ),
+            (
+                "proc p {} {set i 1; set {arr($i)} 1; set i 2; puts $i[info exists {arr($i)}]}\np\n",
+                "21\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// Binding an element whose key is computed makes the array exist (#3439).
+#[test]
+fn an_element_with_a_computed_key_makes_the_array_exist() {
+    for query in ["[array exists a]", "[info exists a(1)]", "[array size a]"] {
+        for bind in [
+            "foreach a($i) {5 6} {}",
+            "foreach a(1) {5 6} {}",
+            "foreach \"x a($i)\" {5 6} {}",
+            "catch {foo} a($i)",
+            "set z [catch {foo} a($i)]",
+            "foreach x {5 6} {}; foreach y {1} a($i) {5} {}",
+        ] {
+            let source = format!("proc p {{}} {{set i 1; {bind}; if {query} {{puts y}}}}\np\n");
+            assert_rewrites("8.4", &[(&source, "y\n", "")]);
+        }
+        for bind in ["incr a($i)", "incr a(1)", "incr a($i) $i"] {
+            let source = format!("proc p {{}} {{set i 1; {bind}; if {query} {{puts y}}}}\np\n");
+            assert_rewrites("8.5", &[(&source, "y\n", "")]);
+        }
+    }
+}
+
+/// A nested `[expr {…}]` in an `incr` amount, a loop's list or an array index
+/// reads its variables (#3446).
+#[test]
+fn a_nested_expression_in_a_word_kept_as_text_is_read() {
+    let mut cases = Vec::new();
+    for read in [
+        "incr t [expr {$v eq \"abc\"}]",
+        "incr t [expr {[string length $v] - 2}]",
+        "incr t [string length [expr {$v eq \"abc\"}]]",
+        "foreach q [expr {[string length $v] - 2}] {incr t $q}",
+        "foreach q [list [expr {$v eq \"abc\"}]] {incr t $q}",
+        "foreach p 1 q [expr {$v eq \"abc\"}] {incr t $q}",
+        "for {set i 0} {$i < 1} {incr i [expr {[string length $v]}]} {incr t}",
+        "set a([expr {$v eq \"abc\"}]) 1; incr t $a(1)",
+        "set a(0) 0; set a(1) 0; incr a([expr {$v eq \"abc\"}]); incr t $a(1)",
+        "foreach a([expr {$v eq \"abc\"}]) 1 {}; incr t $a(1)",
+    ] {
+        for first in ["set v abc", "set v $n"] {
+            let body = format!("{first}; set t 0; {read}; set v 5; puts $v$t");
+            cases.push(format!("proc p {{n}} {{{body}}}\np abc\n"));
+            cases.push(format!("set n abc; {body}\n"));
+        }
+    }
+    let cases: Vec<_> = cases.iter().map(|s| (s.as_str(), "51\n", "")).collect();
+    assert_rewrites("8.4", &cases);
+}
+
+/// The last word of a tail call can end in an escaped blank (#3505).
+#[test]
+fn a_tail_call_keeps_an_escaped_last_blank() {
+    let body = "if {$n == 0} {return $a}\n return [f [expr {$n - 1}] $a\\ ]";
+    let source = format!("proc f {{n a}} {{{body}}}\nputs <[f 2 x]>\n");
+    assert_rewrites("8.4", &[(&source, "<x  >\n", "")]);
 }

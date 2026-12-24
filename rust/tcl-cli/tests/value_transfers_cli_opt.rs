@@ -165,6 +165,72 @@ fn opt_keeps_the_store_behind_a_nested_increment() {
     assert!(out.contains("set n 1"), "{out}");
 }
 
+/// A command in an array index, or in quotes that open on a brace, writes what
+/// it writes: a later read keeps its own value (#3295).
+#[test]
+fn a_write_in_an_array_index_or_a_braced_quote_is_seen_3295() {
+    for body in [
+        "puts $a([incr i]); puts $i",
+        "puts ${i}$a([incr i]); puts $i",
+        "puts $a($b([incr i])); puts $i",
+        "puts [string length $a([incr i])]; puts $i",
+        "catch {puts $a([incr i])}; puts $i",
+        "set z $a([incr i]); puts $i",
+        "set z \"q$a([incr i])\"; puts $i",
+        "foreach e $a([incr i]) {puts $i}",
+        "set z [expr {$a([incr i])}]; puts $i",
+        "if {$a([incr i]) == 1} {puts yes}; puts $i",
+        "while {$a([incr i]) != 2} {}; puts $i",
+        "puts \"{[incr i]}\"; puts $i",
+        "puts \"{$a([incr i])}\"; puts $i",
+        "set z \"{[incr i]}\"; puts $i",
+        "if {\"{[incr i]}\" eq {x}} {}; puts $i",
+        "puts {$a([incr i])}; puts $i",
+        "set z [expr {\"{[incr i]}\"}]; set z 2; puts $i$z",
+        "set z [expr {\"{[set i 7]}\"}]; set z 2; puts $i$z",
+        "set z [expr {\"{[incr i]}\" eq {x}}]; puts [expr {$i + 1}]; puts $z",
+        "puts [expr {[clock seconds] < 0 ? $a([set i 1]) : 0}]; puts $i",
+        "set z [expr {[clock seconds] < 0 && $a([set i 1])}]; puts $i",
+        "if {[clock seconds] < 0 && $a([set i 1])} {}; puts $i",
+    ] {
+        let source = format!(
+            "array set a {{1 1 2 2}}\narray set b {{1 1}}\n\
+             proc p {{}} {{global a b; set i 0; {body}}}\np\n"
+        );
+        rewrites_that_behave_alike(&source, &[]);
+    }
+}
+
+/// A braced argument is data: the brackets in it write nothing, unless the
+/// command evaluates the word in this frame (#3295).
+#[test]
+fn brackets_in_a_braced_argument_write_only_where_they_run_3295() {
+    for body in [
+        "puts {[set i 7]}; puts $i",
+        "puts {{[set i 7]}}; puts $i",
+        "show {[set i 7]}; puts $i",
+        "show {{[set i 7]}}; puts $i",
+        "eval puts {{[set i 7]}}; puts $i",
+        "regsub a abc {[set i 7]} z; puts $z$i",
+        "regsub a abc {{[set i 7]}} z; puts $z$i",
+        "array set q {a [set i 7]}; puts $i$q(a)",
+        "lsort -command {order [set i 7]} {b a}; puts $i",
+        "run {puts [set i 7]}; puts $i",
+        "subst {[set i 7]}; puts $i",
+        "subst {{[set i 7]}}; puts $i",
+        "expr {[set i 7]}; puts $i",
+        "catch {puts [set i 7]}; puts $i",
+        "catch {puts {[set i 7]}}; puts $i",
+        "eval {puts [set i 7]}; puts $i",
+    ] {
+        let source = format!(
+            "proc show s {{puts <$s>}}\nproc run s {{uplevel 1 $s}}\n\
+             proc order args {{return 1}}\nproc p {{}} {{set i 0; {body}}}\np\n"
+        );
+        rewrites_that_behave_alike(&source, &[]);
+    }
+}
+
 /// A renamed read-modify-write still reads the incoming cell and changes the
 /// value observed by the next command, for both call and assignment hosts.
 #[test]
@@ -549,6 +615,105 @@ fn a_store_stays_for_a_command_that_reads_and_writes_its_variable() {
             !optimised.contains("set gone 1"),
             "tclsh{series}: {optimised}"
         );
+    }
+}
+
+/// Every read in a `return` value keeps its store: one in an array index, in
+/// quotes that open on a brace, or in an expression a nested command takes
+/// (#3337, #3368).
+#[test]
+fn a_read_in_a_return_value_keeps_its_store_3368() {
+    for value in [
+        "$a($k)",
+        "\"v$a($k)\"",
+        "$a($b($k))",
+        "$a([string length $k])",
+        "$a([expr {$k}])",
+        "\"{$k}\"",
+        "\"{$a($k)}\"",
+        "[string length $a($k)]",
+        "[g [expr {$k + 1}]]",
+        "[format %d [expr {$k + 1}]]",
+        "\"v[expr {$k + 1}]\"",
+        "[g [format %d [expr {$k + 1}]]]",
+    ] {
+        for body in [
+            format!("if {{$k <= 0}} {{return $k}}; set k 1; return {value}"),
+            format!("set k 1; return {value}\nreturn $k"),
+            format!("if {{$k > 5}} {{set k 3}} else {{set k 1}}; return {value}"),
+            format!("set n $k; set k 0; while {{$n > 0}} {{incr n -1; set k 1}}; return {value}"),
+            format!("foreach k {{3 1}} {{}}; return {value}"),
+        ] {
+            let source = format!(
+                "array set a {{1 one 3 three}}\narray set b {{1 1}}\nproc g x {{return $x}}\n\
+                 proc p k {{global a b; {body}}}\nputs [p 3]\n"
+            );
+            rewrites_that_behave_alike(&source, &[]);
+        }
+    }
+}
+
+/// A loop's list and an `incr` amount read what a nested expression reads
+/// (#3368).
+#[test]
+fn a_read_in_a_loop_list_or_an_amount_keeps_its_store_3368() {
+    for value in [
+        "[g [expr {$k - 1}]]",
+        "[expr {$k + 1}]",
+        "\"1[g [expr {$k - 1}]]\"",
+        "[g [g [expr {$k + 1}]]]",
+    ] {
+        for body in [
+            format!("foreach q {value} {{puts $q}}"),
+            format!("foreach a {{1 2}} b {value} {{puts $a$b}}"),
+            format!("foreach k {value} {{puts $k}}"),
+            format!("dict for {{a b}} [list x {value}] {{puts $a$b}}"),
+            format!("puts [lmap q {value} {{set q}}]"),
+            format!("set z 1; incr z {value}; puts $z"),
+        ] {
+            let source = format!(
+                "proc g x {{return $x}}\n\
+                 proc p k {{if {{$k == 9}} {{return z}}; set k 1; {body}; return}}\nputs [p 3]\n"
+            );
+            for (series, tclsh) in tclshs_from("8.6") {
+                rewrite_behaves_alike(&source, series, &tclsh);
+            }
+        }
+    }
+}
+
+/// A variable name written with escapes is the variable Tcl reads it as
+/// (#3372, #3375, #3383).
+#[test]
+fn an_escaped_variable_name_is_that_variable_3372() {
+    for body in [
+        r"set n 1; set \x6e 5; return $n",
+        r"set n 1; set \156 5; return $n",
+        r"set n 1; incr \x6e; return $n",
+        r#"set n 1; append "\x6e" 5; return $n"#,
+        r"set n 1; unset \x6e; return [info exists n]",
+        r"set n 1; puts [set \x6e]; set n 4; return $n",
+        r"set n 1; return [info exists \x6e]",
+        r"set n 1; if {[info exists \x6e]} {return y}; return z",
+        r"set n 1; foreach {\x6e m} {5 6} {}; return $n",
+        r"set n 1; set z [set \x6e 5]; return $n",
+        r"set n 1; catch {error x} \x6e; return $n",
+        r"set n 1; regsub a abc b \x6e; return $n",
+        r"set n 1; upvar 0 \x6e m; set m 5; return $n",
+        r"global \x6e; set n 1; return $::n",
+        r"set n 1; for {set \x6e 3} {$n < 5} {incr \x6e} {}; return $n",
+        r"set {a b} 1; append a\ b c; return ${a b}",
+        r"set v(x\ y) [expr {1 + 2}]; return $v(x\ y)",
+        r"set a\{b [expr {1 + 2}]; return [set a\{b]",
+        r"set {a$b} 1; set z [set a\$b]; return $z",
+        r"set a(b) 1; set a(\x62) 5; return $a(b)",
+        r"set a(b) 1; set z $a(\x62); return $z",
+        r"set {a(x y)} 1; set z $a(x\ y); return $z",
+        r"set {a(x y)} 1; set a(x\ y) 5; return $a(x\ y)",
+        r"set \x3a:g 5; return $::g",
+        r"set n 1; se\x74 n 5; return $n",
+    ] {
+        rewrites_that_behave_alike(&format!("proc p {{}} {{{body}}}\nputs [p]\n"), &[]);
     }
 }
 
@@ -2029,7 +2194,8 @@ fn opt_keeps_a_catch_whose_callee_may_raise() {
         ("set value [p maybe]", "bad\n2\n", true),
         ("p 0", "2\n", false),
         ("p 1", "2\n", false),
-        ("error direct", "bad\n2\n", false),
+        // The error writes `errorCode`, which a script can read (#3355).
+        ("error direct", "bad\n2\n", true),
     ];
     for (series, tclsh) in tclshs_from("8.4") {
         for (body, printed, keeps_catch) in programs {
@@ -3621,6 +3787,45 @@ fn opt_still_rewrites_a_store_nothing_else_observes() {
                 "tclsh{series}:\n{program}\n---\n{optimised}"
             );
         }
+    }
+}
+
+/// #3289: a script a variable, a list or a passthrough procedure carries is
+/// not text of the document where it runs. No pass may edit through it, and a
+/// store it reads stays.
+#[test]
+fn no_rewrite_reaches_the_text_of_a_carried_script() {
+    let programs = [
+        "proc h {b} {uplevel 1 $b}\nproc p {} {set x 3; h {puts $x}}\np",
+        "proc p {} {set x 3; set c {puts $x}; eval $c}\np",
+        "proc p {} {set x 3; set c {puts $x}; uplevel 0 $c}\np",
+        "proc p {} {eval [list set x 3]; puts $x; eval [list puts $x]}\np",
+        "proc p {} {eval [list set v 9]; return 1}\nputs [p]",
+        "proc p {} {uplevel 0 [list set v 9]; return 1}\nputs [p]",
+        "proc p {} {set s {set v 9; set v 8}; eval $s; return ok}\nputs [p]",
+        "proc p {} {set c {if {1} {puts a} else {puts b}; set u 1; set u 2; puts $u}; eval $c}\np",
+        "proc h {} {uplevel 1 {puts $x}}\nproc p {} {set x 3; h}\nproc q {} {set x 4; h}\np; q",
+        "proc h {} {uplevel 1 {puts $x}}\nproc p {} {set x 3; puts $x; h}\np",
+        "proc h {} {uplevel 1 {if {$x > 3} {puts hi} else {puts lo}}}\n\
+         proc p {} {set x 3; h}\nproc q {} {set x 4; h}\np; q",
+        "proc h {b} {uplevel 1 $b}\nproc p {c} {set x 3; if {$c} {h {puts $x}}; h {set x 4}; puts $x}\np 1; p 0",
+        "set b {set x 3; puts $x; return [expr {$x + 1}]}\nproc p {} $b\nputs [p]",
+        "set c {proc q {} {set x 3; puts $x}}\neval $c\nq",
+        "proc make {name v} {\nproc $name {x} [subst -nocommands {set z 3; puts \\$z; return $v}]\n}\n\
+         make foo 7\nputs [foo 1]",
+        "proc f {n a} {if {$n == 0} {return $a}; set c {set z [f 0 1]}; eval $c; \
+         return [f [expr {$n - 1}] [expr {$a + $z}]]}\nputs [f 3 0]",
+    ];
+    for program in programs {
+        rewrites_that_behave_alike(program, &["--profile", "full"]);
+    }
+    // The store before the carried script is still forwarded past it.
+    let source = "proc p {} {set x 3; set c {puts $x}; eval $c; puts $x}\np";
+    for (series, optimised) in rewrites_that_behave_alike(source, &["--profile", "full"]) {
+        assert!(
+            optimised.contains("eval $c; puts 3}") && optimised.contains("set x 3"),
+            "tclsh{series}:\n{optimised}"
+        );
     }
 }
 

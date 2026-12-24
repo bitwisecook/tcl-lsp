@@ -129,6 +129,8 @@ O130 chain folding, and O125 code sinking. Its name-level half,
 type inference, sharing and the native-integer proof read, takes its root-frame
 peers (`g` and `::g` in the root frame, #2305, and `g` with a link to it
 however the link spells it, #3349) from the same module.
+It also covers the root-frame globals the runtime writes as a script runs, such
+as `errorInfo` and `errorCode` (`SpecialVarSpec::runtime_written`, #3355).
 
 The name-level answer is flow-insensitive. A name any `global`, `variable`,
 `upvar` or literal `trace` of the body binds counts for every store to it, and

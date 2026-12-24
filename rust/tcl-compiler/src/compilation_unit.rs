@@ -618,6 +618,7 @@ impl<'a> FunctionBuildInputs<'a> {
                 || self.trace_facts.deferred_writes.any,
             config: self.config,
             caller_places: None,
+            host_places: None,
         }
     }
 }
@@ -1164,7 +1165,7 @@ impl FunctionUnit {
     /// offset-aware seam for the memoised (offset-0) path.
     #[must_use]
     pub fn abs_span(&self, span: tcl_lexer::Span) -> tcl_lexer::Span {
-        if self.base_offset == 0 {
+        if self.base_offset == 0 || crate::carried::is_carried(span) {
             return span;
         }
         let s = (i64::from(span.start()) + self.base_offset).max(0);
@@ -1180,7 +1181,7 @@ impl FunctionUnit {
     /// [`Self::base_offset`] (see [`Self::abs_span`]).
     #[must_use]
     pub fn abs_pos(&self, pos: u32) -> u32 {
-        if self.base_offset == 0 {
+        if self.base_offset == 0 || crate::carried::is_carried_position(pos) {
             return pos;
         }
         // Clamped to `>= 0`; saturate a degenerate out-of-range offset.
@@ -2205,7 +2206,7 @@ impl CompilationUnit {
         };
         let methods = Self::build_method_units(&ir_module, &extra_callers, body_unit_context);
         let body_units = Self::build_body_units(&ir_module, &extra_callers, body_unit_context);
-        let connection_scope = Self::build_connection_scope(&procedures);
+        let connection_scope = Self::build_connection_scope(&procedures, &ir_module, registry);
         Self {
             transfers: module_procedures.into_summaries(),
             source: source.to_owned(),
@@ -2327,14 +2328,21 @@ impl CompilationUnit {
     /// `None` lets non-iRules consumers skip the empty sweep.
     fn build_connection_scope(
         procedures: &HashMap<String, FunctionUnit>,
+        module: &IrModule,
+        registry: &CommandRegistry,
     ) -> Option<crate::connection_scope::ConnectionScope> {
         let when_procs: HashMap<String, FunctionUnit> = procedures
             .iter()
             .filter(|(qname, _)| qname.starts_with("::when::"))
             .map(|(qname, unit)| (qname.clone(), unit.clone()))
             .collect();
-        (!when_procs.is_empty())
-            .then(|| crate::connection_scope::build_connection_scope(&when_procs))
+        let priority = |qname: &str| {
+            let handler = module.procedures.get(qname);
+            handler.map_or(500, |handler| handler.base_priority)
+        };
+        (!when_procs.is_empty()).then(|| {
+            crate::connection_scope::build_connection_scope(&when_procs, priority, registry)
+        })
     }
 
     /// Lower the synthetic *body units* (`apply` lambdas and `namespace eval`

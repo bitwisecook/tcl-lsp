@@ -505,6 +505,9 @@ pub(crate) struct LatticeDriver<'a> {
     /// invocation was evaluated: Tcl substitutes every word before it runs
     /// the command, so the command never ran.
     word_error: Cell<bool>,
+    /// Whether a protected script ended in an error since
+    /// [`Self::take_caught_error`] last asked.
+    caught_error: Cell<bool>,
     /// The last explanation recorded per statement.
     explanations: RefCell<BTreeMap<(u32, u32), RouteExplanation>>,
     /// The folded type of each definition the last evaluation of its
@@ -639,6 +642,16 @@ impl ExistenceStep {
             ExistenceOutcome::Unbind => Self::Set(Existence::Unbound),
             ExistenceOutcome::Preserve => Self::PRESERVE,
             ExistenceOutcome::MayBind(kind) => Self::Join(Existence::Bound(kind)),
+        }
+    }
+
+    /// The step the array takes when one of its elements takes `self`: a
+    /// binding of the element binds the array.
+    pub(crate) const fn on_array(self) -> Self {
+        match self {
+            Self::Set(Existence::Bound(_)) => Self::Set(Existence::Bound(BindingKind::Array)),
+            Self::Join(Existence::Bound(_)) => Self::Join(Existence::Bound(BindingKind::Array)),
+            step => step,
         }
     }
 
@@ -1333,6 +1346,7 @@ impl<'a> LatticeDriver<'a> {
             explaining: Cell::new(None),
             throwing: Cell::new(false),
             word_error: Cell::new(false),
+            caught_error: Cell::new(false),
             explanations: RefCell::new(BTreeMap::new()),
             folded: RefCell::new(HashMap::new()),
             preserved: RefCell::new(HashMap::new()),
@@ -1889,6 +1903,12 @@ impl<'a> LatticeDriver<'a> {
     /// are recorded against it; `None` between statements.
     pub(crate) fn explaining(&self, span: Option<Span>) {
         self.explaining.set(span);
+    }
+
+    /// Whether a protected script ended in an error since the last call: Tcl
+    /// writes `errorInfo` and `errorCode` for it, caught or not.
+    pub(crate) fn take_caught_error(&self) -> bool {
+        self.caught_error.take()
     }
 
     /// Say whether the statements about to be evaluated sit where a throw
@@ -3619,6 +3639,16 @@ impl<'a> LatticeDriver<'a> {
                         .iter()
                         .find(|(binder, _)| binder == name && !aliases.contains(name))
                         .map_or(LatticeValue::Overdefined, |(_, value)| value.clone());
+                    let existence = if binders.contains(name) || aliases.contains(name) {
+                        existence
+                    } else if binders.iter().any(|binder| {
+                        let base = crate::sccp::place_base(binder);
+                        base != binder && base == name
+                    }) {
+                        existence.on_array()
+                    } else {
+                        ExistenceStep::UNKNOWN
+                    };
                     DefAnswer {
                         existence,
                         ..DefAnswer::untyped(*key, value)
@@ -4582,6 +4612,7 @@ impl<'a> LatticeDriver<'a> {
                     error_code,
                     ..
                 } => {
+                    self.caught_error.set(true);
                     completion = CompletionOutcome::Error {
                         written: state.writes.len(),
                         message,
@@ -6891,11 +6922,12 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> AnalysisInputs
             .operand(id)
             .map(|operand| operand.text)
             .ok_or(DeclineReason::NotExact)?;
-        // A dynamic-key target (`incr a($i)`) never interns a symbol — that
-        // miss is permanent, so it must widen: pending would launder a
+        // A dynamic-key target (`incr a($i)`) is an element that is not known,
+        // never the scalar `a`, so it must widen: pending would launder a
         // fanned element's stale constant through the join.
         let name = crate::naming::element_var_name(text);
-        if self.ssa.var_symbol(name).is_none() {
+        let dynamic_key = text.contains('(') && !name.contains('(');
+        if dynamic_key || self.ssa.var_symbol(name).is_none() {
             return Err(DeclineReason::DynamicName);
         }
         Ok(place_named(name))
