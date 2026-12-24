@@ -1639,6 +1639,7 @@ fn rename_proc(
         });
     }
     dedup_edits(&mut edits);
+    crate::loop_names::refuse_several_namespaces(source, analysis, line_index, &edits)?;
     Ok(Some(edits))
 }
 
@@ -1773,6 +1774,7 @@ fn rename_class(
         });
     }
     dedup_edits(&mut edits);
+    crate::loop_names::refuse_several_namespaces(source, analysis, line_index, &edits)?;
     Ok(Some(edits))
 }
 

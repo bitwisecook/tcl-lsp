@@ -1006,13 +1006,26 @@ pub(crate) fn export_pattern_rename_refusal(
 }
 
 /// [`export_pattern_rename_refusal`] over the whole workspace: the export, the
-/// ensemble and the call may each be in a different document.
+/// ensemble and the call may each be in a different document. Refuses too when
+/// a document calls the command through an ensemble in a way that only the
+/// ensemble's own document can follow.
 #[must_use]
 pub fn workspace_export_pattern_rename_refusal(
     index: &crate::workspace_index::WorkspaceIndex,
     qualified: &str,
     new_name: &str,
 ) -> Option<RenameRefusal> {
+    if let Some(uri) = index.unfollowed_ensemble_call(qualified) {
+        return Some(RenameRefusal {
+            reason: format!(
+                "`{qualified}` is a subcommand of an ensemble that {} calls through `-parameters` \
+                 or through another ensemble, and the calls there cannot be followed, so the \
+                 rename could miss one",
+                uri.rsplit('/').next().unwrap_or(uri)
+            ),
+            range: None,
+        });
+    }
     let lost = index.export_rename_break(qualified, new_name)?;
     let (ns, old_tail) = tcl_syntax::naming::key_holder_and_tail(qualified);
     let new_tail = new_name.rsplit("::").next().unwrap_or(new_name);

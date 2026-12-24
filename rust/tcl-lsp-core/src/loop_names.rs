@@ -30,6 +30,9 @@ use tcl_lexer::{LexerConfig, LineIndex, Span, Token, TokenType};
 use tcl_registry::hooks::AnalyserHookId;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
+use crate::definition::{LspRange, span_to_range};
+use crate::references::MAX_DISPATCH_SCAN_DEPTH;
+use crate::rename::TextEdit;
 use crate::rename_safety::{RenameRefusal, walk_document};
 
 const NAMES_A_DEFINITION: Traits = Traits::INSTALLS_NAMED_DEFINITION.union(Traits::IS_OO_METACLASS);
@@ -168,6 +171,127 @@ pub(crate) fn naming_elements(
     elements.sort_by_key(|span| span.start());
     elements.dedup();
     Ok(elements)
+}
+
+/// The bodies a loop evaluates in several namespaces: that of `namespace eval
+/// $n {…}` in `foreach n {a b} {…}`. A name written there stands for a command
+/// in each of them.
+#[must_use]
+pub fn bodies_in_several_namespaces(source: &str, dialect: &str) -> Vec<Span> {
+    let profile = crate::profile_for_dialect(dialect);
+    let mut walk = NamespaceLoops {
+        source,
+        registry: crate::registry_for_dialect_profile(profile),
+        config: LexerConfig::from_grammar(profile.grammar),
+        vars: Vec::new(),
+        found: Vec::new(),
+    };
+    if source.contains('$') {
+        walk.region(0, source.len(), 0);
+    }
+    walk.found
+}
+
+/// Refuse a rename that edits a name in one of
+/// [`bodies_in_several_namespaces`], since the commands of the other
+/// namespaces keep the old name everywhere else.
+pub(crate) fn refuse_several_namespaces(
+    source: &str,
+    analysis: &AnalysisResult,
+    line_index: &LineIndex,
+    edits: &[TextEdit],
+) -> Result<(), RenameRefusal> {
+    let start_of = |range: &LspRange| (range.start_line, range.start_character);
+    for body in bodies_in_several_namespaces(source, &analysis.dialect) {
+        let range = span_to_range(source, line_index, body);
+        let within = start_of(&range)..(range.end_line, range.end_character);
+        if edits
+            .iter()
+            .any(|edit| !edit.new_text.starts_with("::") && within.contains(&start_of(&edit.range)))
+        {
+            return Err(RenameRefusal::at(
+                SEVERAL_NAMESPACES.to_owned(),
+                source,
+                line_index,
+                Some(body),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Why [`bodies_in_several_namespaces`] refuse a rename.
+pub const SEVERAL_NAMESPACES: &str = "cannot rename this: a loop evaluates the body it is written \
+     in for several namespaces, so the one name stands for a command in each of them.";
+
+struct NamespaceLoops<'a> {
+    source: &'a str,
+    registry: &'a CommandRegistry,
+    config: LexerConfig,
+    /// The variables of the enclosing loops that run more than once.
+    vars: Vec<String>,
+    found: Vec<Span>,
+}
+
+impl NamespaceLoops<'_> {
+    fn region(&mut self, start: usize, end: usize, depth: u32) {
+        if start >= end || MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+            return;
+        }
+        let commands = segment_commands_with_offset_and_config(
+            &self.source[start..end],
+            u32::try_from(start).unwrap_or(0),
+            self.config,
+        );
+        for command in &commands {
+            let args: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
+            let known = self.vars.len();
+            self.enter_loop(command);
+            let repeated = self.vars.iter().any(|var| {
+                !words_from_var(self.registry, command, var, &[ArgRole::NamespaceName]).is_empty()
+            });
+            for at in self
+                .registry
+                .arg_indices_for_role(command.name(), &args, ArgRole::Body)
+            {
+                let Some(body) = command.argv.get(at + 1) else {
+                    continue;
+                };
+                if body.kind != TokenType::Str {
+                    continue;
+                }
+                if repeated {
+                    self.found.push(body.span);
+                } else {
+                    let (start, end) =
+                        crate::references::strip_outer_braces(self.source, body.span);
+                    self.region(start, end, depth + 1);
+                }
+            }
+            self.vars.truncate(known);
+        }
+    }
+
+    /// Note the variables `command` gives more than one value in turn.
+    fn enter_loop(&mut self, command: &SegmentedCommand) {
+        let is_loop = self
+            .registry
+            .get(command.name())
+            .is_some_and(|spec| spec.analyser_hook == Some(AnalyserHookId::Foreach));
+        if !is_loop || command.argv.len() < 4 {
+            return;
+        }
+        for pair in command.argv[1..command.argv.len() - 1].as_chunks::<2>().0 {
+            let [vars, list] = pair.map(|word| {
+                word_text(self.source, word)
+                    .and_then(|text| tcl_syntax::list::split_list_raw(text).ok())
+            });
+            let Some(vars) = vars else { continue };
+            if list.is_none_or(|list| list.len() > vars.len()) {
+                self.vars.extend(vars.into_iter().map(str::to_owned));
+            }
+        }
+    }
 }
 
 /// The arguments of `command` in one of `roles` that read `var`.

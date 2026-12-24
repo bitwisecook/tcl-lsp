@@ -46,7 +46,8 @@ use super::types::{CodeFix, InstanceCommandBinding, Severity};
 
 /// A command head collected from a `[...]` substitution / expression scan,
 /// ready to push as a `command_invocations` entry:
-/// `(name, head-span, argc, callback_arity, ensemble_subcommand_candidate)`.
+/// `(name, head-span, argc, callback_arity, ensemble_subcommand_candidate,
+/// command_end)`.
 /// `argc` is the nested call's statically-known argument count (`None` when
 /// `{*}`-expanded); `callback_arity` is `Some` only for an
 /// `ArgRole::CommandPrefix` callback head (so the callback arity check runs)
@@ -61,6 +62,7 @@ type CollectedHead = (
     Option<usize>,
     Option<AppendedArity>,
     Option<Span>,
+    Option<u32>,
 );
 
 /// Maximum nested-body recursion depth for [`Analyser::analyse_body`].
@@ -1587,6 +1589,7 @@ impl Analyser {
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
                     subcommand_word,
+                    command_end: arg_tokens_in.last().map(|&word| word_end(word)),
                 },
             );
             // iRules ``call PROC ARG...`` — record an additional
@@ -1810,6 +1813,7 @@ impl Analyser {
                 is_mathfunc_call: false,
                 ensemble_dispatch: None,
                 subcommand_word: None,
+                command_end: None,
             },
         );
     }
@@ -4459,6 +4463,7 @@ impl Analyser {
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
                     subcommand_word: None,
+                    command_end: None,
                 },
             );
         }
@@ -4510,6 +4515,7 @@ impl Analyser {
                 is_mathfunc_call: false,
                 ensemble_dispatch: None,
                 subcommand_word: None,
+                command_end: None,
             },
         );
     }
@@ -4550,6 +4556,7 @@ impl Analyser {
                 is_mathfunc_call: false,
                 ensemble_dispatch: Some(entry.provenance),
                 subcommand_word: None,
+                command_end: None,
             },
         );
     }
@@ -4584,6 +4591,7 @@ impl Analyser {
                 is_mathfunc_call: true,
                 ensemble_dispatch: None,
                 subcommand_word: None,
+                command_end: None,
             },
         );
     }
@@ -5816,7 +5824,7 @@ impl Analyser {
     /// call to a cross-file proc *inside a substitution* (`set x [helper a b c]`)
     /// still draws the cross-file arity error.
     fn push_collected_heads(&mut self, heads: Vec<CollectedHead>, scope_path: &[usize]) {
-        for (name, range, argc, callback_arity, subcommand_word) in heads {
+        for (name, range, argc, callback_arity, subcommand_word, command_end) in heads {
             let resolved = self.resolve_command_qualified_name(&name, scope_path);
             self.result.command_invocations.push(
                 crate::signature_scan::types::SignatureCommandInvocation {
@@ -5834,6 +5842,7 @@ impl Analyser {
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
                     subcommand_word,
+                    command_end,
                 },
             );
         }
@@ -5888,6 +5897,7 @@ impl Analyser {
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
                     subcommand_word: None,
+                    command_end: None,
                 },
             );
         }
@@ -7206,6 +7216,11 @@ fn segment_argc(seg: &SegmentedCommand) -> Option<usize> {
     Some(seg.argv.len().saturating_sub(1))
 }
 
+/// Offset just past a word, its closing delimiter included.
+fn word_end(word: Token) -> u32 {
+    word.span.end() + u32::from(word.content_offset)
+}
+
 /// The content span of a nested command's first argument when it is a literal
 /// word (the `[...]` counterpart of [`Analyser::literal_subcommand_word`]).
 fn nested_subcommand_word(sm: &SourceMap<'_>, seg: &SegmentedCommand) -> Option<Span> {
@@ -7278,6 +7293,7 @@ fn record_command_invocations(
             segment_argc(seg),
             None,
             nested_subcommand_word(sm, seg),
+            seg.argv.last().map(|&word| word_end(word)),
         ));
     }
     let name = nested_registry_head(seg, Some(collected.bindings));
@@ -7392,7 +7408,7 @@ fn record_nested_command_prefixes(
     for inv in
         crate::signature_scan::command_prefix::command_prefix_invocations(registry, name, words)
     {
-        out.push((inv.head, inv.span, None, Some(inv.appended), None));
+        out.push((inv.head, inv.span, None, Some(inv.appended), None, None));
     }
 }
 

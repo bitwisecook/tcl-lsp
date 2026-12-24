@@ -12264,6 +12264,7 @@ fn analyse_w123_package_require_gate_suppresses_when_recorded() {
             is_mathfunc_call: false,
             ensemble_dispatch: None,
             subcommand_word: None,
+            command_end: None,
         });
     let registry = tcl_registry::CommandRegistry::build_default();
     a.emit_unresolved_command_diagnostics(&registry);

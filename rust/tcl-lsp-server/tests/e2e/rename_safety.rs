@@ -1513,6 +1513,39 @@ fn a_command_a_loop_names_renames_with_its_list_word() {
     assert!(refusal.contains("computed name"), "{refusal}");
 }
 
+/// One definition in a loop over namespaces makes a command in each, so a
+/// rename would leave the calls of the others with the old name.
+#[test]
+fn a_loop_over_namespaces_refuses_the_rename_3539() {
+    let mut lsp = Lsp::tcl();
+    let source = "foreach n {a b} {namespace eval $n {proc work {} {return hit}; proc go {} {work}}}\nputs [a::work][b::work][a::go]\n";
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, source);
+    for (line, ch) in [(0, 42), (1, 9)] {
+        let refusal = lsp.rename_error(&uri, line, ch, "fresh").to_string();
+        assert!(refusal.contains("each of them"), "{refusal}");
+    }
+    let caller = unique_uri("tcl");
+    lsp.open_ready(&caller, "puts [a::work]\n");
+    let refusal = lsp.rename_error(&caller, 0, 9, "fresh").to_string();
+    assert!(refusal.contains("each of them"), "{refusal}");
+    lsp.close_document(&caller);
+    lsp.close_document(&uri);
+
+    let calls = "namespace eval a {proc work {} {}}\nnamespace eval b {proc work {} {}}\nforeach n {a b} {if 1 {namespace eval $n {work}}}\n";
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, calls);
+    let refusal = lsp.rename_error(&uri, 0, 24, "fresh").to_string();
+    assert!(refusal.contains("each of them"), "{refusal}");
+    lsp.close_document(&uri);
+
+    let once = "foreach n {a} {namespace eval $n {proc work {} {return hit}}}\nputs [a::work]\n";
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, once);
+    let edits = rename_edits(&lsp.rename(&uri, 1, 9, "fresh"));
+    assert_eq!(edits.values().map(Vec::len).sum::<usize>(), 2, "{edits:?}");
+}
+
 // `$n` is the whole name, so each list word keeps a command of its own even
 // where the names end alike. `${n}::work` gives all of them one last name.
 #[test]
@@ -1537,5 +1570,5 @@ fn commands_a_loop_names_in_several_namespaces_rename_apart() {
     let uri = unique_uri("tcl");
     lsp.open_ready(&uri, &prefixed);
     let refusal = lsp.rename_error(&uri, 3, 10, "fresh").to_string();
-    assert!(refusal.contains("computed name"), "{refusal}");
+    assert!(refusal.contains("would not give the new name"), "{refusal}");
 }

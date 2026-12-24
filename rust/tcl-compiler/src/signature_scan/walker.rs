@@ -129,6 +129,7 @@ pub(super) fn scan(
                 is_mathfunc_call: false,
                 ensemble_dispatch: None,
                 subcommand_word: None,
+                command_end: None,
             });
         // Record command-prefix callback heads (`lsort -command cb`, `trace
         // add … cb`, …) as their own invocations so background-scanned files
@@ -442,6 +443,7 @@ fn record_command_prefix_invocations(cmd: &SegmentedCommand, head: &str, ctx: &m
                 is_mathfunc_call: false,
                 ensemble_dispatch: None,
                 subcommand_word: None,
+                command_end: None,
             });
     }
 }

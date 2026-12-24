@@ -54,6 +54,8 @@ use crate::signature_scan::types::{
     EnsembleSubcommandProvenance, OpenEnsembleDispatch, SignatureCommandInvocation,
 };
 
+use crate::segmenter::segment_commands_with_offset_and_config;
+
 use super::Analyser;
 use super::indirection::in_effect_within;
 use super::namespace_exports::{
@@ -136,6 +138,7 @@ impl<'r> DispatchTable<'r> {
                 .map(|&(_, target)| EnsembleSubcommandTarget {
                     target: target.to_owned(),
                     provenance: EnsembleSubcommandProvenance::Exports,
+                    baked: false,
                 })
         })
     }
@@ -144,7 +147,8 @@ impl<'r> DispatchTable<'r> {
 /// One namespace's procs and export events, placed once for many queries.
 struct NamespaceCommands<'r> {
     events: Vec<ExportEvent<'r, PlacedOffset>>,
-    /// Each proc's tail, qualified name and earliest definition.
+    /// The tail, qualified name and earliest definition of each proc and of
+    /// each ensemble, which another ensemble can export.
     procs: Vec<(&'r str, &'r str, u32)>,
 }
 
@@ -162,6 +166,10 @@ impl<'r> NamespaceCommands<'r> {
             .chain(result.proc_declaration_sites.iter().map(|(q, s)| (q, *s)))
             .filter_map(|(q, span)| Some((tail_in(q)?, q.as_str(), span.start())))
             .filter(|(_, q, _)| result.all_procs.contains_key(*q))
+            .chain(result.ensembles.iter().filter_map(|r| {
+                let name = r.ensemble.as_str();
+                Some((tail_in(name)?, name, r.at))
+            }))
             .collect();
         procs.sort_unstable();
         procs.dedup_by_key(|&mut (tail, ..)| tail);
@@ -196,6 +204,38 @@ impl<'r> NamespaceCommands<'r> {
 
 fn placed(result: &AnalysisResult, at: u32) -> PlacedOffset {
     (at, result.innermost_definition_body_span(at))
+}
+
+/// The ensembles of a document and what their namespaces hold, read once for
+/// many calls.
+struct DocumentTables<'r> {
+    result: &'r AnalysisResult,
+    records: HashMap<String, Vec<(&'r EnsembleTable, PlacedOffset)>>,
+    namespaces: HashMap<&'r str, NamespaceCommands<'r>>,
+}
+
+impl<'r> DocumentTables<'r> {
+    /// The command `ensemble` runs for `sub` at `call`.
+    fn resolve(
+        &mut self,
+        ensemble: &str,
+        sub: &str,
+        call: PlacedOffset,
+    ) -> Option<EnsembleSubcommandTarget> {
+        let result = self.result;
+        if !self.records.contains_key(ensemble) {
+            let records = records_of(result, ensemble).collect();
+            self.records.insert(ensemble.to_owned(), records);
+        }
+        let table = DispatchTable::at(self.records[ensemble].iter().copied(), &LoadOrder, call);
+        let exported = table.exports_of.map_or_else(Vec::new, |ns| {
+            self.namespaces
+                .entry(ns)
+                .or_insert_with(|| NamespaceCommands::new(result, ns))
+                .exported_at(call)
+        });
+        table.resolve(sub, !result.ensemble_refuses_prefixes(ensemble), &exported)
+    }
 }
 
 fn records_of<'r>(
@@ -360,6 +400,7 @@ impl Analyser {
                 subs.entry(tail).or_insert(EnsembleSubcommandTarget {
                     target,
                     provenance: EnsembleSubcommandProvenance::Exports,
+                    baked: false,
                 });
             }
         }
@@ -386,14 +427,17 @@ impl Analyser {
             .iter()
             .map(|e| crate::naming::key_tail(e))
             .collect();
-        let mut records: HashMap<&str, Vec<(&EnsembleTable, PlacedOffset)>> = HashMap::new();
-        let mut namespaces: HashMap<&str, NamespaceCommands<'_>> = HashMap::new();
+        let mut tables = DocumentTables {
+            result,
+            records: HashMap::new(),
+            namespaces: HashMap::new(),
+        };
         let objects = ObjectCommands::of(result);
         let mut settled = Vec::new();
         for inv in &result.command_invocations {
-            let Some((word, sub)) = self.subcommand_text(inv) else {
+            if inv.subcommand_word.is_none() && inv.command_end.is_none() {
                 continue;
-            };
+            }
             let head = inv.resolved_qualified_name.as_deref().unwrap_or_default();
             if !tails.contains(crate::naming::key_tail(head)) {
                 continue;
@@ -414,26 +458,33 @@ impl Analyser {
             else {
                 continue;
             };
-            let call = placed(result, inv.range.start());
-            let table = DispatchTable::at(
-                records
-                    .entry(ensemble)
-                    .or_insert_with(|| records_of(result, ensemble).collect())
-                    .iter()
-                    .copied(),
-                &LoadOrder,
-                call,
-            );
-            let exported = table.exports_of.map_or_else(Vec::new, |ns| {
-                namespaces
-                    .entry(ns)
-                    .or_insert_with(|| NamespaceCommands::new(result, ns))
-                    .exported_at(call)
-            });
-            let prefixes = !result.ensemble_refuses_prefixes(ensemble);
-            if let Some(target) = table.resolve(sub, prefixes, &exported) {
-                let argc = inv.argc.map(|argc| argc.saturating_sub(1));
+            let mut ensemble = ensemble.to_owned();
+            let mut words = self.call_words(inv);
+            let mut argc = inv.argc;
+            loop {
+                let Some(parameters) = result.parameters_of_ensemble(&ensemble) else {
+                    break;
+                };
+                let at = parameters as usize;
+                let Some(word) = words.get(at).copied().flatten() else {
+                    break;
+                };
+                let sub = &self.source[word.start() as usize..word.end() as usize];
+                let call = placed(result, inv.range.start());
+                let Some(target) = tables.resolve(&ensemble, sub, call) else {
+                    break;
+                };
+                // The target gets the parameters, then what follows.
+                words.remove(at);
+                argc = argc.map(|argc| argc.saturating_sub(1));
+                let nested = (!target.baked
+                    && ensembles.contains(target.target.as_str())
+                    && !objects.may_include(&target.target)
+                    && !defined_here(result, &target.target))
+                .then(|| target.target.clone());
                 settled.push((sub.to_owned(), word, target, argc));
+                let Some(next) = nested else { break };
+                ensemble = next;
             }
         }
         for (sub, word, target, argc) in settled {
@@ -478,6 +529,35 @@ impl Analyser {
             .collect();
         open.sort_by_key(|o| (o.range.start(), o.range.end()));
         self.result.open_ensemble_dispatches = open;
+    }
+
+    /// Where each argument of `inv` is written, `None` for a computed one, up
+    /// to the first `{*}` word.
+    fn call_words(&self, inv: &SignatureCommandInvocation) -> Vec<Option<Span>> {
+        let start = inv.range.start();
+        let Some(text) = inv
+            .command_end
+            .and_then(|end| self.source.get(start as usize..end as usize))
+        else {
+            return inv.subcommand_word.into_iter().map(Some).collect();
+        };
+        let commands = segment_commands_with_offset_and_config(text, start, self.lexer_config());
+        let Some(command) = commands.first() else {
+            return Vec::new();
+        };
+        let expanded =
+            |at: usize| command.expand_word.as_ref().and_then(|e| e.get(at)) == Some(&true);
+        (1..command.argv.len())
+            .take_while(|&at| !expanded(at))
+            .map(|at| {
+                let word = command.texts.get(at).filter(|text| !text.is_empty())?;
+                let span = super::diagnostics::subcommand_content_span(command.argv[at]);
+                let written = self
+                    .source
+                    .get(span.start() as usize..span.end() as usize)?;
+                (written == word && !crate::naming::is_dynamic_word(word)).then_some(span)
+            })
+            .collect()
     }
 
     /// The span and text of the word `inv` would hand an ensemble as its

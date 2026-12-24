@@ -904,3 +904,116 @@ fn a_delimited_export_word_keeps_its_delimiters() {
         }
     }
 }
+
+/// Every `@` marks one spelling of the proc's name. A rename from any of them
+/// rewrites them all and nothing else, and references list the same places.
+fn assert_marked_sites(marked: &str) {
+    let source = marked.replace('@', "");
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, &source);
+    let mut want = Vec::new();
+    for (line, text) in (0u32..).zip(marked.lines()) {
+        for (seen, (at, _)) in text.match_indices('@').enumerate() {
+            want.push((line, u32::try_from(at - seen).unwrap()));
+        }
+    }
+    let sites: Vec<_> = want
+        .iter()
+        .map(|&(line, ch)| (uri.clone(), u64::from(line), u64::from(ch)))
+        .collect();
+    for &(line, ch) in &want {
+        let renamed = lsp.rename(&uri, line, ch, "fresh");
+        assert_eq!(edit_sites(&renamed), sites, "from {line}:{ch} of\n{source}");
+        let found = lsp.references(&uri, line, ch, true);
+        for site in &sites {
+            assert!(
+                reference_sites(&found).contains(site),
+                "{site:?} from {line}:{ch} of\n{source}"
+            );
+        }
+    }
+}
+
+/// The subcommand of an ensemble can be an ensemble itself.
+/// tclsh 8.5.19 to 9.1.0 run each program before and after the rename.
+#[test]
+fn a_call_through_nested_ensembles_is_renamed_3539() {
+    for marked in [
+        "namespace eval a {namespace eval b {proc @work {} {return w}; namespace export *; namespace ensemble create}; namespace export b; namespace ensemble create}\nputs [a b @work]\nputs [a::b @work]\n",
+        "namespace eval a::b::c {proc @work {x} {return $x}; namespace export @work; namespace ensemble create}\nnamespace eval a::b {namespace export c; namespace ensemble create}\nnamespace eval a {namespace export b; namespace ensemble create}\nproc main {} {a b c @work 1}\nputs [main][a b c {@work} 2]\n",
+        "namespace eval a {namespace eval b {proc @work {} {return w}; namespace ensemble create -subcommands {@work}}; namespace ensemble create -map {go ::a::b}}\nputs [a go @work]\n",
+    ] {
+        assert_marked_sites(marked);
+    }
+}
+
+/// `-map` and `-subcommands` values can be built where they are given. A key
+/// of a map is not the proc's name.
+#[test]
+fn an_ensemble_list_built_in_place_is_renamed_3539() {
+    let tool = "namespace eval tool {proc @work {args} {return w}; namespace ensemble create";
+    for marked in [
+        format!(
+            "{tool}}}\nnamespace ensemble configure tool -map [list work ::tool::@work]\nputs [tool work]\n"
+        ),
+        format!("{tool} -map [dict create work ::tool::@work]}}\nputs [tool work]\n"),
+        format!(
+            "{tool} -map [list go [list ::tool::@work 1] at {{::tool::@work 2}}]}}\nputs [tool go][tool at]\n"
+        ),
+        format!(
+            "{tool} -map {{at ::tool::other}}}}\nproc tool::other {{}} {{}}\nnamespace ensemble configure tool -map [dict replace [namespace ensemble configure tool -map] go ::tool::@work]\nputs [tool go]\n"
+        ),
+        format!("{tool} -subcommands [list @work]}}\nputs [tool @work]\n"),
+    ] {
+        assert_marked_sites(&marked.replace("::tool::@work", "@::tool::work"));
+    }
+}
+
+/// With `-parameters` the subcommand comes after them (tclsh 8.6.18 to 9.1.0).
+#[test]
+fn a_subcommand_after_ensemble_parameters_is_renamed_3539() {
+    for marked in [
+        "namespace eval tool {proc @work {p x} {return $p$x}; namespace export *; namespace ensemble create -parameters {p}}\nputs [tool 1 @work 2]\nputs [tool work @work work]\n",
+        "namespace eval tool {proc @work {p q} {return $p$q}; namespace export *; namespace ensemble create -parameters [list p q]}\nset v 1\nputs [tool $v [clock seconds] @work]\n",
+        "namespace eval a {namespace eval b {proc @work {p} {return $p}; namespace export *; namespace ensemble create -parameters p}; namespace export *; namespace ensemble create -parameters p}\nputs [a b b @work]\n",
+    ] {
+        assert_marked_sites(marked);
+    }
+}
+
+/// Another file does not know where the subcommand is in these calls, so the
+/// rename says so instead of missing them.
+#[test]
+fn a_call_that_cannot_be_followed_elsewhere_refuses_the_rename_3539() {
+    for (tool, call, follows) in [
+        (
+            "namespace eval a {namespace eval b {proc work {} {return w}; namespace export *; namespace ensemble create}; namespace export b; namespace ensemble create}\n",
+            "puts [a b work]\n",
+            false,
+        ),
+        (
+            "namespace eval a {namespace eval b {proc work {} {return w}; namespace export *; namespace ensemble create}; namespace export b; namespace ensemble create}\n",
+            "puts [a::b work]\n",
+            true,
+        ),
+        (
+            "namespace eval a {proc zz {} {}; proc work {p} {return w}; namespace export *; namespace ensemble create -parameters p}\n",
+            "set v 1\nputs [a $v work]\n",
+            false,
+        ),
+    ] {
+        let mut lsp = Lsp::tcl();
+        let (lib, main) = (unique_uri("tcl"), unique_uri("tcl"));
+        lsp.open_ready(&lib, tool);
+        lsp.open_ready(&main, call);
+        let ch = u32::try_from(tool.find("work").unwrap()).unwrap();
+        if follows {
+            let renamed = lsp.rename(&lib, 0, ch, "fresh");
+            assert_eq!(edit_sites(&renamed).len(), 2, "{call}: {renamed}");
+        } else {
+            let refused = lsp.rename_error(&lib, 0, ch, "fresh").to_string();
+            assert!(refused.contains("cannot be followed"), "{call}: {refused}");
+        }
+    }
+}

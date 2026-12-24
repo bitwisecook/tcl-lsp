@@ -728,6 +728,9 @@ pub enum DictionaryOverlay {
     Dictionary(usize),
     /// An alternating key/value tail, starting at this post-head index.
     Pairs(usize),
+    /// The alternating keys and values that make up the whole result, starting
+    /// at this post-head index.
+    Created(usize),
 }
 
 /// Dictionary operands and the default backing binding an ensemble call needs.
@@ -885,7 +888,7 @@ impl InvocationFacts {
 
 impl<'r, 'w> ResolvedInvocation<'r, 'w> {
     /// Project the final dictionary operand of a merge or the key/value
-    /// operands of a replacement. Consumers still need to establish the
+    /// operands of a creation or a replacement. Consumers still need to establish the
     /// runtime binding and the literal values of these words.
     #[must_use]
     pub fn dictionary_overlay(&self) -> Option<ResolvedDictionaryOverlay> {
@@ -902,6 +905,7 @@ impl<'r, 'w> ResolvedInvocation<'r, 'w> {
         let count = self.words.arguments().len().checked_sub(first_operand)?;
         let operands = match operation {
             "merge" if count >= 2 => DictionaryOverlay::Dictionary(first_operand + count - 1),
+            "create" if count >= 2 && count % 2 == 0 => DictionaryOverlay::Created(first_operand),
             "replace" if count >= 3 && count % 2 == 1 => {
                 DictionaryOverlay::Pairs(first_operand + 1)
             }

@@ -225,6 +225,9 @@ pub struct EnsembleSubcommandTarget {
     pub target: String,
     /// Which option declared the mapping.
     pub provenance: crate::signature_scan::types::EnsembleSubcommandProvenance,
+    /// The `-map` target has words after the command, which come before those
+    /// of the call.
+    pub baked: bool,
 }
 
 /// One same-file user-call arity candidate, buffered during the command
@@ -2573,6 +2576,9 @@ pub struct AnalysisResult {
     /// [`Self::resolve_ensemble_subcommand`] so navigation does not follow
     /// an abbreviation the ensemble would refuse.
     pub prefixless_ensembles: std::collections::HashSet<String>,
+    /// How many `-parameters` each ensemble this file creates or configures
+    /// takes before its subcommand word. `None` when that cannot be told.
+    pub ensemble_parameters: HashMap<String, Option<u32>>,
     /// Namespace import records.
     pub namespace_imports: Vec<SignatureNamespaceImport>,
     /// Namespace `forget` records — the removal half of the import edge's
@@ -3074,6 +3080,25 @@ impl AnalysisResult {
                 .contains(&format!("::{}", ensemble.trim_start_matches(':')))
     }
 
+    /// The number of words `ensemble` takes before its subcommand, when it is
+    /// known.
+    #[must_use]
+    pub fn parameters_of_ensemble(&self, ensemble: &str) -> Option<u32> {
+        self.ensemble_parameters
+            .get(ensemble)
+            .copied()
+            .unwrap_or(Some(0))
+    }
+
+    /// Record that `ensemble` takes `count` words before its subcommand. Two
+    /// different counts leave it unknown.
+    pub(super) fn record_ensemble_parameters(&mut self, ensemble: String, count: Option<u32>) {
+        self.ensemble_parameters
+            .entry(ensemble)
+            .and_modify(|known| *known = known.filter(|_| *known == count))
+            .or_insert(count);
+    }
+
     /// Resolve `sub` against the subcommands recorded for the ensemble
     /// command `ensemble`, the way the ensemble itself would
     /// (`NsEnsembleImplementationCmd`): an exact name first, then — unless
@@ -3094,6 +3119,9 @@ impl AnalysisResult {
         ensemble: &str,
         sub: &str,
     ) -> Option<&EnsembleSubcommandTarget> {
+        if self.parameters_of_ensemble(ensemble) != Some(0) {
+            return None;
+        }
         let subs = self.ensemble_subcommand_targets.get(ensemble)?;
         if let Some(entry) = subs.get(sub) {
             return Some(entry); // the exact-name probe C does first

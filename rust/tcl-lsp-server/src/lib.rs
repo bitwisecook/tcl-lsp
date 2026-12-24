@@ -18577,9 +18577,21 @@ impl Backend {
                 {
                     return Ok(false);
                 }
-                targets.insert(parsed.clone(), doc);
+                let repeated =
+                    core_loop_names::bodies_in_several_namespaces(&doc.text, &doc.dialect);
+                targets.insert(parsed.clone(), (doc, repeated));
             }
-            let target_doc = &targets[&parsed];
+            let (target_doc, repeated) = &targets[&parsed];
+            if !intent.new_text.starts_with("::")
+                && repeated
+                    .iter()
+                    .any(|body| (body.start()..body.end()).contains(&intent.span.start()))
+            {
+                return Err(core_rename_safety::RenameRefusal {
+                    reason: format!("{} ({})", core_loop_names::SEVERAL_NAMESPACES, intent.uri),
+                    range: None,
+                });
+            }
             // A definition whose name word is computed there has no written
             // name to replace.
             if core_loop_names::is_computed_word(&target_doc.text, intent.span) {

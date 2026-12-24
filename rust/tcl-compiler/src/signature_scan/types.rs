@@ -616,6 +616,9 @@ pub struct SignatureCommandInvocation {
     /// subcommand, should the head turn out to be an ensemble. `None` for a
     /// computed or `{*}`-expanded word.
     pub subcommand_word: Option<Span>,
+    /// Offset just past the command's last word, or `None` for a command that
+    /// is not written out as one. Its other words can be read from the source.
+    pub command_end: Option<u32>,
 }
 
 /// The first argument of a call whose head no definition in its document

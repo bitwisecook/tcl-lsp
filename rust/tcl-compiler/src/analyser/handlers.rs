@@ -272,6 +272,24 @@ fn literal_ensemble_operand(segment: &SegmentedCommand, index: usize) -> Option<
     .then_some((text.as_str(), tok))
 }
 
+/// One element of an ensemble option's list value.
+struct EnsembleListElement {
+    /// Its text, or `None` when a substitution computes it.
+    text: Option<String>,
+    /// Where it is written.
+    span: Span,
+    /// It is the first word of a list that has more.
+    baked: bool,
+}
+
+impl EnsembleListElement {
+    fn literal(&self) -> Option<&String> {
+        self.text
+            .as_ref()
+            .filter(|text| !crate::naming::is_dynamic_word(text))
+    }
+}
+
 /// Whether a written-variable word names a static variable: a non-empty word
 /// that substitutes nothing, or an element of an array whose name is written
 /// literally — the key may substitute (`incr hits($word)`), the base may not.
@@ -4488,6 +4506,8 @@ impl Analyser {
 
         let mut i = 0usize;
         let mut explicit = None;
+        // `create` without the option takes none.
+        let mut parameters = is_create.then_some(Some(0));
         while i < opts.len() {
             let Some(spec) = option_specs.iter().find(|o| o.matches(opts[i].as_str())) else {
                 i += 1;
@@ -4516,15 +4536,16 @@ impl Analyser {
                 // this redirect to the target.
                 "-map" => {
                     let entries = explicit.get_or_insert_with(Vec::new);
-                    if let (Some(value), Some(tok)) = (value, value_tok)
-                        && let Some((text, text_tok)) = self.ensemble_list_literal(value, tok)
-                    {
-                        entries.extend(self.record_ensemble_map_targets(
-                            &text,
-                            text_tok,
-                            scope_path,
-                            ensemble_key.as_deref(),
-                        ));
+                    if let (Some(value), Some(tok)) = (value, value_tok) {
+                        if let Some(elements) = self.ensemble_list_elements(value, tok) {
+                            entries.extend(self.record_ensemble_map_targets(
+                                &elements,
+                                scope_path,
+                                ensemble_key.as_deref(),
+                            ));
+                        } else {
+                            self.record_replaced_map_targets(tok, scope_path);
+                        }
                     }
                 }
                 // `-subcommands {a b c}` — each subcommand `a` dispatches to
@@ -4532,23 +4553,31 @@ impl Analyser {
                 "-subcommands" => {
                     let entries = explicit.get_or_insert_with(Vec::new);
                     if let (Some(value), Some(tok)) = (value, value_tok)
-                        && let Some((text, text_tok)) = self.ensemble_list_literal(value, tok)
+                        && let Some(elements) = self.ensemble_list_elements(value, tok)
                     {
                         entries.extend(self.record_ensemble_subcommands(
-                            &text,
-                            text_tok,
+                            &elements,
                             &ns_prefix,
                             ensemble_key.as_deref(),
                         ));
                     }
                 }
                 "-prefixes" => self.record_ensemble_prefixes(value, ensemble_key.as_deref()),
+                "-parameters" => {
+                    parameters = Some(value.zip(value_tok).and_then(|(value, tok)| {
+                        let elements = self.ensemble_list_elements(value, tok)?;
+                        u32::try_from(elements.len()).ok()
+                    }));
+                }
                 _ => {}
             }
             i += 1 + spec.value_word_count(opts, i);
         }
         if let Some(key) = ensemble_key {
             let at = arg_tokens.get(1).map_or(0, |t| t.span.start());
+            if let Some(count) = parameters {
+                self.result.record_ensemble_parameters(key.clone(), count);
+            }
             self.record_ensemble(&ns, &key, explicit, is_create, at);
         }
         if is_configure {
@@ -4615,45 +4644,104 @@ impl Analyser {
         }
     }
 
-    /// Resolve a `-map`/`-subcommands` option value to its statically-known
-    /// list text + representative token, or `None` when nothing static can
-    /// be extracted.
+    /// The elements of a `-map`, `-subcommands` or `-parameters` value, or
+    /// `None` when nothing static can be extracted.
     ///
-    /// A plain literal (`{sub target …}`) passes through unchanged — the
-    /// pre-existing, common case, where `-command`'s own equivalent
-    /// dynamic-value check (`starts_with('$')`/`starts_with('[')`) already
-    /// guards a *whole*-value dynamic. `-map`/`-subcommands` additionally
-    /// tolerate one dynamic *element* among literal ones today
-    /// ([`Self::list_word_elements`]'s per-element `is_dynamic_word`), but a
-    /// value that is itself one whole dynamic `[...]` substitution is not a
-    /// list at all — naively word-splitting
-    /// `[dict merge [namespace ensemble configure tk -map] {systray
-    /// ::tk::systray}]` would misread fragments of the *expression*
-    /// (`"tk"`, `"configure"`, …) as bogus subcommand/target pairs, which is
-    /// worse than abstaining. For a dictionary merge the final operand can
-    /// still supply known entries.
-    fn ensemble_list_literal(&self, value: &str, value_tok: Token) -> Option<(String, Token)> {
+    /// The value may be written as a literal (`{sub target …}`) or built where
+    /// it stands (`[list sub target …]`, `[dict create sub target …]`). When
+    /// it merges into another dictionary, only the entries this command adds
+    /// are known. Any other substitution is not a list as written: splitting
+    /// `[dict merge [namespace ensemble configure tk -map] $more]` into words
+    /// would read `tk` and `configure` as entries.
+    fn ensemble_list_elements(
+        &self,
+        value: &str,
+        value_tok: Token,
+    ) -> Option<Vec<EnsembleListElement>> {
         if !crate::naming::is_dynamic_word(value) {
-            return Some((value.to_owned(), value_tok));
+            return Some(Self::list_word_elements(value, value_tok));
+        }
+        let built = |segment: &SegmentedCommand, first: usize| {
+            (first..segment.args().len())
+                .map(|at| self.built_list_element(segment, at))
+                .collect()
+        };
+        if let Some(segment) = self.list_building_command(value_tok) {
+            return Some(built(&segment, 0));
         }
         let (segment, overlay) = self.ensemble_dictionary_overlay(value_tok)?;
-        let tcl_registry::resolved_invocation::DictionaryOverlay::Dictionary(index) = overlay
+        match overlay {
+            tcl_registry::resolved_invocation::DictionaryOverlay::Dictionary(index) => {
+                let (text, tok) = literal_ensemble_operand(&segment, index)?;
+                Some(Self::list_word_elements(text, tok))
+            }
+            tcl_registry::resolved_invocation::DictionaryOverlay::Created(first) => {
+                Some(built(&segment, first))
+            }
+            tcl_registry::resolved_invocation::DictionaryOverlay::Pairs(_) => None,
+        }
+    }
+
+    /// Record the targets `[dict replace $map sub target …]` adds to a map as
+    /// command references. Which subcommands the ensemble has afterwards is
+    /// [`Self::record_load_time_ensemble_configuration`]'s question.
+    fn record_replaced_map_targets(&mut self, value_tok: Token, scope_path: &[usize]) {
+        let Some((segment, tcl_registry::resolved_invocation::DictionaryOverlay::Pairs(first))) =
+            self.ensemble_dictionary_overlay(value_tok)
+        else {
+            return;
+        };
+        let elements: Vec<_> = (first..segment.args().len())
+            .map(|at| self.built_list_element(&segment, at))
+            .collect();
+        self.record_ensemble_map_targets(&elements, scope_path, None);
+    }
+
+    /// The one command in `tok` when it builds a list from its words.
+    fn list_building_command(&self, tok: Token) -> Option<SegmentedCommand> {
+        let segment = self.sole_substituted_command(tok)?;
+        let crate::realm::HeadVerdict::Builtin(head) = self
+            .head_identities
+            .verdict_at(segment.name(), segment.span.start())
         else {
             return None;
         };
-        let (text, tok) = literal_ensemble_operand(&segment, index)?;
-        Some((text.to_owned(), tok))
+        self.registry
+            .as_deref()?
+            .get(&head)?
+            .traits
+            .contains(tcl_registry::Traits::BUILDS_COMMAND_PREFIX)
+            .then_some(segment)
     }
 
-    /// The registry projects the operands that survive in the dictionary
-    /// result regardless of the preceding dictionaries' contents.
-    fn ensemble_dictionary_overlay(
-        &self,
-        value_tok: Token,
-    ) -> Option<(
-        SegmentedCommand,
-        tcl_registry::resolved_invocation::DictionaryOverlay,
-    )> {
+    /// The word at `at` of a command that builds a list, as a list element. A
+    /// word that builds a list itself stands for its first element.
+    fn built_list_element(&self, segment: &SegmentedCommand, at: usize) -> EnsembleListElement {
+        if let Some((text, tok)) = literal_ensemble_operand(segment, at) {
+            let span = super::diagnostics::subcommand_content_span(tok);
+            let written = self.source.get(span.start() as usize..span.end() as usize);
+            return EnsembleListElement {
+                text: (written == Some(text)).then(|| text.to_owned()),
+                span,
+                baked: false,
+            };
+        }
+        let tok = segment.arg_tokens()[at];
+        self.list_building_command(tok)
+            .filter(|inner| !inner.args().is_empty())
+            .map(|inner| EnsembleListElement {
+                baked: inner.args().len() > 1,
+                ..self.built_list_element(&inner, 0)
+            })
+            .unwrap_or(EnsembleListElement {
+                text: None,
+                span: tok.span,
+                baked: false,
+            })
+    }
+
+    /// The command of a `[…]` word that holds exactly one, without `{*}`.
+    fn sole_substituted_command(&self, value_tok: Token) -> Option<SegmentedCommand> {
         if value_tok.kind != TokenType::Cmd {
             return None;
         }
@@ -4668,15 +4756,25 @@ impl Analyser {
         if segments.len() != 1 {
             return None;
         }
-        let segment = segments.pop()?;
-        if segment.is_partial
-            || segment
-                .expand_word
-                .as_ref()
-                .is_some_and(|expanded| expanded.iter().any(|&word| word))
-        {
-            return None;
-        }
+        segments.pop().filter(|segment| {
+            !segment.is_partial
+                && !segment
+                    .expand_word
+                    .as_ref()
+                    .is_some_and(|expanded| expanded.iter().any(|&word| word))
+        })
+    }
+
+    /// The registry projects the operands that survive in the dictionary
+    /// result regardless of the preceding dictionaries' contents.
+    fn ensemble_dictionary_overlay(
+        &self,
+        value_tok: Token,
+    ) -> Option<(
+        SegmentedCommand,
+        tcl_registry::resolved_invocation::DictionaryOverlay,
+    )> {
+        let segment = self.sole_substituted_command(value_tok)?;
         let crate::realm::HeadVerdict::Builtin(head) = self
             .head_identities
             .verdict_at(segment.name(), segment.span.start())
@@ -4892,8 +4990,7 @@ impl Analyser {
             .collect()
     }
 
-    /// The `(element, span)` pairs of a list word's *top-level* Tcl-list
-    /// elements — proper brace/quote-aware splitting
+    /// The *top-level* Tcl-list elements of a list word — proper brace/quote-aware splitting
     /// ([`find_element`]), not naive whitespace splitting, so a braced
     /// multi-word element (`{source b.tcl}`, the shape a `-map` *target*
     /// commonly takes — see [`Self::record_ensemble_map_targets`]) comes
@@ -4910,7 +5007,7 @@ impl Analyser {
     /// discarding everything already parsed. Shared by the ensemble
     /// `-map` / `-subcommands` extraction; a dynamic element is left for
     /// the caller to skip.
-    fn list_word_elements(list_text: &str, tok: Token) -> Vec<(String, Span)> {
+    fn list_word_elements(list_text: &str, tok: Token) -> Vec<EnsembleListElement> {
         let content_start = tok.span.start() + u32::from(tok.content_offset);
         let mut out = Vec::new();
         let mut pos = 0usize;
@@ -4918,7 +5015,11 @@ impl Analyser {
             if let Some(text) = list_text.get(el.value.clone()) {
                 let start = content_start + u32::try_from(el.value.start).unwrap_or(0);
                 let end = content_start + u32::try_from(el.value.end).unwrap_or(0);
-                out.push((text.to_string(), Span::new(start, end)));
+                out.push(EnsembleListElement {
+                    text: Some(text.to_owned()),
+                    span: Span::new(start, end),
+                    baked: false,
+                });
             }
             pos = el.next;
         }
@@ -5020,8 +5121,7 @@ impl Analyser {
     /// blind in exactly the same way already, for the direct-call case).
     fn record_ensemble_map_targets(
         &mut self,
-        list_text: &str,
-        tok: Token,
+        elements: &[EnsembleListElement],
         scope_path: &[usize],
         ensemble_key: Option<&str>,
     ) -> Vec<(String, super::types::EnsembleSubcommandTarget)> {
@@ -5032,29 +5132,28 @@ impl Analyser {
                 .or_default()
                 .clear();
         }
-        for pair in Self::list_word_elements(list_text, tok).chunks(2) {
-            let [(sub, _), (target, span)] = pair else {
+        for [key_word, target_word] in elements.as_chunks::<2>().0 {
+            let (sub, span) = (key_word.text.as_ref(), target_word.span);
+            let Some(target) = target_word.literal() else {
                 continue;
             };
-            if crate::naming::is_dynamic_word(target) {
-                continue;
-            }
             let Some((head, head_span)) = Self::command_prefix_head(target, span.start()) else {
                 continue;
             };
-            if let Some(key) = ensemble_key {
+            if let Some((key, sub)) = ensemble_key.zip(sub) {
                 self.ensemble_command_maps
                     .entry(key.to_string())
                     .or_default()
                     .insert(sub.clone(), head.clone());
             }
             let resolved = self.resolve_command_qualified_name(&head, scope_path);
-            if let Some(key) = ensemble_key
+            if let Some((key, sub)) = ensemble_key.zip(sub)
                 && !crate::naming::is_dynamic_word(sub)
             {
                 let entry = super::types::EnsembleSubcommandTarget {
                     target: resolved.clone(),
                     provenance: crate::signature_scan::types::EnsembleSubcommandProvenance::Map,
+                    baked: target_word.baked || head_span != span,
                 };
                 self.result
                     .ensemble_subcommand_targets
@@ -5082,22 +5181,23 @@ impl Analyser {
     /// rewrite the entry and the dispatch word with it.
     fn record_ensemble_subcommands(
         &mut self,
-        list_text: &str,
-        tok: Token,
+        elements: &[EnsembleListElement],
         ns_prefix: &str,
         ensemble_key: Option<&str>,
     ) -> Vec<(String, super::types::EnsembleSubcommandTarget)> {
         let mut entries = Vec::new();
-        for (elem, span) in Self::list_word_elements(list_text, tok) {
-            if crate::naming::is_dynamic_word(&elem) {
+        for element in elements {
+            let Some(elem) = element.literal().cloned() else {
                 continue;
-            }
+            };
+            let span = element.span;
             let resolved = qualify(ns_prefix, &elem);
             if let Some(key) = ensemble_key {
                 let entry = super::types::EnsembleSubcommandTarget {
                     target: resolved.clone(),
                     provenance:
                         crate::signature_scan::types::EnsembleSubcommandProvenance::Subcommands,
+                    baked: false,
                 };
                 self.result
                     .ensemble_subcommand_targets
