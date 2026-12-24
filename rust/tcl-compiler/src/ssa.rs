@@ -1606,23 +1606,18 @@ fn nonlocal_names_and_defsites(
 /// bodies when we can positively identify them as single-token
 /// braced literals.
 fn is_braced_arg(tokens: Option<&CommandTokens>, arg_index: usize) -> bool {
-    let Some(tokens) = tokens else {
-        return false;
-    };
     // tokens.argv includes the command name at index 0; args are 1-based.
-    let tok_index = arg_index + 1;
-    if tok_index >= tokens.single_token_word.len() {
-        return false;
-    }
-    if !tokens.single_token_word[tok_index] {
-        return false;
-    }
+    tokens.is_some_and(|tokens| {
+        is_braced_word(&tokens.single_token_word, &tokens.argv_texts, arg_index + 1)
+    })
+}
+
+fn is_braced_word(single_token_word: &[bool], argv_texts: &[String], word: usize) -> bool {
     // A single-token word from a VAR or CMD token is not braced.
-    if let Some(text) = tokens.argv_texts.get(tok_index) {
-        !text.starts_with("${") && !text.starts_with('[')
-    } else {
-        true
-    }
+    single_token_word.get(word) == Some(&true)
+        && argv_texts
+            .get(word)
+            .is_none_or(|text| !text.starts_with("${") && !text.starts_with('['))
 }
 
 /// Return BODY arg indices that should be excluded from local statement uses.
@@ -1634,6 +1629,17 @@ pub(crate) fn structural_body_indices(
     command: &str,
     args: &[String],
     tokens: Option<&CommandTokens>,
+    registry: &CommandRegistry,
+) -> HashSet<usize> {
+    structural_word_indices(command, args, &|idx| is_braced_arg(tokens, idx), registry)
+}
+
+/// [`structural_body_indices`] where `braced` says which arguments are one
+/// braced word.
+fn structural_word_indices(
+    command: &str,
+    args: &[String],
+    braced: &dyn Fn(usize) -> bool,
     registry: &CommandRegistry,
 ) -> HashSet<usize> {
     use tcl_registry::{ArgRole, BodyKind};
@@ -1649,9 +1655,7 @@ pub(crate) fn structural_body_indices(
     // user proc / TclOO body / recovery artefact — is NOT skipped: its braced
     // body still recurses.
     if registry.get(command).is_none() && registry.known_in_any_dialect(command) {
-        return (0..args.len())
-            .filter(|&idx| is_braced_arg(tokens, idx))
-            .collect();
+        return (0..args.len()).filter(|&idx| braced(idx)).collect();
     }
 
     // The registry-declared `body_kind` on each spec /
@@ -1674,13 +1678,13 @@ pub(crate) fn structural_body_indices(
     // duplicates it, drawing a false `W210` on the lambda's own parameters
     // Unconditional, not gated on `body_kind`: the role is
     // itself the "fresh frame" statement.  A *dynamic* lambda (`apply
-    // $lambda`) is not braced, so `is_braced_arg` keeps it a genuine read.
+    // $lambda`) is not braced, so `braced` keeps it a genuine read.
     let lambda_words: HashSet<usize> = {
         let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
         registry
             .arg_indices_for_role(command, &arg_strs, ArgRole::LambdaLiteral)
             .into_iter()
-            .filter(|&idx| idx < args.len() && is_braced_arg(tokens, idx))
+            .filter(|&idx| idx < args.len() && braced(idx))
             .collect()
     };
 
@@ -1699,13 +1703,58 @@ pub(crate) fn structural_body_indices(
             let candidates = registry.arg_indices_for_role(command, &arg_strs, ArgRole::Body);
             return candidates
                 .into_iter()
-                .filter(|&idx| idx < args.len() && is_braced_arg(tokens, idx))
+                .filter(|&idx| idx < args.len() && braced(idx))
                 .chain(lambda_words)
                 .collect();
         }
     }
 
     lambda_words
+}
+
+/// `script`, a body that runs in the enclosing frame, with the words that do
+/// not blanked: the bodies of the procedures, methods, lambdas and namespaces
+/// it defines. `catch {proc m {x} {return $x}}` reads no `x` here.
+fn in_frame_script<'s>(
+    script: &'s str,
+    config: tcl_lexer::LexerConfig,
+    registry: &CommandRegistry,
+    depth: u32,
+) -> std::borrow::Cow<'s, str> {
+    use tcl_registry::ArgRole;
+
+    let mut out = std::borrow::Cow::Borrowed(script);
+    if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) || !script.contains('{') {
+        return out;
+    }
+    for command in crate::segmenter::segment_commands_with_offset_and_config(script, 0, config) {
+        let Some((head, args)) = command.texts.split_first() else {
+            continue;
+        };
+        let braced = |idx: usize| {
+            is_braced_word(&command.single_token_word, &command.texts, idx + 1)
+                && command.argv[idx + 1].kind == tcl_lexer::TokenType::Str
+        };
+        let elsewhere = structural_word_indices(head, args, &braced, registry);
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let here = registry.arg_indices_for_role(head, &words, ArgRole::Body);
+        for (idx, arg) in args.iter().enumerate().filter(|(idx, _)| braced(*idx)) {
+            let replacement = if elsewhere.contains(&idx) {
+                " ".repeat(arg.len())
+            } else if here.contains(&idx) {
+                in_frame_script(arg, config, registry, depth + 1).into_owned()
+            } else {
+                continue;
+            };
+            let token = &command.argv[idx + 1];
+            let start = (token.span.start() + u32::from(token.content_offset)) as usize;
+            if script.get(start..start + arg.len()) == Some(arg) {
+                out.to_mut()
+                    .replace_range(start..start + arg.len(), &replacement);
+            }
+        }
+    }
+    out
 }
 
 /// Extract variable names used (read) by an IR statement.
@@ -2320,6 +2369,8 @@ fn scan_command_words(
     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
     let expr_indices =
         registry.arg_indices_for_role(lookup, &arg_strs, tcl_registry::ArgRole::Expr);
+    let own_frame_bodies =
+        registry.arg_indices_for_role(lookup, &arg_strs, tcl_registry::ArgRole::Body);
     // Whether the registry describes this command at all — the difference
     // between a braced word that is known **data** and one that is merely
     // *unclassified*. See [`braced_word_class`].
@@ -2335,7 +2386,13 @@ fn scan_command_words(
                 .extend(scanner.scan_expression(&expr, registry));
             continue;
         }
-        for name in scanner.scan_word(arg, registry) {
+        let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+        let read = if braced && own_frame_bodies.contains(&idx) && arg.contains('$') {
+            in_frame_script(arg, config, registry, 0)
+        } else {
+            std::borrow::Cow::Borrowed(arg.as_str())
+        };
+        for name in scanner.scan_word(&read, registry) {
             let class = braced_word_class(&BracedWordSite {
                 braced,
                 evaluated_in_frame: in_frame_braced.contains(&idx),
@@ -2343,7 +2400,7 @@ fn scan_command_words(
                 word: arg,
                 name: &name,
                 registry,
-                config: tcl_lexer::LexerConfig::for_profile(registry.profile()),
+                config,
             });
             match class {
                 UseClass::Quoted => out.quoted.insert(name),

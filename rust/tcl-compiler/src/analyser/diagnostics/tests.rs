@@ -6852,6 +6852,28 @@ fn w210_fires_for(src: &str, var: &str) -> bool {
         .any(|d| d.code == DiagCode::W210 && d.message.contains(&needle))
 }
 
+/// A definition's parameters belong to its own frame, also inside `catch`
+/// (tclsh 8.6.18: every script below completes, and the last two raise
+/// `can't read "x": no such variable` in the enclosing frame).
+#[test]
+fn w210_not_fired_for_a_definition_inside_a_caught_body_3177() {
+    for body in [
+        "proc m {x} {return $x}",
+        "oo::class create Foo {method m {x} {return $x}}",
+        "oo::define Foo {method m {x} {return $x}}",
+        "oo::define Foo method m {x} {return $x}",
+        "namespace eval q {proc m {x} {return $x}}",
+        "apply {{x} {return $x}} 1",
+        "catch {proc m {x} {return $x}}",
+        "if {1} {proc m {x} {return $x}}",
+    ] {
+        assert!(!w210_fires_for(&format!("catch {{{body}}}"), "x"), "{body}");
+    }
+    for body in ["puts $x", "proc m {x} {return $x}; puts $x"] {
+        assert!(w210_fires_for(&format!("catch {{{body}}}"), "x"), "{body}");
+    }
+}
+
 #[test]
 fn fp_rbs_13_tailcall_is_a_terminator() {
     // Bug 1 / FP-RBS-13: `tailcall` replaces the current frame and never
