@@ -151,10 +151,34 @@ impl Analyser {
         if root_class_may_answer(result, registry, &teardown.method) {
             return Vec::new();
         }
-        let path = result
-            .namespace_paths
-            .get(&teardown.namespace)
-            .map_or(&[][..], Vec::as_slice);
+        // The paths that may be in force at the call have to agree on what it
+        // destroys, and a computed one could lead anywhere.
+        let mut outcomes = result
+            .namespace_path_history
+            .possible_paths(&teardown.namespace, at, None)
+            .map(|path| {
+                path.map_or_else(Vec::new, |path| {
+                    self.torn_down_through(teardown, path, family, registry)
+                })
+            });
+        let first = outcomes.next().unwrap_or_default();
+        if outcomes.all(|other| other == first) {
+            first
+        } else {
+            Vec::new()
+        }
+    }
+
+    /// [`Self::torn_down_commands`] under one namespace path.
+    fn torn_down_through(
+        &self,
+        teardown: &ObjectTeardown,
+        path: &[String],
+        family: &ClassFamily,
+        registry: &CommandRegistry,
+    ) -> Vec<String> {
+        let at = teardown.offset;
+        let result = &self.result;
         let candidates = crate::naming::command_resolution_candidates(
             &teardown.namespace,
             path,
