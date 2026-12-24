@@ -564,7 +564,7 @@ fn tcl_prefix_match(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // Some(opts) ⇒ -error given. Options precede the trailing `table string`;
     // `-error`/`-message` need a value that must not intrude into those last two
     // arguments.
-    let mut error_opts: Option<Vec<u8>> = None;
+    let mut error_opts: Option<Vec<Vec<u8>>> = None;
     let opt_end = argv.len() - 2;
     let mut i = 2;
     while i < opt_end {
@@ -593,7 +593,7 @@ fn tcl_prefix_match(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 if elems.len() % 2 != 0 {
                     return interp.set_error(b"error options must have an even number of elements");
                 }
-                error_opts = Some(val);
+                error_opts = Some(elems);
                 i += 2;
             }
             Err(m) => return interp.set_error(&m),
@@ -634,7 +634,27 @@ fn tcl_prefix_match(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         &s,
         matches!(miss, Resolution::Ambiguous),
     );
-    interp.set_error(&m)
+    let Some(opts) = error_opts else {
+        return interp.set_error(&m);
+    };
+    // `Tcl_SetReturnOptions`: the message returned under the caller's options,
+    // whose level is 1 unless they say otherwise.
+    let words: Vec<_> = [b"return".to_vec()]
+        .into_iter()
+        .chain(opts)
+        .chain([b"-code".to_vec(), b"1".to_vec(), m])
+        .map(|word| new_string(&word))
+        .collect();
+    for &word in &words {
+        // SAFETY: a fresh object, released below.
+        unsafe { obj::incr_ref_count(word) };
+    }
+    let code = crate::builtins::ret(interp, &words);
+    for &word in &words {
+        // SAFETY: the reference taken above.
+        unsafe { obj::decr_ref_count(word) };
+    }
+    code
 }
 
 fn tcl_prefix_all(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
@@ -934,7 +954,10 @@ fn str_map(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let s = obj_bytes(argv[argv.len() - 1]);
     let pairs = match crate::parse::split_list(&mapping) {
         Ok(p) => p,
-        Err(e) => return interp.set_error(e.message()),
+        Err(e) => {
+            let message = crate::parse::list_error_message(&mapping, e);
+            return interp.set_error(&message);
+        }
     };
     if pairs.len() % 2 != 0 {
         return interp.set_error(b"char map list unbalanced");

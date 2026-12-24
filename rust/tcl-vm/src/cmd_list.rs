@@ -51,6 +51,7 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register("linsert", cmd_linsert);
     vm.register("lreplace", cmd_lreplace);
     vm.register("ledit", cmd_ledit);
+    vm.register("lremove", cmd_lremove);
     vm.register("lset", cmd_lset);
     vm.register("lpop", cmd_lpop);
     vm.register("lsearch", cmd_lsearch);
@@ -158,6 +159,13 @@ fn cmd_lreverse(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     match args {
         [l] => adapt(vm, |vm| list_core::lreverse(vm, l)),
         _ => err_wrong_args("lreverse list"),
+    }
+}
+
+fn cmd_lremove(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    match args {
+        [l, indices @ ..] => adapt(vm, |vm| list_core::lremove(vm, l, indices)),
+        _ => err_wrong_args("lremove list ?index ...?"),
     }
 }
 
@@ -270,7 +278,7 @@ fn cmd_lsearch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let version = vm.runtime_version();
     match tcl_cmd_core::lsearch::lsearch::<Vm, crate::cmd_regexp::CrateEngine>(vm, args, version) {
         Ok(v) => ok(v),
-        Err(e) => coded_err(&e.message, e.code.as_deref()),
+        Err(e) => framed_err(vm, &e.message, e.code.as_deref(), e.frame.as_deref()),
     }
 }
 
@@ -283,6 +291,20 @@ fn coded_err(message: &[u8], code: Option<impl AsRef<[u8]>>) -> Completion<Value
     }
 }
 
+/// [`coded_err`], with the `errorInfo` line the core adds to it.
+fn framed_err(
+    vm: &mut Vm,
+    message: &[u8],
+    code: Option<&[u8]>,
+    frame: Option<&str>,
+) -> Completion<Value> {
+    let error = coded_err(message, code);
+    if let Some(frame) = frame {
+        vm.seed_error_info_frame(&error.result.to_str(), &format!("\n    ({frame})"));
+    }
+    error
+}
+
 /// `lsort ?-option value ...? list` — a thin adapter over the shared
 /// [`tcl_cmd_core::lsort`] core, with `-index`/`-stride`/`-indices` and
 /// `-command` (the comparator evaluates Tcl through `vm.dispatch`) alongside
@@ -293,7 +315,7 @@ fn cmd_lsort(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let mut job = match prepare(vm, args, release) {
         Ok(Lsort::Done(v)) => return ok(v),
         Ok(Lsort::Command(job)) => job,
-        Err(e) => return coded_err(&e.message, e.code),
+        Err(e) => return framed_err(vm, &e.message, e.code, e.frame.as_deref()),
     };
     // `-command`: split the comparison prefix into words, run the reentrant merge
     // sort over the VM comparator (no `ValueOps` borrow during the eval), build.

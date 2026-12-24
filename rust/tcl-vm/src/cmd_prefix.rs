@@ -22,9 +22,11 @@
 //! dispatch (and a few stdlib helpers) rely on. The `match` error messages and
 //! `-message` / `-error` / `-exact` options mirror `tclIndexObj.c`.
 
-use tcl_runtime_api::{Code, Completion};
-use tcl_syntax::list::split_list;
+use std::rc::Rc;
 
+use tcl_runtime_api::Completion;
+
+use crate::command::{completion_from_tcl_error, err_with_code};
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 
@@ -65,9 +67,9 @@ const PREFIX_SUBS: &[&str] = &["all", "longest", "match"];
 
 /// Split a list value, surfacing a parse error as a completion.
 fn entries(v: &Value) -> Result<Vec<String>, Completion<Value>> {
-    split_list(&v.to_str())
-        .map(|e| e.iter().map(ToString::to_string).collect())
-        .map_err(|e| err(e.message().to_string()))
+    v.as_list()
+        .map(|e| e.iter().map(|entry| entry.to_str().to_string()).collect())
+        .map_err(|e| completion_from_tcl_error(e))
 }
 
 /// `tcl::prefix all table string` — every table entry with `string` as a prefix.
@@ -124,10 +126,10 @@ const MATCH_OPTIONS: tcl_cmd_core::prefix::OptionTable<'static> =
     tcl_cmd_core::prefix::OptionTable::abbreviating("option", &["-error", "-exact", "-message"]);
 
 /// `tcl::prefix match ?-exact? ?-message s? ?-error opts? table string`.
-fn prefix_match(_vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+fn prefix_match(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let mut exact = false;
     let mut message = "option".to_string();
-    let mut error_opts: Option<Value> = None;
+    let mut error_opts: Option<Rc<Vec<Value>>> = None;
     // The trailing two words are always `table string`; everything before them
     // is the option region (C parses `objv[2 .. objc-2]`). So a non-option there
     // is `bad option` (not `wrong # args`), and a `-message`/`-error` with no
@@ -149,7 +151,16 @@ fn prefix_match(_vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
                 let Some(v) = opts.get(i + 1) else {
                     return err("missing value for -error");
                 };
-                error_opts = Some(v.clone());
+                match v.as_list() {
+                    Err(e) => return completion_from_tcl_error(e),
+                    Ok(list) if list.len() % 2 != 0 => {
+                        return err_with_code(
+                            "error options must have an even number of elements",
+                            "TCL VALUE DICTIONARY",
+                        );
+                    }
+                    Ok(list) => error_opts = Some(list),
+                }
                 i += 2;
             }
             Ok(1) => {
@@ -191,18 +202,13 @@ fn prefix_match(_vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     match error_opts {
         // No `-error`: a normal error.
         None => err(msg),
-        Some(opts) => match opts.as_list() {
-            // The `-error` value must be a proper, even-length list (a
-            // return-options dict): a malformed or odd one is reported as such
-            // (string-26.3).
-            Err(e) => err(e.message),
-            Ok(list) if list.is_empty() => ok(Value::empty()),
-            Ok(list) if list.len() % 2 != 0 => {
-                err("error options must have an even number of elements")
-            }
-            // `-error <opts>`: report the message with the caller's return
-            // options attached (the trampoline applies `-code`/`-level`).
-            Ok(_) => Completion::new(Code::Error, Value::string(msg), opts),
-        },
+        Some(opts) if opts.is_empty() => ok(Value::empty()),
+        // `Tcl_SetReturnOptions`: the message returned under the caller's
+        // options, whose level is 1 unless they say otherwise.
+        Some(opts) => {
+            let mut words = opts.as_ref().clone();
+            words.extend([Value::string("-code"), Value::int(1), Value::string(msg)]);
+            crate::command::cmd_return(vm, &words)
+        }
     }
 }

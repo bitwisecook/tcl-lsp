@@ -5847,7 +5847,7 @@ impl Vm {
                 let v = pop(f);
                 let text = v.to_str();
                 let release = self.runtime_version();
-                let code = match parse_whole(text.trim()) {
+                let code = match parse_whole(&text) {
                     Some(Number::Int(_) | Number::Big { .. })
                         if release.numeric_type_tells_c_int() =>
                     {

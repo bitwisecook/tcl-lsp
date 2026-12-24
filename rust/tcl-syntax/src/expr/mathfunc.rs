@@ -1083,6 +1083,22 @@ fn round_exact<B: super::super::number_tower::BigIntOps>(f: f64) -> Option<NumVa
     trunc_exact(f.round())
 }
 
+/// Whether `abs` returns its operand itself, spelling and all, rather than a
+/// new number (`ExprAbsFunc` from 8.5): one that is positive, or a zero
+/// written without a minus sign.
+#[must_use]
+pub fn abs_returns_operand<B: super::super::number_tower::BigIntOps>(
+    value: &NumValue<B>,
+    spelling: &str,
+) -> bool {
+    match value {
+        NumValue::Int(0) => !spelling.contains('-'),
+        NumValue::Int(i) => *i > 0,
+        NumValue::Big(b) => !b.is_negative(),
+        NumValue::Float(f) => *f > 0.0 || (*f == 0.0 && f.is_sign_positive()),
+    }
+}
+
 /// The exact integer square root of a non-negative `i`, `isqrt`'s core.
 ///
 /// Float `sqrt` is only an estimate: a near-2^62 operand rounds up in the
@@ -1164,6 +1180,14 @@ fn unary_float<B: super::super::number_tower::BigIntOps>(
 ) -> Option<NumValue<B>> {
     if vals.len() != 1 {
         return None;
+    }
+    // C takes the integer root of an integer past the doubles.
+    if name == "sqrt"
+        && let NumValue::Big(value) = &vals[0]
+        && vals[0].as_f64() == f64::INFINITY
+        && let Some(root) = super::super::number_tower::int_sqrt(value)
+    {
+        return Some(NumValue::Float(NumValue::Big(root).as_f64()));
     }
     let f: fn(f64) -> f64 = match name {
         "sqrt" => f64::sqrt,

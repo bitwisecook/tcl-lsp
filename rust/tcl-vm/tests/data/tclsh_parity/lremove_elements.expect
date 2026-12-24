@@ -1,0 +1,510 @@
+==== 8.4 file ====
+{lremove } 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove "
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {{}{}}} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {{}{}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} gorp} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} gorp"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c}} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} -1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} -1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} 3} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} 3"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c d e} 3 1 end end 2 2} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c d e} 3 1 end end 2 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c d e} end+1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c d e} end+1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove { a   b } 5} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove { a   b } 5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} end-1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} end-1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} 0 1 2} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} 0 1 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+==== 8.4 stdin ====
+{lremove } 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove "
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {{}{}}} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {{}{}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} gorp} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} gorp"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c}} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} -1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} -1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} 3} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} 3"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c d e} 3 1 end end 2 2} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c d e} 3 1 end end 2 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c d e} end+1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c d e} end+1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove { a   b } 5} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove { a   b } 5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} end-1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} end-1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} 0 1 2} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} 0 1 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+==== 8.5 file ====
+{lremove } 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove "
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {{}{}}} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {{}{}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} gorp} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} gorp"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c}} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} -1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} -1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} 3} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} 3"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c d e} 3 1 end end 2 2} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c d e} 3 1 end end 2 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c d e} end+1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c d e} end+1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove { a   b } 5} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove { a   b } 5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} end-1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} end-1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} 0 1 2} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} 0 1 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+==== 8.5 stdin ====
+{lremove } 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove "
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {{}{}}} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {{}{}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} gorp} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} gorp"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c}} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} -1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} -1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} 3} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} 3"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c d e} 3 1 end end 2 2} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c d e} 3 1 end end 2 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c d e} end+1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c d e} end+1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove { a   b } 5} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove { a   b } 5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} end-1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} end-1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} 0 1 2} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} 0 1 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+==== 8.6 file ====
+{lremove } 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove "
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {{}{}}} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {{}{}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} gorp} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} gorp"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c}} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} -1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} -1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} 3} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} 3"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c d e} 3 1 end end 2 2} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c d e} 3 1 end end 2 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c d e} end+1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c d e} end+1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove { a   b } 5} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove { a   b } 5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} end-1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} end-1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} 0 1 2} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} 0 1 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+==== 8.6 stdin ====
+{lremove } 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove "
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {{}{}}} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {{}{}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} gorp} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} gorp"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c}} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} -1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} -1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} 3} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} 3"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c d e} 3 1 end end 2 2} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c d e} 3 1 end end 2 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c d e} end+1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c d e} end+1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove { a   b } 5} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove { a   b } 5"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} end-1} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} end-1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} 0 1 2} 1 {invalid command name "lremove"} {invalid command name "lremove"
+    while executing
+"lremove {a b c} 0 1 2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+==== 9.0 file ====
+{lremove } 1 {wrong # args: should be "lremove list ?index ...?"} {wrong # args: should be "lremove list ?index ...?"
+    while executing
+"lremove "
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {{}{}}} 1 {list element in braces followed by "{}" instead of space} {list element in braces followed by "{}" instead of space
+    while executing
+"lremove {{}{}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} gorp} 1 {bad index "gorp": must be integer?[+-]integer? or end?[+-]integer?} {bad index "gorp": must be integer?[+-]integer? or end?[+-]integer?
+    while executing
+"lremove {a b c} gorp"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c}} 0 {a b c} {}
+{lremove {a b c} -1} 0 {a b c} {}
+{lremove {a b c} 3} 0 {a b c} {}
+{lremove {a b c d e} 3 1 end end 2 2} 0 a {}
+{lremove {a b c d e} end+1} 0 {a b c d e} {}
+{lremove { a   b } 5} 0 {a b} {}
+{lremove {a b c} end-1} 0 {a c} {}
+{lremove {a b c} 0 1 2} 0 {} {}
+==== 9.0 stdin ====
+{lremove } 1 {wrong # args: should be "lremove list ?index ...?"} {wrong # args: should be "lremove list ?index ...?"
+    while executing
+"lremove "
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {{}{}}} 1 {list element in braces followed by "{}" instead of space} {list element in braces followed by "{}" instead of space
+    while executing
+"lremove {{}{}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} gorp} 1 {bad index "gorp": must be integer?[+-]integer? or end?[+-]integer?} {bad index "gorp": must be integer?[+-]integer? or end?[+-]integer?
+    while executing
+"lremove {a b c} gorp"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c}} 0 {a b c} {}
+{lremove {a b c} -1} 0 {a b c} {}
+{lremove {a b c} 3} 0 {a b c} {}
+{lremove {a b c d e} 3 1 end end 2 2} 0 a {}
+{lremove {a b c d e} end+1} 0 {a b c d e} {}
+{lremove { a   b } 5} 0 {a b} {}
+{lremove {a b c} end-1} 0 {a c} {}
+{lremove {a b c} 0 1 2} 0 {} {}
+==== 9.1 file ====
+{lremove } 1 {wrong # args: should be "lremove list ?index ...?"} {wrong # args: should be "lremove list ?index ...?"
+    while executing
+"lremove "
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {{}{}}} 1 {list element in braces followed by "{}" instead of space} {list element in braces followed by "{}" instead of space
+    while executing
+"lremove {{}{}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} gorp} 1 {bad index "gorp": must be integer?[+-]integer? or end?[+-]integer?} {bad index "gorp": must be integer?[+-]integer? or end?[+-]integer?
+    while executing
+"lremove {a b c} gorp"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c}} 0 {a b c} {}
+{lremove {a b c} -1} 0 {a b c} {}
+{lremove {a b c} 3} 0 {a b c} {}
+{lremove {a b c d e} 3 1 end end 2 2} 0 a {}
+{lremove {a b c d e} end+1} 0 {a b c d e} {}
+{lremove { a   b } 5} 0 {a b} {}
+{lremove {a b c} end-1} 0 {a c} {}
+{lremove {a b c} 0 1 2} 0 {} {}
+==== 9.1 stdin ====
+{lremove } 1 {wrong # args: should be "lremove list ?index ...?"} {wrong # args: should be "lremove list ?index ...?"
+    while executing
+"lremove "
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {{}{}}} 1 {list element in braces followed by "{}" instead of space} {list element in braces followed by "{}" instead of space
+    while executing
+"lremove {{}{}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c} gorp} 1 {bad index "gorp": must be integer?[+-]integer? or end?[+-]integer?} {bad index "gorp": must be integer?[+-]integer? or end?[+-]integer?
+    while executing
+"lremove {a b c} gorp"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lremove {a b c}} 0 {a b c} {}
+{lremove {a b c} -1} 0 {a b c} {}
+{lremove {a b c} 3} 0 {a b c} {}
+{lremove {a b c d e} 3 1 end end 2 2} 0 a {}
+{lremove {a b c d e} end+1} 0 {a b c d e} {}
+{lremove { a   b } 5} 0 {a b} {}
+{lremove {a b c} end-1} 0 {a c} {}
+{lremove {a b c} 0 1 2} 0 {} {}

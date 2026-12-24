@@ -954,6 +954,7 @@ const REGEXP_NAMES: [&str; 11] = [
     "-start",
     "--",
 ];
+const REGEXP_OPTIONS_8_4: OptionTable<'static> = OptionTable::exact_only("switch", &REGEXP_NAMES);
 const REGEXP_OPTIONS: OptionTable<'static> = OptionTable::exact_only("option", &REGEXP_NAMES);
 const REGEXP_ABBREVIATING_OPTIONS: OptionTable<'static> =
     OptionTable::abbreviating("option", &REGEXP_NAMES);
@@ -1021,6 +1022,8 @@ where
     let mut about = false;
     let options = if version == TclVersion::V9_0 {
         &REGEXP_ABBREVIATING_OPTIONS
+    } else if version < TclVersion::V8_6 {
+        &REGEXP_OPTIONS_8_4
     } else {
         &REGEXP_OPTIONS
     };

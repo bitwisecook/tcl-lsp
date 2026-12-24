@@ -14,3 +14,5 @@ double_string_reread_precision
 dict_body_and_alias_frames
 # Unset traces: the WASM runtime divides an element name whose parenthesis or key is escaped otherwise (#3519).
 escaped_element_traces
+# `regexp` in a procedure: the WASM runtime runs the command where C compiles it, and so reads a dynamic pattern's dash as a switch.
+regexp_switch_words

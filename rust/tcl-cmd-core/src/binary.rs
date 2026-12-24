@@ -624,7 +624,7 @@ struct Field {
 /// Read the field at `i` and advance past it (`GetFormatSpec` in
 /// `tclBinary.c`): only spaces separate fields, and from 8.5 a `u` may follow
 /// any letter. `None` ends the format.
-fn next_field(fmt: &[u8], i: &mut usize) -> Option<Result<Field, CmdError>> {
+fn next_field(fmt: &[u8], i: &mut usize, scanning: bool) -> Option<Result<Field, CmdError>> {
     while fmt.get(*i) == Some(&b' ') {
         *i += 1;
     }
@@ -633,7 +633,9 @@ fn next_field(fmt: &[u8], i: &mut usize) -> Option<Result<Field, CmdError>> {
     *i += 1;
     let release = tcl_syntax::number::runtime_release();
     let before = |since| release.is_some_and(|release| release < since);
-    if !is_specifier(letter) || specifier_min_version(letter).is_some_and(before) {
+    // From 9.0 `binary scan` also reads `C`, a string up to its first NUL.
+    let c_string = scanning && letter == b'C' && !before(tcl_dialect::TclVersion::V9_0);
+    if !(is_specifier(letter) || c_string) || specifier_min_version(letter).is_some_and(before) {
         let rest = String::from_utf8_lossy(&fmt[start..]);
         let shown: String = rest.chars().take(1).collect();
         return Some(Err(CmdError::new(format!(
@@ -662,7 +664,7 @@ fn next_field(fmt: &[u8], i: &mut usize) -> Option<Result<Field, CmdError>> {
 fn check_format(fmt: &[u8], args: &[FormatArg<'_>]) -> Result<(), CmdError> {
     let mut ai = 0usize;
     let mut i = 0usize;
-    while let Some(field) = next_field(fmt, &mut i) {
+    while let Some(field) = next_field(fmt, &mut i, false) {
         let Field { letter, count, .. } = field?;
         match letter {
             b'x' if matches!(count, Count::Star) => {
@@ -958,7 +960,7 @@ pub fn format_with(
     let mut i = 0usize;
 
     check_format(fmt, args)?;
-    while let Some(field) = next_field(fmt, &mut i) {
+    while let Some(field) = next_field(fmt, &mut i, false) {
         let Field {
             letter: ty, count, ..
         } = field?;
@@ -1251,7 +1253,7 @@ pub struct Scanned {
 fn scan_into(data: &[u8], fmt: &[u8], vars: usize, out: &mut Vec<Vec<u8>>) -> Result<(), CmdError> {
     let mut cur = 0usize;
     let mut i = 0usize;
-    while let Some(field) = next_field(fmt, &mut i) {
+    while let Some(field) = next_field(fmt, &mut i, true) {
         let Field {
             letter: ty,
             unsigned,
@@ -1263,7 +1265,7 @@ fn scan_into(data: &[u8], fmt: &[u8], vars: usize, out: &mut Vec<Vec<u8>>) -> Re
             ));
         }
         match ty {
-            b'a' | b'A' => {
+            b'a' | b'A' | b'C' => {
                 let n = match count {
                     Count::Star => data.len().saturating_sub(cur),
                     Count::Num(n) => n,
@@ -1282,6 +1284,9 @@ fn scan_into(data: &[u8], fmt: &[u8], vars: usize, out: &mut Vec<Vec<u8>>) -> Re
                     while matches!(s.last(), Some(b' ' | 0)) {
                         s.pop();
                     }
+                }
+                if ty == b'C' {
+                    s.truncate(s.iter().position(|&b| b == 0).unwrap_or(s.len()));
                 }
                 cur = end;
                 out.push(s);

@@ -1,0 +1,548 @@
+==== 8.4 file ====
+{proc p {} {regexp \- a-z}; p} 1 {bad switch "-": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad switch "-": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp \- a-z"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {regexp -\\ a-z}; p} 1 {bad switch "-\": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad switch "-\": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp -\\ a-z"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re --; regexp $re ----}; p} 1 {wrong # args: should be "regexp ?switches? exp string ?matchVar? ?subMatchVar subMatchVar ...?"} {wrong # args: should be "regexp ?switches? exp string ?matchVar? ?subMatchVar subMatchVar ...?"
+    while executing
+"regexp $re ----"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re -about; regexp $re foo}; p} 0 {0 {}} {}
+{proc p {} {set re -x; regexp $re foo}; p} 1 {bad switch "-x": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad switch "-x": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp $re foo"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {regexp -nocase -- foo}; p} 1 {wrong # args: should be "regexp ?switches? exp string ?matchVar? ?subMatchVar subMatchVar ...?"} {wrong # args: should be "regexp ?switches? exp string ?matchVar? ?subMatchVar subMatchVar ...?"
+    while executing
+"regexp -nocase -- foo"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re -about; regexp -nocase $re foo}; p} 0 {0 {}} {}
+{regexp -gorp a} 1 {bad switch "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad switch "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp -gorp a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{regsub -gorp a b c} 1 {bad switch "-gorp": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --} {bad switch "-gorp": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --
+    while executing
+"regsub -gorp a b c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{p foo} 0 1 {}
+{p -x} 1 {bad switch "-x": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad switch "-x": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp $re foo"
+    (procedure "p" line 2)
+    invoked from within
+"p -x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{p foo} 0 1 {}
+{p -about} 0 {0 {}} {}
+{p -f} 0 1 {}
+{p -x} 0 0 {}
+==== 8.4 stdin ====
+{proc p {} {regexp \- a-z}; p} 1 {bad switch "-": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad switch "-": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp \- a-z"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {regexp -\\ a-z}; p} 1 {bad switch "-\": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad switch "-\": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp -\\ a-z"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re --; regexp $re ----}; p} 1 {wrong # args: should be "regexp ?switches? exp string ?matchVar? ?subMatchVar subMatchVar ...?"} {wrong # args: should be "regexp ?switches? exp string ?matchVar? ?subMatchVar subMatchVar ...?"
+    while executing
+"regexp $re ----"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re -about; regexp $re foo}; p} 0 {0 {}} {}
+{proc p {} {set re -x; regexp $re foo}; p} 1 {bad switch "-x": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad switch "-x": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp $re foo"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {regexp -nocase -- foo}; p} 1 {wrong # args: should be "regexp ?switches? exp string ?matchVar? ?subMatchVar subMatchVar ...?"} {wrong # args: should be "regexp ?switches? exp string ?matchVar? ?subMatchVar subMatchVar ...?"
+    while executing
+"regexp -nocase -- foo"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re -about; regexp -nocase $re foo}; p} 0 {0 {}} {}
+{regexp -gorp a} 1 {bad switch "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad switch "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp -gorp a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{regsub -gorp a b c} 1 {bad switch "-gorp": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --} {bad switch "-gorp": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --
+    while executing
+"regsub -gorp a b c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{p foo} 0 1 {}
+{p -x} 1 {bad switch "-x": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad switch "-x": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp $re foo"
+    (procedure "p" line 2)
+    invoked from within
+"p -x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{p foo} 0 1 {}
+{p -about} 0 {0 {}} {}
+{p -f} 0 1 {}
+{p -x} 0 0 {}
+==== 8.5 file ====
+{proc p {} {regexp \- a-z}; p} 0 1 {}
+{proc p {} {regexp -\\ a-z}; p} 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {couldn't compile regular expression pattern: invalid escape \ sequence
+    while executing
+"regexp -\\ a-z"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re --; regexp $re ----}; p} 0 1 {}
+{proc p {} {set re -about; regexp $re foo}; p} 0 0 {}
+{proc p {} {set re -x; regexp $re foo}; p} 0 0 {}
+{proc p {} {regexp -nocase -- foo}; p} 1 {wrong # args: should be "regexp ?switches? exp string ?matchVar? ?subMatchVar subMatchVar ...?"} {wrong # args: should be "regexp ?switches? exp string ?matchVar? ?subMatchVar subMatchVar ...?"
+    while executing
+"regexp -nocase -- foo"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re -about; regexp -nocase $re foo}; p} 0 0 {}
+{regexp -gorp a} 1 {bad switch "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad switch "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp -gorp a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{regsub -gorp a b c} 1 {bad switch "-gorp": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --} {bad switch "-gorp": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --
+    while executing
+"regsub -gorp a b c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{p foo} 0 1 {}
+{p -x} 0 0 {}
+{p foo} 0 1 {}
+{p -about} 0 0 {}
+{p -f} 0 1 {}
+{p -x} 0 0 {}
+==== 8.5 stdin ====
+{proc p {} {regexp \- a-z}; p} 0 1 {}
+{proc p {} {regexp -\\ a-z}; p} 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {couldn't compile regular expression pattern: invalid escape \ sequence
+    while executing
+"regexp -\\ a-z"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re --; regexp $re ----}; p} 0 1 {}
+{proc p {} {set re -about; regexp $re foo}; p} 0 0 {}
+{proc p {} {set re -x; regexp $re foo}; p} 0 0 {}
+{proc p {} {regexp -nocase -- foo}; p} 1 {wrong # args: should be "regexp ?switches? exp string ?matchVar? ?subMatchVar subMatchVar ...?"} {wrong # args: should be "regexp ?switches? exp string ?matchVar? ?subMatchVar subMatchVar ...?"
+    while executing
+"regexp -nocase -- foo"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re -about; regexp -nocase $re foo}; p} 0 0 {}
+{regexp -gorp a} 1 {bad switch "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad switch "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp -gorp a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{regsub -gorp a b c} 1 {bad switch "-gorp": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --} {bad switch "-gorp": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --
+    while executing
+"regsub -gorp a b c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{p foo} 0 1 {}
+{p -x} 0 0 {}
+{p foo} 0 1 {}
+{p -about} 0 0 {}
+{p -f} 0 1 {}
+{p -x} 0 0 {}
+==== 8.6 file ====
+{proc p {} {regexp \- a-z}; p} 0 1 {}
+{proc p {} {regexp -\\ a-z}; p} 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {couldn't compile regular expression pattern: invalid escape \ sequence
+    while executing
+"regexp -\\ a-z"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re --; regexp $re ----}; p} 0 1 {}
+{proc p {} {set re -about; regexp $re foo}; p} 0 0 {}
+{proc p {} {set re -x; regexp $re foo}; p} 0 0 {}
+{proc p {} {regexp -nocase -- foo}; p} 1 {wrong # args: should be "regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?"} {wrong # args: should be "regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?"
+    while executing
+"regexp -nocase -- foo"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re -about; regexp -nocase $re foo}; p} 0 0 {}
+{regexp -gorp a} 1 {bad option "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad option "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp -gorp a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{regsub -gorp a b c} 1 {bad option "-gorp": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --} {bad option "-gorp": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --
+    while executing
+"regsub -gorp a b c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{p foo} 0 1 {}
+{p -x} 0 0 {}
+{p foo} 0 1 {}
+{p -about} 0 0 {}
+{p -f} 0 1 {}
+{p -x} 0 0 {}
+==== 8.6 stdin ====
+{proc p {} {regexp \- a-z}; p} 0 1 {}
+{proc p {} {regexp -\\ a-z}; p} 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {couldn't compile regular expression pattern: invalid escape \ sequence
+    while executing
+"regexp -\\ a-z"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re --; regexp $re ----}; p} 0 1 {}
+{proc p {} {set re -about; regexp $re foo}; p} 0 0 {}
+{proc p {} {set re -x; regexp $re foo}; p} 0 0 {}
+{proc p {} {regexp -nocase -- foo}; p} 1 {wrong # args: should be "regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?"} {wrong # args: should be "regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?"
+    while executing
+"regexp -nocase -- foo"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re -about; regexp -nocase $re foo}; p} 0 0 {}
+{regexp -gorp a} 1 {bad option "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad option "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp -gorp a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{regsub -gorp a b c} 1 {bad option "-gorp": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --} {bad option "-gorp": must be -all, -nocase, -expanded, -line, -linestop, -lineanchor, -start, or --
+    while executing
+"regsub -gorp a b c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{p foo} 0 1 {}
+{p -x} 0 0 {}
+{p foo} 0 1 {}
+{p -about} 0 0 {}
+{p -f} 0 1 {}
+{p -x} 0 0 {}
+==== 9.0 file ====
+{proc p {} {regexp \- a-z}; p} 1 {ambiguous option "-": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {ambiguous option "-": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp \- a-z"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {regexp -\\ a-z}; p} 1 {bad option "-\": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad option "-\": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp -\\ a-z"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re --; regexp $re ----}; p} 1 {wrong # args: should be "regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?"} {wrong # args: should be "regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?"
+    while executing
+"regexp $re ----"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re -about; regexp $re foo}; p} 0 {0 {}} {}
+{proc p {} {set re -x; regexp $re foo}; p} 1 {bad option "-x": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad option "-x": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp $re foo"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {regexp -nocase -- foo}; p} 1 {wrong # args: should be "regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?"} {wrong # args: should be "regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?"
+    while executing
+"regexp -nocase -- foo"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re -about; regexp -nocase $re foo}; p} 0 {0 {}} {}
+{regexp -gorp a} 1 {bad option "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad option "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp -gorp a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{regsub -gorp a b c} 1 {bad option "-gorp": must be -all, -command, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad option "-gorp": must be -all, -command, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regsub -gorp a b c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{p foo} 0 1 {}
+{p -x} 1 {bad option "-x": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad option "-x": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp $re foo"
+    (procedure "p" line 2)
+    invoked from within
+"p -x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{p foo} 0 1 {}
+{p -about} 0 {0 {}} {}
+{p -f} 0 1 {}
+{p -x} 0 0 {}
+==== 9.0 stdin ====
+{proc p {} {regexp \- a-z}; p} 1 {ambiguous option "-": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {ambiguous option "-": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp \- a-z"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {regexp -\\ a-z}; p} 1 {bad option "-\": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad option "-\": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp -\\ a-z"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re --; regexp $re ----}; p} 1 {wrong # args: should be "regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?"} {wrong # args: should be "regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?"
+    while executing
+"regexp $re ----"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re -about; regexp $re foo}; p} 0 {0 {}} {}
+{proc p {} {set re -x; regexp $re foo}; p} 1 {bad option "-x": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad option "-x": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp $re foo"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {regexp -nocase -- foo}; p} 1 {wrong # args: should be "regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?"} {wrong # args: should be "regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?"
+    while executing
+"regexp -nocase -- foo"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re -about; regexp -nocase $re foo}; p} 0 {0 {}} {}
+{regexp -gorp a} 1 {bad option "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad option "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp -gorp a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{regsub -gorp a b c} 1 {bad option "-gorp": must be -all, -command, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad option "-gorp": must be -all, -command, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regsub -gorp a b c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{p foo} 0 1 {}
+{p -x} 1 {bad option "-x": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad option "-x": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp $re foo"
+    (procedure "p" line 2)
+    invoked from within
+"p -x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{p foo} 0 1 {}
+{p -about} 0 {0 {}} {}
+{p -f} 0 1 {}
+{p -x} 0 0 {}
+==== 9.1 file ====
+{proc p {} {regexp \- a-z}; p} 0 1 {}
+{proc p {} {regexp -\\ a-z}; p} 1 {cannot compile regular expression pattern: invalid escape \ sequence} {cannot compile regular expression pattern: invalid escape \ sequence
+    while executing
+"regexp -\\ a-z"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re --; regexp $re ----}; p} 0 1 {}
+{proc p {} {set re -about; regexp $re foo}; p} 0 0 {}
+{proc p {} {set re -x; regexp $re foo}; p} 0 0 {}
+{proc p {} {regexp -nocase -- foo}; p} 1 {wrong # args: should be "regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?"} {wrong # args: should be "regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?"
+    while executing
+"regexp -nocase -- foo"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re -about; regexp -nocase $re foo}; p} 0 0 {}
+{regexp -gorp a} 1 {bad option "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad option "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp -gorp a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{regsub -gorp a b c} 1 {bad option "-gorp": must be -all, -command, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad option "-gorp": must be -all, -command, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regsub -gorp a b c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{p foo} 0 1 {}
+{p -x} 0 0 {}
+{p foo} 0 1 {}
+{p -about} 0 0 {}
+{p -f} 0 1 {}
+{p -x} 0 0 {}
+==== 9.1 stdin ====
+{proc p {} {regexp \- a-z}; p} 0 1 {}
+{proc p {} {regexp -\\ a-z}; p} 1 {cannot compile regular expression pattern: invalid escape \ sequence} {cannot compile regular expression pattern: invalid escape \ sequence
+    while executing
+"regexp -\\ a-z"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re --; regexp $re ----}; p} 0 1 {}
+{proc p {} {set re -about; regexp $re foo}; p} 0 0 {}
+{proc p {} {set re -x; regexp $re foo}; p} 0 0 {}
+{proc p {} {regexp -nocase -- foo}; p} 1 {wrong # args: should be "regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?"} {wrong # args: should be "regexp ?-option ...? exp string ?matchVar? ?subMatchVar ...?"
+    while executing
+"regexp -nocase -- foo"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{proc p {} {set re -about; regexp -nocase $re foo}; p} 0 0 {}
+{regexp -gorp a} 1 {bad option "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad option "-gorp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regexp -gorp a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{regsub -gorp a b c} 1 {bad option "-gorp": must be -all, -command, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --} {bad option "-gorp": must be -all, -command, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+    while executing
+"regsub -gorp a b c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{p foo} 0 1 {}
+{p -x} 0 0 {}
+{p foo} 0 1 {}
+{p -about} 0 0 {}
+{p -f} 0 1 {}
+{p -x} 0 0 {}

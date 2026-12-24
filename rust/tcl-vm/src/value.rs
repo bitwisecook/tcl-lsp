@@ -600,8 +600,10 @@ impl Value {
         if let IntRep::List(items) | IntRep::ParsedList(items) = &*self.0.intrep.borrow() {
             return Ok(Rc::clone(items));
         }
+        // A dictionary read from a string is parsed again: its repeated keys
+        // are elements of the list.
         let dict = match &*self.0.intrep.borrow() {
-            IntRep::Dict(dict) => Some(Rc::clone(dict)),
+            IntRep::Dict(dict) if self.0.string.borrow().is_none() => Some(Rc::clone(dict)),
             _ => None,
         };
         if let Some(dict) = dict {
@@ -611,12 +613,7 @@ impl Value {
                     .flat_map(|(key, value)| [key.clone(), value.clone()])
                     .collect(),
             );
-            let list = if self.0.string.borrow().is_some() {
-                IntRep::ParsedList(Rc::clone(&items))
-            } else {
-                IntRep::List(Rc::clone(&items))
-            };
-            *self.0.intrep.borrow_mut() = list;
+            *self.0.intrep.borrow_mut() = IntRep::List(Rc::clone(&items));
             return Ok(items);
         }
         let text = self.to_text();
