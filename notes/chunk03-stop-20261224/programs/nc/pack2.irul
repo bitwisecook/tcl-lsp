@@ -1,0 +1,2 @@
+proc one {k} { set a x; set b y; set n 5; log local0. "$k"; foreach i $k { log local0. "$i$a$b$n$a$b$n" }; return ok }
+when HTTP_REQUEST { log local0. [call one {1 2}] }

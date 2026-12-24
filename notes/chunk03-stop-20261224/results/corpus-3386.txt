@@ -1,0 +1,7 @@
+916 files 1826 same of 1832 timeouts 0
+('tmp/tcllib-2.0/modules/math/decimal.tcl', 'opt', False, False)
+('tmp/tcllib-2.0/modules/math/linalg.tcl', 'opt', False, False)
+('tmp/tcllib-2.0/modules/math/misc.tcl', 'opt', False, False)
+('tmp/tcllib-2.0/modules/math/pdf_stat.tcl', 'opt', False, False)
+('tmp/tcllib-2.0/modules/math/stat_logit.tcl', 'opt', False, False)
+('tmp/tcllib-2.0/modules/units/units.tcl', 'opt', False, False)

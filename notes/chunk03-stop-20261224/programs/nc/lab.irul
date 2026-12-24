@@ -1,0 +1,8 @@
+when CLIENT_ACCEPTED {
+    set a 1
+    set b 2
+    set n 9223372036854775807
+    set c "incr n"
+    eval $c
+    log local0. "a=$a b=$b n=$n"
+}

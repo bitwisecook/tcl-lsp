@@ -1,0 +1,2 @@
+proc one {} { set a x; set b y; set n 9223372036854775807; eval {incr n 1}; return "$n$a$b$a$b" }
+when HTTP_REQUEST { log local0. [call one] }
