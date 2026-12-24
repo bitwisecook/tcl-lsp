@@ -136,6 +136,36 @@ pub fn invokehidden_operands(release: TclVersion) -> &'static str {
     }
 }
 
+/// The `errorInfo` frame Tcl 8.4 adds for a hidden command of `words` whose
+/// error was not logged yet (`TclObjInvoke`), `started` when the trace has a
+/// frame already. The words stand unquoted, and the frame is cut at 100 bytes.
+/// Later releases log the command as any other, its words a list.
+#[must_use]
+pub fn hidden_command_frame_8_4<W: AsRef<[u8]>>(words: &[W], started: bool) -> Vec<u8> {
+    let mut frame = if started {
+        b"\n    invoked from within\n\"".to_vec()
+    } else {
+        b"\n    while invoking\n\"".to_vec()
+    };
+    for (index, word) in words.iter().enumerate() {
+        if index > 0 {
+            frame.push(b' ');
+        }
+        frame.extend_from_slice(word.as_ref());
+        if frame.len() > 100 {
+            let mut end = 100;
+            while frame[end] & 0xC0 == 0x80 {
+                end -= 1;
+            }
+            frame.truncate(end);
+            frame.extend_from_slice(b"...");
+            break;
+        }
+    }
+    frame.push(b'"');
+    frame
+}
+
 /// The operands of `interp share` and `interp transfer`.
 #[must_use]
 pub fn pass_channel_operands(release: TclVersion) -> &'static str {
@@ -333,6 +363,20 @@ impl Cancellation {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_8_4_frame_of_a_hidden_command_is_cut_at_a_character() {
+        assert_eq!(
+            hidden_command_frame_8_4(&["f", "a b", ""], false),
+            b"\n    while invoking\n\"f a b \""
+        );
+        let word = "\u{e9}".repeat(60);
+        let frame = hidden_command_frame_8_4(&["f", &word, "x"], true);
+        let text = String::from_utf8(frame).expect("cut between characters");
+        assert!(text.starts_with("\n    invoked from within\n\"f \u{e9}"));
+        assert!(text.ends_with("\u{e9}...\""));
+        assert!(text.len() <= 104);
+    }
 
     #[test]
     fn children_list_in_hash_order() {

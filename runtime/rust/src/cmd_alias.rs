@@ -837,7 +837,13 @@ pub(crate) fn invokehidden_in(
         } else {
             child.invoke_hidden(&cmd, &hidden_argv)
         };
-        let error = (code == Code::Error).then(|| child.error_transfer());
+        let error = (code == Code::Error).then(|| {
+            if path.is_empty() {
+                child.error_transfer()
+            } else {
+                child.publish_leaving_error()
+            }
+        });
         (code, child.result_bytes(), error)
     }) {
         Some((code, result, error)) => {

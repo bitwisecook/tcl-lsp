@@ -9089,7 +9089,12 @@ impl Interp {
         if self.runtime_version() < tcl_dialect::TclVersion::V8_6 {
             self.clear_return_options();
         }
-        self.error(format!("invoked \"{command}\" outside of a loop").as_bytes())
+        let message = format!("invoked \"{command}\" outside of a loop");
+        if self.runtime_version().has_unexpected_result_error_codes() {
+            self.error_with_code(message.as_bytes(), b"TCL RESULT UNEXPECTED")
+        } else {
+            self.error(message.as_bytes())
+        }
     }
 
     /// Dispatch a pure-list script object as a single command, using its element
@@ -10793,7 +10798,14 @@ impl Interp {
             Some(binding) => {
                 let mut fqn = b"::".to_vec();
                 fqn.extend_from_slice(name);
-                self.dispatch_prebound(argv, Some((fqn, binding)))
+                // The command is an evaluation of its own, as an alias target.
+                self.eval_depth.set(self.eval_depth.get() + 1);
+                let code = self.dispatch_prebound(argv, Some((fqn, binding)));
+                self.eval_depth.set(self.eval_depth.get() - 1);
+                if code == Code::Error {
+                    self.log_hidden_command(argv);
+                }
+                code
             }
             None => {
                 let mut m = b"invalid hidden command name \"".to_vec();
@@ -10803,6 +10815,36 @@ impl Interp {
                 self.error_with_code(&m, &code)
             }
         }
+    }
+
+    /// Log the hidden command `argv`, which failed, and leave the command that
+    /// invoked it to be logged next (C's `TclObjInvoke`).
+    fn log_hidden_command(&mut self, argv: &[*mut TclObj]) {
+        if !self.exc.borrow().already_logged {
+            let words: Vec<Vec<u8>> = argv.iter().map(|&word| obj_bytes(word)).collect();
+            if self.runtime_version() == tcl_dialect::TclVersion::V8_4 {
+                let message = self.result_bytes();
+                let mut exc = self.exc.borrow_mut();
+                let frame =
+                    tcl_cmd_core::interp::hidden_command_frame_8_4(&words, exc.info.is_some());
+                exc.arity = None;
+                exc.info.get_or_insert(message).extend_from_slice(&frame);
+            } else {
+                self.log_command_bytes(1, &crate::cmd_oo::build_list(&words));
+            }
+        }
+        self.exc.borrow_mut().already_logged = false;
+    }
+
+    /// Set `errorInfo` and `errorCode` in this interpreter for the error that
+    /// leaves it for another one, as C does while it logs the error, and return
+    /// the error.
+    pub(crate) fn publish_leaving_error(&mut self) -> ErrorTransfer {
+        let transfer = self.error_transfer();
+        let result = self.result_bytes();
+        self.publish_error();
+        self.set_result_bytes(&result);
+        transfer
     }
 
     /// Sorted names of the hidden commands (`interp hidden`).
@@ -11503,7 +11545,14 @@ impl Interp {
                 (
                     code,
                     target.result_bytes(),
-                    (code == Code::Error).then(|| target.error_transfer()),
+                    (code == Code::Error).then(|| {
+                        // The outermost evaluation publishes its error itself.
+                        if outermost {
+                            target.error_transfer()
+                        } else {
+                            target.publish_leaving_error()
+                        }
+                    }),
                 )
             })
         }) {
@@ -11574,7 +11623,7 @@ impl Interp {
             });
         }
         if code == Code::Error {
-            let transfer = callee.error_transfer();
+            let transfer = callee.publish_leaving_error();
             if redact_trace {
                 let mut error = transfer.error.exception;
                 error.already_logged = false;

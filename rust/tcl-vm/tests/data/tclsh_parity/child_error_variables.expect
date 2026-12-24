@@ -1,0 +1,2290 @@
+==== 8.4 file ====
+after 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+code 0 NONE
+exists 0 1 1 {errorCode errorInfo}
+parent:1:x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"i eval f"
+inner 0 inner
+    while executing
+"error inner"
+given 0 INFO CODE
+unset 0 0
+again 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+deep 0 deep
+    while executing
+"error deep"
+mid 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+alias 0 {fromparent
+    invoked from within
+"al"} NONE
+cross 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+safe 0 safe
+    while executing
+"error safe"
+hidden 0 {wrong # args: should be "pwd"
+    while invoking
+"pwd extra"} NONE
+lookup 0 {invalid command name "nosuch"
+    while executing
+"nosuch"} NONE
+deep {deep
+    while executing
+"error deep"} NONE
+{deep
+    while executing
+"error deep"} NONE
+{a
+    while executing
+"error a "" A"} A
+{c
+    while executing
+"error c "" C"} C
+{h invokehidden f {a b}} 1 {in a b}
+P<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f a b"
+    invoked from within
+"h invokehidden f {a b}"
+    invoked from within
+"catch $s r">
+C<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f a b">
+{h invokehidden f "x\ny $ \["} 1 {in x
+y $ [}
+P<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f x
+y $ ["
+    invoked from within
+"h invokehidden f "x\ny $ \[""
+    invoked from within
+"catch $s r">
+C<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f x
+y $ [">
+{h invokehidden f {}} 1 {in }
+P<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f "
+    invoked from within
+"h invokehidden f {}"
+    invoked from within
+"catch $s r">
+C<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f ">
+{h invokehidden f} 1 {wrong # args: should be "f a"}
+P<wrong # args: should be "f a"
+    while invoking
+"f"
+    invoked from within
+"h invokehidden f"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "f a"
+    while invoking
+"f">
+{h invokehidden pwd extra} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while invoking
+"pwd extra"
+    invoked from within
+"h invokehidden pwd extra"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while invoking
+"pwd extra">
+{h invokehidden pwd [string repeat ab 100]} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while invoking
+"pwd abababababababababababababababababababababababababababababababababababababa..."
+    invoked from within
+"h invokehidden pwd [string repeat ab 100]"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while invoking
+"pwd abababababababababababababababababababababababababababababababababababababa...">
+{h invokehidden -global f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"h invokehidden -global f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{h invokehidden nosuch 1} 1 {invalid hidden command name "nosuch"}
+P<invalid hidden command name "nosuch"
+    invoked from within
+"h invokehidden nosuch 1"
+    invoked from within
+"catch $s r">
+C<invalid hidden command name "nosuch">
+{interp invokehidden h f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"interp invokehidden h f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{m invokehidden e} 1 {invalid command name "error"} {invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"m invokehidden e"} NONE {{invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"} NONE}
+{m invokehidden b} 1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"m invokehidden b"} NONE {{invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"} NONE}
+{m invokehidden r} 1 rr {rr
+    while invoking
+"r"
+    invoked from within
+"m invokehidden r"} NONE {{rr
+    while invoking
+"r"} NONE}
+{m invokehidden error m info code} 1 m {info
+    invoked from within
+"m invokehidden error m info code"} code {info code}
+{m invokehidden error m} 1 m {m
+    while invoking
+"error m"
+    invoked from within
+"m invokehidden error m"} NONE {{m
+    while invoking
+"error m"} NONE}
+end
+==== 8.4 stdin ====
+after 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+code 0 NONE
+exists 0 1 1 {errorCode errorInfo}
+parent:1:x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"i eval f"
+inner 0 inner
+    while executing
+"error inner"
+given 0 INFO CODE
+unset 0 0
+again 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+deep 0 deep
+    while executing
+"error deep"
+mid 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+alias 0 {fromparent
+    invoked from within
+"al"} NONE
+cross 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+safe 0 safe
+    while executing
+"error safe"
+hidden 0 {wrong # args: should be "pwd"
+    while invoking
+"pwd extra"} NONE
+lookup 0 {invalid command name "nosuch"
+    while executing
+"nosuch"} NONE
+deep {deep
+    while executing
+"error deep"} NONE
+{deep
+    while executing
+"error deep"} NONE
+{a
+    while executing
+"error a "" A"} A
+{c
+    while executing
+"error c "" C"} C
+{h invokehidden f {a b}} 1 {in a b}
+P<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f a b"
+    invoked from within
+"h invokehidden f {a b}"
+    invoked from within
+"catch $s r">
+C<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f a b">
+{h invokehidden f "x\ny $ \["} 1 {in x
+y $ [}
+P<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f x
+y $ ["
+    invoked from within
+"h invokehidden f "x\ny $ \[""
+    invoked from within
+"catch $s r">
+C<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f x
+y $ [">
+{h invokehidden f {}} 1 {in }
+P<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f "
+    invoked from within
+"h invokehidden f {}"
+    invoked from within
+"catch $s r">
+C<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f ">
+{h invokehidden f} 1 {wrong # args: should be "f a"}
+P<wrong # args: should be "f a"
+    while invoking
+"f"
+    invoked from within
+"h invokehidden f"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "f a"
+    while invoking
+"f">
+{h invokehidden pwd extra} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while invoking
+"pwd extra"
+    invoked from within
+"h invokehidden pwd extra"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while invoking
+"pwd extra">
+{h invokehidden pwd [string repeat ab 100]} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while invoking
+"pwd abababababababababababababababababababababababababababababababababababababa..."
+    invoked from within
+"h invokehidden pwd [string repeat ab 100]"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while invoking
+"pwd abababababababababababababababababababababababababababababababababababababa...">
+{h invokehidden -global f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"h invokehidden -global f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{h invokehidden nosuch 1} 1 {invalid hidden command name "nosuch"}
+P<invalid hidden command name "nosuch"
+    invoked from within
+"h invokehidden nosuch 1"
+    invoked from within
+"catch $s r">
+C<invalid hidden command name "nosuch">
+{interp invokehidden h f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"interp invokehidden h f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{m invokehidden e} 1 {invalid command name "error"} {invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"m invokehidden e"} NONE {{invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"} NONE}
+{m invokehidden b} 1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"m invokehidden b"} NONE {{invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"} NONE}
+{m invokehidden r} 1 rr {rr
+    while invoking
+"r"
+    invoked from within
+"m invokehidden r"} NONE {{rr
+    while invoking
+"r"} NONE}
+{m invokehidden error m info code} 1 m {info
+    invoked from within
+"m invokehidden error m info code"} code {info code}
+{m invokehidden error m} 1 m {m
+    while invoking
+"error m"
+    invoked from within
+"m invokehidden error m"} NONE {{m
+    while invoking
+"error m"} NONE}
+end
+==== 8.5 file ====
+after 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+code 0 NONE
+exists 0 1 1 {errorCode errorInfo}
+parent:1:x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"i eval f"
+inner 0 inner
+    while executing
+"error inner"
+given 0 INFO CODE
+unset 0 0
+again 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+deep 0 deep
+    while executing
+"error deep"
+mid 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+alias 0 {fromparent
+    invoked from within
+"al"} NONE
+cross 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+safe 0 safe
+    while executing
+"error safe"
+hidden 0 {wrong # args: should be "pwd"
+    while executing
+"pwd extra"} NONE
+lookup 0 {invalid command name "nosuch"
+    while executing
+"nosuch"} NONE
+deep {deep
+    while executing
+"error deep"} NONE
+{deep
+    while executing
+"error deep"} NONE
+{a
+    while executing
+"error a "" A"} A
+{c
+    while executing
+"error c "" C"} C
+{h invokehidden f {a b}} 1 {in a b}
+P<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {a b}"
+    invoked from within
+"h invokehidden f {a b}"
+    invoked from within
+"catch $s r">
+C<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {a b}">
+{h invokehidden f "x\ny $ \["} 1 {in x
+y $ [}
+P<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {x
+y $ [}"
+    invoked from within
+"h invokehidden f "x\ny $ \[""
+    invoked from within
+"catch $s r">
+C<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {x
+y $ [}">
+{h invokehidden f {}} 1 {in }
+P<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {}"
+    invoked from within
+"h invokehidden f {}"
+    invoked from within
+"catch $s r">
+C<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {}">
+{h invokehidden f} 1 {wrong # args: should be "f a"}
+P<wrong # args: should be "f a"
+    while executing
+"f"
+    invoked from within
+"h invokehidden f"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "f a"
+    while executing
+"f">
+{h invokehidden pwd extra} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while executing
+"pwd extra"
+    invoked from within
+"h invokehidden pwd extra"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while executing
+"pwd extra">
+{h invokehidden pwd [string repeat ab 100]} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while executing
+"pwd ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab..."
+    invoked from within
+"h invokehidden pwd [string repeat ab 100]"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while executing
+"pwd ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab...">
+{h invokehidden -global f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"h invokehidden -global f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{h invokehidden nosuch 1} 1 {invalid hidden command name "nosuch"}
+P<invalid hidden command name "nosuch"
+    invoked from within
+"h invokehidden nosuch 1"
+    invoked from within
+"catch $s r">
+C<invalid hidden command name "nosuch">
+{interp invokehidden h f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"interp invokehidden h f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{m invokehidden e} 1 {invalid command name "error"} {invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"m invokehidden e"} NONE {{invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"} NONE}
+{m invokehidden b} 1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"m invokehidden b"} NONE {{invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"} NONE}
+{m invokehidden r} 1 rr {rr
+    while executing
+"r"
+    invoked from within
+"m invokehidden r"} NONE {{rr
+    while executing
+"r"} NONE}
+{m invokehidden error m info code} 1 m {info
+    invoked from within
+"m invokehidden error m info code"} code {info code}
+{m invokehidden error m} 1 m {m
+    while executing
+"error m"
+    invoked from within
+"m invokehidden error m"} NONE {{m
+    while executing
+"error m"} NONE}
+end
+==== 8.5 stdin ====
+after 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+code 0 NONE
+exists 0 1 1 {errorCode errorInfo}
+parent:1:x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"i eval f"
+inner 0 inner
+    while executing
+"error inner"
+given 0 INFO CODE
+unset 0 0
+again 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+deep 0 deep
+    while executing
+"error deep"
+mid 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+alias 0 {fromparent
+    invoked from within
+"al"} NONE
+cross 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+safe 0 safe
+    while executing
+"error safe"
+hidden 0 {wrong # args: should be "pwd"
+    while executing
+"pwd extra"} NONE
+lookup 0 {invalid command name "nosuch"
+    while executing
+"nosuch"} NONE
+deep {deep
+    while executing
+"error deep"} NONE
+{deep
+    while executing
+"error deep"} NONE
+{a
+    while executing
+"error a "" A"} A
+{c
+    while executing
+"error c "" C"} C
+{h invokehidden f {a b}} 1 {in a b}
+P<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {a b}"
+    invoked from within
+"h invokehidden f {a b}"
+    invoked from within
+"catch $s r">
+C<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {a b}">
+{h invokehidden f "x\ny $ \["} 1 {in x
+y $ [}
+P<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {x
+y $ [}"
+    invoked from within
+"h invokehidden f "x\ny $ \[""
+    invoked from within
+"catch $s r">
+C<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {x
+y $ [}">
+{h invokehidden f {}} 1 {in }
+P<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {}"
+    invoked from within
+"h invokehidden f {}"
+    invoked from within
+"catch $s r">
+C<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {}">
+{h invokehidden f} 1 {wrong # args: should be "f a"}
+P<wrong # args: should be "f a"
+    while executing
+"f"
+    invoked from within
+"h invokehidden f"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "f a"
+    while executing
+"f">
+{h invokehidden pwd extra} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while executing
+"pwd extra"
+    invoked from within
+"h invokehidden pwd extra"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while executing
+"pwd extra">
+{h invokehidden pwd [string repeat ab 100]} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while executing
+"pwd ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab..."
+    invoked from within
+"h invokehidden pwd [string repeat ab 100]"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while executing
+"pwd ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab...">
+{h invokehidden -global f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"h invokehidden -global f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{h invokehidden nosuch 1} 1 {invalid hidden command name "nosuch"}
+P<invalid hidden command name "nosuch"
+    invoked from within
+"h invokehidden nosuch 1"
+    invoked from within
+"catch $s r">
+C<invalid hidden command name "nosuch">
+{interp invokehidden h f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"interp invokehidden h f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{m invokehidden e} 1 {invalid command name "error"} {invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"m invokehidden e"} NONE {{invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"} NONE}
+{m invokehidden b} 1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"m invokehidden b"} NONE {{invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"} NONE}
+{m invokehidden r} 1 rr {rr
+    while executing
+"r"
+    invoked from within
+"m invokehidden r"} NONE {{rr
+    while executing
+"r"} NONE}
+{m invokehidden error m info code} 1 m {info
+    invoked from within
+"m invokehidden error m info code"} code {info code}
+{m invokehidden error m} 1 m {m
+    while executing
+"error m"
+    invoked from within
+"m invokehidden error m"} NONE {{m
+    while executing
+"error m"} NONE}
+end
+==== 8.6 file ====
+after 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+code 0 NONE
+exists 0 1 1 {errorCode errorInfo}
+parent:1:x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"i eval f"
+inner 0 inner
+    while executing
+"error inner"
+given 0 INFO CODE
+unset 0 0
+again 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+deep 0 deep
+    while executing
+"error deep"
+mid 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+alias 0 {fromparent
+    invoked from within
+"al"} NONE
+cross 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+safe 0 safe
+    while executing
+"error safe"
+hidden 0 {wrong # args: should be "pwd"
+    while executing
+"pwd extra"} {TCL WRONGARGS}
+lookup 0 {invalid command name "nosuch"
+    while executing
+"nosuch"} {TCL LOOKUP COMMAND nosuch}
+deep {deep
+    while executing
+"error deep"} NONE
+{deep
+    while executing
+"error deep"} NONE
+{a
+    while executing
+"error a "" A"} A
+{c
+    while executing
+"error c "" C"} C
+{h invokehidden f {a b}} 1 {in a b}
+P<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {a b}"
+    invoked from within
+"h invokehidden f {a b}"
+    invoked from within
+"catch $s r">
+C<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {a b}">
+{h invokehidden f "x\ny $ \["} 1 {in x
+y $ [}
+P<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {x
+y $ [}"
+    invoked from within
+"h invokehidden f "x\ny $ \[""
+    invoked from within
+"catch $s r">
+C<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {x
+y $ [}">
+{h invokehidden f {}} 1 {in }
+P<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {}"
+    invoked from within
+"h invokehidden f {}"
+    invoked from within
+"catch $s r">
+C<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {}">
+{h invokehidden f} 1 {wrong # args: should be "f a"}
+P<wrong # args: should be "f a"
+    while executing
+"f"
+    invoked from within
+"h invokehidden f"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "f a"
+    while executing
+"f">
+{h invokehidden pwd extra} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while executing
+"pwd extra"
+    invoked from within
+"h invokehidden pwd extra"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while executing
+"pwd extra">
+{h invokehidden pwd [string repeat ab 100]} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while executing
+"pwd ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab..."
+    invoked from within
+"h invokehidden pwd [string repeat ab 100]"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while executing
+"pwd ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab...">
+{h invokehidden -global f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"h invokehidden -global f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{h invokehidden nosuch 1} 1 {invalid hidden command name "nosuch"}
+P<invalid hidden command name "nosuch"
+    invoked from within
+"h invokehidden nosuch 1"
+    invoked from within
+"catch $s r">
+C<invalid hidden command name "nosuch">
+{interp invokehidden h f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"interp invokehidden h f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{m invokehidden e} 1 {invalid command name "error"} {invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"m invokehidden e"} {TCL LOOKUP COMMAND error} {{invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"} {TCL LOOKUP COMMAND error}}
+{m invokehidden b} 1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"m invokehidden b"} {TCL RESULT UNEXPECTED} {{invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"} {TCL RESULT UNEXPECTED}}
+{m invokehidden r} 1 rr {rr
+    while executing
+"r"
+    invoked from within
+"m invokehidden r"} NONE {{rr
+    while executing
+"r"} NONE}
+{m invokehidden error m info code} 1 m {info
+    invoked from within
+"m invokehidden error m info code"} code {info code}
+{m invokehidden error m} 1 m {m
+    while executing
+"error m"
+    invoked from within
+"m invokehidden error m"} NONE {{m
+    while executing
+"error m"} NONE}
+end
+==== 8.6 stdin ====
+after 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+code 0 NONE
+exists 0 1 1 {errorCode errorInfo}
+parent:1:x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"i eval f"
+inner 0 inner
+    while executing
+"error inner"
+given 0 INFO CODE
+unset 0 0
+again 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+deep 0 deep
+    while executing
+"error deep"
+mid 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+alias 0 {fromparent
+    invoked from within
+"al"} NONE
+cross 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+safe 0 safe
+    while executing
+"error safe"
+hidden 0 {wrong # args: should be "pwd"
+    while executing
+"pwd extra"} {TCL WRONGARGS}
+lookup 0 {invalid command name "nosuch"
+    while executing
+"nosuch"} {TCL LOOKUP COMMAND nosuch}
+deep {deep
+    while executing
+"error deep"} NONE
+{deep
+    while executing
+"error deep"} NONE
+{a
+    while executing
+"error a "" A"} A
+{c
+    while executing
+"error c "" C"} C
+{h invokehidden f {a b}} 1 {in a b}
+P<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {a b}"
+    invoked from within
+"h invokehidden f {a b}"
+    invoked from within
+"catch $s r">
+C<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {a b}">
+{h invokehidden f "x\ny $ \["} 1 {in x
+y $ [}
+P<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {x
+y $ [}"
+    invoked from within
+"h invokehidden f "x\ny $ \[""
+    invoked from within
+"catch $s r">
+C<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {x
+y $ [}">
+{h invokehidden f {}} 1 {in }
+P<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {}"
+    invoked from within
+"h invokehidden f {}"
+    invoked from within
+"catch $s r">
+C<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {}">
+{h invokehidden f} 1 {wrong # args: should be "f a"}
+P<wrong # args: should be "f a"
+    while executing
+"f"
+    invoked from within
+"h invokehidden f"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "f a"
+    while executing
+"f">
+{h invokehidden pwd extra} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while executing
+"pwd extra"
+    invoked from within
+"h invokehidden pwd extra"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while executing
+"pwd extra">
+{h invokehidden pwd [string repeat ab 100]} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while executing
+"pwd ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab..."
+    invoked from within
+"h invokehidden pwd [string repeat ab 100]"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while executing
+"pwd ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab...">
+{h invokehidden -global f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"h invokehidden -global f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{h invokehidden nosuch 1} 1 {invalid hidden command name "nosuch"}
+P<invalid hidden command name "nosuch"
+    invoked from within
+"h invokehidden nosuch 1"
+    invoked from within
+"catch $s r">
+C<invalid hidden command name "nosuch">
+{interp invokehidden h f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"interp invokehidden h f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{m invokehidden e} 1 {invalid command name "error"} {invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"m invokehidden e"} {TCL LOOKUP COMMAND error} {{invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"} {TCL LOOKUP COMMAND error}}
+{m invokehidden b} 1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"m invokehidden b"} {TCL RESULT UNEXPECTED} {{invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"} {TCL RESULT UNEXPECTED}}
+{m invokehidden r} 1 rr {rr
+    while executing
+"r"
+    invoked from within
+"m invokehidden r"} NONE {{rr
+    while executing
+"r"} NONE}
+{m invokehidden error m info code} 1 m {info
+    invoked from within
+"m invokehidden error m info code"} code {info code}
+{m invokehidden error m} 1 m {m
+    while executing
+"error m"
+    invoked from within
+"m invokehidden error m"} NONE {{m
+    while executing
+"error m"} NONE}
+end
+==== 9.0 file ====
+after 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+code 0 NONE
+exists 0 1 1 {errorCode errorInfo}
+parent:1:x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"i eval f"
+inner 0 inner
+    while executing
+"error inner"
+given 0 INFO CODE
+unset 0 0
+again 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+deep 0 deep
+    while executing
+"error deep"
+mid 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+alias 0 {fromparent
+    invoked from within
+"al"} NONE
+cross 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+safe 0 safe
+    while executing
+"error safe"
+hidden 0 {wrong # args: should be "pwd"
+    while executing
+"pwd extra"} {TCL WRONGARGS}
+lookup 0 {invalid command name "nosuch"
+    while executing
+"nosuch"} {TCL LOOKUP COMMAND nosuch}
+deep {deep
+    while executing
+"error deep"} NONE
+{deep
+    while executing
+"error deep"} NONE
+{a
+    while executing
+"error a "" A"} A
+{c
+    while executing
+"error c "" C"} C
+{h invokehidden f {a b}} 1 {in a b}
+P<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {a b}"
+    invoked from within
+"h invokehidden f {a b}"
+    invoked from within
+"catch $s r">
+C<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {a b}">
+{h invokehidden f "x\ny $ \["} 1 {in x
+y $ [}
+P<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {x
+y $ [}"
+    invoked from within
+"h invokehidden f "x\ny $ \[""
+    invoked from within
+"catch $s r">
+C<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {x
+y $ [}">
+{h invokehidden f {}} 1 {in }
+P<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {}"
+    invoked from within
+"h invokehidden f {}"
+    invoked from within
+"catch $s r">
+C<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {}">
+{h invokehidden f} 1 {wrong # args: should be "f a"}
+P<wrong # args: should be "f a"
+    while executing
+"f"
+    invoked from within
+"h invokehidden f"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "f a"
+    while executing
+"f">
+{h invokehidden pwd extra} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while executing
+"pwd extra"
+    invoked from within
+"h invokehidden pwd extra"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while executing
+"pwd extra">
+{h invokehidden pwd [string repeat ab 100]} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while executing
+"pwd ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab..."
+    invoked from within
+"h invokehidden pwd [string repeat ab 100]"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while executing
+"pwd ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab...">
+{h invokehidden -global f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"h invokehidden -global f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{h invokehidden nosuch 1} 1 {invalid hidden command name "nosuch"}
+P<invalid hidden command name "nosuch"
+    invoked from within
+"h invokehidden nosuch 1"
+    invoked from within
+"catch $s r">
+C<invalid hidden command name "nosuch">
+{interp invokehidden h f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"interp invokehidden h f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{m invokehidden e} 1 {invalid command name "error"} {invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"m invokehidden e"} {TCL LOOKUP COMMAND error} {{invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"} {TCL LOOKUP COMMAND error}}
+{m invokehidden b} 1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"m invokehidden b"} {TCL RESULT UNEXPECTED} {{invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"} {TCL RESULT UNEXPECTED}}
+{m invokehidden r} 1 rr {rr
+    while executing
+"r"
+    invoked from within
+"m invokehidden r"} NONE {{rr
+    while executing
+"r"} NONE}
+{m invokehidden error m info code} 1 m {info
+    invoked from within
+"m invokehidden error m info code"} code {info code}
+{m invokehidden error m} 1 m {m
+    while executing
+"error m"
+    invoked from within
+"m invokehidden error m"} NONE {{m
+    while executing
+"error m"} NONE}
+end
+==== 9.0 stdin ====
+after 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+code 0 NONE
+exists 0 1 1 {errorCode errorInfo}
+parent:1:x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"i eval f"
+inner 0 inner
+    while executing
+"error inner"
+given 0 INFO CODE
+unset 0 0
+again 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+deep 0 deep
+    while executing
+"error deep"
+mid 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+alias 0 {fromparent
+    invoked from within
+"al"} NONE
+cross 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+safe 0 safe
+    while executing
+"error safe"
+hidden 0 {wrong # args: should be "pwd"
+    while executing
+"pwd extra"} {TCL WRONGARGS}
+lookup 0 {invalid command name "nosuch"
+    while executing
+"nosuch"} {TCL LOOKUP COMMAND nosuch}
+deep {deep
+    while executing
+"error deep"} NONE
+{deep
+    while executing
+"error deep"} NONE
+{a
+    while executing
+"error a "" A"} A
+{c
+    while executing
+"error c "" C"} C
+{h invokehidden f {a b}} 1 {in a b}
+P<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {a b}"
+    invoked from within
+"h invokehidden f {a b}"
+    invoked from within
+"catch $s r">
+C<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {a b}">
+{h invokehidden f "x\ny $ \["} 1 {in x
+y $ [}
+P<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {x
+y $ [}"
+    invoked from within
+"h invokehidden f "x\ny $ \[""
+    invoked from within
+"catch $s r">
+C<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {x
+y $ [}">
+{h invokehidden f {}} 1 {in }
+P<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {}"
+    invoked from within
+"h invokehidden f {}"
+    invoked from within
+"catch $s r">
+C<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {}">
+{h invokehidden f} 1 {wrong # args: should be "f a"}
+P<wrong # args: should be "f a"
+    while executing
+"f"
+    invoked from within
+"h invokehidden f"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "f a"
+    while executing
+"f">
+{h invokehidden pwd extra} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while executing
+"pwd extra"
+    invoked from within
+"h invokehidden pwd extra"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while executing
+"pwd extra">
+{h invokehidden pwd [string repeat ab 100]} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while executing
+"pwd ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab..."
+    invoked from within
+"h invokehidden pwd [string repeat ab 100]"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while executing
+"pwd ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab...">
+{h invokehidden -global f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"h invokehidden -global f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{h invokehidden nosuch 1} 1 {invalid hidden command name "nosuch"}
+P<invalid hidden command name "nosuch"
+    invoked from within
+"h invokehidden nosuch 1"
+    invoked from within
+"catch $s r">
+C<invalid hidden command name "nosuch">
+{interp invokehidden h f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"interp invokehidden h f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{m invokehidden e} 1 {invalid command name "error"} {invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"m invokehidden e"} {TCL LOOKUP COMMAND error} {{invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"} {TCL LOOKUP COMMAND error}}
+{m invokehidden b} 1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"m invokehidden b"} {TCL RESULT UNEXPECTED} {{invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"} {TCL RESULT UNEXPECTED}}
+{m invokehidden r} 1 rr {rr
+    while executing
+"r"
+    invoked from within
+"m invokehidden r"} NONE {{rr
+    while executing
+"r"} NONE}
+{m invokehidden error m info code} 1 m {info
+    invoked from within
+"m invokehidden error m info code"} code {info code}
+{m invokehidden error m} 1 m {m
+    while executing
+"error m"
+    invoked from within
+"m invokehidden error m"} NONE {{m
+    while executing
+"error m"} NONE}
+end
+==== 9.1 file ====
+after 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+code 0 NONE
+exists 0 1 1 {errorCode errorInfo}
+parent:1:x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"i eval f"
+inner 0 inner
+    while executing
+"error inner"
+given 0 INFO CODE
+unset 0 0
+again 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+deep 0 deep
+    while executing
+"error deep"
+mid 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+alias 0 {fromparent
+    invoked from within
+"al"} NONE
+cross 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+safe 0 safe
+    while executing
+"error safe"
+hidden 0 {wrong # args: should be "pwd"
+    while executing
+"pwd extra"} {TCL WRONGARGS}
+lookup 0 {invalid command name "nosuch"
+    while executing
+"nosuch"} {TCL LOOKUP COMMAND nosuch}
+deep {deep
+    while executing
+"error deep"} NONE
+{deep
+    while executing
+"error deep"} NONE
+{a
+    while executing
+"error a "" A"} A
+{c
+    while executing
+"error c "" C"} C
+{h invokehidden f {a b}} 1 {in a b}
+P<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {a b}"
+    invoked from within
+"h invokehidden f {a b}"
+    invoked from within
+"catch $s r">
+C<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {a b}">
+{h invokehidden f "x\ny $ \["} 1 {in x
+y $ [}
+P<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {x
+y $ [}"
+    invoked from within
+"h invokehidden f "x\ny $ \[""
+    invoked from within
+"catch $s r">
+C<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {x
+y $ [}">
+{h invokehidden f {}} 1 {in }
+P<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {}"
+    invoked from within
+"h invokehidden f {}"
+    invoked from within
+"catch $s r">
+C<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {}">
+{h invokehidden f} 1 {wrong # args: should be "f a"}
+P<wrong # args: should be "f a"
+    while executing
+"f"
+    invoked from within
+"h invokehidden f"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "f a"
+    while executing
+"f">
+{h invokehidden pwd extra} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while executing
+"pwd extra"
+    invoked from within
+"h invokehidden pwd extra"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while executing
+"pwd extra">
+{h invokehidden pwd [string repeat ab 100]} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while executing
+"pwd ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab..."
+    invoked from within
+"h invokehidden pwd [string repeat ab 100]"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while executing
+"pwd ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab...">
+{h invokehidden -global f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"h invokehidden -global f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{h invokehidden nosuch 1} 1 {invalid hidden command name "nosuch"}
+P<invalid hidden command name "nosuch"
+    invoked from within
+"h invokehidden nosuch 1"
+    invoked from within
+"catch $s r">
+C<invalid hidden command name "nosuch">
+{interp invokehidden h f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"interp invokehidden h f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{m invokehidden e} 1 {invalid command name "error"} {invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"m invokehidden e"} {TCL LOOKUP COMMAND error} {{invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"} {TCL LOOKUP COMMAND error}}
+{m invokehidden b} 1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"m invokehidden b"} {TCL RESULT UNEXPECTED} {{invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"} {TCL RESULT UNEXPECTED}}
+{m invokehidden r} 1 rr {rr
+    while executing
+"r"
+    invoked from within
+"m invokehidden r"} NONE {{rr
+    while executing
+"r"} NONE}
+{m invokehidden error m info code} 1 m {info
+    invoked from within
+"m invokehidden error m info code"} code {info code}
+{m invokehidden error m} 1 m {m
+    while executing
+"error m"
+    invoked from within
+"m invokehidden error m"} NONE {{m
+    while executing
+"error m"} NONE}
+end
+==== 9.1 stdin ====
+after 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+code 0 NONE
+exists 0 1 1 {errorCode errorInfo}
+parent:1:x
+    while executing
+"error x"
+    (procedure "f" line 1)
+    invoked from within
+"f"
+    invoked from within
+"i eval f"
+inner 0 inner
+    while executing
+"error inner"
+given 0 INFO CODE
+unset 0 0
+again 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+deep 0 deep
+    while executing
+"error deep"
+mid 0 {z
+    while executing
+"error z "" {A B}"} {A B}
+alias 0 {fromparent
+    invoked from within
+"al"} NONE
+cross 0 x
+    while executing
+"error x"
+    (procedure "f" line 1)
+safe 0 safe
+    while executing
+"error safe"
+hidden 0 {wrong # args: should be "pwd"
+    while executing
+"pwd extra"} {TCL WRONGARGS}
+lookup 0 {invalid command name "nosuch"
+    while executing
+"nosuch"} {TCL LOOKUP COMMAND nosuch}
+deep {deep
+    while executing
+"error deep"} NONE
+{deep
+    while executing
+"error deep"} NONE
+{a
+    while executing
+"error a "" A"} A
+{c
+    while executing
+"error c "" C"} C
+{h invokehidden f {a b}} 1 {in a b}
+P<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {a b}"
+    invoked from within
+"h invokehidden f {a b}"
+    invoked from within
+"catch $s r">
+C<in a b
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {a b}">
+{h invokehidden f "x\ny $ \["} 1 {in x
+y $ [}
+P<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {x
+y $ [}"
+    invoked from within
+"h invokehidden f "x\ny $ \[""
+    invoked from within
+"catch $s r">
+C<in x
+y $ [
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {x
+y $ [}">
+{h invokehidden f {}} 1 {in }
+P<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {}"
+    invoked from within
+"h invokehidden f {}"
+    invoked from within
+"catch $s r">
+C<in 
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f {}">
+{h invokehidden f} 1 {wrong # args: should be "f a"}
+P<wrong # args: should be "f a"
+    while executing
+"f"
+    invoked from within
+"h invokehidden f"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "f a"
+    while executing
+"f">
+{h invokehidden pwd extra} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while executing
+"pwd extra"
+    invoked from within
+"h invokehidden pwd extra"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while executing
+"pwd extra">
+{h invokehidden pwd [string repeat ab 100]} 1 {wrong # args: should be "pwd"}
+P<wrong # args: should be "pwd"
+    while executing
+"pwd ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab..."
+    invoked from within
+"h invokehidden pwd [string repeat ab 100]"
+    invoked from within
+"catch $s r">
+C<wrong # args: should be "pwd"
+    while executing
+"pwd ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab...">
+{h invokehidden -global f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"h invokehidden -global f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{h invokehidden nosuch 1} 1 {invalid hidden command name "nosuch"}
+P<invalid hidden command name "nosuch"
+    invoked from within
+"h invokehidden nosuch 1"
+    invoked from within
+"catch $s r">
+C<invalid hidden command name "nosuch">
+{interp invokehidden h f 1} 1 {in 1}
+P<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1"
+    invoked from within
+"interp invokehidden h f 1"
+    invoked from within
+"catch $s r">
+C<in 1
+    while executing
+"error "in $a""
+    (procedure "f" line 1)
+    invoked from within
+"f 1">
+{m invokehidden e} 1 {invalid command name "error"} {invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"
+    invoked from within
+"m invokehidden e"} {TCL LOOKUP COMMAND error} {{invalid command name "error"
+    while executing
+"error m info code"
+    (procedure "e" line 1)
+    invoked from within
+"e"} {TCL LOOKUP COMMAND error}}
+{m invokehidden b} 1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"
+    invoked from within
+"m invokehidden b"} {TCL RESULT UNEXPECTED} {{invoked "break" outside of a loop
+    (procedure "b" line 1)
+    invoked from within
+"b"} {TCL RESULT UNEXPECTED}}
+{m invokehidden r} 1 rr {rr
+    while executing
+"r"
+    invoked from within
+"m invokehidden r"} NONE {{rr
+    while executing
+"r"} NONE}
+{m invokehidden error m info code} 1 m {info
+    invoked from within
+"m invokehidden error m info code"} code {info code}
+{m invokehidden error m} 1 m {m
+    while executing
+"error m"
+    invoked from within
+"m invokehidden error m"} NONE {{m
+    while executing
+"error m"} NONE}
+end
