@@ -1576,8 +1576,12 @@ fn extract_inline_actions(
     // unconditionally rather than threading the document dialect through
     // the code-action signature (the data-group transform self-gates on
     // the registry resolving a `class` form).
-    let mut registry = tcl_registry::CommandRegistry::build_default();
-    registry.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));
+    static REGISTRY: std::sync::LazyLock<tcl_registry::CommandRegistry> =
+        std::sync::LazyLock::new(|| {
+            let mut registry = tcl_registry::CommandRegistry::build_default();
+            registry.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));
+            registry
+        });
     let mut out = Vec::new();
     out.extend(refactor_engine_actions(
         source,
@@ -1585,7 +1589,7 @@ fn extract_inline_actions(
         analysis,
         line_index,
         crate::definition::CallResolution {
-            registry: Some(&registry),
+            registry: Some(&REGISTRY),
             program,
         },
     ));
