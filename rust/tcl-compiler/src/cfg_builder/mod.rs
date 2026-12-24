@@ -1703,7 +1703,7 @@ impl<'a> CfgBuilder<'a> {
         let runs_computed_command = |target: &ResolvedCommandTarget| {
             self.upvar_procs
                 .get(&target.command)
-                .is_some_and(|info| info.runs_computed_command())
+                .is_some_and(UpvarInfo::runs_computed_command)
         };
         bindings.targets(head, namespace).iter().any(|target| {
             if !target.registry_backed {
