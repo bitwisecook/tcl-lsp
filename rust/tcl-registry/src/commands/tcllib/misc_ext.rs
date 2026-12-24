@@ -2398,27 +2398,47 @@ const SMTPD_CMDS: &[Row] = &[(
 /// The constructors of a `virtchannel_core` class (`oo::class create` in
 /// `core.tcl`, `events.tcl` and `transformcore.tcl`): `create` names the
 /// instance, `new` generates the name.
-const VIRTCHANNEL_CLASS_METHODS: &[SubCommand] = &[
+const VIRTCHANNEL_CLASS_METHODS: &[SubCommand] =
+    &[VIRTCHANNEL_CREATE, VIRTCHANNEL_NEW, VIRTCHANNEL_DESTROY];
+
+const VIRTCHANNEL_CREATE: SubCommand = SubCommand {
+    name: "create",
+    arity: Arity::at_least(1),
+    detail: "Create an instance with the given command name.",
+    synopsis: "create objectName ?arg ...?",
+    ..SubCommand::DEFAULT
+};
+
+const VIRTCHANNEL_NEW: SubCommand = SubCommand {
+    name: "new",
+    detail: "Create an instance with a generated command name.",
+    synopsis: "new ?arg ...?",
+    ..SubCommand::DEFAULT
+};
+
+const VIRTCHANNEL_DESTROY: SubCommand = SubCommand {
+    name: "destroy",
+    arity: Arity::exact(0),
+    detail: "Destroy the class and its instances.",
+    synopsis: "destroy",
+    ..SubCommand::DEFAULT
+};
+
+/// `events.tcl` declares `constructor {}`, so its instances take no
+/// arguments. The other two classes have no constructor, and `TclOO` ignores
+/// the extra words.
+const VIRTCHANNEL_EVENTS_CLASS_METHODS: &[SubCommand] = &[
     SubCommand {
-        name: "create",
-        arity: Arity::at_least(1),
-        detail: "Create an instance with the given command name.",
-        synopsis: "create objectName ?arg ...?",
-        ..SubCommand::DEFAULT
+        arity: Arity::exact(1),
+        synopsis: "create objectName",
+        ..VIRTCHANNEL_CREATE
     },
     SubCommand {
-        name: "new",
-        detail: "Create an instance with a generated command name.",
-        synopsis: "new ?arg ...?",
-        ..SubCommand::DEFAULT
-    },
-    SubCommand {
-        name: "destroy",
         arity: Arity::exact(0),
-        detail: "Destroy the class and its instances.",
-        synopsis: "destroy",
-        ..SubCommand::DEFAULT
+        synopsis: "new",
+        ..VIRTCHANNEL_NEW
     },
+    VIRTCHANNEL_DESTROY,
 ];
 
 const VIRTCHANNEL_MANUFACTURERS: &[crate::definer::ManufacturerMethod] = &[
@@ -2530,14 +2550,15 @@ static TRANSFORM_CORE_CLASS: ObjectClassSpec = ObjectClassSpec {
 fn virtchannel_class_spec(
     package: &'static str,
     object_class: &'static ObjectClassSpec,
+    subcommands: &'static [SubCommand],
     summary: &'static str,
     synopsis: &'static [&'static str],
 ) -> CommandSpec {
     CommandSpec {
         name: object_class.class_name,
         arity: Arity::at_least(1),
-        subcommands: VIRTCHANNEL_CLASS_METHODS,
-        allow_unknown_subcommands: true,
+        subcommands,
+        prefix_matching: PrefixMatching::Strict,
         manufacturer_methods: VIRTCHANNEL_MANUFACTURERS,
         object_class: Some(object_class),
         hover: Some(HoverSnippet::brief(summary, synopsis, "tcllib package")),
@@ -2552,6 +2573,7 @@ fn virtchannel_class_specs() -> [CommandSpec; 3] {
         virtchannel_class_spec(
             "tcl::chan::core",
             &CHANNEL_CORE_CLASS,
+            VIRTCHANNEL_CLASS_METHODS,
             "TclOO base class for channel handlers.",
             &[
                 "tcl::chan::core create objectName ?arg ...?",
@@ -2561,15 +2583,17 @@ fn virtchannel_class_specs() -> [CommandSpec; 3] {
         virtchannel_class_spec(
             "tcl::chan::events",
             &CHANNEL_EVENTS_CLASS,
+            VIRTCHANNEL_EVENTS_CLASS_METHODS,
             "TclOO base class for channel handlers that post events.",
             &[
-                "tcl::chan::events create objectName ?arg ...?",
-                "tcl::chan::events new ?arg ...?",
+                "tcl::chan::events create objectName",
+                "tcl::chan::events new",
             ],
         ),
         virtchannel_class_spec(
             "tcl::transform::core",
             &TRANSFORM_CORE_CLASS,
+            VIRTCHANNEL_CLASS_METHODS,
             "TclOO base class for transform handlers.",
             &[
                 "tcl::transform::core create objectName ?arg ...?",

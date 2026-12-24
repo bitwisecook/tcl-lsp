@@ -6032,6 +6032,20 @@ struct CommandAcc {
     declarations: semantics::Declarations,
 }
 
+/// A command that defines a procedure from a parameter list and a body stores
+/// the body: it runs later, in the frame the call of that procedure makes.
+/// Without this a body's reads would be taken for reads of the caller (#2955).
+fn derive_procedure_frame(spec: &mut CommandSpec) {
+    let places = |role| spec.arg_roles.iter().any(|&(_, placed)| placed == role);
+    if spec.traits.contains(Traits::DEFINES_PROCEDURE)
+        && places(ArgRole::ParamList)
+        && places(ArgRole::Body)
+    {
+        spec.traits |= Traits::DEFERS_BODY | Traits::BODY_RUNS_IN_OWN_FRAME;
+        spec.body_kind = BodyKind::Structural;
+    }
+}
+
 /// Build one command: defaults, the body (delivered by `fill` from the
 /// evaluation loader's staged nodes), sealing, containment, and §6.1
 /// degradation.
@@ -6127,6 +6141,7 @@ fn command_from_parts(
         spec.closed_value_args = leak_slice(args.closed);
         spec.plus_append_args = leak_slice(args.plus_appends);
         spec.arg_presentation = leak_slice(args.presentation);
+        derive_procedure_frame(&mut spec);
         spec.command_prefixes = leak_slice(args.prefixes);
         spec.callback_taint_inputs = leak_slice(callback_taint_inputs);
         spec.arity_windows = checked_arity_windows(acc.arity_windows, "command", line, log);

@@ -1135,14 +1135,26 @@ fn builtin_command_hover_text(
     if !crate::oo_dispatch::OoFrame::at(analysis, cursor_offset).admits(registry, name) {
         return None;
     }
-    let hover = spec.hover.as_ref()?;
-    let mut out = format!("**`{name}`** — built-in command\n");
-    if !hover.summary.is_empty() {
-        let _ = write!(out, "\n{}\n", hover.summary);
-    }
-    if let Some(synopsis) = hover.synopsis.first() {
-        let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
-    }
+    let mut out = if let Some(hover) = spec.hover.as_ref() {
+        let mut out = format!("**`{name}`** — built-in command\n");
+        if !hover.summary.is_empty() {
+            let _ = write!(out, "\n{}\n", hover.summary);
+        }
+        if let Some(synopsis) = hover.synopsis.first() {
+            let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
+        }
+        out
+    } else {
+        // A pack need not document a command to declare its shape.
+        let origin = registry.pack_origin(spec)?;
+        let mut out = format!("**`{name}`** — command from the `{}` pack\n", origin.pack);
+        if let Some(synopsis) = spec.primary_synopsis(None) {
+            let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
+        } else {
+            let _ = write!(out, "\nArguments: {}\n", argument_count_text(spec.arity));
+        }
+        out
+    };
     if !spec.subcommands.is_empty() {
         let mut names: Vec<&str> = spec.subcommands.iter().map(|s| s.name).collect();
         names.sort_unstable();
@@ -1182,6 +1194,31 @@ fn builtin_command_hover_text(
         }
     }
     Some(out)
+}
+
+/// The argument counts `arity` accepts, for a command with no synopsis.
+fn argument_count_text(arity: tcl_registry::Arity) -> String {
+    let (min, max) = (arity.min, arity.max);
+    let range = if max == tcl_registry::Arity::UNLIMITED {
+        if min == 0 {
+            "any number".to_owned()
+        } else {
+            format!("{min} or more")
+        }
+    } else if min == max {
+        min.to_string()
+    } else {
+        format!("{min} to {max}")
+    };
+    let stepped = if arity.step > 1 {
+        format!("{range}, in steps of {}", arity.step)
+    } else {
+        range
+    };
+    match arity.also_exact {
+        Some(exact) => format!("{exact}, or {stepped}"),
+        None => stepped,
+    }
 }
 
 /// Augment a command's `EventRequires` with namespace-backed profile

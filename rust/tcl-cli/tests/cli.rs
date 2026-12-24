@@ -2325,6 +2325,76 @@ fn diag_accepts_tcllib_virtchannel_class_constructors() {
     }
 }
 
+/// tclsh 8.6.18 / 9.0.5: `unknown method "frobnicate": must be create, destroy
+/// or new`; `events` has `constructor {}` and rejects extra words, `core` and
+/// `transform` ignore them; a method added with `oo::define` keeps its own
+/// arity (#3138).
+#[test]
+fn diag_checks_tcllib_virtchannel_class_calls() {
+    let wrong = format!(
+        "{TCLLIB_PROVIDER_REQUIRES}\
+         ::tcl::chan::core frobnicate a b\n\
+         ::tcl::transform::core cre X\n\
+         ::tcl::chan::events create ::E1 extra\n\
+         ::tcl::chan::events new extra\n"
+    );
+    let extended = format!(
+        "{TCLLIB_PROVIDER_REQUIRES}\
+         oo::define ::tcl::chan::core method extra {{}} {{return 1}}\n\
+         set o [::tcl::chan::core new]\n\
+         $o extra 1 2\n\
+         $o initialize a b\n"
+    );
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let errors = |source: &str| {
+            let mut found: Vec<String> =
+                diag_messages(&["diag", "--json", "--dialect", dialect, "--source", source])
+                    .into_iter()
+                    .filter(|m| {
+                        m.starts_with("E0") || m.starts_with("W001") || m.starts_with("W308")
+                    })
+                    .map(|m| m[..4].to_owned())
+                    .collect();
+            found.sort();
+            found
+        };
+        assert_eq!(
+            errors(&wrong),
+            ["E003", "E003", "W001", "W001"],
+            "{dialect}"
+        );
+        assert_eq!(errors(&extended), ["E003"], "{dialect}");
+    }
+}
+
+/// tclsh 8.6.18 / 9.0.5 run each call: a class object extended in place
+/// answers to more than its registry table lists (#3138).
+#[test]
+fn diag_accepts_methods_added_to_a_virtchannel_class_object() {
+    let source = format!(
+        "{TCLLIB_PROVIDER_REQUIRES}\
+         oo::objdefine ::tcl::chan::core method made {{}} {{return 1}}\n\
+         ::tcl::chan::core made\n\
+         oo::define ::tcl::chan::events self method built {{}} {{return 1}}\n\
+         ::tcl::chan::events built\n\
+         foreach c {{::tcl::transform::core}} {{oo::objdefine $c method put {{}} {{}}}}\n\
+         ::tcl::transform::core put\n\
+         ::tcl::chan::core create ::Named extra\n"
+    );
+    let messages = diag_messages(&["diag", "--json", "--dialect", "tcl9.0", "--source", &source]);
+    assert_eq!(messages, Vec::<String>::new());
+}
+
+/// `tcl::chan::cat` takes any number of channels, none included; tcllib 2.0
+/// `cat.tcl` declares `args` (#3140).
+#[test]
+fn diag_accepts_tcl_chan_cat_without_channels() {
+    let source =
+        "package require tcl::chan::cat\nputs [tcl::chan::cat]\nputs [tcl::chan::cat a b]\n";
+    let messages = diag_messages(&["diag", "--json", "--dialect", "tcl9.0", "--source", source]);
+    assert_eq!(messages, Vec::<String>::new());
+}
+
 #[test]
 fn diag_suggests_actual_tcllib_provider_requirements() {
     for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {

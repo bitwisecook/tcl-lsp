@@ -17,8 +17,43 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! `ttk::style` command.
+use crate::abbrev::{KeywordMatch, KeywordTable, PrefixMatching};
 use crate::prelude::*;
 use tcl_dialect::model::SpecSurface;
+
+/// Every `ttk::style theme` operation of any Tk release (`styles` is 9.0's),
+/// so a spelling this table resolves is unique in each of them.
+const THEME_OPERATIONS: &[&str] = &["create", "names", "settings", "styles", "use"];
+
+/// The script `theme settings name script` and `theme create name ?-parent
+/// theme? ?-settings script?` evaluate. Indices count words after `theme`.
+fn theme_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
+    let unique = |names: &[&'static str], word: &str| match KeywordTable::new(
+        names.iter().copied(),
+        PrefixMatching::Enabled,
+    )
+    .resolve(word)
+    {
+        KeywordMatch::Unique(name) => Some(name),
+        _ => None,
+    };
+    let Some(operation) = args.first().and_then(|word| unique(THEME_OPERATIONS, word)) else {
+        return Vec::new();
+    };
+    match operation {
+        "settings" if args.len() == 3 => vec![(2, ArgRole::Body)],
+        "create" if args.len().is_multiple_of(2) => (2..args.len())
+            .step_by(2)
+            .filter(|&at| unique(&["-parent", "-settings"], args[at]) == Some("-settings"))
+            // A repeated `-settings` replaces the earlier script.
+            .next_back()
+            .and_then(|at| u8::try_from(at + 1).ok())
+            .map(|at| (at, ArgRole::Body))
+            .into_iter()
+            .collect(),
+        _ => Vec::new(),
+    }
+}
 
 /// The command's subcommands.
 const SUBCOMMANDS: &[SubCommand] = &[
@@ -82,6 +117,9 @@ const SUBCOMMANDS: &[SubCommand] = &[
         arity: Arity::at_least(1),
         detail: "Manage and query themes.",
         synopsis: "ttk::style theme subcommand ?args?",
+        traits: Traits::EVALUATES_CODE,
+        arg_role_resolver: Some(theme_arg_roles),
+        arg_role_resolver_roles: &[ArgRole::Body],
         arg_values: &[(
             0,
             &[
