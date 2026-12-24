@@ -574,19 +574,22 @@ impl Interp {
         else {
             return Ok(None);
         };
-        let registry = self.0.profile_registry.get();
-        let Some(usage) = tcl_cmd_core::ensemble::BuiltinUsage::of(message, &identity, |word| {
-            registry
-                .and_then(|registry| registry.get(&identity))
-                .is_some_and(|spec| spec.subcommand(word).is_some())
-        }) else {
-            return Ok(None);
-        };
         let mut words = self.active_native_builtin_arguments();
         words.truncate(1);
-        if words.is_empty() {
+        let Some(&called) = words.first() else {
             return Ok(None);
-        }
+        };
+        let called = crate::interp::obj_bytes(called);
+        let registry = self.0.profile_registry.get();
+        let Some(usage) =
+            tcl_cmd_core::ensemble::BuiltinUsage::of(message, &identity, &called, |word| {
+                registry
+                    .and_then(|registry| registry.get(&identity))
+                    .is_some_and(|spec| spec.subcommand(word).is_some())
+            })
+        else {
+            return Ok(None);
+        };
         let member = usage
             .member
             .map(|member| obj::Owned::fresh(new_string(member)));

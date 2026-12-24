@@ -465,7 +465,7 @@ fn cmd_gets(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         if bytes.last() == Some(&b'\r') {
             bytes.pop();
         }
-        channel_text(&bytes, config.as_ref())
+        channel_text(&bytes, config.as_ref(), release)
     });
     match (var, line) {
         (Some(name), Some(s)) => {
@@ -1091,13 +1091,18 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
-fn channel_text(bytes: &[u8], config: Option<&ChannelConfig>) -> String {
+fn channel_text(
+    bytes: &[u8],
+    config: Option<&ChannelConfig>,
+    version: tcl_dialect::TclVersion,
+) -> String {
     let encoding = config.map_or(ChannelEncoding::Utf8, |config| config.encoding);
     tcl_cmd_core::channel::decode_text(
         bytes,
         encoding
             .system_encoding()
             .unwrap_or(tcl_platform::SystemEncoding::Iso88591),
+        version,
     )
 }
 
@@ -1106,7 +1111,7 @@ fn channel_value(vm: &Vm, bytes: &[u8], config: Option<&ChannelConfig>) -> Value
         Some(ChannelEncoding::Iso88591 | ChannelEncoding::Tcl8Binary) => {
             crate::cmd_binary::bytes_to_value(vm, bytes)
         }
-        _ => Value::string(channel_text(bytes, config)),
+        _ => Value::string(channel_text(bytes, config, vm.runtime_version())),
     }
 }
 

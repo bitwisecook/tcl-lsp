@@ -192,6 +192,10 @@ where
         }),
         b"statistics" => Some(match rest {
             [n] => statistics(ops, n, located).map(ArrayCommandResult::plain),
+            // C counts no arguments here before its ensemble.
+            [n, ..] if crate::string::units::release(ops) < tcl_dialect::TclVersion::V8_6 => {
+                statistics(ops, n, located).map(ArrayCommandResult::plain)
+            }
             _ => Err(CmdError::wrong_args("array statistics arrayName")),
         }),
         b"names" => Some(names::<O, E, V>(ops, rest, located).map(ArrayCommandResult::plain)),

@@ -748,13 +748,26 @@ impl<'m> BuiltinUsage<'m> {
     /// Take apart `message`, raised by the builtin registered as `identity`,
     /// where it names that builtin by its registered name. A command
     /// `tcl::NAME::MEMBER` behind an ensemble raises the message of `NAME
-    /// MEMBER`. `None` where it already names the words of the call.
+    /// MEMBER`. `None` where it already names `called`, the first word of the
+    /// call.
     #[must_use]
-    pub fn of(message: &'m [u8], identity: &str, is_member: impl Fn(&str) -> bool) -> Option<Self> {
+    pub fn of(
+        message: &'m [u8],
+        identity: &str,
+        called: &[u8],
+        is_member: impl Fn(&str) -> bool,
+    ) -> Option<Self> {
         let usage = message
             .strip_prefix(b"wrong # args: should be \"")?
             .strip_suffix(b"\"")?;
         let identity = identity.trim_start_matches(':');
+        if called != identity.as_bytes()
+            && let Some(rest) = after_word(usage, called)
+            && let Some(member) = rest.split(|&byte| byte == b' ').next()
+            && std::str::from_utf8(member).is_ok_and(&is_member)
+        {
+            return None;
+        }
         if let Some(usage) = after_word(usage, identity.as_bytes()) {
             let end = usage
                 .iter()
@@ -827,7 +840,7 @@ mod usage_tests {
 
     #[test]
     fn a_builtin_usage_is_respelt_only_where_it_names_the_registered_command() {
-        let is_member = |word: &str| word == "length";
+        let is_member = |word: &str| matches!(word, "length" | "format");
         for (message, identity, header, expected) in [
             ("llength list", "llength", "ll2", Some("ll2 list")),
             ("string length string", "string", "sl", Some("sl string")),
@@ -839,11 +852,13 @@ mod usage_tests {
             ),
             ("pwd", "pwd", "::pwd", Some("::pwd")),
             ("ll2 list", "llength", "ll2", None),
+            ("binary format string", "binary", "binary", None),
             ("sets list", "set", "s", None),
         ] {
             let message = format!("wrong # args: should be \"{message}\"");
-            let respelt = BuiltinUsage::of(message.as_bytes(), identity, is_member)
-                .map(|usage| usage.respell(header.as_bytes()));
+            let respelt =
+                BuiltinUsage::of(message.as_bytes(), identity, header.as_bytes(), is_member)
+                    .map(|usage| usage.respell(header.as_bytes()));
             let expected =
                 expected.map(|usage| format!("wrong # args: should be \"{usage}\"").into_bytes());
             assert_eq!(respelt, expected, "{message}");

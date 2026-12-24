@@ -660,13 +660,9 @@ impl CodegenCtx<'_> {
         // body that has both (`[set y 1; list {*}$a]`) runs as two commands
         // rather than being mis-parsed as one expanded command.
         if has_command_separator_with_config(text, self.lexer_config()) {
-            let inner = if text.starts_with('[') && text.ends_with(']') {
-                &text[1..text.len() - 1]
-            } else {
-                text
-            };
-            self.push_lit(&format!("{{{inner}}}"));
-            self.emit(Op::EVAL_STK, vec![]);
+            // C compiles the script with its procedure and shares its locals.
+            self.intern_script_locals(script_of_substitution(text));
+            self.emit_source_script_eval(text);
             return;
         }
         let Some((mut parts, expanded)) = self.cmd_subst_parts(text) else {
@@ -689,11 +685,7 @@ impl CodegenCtx<'_> {
     }
 
     pub(super) fn emit_source_script_eval(&mut self, text: &str) {
-        let inner = text
-            .strip_prefix('[')
-            .and_then(|text| text.strip_suffix(']'))
-            .unwrap_or(text);
-        self.emit_script_eval(inner);
+        self.emit_script_eval(script_of_substitution(text));
     }
 
     pub(super) fn emit_script_eval(&mut self, text: &str) {
@@ -895,6 +887,13 @@ impl CodegenCtx<'_> {
             "(expanded)",
         );
     }
+}
+
+/// The script inside a written `[…]`, or the whole text without its brackets.
+fn script_of_substitution(text: &str) -> &str {
+    text.strip_prefix('[')
+        .and_then(|text| text.strip_suffix(']'))
+        .unwrap_or(text)
 }
 
 // Tests

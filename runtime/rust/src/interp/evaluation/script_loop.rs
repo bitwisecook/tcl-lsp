@@ -132,16 +132,17 @@ impl Interp {
         } else {
             self.evaluation.get()
         });
+        if let Err(failure) = self.enter_native_script(src, evaluation) {
+            return self.admit_native_compilation_error(&failure, None);
+        }
         // A release that compiles a script whole refuses it before any of it
         // runs; a procedure body is compiled as its procedure is called, and
         // stdin a chunk at a time.
         if pushed && evaluation == CommandEvaluation::Compiled && !next_proc_body {
             if let Some(failure) = self.compile_failure_84(src, false, self.current_ns.get()) {
+                self.leave_native_script();
                 return self.raise_compile_failure(&failure, b"");
             }
-        }
-        if let Err(failure) = self.enter_native_script(src, evaluation) {
-            return self.admit_native_compilation_error(&failure, None);
         }
         if let Err(code) = self.reset_native_ensemble_rewrite(
             tcl_native_model::native_ensemble_rewrite::EnsembleRewriteResetEvent::BytecodeEntry,

@@ -153,9 +153,10 @@ impl Interp {
         script: &[u8],
         name: &[u8],
     ) -> Result<tcl_runtime_api::ScriptCompletion, tcl_runtime_api::NativeExecutionError> {
+        let script = self.utf8_text(script);
         self.next_top_level_file.set(true);
         let completion = self.eval_sourced_boundary(
-            script,
+            &script,
             name,
             CommandEvaluation::Direct,
             crate::completion::capture_bytes,
@@ -164,6 +165,19 @@ impl Interp {
             return Err(error);
         }
         completion
+    }
+
+    /// The bytes this release's strings hold for UTF-8 `input`. Before 8.6 a
+    /// character takes three bytes at most, so each byte of a longer sequence
+    /// is a character of its own.
+    pub(crate) fn utf8_text<'a>(&self, input: &'a [u8]) -> std::borrow::Cow<'a, [u8]> {
+        let version = self.runtime_version();
+        if version >= tcl_dialect::TclVersion::V8_6 {
+            return input.into();
+        }
+        tcl_cmd_core::channel::decode_text(input, tcl_platform::SystemEncoding::Utf8, version)
+            .into_bytes()
+            .into()
     }
 
     /// Evaluate a package file in the interpreter-global frame and namespace.

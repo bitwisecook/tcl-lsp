@@ -410,6 +410,13 @@ impl Interp {
         self.exc.borrow_mut().already_logged = false;
     }
 
+    /// Append the `("<label>" script line N)` frame of a body that is not
+    /// called one, as `dict filter`'s is not.
+    pub(crate) fn append_script_frame(&mut self, label: &str) {
+        self.append_frame_line(format!("\"{label}\" script").as_bytes());
+        self.exc.borrow_mut().already_logged = false;
+    }
+
     /// Append the `(in namespace eval "<fqn>" script line N)` errorInfo frame
     /// when a `namespace eval` (`command` `eval`) or `namespace inscope` body
     /// unwinds with an error (C's `NsEval_Callback`), then clear

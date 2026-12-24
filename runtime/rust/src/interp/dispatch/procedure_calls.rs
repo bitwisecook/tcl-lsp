@@ -254,17 +254,6 @@ impl Interp {
                 .into(),
             ));
         }
-        // A release that compiles a body whole as its procedure is called
-        // refuses it before binding a word or running a command
-        // (`TclProcCompileProc`).
-        if let ProcFrame::Proc(name) = meta.err {
-            if let Some(failure) = self.compile_failure_84(body, true, ns) {
-                let frame = compiling_body_frame(name, failure.line);
-                let code = self.raise_compile_failure(&failure, &frame);
-                self.clear_error_logged();
-                return Err(code);
-            }
-        }
         let issuer_dispatch = self.native_dispatch_depth.get();
         let original_artifact = if let Some(procedure) =
             meta.c_procedure.filter(|_| !original_import)
@@ -281,6 +270,17 @@ impl Interp {
         } else {
             None
         };
+        // A release that compiles a body whole as its procedure is called
+        // refuses it before binding a word or running a command
+        // (`TclProcCompileProc`).
+        if let ProcFrame::Proc(name) = meta.err {
+            if let Some(failure) = self.compile_failure_84(body, true, ns) {
+                let frame = compiling_body_frame(name, failure.line);
+                let code = self.raise_compile_failure(&failure, &frame);
+                self.clear_error_logged();
+                return Err(code);
+            }
+        }
         if requires_source && original_artifact.is_some() {
             return Err(self.report_cmd_error(
                 tcl_syntax::value::ValueError::CommandProtocolUnavailable(

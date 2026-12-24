@@ -390,6 +390,20 @@ impl RetainedArrayCell {
         }
     }
 
+    /// `Tcl_HashStats` over this incarnation's element table, or `None` once it
+    /// is unset.
+    pub(crate) fn statistics(&self, unguarded_empty_average: bool) -> Option<String> {
+        let contents = self.contents.borrow();
+        if contents
+            .detached_arrays
+            .contains_key(&(self.id, self.epoch))
+        {
+            return None;
+        }
+        self.members(&contents)?;
+        contents.member_order.statistics(unguarded_empty_average)
+    }
+
     /// Physical attached key inventory of this selected array incarnation.
     /// Undefined retained shells participate even when they have no value.
     pub(crate) fn search_keys(&self) -> Option<Vec<Vec<u8>>> {

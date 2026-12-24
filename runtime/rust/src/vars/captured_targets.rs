@@ -343,6 +343,17 @@ pub(crate) fn array_search_keys_at_target(target: &ArrayCellTarget) -> Option<Ve
     target.array_cell.as_ref()?.search_keys()
 }
 
+/// `Tcl_HashStats` over the captured array's element table.
+pub(crate) fn array_statistics_at_target(
+    target: &ArrayCellTarget,
+    unguarded_empty_average: bool,
+) -> Option<String> {
+    target
+        .array_cell
+        .as_ref()?
+        .statistics(unguarded_empty_average)
+}
+
 /// Inspect one candidate in the same captured incarnation without callbacks.
 pub(crate) fn array_search_element_exists_at_target(target: &ArrayCellTarget, key: &[u8]) -> bool {
     target

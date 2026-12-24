@@ -72,6 +72,29 @@ pub const MISSING_CLOSE_BRACKET: &str = "missing close-bracket";
 /// (`Tcl_ParseBraces` → `TCL_PARSE_MISSING_BRACE`, `tclParse.c`).
 pub const MISSING_CLOSE_BRACE: &str = "missing close-brace";
 
+/// [`MISSING_CLOSE_BRACE`] with C's guess that a comment holds the brace.
+const MISSING_CLOSE_BRACE_IN_COMMENT: &str =
+    "missing close-brace: possible unbalanced brace in comment";
+
+/// C's message for the `{` at `open` that never closes in `src`: with a guess
+/// (`Tcl_ParseBraces`) when a later line has a `{` after a `#` that follows
+/// whitespace.
+#[must_use]
+pub fn missing_close_brace_message(src: &[u8], open: usize) -> &'static str {
+    let mut open_brace = false;
+    for at in (open + 1..src.len()).rev() {
+        match src[at] {
+            b'{' => open_brace = true,
+            b'\n' => open_brace = false,
+            b'#' if open_brace && matches!(src[at - 1], b' ' | b'\t'..=b'\r') => {
+                return MISSING_CLOSE_BRACE_IN_COMMENT;
+            }
+            _ => {}
+        }
+    }
+    MISSING_CLOSE_BRACE
+}
+
 /// C Tcl's error for text welded straight onto a `{…}` word's close-brace
 /// (`Tcl_ParseCommand` → `TCL_PARSE_BRACE_EXTRA`, `tclParse.c`: after
 /// `Tcl_ParseBraces` returns, the next byte must be a separator or a command
@@ -663,7 +686,7 @@ pub fn scan_var_ref(
     at: usize,
     config: LexerConfig,
 ) -> Result<Option<RawVarRef<'_>>, &'static str> {
-    scan_var_ref_with_term(src, at, config).map_err(|error| error.kind.message())
+    scan_var_ref_with_term(src, at, config).map_err(|error| error.message(src))
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -682,12 +705,16 @@ impl ComponentParseError {
             ..self
         }
     }
-    /// The error component that terminates a walk from `start` to `end`.
-    fn spanned_part<'s>(self, start: usize, end: usize) -> SpannedPart<'s> {
+    fn message(self, src: &[u8]) -> &'static str {
+        self.kind.message_in(src, self.term)
+    }
+    /// The error component that terminates a walk from `start` to the end of
+    /// `src`.
+    fn spanned_part(self, src: &[u8], start: usize) -> SpannedPart<'_> {
         SpannedPart {
-            part: WordPart::ParseError(self.kind.message()),
+            part: WordPart::ParseError(self.message(src)),
             start,
-            end,
+            end: src.len(),
             error_term: Some(self.term),
             error_kind: Some(self.kind),
         }
@@ -822,7 +849,7 @@ pub fn command_subst_close(
     flags: SubstFlags,
     config: LexerConfig,
 ) -> Result<usize, &'static str> {
-    command_subst_close_with_term(src, at, flags, config).map_err(|error| error.kind.message())
+    command_subst_close_with_term(src, at, flags, config).map_err(|error| error.message(src))
 }
 
 fn command_subst_close_with_term(
@@ -1024,7 +1051,7 @@ fn scan_parts<'s>(
                 // scanned are kept (they run first — see the module docs) and
                 // the error terminates the walk.
                 Err(error) => {
-                    parts.push(error.spanned_part(i, len));
+                    parts.push(error.spanned_part(src, i));
                     return parts;
                 }
             }
@@ -1050,7 +1077,7 @@ fn scan_parts<'s>(
                 Err(_) if flags.unclosed_bracket_is_data => i += 1,
                 Err(error) => {
                     flush_text(&mut parts, src, lit_start, i, flags, config.escapes);
-                    parts.push(error.spanned_part(i, len));
+                    parts.push(error.spanned_part(src, i));
                     return parts;
                 }
             }

@@ -84,7 +84,7 @@ impl Builder<'_> {
                     .as_deref()
                     .is_none_or(|code| code == "NONE")
             {
-                if let (Some(name), Some(message)) = (name, failure.message.as_deref()) {
+                if let Some(message) = failure.message.as_deref() {
                     return self.interp.publish_body_compilation_failure(
                         self.stamp.namespace,
                         name,
@@ -514,7 +514,7 @@ impl Interp {
     fn publish_body_compilation_failure(
         &mut self,
         namespace: NsId,
-        name: &[u8],
+        name: Option<&[u8]>,
         message: &[u8],
         source: &[u8],
         commands: &[CompilationCommand],
@@ -554,6 +554,9 @@ impl Interp {
         self.current_ns.set(caller);
         self.leave_namespace_activation(popped);
         let completed = reached.and_then(|()| {
+            let Some(name) = name else {
+                return Ok(());
+            };
             let footer = compiling_body_frame(name, self.error_line.get());
             self.append_compiler_error_frame(currency, &footer)
         });

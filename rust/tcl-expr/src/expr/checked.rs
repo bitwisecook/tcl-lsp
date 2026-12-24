@@ -728,14 +728,22 @@ fn native_lexical_diagnostic(
         return None;
     }
     let mut error_code = b"NONE".to_vec();
+    // The construct C names in its context: the innermost one left open.
+    let mut term = failure.at;
     let mut message = match failure.kind {
         Kind::MissingQuote => match context.native_syntax {
             NativeExprSyntax::Jim084 => b"missing quote".to_vec(),
             NativeExprSyntax::Tcl(_) => b"missing \"".to_vec(),
             NativeExprSyntax::Unknown => return None,
         },
-        Kind::MissingBrace => b"missing close-brace".to_vec(),
-        Kind::MissingBracket => nested_command_lexical_message(source, context, failure.at)?,
+        Kind::MissingBrace => tcl_lexer::missing_close_brace_message(source, failure.at)
+            .as_bytes()
+            .to_vec(),
+        Kind::MissingBracket => {
+            let (nested, at) = nested_command_lexical_message(source, context, failure.at)?;
+            term = at;
+            nested.as_bytes().to_vec()
+        }
         Kind::Variable(message) => message.as_bytes().to_vec(),
         Kind::MissingVariableName | Kind::InvalidCharacter => match context.native_syntax {
             NativeExprSyntax::Tcl(TclVersion::V8_4) => {
@@ -771,7 +779,7 @@ fn native_lexical_diagnostic(
     ) && let NativeExprSyntax::Tcl(version) = context.native_syntax
         && version != TclVersion::V8_4
     {
-        message.extend_from_slice(&ExprSyntaxError::lexical_context(source, failure.at));
+        message.extend_from_slice(&ExprSyntaxError::lexical_context(source, term));
         if version >= TclVersion::V8_6 {
             error_code = b"TCL PARSE EXPR UNBALANCED".to_vec();
         }
@@ -786,9 +794,10 @@ fn nested_command_lexical_message(
     source: &[u8],
     context: &ExprParseContext,
     at: usize,
-) -> Option<Vec<u8>> {
+) -> Option<(&'static str, usize)> {
+    let unclosed = (tcl_lexer::MISSING_CLOSE_BRACKET, at);
     if !matches!(context.native_syntax, NativeExprSyntax::Tcl(_)) {
-        return Some(b"missing close-bracket".to_vec());
+        return Some(unclosed);
     }
     // Tcl parses the original nested script before diagnosing its absent final
     // bracket. Its brace, quote and variable errors therefore take precedence.
@@ -798,9 +807,7 @@ fn nested_command_lexical_message(
         tcl_lexer::LexerConfig::from_grammar(context.lexer_grammar),
     )
     .ok()?;
-    Some(cut.map_or(b"missing close-bracket".to_vec(), |cut| {
-        cut.message.as_bytes().to_vec()
-    }))
+    Some(cut.map_or(unclosed, |cut| (cut.message, at + 1 + cut.term as usize)))
 }
 
 fn legacy_source_error(source: &[u8], reason: &str, jim: bool) -> Vec<u8> {

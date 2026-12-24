@@ -183,15 +183,20 @@ fn respelt_builtin_usage(
     let Some(identity) = vm.invoked_builtin_identity().map(str::to_owned) else {
         return Ok(None);
     };
-    let Some(usage) = tcl_cmd_core::ensemble::BuiltinUsage::of(message, &identity, |word| {
-        vm.command_surface_registry()
-            .0
-            .get(&identity)
-            .is_some_and(|spec| spec.subcommand(word).is_some())
-    }) else {
+    let Some(called) = vm.invoked_name_value() else {
         return Ok(None);
     };
-    let Some(called) = vm.invoked_name_value() else {
+    let Some(usage) = tcl_cmd_core::ensemble::BuiltinUsage::of(
+        message,
+        &identity,
+        &called.string_bytes(),
+        |word| {
+            vm.command_surface_registry()
+                .0
+                .get(&identity)
+                .is_some_and(|spec| spec.subcommand(word).is_some())
+        },
+    ) else {
         return Ok(None);
     };
     let mut header = vec![called];

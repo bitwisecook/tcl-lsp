@@ -315,12 +315,27 @@ enum ChanOp {
     Io(std::io::Error),
 }
 
+/// The string read `bytes` are under the channel's `-encoding`.
+fn channel_text<'a>(interp: &Interp, id: &[u8], bytes: &'a [u8]) -> std::borrow::Cow<'a, [u8]> {
+    let encoding = interp
+        .channels
+        .borrow()
+        .config(id)
+        .and_then(|config| config.encoding.system_encoding());
+    if encoding == Some(SystemEncoding::Utf8) {
+        interp.utf8_text(bytes)
+    } else {
+        bytes.into()
+    }
+}
+
 /// Translate a [`ChanOp`] into a completion code (the channel was addressed by
 /// `id`), after the `channels` borrow has been released.
 fn finish_chan(interp: &mut Interp, id: &[u8], op: ChanOp) -> Code {
     match op {
         ChanOp::Bytes(b) => {
-            interp.set_result_bytes(&b);
+            let text = channel_text(interp, id, &b).into_owned();
+            interp.set_result_bytes(&text);
             Code::Ok
         }
         ChanOp::NoChannel => no_channel(interp, id),
@@ -539,7 +554,7 @@ fn gets_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Gets::NoChannel => return no_channel(interp, &id),
         Gets::WriteOnly => return not_readable(interp, &id),
         Gets::Io(e) => return io_error(interp, &e),
-        Gets::Line(line, n) => (line, n),
+        Gets::Line(line, n) => (channel_text(interp, &id, &line).into_owned(), n),
     };
     if argv.len() == 3 {
         // gets chan var → set var to the line, return its length (or -1 at EOF).

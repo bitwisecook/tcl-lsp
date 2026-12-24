@@ -81,6 +81,9 @@ pub trait NativeIncrementObjects {
     fn finish(&self, prepared: Self::Prepared) -> Self::Value;
 }
 
+/// The frame 8.4's `TclIncrVar2` adds where it cannot read its variable.
+pub const READING_VARIABLE_FRAME: &str = "reading value of variable to increment";
+
 fn reading_increment(error: CmdError) -> CmdError {
     if error.native_execution_refusal().is_some() {
         return error;
@@ -170,6 +173,17 @@ pub trait LegacyIncrementAmountOps {
 pub struct PreparedLegacyIncrementAmount {
     recipe: tcl_syntax::scalar_getter::NativeLegacyIncrementRecipe,
     value: i64,
+    in_place: bool,
+}
+
+impl PreparedLegacyIncrementAmount {
+    /// Whether an 8.4 instruction adds this amount to its untraced variable
+    /// itself. `TclPtrIncrVar`, which any other increment calls, stores the
+    /// sum with an integer variable as a C `int`.
+    #[must_use]
+    pub fn in_place(self, in_place: bool) -> Self {
+        Self { in_place, ..self }
+    }
 }
 
 /// Prepare the amount at its native pre-lookup frontier.
@@ -186,7 +200,11 @@ pub fn prepare_legacy_amount<O: LegacyIncrementAmountOps>(
         Recipe::Tcl84 => ops.c84_long(original).map_err(reading_increment)?,
         Recipe::Jim084 => ops.jim_wide_expression(original)?,
     };
-    Ok(PreparedLegacyIncrementAmount { recipe, value })
+    Ok(PreparedLegacyIncrementAmount {
+        recipe,
+        value,
+        in_place: false,
+    })
 }
 
 /// Native implicit increment is one, with no manufactured operand object.
@@ -194,7 +212,11 @@ pub fn prepare_legacy_amount<O: LegacyIncrementAmountOps>(
 pub fn default_legacy_amount(
     recipe: tcl_syntax::scalar_getter::NativeLegacyIncrementRecipe,
 ) -> PreparedLegacyIncrementAmount {
-    PreparedLegacyIncrementAmount { recipe, value: 1 }
+    PreparedLegacyIncrementAmount {
+        recipe,
+        value: 1,
+        in_place: false,
+    }
 }
 
 /// Physical operations after the selected legacy receiver has been read.
@@ -226,6 +248,13 @@ pub trait LegacyIncrementObjects {
     fn finish(&self, prepared: Self::Prepared) -> Self::Value;
 }
 
+/// The C type a legacy increment stores its sum as.
+enum SumClass {
+    Int,
+    Long,
+    Wide,
+}
+
 /// Apply legacy native increment to an already-read receiver.
 /// C8.4 copies before current conversion; Jim converts current before copying.
 /// Native signed endpoint arithmetic wraps and preserves C8.4 Long/Wide class.
@@ -247,7 +276,7 @@ pub fn increment_legacy<O: LegacyIncrementObjects>(
         )
         .into());
     }
-    let (mut prepared, current, long) = match amount.recipe {
+    let (mut prepared, current, class) = match amount.recipe {
         Recipe::Tcl84 => {
             let original = original.ok_or_else(|| {
                 CmdError::from(tcl_syntax::value::ValueError::CommandProtocolUnavailable(
@@ -255,26 +284,27 @@ pub fn increment_legacy<O: LegacyIncrementObjects>(
                 ))
             })?;
             let prepared = ops.prepare(Some(original))?;
-            let (current, long) = match ops.cache(ops.current(&prepared))? {
-                Some(Cache::Tcl84Long(value)) => (value, true),
-                Some(Cache::Number(Number::Int(value))) => (value, false),
-                _ => (ops.wide(ops.current(&prepared))?, true),
+            let (current, class) = match ops.cache(ops.current(&prepared))? {
+                Some(Cache::Tcl84Long(value)) if amount.in_place => (value, SumClass::Long),
+                Some(Cache::Tcl84Long(value)) => (value, SumClass::Int),
+                Some(Cache::Number(Number::Int(value))) => (value, SumClass::Wide),
+                _ => (ops.wide(ops.current(&prepared))?, SumClass::Long),
             };
-            (prepared, current, long)
+            (prepared, current, class)
         }
         Recipe::Jim084 => {
             let current = original
                 .map(|value| ops.wide(value))
                 .transpose()?
                 .unwrap_or(0);
-            (ops.prepare(original)?, current, false)
+            (ops.prepare(original)?, current, SumClass::Wide)
         }
     };
     let sum = current.wrapping_add(amount.value);
-    let cache = if long {
-        Cache::Tcl84Long(sum)
-    } else {
-        Cache::Number(Number::Int(sum))
+    let cache = match class {
+        SumClass::Int => Cache::Tcl84Long(sum.wrapping_shl(32) >> 32),
+        SumClass::Long => Cache::Tcl84Long(sum),
+        SumClass::Wide => Cache::Number(Number::Int(sum)),
     };
     ops.store(&mut prepared, cache)?;
     Ok(ops.finish(prepared))

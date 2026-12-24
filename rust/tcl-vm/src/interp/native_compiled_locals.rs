@@ -835,7 +835,12 @@ impl Vm {
             return Ok(result);
         }
         let (name, resolved) = self.compiled_operand(slot, element)?;
-        self.increment_selected_bytes(name.as_bytes(), element, amount, Some(resolved))
+        self.increment_selected_bytes(
+            name.as_bytes(),
+            element,
+            (amount, tcl_runtime_api::CommandEvaluation::Compiled),
+            Some(resolved),
+        )
     }
 
     /// `incr` of a plain wide integer held by a direct scalar, without

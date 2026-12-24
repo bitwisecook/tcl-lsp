@@ -20,8 +20,7 @@
 //! C ref `tclVar.c` (`Tcl_ArrayObjCmd`). Operates on the array variables the
 //! frame/namespace var tables already hold (`a(key)`).
 //!
-//! Implemented: `set`/`get`/`names`/`exists`/`size`/`unset` and native searches. (`statistics`,
-//! `-exact`/`-regexp` name modes follow.)
+//! The members that only read an array are the shared `tcl_cmd_core::array`.
 use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
 
 use crate::interp::native_arguments::OriginalArguments;
@@ -43,6 +42,7 @@ pub fn install(interp: &mut Interp) {
         b"names".as_slice(),
         b"set".as_slice(),
         b"size".as_slice(),
+        b"statistics".as_slice(),
         b"unset".as_slice(),
     ];
     let admitted = crate::environment::release_subcommands(
@@ -74,6 +74,7 @@ const SUBCOMMANDS: &[&[u8]] = &[
     b"set",
     b"size",
     b"startsearch",
+    b"statistics",
     b"unset",
 ];
 
@@ -96,6 +97,7 @@ const STOCK_MEMBERS: &[(&[u8], crate::interp::BuiltinFn)] = &[
     (b"names", stock_names),
     (b"set", stock_set),
     (b"size", stock_size),
+    (b"statistics", stock_statistics),
     (b"unset", stock_unset),
 ];
 
@@ -143,6 +145,10 @@ fn stock_size(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     interp.invoke_stock_worker(argv, &[b"array", b"size"], array_cmd)
 }
 
+fn stock_statistics(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    interp.invoke_stock_worker(argv, &[b"array", b"statistics"], array_cmd)
+}
+
 fn stock_unset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     interp.invoke_stock_worker(argv, &[b"array", b"unset"], array_cmd)
 }
@@ -158,8 +164,12 @@ fn subcommand_names(interp: &Interp) -> &'static [&'static [u8]] {
 /// Resolve the selected member's sole array operand through the active
 /// dialect's registry facts. The returned index addresses this command's
 /// complete `argv`, preserving the caller's original Tcl object for trace
-/// lookup and callback spelling.
+/// lookup and callback spelling. Before 8.6 every member finds its array, and
+/// runs its traces, ahead of counting its arguments.
 fn array_trace_target_index(interp: &Interp, argv: &[*mut TclObj], sub: &[u8]) -> Option<usize> {
+    if array_precedes_arity(interp) {
+        return (argv.len() > 2).then_some(2);
+    }
     let canonical = core::str::from_utf8(sub).ok()?;
     let words: Vec<InvocationWord<'_>> = std::iter::once(InvocationWord::Literal(canonical))
         .chain(argv[2..].iter().map(|_| InvocationWord::Dynamic))
@@ -178,6 +188,15 @@ fn array_trace_target_index(interp: &Interp, argv: &[*mut TclObj], sub: &[u8]) -
         .facts()
         .sole_argument_index_for_roles(words.len(), &[ArgRole::VarRead, ArgRole::VarWrite])
         .and_then(|index| index.checked_add(1))
+}
+
+/// Whether `array` is one command that takes its array name first, as it is
+/// before Tcl 8.6, and not an ensemble.
+fn array_precedes_arity(interp: &Interp) -> bool {
+    interp
+        .native_invocation_dialect()
+        .tcl_version
+        .is_some_and(|version| version < tcl_dialect::TclVersion::V8_6)
 }
 
 fn array_for_variables(
@@ -239,12 +258,7 @@ fn array_cmd_original(
     argv: &[*mut TclObj],
     arguments: &OriginalArguments,
 ) -> Code {
-    // Before Tcl 8.6 `array` is one command that asks for its array name too.
-    if matches!(
-        interp.native_invocation_dialect().tcl_version,
-        Some(tcl_dialect::TclVersion::V8_4 | tcl_dialect::TclVersion::V8_5)
-    ) && argv.len() < 3
-    {
+    if array_precedes_arity(interp) && argv.len() < 3 {
         return interp.wrong_args_for_invocation(argv, b"option arrayName ?arg ...?");
     }
     if argv.len() < 2 {
@@ -1210,7 +1224,7 @@ mod tests {
     ///   array default e a  -> 0        ;  array default ex a -> 0
     #[test]
     fn array_ensemble_and_default_option_resolve_like_tclsh() {
-        const MUST: &str = "must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, or unset";
+        const MUST: &str = "must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset";
         const DEFAULT_MUST: &str = "must be get, set, exists, or unset";
         leak_free(|i| {
             let err_of = |i: &mut Interp, src: &[u8]| {

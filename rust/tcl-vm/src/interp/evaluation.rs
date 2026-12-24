@@ -333,6 +333,17 @@ impl Vm {
         }
     }
 
+    /// The text of a UTF-8 script file as the emulated release reads it, for
+    /// [`Self::eval_file`].
+    #[must_use]
+    pub fn script_file_text(&self, bytes: &[u8]) -> String {
+        tcl_cmd_core::channel::decode_text(
+            bytes,
+            tcl_platform::SystemEncoding::Utf8,
+            self.runtime_version(),
+        )
+    }
+
     /// Run a script file's contents as C's `Tcl_FSEvalFileEx` does: a
     /// `return` reaching the file is settled as at a procedure boundary, and
     /// an error adds the `(file "…" line N)` frame. `top_level` runs the file

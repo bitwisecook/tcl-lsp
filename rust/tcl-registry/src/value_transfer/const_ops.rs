@@ -1149,8 +1149,12 @@ impl ValueOps for ConstOps<'_> {
     }
 
     fn native_char_len(&mut self, v: &ConstValue) -> Result<usize, ValueError> {
-        self.require(Needs::CHAR_MODEL);
         let text = self.try_as_str(v)?;
+        // Every character model counts ASCII alike.
+        if text.is_ascii() {
+            return Ok(text.len());
+        }
+        self.require(Needs::CHAR_MODEL);
         if let Some(count) = StringCharacterModel::count_for(self.target.character_model, &text) {
             Ok(count)
         } else {

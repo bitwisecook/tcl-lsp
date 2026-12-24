@@ -478,6 +478,7 @@ fn incr_original(
             },
             None => tcl_cmd_core::native_increment::default_legacy_amount(recipe),
         })
+        .map(|amount| amount.in_place(interp.compiled_words(argv).is_some()))
     } else {
         None
     };

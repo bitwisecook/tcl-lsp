@@ -940,7 +940,7 @@ fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 Err(error) => return completion_from_cmd_error(vm, error.into()),
             }
         } else {
-            &*first.to_str() == "-nonewline"
+            &*first.string_bytes() == b"-nonewline"
         };
         if nonewline {
             newline = false;
@@ -1005,7 +1005,12 @@ fn cmd_incr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             return completion_from_cmd_error(vm, error);
         }
     };
-    match vm.increment_captured_bytes(&name, None, amount) {
+    match vm.increment_captured_bytes(
+        &name,
+        None,
+        amount,
+        tcl_runtime_api::CommandEvaluation::Direct,
+    ) {
         Ok(stored) => Completion::new(Code::Ok, stored.value, stored.options),
         Err(error) => error,
     }

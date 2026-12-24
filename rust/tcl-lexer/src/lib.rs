@@ -155,7 +155,8 @@ pub use word_parts::{
     ExecutablePartsUnavailable, ExecutableText, MISSING_CLOSE_BRACE, MISSING_CLOSE_BRACKET,
     MISSING_PAREN, MISSING_QUOTE, NativeWord, NativeWordError, PartListId, RawVarRef,
     SpannedExecutablePart, SpannedPart, SubstFlags, VarRef, WordBody, WordPart,
-    command_subst_close, decompose, decompose_spanned, quoted_word_close, scan_var_ref,
+    command_subst_close, decompose, decompose_spanned, missing_close_brace_message,
+    quoted_word_close, scan_var_ref,
 };
 
 /// Return the physical line numbers whose first non-horizontal-whitespace

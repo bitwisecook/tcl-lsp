@@ -64,7 +64,7 @@ pub(crate) use captured_targets::original_indexed_link_target;
 pub(crate) use captured_targets::{
     array_default_state_at_target, array_element_target_at, array_names_at_target,
     array_search_element_exists_at_target, array_search_keys_at_target,
-    array_search_target_current, array_target_at, array_target_is_set,
+    array_search_target_current, array_statistics_at_target, array_target_at, array_target_is_set,
     capture_get_variable_receiver, capture_original_indexed_receiver, capture_variable_receiver,
     get_element_at_target, release_array_element_target, release_array_target,
     retain_array_element_target, retain_array_target, take_array_default_at_target,

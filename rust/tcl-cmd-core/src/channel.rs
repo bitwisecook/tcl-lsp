@@ -118,16 +118,21 @@ pub fn resolve_system_encoding(value: &str) -> Result<SystemEncoding, CmdError> 
         })
 }
 
-/// The text a script file's bytes are under `encoding`, for `source`.
+/// The text a script file's bytes are under `encoding`, for `source` in
+/// `version`.
 ///
-/// UTF-8 is read leniently, an invalid byte becoming U+FFFD; ISO-8859-1 maps
+/// UTF-8 is read leniently, an invalid byte becoming U+FFFD, or before 8.6,
+/// whose characters take three bytes at most, the character of that number; ISO-8859-1 maps
 /// each byte to the scalar of the same value; ASCII keeps the low seven bits'
 /// scalars and reads anything above as `?`, the character the encoding's table
 /// substitutes; Unicode is native-endian UTF-16, a trailing odd byte and an
 /// unpaired surrogate each becoming U+FFFD.
 #[must_use]
-pub fn decode_text(bytes: &[u8], encoding: SystemEncoding) -> String {
+pub fn decode_text(bytes: &[u8], encoding: SystemEncoding, version: TclVersion) -> String {
     match encoding {
+        SystemEncoding::Utf8 if version < TclVersion::V8_6 => {
+            crate::encoding::convert_from(bytes, encoding, version, EncodingProfile::Tcl8).value
+        }
         SystemEncoding::Identity | SystemEncoding::Utf8 => {
             String::from_utf8_lossy(bytes).into_owned()
         }
@@ -878,26 +883,55 @@ mod tests {
     #[test]
     fn a_files_bytes_decode_under_the_encoding_it_is_read_as() {
         let latin1 = [b'a', 0xe9, b'z'];
-        assert_eq!(decode_text(&latin1, SystemEncoding::Iso88591), "a\u{e9}z");
-        assert_eq!(decode_text(&latin1, SystemEncoding::Utf8), "a\u{fffd}z");
-        assert_eq!(decode_text(&latin1, SystemEncoding::Ascii), "a?z");
         assert_eq!(
-            decode_text("a\u{e9}z".as_bytes(), SystemEncoding::Utf8),
+            decode_text(&latin1, SystemEncoding::Iso88591, TclVersion::V9_0),
             "a\u{e9}z"
+        );
+        assert_eq!(
+            decode_text(&latin1, SystemEncoding::Utf8, TclVersion::V9_0),
+            "a\u{fffd}z"
+        );
+        assert_eq!(
+            decode_text(&latin1, SystemEncoding::Ascii, TclVersion::V9_0),
+            "a?z"
+        );
+        assert_eq!(
+            decode_text(
+                "a\u{e9}z".as_bytes(),
+                SystemEncoding::Utf8,
+                TclVersion::V9_0
+            ),
+            "a\u{e9}z"
+        );
+        // Before 8.6 each byte of a four-byte sequence is a character.
+        assert_eq!(
+            decode_text(
+                "\u{1f600}".as_bytes(),
+                SystemEncoding::Utf8,
+                TclVersion::V8_5
+            ),
+            "\u{f0}\u{9f}\u{98}\u{80}"
         );
         let wide: Vec<u8> = "h\u{e9}\u{1f600}"
             .encode_utf16()
             .flat_map(u16::to_ne_bytes)
             .collect();
         assert_eq!(
-            decode_text(&wide, SystemEncoding::Unicode),
+            decode_text(&wide, SystemEncoding::Unicode, TclVersion::V9_0),
             "h\u{e9}\u{1f600}"
         );
         assert_eq!(
-            decode_text(&wide[..wide.len() - 1], SystemEncoding::Unicode),
+            decode_text(
+                &wide[..wide.len() - 1],
+                SystemEncoding::Unicode,
+                TclVersion::V9_0
+            ),
             "h\u{e9}\u{fffd}\u{fffd}"
         );
-        assert_eq!(decode_text(b"", SystemEncoding::Unicode), "");
+        assert_eq!(
+            decode_text(b"", SystemEncoding::Unicode, TclVersion::V9_0),
+            ""
+        );
     }
 
     #[test]

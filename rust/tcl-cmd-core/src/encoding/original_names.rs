@@ -332,13 +332,13 @@ fn decode_source_script(
         ChannelEncoding::Unicode => SystemEncoding::Unicode,
         ChannelEncoding::Identity => unreachable!("identity returned separately"),
     };
-    let text = decode_text(&bytes, system);
     let version = match protocol {
         NativeSourceFileProtocol::CSystem(version) | NativeSourceFileProtocol::CUtf8(version) => {
             version
         }
         NativeSourceFileProtocol::Jim => unreachable!("Jim returned separately"),
     };
+    let text = decode_text(&bytes, system, version);
     let units: Vec<u32> = if version < TclVersion::V9_0 {
         text.encode_utf16().map(u32::from).collect()
     } else {

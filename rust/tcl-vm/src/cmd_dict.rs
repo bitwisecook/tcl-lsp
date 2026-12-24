@@ -20,6 +20,8 @@
 
 use std::rc::Rc;
 
+use tcl_cmd_core::dict::PairVariable;
+use tcl_dialect::TclVersion;
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::{Code, Completion};
 
@@ -1166,10 +1168,8 @@ fn cmd_dict_for(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         Err(error) => return error,
     };
     for (key, value) in pairs {
-        if let Err(error) = vm.store_var_result_bytes(&key_name, key) {
-            return error;
-        }
-        if let Err(error) = vm.store_var_result_bytes(&value_name, value) {
+        let names = [&*key_name, &*value_name];
+        if let Err((_, error)) = store_pair_variables(vm, names, [key, value], compiled) {
             return error;
         }
         let completion = vm.eval_value_at_level(vm.current_level(), body);
@@ -1184,6 +1184,30 @@ fn cmd_dict_for(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         }
     }
     settle_control_options(vm, ok(Value::empty()), ControlOptionPolicy::FRESH_SETTLED)
+}
+
+/// Assign one pair of a `dict for`, `dict map` or `dict filter script` to its
+/// variables. A loop the release compiled reports the variable's own error.
+fn store_pair_variables(
+    vm: &mut Vm,
+    names: [&[u8]; 2],
+    pair: [Value; 2],
+    compiled: bool,
+) -> Result<(), (PairVariable, Completion<Value>)> {
+    let variables = [PairVariable::Key, PairVariable::Value];
+    for ((variable, name), value) in variables.into_iter().zip(names).zip(pair) {
+        if let Err(error) = vm.store_var_result_bytes(name, value) {
+            if vm.refused_completion().is_some() || compiled {
+                return Err((variable, error));
+            }
+            let error = match variable.unset_error(name, vm.runtime_version()) {
+                Some(unset) => crate::command::completion_from_cmd_error(vm, unset),
+                None => error,
+            };
+            return Err((variable, error));
+        }
+    }
+    Ok(())
 }
 
 /// A `dict for` or `dict map` body's error: the command the release runs adds
@@ -1241,10 +1265,8 @@ fn cmd_dict_map(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         };
     let mut last_options = Value::empty();
     for (key, value) in pairs {
-        if let Err(error) = vm.store_var_result_bytes(&key_name, key) {
-            return error;
-        }
-        if let Err(error) = vm.store_var_result_bytes(&value_name, value) {
+        let names = [&*key_name, &*value_name];
+        if let Err((_, error)) = store_pair_variables(vm, names, [key, value], compiled) {
             return error;
         }
         let completion = vm.eval_value_at_level(vm.current_level(), body);
@@ -1424,10 +1446,13 @@ fn cmd_dict_filter(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     };
     let mut kept = Vec::new();
     for (key, value) in pairs {
-        if let Err(error) = vm.store_var_result_bytes(&key_name, key.clone()) {
-            return error;
-        }
-        if let Err(error) = vm.store_var_result_bytes(&value_name, value.clone()) {
+        let names = [&*key_name, &*value_name];
+        let pair = [key.clone(), value.clone()];
+        if let Err((variable, error)) = store_pair_variables(vm, names, pair, false) {
+            if vm.refused_completion().is_none() && vm.runtime_version() >= TclVersion::V8_6 {
+                let frame = format!("\n    ({})", variable.filter_frame());
+                vm.seed_error_info_frame(&*error.result.string_bytes(), frame);
+            }
             return error;
         }
         let completion = vm.eval_value_at_level(vm.current_level(), body);
@@ -1442,6 +1467,10 @@ fn cmd_dict_filter(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
             },
             Code::Continue => {}
             Code::Break => break,
+            Code::Error => {
+                vm.append_clause_frame_line(b"\"dict filter\" script");
+                return completion;
+            }
             _ => return completion,
         }
     }

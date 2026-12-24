@@ -421,14 +421,15 @@ fn run() -> i32 {
             )
         }
         Mode::File { path, argv } => {
-            let src = match std::fs::read_to_string(&path) {
-                Ok(s) => s,
+            let bytes = match std::fs::read(&path) {
+                Ok(bytes) => bytes,
                 Err(e) => {
                     eprintln!("tclvm: cannot read {path}: {e}");
                     return 1;
                 }
             };
             let mut vm = new_vm(&options);
+            let src = vm.script_file_text(&bytes);
             set_argv(&mut vm, &path, &argv);
             run_file(&mut vm, &path, &src)
         }

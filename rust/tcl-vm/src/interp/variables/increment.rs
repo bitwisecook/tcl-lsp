@@ -30,8 +30,9 @@ impl Vm {
         name: &[u8],
         key: Option<&[u8]>,
         amount: &Value,
+        evaluation: tcl_runtime_api::CommandEvaluation,
     ) -> Result<tcl_runtime_api::VariableUpdateResult<Value>, Completion<Value>> {
-        self.increment_selected_bytes(name, key, amount, None)
+        self.increment_selected_bytes(name, key, (amount, evaluation), None)
     }
 
     fn prepare_increment_read_phase(
@@ -69,9 +70,10 @@ impl Vm {
         &mut self,
         name: &[u8],
         key: Option<&[u8]>,
-        amount: &Value,
+        (amount, evaluation): (&Value, tcl_runtime_api::CommandEvaluation),
         selected: Option<ResolvedVar>,
     ) -> Result<tcl_runtime_api::VariableUpdateResult<Value>, Completion<Value>> {
+        use tcl_native_model::native_rmw::NativeRmwReadPolicy;
         use tcl_syntax::naming::{
             NativeVariableFailureSite as Site, NativeVariableInputForm as Input,
         };
@@ -79,6 +81,7 @@ impl Vm {
         if self.dictionary_variable_containers() {
             self.confine_store_bytes(name, self.current_level(), false)?;
         }
+        let framed = selected.is_none() && policy == NativeRmwReadPolicy::RequireContents;
         let selected = selected.or_else(|| {
             if key.is_some() {
                 self.resolve_var_parts_from_bytes(name, key, self.current_level())
@@ -126,20 +129,18 @@ impl Vm {
         });
         let resolved = selected
             .filter(|resolved| {
-                policy != tcl_native_model::native_rmw::NativeRmwReadPolicy::RequireContents
+                policy != NativeRmwReadPolicy::RequireContents
                     || !self.increment_array_base_missing(resolved)
             })
             .ok_or_else(|| {
-                self.variable_access_error_at(
-                    "read",
+                self.increment_lookup_error(
+                    framed,
                     input,
-                    if policy == tcl_native_model::native_rmw::NativeRmwReadPolicy::RequireContents
-                    {
+                    if policy == NativeRmwReadPolicy::RequireContents {
                         "no such variable"
                     } else {
                         "parent namespace doesn't exist"
                     },
-                    Site::NameLookup,
                 )
             })?;
         if resolved.elem.is_some()
@@ -148,12 +149,7 @@ impl Vm {
                 .and_then(|id| self.var_arena.get(id))
                 .is_some_and(|cell| matches!(cell.state(), Local::Scalar(_)))
         {
-            return Err(self.variable_access_error_at(
-                "read",
-                input,
-                "variable isn't array",
-                Site::NameLookup,
-            ));
+            return Err(self.increment_lookup_error(framed, input, "variable isn't array"));
         }
         let captured = self.capture_selected_update(name, key, &resolved)?;
         if captured
@@ -168,9 +164,36 @@ impl Vm {
                 Site::ValueWrite,
             ));
         }
+        let in_place = evaluation == tcl_runtime_api::CommandEvaluation::Compiled
+            && ![captured.cell.id, captured.cell.array_id()]
+                .into_iter()
+                .flatten()
+                .any(|id| self.variable_cell_observed(id));
+        let prepared = prepared.map(|prepared| match prepared {
+            PreparedIncrementAmount::Native(amount) => {
+                PreparedIncrementAmount::Native(amount.in_place(in_place))
+            }
+            authored @ PreparedIncrementAmount::Authored(_) => authored,
+        });
         self.with_variable_operation(&captured.cell, |vm| {
             vm.increment_captured_cell(name, key, &captured, amount, prepared.as_ref(), policy)
         })
+    }
+
+    /// The error of a variable that cannot be found, which 8.4 frames when the
+    /// command looks it up by name and not through a compiled local.
+    fn increment_lookup_error(
+        &mut self,
+        framed: bool,
+        input: tcl_syntax::naming::NativeVariableInputForm<'_>,
+        reason: &str,
+    ) -> Completion<Value> {
+        let site = tcl_syntax::naming::NativeVariableFailureSite::NameLookup;
+        let error = self.variable_access_error_at("read", input, reason, site);
+        if framed {
+            self.seed_increment_read_frame(&error);
+        }
+        error
     }
 
     fn increment_array_base_missing(&self, resolved: &ResolvedVar) -> bool {
@@ -298,6 +321,7 @@ impl Vm {
                         return Err(refusal);
                     }
                     if policy == NativeRmwReadPolicy::RequireContents {
+                        self.seed_increment_read_frame(&missing);
                         return Err(missing);
                     }
                     (
@@ -310,7 +334,10 @@ impl Vm {
                     )
                 }
             }
-            Err(error) if policy == NativeRmwReadPolicy::RequireContents => return Err(error),
+            Err(error) if policy == NativeRmwReadPolicy::RequireContents => {
+                self.seed_increment_read_frame(&error);
+                return Err(error);
+            }
             Err(error) => {
                 let options = self
                     .completion_options_snapshot(&error)
@@ -320,6 +347,13 @@ impl Vm {
             }
         };
         Ok((has_current, read_options, modern))
+    }
+
+    /// 8.4 frames the error of an `incr` that cannot read its variable.
+    fn seed_increment_read_frame(&mut self, error: &Completion<Value>) {
+        let message = error.result.string_bytes();
+        let frame = tcl_cmd_core::native_increment::READING_VARIABLE_FRAME;
+        self.seed_error_info_frame(&*message, format!("\n    ({frame})"));
     }
 
     fn increment_captured_cell(
