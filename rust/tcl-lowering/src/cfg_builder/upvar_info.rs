@@ -107,6 +107,7 @@ mod body_walk;
 mod frame_commands;
 mod logical_frame_invocations;
 mod selected_frame_bodies;
+mod spelled_frame_body;
 
 use body_walk::collect_upvar_targets_inner;
 

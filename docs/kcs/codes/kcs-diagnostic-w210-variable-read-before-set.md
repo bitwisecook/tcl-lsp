@@ -420,6 +420,25 @@ proc b {} {
 }
 ```
 
+## A tcltest `test` reads what its phases and earlier tests leave
+
+The `-setup`, `-body` and `-cleanup` scripts of a `test` share the frame that
+calls it, so a name one of them sets is set in the later ones, and in the tests
+after it, until something unsets it. A test whose constraint is not met runs
+none of them. A name that only a constrained test, or an `if` on that
+constraint, sets is therefore set in another test only when that test asks for
+the same constraint:
+
+```tcl
+package require tcltest
+namespace import ::tcltest::*
+testConstraint net [info exists env(NET)]
+if {[testConstraint net]} { set sock 1 }
+
+test a-1 {asks for net} -constraints net -body { puts $sock }   ;# not flagged
+test a-2 {asks for nothing} -body { puts $sock }                ;# flagged
+```
+
 ## A `return` value is read like any other word
 
 Every rule on this page applies to every read, wherever it sits: a word of a

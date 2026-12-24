@@ -25,6 +25,7 @@ use super::frame_commands::{
 };
 use super::logical_frame_invocations::record_logical_frame_invocation;
 use super::selected_frame_bodies::record_resolved_frame_body;
+use super::spelled_frame_body::settle_spelled_frame_body;
 use super::{FrameCommandContext, LogicalFrameScan, UpvarBindings, UpvarInfo};
 use std::collections::BTreeSet;
 use tcl_binding::command_binding::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
@@ -233,6 +234,7 @@ fn walk_stmt(
     match stmt {
         Statement::Call { command, args, .. } | Statement::Barrier { command, args, .. } => {
             if let Some(bindings) = bindings {
+                let widened_before = info.caller_frame_opaque_writes;
                 // Ordinary-call composition needs the effective retained user
                 // procedure, not the source spelling. An alias, namespace
                 // fallback, or user-defined unknown handler can all select a
@@ -291,6 +293,11 @@ fn walk_stmt(
                         info.widen_caller_writes();
                     }
                     info.caller_frame_opaque_reads = true;
+                }
+                if info.caller_frame_opaque_writes && !widened_before {
+                    settle_spelled_frame_body(
+                        command, args, tokens, registry, bindings, namespace, info,
+                    );
                 }
                 return;
             }

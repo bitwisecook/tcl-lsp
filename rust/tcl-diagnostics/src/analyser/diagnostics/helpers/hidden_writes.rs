@@ -68,7 +68,9 @@ pub(super) fn collect_unseen_call_sites(
             continue;
         };
         for (index, statement) in block.statements.iter().enumerate() {
-            if initial_global && may_fail_to_bind(statement, semantics)
+            if initial_global
+                && (may_fail_to_bind(statement, semantics)
+                    || autoloads(statement, registry.facts()))
                 || (tcl_lowering::ssa::is_unseen_call_marker(statement) || opaque(statement))
                     && !spells_only_known_commands(
                         fu.abs_span(statement.span()),
@@ -89,6 +91,22 @@ pub(super) fn collect_unseen_call_sites(
         }
     }
     out
+}
+
+/// Whether the call is to a library procedure that sources the unit an index
+/// names, as `unknown` and `auto_load` do.
+fn autoloads(
+    statement: &tcl_binding::command_binding::ir::Statement,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> bool {
+    use tcl_registry::Traits;
+    let tcl_binding::command_binding::ir::Statement::Call { command, args, .. } = statement else {
+        return false;
+    };
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    registry
+        .call_traits(command, &words)
+        .contains(Traits::LOADS_EXTERNAL_UNIT | Traits::OVERRIDABLE_LIBRARY_PROC)
 }
 
 /// Whether the call can end the script while it binds the arguments of a body

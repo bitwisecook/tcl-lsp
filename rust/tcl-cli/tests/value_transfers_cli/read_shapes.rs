@@ -1,0 +1,186 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! W210 where a write is spelled indirectly, each case against `tclsh`.
+
+use super::*;
+
+const TCLTEST: &str = "package require tcltest\nnamespace import ::tcltest::*\n";
+
+/// Assert the W210 positions of each case on every release from `first`, and
+/// that `tclsh` misses a variable exactly where one is reported.
+fn check_against_tclsh(first: &str, cases: &[(String, Vec<(u64, u64)>)]) {
+    let releases: Vec<&str> = RELEASES.into_iter().filter(|&r| r >= first).collect();
+    check_w210_on(&releases, cases);
+    for (series, tclsh) in tclshs_from(first) {
+        for (source, expected) in cases {
+            let (completed, output) = run_tclsh(&tclsh, source).expect("tclsh runs");
+            let misses = !completed || output.contains("can't read");
+            assert_eq!(misses, !expected.is_empty(), "{series}: {source}\n{output}");
+        }
+    }
+}
+
+fn cases(rows: &[(&str, &[(u64, u64)])]) -> Vec<(String, Vec<(u64, u64)>)> {
+    rows.iter()
+        .map(|&(source, expected)| (source.to_owned(), expected.to_vec()))
+        .collect()
+}
+
+#[test]
+fn w210_reads_the_names_a_caller_script_spells() {
+    check_against_tclsh(
+        "8.4",
+        &cases(&[
+            (
+                "proc h {} {uplevel 1 [list set from 1]}\nproc p {} {h; return $from}\np",
+                &[],
+            ),
+            (
+                "proc h {} {uplevel 1 [list set from 1]}\nproc p {} {h; return $to}\np",
+                &[(2, 22)],
+            ),
+            (
+                "proc h {} {uplevel 1 {set from 1}}\nproc p {} {h; return $to}\np",
+                &[(2, 22)],
+            ),
+        ]),
+    );
+}
+
+#[test]
+fn w210_a_computed_element_may_be_any_element() {
+    check_against_tclsh(
+        "8.4",
+        &cases(&[
+            ("proc p {n} {set a($n) 1; return $a(j)}\np j", &[]),
+            ("proc p {n} {set a(k) 1; return $a(j)}\np j", &[(1, 32)]),
+        ]),
+    );
+}
+
+#[test]
+fn w210_the_words_of_a_loop_write_before_its_first_pass() {
+    check_against_tclsh(
+        "8.4",
+        &cases(&[
+            ("proc p {} {foreach v [set n 1] {}; return $n}\np", &[]),
+            (
+                "proc p {} {foreach v [list 1] {}; return $n}\np",
+                &[(1, 42)],
+            ),
+        ]),
+    );
+}
+
+#[test]
+fn w210_handler_variables_are_set_in_the_handler() {
+    check_against_tclsh(
+        "8.6",
+        &cases(&[
+            (
+                "proc p {} {try {error x} on error {m o} {return $m$o}}\np",
+                &[],
+            ),
+            (
+                "proc p {} {try {error x} on error {m} {return $o}}\np",
+                &[(1, 47)],
+            ),
+        ]),
+    );
+}
+
+#[test]
+fn w210_dict_with_binds_the_keys_the_dictionary_holds() {
+    check_against_tclsh(
+        "8.6",
+        &cases(&[
+            ("proc p {d} {dict with d {return $a}}\np {a 1}", &[]),
+            ("proc p {d} {dict with d {}; return $a}\np [list a 1]", &[]),
+            ("set d [list a 1]\ndict with d {puts $a}", &[]),
+            (
+                "proc p {} {set d {a 1}; dict with d {return $b}}\np",
+                &[(1, 45)],
+            ),
+            (
+                "proc p {} {set d {x {a 1}}; dict with d x {return $b}}\np",
+                &[(1, 51)],
+            ),
+            (
+                "proc p {} {set d {a 1}; dict unset d a; dict with d {return $a}}\np",
+                &[(1, 61)],
+            ),
+        ]),
+    );
+}
+
+#[test]
+fn w210_a_return_in_a_namespace_script_ends_the_procedure() {
+    check_against_tclsh(
+        "8.4",
+        &cases(&[(
+            "proc p {} {\nnamespace eval n {return inner}\nreturn $x\n}\np",
+            &[],
+        )]),
+    );
+}
+
+#[test]
+fn w210_follows_the_phases_and_constraints_of_a_test() {
+    let rows: [(&str, &[(u64, u64)]); 7] = [
+        ("test t1 {d} -body {puts $s}", &[(3, 25)]),
+        (
+            "test t1 {d} -setup {set f 1} -body {set g 2} -cleanup {puts $f$g; unset f g} -result 2",
+            &[],
+        ),
+        (
+            "test t1 {d} -setup {set f 1} -body {set g 2} -cleanup {unset f g} -result 2\n\
+             test t2 {d} -body {puts $f}",
+            &[(4, 25)],
+        ),
+        (
+            "testConstraint net [info exists ::env(TCL_LSP_ABSENT)]\n\
+             if {[testConstraint net]} {set sock 1}\n\
+             test t1 {d} -constraints net -body {puts $sock}",
+            &[],
+        ),
+        (
+            "testConstraint net [info exists ::env(TCL_LSP_ABSENT)]\n\
+             if {[testConstraint net]} {set sock 1}\n\
+             test t1 {d} -body {puts $sock}",
+            &[(5, 25)],
+        ),
+        (
+            "testConstraint net 0\n\
+             test t1 {d} -constraints net -body {set s 1} -result 1\n\
+             test t2 {d} -constraints net -body {puts $s}",
+            &[],
+        ),
+        (
+            "testConstraint net 0\n\
+             test t1 {d} -constraints net -body {set s 1} -result 1\n\
+             test t2 {d} -body {puts $s}",
+            &[(5, 25)],
+        ),
+    ];
+    let cases: Vec<_> = rows
+        .iter()
+        .map(|&(body, expected)| (format!("{TCLTEST}{body}\n"), expected.to_vec()))
+        .collect();
+    check_against_tclsh("8.4", &cases);
+}

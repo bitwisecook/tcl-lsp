@@ -43,6 +43,8 @@ mod element_and_loop_reads;
 mod namespace_reads;
 #[path = "value_transfers_cli/read_before_set.rs"]
 mod read_before_set;
+#[path = "value_transfers_cli/read_shapes.rs"]
+mod read_shapes;
 #[path = "value_transfers_cli/tcltest_constraints.rs"]
 mod tcltest_constraints;
 #[path = "value_transfers_cli/tcltest_reads.rs"]

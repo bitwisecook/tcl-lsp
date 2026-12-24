@@ -393,11 +393,13 @@ impl Analyser {
         };
         read_reference.is_some_and(|read| match fu.existence(read.symbol, point) {
             FactView::Domain(DomainFact::Existence(Existence::Bound(_))) => true,
-            // A statement the run reached can lack a fact of its own.
-            FactView::Pending => matches!(
-                fu.existence(read.symbol, ExistencePoint::Exit(block)),
-                FactView::Pending
-            ),
+            // The run states a fact at each use the statement records. Without
+            // one it says nothing of a statement it reached.
+            FactView::Pending => fu.ssa.blocks.get(&block).is_none_or(|data| {
+                data.statements
+                    .get(index)
+                    .is_none_or(|statement| statement.uses.contains_key(&read.symbol))
+            }),
             _ => false,
         })
     }

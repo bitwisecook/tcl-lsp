@@ -60,7 +60,7 @@ fn is_literal_name(name: &str) -> bool {
 
 /// Resolve a frame-crossing command's level word and its remaining
 /// arguments through the registry's [`FrameEffectSpec`].
-fn resolve_frame_args<'a>(
+pub(super) fn resolve_frame_args<'a>(
     spec: FrameEffectSpec,
     args: &'a [String],
     registry: tcl_registry::facts::FactView<'_>,

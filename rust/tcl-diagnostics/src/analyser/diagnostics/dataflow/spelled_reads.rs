@@ -126,6 +126,9 @@ pub(super) struct SpelledReads<'a> {
     left: bool,
     /// Whether a command being walked leaves while its words are read.
     halted: bool,
+    left_after: Option<u32>,
+    /// Whether the walk came to a read of the variable, set or not.
+    seen: bool,
 }
 
 impl<'a> SpelledReads<'a> {
@@ -142,6 +145,8 @@ impl<'a> SpelledReads<'a> {
             bound,
             left: false,
             halted: false,
+            left_after: None,
+            seen: false,
         }
     }
 
@@ -159,6 +164,16 @@ impl<'a> SpelledReads<'a> {
 
     pub(super) const fn is_bound(&self) -> bool {
         self.bound
+    }
+
+    /// Whether the walk neither came to a read of the variable nor set it.
+    pub(super) const fn knows_nothing(&self) -> bool {
+        !self.seen && !self.bound
+    }
+
+    /// Where the command that leaves the outermost script ends.
+    pub(super) const fn left_after(&self) -> Option<u32> {
+        self.left_after
     }
 
     /// Runs what `word` substitutes, for what it leaves set.
@@ -182,6 +197,9 @@ impl<'a> SpelledReads<'a> {
                         .contains(Traits::TERMINATES_BLOCK)
                 });
             if read.is_some() || self.left {
+                if self.left && depth == 0 {
+                    self.left_after = Some(at.saturating_add(command.span.end()));
+                }
                 return read;
             }
         }
@@ -458,12 +476,14 @@ impl<'a> SpelledReads<'a> {
                 }
             }
             match token.kind {
-                TokenType::Var if !self.bound => {
+                TokenType::Var => {
                     let reference = tcl_lexer::scan_var_ref(word.as_bytes(), start, self.config)
                         .ok()
                         .flatten()?;
-                    (variable_base(std::str::from_utf8(reference.name).ok()?) == self.base)
-                        .then(|| authored_span(at, start, reference.next - start))
+                    let reads =
+                        variable_base(std::str::from_utf8(reference.name).ok()?) == self.base;
+                    self.seen |= reads;
+                    (reads && !self.bound).then(|| authored_span(at, start, reference.next - start))
                 }
                 TokenType::Cmd => {
                     let inner = start + usize::from(token.content_offset);

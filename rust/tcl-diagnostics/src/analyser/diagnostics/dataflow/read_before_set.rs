@@ -211,8 +211,8 @@ impl Analyser {
             &mut w210_min,
         );
         if fu.dynamic_names.writes || ctx.initial_global {
-            w210_min.retain(|name, _| {
-                physical.contains(name) || self.text_leaves_unset(fu, ir_proc, ctx, name)
+            w210_min.retain(|name, read| {
+                physical.contains(name) || self.text_leaves_unset(fu, ir_proc, ctx, name, *read)
             });
         }
 
@@ -494,6 +494,7 @@ impl Analyser {
         ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
         ctx: &ReadBeforeSetCtx<'_>,
         name: &str,
+        read: tcl_lexer::Span,
     ) -> bool {
         let (text, at) = match ir_proc {
             Some(procedure) => {
@@ -513,8 +514,12 @@ impl Analyser {
         spelled
             .first_unset(text, fu.abs_span(tcl_lexer::Span::new(at, at)).start())
             .is_some()
-            // A read the walk does not reach, of a name it saw nothing set.
-            || !spelled.is_bound()
+            // Or it is in a script the walk does not follow, and nothing the
+            // walk followed sets the name or ends the function ahead of it.
+            || spelled.knows_nothing()
+                && super::super::helpers::source_slice(&self.source, read)
+                    .is_some_and(|text| !text.contains("${") || text.contains('}'))
+                && spelled.left_after().is_none_or(|end| read.start() < end)
     }
 
     /// Whether the procedure declared at `span` lists `name` among its static

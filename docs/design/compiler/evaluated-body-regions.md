@@ -120,13 +120,18 @@ mixed and WASM semantic planning decline unsupported expanded regions atomically
 
 Current attachment deliberately requires direct, unchanged braced script operands.
 The single-list form first runs tcltest's `SubstArguments` and attribute `concat`
-protocol; it is not plain Tcl list parsing. Scripted constraints run at the global
-frame, output capture temporarily replaces `puts`, and custom matching and hooks
-can introduce callbacks. Those contracts require additional proved phases and
-remain opaque when their preconditions are unavailable. The registry selector
-still retains their operand locations for syntax consumers. SpecTcl emits an
-explicit `body_execution` GAPS notice and excludes unsupported proof contracts
-from strong analysis rather than silently dropping them.
+protocol; it is not plain Tcl list parsing. The descriptor states what each option
+that acts before the phases does (`PrePhaseEffect`): a constraint that only names
+constraints selects whether the phases run, output capture runs nothing, and a
+comparison the package ships is inert. A call that uses only these attaches, and
+its constraint word is a branch around the phases. A scripted constraint, which
+the package evaluates at the global frame, a custom comparison and a hook can
+introduce callbacks. Those contracts require additional proved phases and remain
+opaque when their preconditions are unavailable; W210 then reads the phase scripts
+as text, for advice only. The registry selector still retains their operand
+locations for syntax consumers. SpecTcl emits an explicit `body_execution` GAPS
+notice and excludes unsupported proof contracts from strong analysis rather than
+silently dropping them.
 
 ## Consumers
 
