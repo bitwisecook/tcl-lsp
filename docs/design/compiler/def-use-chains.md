@@ -59,7 +59,7 @@ and in which frame, is the callee's business.
 | `UseClass` | Meaning | Who honours it |
 |---|---|---|
 | `Substituted` | A genuine read here | everyone |
-| `Quoted` | Carried only by a brace-quoted word nothing evaluates in this frame | liveness / dead-store only |
+| `Quoted` | Carried only by a brace-quoted word nothing evaluates in this frame, or named by a script the CFG does not lower (`script_mentions::ScriptMentions`) | liveness / dead-store only |
 
 The class is carried on the `SsaStatement` as the `quoted_uses` subset of
 `uses`, and `build_def_use_chains` copies it onto each `UseSite`.
@@ -135,6 +135,15 @@ input the walk needs beyond what `uses_of_classified` already answers,
 because a `Statement::Foreach` inside an opaque arm is walked here rather
 than lowered.
 
+### Loop headers
+
+A `foreach` header defines its variables, but an empty list binds none, so
+the definition also keeps the version before it as a `Quoted` use: the store
+stays and W210 reads nothing. There is no such use when the list is a
+non-empty literal, and O109 ignores it when the solver knows an element. A
+`for` whose first test is known to hold takes its condition's branch from the
+step, so the header states what that first test reads.
+
 ## Derivation from SSA
 
 1. **Pass 1 — definitions**: Walk every block.  For each phi node,
@@ -153,7 +162,8 @@ than lowered.
      statement's `quoted_uses`.
    - When the CFG was supplied, `add_terminator_uses` records a
      `UseKind::Terminator` use for each name a `Terminator::Branch`
-     condition or a `Terminator::Return` value reads.
+     condition or a `Terminator::Return` value reads, and a `Quoted` one
+     for each name a script inside it mentions.
 
 3. **Version 0**: If a use references version 0 (read-before-set), the
    chain is lazily created with `DefKind::Parameter` in the entry block.

@@ -696,7 +696,7 @@ fn place_writes<'a>(
 
 /// The other spelling of a root-frame variable: `x` for `::x`, and back, and
 /// `:x` for the key of the global `:x`.
-fn root_twin(name: &str) -> Option<String> {
+pub(crate) fn root_twin(name: &str) -> Option<String> {
     if let Some(local) = name.strip_prefix("\0global ") {
         return Some(local.to_owned());
     }

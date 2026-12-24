@@ -107,6 +107,14 @@ continuation loop when the lexical termination check proves repetition.
 This proof also requires trace absence from the module and the selected
 scripts. Another test host or a cleanup phase leaves trace presence unknown.
 
+In the root frame `x` and `::x` are one variable, so the replay keeps them as
+one place, and `ordered_entry_existence` asks after both. A test body runs in
+that frame, and may be the only code that uses one of the spellings, which the
+pairing of the names SSA holds (`root_frame_peers`) then cannot see. A
+procedure's `x` stays its own.
+A write through one spelling answers for the other only where every path makes
+it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
+
 ## The rules, in order
 
 1. **Computed-name writes.** A function that writes a name it computes

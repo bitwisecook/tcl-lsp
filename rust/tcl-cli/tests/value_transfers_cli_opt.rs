@@ -22,12 +22,14 @@
 
 mod common;
 
+#[path = "common/reports.rs"]
+mod reports;
+
 #[path = "common/rewrite.rs"]
 mod rewrite;
 
-use common::{
-    RELEASES, absent_config_home, diagnostics_at, run_tcl, run_tclsh, run_tclsh_file, tclshs_from,
-};
+use common::{RELEASES, absent_config_home, run_tcl, run_tclsh_file, tclshs_from};
+use reports::{diagnostics_at, run_tclsh};
 use rewrite::{opt_under, rewrite_behaves_alike, rewrite_behaves_alike_under, statements_of};
 use std::fmt::Write as _;
 use std::path::Path;
@@ -512,6 +514,41 @@ nested 1
         for store in [r#"set "q" 41"#, "set {b} 41", r#"set "n" 41"#] {
             assert!(optimised.contains(store), "tclsh{series}: {optimised}");
         }
+    }
+}
+
+/// #3281: a command's words are substituted before it writes, so the store
+/// feeding a word stays when the command writes the same variable.
+#[test]
+fn a_store_stays_for_a_command_that_reads_and_writes_its_variable() {
+    let bodies = [
+        "set N abc; regsub b $N X N; puts $N",
+        "set N abc; regsub -all {b} ${N} X N; puts $N",
+        "set N abc; regsub b [string toupper $N] X N; puts $N",
+        "set N abc; regsub b $N X N; regsub c $N Y N; puts $N",
+        "set N abc; set o $N; regsub b $o X o; puts $o$N",
+        "set N 1; set M 2; foreach {N M} [list $M $N] break; puts $N$M",
+        "if {[info commands lassign] ne {}} {set N {1 2}; lassign $N M N; puts $M$N}",
+        "set N abc; regsub b [set N xbx]$N Y N; puts $N",
+        "set N {set M 3}; catch $N N; puts $N",
+        "set b break; set N 1; set M 2; foreach {N M} [list $M $N] $b; puts $N$M",
+    ];
+    let mut source = String::new();
+    for (index, body) in bodies.iter().enumerate() {
+        let body = body
+            .replace('N', &format!("n{index}"))
+            .replace('M', &format!("m{index}"));
+        let _ = writeln!(source, "proc p{index} {{}} {{{body}}}\np{index}");
+    }
+    let _ = writeln!(
+        source,
+        "proc dead {{}} {{set gone 1; regsub b xbx X gone; puts $gone}}\ndead"
+    );
+    for (series, optimised) in rewrites_that_behave_alike(&source, &["--profile", "full"]) {
+        assert!(
+            !optimised.contains("set gone 1"),
+            "tclsh{series}: {optimised}"
+        );
     }
 }
 
@@ -3606,5 +3643,58 @@ puts [::apply#0 [lindex $argv 0]]
             !statements_of(&collision).contains("set unused"),
             "the live procedure's definition reach must survive the synthetic body label: {collision}"
         );
+    }
+}
+
+/// #3382: two elements of one array are two variables. A comparison of one
+/// variable with itself still folds.
+#[test]
+fn two_elements_of_an_array_are_not_one_operand() {
+    let programs = [
+        (
+            "proc f {} {array set d {a 1 b 2}; return [expr {$d(a) < $d(b)}]}\nputs [f]\n",
+            "",
+        ),
+        (
+            "proc f {} {array set d {a 1 b 2}; return [expr {$d(a) == $d(b)}]}\nputs [f]\n",
+            "",
+        ),
+        (
+            "proc f {x} {array set d {a 1 b 2}; set y [expr {$d(a) & $d(b)}]; set z [expr {$d(a) | $d(b)}]; puts $y$z; while {$d(a) < $d(b)} {incr d(a)}; puts $d(a)}\nf 1\n",
+            "",
+        ),
+        (
+            "proc f {n} {set d(b) 9; set d(a) [expr {$n % 7}]; if {$d(a) < $d(b)} {return less}; return more}\nputs [f 3]\n",
+            "if {$d(a) < $d(b)}",
+        ),
+        (
+            "proc g {n} {upvar 1 $n d; if {$d(x) < $d(y)} {return less}; return more}\nset q(x) 1; set q(y) 2; puts [g q]\n",
+            "if {$d(x) < $d(y)}",
+        ),
+        (
+            "proc f {i} {set d(1) 5; set d(2) 6; puts [expr {$d([incr i]) - $d([incr i])}]; puts [expr {$d($i) - $d($i)}]}\nf 0\n",
+            "{$d([incr i]) - $d([incr i])}",
+        ),
+        (
+            "proc f {n} {set d(b) 9; set d(a) [expr {$n % 7}]; return [expr {!($d(a) < $d(b))}][expr {$d(a) <= $d(b)}][expr {$d(a) - $d(b)}][expr {$d(a) / $d(b)}][expr {$d(a) % $d(b)}][expr {$d(a) ^ $d(b)}][expr {$d(a) & $d(b)}][expr {$d(a) | $d(b)}][expr {$d(a) == $d(b) ? 1 : 2}]}\nputs [f 3]\n",
+            "",
+        ),
+        (
+            "proc f {n} {set a 1; set d(b) 2; set d(c) 3; set r [expr {$d(b) * $d(b)}]; return $r[expr {$d(b) != $d(c)}][expr {$d(c) >= $d(c)}]}\nputs [f 3]\n",
+            "",
+        ),
+        (
+            "proc f {x} {return [expr {$x < $x}]}\nputs [f 3]\n",
+            "return 0",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, written) in programs {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert!(
+                optimised.contains(written),
+                "tcl{series}: expected {written}\n{source}\n---\n{optimised}"
+            );
+        }
     }
 }

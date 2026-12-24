@@ -55,6 +55,8 @@ pub fn spec() -> CommandSpec {
         arg_role_resolver: Some(oo_class_arg_roles),
         arg_role_resolver_roles: &[ArgRole::Body],
         return_type: Some(TclType::String),
+        // TclOO finds a method by its full name.
+        prefix_matching: PrefixMatching::Strict,
         subcommands: CLASS_FACTORY_SUBCOMMANDS,
         allow_unknown_subcommands: true,
         // Bodies of `oo::configurable create / new / createWithNamespace`

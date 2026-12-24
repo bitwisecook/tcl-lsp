@@ -96,10 +96,10 @@ impl CodegenCtx<'_> {
     }
 
     /// Name the command whose condition the instructions from `begin`
-    /// evaluate in their `errorInfo`, as C logs the `if`, `while` or `for`
-    /// an error evaluating its test leaves; an instruction of a command
+    /// evaluate in their `errorInfo`, as C logs the `if`, `while`, `for` or
+    /// `switch` an error evaluating its test or subject leaves; an instruction of a command
     /// substitution in the test keeps naming its own command.
-    fn name_condition_command(&mut self, begin: usize, owner: tcl_lexer::Span) {
+    pub(super) fn name_condition_command(&mut self, begin: usize, owner: tcl_lexer::Span) {
         let text = self.error_info_source_text(owner);
         let line = self.source_line(owner);
         // Evaluated directly, the command is invoked, and logs its own level
@@ -255,7 +255,7 @@ impl CodegenCtx<'_> {
             && text == value
         {
             // Escapes may produce brackets or dollars that belong to the value.
-            self.push_escaped_word(text, true);
+            self.push_escaped_word(text);
         } else {
             self.emit_value(value, true);
         }

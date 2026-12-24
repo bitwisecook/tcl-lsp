@@ -2183,3 +2183,585 @@ puts [list [info locals]]
         );
     }
 }
+
+/// A braced word is its own text and an escape is decoded once, for values and
+/// for variable names, whichever opcode the command compiles to (#3315).
+#[test]
+fn typed_commands_store_the_value_of_a_literal_word() {
+    let script = r#"proc x {} {return RAN}
+proc show args {puts [join $args |]}
+proc values {} {
+    append s {[x]}; append s "\n" "\x41"; append s {\t}
+    append many {$s} {[x]} b\ c
+    lappend l {[x]} a\ b "\x41"
+    set m {1 2}; lset m 0 {[x]}; lset m 1 "\t"
+    set a(k) {}; append a(k) {[x]}; lappend a(l) {$s}
+    show $s $many $l $m $a(k) $a(l)
+}
+values
+proc names {} {
+    set i 1
+    append {a($i)} v; lappend a(\$i) w; append a($i) one; append a({$}) d; append "b\x41" n
+    set {c($i)} 5; incr {c($i)}; set c({$}) 2
+    show [lsort [array names a]] [set {a($i)}] $a(1) $bA [set {c($i)}] [incr {c($i)} 4] [lsort [array names c]]
+    show [info exists {a($i)}] [info exists {a($j)}] [info exists a(\$i)] [info exists a($i)]
+    set n(b)c$i v
+    show [info exists n] [set n(b)c1]
+    unset {a($i)}
+    show [lsort [array names a]]
+}
+names
+set m {1 2}; lset m 0 {[x]}; show $m
+foreach v {{[x]} \x41} {show $v}
+"#;
+    let expected = concat!(
+        "[x]\n",
+        "A\\t|$s[x]b c|{[x]} {a b} A|{[x]} {\t}|[x]|{$s}\n",
+        "{$i} 1 {{$}}|v w|one|n|6|10|{$i} {{$}}\n",
+        "1|0|1|1\n",
+        "0|v\n",
+        "1 {{$}}\n",
+        "{[x]} 2\n",
+        "[x]\n",
+        "A\n",
+    );
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn dict_writers_store_the_value_of_a_literal_word() {
+    let script = r#"proc x {} {return RAN}
+proc show args {puts [join $args |]}
+proc values {} {
+    set d {}
+    dict set d k {[x]}; dict append d k "\n"; dict lappend d l {$d} a\ b; dict set d {[x]} "\x41"
+    show $d
+    dict unset d {[x]}
+    dict update d {k} v {append v {[x]}}
+    show $d
+    dict for {k v} {{[x]} {$d}} {show $k $v}
+}
+values
+set d {}; dict set d k {[x]}; dict append d k "\n"; show $d
+"#;
+    let expected = concat!(
+        "k {[x]\n",
+        "} l {{$d} {a b}} {[x]} A\n",
+        "k {[x]\n",
+        "[x]} l {{$d} {a b}}\n",
+        "[x]|$d\n",
+        "k {[x]\n",
+        "}\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn a_math_function_operand_is_evaluated_only_when_reached() {
+    let script = r#"proc q {{r 1}} {puts called; return $r}
+proc lazy {x} {
+    puts [list [expr {int($x || [q])}] [expr {int(!$x && [q])}] [expr {int($x ? 5 : [q])}]]
+    puts [list [expr {round(1.5 + ($x || [q]))}] [expr {hypot(int($x || [q]), 0)}]]
+    if {int($x || [q])} {puts taken}
+    puts [expr {int([q 3]) + int("[q 4]")}]
+}
+proc depth {n} {return [expr {int($n == 0 ? 1 : [depth [expr {$n-1}]] + 1)}]}
+lazy 1
+puts [depth 3]
+set x 1
+puts [expr {int($x || [q])}]
+puts [list [catch {expr {int($x || [error no])}} m] $m [catch {expr {int(0 || [error no])}} m] $m]
+"#;
+    let expected = concat!(
+        "1 0 5\n",
+        "3 1.0\n",
+        "taken\n",
+        "called\n",
+        "called\n",
+        "7\n",
+        "4\n",
+        "1\n",
+        "0 1 1 no\n",
+    );
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn a_switch_keeps_its_result_when_an_arm_substitutes_a_catch() {
+    let script = r"proc empty {} {foreach i {} {}; if {1} {}; switch -- 1 {a {puts [catch {} e]} default {set x 1}}}
+proc loop {} {foreach i {1 2} {set y $i}; if {1} {}; switch -- a {a {set z [string length [catch {} e]]} default {set x 1}}}
+proc late {} {foreach i {} {}; switch -- b {a {set x [catch {error no} e]} default {set x 2}}}
+puts <[empty]>[loop][late]
+";
+    let expected = "<1>12\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn an_unset_switch_subject_logs_the_switch() {
+    let script = r"proc jump {} {
+    foreach n 7 {switch -- $q {a {puts a} default {puts b}}}
+}
+proc table {} {
+    puts -nonewline {}
+    switch -- $q {a {puts a} b {puts b} c {puts c}}
+}
+proc element {} {switch -- $a(k) {a {puts a} default {puts b}}}
+proc body {} {
+    switch -- a {a {
+        puts $q
+    } default {puts b}}
+}
+foreach p {jump table element body} {catch $p; puts $errorInfo}
+";
+    let expected = concat!(
+        "can't read \"q\": no such variable\n",
+        "    while executing\n",
+        "\"switch -- $q {a {puts a} default {puts b}}\"\n",
+        "    (procedure \"jump\" line 2)\n",
+        "    invoked from within\n",
+        "\"jump\"\n",
+        "    invoked from within\n",
+        "\"catch $p\"\n",
+        "can't read \"q\": no such variable\n",
+        "    while executing\n",
+        "\"switch -- $q {a {puts a} b {puts b} c {puts c}}\"\n",
+        "    (procedure \"table\" line 3)\n",
+        "    invoked from within\n",
+        "\"table\"\n",
+        "    invoked from within\n",
+        "\"catch $p\"\n",
+        "can't read \"a(k)\": no such variable\n",
+        "    while executing\n",
+        "\"switch -- $a(k) {a {puts a} default {puts b}}\"\n",
+        "    (procedure \"element\" line 1)\n",
+        "    invoked from within\n",
+        "\"element\"\n",
+        "    invoked from within\n",
+        "\"catch $p\"\n",
+        "can't read \"q\": no such variable\n",
+        "    while executing\n",
+        "\"puts $q\"\n",
+        "    (procedure \"body\" line 3)\n",
+        "    invoked from within\n",
+        "\"body\"\n",
+        "    invoked from within\n",
+        "\"catch $p\"\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn name_words_are_built_once_whatever_they_escape_or_brace() {
+    let script = r#"proc x {} {puts RAN; return z}
+proc a1 {} {set i K; set a(K) 1; set r [incr a\($i)]; list $r [array names a] [info locals]}
+proc a2 {} {set i K; set r [incr a($i\)]; list $r [array names a]}
+proc a3 {} {set i K; set a\($i) 1; append a\($i) 2; lappend a\($i) 3; incr b\($i); list [array get a] [array get b] [lsort [info locals]]}
+proc a4 {} {set i K; set a($i\) 1; append a($i\) 2; lappend a($i\) 3; incr b($i\); list [array get a] [array get b] [lsort [info locals]]}
+proc a5 {} {set k K; set a(K) 1; unset a\($k); array names a}
+proc g1 {} {global {$k} \$j}
+proc g2 {} {global "a b"}
+proc g3 {} {upvar 0 q b\ c}
+proc g4 {} {set a 1; global b\tc}
+proc g5 {} {upvar 0 q "b\nc" r s}
+proc i1 {} {set n 5; eval {incr ::g({$i}) 1000; incr ::g({[x]}) $n}; incr ::g({$k}) $n; lsort [array names ::g]}
+proc s1 {} {set {a([x])} 2; return [set {a([x])}]}
+proc s2 {} {set i K; set {a($i)} 2; set q [set {a($i)}]; set q}
+proc s3 {} {set {::zq($k)} 4; set q [set {::zq($k)}]; return $q}
+proc f1 {} {foreach {b\x41 c} {1 2} {}; lsort [info locals]}
+proc f2 {} {foreach "b\\x41 \$c" {1 2} {}; lsort [info locals]}
+proc f3 {} {foreach {a\ b "c d" {$e}} {1 2 3} {}; lsort [info locals]}
+proc u1 {} {set o -nocomplain; catch {unset $o nosuch} m; set m}
+proc u2 {} {set v 1; catch {unset \-nocomplain nosuch v} m; list $m [info exists v]}
+proc u3 {} {set v 1; catch {unset -nocomplain \-- v} m; list $m [info exists v]}
+proc u4 {} {set o --; set v 1; catch {unset -nocomplain $o v} m; list $m [info exists v]}
+foreach p {a1 a2 a3 a4 a5 g1 g2 g3 g4 g5 i1 s1 s2 s3 f1 f2 f3 u1 u2 u3 u4} {puts "$p [catch $p m] <$m>"}
+set i K; set n 5
+incr g2({$i}) 1000; incr g2({[x]}) $n; puts [lsort [array names g2]]
+"#;
+    let expected = concat!(
+        "a1 0 <2 K {i a r}>\n",
+        "a2 0 <1 K>\n",
+        "a3 0 <{K {12 3}} {K 1} {a b i}>\n",
+        "a4 0 <{K {12 3}} {K 1} {a b i}>\n",
+        "a5 0 <>\n",
+        "g1 0 <>\n",
+        "g2 0 <>\n",
+        "g3 0 <>\n",
+        "g4 0 <>\n",
+        "g5 0 <>\n",
+        "i1 1 <can't read \"i\": no such variable>\n",
+        "s1 0 <2>\n",
+        "s2 0 <2>\n",
+        "s3 0 <4>\n",
+        "f1 0 <bA c>\n",
+        "f2 0 <{$c} bA>\n",
+        "f3 0 <{$e} {a b} {c d}>\n",
+        "u1 0 <>\n",
+        "u2 0 <{} 0>\n",
+        "u3 0 <{} 0>\n",
+        "u4 0 <{} 0>\n",
+        "RAN\n",
+        "{{K}} {{z}}\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn dict_for_decodes_its_variable_names() {
+    let script = r"proc p {} {dict for {b\x41 c} {1 2} {}; lsort [info locals]}
+puts [p]
+";
+    let expected = "bA c\n";
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn an_inline_catch_takes_loop_control_and_the_value_of_a_return() {
+    let script = r#"proc show args {puts [join $args |]}
+proc statements {} {
+    set n 0
+    foreach i {1 2 3} {catch {break}; show each $i}
+    for {set i 0} {$i < 2} {incr i} {catch {set z $i; continue} m; show for $i $z <$m>}
+    while {[incr n] < 3} {catch {catch {break}; show inner $n; continue}; show while $n}
+    foreach i {1 2} {catch {puts [break]}; catch {list a [continue]}; show nested $i}
+    foreach i {1 2} {show value [catch {break}] [catch {set z 5; continue} m] $z}
+    foreach i {1 2 3} {catch {continue}; if {$i == 2} break; show after $i}
+    foreach i {1 2} {catch {break foo} m; show $m}
+}
+statements
+proc results {code} {
+    set v hi
+    show [catch {return $v} m] $m [catch {return "$v\n"} m] $m [catch {return {$v}} m] $m
+    show [catch {return -code break $v} m] $m [catch {return -code $code $v} m] $m
+    show [catch {return -code 7 $v} m] $m [catch {return [string length $v]} m] $m
+    show [catch {return $nosuch} m] $m [catch {return} m] <$m> [catch {return a\ b} m] $m
+    eval {show [catch {return $v} m] $m}
+}
+results error
+"#;
+    let expected = concat!(
+        "each|1\n",
+        "each|2\n",
+        "each|3\n",
+        "for|0|0|<>\n",
+        "for|1|1|<>\n",
+        "inner|1\n",
+        "while|1\n",
+        "inner|2\n",
+        "while|2\n",
+        "nested|1\n",
+        "nested|2\n",
+        "value|3|4|5\n",
+        "value|3|4|5\n",
+        "after|1\n",
+        "wrong # args: should be \"break\"\n",
+        "wrong # args: should be \"break\"\n",
+        "2|hi|2|hi\n",
+        "|2|$v\n",
+        "2|hi|2|hi\n",
+        "2|hi|2|2\n",
+        "1|can't read \"nosuch\": no such variable|2|<>|2|a b\n",
+        "2|hi\n",
+    );
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn dict_bodies_take_loop_control_and_write_back_when_left_early() {
+    let script = r"proc show args {puts [join $args |]}
+proc brk {} {return -code break}
+proc cont {} {return -code continue}
+proc boom {} {error boom}
+proc leave {} {return -code return left}
+proc loops {} {
+    dict for {k v} {a 1 b 2} {show for $k; puts [continue]}
+    dict for {k v} {a 1 b 2} {show for $k; cont; show no}
+    dict for {k v} {a 1 b 2} {show for $k; brk; show no}
+    foreach i {1 2} {
+        dict for {k v} {a 1 b 2} {show for $i $k; puts [break]}
+        dict for {k v} {a 1 b 2} {catch {break}; show caught $k}
+        show after $i
+    }
+}
+loops
+proc with {command} {upvar #0 d d; dict with d {incr k; $command; incr k 100}}
+proc update {command} {upvar #0 d d; dict update d k v {incr v; $command; incr v 100}}
+proc loop {} {
+    upvar #0 d d
+    foreach i {1 2 3} {dict with d {incr k; puts [continue]}}
+    foreach i {1 2 3} {dict update d k v {incr v; puts [break]}}
+}
+foreach p {with update} {
+    foreach c {boom leave brk cont} {
+        set d {k 1}
+        show $p $c [catch {$p $c} m] $m $d
+    }
+}
+set d {k 1}; loop; show $d
+";
+    let expected = concat!(
+        "for|a\n",
+        "for|b\n",
+        "for|a\n",
+        "for|b\n",
+        "for|a\n",
+        "for|1|a\n",
+        "caught|a\n",
+        "caught|b\n",
+        "after|1\n",
+        "for|2|a\n",
+        "caught|a\n",
+        "caught|b\n",
+        "after|2\n",
+        "with|boom|1|boom|k 2\n",
+        "with|leave|0|left|k 2\n",
+        "with|brk|1|invoked \"break\" outside of a loop|k 2\n",
+        "with|cont|1|invoked \"continue\" outside of a loop|k 2\n",
+        "update|boom|1|boom|k 2\n",
+        "update|leave|0|left|k 2\n",
+        "update|brk|1|invoked \"break\" outside of a loop|k 2\n",
+        "update|cont|1|invoked \"continue\" outside of a loop|k 2\n",
+        "k 5\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn dict_map_takes_loop_control() {
+    let script = r#"proc show args {puts [join $args |]}
+proc brk {} {return -code break}
+proc maps {} {
+    show [dict map {k v} {a 1 b 2} {if {$k eq "a"} continue; set v}]
+    show [dict map {k v} {a 1 b 2} {show map $k; set r x[brk]}]
+    show [dict map {k v} {a 1 b 2} {show $k; set r x[continue]}]
+    foreach i {1 2} {show $i [dict map {k v} {a 1 b 2} {list $v [break]}]}
+}
+maps
+"#;
+    let expected = concat!("b 2\n", "map|a\n", "\n", "a\n", "b\n", "\n", "1|\n", "2|\n",);
+    assert_releases(&["8.6", "9.0", "9.1"], script, false, (expected, "", 0));
+}
+
+#[test]
+fn dict_write_back_leaves_an_unset_variable_and_rejects_a_value_that_is_no_dict() {
+    let script = r#"proc t {script} {puts [catch {uplevel #0 $script} m]:$m}
+foreach body {{set d a} {unset d} {set d a; error boom} {set d {}}} {
+    foreach command {{dict with d} {dict with d k} {dict update d k v}} {
+        foreach form {"%s" "proc p {} {global d; %s}; p"} {
+            unset -nocomplain d
+            set d {k {j 1}}
+            t [format $form [concat $command [list $body]]]
+            puts [catch {set d} m]:$m
+        }
+    }
+}
+"#;
+    let expected = concat!(
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "0:\n",
+        "1:can't read \"d\": no such variable\n",
+        "0:\n",
+        "1:can't read \"d\": no such variable\n",
+        "0:\n",
+        "1:can't read \"d\": no such variable\n",
+        "0:\n",
+        "1:can't read \"d\": no such variable\n",
+        "0:\n",
+        "1:can't read \"d\": no such variable\n",
+        "0:\n",
+        "1:can't read \"d\": no such variable\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "0:\n",
+        "0:k {j 1}\n",
+        "0:\n",
+        "0:k {j 1}\n",
+        "0:\n",
+        "0:\n",
+        "0:\n",
+        "0:\n",
+        "0:\n",
+        "0:k {j 1}\n",
+        "0:\n",
+        "0:k {j 1}\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn loop_control_in_the_step_of_a_for() {
+    let script = r#"proc a {} {set r {}; for {set i 0} {$i<4} {incr i; if {$i==3} break} {lappend r $i}; list $r $i}
+proc b {} {set r {}; for {set i 0} {$i<4} {incr i; if {$i==2} continue; incr i} {lappend r $i}; list $r $i}
+proc b2 {} {set r {}; for {set i 0} {$i<4} {incr i; if {$i==1} continue; incr i} {lappend r $i}; list $r $i}
+proc c {} {set r {}; foreach j {1 2} {for {set i 0} {$i<4} {incr i; if {$i==2} break} {lappend r $j$i}; lappend r x}; set r}
+proc c2 {} {set r {}; foreach j {1 2} {for {set i 0} {$i<4} {incr i; if {$i==2} continue} {lappend r $j$i}; lappend r x}; set r}
+proc d {} {set r {}; for {set i 0} {$i<4} {incr i; break} {lappend r $i}; list $r $i}
+proc e {} {set r {}; for {set i 0} {$i<4} {incr i; catch {break} m; append r $m} {lappend r $i}; list $r $i}
+proc f {} {set r {}; for {break} {1} {} {lappend r x; break}; set r}
+proc g {} {set r {}; foreach j {1 2} {for {if {$j==1} break} {1} {} {lappend r $j; break}; lappend r y}; set r}
+proc g2 {} {set r {}; foreach j {1 2} {for {if {$j==1} continue} {1} {} {lappend r $j; break}; lappend r y}; set r}
+proc h {} {set r {}; for {set i 0} {$i<4} {incr i; for {} 1 {} break} {lappend r $i}; list $r $i}
+proc k {} {set r {}; for {set i 0} {$i<4 && [set i]<3} {incr i; foreach q 1 {break}; if {$i>1} {break}} {lappend r $i}; list $r $i}
+foreach p {a b b2 c c2 d e f g g2 h k} {puts "$p [catch $p m]:$m"}
+set r {}; for {set i 0} {$i<4} {incr i; if {$i==3} break} {lappend r $i}; puts $r
+puts [catch {for {set i 0} {$i<4} {incr i; if {$i==3} continue} {lappend r $i}} m]:$m:$r
+proc m {} {set r {}; foreach j {1 2 3} {for {set i 0} {$i<9} {incr i; if {$i==2} break; if {$j==2} {continue}} {lappend r $j$i}; if {$j==3} break; lappend r x}; set r}
+proc n {} {set r {}; set j 0; while {[incr j]<4} {for {set i 0} {$i<9} {incr i; if {$i==2} break; if {$j==2} {continue}} {lappend r $j$i; if {$i>5} continue}; lappend r x}; set r}
+proc o {} {set r {}; for {set k 0} {$k<3} {incr k} {for {set i 0} {$i<9} {incr i; switch $i {2 break 1 {if {$k==1} continue}}} {lappend r $k$i}; lappend r x}; set r}
+proc q {} {set r {}; for {set k 0} {$k<3} {incr k; for {set i 0} {$i<9} {incr i; if {$i==2} break} {lappend r $k$i}} {lappend r x$k}; set r}
+proc s {} {set r {}; set c break; for {set k 0} {$k<5} {incr k; if {$k==2} $c} {lappend r x$k}; foreach i {1 2} {for {set k 0} {$k<5} {incr k; if {$k==2} {eval $c}} {lappend r $i$k}; lappend r y}; set r}
+proc t {} {set r {}; foreach i {1 2} {set c continue; for {set k 0} {$k<5} {incr k; if {$k==2} {eval $c}} {lappend r $i$k}; lappend r y}; set r}
+foreach p {m n o q s t} {puts "$p [catch $p m]:$m"}
+"#;
+    let expected = concat!(
+        "a 0:{0 1 2} 3\n",
+        "b 0:{0 2} 4\n",
+        "b2 1:invoked \"continue\" outside of a loop\n",
+        "c 0:10 11 x 20 21 x\n",
+        "c2 0:10 11 20 21\n",
+        "d 0:0 1\n",
+        "e 0:{0 1 2 3} 4\n",
+        "f 1:invoked \"break\" outside of a loop\n",
+        "g 0:\n",
+        "g2 0:2 y\n",
+        "h 0:{0 1 2 3} 4\n",
+        "k 0:{0 1} 2\n",
+        "0 1 2\n",
+        "4::0 1 2 0 1 2\n",
+        "m 0:10 11 x 20 30 31\n",
+        "n 0:10 11 x 20 30 31 x\n",
+        "o 0:00 01 x 10 20 21 x\n",
+        "q 0:x0 10 11 x1 20 21 x2 30 31\n",
+        "s 0:x0 x1 10 11 y 20 21 y\n",
+        "t 0:10 11 20 21\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn a_catch_in_a_same_frame_eval_stores_its_variables() {
+    let script = r#"proc a {} {set m old; eval {catch {set z 1} m}; list $m}
+proc b {} {eval {catch {set z 1} m o}; list $m [dict get $o -code]}
+proc c {} {eval {catch {error no} a(k) a(o)}; list $a(k) [dict get $a(o) -code]}
+proc d {} {eval {catch {error no} ::nn(k) ::oo; set x 1}; list $::nn(k) [dict get $::oo -code]}
+proc e {} {set r {}; foreach i {1 2 3} {eval {catch {break} m\x41 o; lappend r [dict get $o -code] $mA}}; set r}
+proc f {} {eval {eval {catch {error q} m}}; set m}
+foreach p {a b c d e f} {puts "$p [catch $p m]:$m"}
+"#;
+    let expected = concat!(
+        "a 0:1\n",
+        "b 0:1 0\n",
+        "c 0:no 1\n",
+        "d 0:no 1\n",
+        "e 0:3 {} 3 {} 3 {}\n",
+        "f 0:q\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn dict_update_reads_its_variable() {
+    let script = r"array set e {k 1}
+puts [catch {dict update e k v {set v 2}} m]:$m
+puts [catch {dict update d k v {set v 1}} m]:$m:[info exists d]
+puts [catch {dict with e {set v 2}} m]:$m
+proc p {} {array set e {k 1}; list [catch {dict update e k v {set v 2}} m] $m [catch {dict update d k v {set v 1}} m] $m [info exists d]}
+proc q {} {array set e {k 1}; list [catch {set r [dict update e k v {set v 2}]} m] $m [catch {set r [dict update d k v {set v 1}]} m] $m [info exists d]}
+puts [p]; puts [q]
+";
+    let expected = concat!(
+        "1:can't read \"e\": variable is array\n",
+        "1:can't read \"d\": no such variable:0\n",
+        "1:can't read \"e\": variable is array\n",
+        "1 {can't read \"e\": variable is array} 1 {can't read \"d\": no such variable} 0\n",
+        "1 {can't read \"e\": variable is array} 1 {can't read \"d\": no such variable} 0\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}

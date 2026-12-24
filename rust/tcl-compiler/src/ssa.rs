@@ -50,6 +50,7 @@ use tcl_registry::CommandRegistry;
 
 use crate::cfg::{self, BlockId};
 use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
+use crate::script_mentions::ScriptMentions;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 
 /// SSA version number — each definition of a variable gets a unique version.
@@ -309,7 +310,36 @@ impl VarInterner {
     }
 }
 
+impl SsaStatement {
+    /// Whether the statement is a loop header that keeps `sym` where its list
+    /// is empty, and reads nothing of it.
+    pub(crate) fn only_keeps(&self, sym: Symbol) -> bool {
+        self.quoted_uses.contains(&sym)
+            && self.defs.contains_key(&sym)
+            && is_foreach_header(&self.statement)
+    }
+}
+
 impl SsaFunction {
+    /// The loop header `site` stands at when it only keeps `sym`
+    /// ([`SsaStatement::only_keeps`]).
+    pub(crate) fn keeping_header(
+        &self,
+        site: &crate::def_use::UseSite,
+        sym: Symbol,
+    ) -> Option<&SsaStatement> {
+        if site.class != UseClass::Quoted {
+            return None;
+        }
+        let index = usize::try_from(site.statement_index).ok()?;
+        self.blocks
+            .values()
+            .find(|block| block.name == site.block)?
+            .statements
+            .get(index)
+            .filter(|statement| statement.only_keeps(sym))
+    }
+
     /// A trivial SSA shell — no blocks, no dominance information — used when
     /// the complexity guard skips the expensive SSA build for an oversized
     /// body. Downstream dataflow passes run over zero blocks (a cheap no-op),
@@ -1484,6 +1514,9 @@ fn nonlocal_names_and_defsites(
     );
     let mut nonlocal_names: FxHashSet<String> = FxHashSet::default();
     let mut defsites: FxHashMap<String, FxHashSet<BlockId>> = FxHashMap::default();
+    // Each script the CFG does not lower, with the names its block defines
+    // before it.
+    let mut scripts: Vec<(ScriptMentions, FxHashSet<String>)> = Vec::new();
 
     for bn in reachable {
         let Some(block) = func.blocks.get(bn) else {
@@ -1507,6 +1540,10 @@ fn nonlocal_names_and_defsites(
                 if !defined_here.contains(&u) {
                     nonlocal_names.insert(u);
                 }
+            }
+            let mentions = ScriptMentions::of_statement(stmt, registry, func.top_level);
+            if !mentions.is_empty() {
+                scripts.push((mentions, defined_here.clone()));
             }
             for var in expand_defs(&all_defs, elems) {
                 defsites.entry(var.clone()).or_default().insert(*bn);
@@ -1540,6 +1577,19 @@ fn nonlocal_names_and_defsites(
                 nonlocal_names.insert(u);
             }
         }
+        let mentions =
+            ScriptMentions::of_terminator(block.terminator.as_ref(), registry, func.top_level);
+        if !mentions.is_empty() {
+            scripts.push((mentions, defined_here));
+        }
+    }
+    for (mentions, defined_before) in scripts {
+        nonlocal_names.extend(
+            mentions
+                .among(defsites.keys().map(String::as_str))
+                .into_iter()
+                .filter(|name| !defined_before.contains(name)),
+        );
     }
     (nonlocal_names, defsites)
 }
@@ -1885,9 +1935,6 @@ fn uses_in_barrier(
     // stays live. An extra read is safe; a missing one deletes a live store.
     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
     let writes = registry.arg_indices_for_role(command, &arg_strs, ArgRole::VarWrite);
-    if writes.is_empty() {
-        return;
-    }
     for idx in registry.arg_indices_for_role(command, &arg_strs, ArgRole::VarRead) {
         let Some(word) = args.get(idx).filter(|_| writes.contains(&idx)) else {
             continue;
@@ -1901,6 +1948,24 @@ fn uses_in_barrier(
             reads_own_def.insert(name);
         }
     }
+    // The words themselves are substituted before the command writes, so
+    // `catch $n n` and `foreach n $n $body` read `n` first (#3281). A braced
+    // body reads its loop variables after they are bound.
+    let defs = registry_barrier_defs(registry, command, args, tokens.as_ref());
+    if defs.is_empty() {
+        return;
+    }
+    let substituted: BTreeSet<String> = args
+        .iter()
+        .enumerate()
+        .filter(|(idx, _)| {
+            !tokens
+                .as_ref()
+                .is_some_and(|t| t.arg_is_braced_literal(*idx))
+        })
+        .flat_map(|(_, word)| scanner.scan_word(word, registry))
+        .collect();
+    reads_own_def.extend(defs.into_iter().filter(|name| substituted.contains(name)));
 }
 
 /// Variable reads of an assignment-style statement (`set` / `set =expr` /
@@ -1988,6 +2053,7 @@ fn uses_in_call(
         reads,
         reads_own_defs,
         tokens,
+        foreach_groups,
         ..
     } = stmt
     else {
@@ -2003,18 +2069,19 @@ fn uses_in_call(
         found,
     );
     let vars_found = &mut found.substituted;
-    if tokens
+    // Every word is substituted before the command writes, so a name it both
+    // substitutes and defines is read first: `regsub b $n X n` (#3281). A
+    // write by a `[…]` in its words is in `reads` as well, handled below.
+    reads_own_def.extend(
+        defs.iter()
+            .filter(|name| vars_found.contains(*name))
+            .cloned(),
+    );
+    if !tokens
         .as_ref()
         .is_some_and(CommandTokens::has_argument_expansion)
-    {
-        // Every word substitution runs before the expanded invocation writes.
-        reads_own_def.extend(
-            defs.iter()
-                .filter(|name| vars_found.contains(*name))
-                .cloned(),
-        );
-    } else if let Some(value) =
-        canonical_set_value(command, canonical_command.as_deref(), args, defs, registry)
+        && let Some(value) =
+            canonical_set_value(command, canonical_command.as_deref(), args, defs, registry)
     {
         for v in set_value_reads(value, scanner, registry) {
             if defs.iter().any(|d| d.as_str() == v) {
@@ -2048,8 +2115,15 @@ fn uses_in_call(
         }
     }
     if *reads_own_defs {
+        // A loop header over a list that may be empty keeps each variable's
+        // value without reading it.
+        let kept = if foreach_groups.is_some() {
+            &mut found.quoted
+        } else {
+            &mut found.by_name
+        };
         for name in defs {
-            found.by_name.insert(name.clone());
+            kept.insert(name.clone());
             reads_own_def.insert(name.clone());
         }
     }
@@ -3247,6 +3321,8 @@ fn assemble_ssa_blocks(
 /// version stacks / counters keyed by variable name, the use-scanner and
 /// name interner, and the accumulated per-block [`RenameOutputs`].
 struct RenameWalk {
+    /// The function runs at the global level.
+    global: bool,
     version_counter: HashMap<String, Version>,
     stacks: HashMap<String, Vec<Version>>,
     scanner: VarReferenceScanner,
@@ -3267,6 +3343,7 @@ impl RenameWalk {
             out.stmt_infos.insert(*id, Vec::new());
         }
         Self {
+            global: func.top_level,
             version_counter: HashMap::new(),
             stacks: HashMap::new(),
             scanner: VarReferenceScanner::with_config(
@@ -3291,6 +3368,16 @@ impl RenameWalk {
             .get(var)
             .and_then(|s| s.last().copied())
             .unwrap_or(0)
+    }
+
+    /// The names with a live version that `mentions` may read.
+    fn mentioned(&self, mentions: &ScriptMentions) -> BTreeSet<String> {
+        mentions.among(
+            self.stacks
+                .iter()
+                .filter(|(_, versions)| !versions.is_empty())
+                .map(|(name, _)| name.as_str()),
+        )
     }
 
     /// Allocate a fresh version for `var` and push it onto its live stack.
@@ -3352,6 +3439,11 @@ impl RenameWalk {
                 class_of.get(base).copied()
             });
             match class {
+                // No store feeds a loop variable's first version, so a header
+                // that may bind nothing keeps none.
+                Some(UseClass::Quoted) if v == 0 && is_foreach_header(stmt) => {
+                    uses_map.remove(&sym);
+                }
                 Some(UseClass::Quoted) => {
                     quoted_uses.insert(sym);
                 }
@@ -3374,6 +3466,14 @@ impl RenameWalk {
         // value alone. (The base refresh of an element write is also a may-def,
         // but reads nothing — an extra base use would make dead-store analysis
         // see every element write as an observation of the whole array.)
+        for var in self.mentioned(&ScriptMentions::of_statement(stmt, registry, self.global)) {
+            let version = self.top(&var);
+            let symbol = self.interner.intern(&var);
+            if let std::collections::hash_map::Entry::Vacant(slot) = uses_map.entry(symbol) {
+                slot.insert(version);
+                quoted_uses.insert(symbol);
+            }
+        }
         for var in expanded
             .iter()
             .filter(|v| !direct_defs.contains(v) && v.contains('('))
@@ -3910,6 +4010,17 @@ pub(crate) fn is_effect_marker(stmt: &Statement) -> bool {
 /// returns: an opaque `switch`, or a marker.
 pub(crate) fn has_arm_may_defs(stmt: &Statement) -> bool {
     matches!(stmt, Statement::Switch { .. }) || is_effect_marker(stmt)
+}
+
+/// Whether `stmt` is the header the CFG builder gives a `foreach`-like loop.
+pub(crate) fn is_foreach_header(stmt: &Statement) -> bool {
+    matches!(
+        stmt,
+        Statement::Call {
+            foreach_groups: Some(_),
+            ..
+        }
+    )
 }
 
 /// Whether `stmt` is a statement the CFG builder synthesised to carry an
