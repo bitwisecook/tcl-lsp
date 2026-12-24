@@ -645,6 +645,16 @@ impl ExistenceStep {
         }
     }
 
+    /// The step the array takes when one of its elements takes `self`: a
+    /// binding of the element binds the array.
+    pub(crate) const fn on_array(self) -> Self {
+        match self {
+            Self::Set(Existence::Bound(_)) => Self::Set(Existence::Bound(BindingKind::Array)),
+            Self::Join(Existence::Bound(_)) => Self::Join(Existence::Bound(BindingKind::Array)),
+            step => step,
+        }
+    }
+
     /// The fact afterwards on a place that held `prior`.
     pub(crate) const fn apply(self, prior: Existence) -> Existence {
         match self {
@@ -3629,6 +3639,16 @@ impl<'a> LatticeDriver<'a> {
                         .iter()
                         .find(|(binder, _)| binder == name && !aliases.contains(name))
                         .map_or(LatticeValue::Overdefined, |(_, value)| value.clone());
+                    let existence = if binders.contains(name) || aliases.contains(name) {
+                        existence
+                    } else if binders.iter().any(|binder| {
+                        let base = crate::sccp::place_base(binder);
+                        base != binder && base == name
+                    }) {
+                        existence.on_array()
+                    } else {
+                        ExistenceStep::UNKNOWN
+                    };
                     DefAnswer {
                         existence,
                         ..DefAnswer::untyped(*key, value)
@@ -5257,6 +5277,25 @@ impl HostSubstitutions {
         } else {
             Cow::Borrowed(&self.versions)
         }
+    }
+
+    /// Whether a substitution that runs before the word `text` at `start`
+    /// may write a variable the word reads ([`LiftedCall::spells`]).
+    ///
+    /// [`LiftedCall::spells`]: crate::word_subst::LiftedCall::spells
+    pub(crate) fn may_be_written_before(
+        &self,
+        ssa: &crate::ssa::SsaFunction,
+        text: &str,
+        start: u32,
+    ) -> bool {
+        text.contains('$')
+            && self.calls_before(start).any(|call| {
+                self.versions
+                    .keys()
+                    .map(|&symbol| ssa.var_name(symbol))
+                    .any(|name| text.contains(name) && call.spells(name))
+            })
     }
 
     /// Word `word` of `calls[call]` as the command receives it
@@ -6926,11 +6965,12 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> AnalysisInputs
             .operand(id)
             .map(|operand| operand.text)
             .ok_or(DeclineReason::NotExact)?;
-        // A dynamic-key target (`incr a($i)`) never interns a symbol — that
-        // miss is permanent, so it must widen: pending would launder a
+        // A dynamic-key target (`incr a($i)`) is an element that is not known,
+        // never the scalar `a`, so it must widen: pending would launder a
         // fanned element's stale constant through the join.
         let name = crate::naming::element_var_name(text);
-        if self.ssa.var_symbol(name).is_none() {
+        let dynamic_key = text.contains('(') && !name.contains('(');
+        if dynamic_key || self.ssa.var_symbol(name).is_none() {
             return Err(DeclineReason::DynamicName);
         }
         Ok(place_named(name))

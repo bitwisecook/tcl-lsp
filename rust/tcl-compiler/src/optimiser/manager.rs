@@ -209,8 +209,32 @@ pub fn optimise_unit_raw(
     ctx.optimisations
 }
 
+/// Whether `opt` changes how the braces of its text count towards the braced
+/// word around it: a body closes elsewhere once `append "a{b" 2` is gone.
+fn unbalances_its_body(opt: &Optimisation, source: &str) -> bool {
+    // The net depth after `text` and the lowest it reaches.
+    let depths = |text: &str| {
+        let mut escaped = false;
+        text.bytes().fold((0_i64, 0_i64), |(net, low), byte| {
+            let net = match byte {
+                _ if escaped => net,
+                b'{' => net + 1,
+                b'}' => net - 1,
+                _ => net,
+            };
+            escaped = byte == b'\\' && !escaped;
+            (net, low.min(net))
+        })
+    };
+    let span = opt.span.start() as usize..opt.span.end() as usize;
+    source.get(span).is_some_and(|text| {
+        let (before, after) = (depths(text), depths(&opt.replacement));
+        !opt.hint_only && (before.0 != after.0 || after.1 < before.1)
+    })
+}
+
 /// `raw` less the rewrites, and the groups they are in, that hold for one
-/// procedure read alone and not for its module.
+/// procedure read alone and not for its module, or that unbalance a body.
 fn without_rewrites_the_module_forbids(
     raw: &[Optimisation],
     cu: &CompilationUnit,
@@ -230,7 +254,9 @@ fn without_rewrites_the_module_forbids(
         Vec::new()
     };
     let forbidden = |opt: &Optimisation| {
-        within(opt.span, &shared) || (changes_recursion(opt) && within(opt.span, &framed))
+        within(opt.span, &shared)
+            || (changes_recursion(opt) && within(opt.span, &framed))
+            || unbalances_its_body(opt, &cu.source)
     };
     let groups: HashSet<u32> = raw
         .iter()
@@ -278,6 +304,7 @@ pub fn finalise_optimisations(
     // the group mechanism is not application-gating, so a survival check is
     // the safe coupling primitive.
     couple_propagated_const_dead_stores(cu, registry, dialect, &mut selected);
+    selected.retain(|opt| !unbalances_its_body(opt, &cu.source));
     // **Resurrected-reference guard (FP-OPT-08).** A def-elimination (an empty
     // replacement removing `set b 0`) is computed on the SSA, which may treat a
     // use as dead — e.g. `if {$b}` whose const-false condition makes the body

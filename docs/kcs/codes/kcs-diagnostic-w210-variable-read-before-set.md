@@ -180,6 +180,17 @@ covers every command it knows: `set`, `incr`, `append`, `lappend`, `lset`,
 rest. `unset` is the exception — it removes a variable rather than creating
 one, so a read after it is still flagged.
 
+Tcl substitutes a command's words before the command runs, so a command does
+not set a variable for its own `$` words. `append` alone may create a variable,
+but `append n $n` reads `n` first:
+
+```tcl
+proc p {} {
+    append log $log        ;# flagged — $log is read before append runs
+    regsub b $n X n        ;# flagged — so is $n
+}
+```
+
 A command the registry does not know counts too, once you declare its shape.
 A `var`-role argument in a
 [stub](../kcs-howto-annotate-commands-with-stubs.md) names a variable the

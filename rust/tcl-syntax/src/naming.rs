@@ -1759,6 +1759,30 @@ pub mod conformance {
     }
 }
 
+/// The plain name a word spells with character codes: `n` for `\x6e`.
+///
+/// Such a word and the name written out are one word to Tcl. The name is safe
+/// to print as a bare word, so any other escape gives `None`, such as the space
+/// of `a\ b`, as does one the releases read apart.
+#[must_use]
+pub fn decoded_identifier(text: &str) -> Option<String> {
+    let coded = text
+        .split('\\')
+        .skip(1)
+        .all(|rest| rest.starts_with(['x', 'u', 'U']) || rest.starts_with(|c: char| c.is_digit(8)));
+    if !coded || !text.contains('\\') {
+        return None;
+    }
+    // dialect-drift-ok: read as every release does, so no one grammar is chosen
+    let decoded = tcl_lexer::LexerConfig::default()
+        .reading_as(None)
+        .read_escapes(text)?;
+    decoded
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | ':' | '(' | ')'))
+        .then(|| decoded.into_owned())
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

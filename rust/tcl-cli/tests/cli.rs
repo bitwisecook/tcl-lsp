@@ -6109,7 +6109,10 @@ fn symbols_of_one_computed_name_have_a_stable_order_3192() {
     let source = "foreach n {q w e r t y u i} {proc fmt_$n {} {}}\n";
     let list = || String::from_utf8(run_tcl(&["symbols", "--source", source])).expect("utf-8");
     let first = list();
-    let names: Vec<_> = first.lines().skip(1).collect();
+    let names: Vec<_> = first
+        .lines()
+        .filter(|line| line.starts_with("function"))
+        .collect();
     assert_eq!(names.len(), 8, "{first}");
     assert!(names.is_sorted(), "{first}");
     assert_eq!(list(), first);

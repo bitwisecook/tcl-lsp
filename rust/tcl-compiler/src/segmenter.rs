@@ -274,7 +274,7 @@ fn word_span_source<'s>(sm: &SourceMap<'s>, tok: Token) -> Option<&'s str> {
 /// lexer already applied the target release's `Tcl_ParseVarName` rule when it
 /// spanned the token — see the `is_braced` arm below.
 ///
-/// Bare `$arr(idx)` whose index contains a `$` or `[` substitution
+/// Bare `$arr(idx)` whose index contains a `$`, `[` or `\` substitution
 /// round-trips verbatim — wrapping in braces would disable array-
 /// element interpretation and turn the recursive substitution into a
 /// literal scalar lookup (cmdAH-1.4 / 1.5 `$numargErrors($cmd)`).
@@ -291,7 +291,7 @@ pub fn word_piece(sm: &SourceMap<'_>, tok: Token) -> String {
             if !is_braced
                 && text.contains('(')
                 && text.ends_with(')')
-                && (text.contains('$') || text.contains('['))
+                && !crate::naming::array_key_is_literal(text)
             {
                 return format!("${text}");
             }

@@ -37,12 +37,36 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
         .map(|&(name, arity, synopsis, summary)| CommandSpec {
             name,
             arity,
+            arg_roles: written_names(name),
+            semantics: if written_names(name).is_empty() {
+                SemanticsDeclaration::Inherited
+            } else {
+                SemanticsDeclaration::Declared(&crate::value_transfer::tcllib::WRITES_UNAUTHORED)
+            },
             hover: Some(HoverSnippet::brief(summary, synopsis, "tcllib package")),
             tcllib_package: Some(pkg),
             required_package: Some(pkg),
             ..CommandSpec::DEFAULT
         })
         .collect()
+}
+
+/// The variables an `asn` decoder sets to its results. The data variable before
+/// them is consumed, read as well as written, so it has no write role: the store
+/// ahead of the call feeds the decoder.
+fn written_names(name: &str) -> &'static [(u8, ArgRole)] {
+    const RESULTS: &[(u8, ArgRole)] = &[
+        (1, ArgRole::VarWrite),
+        (2, ArgRole::VarWrite),
+        (3, ArgRole::VarWrite),
+    ];
+    match name {
+        "asn::asnGetNull" => &[],
+        "asn::asnPeekByte" => &RESULTS[..1],
+        "asn::asnPeekTag" | "asn::asnGetApplication" | "asn::asnGetContext" => RESULTS,
+        name if name.starts_with("asn::asnGet") => &RESULTS[..1],
+        _ => &[],
+    }
 }
 
 /// The `asn` package (BER/DER encode + decode primitives).
@@ -199,7 +223,7 @@ const ASN_CMDS: &[Row] = &[
     ),
     (
         "asn::asnPeekByte",
-        Arity::exact(2),
+        Arity::new(2, 3),
         &["asn::asnPeekByte data_var byte_var"],
         "Retrieve the first byte of the data, without modifing data_var.",
     ),

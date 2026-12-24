@@ -618,6 +618,105 @@ fn a_store_stays_for_a_command_that_reads_and_writes_its_variable() {
     }
 }
 
+/// Every read in a `return` value keeps its store: one in an array index, in
+/// quotes that open on a brace, or in an expression a nested command takes
+/// (#3337, #3368).
+#[test]
+fn a_read_in_a_return_value_keeps_its_store_3368() {
+    for value in [
+        "$a($k)",
+        "\"v$a($k)\"",
+        "$a($b($k))",
+        "$a([string length $k])",
+        "$a([expr {$k}])",
+        "\"{$k}\"",
+        "\"{$a($k)}\"",
+        "[string length $a($k)]",
+        "[g [expr {$k + 1}]]",
+        "[format %d [expr {$k + 1}]]",
+        "\"v[expr {$k + 1}]\"",
+        "[g [format %d [expr {$k + 1}]]]",
+    ] {
+        for body in [
+            format!("if {{$k <= 0}} {{return $k}}; set k 1; return {value}"),
+            format!("set k 1; return {value}\nreturn $k"),
+            format!("if {{$k > 5}} {{set k 3}} else {{set k 1}}; return {value}"),
+            format!("set n $k; set k 0; while {{$n > 0}} {{incr n -1; set k 1}}; return {value}"),
+            format!("foreach k {{3 1}} {{}}; return {value}"),
+        ] {
+            let source = format!(
+                "array set a {{1 one 3 three}}\narray set b {{1 1}}\nproc g x {{return $x}}\n\
+                 proc p k {{global a b; {body}}}\nputs [p 3]\n"
+            );
+            rewrites_that_behave_alike(&source, &[]);
+        }
+    }
+}
+
+/// A loop's list and an `incr` amount read what a nested expression reads
+/// (#3368).
+#[test]
+fn a_read_in_a_loop_list_or_an_amount_keeps_its_store_3368() {
+    for value in [
+        "[g [expr {$k - 1}]]",
+        "[expr {$k + 1}]",
+        "\"1[g [expr {$k - 1}]]\"",
+        "[g [g [expr {$k + 1}]]]",
+    ] {
+        for body in [
+            format!("foreach q {value} {{puts $q}}"),
+            format!("foreach a {{1 2}} b {value} {{puts $a$b}}"),
+            format!("foreach k {value} {{puts $k}}"),
+            format!("dict for {{a b}} [list x {value}] {{puts $a$b}}"),
+            format!("puts [lmap q {value} {{set q}}]"),
+            format!("set z 1; incr z {value}; puts $z"),
+        ] {
+            let source = format!(
+                "proc g x {{return $x}}\n\
+                 proc p k {{if {{$k == 9}} {{return z}}; set k 1; {body}; return}}\nputs [p 3]\n"
+            );
+            for (series, tclsh) in tclshs_from("8.6") {
+                rewrite_behaves_alike(&source, series, &tclsh);
+            }
+        }
+    }
+}
+
+/// A variable name written with escapes is the variable Tcl reads it as
+/// (#3372, #3375, #3383).
+#[test]
+fn an_escaped_variable_name_is_that_variable_3372() {
+    for body in [
+        r"set n 1; set \x6e 5; return $n",
+        r"set n 1; set \156 5; return $n",
+        r"set n 1; incr \x6e; return $n",
+        r#"set n 1; append "\x6e" 5; return $n"#,
+        r"set n 1; unset \x6e; return [info exists n]",
+        r"set n 1; puts [set \x6e]; set n 4; return $n",
+        r"set n 1; return [info exists \x6e]",
+        r"set n 1; if {[info exists \x6e]} {return y}; return z",
+        r"set n 1; foreach {\x6e m} {5 6} {}; return $n",
+        r"set n 1; set z [set \x6e 5]; return $n",
+        r"set n 1; catch {error x} \x6e; return $n",
+        r"set n 1; regsub a abc b \x6e; return $n",
+        r"set n 1; upvar 0 \x6e m; set m 5; return $n",
+        r"global \x6e; set n 1; return $::n",
+        r"set n 1; for {set \x6e 3} {$n < 5} {incr \x6e} {}; return $n",
+        r"set {a b} 1; append a\ b c; return ${a b}",
+        r"set v(x\ y) [expr {1 + 2}]; return $v(x\ y)",
+        r"set a\{b [expr {1 + 2}]; return [set a\{b]",
+        r"set {a$b} 1; set z [set a\$b]; return $z",
+        r"set a(b) 1; set a(\x62) 5; return $a(b)",
+        r"set a(b) 1; set z $a(\x62); return $z",
+        r"set {a(x y)} 1; set z $a(x\ y); return $z",
+        r"set {a(x y)} 1; set a(x\ y) 5; return $a(x\ y)",
+        r"set \x3a:g 5; return $::g",
+        r"set n 1; se\x74 n 5; return $n",
+    ] {
+        rewrites_that_behave_alike(&format!("proc p {{}} {{{body}}}\nputs [p]\n"), &[]);
+    }
+}
+
 /// #3087: O125 moves no store past a write in a substitution, to the store's
 /// variable in a nested decision's header or to a variable its value reads.
 #[test]

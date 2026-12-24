@@ -438,6 +438,7 @@ fn clause_text(source: &str, span: Span, base: Option<u32>) -> &str {
         // word. `max(start + 1)` keeps the end from crossing the content start.
         b'"' => (
             start + 1,
+            // dialect-drift-ok: the walk has no profile, and the parsed span bounds the closer.
             tcl_lexer::close_quote_offset(source, start, tcl_lexer::LexerConfig::default())
                 .unwrap_or(span_end)
                 .min(span_end.max(start + 1)),

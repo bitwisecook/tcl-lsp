@@ -7730,9 +7730,9 @@ mod tests {
     }
 
     #[test]
-    fn classify_irules_sink_prefix_abbreviation() {
-        // `HTTP::cookie ins` is a legal abbreviation of `insert`
-        // and must still classify as the IRULE3002 output sink.
+    fn classify_irules_sink_takes_no_abbreviation() {
+        // BIG-IP reads a short word as the name of a cookie, never as
+        // `insert` (#3490).
         let reg = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
         let hit = classify_sink(
             reg,
@@ -7740,9 +7740,7 @@ mod tests {
             &["ins".to_owned(), "sid".to_owned(), "val".to_owned()],
             Some(tcl_dialect::DialectProfile::irules()),
         );
-        assert_eq!(hit.as_ref().map(|(c, _)| *c), Some(DiagCode::Irule3002));
-        // The label reports the canonical subcommand name.
-        assert_eq!(hit.as_ref().unwrap().1, "HTTP::cookie insert");
+        assert_eq!(hit, None);
     }
 
     #[test]

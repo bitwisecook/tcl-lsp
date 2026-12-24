@@ -187,17 +187,20 @@ fn answer_as_a_bare_editor(socket: ClientSocket) {
     });
 }
 
+/// The text of the document the report describes. A folder is reported on
+/// without one: its environment and settings alone.
+fn document_text(request: &LocalRequest) -> Result<Option<String>, String> {
+    if request.file.is_dir() {
+        return Ok(None);
+    }
+    NativeStore
+        .read_source(&request.file)
+        .map(|(text, _)| Some(text))
+        .map_err(|err| format!("{}: {err}", request.file.display()))
+}
+
 async fn drive(request: &LocalRequest) -> Result<LocalReport, String> {
-    // A folder is reported on without a document: its environment and
-    // settings alone.
-    let text = if request.file.is_dir() {
-        None
-    } else {
-        let (text, _) = NativeStore
-            .read_source(&request.file)
-            .map_err(|err| format!("{}: {err}", request.file.display()))?;
-        Some(text)
-    };
+    let text = document_text(request)?;
     let (root, file) = request.shown();
     let file_uri = crate::canonical_file_uri(&file)
         .ok_or_else(|| format!("{}: not a file path", request.file.display()))?;

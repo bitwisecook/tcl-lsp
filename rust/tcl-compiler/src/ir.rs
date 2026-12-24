@@ -243,6 +243,26 @@ impl WordExpr {
         (source.provenance == Provenance::Source).then_some(source.span)
     }
 
+    /// The spelling of each `$name` this word substitutes itself, in order:
+    /// not those inside a `[…]`.
+    pub(crate) fn for_each_variable(&self, visit: &mut impl FnMut(&str)) {
+        match self {
+            Self::Variable { spelling, .. } => visit(spelling),
+            Self::Template { parts, .. } => {
+                for part in parts {
+                    if let WordPart::Variable { spelling, .. } = part {
+                        visit(spelling);
+                    }
+                }
+            }
+            Self::Expand { word, .. } => word.for_each_variable(visit),
+            Self::Literal { .. }
+            | Self::BracedLiteral { .. }
+            | Self::CommandSubstitution { .. }
+            | Self::Opaque { .. } => {}
+        }
+    }
+
     /// Recover the compatibility argv text used by existing consumers.
     #[must_use]
     pub fn legacy_text(&self) -> String {
@@ -434,6 +454,11 @@ pub enum SyntheticMarker {
     /// site widens. It sits *beside* the call it widens for, which is why
     /// naming the callee on it would make codegen run the callee twice.
     CallerFrameOpaque,
+    /// A callee that may write any global: it writes a name the source does
+    /// not show (`set $target 1`) or runs an unreadable script at the global
+    /// frame. The site widens as it does for [`Self::CallerFrameOpaque`], but
+    /// the callee reads no local of its caller.
+    GlobalFrameOpaque,
     /// A call to code the module cannot see — a head the module cannot name
     /// (a literal it neither defines nor the registry ships, an alias to the
     /// unresolved-command handler, a binding the source-order timeline cannot
