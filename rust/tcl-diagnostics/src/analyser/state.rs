@@ -137,6 +137,9 @@ pub struct Analyser {
     pub pack_overlay: u64,
     /// Diagnostic codes that should not be emitted.
     pub disabled_diagnostics: HashSet<String>,
+    /// Leave `# tcl-lsp: disable=` directives to the caller's policy — see
+    /// [`Self::with_deferred_file_suppressions`].
+    defer_file_suppressions: bool,
     /// User-declared extra command names (`tclLsp.extraCommands`) treated as
     /// known, so calling them never draws an unknown-command W123.
     ///

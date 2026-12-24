@@ -30,6 +30,8 @@ use std::process::{Command, Output};
 mod cr_terminated_documents;
 #[path = "cli/diag_findings.rs"]
 mod diag_findings;
+#[path = "cli/diag_formats.rs"]
+mod diag_formats;
 #[path = "cli/dialect_flag.rs"]
 mod dialect_flag;
 #[path = "cli/inspection_verbs.rs"]

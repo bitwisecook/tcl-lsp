@@ -535,15 +535,7 @@ impl Analyser {
         // analysis at all. Without this the two strategies disagree — the
         // whole-file walk sees a declared Tk and the per-item one does not.
         self.directive_provides = super::utils::parse_provides_directives(source);
-        let file_codes = super::utils::parse_file_suppression(source);
-        for code in &file_codes {
-            self.disabled_diagnostics.insert(code.clone());
-        }
-        if !file_codes.is_empty() {
-            self.result
-                .suppressed_lines
-                .insert(-1, file_codes.iter().cloned().collect());
-        }
+        self.record_file_suppressions(source);
 
         let (stub_cmds, stub_exprs, outside) =
             tcl_binding::stubs::scan_source_for_stubs_with_outside(

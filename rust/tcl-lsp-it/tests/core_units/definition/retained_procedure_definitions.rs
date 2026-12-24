@@ -190,6 +190,7 @@ fn definition_follows_the_retained_grammar_and_refuses_an_unavailable_context() 
             pack_overlay: u64::MAX,
             external_call_sites: None,
             script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
+            defer_file_suppressions: false,
         },
         &std::collections::BTreeSet::new(),
     )
