@@ -24,7 +24,7 @@
 
 use tcl_dialect::{StringCharacterModel, TclVersion};
 use tcl_syntax::native_tcl_utf::{NativeTclUtf, joined_pair};
-use tcl_syntax::value::ValueOps;
+use tcl_syntax::value::{ValueError, ValueOps};
 
 use super::simple_lower;
 
@@ -43,6 +43,19 @@ pub(crate) fn decode(bytes: &[u8], release: TclVersion) -> Vec<u32> {
         return bytes.iter().copied().map(u32::from).collect();
     }
     NativeTclUtf::for_version(release).decode_units(bytes)
+}
+
+/// The units of `value`, read as C's `Tcl_GetUnicodeFromObj` reads them: 8.6
+/// makes the value a string, so a canonical list is one no longer.
+pub(crate) fn characters<O: ValueOps>(
+    ops: &mut O,
+    value: &O::Value,
+    release: TclVersion,
+) -> Result<Vec<u32>, ValueError> {
+    if release == TclVersion::V8_6 {
+        ops.native_char_len(value)?;
+    }
+    Ok(decode(&ops.native_string_bytes(value)?, release))
 }
 
 /// The string `units` spell. A surrogate pair is the one character it

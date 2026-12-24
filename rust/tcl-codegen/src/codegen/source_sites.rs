@@ -202,6 +202,10 @@ impl CodegenCtx<'_> {
         let enclosing_span = self.current_span;
         let enclosing_text = self.command_span_text();
         let enclosing_line = self.span_line();
+        let logged = enclosing_span.map_or_else(
+            || text.to_owned(),
+            |span| String::from_utf8_lossy(self.error_info_source_text(span).bytes()).into_owned(),
+        );
         for instruction in self.instructions.iter_mut().skip(start) {
             if instruction.op == Op::START_CMD
                 && instruction.source_span == enclosing_span
@@ -224,7 +228,7 @@ impl CodegenCtx<'_> {
                 // errorInfo names the body command, which an enclosing
                 // substitution's stamp then keeps.
                 instruction.error_info_command = Some(tcl_bytecode::ErrorInfoCommand {
-                    text: text.to_owned(),
+                    text: logged.clone(),
                     line,
                     nested: true,
                     enclosing: Vec::new(),

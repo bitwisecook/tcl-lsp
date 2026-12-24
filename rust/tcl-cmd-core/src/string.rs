@@ -221,7 +221,7 @@ pub fn index<O: NativeIndexOps>(
             return native_c::original_index(ops, s, idx, version);
         }
         let release = units::release(ops);
-        let chars = units::decode(&ops.index_operand_bytes(s)?, release);
+        let chars = units::characters(ops, s, release)?;
         let i = index::resolve_value_with(ops, idx, chars.len(), numbers)?;
         match usize::try_from(i).ok().and_then(|i| chars.get(i)) {
             Some(&unit) => Ok(units::value(ops, &[unit], release)),
@@ -315,7 +315,7 @@ pub fn range<O: NativeIndexOps>(
                 .map(index::IndexResult::Created);
         }
         let release = units::release(ops);
-        let chars = units::decode(&ops.index_operand_bytes(s)?, release);
+        let chars = units::characters(ops, s, release)?;
         let len = chars.len();
         let lo = index::resolve_value_with(ops, first, len, numbers)?.max(0);
         let hi = index::resolve_value_with(ops, last, len, numbers)?;
@@ -341,7 +341,7 @@ pub fn reverse<O: ValueOps>(ops: &mut O, s: &O::Value) -> Result<O::Value, CmdEr
         return Ok(ops.new_bytes(&raw.bytes()));
     }
     let release = units::release(ops);
-    let chars = units::decode(&ops.native_string_bytes(s)?, release);
+    let chars = units::characters(ops, s, release)?;
     Ok(units::value(
         ops,
         &units::reversed(&chars, release),
@@ -1005,7 +1005,7 @@ pub fn replace<O: NativeIndexOps>(
             return replace_c(ops, args, version);
         }
         let release = units::release(ops);
-        let chars = units::decode(&ops.index_operand_bytes(&args[0])?, release);
+        let chars = units::characters(ops, &args[0], release)?;
         let len = chars.len();
         let end = i64::try_from(len).unwrap_or(i64::MAX) - 1;
         let first = index::resolve_value_with(ops, &args[1], len, numbers)?;
@@ -1019,7 +1019,7 @@ pub fn replace<O: NativeIndexOps>(
         let hi_excl = usize::try_from(last + 1).unwrap_or(0).min(len);
         let mut out = chars[..lo].to_vec();
         if let Some(new) = args.get(3) {
-            out.extend(units::decode(&ops.index_operand_bytes(new)?, release));
+            out.extend(units::characters(ops, new, release)?);
         }
         out.extend_from_slice(&chars[hi_excl..]);
         Ok(index::IndexResult::Created(units::value(
@@ -1175,7 +1175,7 @@ pub fn insert<O: NativeIndexOps>(
             ));
         };
         let release = units::release(ops);
-        let chars = units::decode(&ops.index_operand_bytes(s)?, release);
+        let chars = units::characters(ops, s, release)?;
         let len = chars.len();
         let at = index::resolve_value_with(ops, idx, len + 1, numbers)?;
         let at = if at < 0 {
@@ -1184,7 +1184,7 @@ pub fn insert<O: NativeIndexOps>(
             usize::try_from(at).unwrap_or(len).min(len)
         };
         let mut out = chars[..at].to_vec();
-        out.extend(units::decode(&ops.index_operand_bytes(ins)?, release));
+        out.extend(units::characters(ops, ins, release)?);
         out.extend_from_slice(&chars[at..]);
         Ok(units::value(ops, &out, release))
     })
@@ -1309,8 +1309,8 @@ pub fn first<O: NativeIndexOps>(
             );
         }
         let release = units::release(ops);
-        let hay = units::decode(&ops.index_operand_bytes(haystack)?, release);
-        let needle = units::decode(&ops.index_operand_bytes(needle)?, release);
+        let hay = units::characters(ops, haystack, release)?;
+        let needle = units::characters(ops, needle, release)?;
         let start = match start {
             None => 0,
             Some(s) => {
@@ -1362,8 +1362,8 @@ pub fn last<O: NativeIndexOps>(
             );
         }
         let release = units::release(ops);
-        let hay = units::decode(&ops.index_operand_bytes(haystack)?, release);
-        let needle = units::decode(&ops.index_operand_bytes(needle)?, release);
+        let hay = units::characters(ops, haystack, release)?;
+        let needle = units::characters(ops, needle, release)?;
         let last: i64 = match last_index {
             None => i64::try_from(hay.len()).unwrap_or(i64::MAX) - 1,
             Some(s) => index::resolve_value_with(ops, s, hay.len(), numbers)?,
@@ -1503,7 +1503,7 @@ pub fn map<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdE
     for c in items.as_chunks::<2>().0 {
         map.push(MapPair::read(ops, &c[0], &c[1], release)?);
     }
-    let source = units::decode(&ops.native_string_bytes(text)?, release);
+    let source = units::characters(ops, text, release)?;
     let mapped = map_units(ops, &map, &source, nocase)?;
     Ok(units::value(ops, &mapped, release))
 }
@@ -1521,7 +1521,7 @@ pub fn compiled_map<O: ValueOps>(
 ) -> Result<O::Value, CmdError> {
     let release = units::release(ops);
     let map = [MapPair::read(ops, from, to, release)?];
-    let source = units::decode(&ops.native_string_bytes(text)?, release);
+    let source = units::characters(ops, text, release)?;
     let mapped = map_units(ops, &map, &source, false)?;
     Ok(units::value(ops, &mapped, release))
 }
@@ -1729,7 +1729,7 @@ pub fn word_bound<O: NativeIndexOps>(
 ) -> Result<O::Value, CmdError> {
     index::run_created_index_result(ops, |ops| {
         let release = units::release(ops);
-        let chars = units::decode(&ops.index_operand_bytes(s)?, release);
+        let chars = units::characters(ops, s, release)?;
         let index = index::resolve_value_with(ops, idx, chars.len(), numbers)?;
         let result = if start {
             word_start(&chars, index)
