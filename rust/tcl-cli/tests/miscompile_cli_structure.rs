@@ -613,3 +613,33 @@ fn a_return_that_climbs_frames_stays_a_call() {
         ],
     );
 }
+
+/// #3444: a quoted clause list is the word's value, not its source text.
+#[test]
+fn a_quoted_clause_list_runs_what_it_escapes() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc p {} {set v 1; switch a \"a {puts \\[set v\\]}\"}\np\n",
+                "1\n",
+                "set v 1;",
+            ),
+            (
+                "proc p {} {set v 1; switch -exact -- a \"b {} default {puts \\[set v\\]}\"}\np\n",
+                "1\n",
+                "set v 1;",
+            ),
+            (
+                "proc p {} {set v 1; switch a \"a - b {puts \\[info exists v\\]}\"}\np\n",
+                "1\n",
+                "set v 1;",
+            ),
+            (
+                "proc p {} {switch {a b} \"a\\\\ b {return yes} default {return no}\"}\nputs [p]\n",
+                "yes\n",
+                "",
+            ),
+        ],
+    );
+}

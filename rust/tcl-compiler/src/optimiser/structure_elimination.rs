@@ -595,23 +595,6 @@ fn describe(subject: &str, decided: &Decided, arms: &[SwitchArm]) -> String {
     }
 }
 
-/// Whether the last word of the `switch` at `span` is an unbraced one with a
-/// backslash: the clause list or body Tcl sees is then not the text in the
-/// source (#3339).
-fn arms_are_decoded(ctx: &PassContext<'_>, span: tcl_lexer::Span) -> bool {
-    let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
-    let text = ctx.source.get(span.as_range()).unwrap_or_default();
-    crate::segmenter::segment_commands_with_offset_and_config(text, 0, config)
-        .first()
-        .and_then(|command| command.argv.last())
-        .is_none_or(|word| {
-            word.kind != tcl_lexer::TokenType::Str
-                && text
-                    .get(word.span.start() as usize..)
-                    .is_some_and(|word| word.contains('\\'))
-        })
-}
-
 /// Replace the `switch` `stmt` with the body the solver decided it always
 /// runs, or delete it when it decided none does. A selection the solver did
 /// not make — an undecided subject or pattern, a fact declined, members that
@@ -636,9 +619,6 @@ fn try_eliminate_switch(
     let Some(decided) = decided(fu, stmt) else {
         return;
     };
-    if arms_are_decoded(ctx, *span) {
-        return;
-    }
     let replacement = match decided.body {
         None if position.may_vanish() => String::new(),
         None => return,
