@@ -973,7 +973,7 @@ fn dialect_availability_suffix_for_rows(rows: &[SpecSurface]) -> String {
 /// a bare `Esc` word (`content_offset == 0`). Shared by the W001 diagnostic
 /// span and its "did you mean" [`CodeFix`](super::types::CodeFix) span so the
 /// squiggle and the quick-fix target the same text.
-fn subcommand_content_span(tok: tcl_lexer::Token) -> tcl_lexer::Span {
+pub(in crate::analyser) fn subcommand_content_span(tok: tcl_lexer::Token) -> tcl_lexer::Span {
     let content_start = tok.span.start() + u32::from(tok.content_offset);
     tcl_lexer::Span::new(content_start, tok.span.end())
 }
@@ -1948,6 +1948,7 @@ impl Analyser {
                     .ensemble_subcommand_targets
                     .get(&cand)
                     .is_some_and(|subs| subs.contains_key(subcommand_name))
+                    || self.exports_ensemble_subcommand(&cand, subcommand_name)
             })
     }
 

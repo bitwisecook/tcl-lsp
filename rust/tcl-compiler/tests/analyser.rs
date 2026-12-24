@@ -10858,6 +10858,117 @@ mod export_derived_ensemble {
         assert_eq!(subs.len(), 1);
         assert!(subs.contains_key("run"));
     }
+
+    /// `(line, target)` of each ensemble call recorded in `src`, by both
+    /// walks.
+    fn dispatches(src: &str, dialect: &str) -> Vec<(usize, String)> {
+        let calls = |r: &tcl_compiler::analyser::AnalysisResult| {
+            let mut out: Vec<(usize, String)> = r
+                .command_invocations
+                .iter()
+                .filter(|i| i.ensemble_dispatch.is_some())
+                .map(|i| {
+                    let line = src[..i.range.start() as usize].matches('\n').count();
+                    (line, i.resolved_qualified_name.clone().unwrap())
+                })
+                .collect();
+            out.sort();
+            out
+        };
+        let whole = calls(&Analyser::new().analyse(src, dialect));
+        let per_item = calls(&Analyser::new().analyse_per_item(src, dialect));
+        assert_eq!(whole, per_item, "{src}");
+        whole
+    }
+
+    /// A call is settled at the point it runs, so a proc body sees all that
+    /// the file loads and a load-level call only what is above it. tclsh
+    /// 8.5.19, 8.6.18, 9.0.5 and 9.1.0 run `work` for each recorded call and
+    /// for no other.
+    #[test]
+    fn a_call_is_settled_where_it_runs_2992() {
+        let tool = "namespace eval tool {\n    proc work {} { return w }\n    namespace export wo*\n    namespace ensemble create\n}\n";
+        let work = || "::tool::work".to_owned();
+        let rows: &[(String, Vec<(usize, String)>)] = &[
+            // C203: the body is written above the ensemble.
+            (
+                format!("proc main {{}} {{ tool work }}\n{tool}puts [main]\n"),
+                vec![(0, work())],
+            ),
+            (format!("catch {{tool work}}\n{tool}"), vec![]),
+            // C209: the ensemble is called from inside its own namespace.
+            (
+                format!("{tool}proc tool::main {{}} {{ tool work }}\n"),
+                vec![(5, work())],
+            ),
+            // C209 guard: a command of the namespace itself comes first.
+            (
+                format!("{tool}proc tool::tool {{x}} {{}}\nproc tool::main {{}} {{ tool work }}\n"),
+                vec![],
+            ),
+            // C210: nothing proves that `reset` ran.
+            (
+                format!(
+                    "{tool}proc reset {{}} {{ namespace eval tool {{ namespace export -clear }} }}\nputs [tool work]\n"
+                ),
+                vec![(6, work())],
+            ),
+            // C210 guard: a load-level clear does run.
+            (
+                format!(
+                    "{tool}puts [tool work]\nnamespace eval tool {{ namespace export -clear }}\ncatch {{tool work}}\n"
+                ),
+                vec![(5, work())],
+            ),
+            // An abbreviation runs the same proc; a quoted word is a word.
+            (
+                format!("{tool}tool wo\ntool {{work}}\ntool \"work\"\n"),
+                vec![(5, work()), (6, work()), (7, work())],
+            ),
+        ];
+        for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            for (src, want) in rows {
+                assert_eq!(&dispatches(src, dialect), want, "{dialect}: {src}");
+            }
+        }
+    }
+
+    /// A call whose word only looks like a subcommand once it is substituted
+    /// has no text a rename could rewrite.
+    #[test]
+    fn a_computed_subcommand_word_is_not_recorded_2992() {
+        let tool = "namespace eval tool {\n    proc work {} {}\n    namespace export *\n    namespace ensemble create\n}\n";
+        for call in [
+            "tool $x",
+            "tool {*}work",
+            "tool wor\\x6b",
+            "tool",
+            "tool {}",
+        ] {
+            let src = format!("{tool}set x work\n{call}\n");
+            assert_eq!(dispatches(&src, D), vec![], "{call}");
+        }
+    }
+
+    /// What this document cannot explain is published for the workspace; a
+    /// builtin, a proc and a settled call are not.
+    #[test]
+    fn unexplained_calls_are_published_as_open_2992() {
+        let src = "namespace eval tool {\n    proc work {} {}\n    namespace export *\n    namespace ensemble create\n}\nproc p {x} {}\nproc main {} {\n    tool work\n    p a\n    string length x\n    other go\n    other $x\n}\n";
+        let r = Analyser::new().analyse(src, D).clone();
+        let open: Vec<(&str, &[String])> = r
+            .open_ensemble_dispatches
+            .iter()
+            .map(|o| (o.subcommand.as_str(), o.heads.as_slice()))
+            .collect();
+        assert_eq!(open, vec![("go", &["::other".to_owned()][..])]);
+        assert_eq!(
+            &Analyser::new()
+                .analyse_per_item(src, D)
+                .open_ensemble_dispatches,
+            &r.open_ensemble_dispatches
+        );
+    }
 }
 
 #[test]

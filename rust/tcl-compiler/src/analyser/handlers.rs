@@ -2430,10 +2430,6 @@ impl Analyser {
         self.result
             .proc_declaration_sites
             .push((qualified.to_string(), name_span));
-        if let Some((ns, _)) = qualified.rsplit_once("::") {
-            let ns = if ns.is_empty() { "::" } else { ns };
-            self.refresh_export_ensembles(ns);
-        }
     }
 
     /// Walks a `proc`'s body in a freshly created child scope: binds formal
@@ -4354,7 +4350,7 @@ impl Analyser {
         let option_specs = self.namespace_ensemble_option_specs();
 
         let mut i = 0usize;
-        let mut explicit_table = false;
+        let mut explicit = None;
         while i < opts.len() {
             let Some(spec) = option_specs.iter().find(|o| o.matches(opts[i].as_str())) else {
                 i += 1;
@@ -4382,31 +4378,31 @@ impl Analyser {
                 // the W129 safe-interpreter gate can resolve a call through
                 // this redirect to the target.
                 "-map" => {
-                    explicit_table = true;
+                    let entries = explicit.get_or_insert_with(Vec::new);
                     if let (Some(value), Some(tok)) = (value, value_tok)
                         && let Some((text, text_tok)) = self.ensemble_list_literal(value, tok)
                     {
-                        self.record_ensemble_map_targets(
+                        entries.extend(self.record_ensemble_map_targets(
                             &text,
                             text_tok,
                             scope_path,
                             ensemble_key.as_deref(),
-                        );
+                        ));
                     }
                 }
                 // `-subcommands {a b c}` — each subcommand `a` dispatches to
                 // the command `<ns>::a` in the ensemble's namespace.
                 "-subcommands" => {
-                    explicit_table = true;
+                    let entries = explicit.get_or_insert_with(Vec::new);
                     if let (Some(value), Some(tok)) = (value, value_tok)
                         && let Some((text, text_tok)) = self.ensemble_list_literal(value, tok)
                     {
-                        self.record_ensemble_subcommands(
+                        entries.extend(self.record_ensemble_subcommands(
                             &text,
                             text_tok,
                             &ns_prefix,
                             ensemble_key.as_deref(),
-                        );
+                        ));
                     }
                 }
                 "-prefixes" => self.record_ensemble_prefixes(value, ensemble_key.as_deref()),
@@ -4415,8 +4411,8 @@ impl Analyser {
             i += 1 + spec.value_word_count(opts, i);
         }
         if let Some(key) = ensemble_key {
-            let created_at = is_create.then(|| arg_tokens.get(1).map_or(0, |t| t.span.start()));
-            self.settle_export_ensemble(&ns, &key, explicit_table, created_at);
+            let at = arg_tokens.get(1).map_or(0, |t| t.span.start());
+            self.record_ensemble(&ns, &key, explicit, is_create, at);
         }
         if is_configure {
             self.record_load_time_ensemble_configuration(args, arg_tokens, words, scope_path);
@@ -4891,7 +4887,8 @@ impl Analyser {
         tok: Token,
         scope_path: &[usize],
         ensemble_key: Option<&str>,
-    ) {
+    ) -> Vec<(String, super::types::EnsembleSubcommandTarget)> {
+        let mut entries = Vec::new();
         if let Some(key) = ensemble_key {
             self.ensemble_command_maps
                 .entry(key.to_string())
@@ -4918,23 +4915,20 @@ impl Analyser {
             if let Some(key) = ensemble_key
                 && !crate::naming::is_dynamic_word(sub)
             {
+                let entry = super::types::EnsembleSubcommandTarget {
+                    target: resolved.clone(),
+                    provenance: crate::signature_scan::types::EnsembleSubcommandProvenance::Map,
+                };
                 self.result
                     .ensemble_subcommand_targets
                     .entry(key.to_owned())
                     .or_default()
-                    .insert(
-                        sub.clone(),
-                        super::types::EnsembleSubcommandTarget {
-                            target: resolved.clone(),
-                            provenance:
-                                crate::signature_scan::types::EnsembleSubcommandProvenance::Map,
-                        },
-                    );
-                self.ensemble_record_offsets
-                    .insert(key.to_owned(), tok.span.start());
+                    .insert(sub.clone(), entry.clone());
+                entries.push((sub.clone(), entry));
             }
             self.push_command_reference(head, head_span, resolved, None);
         }
+        entries
     }
 
     /// Record each `-subcommands` name as a reference to the command
@@ -4955,30 +4949,29 @@ impl Analyser {
         tok: Token,
         ns_prefix: &str,
         ensemble_key: Option<&str>,
-    ) {
+    ) -> Vec<(String, super::types::EnsembleSubcommandTarget)> {
+        let mut entries = Vec::new();
         for (elem, span) in Self::list_word_elements(list_text, tok) {
             if crate::naming::is_dynamic_word(&elem) {
                 continue;
             }
             let resolved = qualify(ns_prefix, &elem);
             if let Some(key) = ensemble_key {
+                let entry = super::types::EnsembleSubcommandTarget {
+                    target: resolved.clone(),
+                    provenance:
+                        crate::signature_scan::types::EnsembleSubcommandProvenance::Subcommands,
+                };
                 self.result
                     .ensemble_subcommand_targets
                     .entry(key.to_owned())
                     .or_default()
-                    .insert(
-                        elem.clone(),
-                        super::types::EnsembleSubcommandTarget {
-                            target: resolved.clone(),
-                            provenance: crate::signature_scan::types::
-                                EnsembleSubcommandProvenance::Subcommands,
-                        },
-                    );
-                self.ensemble_record_offsets
-                    .insert(key.to_owned(), tok.span.start());
+                    .insert(elem.clone(), entry.clone());
+                entries.push((elem.clone(), entry));
             }
             self.push_command_reference(elem, span, resolved, None);
         }
+        entries
     }
 
     /// Define a list of variables from a varList token (e.g. the
@@ -12024,7 +12017,6 @@ impl Analyser {
             );
             idx += 1;
         }
-        self.refresh_export_ensembles(&exporting_ns);
     }
 
     /// How many of `args`' leading words `namespace SUB` consumes as option
@@ -15681,7 +15673,7 @@ mod tests {
 
     /// Every `(written name, resolved name)` pair recorded as an
     /// existence-probed reference — the shape
-    /// `record_ensemble_subcommand_invocation` gives a subcommand word.
+    /// `settle_ensemble_dispatches` gives a subcommand word.
     fn probe_refs(r: &super::super::types::AnalysisResult) -> Vec<(String, String)> {
         r.command_invocations
             .iter()

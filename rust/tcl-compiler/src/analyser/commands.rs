@@ -51,19 +51,16 @@ use super::types::{CodeFix, InstanceCommandBinding, Severity};
 /// `{*}`-expanded); `callback_arity` is `Some` only for an
 /// `ArgRole::CommandPrefix` callback head (so the callback arity check runs)
 /// and `None` for an ordinary call head. `ensemble_subcommand_candidate` is
-/// `Some((word, span))` when the head's first actual argument is a static,
-/// non-`{*}`-expanded word — a *candidate* subcommand
-/// [`Analyser::push_collected_heads`] checks against
-/// `ensemble_subcommand_targets` once the head's own resolved name is known
-/// (a `[widget make hello]` nested call needs the same
-/// subcommand-reference recording a top-level `widget make hello` call
-/// already gets from [`Analyser::record_ensemble_subcommand_invocation`]).
+/// the content span of the head's first argument when that is a literal word,
+/// recorded as [`SignatureCommandInvocation::subcommand_word`].
+///
+/// [`SignatureCommandInvocation::subcommand_word`]: crate::signature_scan::types::SignatureCommandInvocation::subcommand_word
 type CollectedHead = (
     String,
     Span,
     Option<usize>,
     Option<AppendedArity>,
-    Option<(String, Span)>,
+    Option<Span>,
 );
 
 /// Maximum nested-body recursion depth for [`Analyser::analyse_body`].
@@ -1545,6 +1542,11 @@ impl Analyser {
             // walk-time resolution has the same horizon; finalise's own
             // rebuild is what normally widens it).
             let folded_candidates = self.folded_head_candidates(&head, folded, scope_path);
+            let subcommand_word = self.literal_subcommand_word(
+                args.first().map(String::as_str),
+                arg_tokens_in.get(1).copied(),
+                arg_expand_in.get(1).copied().unwrap_or(false),
+            );
             self.result.command_invocations.push(
                 crate::signature_scan::types::SignatureCommandInvocation {
                     name: cmd_name.to_string(),
@@ -1560,21 +1562,9 @@ impl Analyser {
                     existence_probe: false,
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
+                    subcommand_word,
                 },
             );
-            // `<ensemble> <subcommand> …` — record an additional, existence
-            // -probed `CommandInvocation` for the subcommand word so
-            // references, rename, call-hierarchy, and go-to-definition see
-            // through a static `namespace ensemble create -map`/
-            // `-subcommands` mapping the same way they already see through
-            // an `interp alias`.
-            self.record_ensemble_subcommand_invocation(
-                &resolved,
-                args,
-                arg_tokens_in,
-                arg_expand_in,
-            );
-
             // iRules ``call PROC ARG...`` — record an additional
             // ``CommandInvocation`` for the target proc so that
             // references, rename, and call-hierarchy see through the
@@ -1795,6 +1785,7 @@ impl Analyser {
                 existence_probe: false,
                 is_mathfunc_call: false,
                 ensemble_dispatch: None,
+                subcommand_word: None,
             },
         );
     }
@@ -4370,6 +4361,7 @@ impl Analyser {
                     existence_probe: false,
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
+                    subcommand_word: None,
                 },
             );
         }
@@ -4420,6 +4412,7 @@ impl Analyser {
                 existence_probe,
                 is_mathfunc_call: false,
                 ensemble_dispatch: None,
+                subcommand_word: None,
             },
         );
     }
@@ -4450,7 +4443,7 @@ impl Analyser {
                 range: span,
                 resolved_qualified_name: Some(entry.target.clone()),
                 resolved_user_definition: false,
-                resolution_candidates: Vec::new(),
+                resolution_candidates: vec![entry.target.clone()],
                 argc,
                 callback_arity: None,
                 callback_baked_args: 0,
@@ -4459,6 +4452,7 @@ impl Analyser {
                 existence_probe: true,
                 is_mathfunc_call: false,
                 ensemble_dispatch: Some(entry.provenance),
+                subcommand_word: None,
             },
         );
     }
@@ -4492,6 +4486,7 @@ impl Analyser {
                 existence_probe: false,
                 is_mathfunc_call: true,
                 ensemble_dispatch: None,
+                subcommand_word: None,
             },
         );
     }
@@ -4713,136 +4708,23 @@ impl Analyser {
         }
     }
 
-    /// `<ensemble> <subcommand> …` — when `resolved_cmd` names a known
-    /// ensemble (a key in [`AnalysisResult::ensemble_subcommand_targets`])
-    /// and the first actual argument is a static, non-`{*}`-expanded
-    /// subcommand word present in that ensemble's map, record a second,
-    /// existence-probed [`SignatureCommandInvocation`] for the subcommand
-    /// word pointing at its resolved target — the same "referenceable but
-    /// never independently callable" shape [`Self::record_command_name_invocations`]
-    /// already uses for `CommandNameProbe`: `make` is
-    /// never itself a valid command name (only the pair `widget make`
-    /// dispatches), so it must never feed W123. Lets `definition`/`hover`/
-    /// `references`/rename/call-hierarchy resolve `widget make` to
-    /// `::widget::Make` through the same
-    /// `resolved_qualified_name`-matching path every other indirection
-    /// (alias, rename, iRules `call`) already uses — no separate per
-    /// -provider ensemble-aware code needed there.
+    /// The content span of a call's first argument, when it is a literal word
+    /// an ensemble could read as its subcommand.
     ///
-    /// [`AnalysisResult::ensemble_subcommand_targets`]: super::types::AnalysisResult::ensemble_subcommand_targets
-    /// [`SignatureCommandInvocation`]: crate::signature_scan::types::SignatureCommandInvocation
-    fn record_ensemble_subcommand_invocation(
-        &mut self,
-        resolved_cmd: &str,
-        args: &[String],
-        arg_tokens_in: &[Token],
-        arg_expand_in: &[bool],
-    ) {
-        // `arg_expand_in[0]` is the command name's own (always-`false`)
-        // flag; `arg_expand_in[1]` is the subcommand word's — a `{*}`
-        // -expanded subcommand names no static word at all.
-        if arg_expand_in.get(1).copied().unwrap_or(false) {
-            return;
+    /// The span has to spell `text` exactly, because a rename overwrites it:
+    /// a word written with a backslash sequence gives `None`.
+    fn literal_subcommand_word(
+        &self,
+        text: Option<&str>,
+        token: Option<Token>,
+        expanded: bool,
+    ) -> Option<Span> {
+        let text = text.filter(|t| !t.is_empty())?;
+        if expanded || crate::naming::is_dynamic_word(text) {
+            return None;
         }
-        let Some(sub) = args.first() else { return };
-        if crate::naming::is_dynamic_word(sub) {
-            return;
-        }
-        let Some(tok) = arg_tokens_in.get(1) else {
-            return;
-        };
-        // Args *after* the consumed subcommand word — not `args.len()`,
-        // which would double-count the subcommand word itself against the
-        // target proc's real arity.  `{*}` anywhere in the target's own
-        // arguments makes the runtime count unknown, same convention as the
-        // head invocation just above.
-        let sub_argc = if arg_expand_in
-            .get(2..)
-            .is_some_and(|rest| rest.iter().any(|&e| e))
-        {
-            None
-        } else {
-            Some(args.len() - 1)
-        };
-        self.record_or_defer_ensemble_subcommand(resolved_cmd, sub, tok.span, sub_argc);
-    }
-
-    /// Record the existence-probed subcommand reference for
-    /// `<ensemble> <sub>` — now if the ensemble's map is already known,
-    /// else queued for [`Self::flush_pending_ensemble_subcommand_invocations`].
-    ///
-    /// The queue is filled **only** by the per-item shell pass. The
-    /// whole-file DFS walks each proc/method body at its definition point,
-    /// so its map already holds every ensemble a body declared earlier in
-    /// the file; the shell pass defers those bodies, so an ensemble created
-    /// inside `proc ::app::widget::Setup {…}` is invisible to it and every
-    /// later `::app::widget show` call site was silently dropped — leaving
-    /// find-references / rename / code-lens / call-hierarchy unable to
-    /// enumerate call sites that go-to-definition (an on-demand lookup
-    /// against the finished analysis) resolved perfectly well.
-    ///
-    /// The replay is gated on the ensemble's own recording preceding the
-    /// call site, which is exactly the visibility the whole-file DFS has —
-    /// so the two walk strategies produce identical `command_invocations`
-    /// (the `per_item == analyse` corpus gate holds).
-    fn record_or_defer_ensemble_subcommand(
-        &mut self,
-        resolved_cmd: &str,
-        sub: &str,
-        span: Span,
-        argc: Option<usize>,
-    ) {
-        if let Some(entry) = self
-            .result
-            .resolve_ensemble_subcommand(resolved_cmd, sub)
-            .cloned()
-        {
-            self.push_ensemble_dispatch_reference(sub.to_owned(), span, &entry, argc);
-            return;
-        }
-        // Nothing deferred yet means nothing can *become* visible before
-        // this offset either, so there is no candidate to hold.
-        if !self.defer_proc_bodies || self.deferred_bodies.is_empty() {
-            return;
-        }
-        self.pending_ensemble_subcommands
-            .push(super::state::PendingEnsembleSubcommand {
-                ensemble: resolved_cmd.to_owned(),
-                sub: sub.to_owned(),
-                span,
-                argc,
-            });
-    }
-
-    /// Replay every [`Self::record_or_defer_ensemble_subcommand`] miss
-    /// against the finished `ensemble_subcommand_targets` map, once every
-    /// deferred body has been walked and grafted.
-    ///
-    /// A candidate counts only when the ensemble's own
-    /// `namespace ensemble create|configure` recording **precedes** the call
-    /// site — the whole-file DFS's visibility rule, reproduced here so the
-    /// per-item walk records the same invocation set. Where the ensemble's
-    /// name or its `-map` is dynamic nothing is recorded at all (the map
-    /// never gains the entry), so the abstention is inherited from the one
-    /// place that decides it rather than re-decided here.
-    pub(super) fn flush_pending_ensemble_subcommand_invocations(&mut self) {
-        let pending = std::mem::take(&mut self.pending_ensemble_subcommands);
-        for cand in pending {
-            let Some(entry) = self
-                .result
-                .resolve_ensemble_subcommand(&cand.ensemble, &cand.sub)
-                .cloned()
-            else {
-                continue;
-            };
-            let Some(&declared_at) = self.ensemble_record_offsets.get(&cand.ensemble) else {
-                continue;
-            };
-            if declared_at >= cand.span.start() {
-                continue;
-            }
-            self.push_ensemble_dispatch_reference(cand.sub, cand.span, &entry, cand.argc);
-        }
+        let span = super::diagnostics::subcommand_content_span(token?);
+        (self.source.get(span.start() as usize..span.end() as usize) == Some(text)).then_some(span)
     }
 
     /// Walk every argument's source slice for ``[cmd ...]``
@@ -5817,19 +5699,8 @@ impl Analyser {
     /// call to a cross-file proc *inside a substitution* (`set x [helper a b c]`)
     /// still draws the cross-file arity error.
     fn push_collected_heads(&mut self, heads: Vec<CollectedHead>, scope_path: &[usize]) {
-        for (name, range, argc, callback_arity, sub_candidate) in heads {
+        for (name, range, argc, callback_arity, subcommand_word) in heads {
             let resolved = self.resolve_command_qualified_name(&name, scope_path);
-            // `[<ensemble> <subcommand> …]` nested inside a substitution —
-            // the same existence-probed subcommand reference a top-level
-            // `<ensemble> <subcommand> …` call already gets from
-            // `record_ensemble_subcommand_invocation`.
-            // `argc` here is "args after the head" (the subcommand word
-            // included), so it shifts by one to become "args after the
-            // subcommand word" — the same convention that function uses.
-            if let Some((sub, sub_span)) = sub_candidate {
-                let sub_argc = argc.map(|a| a.saturating_sub(1));
-                self.record_or_defer_ensemble_subcommand(&resolved, &sub, sub_span, sub_argc);
-            }
             self.result.command_invocations.push(
                 crate::signature_scan::types::SignatureCommandInvocation {
                     name,
@@ -5845,6 +5716,7 @@ impl Analyser {
                     existence_probe: false,
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
+                    subcommand_word,
                 },
             );
         }
@@ -5898,6 +5770,7 @@ impl Analyser {
                     existence_probe: false,
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
+                    subcommand_word: None,
                 },
             );
         }
@@ -7216,27 +7089,24 @@ fn segment_argc(seg: &SegmentedCommand) -> Option<usize> {
     Some(seg.argv.len().saturating_sub(1))
 }
 
-/// The segment's first argument word, as an ensemble-subcommand candidate
-/// `(text, span)` — `None` when there is no such word, it's `{*}`-expanded
-/// (so the runtime subcommand isn't known statically), or it's otherwise a
-/// dynamic word (the nested-`[...]` counterpart of the top-level check in
-/// `record_ensemble_subcommand_invocation`).
-fn ensemble_subcommand_candidate(seg: &SegmentedCommand) -> Option<(String, Span)> {
+/// The content span of a nested command's first argument when it is a literal
+/// word (the `[...]` counterpart of [`Analyser::literal_subcommand_word`]).
+fn nested_subcommand_word(sm: &SourceMap<'_>, seg: &SegmentedCommand) -> Option<Span> {
     let expanded = seg
         .expand_word
         .as_ref()
         .and_then(|e| e.get(1))
         .copied()
         .unwrap_or(false);
-    if expanded {
+    let text = seg.texts.get(1).filter(|t| !t.is_empty())?;
+    if expanded || crate::naming::is_dynamic_word(text) {
         return None;
     }
-    let sub = seg.texts.get(1)?;
-    if crate::naming::is_dynamic_word(sub) {
-        return None;
-    }
-    let span = seg.argv.get(1)?.span;
-    Some((sub.clone(), span))
+    let span = super::diagnostics::subcommand_content_span(*seg.argv.get(1)?);
+    let written = sm
+        .source()
+        .get(span.start() as usize..span.end() as usize)?;
+    (written == text).then_some(span)
 }
 
 fn collect_substitution_heads(
@@ -7290,7 +7160,7 @@ fn record_command_invocations(
             head.span,
             segment_argc(seg),
             None,
-            ensemble_subcommand_candidate(seg),
+            nested_subcommand_word(sm, seg),
         ));
     }
     let name = nested_registry_head(seg, Some(collected.bindings));

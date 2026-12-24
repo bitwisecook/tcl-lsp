@@ -184,6 +184,29 @@ impl Diagnostic {
     }
 }
 
+/// One `namespace ensemble create|configure` that decided which subcommands
+/// an ensemble has.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EnsembleRecord {
+    /// The ensemble's resolved, qualified command name.
+    pub ensemble: String,
+    /// Offset of the `create` or `configure` word.
+    pub at: u32,
+    /// Where the subcommands come from.
+    pub table: EnsembleTable,
+}
+
+/// Where an ensemble's subcommands come from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EnsembleTable {
+    /// Neither `-map` nor `-subcommands`: the commands this namespace exports
+    /// when the ensemble is called.
+    Exports(String),
+    /// The literal entries of `-map` or `-subcommands`, empty when the value
+    /// is computed.
+    Explicit(Vec<(String, EnsembleSubcommandTarget)>),
+}
+
 /// One statically recorded `namespace ensemble` subcommand: the command it
 /// dispatches to, plus **how** the ensemble bound the two together.
 ///
@@ -2495,6 +2518,14 @@ pub struct AnalysisResult {
     /// the name — because a consumer that rewrites the subcommand word
     /// (rename) is only correct for one of the two.
     pub ensemble_subcommand_targets: HashMap<String, HashMap<String, EnsembleSubcommandTarget>>,
+    /// Every `namespace ensemble create|configure` that settles where an
+    /// ensemble's subcommands come from, in source order. Folded for one call
+    /// by [`super::ensemble_dispatch::DispatchTable`];
+    /// [`Self::ensemble_subcommand_targets`] is the same log read at the end
+    /// of the document.
+    pub ensembles: Vec<EnsembleRecord>,
+    /// Calls an ensemble of another document may dispatch.
+    pub open_ensemble_dispatches: Vec<crate::signature_scan::types::OpenEnsembleDispatch>,
     /// Resolved command names of ensembles this file configured with
     /// `namespace ensemble … -prefixes 0`, which turns off the
     /// `Tcl_GetIndexFromObj` prefix matching every other ensemble has.
