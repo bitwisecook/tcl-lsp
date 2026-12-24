@@ -1,0 +1,32 @@
+    Finished `ci` profile [optimized] target(s) in 5m 11s
+m6 pairs 1080 extra vs statement 0 missing 384
+j2 pairs 1080 extra vs statement 500 missing 84
+j5 pairs 1080 extra vs statement 28 missing 84
+set r [foreach i {1 2} {gets stdin a; set b $a; set b [string length $a]}]
+set r [foreach i {1 2} {set b $a; set b [string length $a]; gets stdin a}]
+set r [if 1 {gets stdin a; set b {$a}}]
+puts [if $z {gets stdin a; set b {$a}}]
+set r [foreach i {1 2} {gets stdin a; set b {$a}}]
+set r [eval {gets stdin a; set b {$a}}]
+set r [foreach i {1 2} {set b {$a}; gets stdin a}]
+set r [foreach i {1 2} {set a [gets stdin]; set b $a; set b [string length $a]}]
+set r [foreach i {1 2} {set b $a; set b [string length $a]; set a [gets stdin]}]
+set r [if 1 {set a [gets stdin]; set b {$a}}]
+puts [if $z {set a [gets stdin]; set b {$a}}]
+set r [foreach i {1 2} {set a [gets stdin]; set b {$a}}]
+--
+if {[catch {gets stdin a; set b $a}]} {return}
+if {[catch {gets stdin a; set b [list $a]}]} {return}
+if {[catch {gets stdin a; set b [string trim $a]}]} {return}
+if {[catch {gets stdin a; set b [expr {[string length $a] + 1}]}]} {return}
+if {[catch {gets stdin a; append b $a}]} {return}
+if {[catch {gets stdin a; lappend b $a}]} {return}
+if {[catch {gets stdin a; lassign $a b}]} {return}
+if {[catch {gets stdin a; set b "x$a"}]} {return}
+if {[catch {gets stdin a; set b x[string length $a]}]} {return}
+if {[catch {gets stdin a; set b [string length $a]; set b $a}]} {return}
+if {[catch {gets stdin a; set b $a; set b [string length $a]}]} {return}
+if {[catch {gets stdin a; set b [lindex [split $a ,] 0]}]} {return}
+/bin/bash: line 15: /usr/bin/time: No such file or directory
+/bin/bash: line 15: /usr/bin/time: No such file or directory
+/bin/bash: line 15: /usr/bin/time: No such file or directory

@@ -1,7 +1,7 @@
 # #3271 (PR #3419), paused 2026-12-24T10:18Z
 
 - PR head `a377c93fd`: CI green, every local gate passed on it. Not merged: Codex found a false T100 it adds.
-- `claude/2.2.8-01-3271-wip`: PR head + `rust` `b1337f041` + 02's `etherparse` commit + the unfinished T100 fix.
+- `claude/2.2.8-01-3271-wip` (`bd1330f2a` is the measured build; the commit after it leaves braced words out and was never compiled): PR head + `rust` `b1337f041` + 02's `etherparse` commit + the unfinished T100 fix.
 - On `ae2344a18` (that merge without the fix): `rust-check`, `prep-pr`, all replays pass. Suites were stopped.
 
 ## The T100 fix
@@ -26,3 +26,6 @@ Not run on the WIP head: unit tests, the timing of a large body, corpus against 
 
 Files: `batch.py` (programs before and after `tcl opt` against tclsh), `corpus.py`, `gen*.py`,
 `programs.tar.xz` (`n71` 2,432 and `a71` 162 programs), `g71.sh` (gates), `pr71d.md` (PR body in use).
+
+The maintainer's answer (2026-12-24): #3419 may merge with the `foreach` case left, if the corpus shows no such
+case, with an issue filed for it. That is for when work resumes.

@@ -15,5 +15,5 @@ Branch `claude/2.2.8-01-3272` at `3927a0bb8`, built on #3419's `a377c93fd`. No P
 Of those 8,725, 67 are wrong before and after the change; they have not been sorted into the open issues.
 
 Found by the reviews and in v2.2.7 too: #3436, #3437, #3446, #3447. `s4.tcl` is #3343. A callee that runs
-`try … on error $v` with `v` = `::n` was reported not to stop the caller's `n` being forwarded; `s5.tcl`, the same
-with `foreach $v`, is right on `rust`, and the `try` form was not retested.
+`try … on error $v` or `catch {foreach $v …}` with `v` = `::n` (`r1.tcl`, `r2.tcl`) was reported wrong; both are right
+on `rust` `b1337f041` and wrong only in v2.2.7, so nothing is filed.
