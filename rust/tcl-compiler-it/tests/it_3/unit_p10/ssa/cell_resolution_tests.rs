@@ -546,7 +546,7 @@ fn top_level_global_and_bare_spelling_share_identity_and_keep_display_name() {
 }
 
 #[test]
-fn incoming_slot_projection_keeps_distinct_call_activations() {
+fn incoming_slot_projection_reads_a_shared_body_in_its_declared_frame() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc p {n} {return [expr {$n + 0}]}; p 20; p 21";
@@ -580,8 +580,8 @@ fn incoming_slot_projection_keeps_distinct_call_activations() {
     );
     assert!(proofs.iter().all(|proof| proof.slot == "n"));
     assert!(
-        proofs.iter().any(|proof| proof.cells.len() >= 2),
-        "separate callers retain separate physical owners: {proofs:?}"
+        proofs.iter().all(|proof| proof.cells.len() == 1),
+        "the body two callers share has one frame of its own: {proofs:?}"
     );
 }
 
