@@ -50,6 +50,8 @@ pub(crate) fn has_unescaped_subst(s: &str) -> bool {
         match b[i] {
             // A backslash escapes the next byte (`\$`, `\[`, `\\`); skip both.
             b'\\' => i += 2,
+            // A `$` before an escape or a quote, or at the end, is itself.
+            b'$' if matches!(b.get(i + 1), None | Some(b'\\' | b'"')) => i += 1,
             b'$' | b'[' => return true,
             _ => i += 1,
         }
@@ -818,7 +820,7 @@ impl CodegenCtx<'_> {
             && !value.contains("${")
             && !value.contains('[')
         {
-            self.push_lit(&tcl_lexer::backslash_subst_in(value, self.escapes));
+            self.push_escaped_word(value);
             return;
         }
         // A whole-word command substitution compiles inline (on the explicit
@@ -964,7 +966,7 @@ impl CodegenCtx<'_> {
         if value.contains("\\[")
             || value.contains("\\]")
             || value.contains("{*}")
-            || has_command_separator(value)
+            || has_command_separator(value, self.word_config())
         {
             return None;
         }
@@ -974,7 +976,7 @@ impl CodegenCtx<'_> {
         ) {
             return None;
         }
-        let parts = parse_cmd_parts(value);
+        let parts = parse_cmd_parts(value, self.word_config());
         (!parts.is_empty()).then_some(parts)
     }
 

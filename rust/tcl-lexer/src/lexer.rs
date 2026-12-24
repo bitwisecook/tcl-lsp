@@ -1245,7 +1245,7 @@ impl<'src> Lexer<'src> {
     /// `self.pos` starts a braced string rather than being part of a
     /// bare word) — true when the previously emitted token was `Sep`,
     /// `Eol`,
-    /// `Str`, or `Expand`. The initial state before any token is
+    /// `Str` (a braced word; a bare `$` counts as `Esc`), or `Expand`. The initial state before any token is
     /// emitted is `Eol`, so the first character of the source is
     /// always at a word boundary.
     #[inline]
@@ -1575,7 +1575,13 @@ impl Iterator for Lexer<'_> {
                     }
                     _ => self.at_command_start = false,
                 }
-                self.last_kind = tok.kind;
+                // A bare `$` is an `Str` token but ordinary word text: a `"`
+                // or `{` after it continues the word.
+                self.last_kind = if ch == '$' && tok.kind == TokenType::Str {
+                    TokenType::Esc
+                } else {
+                    tok.kind
+                };
                 // Tag the token with the current `in_quote` state.
                 // `parse_quoted` resets `self.in_quote = false`
                 // *before* returning when it consumes the closing
@@ -2313,6 +2319,19 @@ mod tests {
         assert_eq!(rows[0], (TokenType::Str, "$".into()));
         assert_eq!(rows[1], (TokenType::Sep, " ".into()));
         assert_eq!(rows[2], (TokenType::Esc, "foo".into()));
+    }
+
+    #[test]
+    fn a_quote_after_a_bare_dollar_continues_the_word() {
+        for source in ["x\"$\"", "$\"a", "a(\"$\")"] {
+            let (rows, _) = var_token_text(&format!("{source} y"));
+            let sep = rows.iter().position(|(kind, _)| *kind == TokenType::Sep);
+            let word: String = rows[..sep.expect(source)]
+                .iter()
+                .map(|(_, text)| text.as_str())
+                .collect();
+            assert_eq!(word, source);
+        }
     }
 
     #[test]

@@ -448,14 +448,13 @@ impl CodegenCtx<'_> {
             && (parts.len() > 1
                 || matches!(
                     parts.as_slice(),
-                    [
-                        super::helpers::SubstPart::Lit(_)
-                            | super::helpers::SubstPart::EscapedLit(_)
-                    ]
+                    [super::helpers::SubstPart::Lit(_)
+                        | super::helpers::SubstPart::EscapedLit(_)
+                        | super::helpers::SubstPart::Var(_)]
                 ))
         {
             // Composite key with an embedded substitution (`-$opt`, `x$item`,
-            // `${item}suf`, `$a([f])`): build the index string at compile time
+            // `${item}suf`) or one element (`$x(k)`): build the index string at compile time
             // by concatenating the decoded parts. The runtime `subst_word`
             // fallback only resolves a *normalised* `${name}`, so a bare `$item`
             // inside the index would otherwise never expand.

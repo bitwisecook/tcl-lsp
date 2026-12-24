@@ -360,9 +360,16 @@ fn slice(source: &str, span: Span) -> &str {
 pub(crate) fn command_text(source: &str, span: Span) -> &str {
     let text = slice(source, span);
     let end = span.end() as usize;
-    // `"` is the one closer `widen_word_end`'s type gate leaves out; a braced
-    // or bracketed final word is already covered by the time the span is built.
-    if source.as_bytes().get(end) != Some(&b'"') {
+    // `widen_word_end` leaves out the closers of a quoted word and of a
+    // `${name}`; a braced or bracketed final word is already covered.
+    let missing = match source.as_bytes().get(end) {
+        Some(b'"') => true,
+        Some(b'}') => text
+            .rsplit_once("${")
+            .is_some_and(|(_, name)| !name.contains('}')),
+        _ => false,
+    };
+    if !missing {
         return text;
     }
     let Some(widened) = source.get(span.start() as usize..end + 1) else {
@@ -594,7 +601,7 @@ mod tests {
     /// segmenter's type gate leaves one byte short) and the majority that must
     /// come back byte-identical.
     #[test]
-    fn command_text_restores_only_a_missing_final_quote() {
+    fn command_text_restores_only_a_closer_the_span_omits() {
         // (source, span, expected)
         let cases: &[(&str, u32, u32, &str)] = &[
             // The truncated class: the closer sits at `span.end()`.
@@ -604,6 +611,10 @@ mod tests {
             // -- quoted final word ending in a substitution: the span already
             // covers the closer, so nothing is added --
             (r#"catch "puts $x""#, 0, 15, r#"catch "puts $x""#),
+            // A `${name}` that ends a word lacks its closer too.
+            ("error a${p q}", 0, 12, "error a${p q}"),
+            ("f {error a${b}}", 3, 13, "error a${b}"),
+            ("f {error ${b}a}", 3, 14, "error ${b}a"),
             // Braced / bracketed final words: already widened upstream.
             (
                 "foreach x {a b} {puts $x}",
@@ -616,7 +627,7 @@ mod tests {
             // sitting at the span end is *not* restored here, because a span
             // that reaches this helper has already been widened over those by
             // `widen_word_end`. Completing the script is necessary but not
-            // sufficient — the closer has to be the one the gate omits.
+            // sufficient — the closer has to be one the gate omits.
             ("catch {a}", 0, 8, "catch {a"),
             ("catch [foo]", 0, 10, "catch [foo"),
             // -- a `"` sitting at the span end that closes nothing: the

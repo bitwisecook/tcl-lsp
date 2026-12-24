@@ -2765,3 +2765,198 @@ puts [p]; puts [q]
         (expected, "", 0),
     );
 }
+
+#[test]
+fn a_bare_dollar_before_a_quote_is_word_text() {
+    let script = r#"proc lb args {puts [llength $args]:[join $args |]}
+lb x"$" y
+lb x"$"y" z
+lb $"a b" [lb q"$" r]
+set a("$") 1
+lb [array names a] [switch -glob -- a"$" {a"$" {set r hit} default {set r miss}}]
+"#;
+    let expected = concat!(
+        "2:x\"$\"|y\n",
+        "2:x\"$\"y\"|z\n",
+        "2:q\"$\"|r\n",
+        "3:$\"a|b\"|\n",
+        "2:{\"$\"}|hit\n",
+    );
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn a_blank_inside_a_reference_is_part_of_the_word() {
+    let script = r#"proc a {} {set {a(x y)} 1; list [string length $a(x y)] [string length "$a(x y)"]}
+proc b {} {set {a(x y)} 1; set r [string length $a(x y)]}
+proc c {} {set {o]p} 12; set r [string length ${o]p}]}
+proc d {} {set {o p} 12; set r [lindex [list ${o p}x z] 0]; list $r [catch {string length ${o p}} m] $m}
+proc e {} {set {o p} {1 2}; set r [list {*}${o p} z]}
+proc e2 {} {set {o p} {1 2}; set r [list {*}${o p} z]; list $r [concat {*}${o p}]}
+proc h {} {set a(3) 1; set r [string length $a([expr {1 + 2}])]}
+proc h2 {} {set {a(x])} 1; set r [string length $a(x\])]}
+proc h3 {} {set {o p} 1; set k x; set {a(1 x)} qq; set r [string length $a(${o p} $k)]}
+proc j {} {set {o p} abc; if {[string length ${o p}] == 3} {return y}}
+proc j2 {} {set {o p} abc; set x "[string length ${o p}]-[string index ${o p} 1]"}
+foreach p {a b c d e e2 h h2 h3 j j2} {puts "$p [catch $p m]:$m"}
+"#;
+    let expected = concat!(
+        "a 0:1 1\n",
+        "b 0:1\n",
+        "c 0:2\n",
+        "d 0:12x 0 2\n",
+        "e 0:1 2 z\n",
+        "e2 0:{1 2 z} {1 2}\n",
+        "h 0:1\n",
+        "h2 0:1\n",
+        "h3 0:2\n",
+        "j 0:y\n",
+        "j2 0:3-b\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn a_quote_inside_a_word_hides_no_separator() {
+    let script = r#"proc id x {set x}
+proc a {} {set r [string length $"a; string length zz]}
+proc b {} {id [id x"a; id z]}
+proc c {} {set r [string length "a[string length "x;y"];"]}
+proc d {} {set {o;p} v; set r [string length ${o;p}]}
+proc e {} {catch {id x"a; id z} m; set m}
+foreach p {a b c d e} {puts "$p [catch $p m]:$m"}
+"#;
+    let expected = concat!("a 0:2\n", "b 0:z\n", "c 0:3\n", "d 0:1\n", "e 0:z\n",);
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn an_escape_after_a_dollar_is_decoded_wherever_the_word_is() {
+    let script = r#"proc id x {set x}
+proc a {} {id $\{a}
+proc b {} {id [id $\"a]}
+proc c {} {set r $\{a}
+proc d {} {id [id "$\t"]}
+proc e {} {set r "$\n|"}
+puts [list [a] [b] [c] [d] [e]]
+"#;
+    let expected = concat!("\\$\\{a {$\"a} \\$\\{a {$\t} {$\n", "|}\n",);
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn adjacent_substitutions_in_a_nested_command_stay_one_word() {
+    let script = r"proc id x {set x}
+proc a {} {set r [[id string][id {}] length abc]}
+proc b {} {id [id [id a][id b]]}
+proc c {} {switch -- [id a][id b] {ab {return y} default {return n}}}
+proc d {} {set {o p} v; list [catch {id [id x]${o p}} m] $m}
+proc e {} {set o v; set e [catch {id a${o}} m]; list $e $m}
+puts [list [a] [b] [c] [d] [e]]
+";
+    let expected = "3 ab y {0 xv} {0 av}\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn a_switch_subject_with_a_computed_element_is_read() {
+    let script = r#"proc id x {set x}
+proc a {} {set i 1; set a(1) x; switch -- $a($i) {x {return x} default {return none}}}
+proc b {} {set i 1; set a(1) x; switch -- "$a($i)z" {xz {return x} default {return none}}}
+proc c {} {set a(1) x; switch -- $a([id 1]) {x {return x} default {return none}}}
+proc d {} {set {o p} v; switch -- $a(${o p}) {x {return x} default {return none}}}
+puts [list [a] [b] [c] [catch d m] $m]
+"#;
+    let expected = "x x x 1 {can't read \"a(v)\": no such variable}\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn a_switch_evaluates_its_subject_once() {
+    let script = r"proc id x {set x}
+proc a {} {set n 0; switch -- [incr n] 5 {return five} 2 {return two} 1 {return one}}
+proc b {} {set n 0; switch -- x[incr n] x5 {return five} x2 {return two} x1 {return one}}
+proc c {} {switch -- [error boo] {default {return ran}}}
+proc d {} {set n 0; switch -- [incr n] {default {}}; set n}
+proc e {} {foreach i {1 2} {switch -- [break] {default {return bad}}}; return ok}
+puts [list [a] [b] [catch c m] $m [d] [e]]
+";
+    let expected = "one one 1 boo 1 ok\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn an_element_keyed_by_an_element_is_read() {
+    let script = r"proc id x {set x}
+proc a {} {set a(x) 1; set b(1) hit; switch -- $b($a(x)) {hit {return y} default {return none}}}
+proc b {} {set a(x) 1; set b(1) hit; set r $b($a(x)); list $r [id $b($a(x))] [string length $b($a(x))]}
+puts [list [a] [b]]
+";
+    let expected = "y {hit hit 3}\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn a_replayed_command_keeps_its_last_brace() {
+    let script = r"proc p {} {
+    set o v
+    rename set set_
+    proc set args {uplevel 1 [linsert $args 0 set_]}
+    set r a${o}
+    rename set {}
+    rename set_ set
+    set r
+}
+puts [catch p m]:$m
+proc r {} {set {p q} 1; error a${p q}}
+catch r
+puts [lindex [split $errorInfo \n] 2]
+";
+    let expected = concat!("0:av\n", "\"error a${p q}\"\n",);
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}

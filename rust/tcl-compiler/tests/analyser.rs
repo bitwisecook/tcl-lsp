@@ -10871,3 +10871,15 @@ fn a_for_step_that_jumps_draws_no_false_warning() {
         }
     }
 }
+
+#[test]
+fn a_switch_with_only_a_default_reads_its_subject() {
+    for source in [
+        "proc p {} {set x 5; switch -- $x {default {puts hi}}}",
+        "proc p {x} {switch -- $x {default {set y 1}}; puts $y}",
+    ] {
+        for code in ["W220", "W210", "I231"] {
+            assert!(!fires(source, "tcl8.6", code), "{code}: {source}");
+        }
+    }
+}
