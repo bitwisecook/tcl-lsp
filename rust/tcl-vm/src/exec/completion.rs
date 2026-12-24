@@ -102,6 +102,29 @@ pub(super) fn instruction_inner_context(
     Value::list(context)
 }
 
+/// The TIP 348 `INNER` context of a constant expression C fails to fold: the
+/// `syntax` instruction it compiles in its place, with the fold's result and
+/// return options.
+fn fold_failure_context(vm: &mut Vm, c: &Completion<Value>) -> Value {
+    let error_code = crate::command::opt_get_checked(vm, &c.options, b"-errorcode")
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| Value::string("NONE"));
+    let options = Value::list(vec![
+        Value::string("-code"),
+        Value::int(1),
+        Value::string("-level"),
+        Value::int(0),
+        Value::string("-errorcode"),
+        error_code,
+        Value::string("-errorinfo"),
+        c.result.clone(),
+        Value::string("-errorline"),
+        Value::int(1),
+    ]);
+    Value::list(vec![Value::string("syntax"), c.result.clone(), options])
+}
+
 /// How many stack operands C's `TclGetInnerContext` lists after an
 /// instruction's name; any other failing instruction is named alone.
 /// tclsh 8.6.18/9.0.4/9.1.0: `INNER {strindex abc x}`, `INNER listIndexImm`.
@@ -246,12 +269,24 @@ impl Vm {
                 frame.jim_evaluation.invocation = Value::empty();
             }
         }
+        let folded = (c.code == Code::Error
+            && acts.last().is_some_and(|frame| {
+                frame
+                    .asm
+                    .instructions
+                    .get(frame.pc.saturating_sub(1))
+                    .is_some_and(|instruction| {
+                        instruction.error_origin == tcl_bytecode::ErrorOrigin::ConstantFold
+                    })
+            }))
+        .then(|| fold_failure_context(self, &c));
         if c.code == Code::Error
             && let Some((text, line, context, enclosing)) = acts.last().and_then(|frame| {
                 let index = frame.pc.saturating_sub(1);
                 frame.asm.instructions.get(index).map(|instruction| {
                     let (logged, line, enclosing) = logged_command(instruction);
                     let context = match instruction.error_stack_context.as_ref() {
+                        _ if let Some(context) = folded.as_ref() => context.clone(),
                         Some(ErrorStackContext::CommandResult { head, .. }) => {
                             Value::list(vec![Value::string(head.as_str()), c.result.clone()])
                         }
@@ -286,6 +321,11 @@ impl Vm {
             })
         {
             let message = c.result.string_bytes();
+            // C's fold already started errorInfo at the message.
+            if folded.is_some() && self.error_info_value().is_none() {
+                self.seed_error_info(&message);
+                self.clear_error_logged();
+            }
             self.log_command_with_enclosing(&text, context, &enclosing, &message, line);
         }
         Ok(c)

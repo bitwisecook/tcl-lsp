@@ -542,3 +542,61 @@ fn issue_2933_an_increment_past_the_wide_edge_is_not_folded() {
         assert!(output.contains("puts [step]"), "{dialect}: {output}");
     }
 }
+
+/// A helper declared for method bodies answers no call outside one: tclsh
+/// 9.0.4 rejects the last line and runs the method.
+#[test]
+fn issue_2956_a_method_helper_does_not_answer_a_global_call() {
+    let helper = "proc ::oo::Helpers::callback {m args} {list my $m {*}$args}\n";
+    assert_reported(
+        "tcl9.0",
+        &format!("{helper}callback foo\n"),
+        "W123",
+        "callback",
+    );
+    let method = format!(
+        "{helper}oo::class create C {{method m {{}} {{callback foo}}}}\nputs [[C new] m]\n"
+    );
+    assert_silent("tcl9.0", &method, &["W123"]);
+}
+
+/// `010` counts eight on 8.5 and 8.6 and ten from 9.0, and `lrepeat 0` is an
+/// error on 8.5.
+#[test]
+fn issue_3003_a_repeat_count_is_read_as_its_release_reads_it() {
+    let source = "puts [llength [lrepeat 010 a]]\nputs [string length [string repeat a 010]]\n";
+    for (dialect, wrong) in [
+        ("tcl8.5", "puts 10"),
+        ("tcl8.6", "puts 10"),
+        ("tcl9.0", "puts 8"),
+    ] {
+        let output = optimised(dialect, source);
+        assert!(!output.contains(wrong), "{dialect}: {output}");
+    }
+    let output = optimised("tcl8.5", "puts [lrepeat 0 a]\n");
+    assert!(output.contains("lrepeat 0 a"), "{output}");
+}
+
+/// `binary encode` arrived in 8.6, so before it the procedure raises.
+#[test]
+fn issue_3014_a_procedure_calling_a_missing_subcommand_is_not_folded() {
+    let source = "proc f {} {binary encode base64 abc; return ok}\nputs [f]\n";
+    for dialect in ["tcl8.4", "tcl8.5"] {
+        let output = optimised(dialect, source);
+        assert!(output.contains("puts [f]"), "{dialect}: {output}");
+    }
+}
+
+/// tcltest exports its commands, so a glob import binds them all.
+#[test]
+fn issue_3012_a_glob_import_binds_every_tcltest_command() {
+    let calls = "testConstraint fast 1\ncleanupTests\n";
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+        let imported = format!(
+            "package require tcltest\nnamespace import ::tcltest::*\n{calls}"
+        );
+        assert_silent(dialect, &imported, &["W123"]);
+        let bare = format!("package require tcltest\n{calls}");
+        assert_reported(dialect, &bare, "W123", "testConstraint");
+    }
+}

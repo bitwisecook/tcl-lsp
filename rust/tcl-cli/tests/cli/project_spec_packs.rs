@@ -269,3 +269,37 @@ fn an_unscoped_pack_override_answers_under_a_profile() {
         );
     }
 }
+
+/// #2955: the formals of a procedure a pack command defines are set in its
+/// body, and the body is still checked.
+#[test]
+fn issue_2955_a_pack_definers_formals_are_set_in_its_body() {
+    let project = tempfile::tempdir().expect("project directory");
+    let packs = project.path().join(".tcl-lsp");
+    std::fs::create_dir(&packs).expect("pack directory");
+    std::fs::write(
+        packs.join("definer.tclspec"),
+        "speclib definer 1.0 {\n command MyDef {\n arity 1..3\n \
+         traits {LANGUAGE_KEYWORD DEFINES_PROCEDURE}\n defines_command_at 0\n \
+         arg 0 -role Name\n arg 1 -role ParamList\n arg 2 -role Body\n }\n}\n",
+    )
+    .expect("pack file");
+    let output = tcl()
+        .current_dir(project.path())
+        .args([
+            "diag",
+            "--source",
+            "MyDef foo {a {b 1} args} {puts $a$b$args; string nosuch x}\n",
+            "--json",
+        ])
+        .reused_output()
+        .expect("failed to spawn tcl binary");
+    let analysed: serde_json::Value = serde_json::from_slice(&output.stdout).expect("diag JSON");
+    let codes: Vec<&str> = analysed[0]["diagnostics"]
+        .as_array()
+        .expect("diagnostics array")
+        .iter()
+        .filter_map(|diagnostic| diagnostic["code"].as_str())
+        .collect();
+    assert_eq!(codes, ["W001"]);
+}
