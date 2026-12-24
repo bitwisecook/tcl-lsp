@@ -122,3 +122,49 @@ fn file_error_keeps_prior_installation_on_captured_error_route() {
         binding.targets,
     );
 }
+
+fn definition_in(bindings: &SourceCommandBindings, source: &str, head: &str) -> Option<String> {
+    let offset = u32::try_from(source.rfind(head).unwrap()).unwrap();
+    let call = bindings.invocation_at_source(head, offset);
+    let targets = call.command_reference(head)?.definition()?.clone();
+    Some(
+        match targets.allocation().site.source.kind() {
+            tcl_names::origin::SourceOriginKind::Loaded { .. } => "loaded",
+            _ => "own",
+        }
+        .to_owned(),
+    )
+}
+
+/// `Pick` runs the global procedure under tclsh 8.6.18, 9.0.5 and 9.1.0:
+/// `auto_load` only looks for `::n::Pick` once no `Pick` was found.
+#[test]
+fn an_index_entry_of_the_namespace_does_not_replace_a_command_that_exists() {
+    crate::install_surfaces();
+    let indexed =
+        loader("proc ::n::Pick {} {return near}").with_autoload(vec!["::n::Pick".to_owned()]);
+    let source = "proc Pick {} {return global}\nnamespace eval n {Pick}";
+    let bindings = analyse(source, std::slice::from_ref(&indexed));
+    assert_eq!(
+        definition_in(&bindings, source, "Pick").as_deref(),
+        Some("own")
+    );
+    let source = "namespace eval n {Pick}";
+    let bindings = analyse(source, &[indexed]);
+    assert_eq!(
+        definition_in(&bindings, source, "Pick").as_deref(),
+        Some("loaded")
+    );
+}
+
+/// `oo::define Late …` fails with "Late does not refer to an object" there and
+/// loads nothing, so the `Late` after it still runs the loader.
+#[test]
+fn a_definition_of_an_absent_class_loads_no_index_entry() {
+    crate::install_surfaces();
+    let indexed = loader("proc ::helper {} {return loaded}\noo::class create ::Late {}")
+        .with_autoload(vec!["::Late".to_owned()]);
+    let source = "catch {oo::define ::Late method m {} {}}\nhelper";
+    let bindings = analyse(source, &[indexed]);
+    assert_eq!(definition_in(&bindings, source, "helper"), None);
+}

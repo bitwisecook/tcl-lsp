@@ -44,8 +44,9 @@ pub use object_methods::{
     ObjectMethodRename, ObjectMethodSites, object_method_rename_at, object_method_sites_at,
 };
 pub use workspace_methods::{
-    ConstructedReceiver, ReplacedManufacturers, WorkspaceCommands, WorkspaceMethodWord,
-    WorkspaceMethodWords, constructed_receiver, constructor_call_at, workspace_method_words,
+    ConstructedReceiver, MadeInstances, ReplacedManufacturers, WorkspaceCommands,
+    WorkspaceMethodWord, WorkspaceMethodWords, constructed_receiver, constructor_call_at,
+    made_instances, workspace_method_words,
 };
 
 /// The class and member table a written receiver dispatches on.

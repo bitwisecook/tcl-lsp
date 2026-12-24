@@ -84,53 +84,25 @@ impl SourceCommandBindings {
         else {
             return;
         };
-        // An indexed command of the caller's own namespace is found before a
-        // global one, wherever the files that define them are sourced.
-        let own = tcl_syntax::naming::qualify(context.namespace, head);
-        let rooted = tcl_registry::rooted_command_descriptor_label(head);
-        let nearer = own != rooted
-            && state
-                .baseline
-                .trusted_source_modules
-                .iter()
-                .any(|loader| loader.autoload.contains(&own));
-        let Some(binding) = Self::prepare_original_source_binding(
+        let absent = Self::prepare_original_source_binding(
             input.words,
             input.segment.span.start(),
             state,
             context,
-        ) else {
+        )
+        .is_some_and(|binding| binding.may_be_absent && binding.targets.is_empty());
+        if !absent {
             return;
-        };
-        let absent = binding.may_be_absent && binding.targets.is_empty();
-        let loaded = (nearer && binding.targets.iter().all(|target| target.command != own))
-            .then(|| self.autoload_command(head, &own, state, context))
-            .flatten()
-            .or_else(|| {
-                absent
-                    .then(|| self.autoload_command(head, &rooted, state, context))
-                    .flatten()
-            });
+        }
+        // `auto_load` looks for the caller's namespace first, but only once
+        // the command itself was not found.
+        let own = tcl_syntax::naming::qualify(context.namespace, head);
+        let rooted = tcl_registry::rooted_command_descriptor_label(head);
+        let loaded = self
+            .autoload_command(head, &own, state, context)
+            .or_else(|| self.autoload_command(head, &rooted, state, context));
         if let Some(loaded) = loaded {
             *state = *loaded;
-        }
-        // `oo::define CLS` needs the file that creates the class.
-        if context.registry.member_definition_grammar(head).is_some()
-            && let Some(crate::registry_invocation::EffectiveInvocationWord::Literal(target)) =
-                input.effective.get(1)
-        {
-            let namespace = context.namespace_identity();
-            let current = super::source_binding_projection(state, target, &namespace);
-            if current.may_be_absent && current.targets.is_empty() {
-                let rooted = tcl_registry::rooted_command_descriptor_label(target);
-                let own = tcl_syntax::naming::qualify(context.namespace, target);
-                let loaded = self
-                    .autoload_command(target, &own, state, context)
-                    .or_else(|| self.autoload_command(target, &rooted, state, context));
-                if let Some(loaded) = loaded {
-                    *state = *loaded;
-                }
-            }
         }
     }
 

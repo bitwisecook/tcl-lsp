@@ -821,3 +821,31 @@ fn tailcall_forward_and_filter_words_are_method_references_2590() {
         MEMBER_WORDS_SRC.replace("StartBrowser", "OpenBrowser")
     );
 }
+
+const XF_SAVED_CLASS_SRC: &str = "oo::class create Base {\n    method greet {} { return b }\n}\nset ::saved [Base new]\noo::class create Kid {}\n";
+
+/// `[Kid new]` in `::other` may be the object made in the class's own file:
+/// the files sourced together print `b` under tclsh 8.6.18, 9.0.5 and 9.1.0,
+/// so a rename that left `greet` behind would break the call.
+#[test]
+fn a_method_rename_is_refused_where_a_command_may_hand_back_an_instance() {
+    let own_new =
+        "oo::class create ::other::Kid {\n    self method new {} { return $::saved }\n}\n";
+    let redefined = "oo::class create Actual {}\nnamespace eval other {\n    oo::class create Kid { self method new {} { return $::saved } }\n    oo::define Kid self method extra {} { return [Actual new] }\n}\n";
+    for maker in [
+        "namespace eval other {\n    proc Kid {args} { return $::saved }\n}\n",
+        "namespace eval other {\n    proc Kid {args} { set k $::saved; return $k }\n}\n",
+        own_new,
+        redefined,
+    ] {
+        let mut lsp = Lsp::tcl();
+        let a = unique_uri("tcl");
+        let d = unique_uri("tcl");
+        let b = unique_uri("tcl");
+        lsp.open_ready(&a, XF_SAVED_CLASS_SRC);
+        lsp.open_ready(&d, maker);
+        lsp.open_ready(&b, "namespace eval other { puts [[Kid new] greet] }\n");
+        let refusal = lsp.rename_error(&a, 1, 11, "hello");
+        assert!(refusal["message"].is_string(), "{maker}: {refusal}");
+    }
+}

@@ -21,13 +21,13 @@
 use super::super::Backend;
 use super::super::documents::DocumentSourceResult;
 use super::{ConsumerScan, ConsumerTarget};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::str::FromStr;
 use std::sync::Arc;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_names::receiver_identity::{
-    ConstructedReceiver, WorkspaceCommands, constructed_receiver, constructor_call_at,
-    workspace_method_words,
+    ConstructedReceiver, MadeInstances, WorkspaceCommands, constructed_receiver,
+    constructor_call_at, made_instances, workspace_method_words,
 };
 use tcl_ide_nav::references as core_references;
 use tcl_ide_workspace::workspace_index::WorkspaceIndex;
@@ -110,12 +110,10 @@ fn lift_spans(doc: &ConsumerDoc, spans: Vec<tcl_lexer::Span>) -> Vec<Range> {
     ranges
 }
 
-/// The commands the workspace's files create, as a request about the classes
-/// `family` needs them.
+/// The commands the workspace's files create.
 fn workspace_commands(
     index: &WorkspaceIndex,
     registry: &tcl_registry::CommandRegistry,
-    family: &HashSet<&str>,
 ) -> WorkspaceCommands {
     let replaced = index.replaced_manufacturers(|word| registry.is_manufacturer_method(word));
     WorkspaceCommands {
@@ -131,9 +129,7 @@ fn workspace_commands(
                 members.chain(&class.object_methods).cloned()
             })
             .collect(),
-        unrelated: index.commands_unrelated_to(family, &replaced, |word| {
-            registry.method_dispatch_keyword(word).is_some()
-        }),
+        unrelated: HashSet::new(),
         replaced,
     }
 }
@@ -155,7 +151,7 @@ impl Backend {
         let call = constructor_call_at(&view, source, cursor)?;
         let registry = crate::registry_for_dialect(&self.session.packs, dialect.name).await;
         let index = self.session.workspace.workspace_index.read().await;
-        let commands = workspace_commands(&index, &registry, &HashSet::new());
+        let commands = workspace_commands(&index, &registry);
         drop(index);
         let receiver = constructed_receiver(&view, source, &call, &commands);
         Some((call.texts.get(1)?.clone(), receiver))
@@ -278,6 +274,29 @@ impl Backend {
             .map(|plan| (plan.family, plan.commands))
     }
 
+    /// What the procedures and methods of `files` make, once every one of them
+    /// has been read.
+    async fn instances_made_in(
+        &self,
+        files: &BTreeSet<String>,
+        commands: &WorkspaceCommands,
+    ) -> Option<MadeInstances> {
+        let mut made = MadeInstances::default();
+        for file in files {
+            let uri = Uri::from_str(file).ok()?;
+            let state = self.read_document(&uri).await.ok()??;
+            let profile = tcl_registry::model::ingress::profile_for_dialect(&state.dialect);
+            let analysis = self
+                .analyse_with_workspace_classes(&uri, &state.text, profile)
+                .await
+                .ok()?;
+            let own = made_instances(&analysis.for_name_advice(), &state.text, commands);
+            made.procedures.extend(own.procedures);
+            made.methods.extend(own.methods);
+        }
+        Some(made)
+    }
+
     /// The family classes, candidate consumer documents, and classmethod
     /// dispatch heads for `(seed_class, method)` — one index read.  `None`
     /// when the family is empty (the class isn't indexed yet), which means
@@ -347,8 +366,19 @@ impl Backend {
         };
         consumer_uris.sort();
         consumer_uris.dedup();
-        let commands = Arc::new(workspace_commands(&index, &dialect_registry, &family_norm));
+        let mut commands = workspace_commands(&index, &dialect_registry);
+        let maker_files = index.maker_files(&commands.replaced);
         drop(index);
+        if !maker_files.is_empty()
+            && let Some(made) = self.instances_made_in(&maker_files, &commands).await
+        {
+            let index = self.session.workspace.workspace_index.read().await;
+            commands.unrelated =
+                index.commands_unrelated_to(&family_norm, &commands.replaced, &made, |word| {
+                    dialect_registry.is_manufacturer_method(word)
+                });
+        }
+        let commands = Arc::new(commands);
         Some(ConsumerScan {
             family,
             family_uris,

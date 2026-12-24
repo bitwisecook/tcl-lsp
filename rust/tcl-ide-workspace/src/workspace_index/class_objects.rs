@@ -19,9 +19,9 @@
 //! Classes whose own object may answer a manufacturer word (`Kid new`) before
 //! the class system does, so that the call need not make a `Kid`.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
-use tcl_ide_names::receiver_identity::ReplacedManufacturers;
+use tcl_ide_names::receiver_identity::{MadeInstances, ReplacedManufacturers};
 use tcl_syntax::naming;
 
 use super::{WorkspaceClass, WorkspaceIndex};
@@ -124,44 +124,73 @@ impl WorkspaceIndex {
         out
     }
 
-    /// The procedures of `procedures` and the classes of `replaced` whose code
-    /// cannot return an instance of `family`: their files call no class of the
-    /// family, and the files that declare classes run no `next` or `my`.
+    /// The files whose bodies decide [`Self::commands_unrelated_to`]: those of
+    /// a procedure named like a class, and of every class once some class
+    /// replaces a manufacturer word.
+    #[must_use]
+    pub fn maker_files(&self, replaced: &ReplacedManufacturers) -> BTreeSet<String> {
+        let tails: HashSet<&str> = self
+            .classes()
+            .map(|class| naming::key_holder_and_tail(&class.qualified_name).1)
+            .collect();
+        let mut files: BTreeSet<String> = self
+            .live_procs()
+            .filter(|procedure| tails.contains(procedure.name.as_str()))
+            .map(|procedure| procedure.uri.clone())
+            .collect();
+        if replaced.classes().next().is_some() {
+            files.extend(self.classes().map(|class| class.uri.clone()));
+        }
+        files
+    }
+
+    /// The procedures, and the classes of `replaced`, whose calls return a new
+    /// instance of a class outside `family`. `made` holds what the bodies of
+    /// [`Self::maker_files`] make; any other body may hand back an object made
+    /// elsewhere.
     #[must_use]
     pub fn commands_unrelated_to(
         &self,
         family: &HashSet<&str>,
         replaced: &ReplacedManufacturers,
-        dispatches_on_self: impl Fn(&str) -> bool,
+        made: &MadeInstances,
+        is_manufacturer: impl Fn(&str) -> bool,
     ) -> HashSet<String> {
-        let callers: HashSet<&str> = self
-            .invocations()
-            .filter(|invocation| {
-                invocation.lookup.is_execution_site()
-                    && invocation.resolution_candidates.iter().any(|name| {
-                        family.contains(naming::unroot_rooted_key(name).unwrap_or(name))
-                    })
+        let elsewhere = |class: &Option<String>| {
+            class.as_deref().is_some_and(|class| {
+                !family.contains(naming::unroot_rooted_key(class).unwrap_or(class))
             })
-            .map(|invocation| invocation.uri.as_str())
+        };
+        let every = |bodies: &[(String, Option<String>)], name: &str| {
+            let mut bodies = bodies.iter().filter(|(owner, _)| owner == name).peekable();
+            bodies.peek().is_some() && bodies.all(|(_, class)| elsewhere(class))
+        };
+        let mut unrelated: HashSet<String> = self
+            .live_procs()
+            .map(|procedure| &procedure.qualified_name)
+            .filter(|name| every(&made.procedures, name))
+            .cloned()
             .collect();
-        let mut related: HashSet<&str> = HashSet::new();
-        let mut unrelated: HashSet<String> = HashSet::new();
-        for procedure in self.live_procs() {
-            let name = procedure.qualified_name.as_str();
-            if callers.contains(procedure.uri.as_str()) {
-                related.insert(name);
-            } else {
-                unrelated.insert(name.to_owned());
-            }
-        }
-        unrelated.retain(|name| !related.contains(name.as_str()));
-        let class_files: HashSet<&str> = self.classes().map(|class| class.uri.as_str()).collect();
-        let closed = class_files.iter().all(|uri| !callers.contains(*uri))
-            && !self.invocations().any(|invocation| {
-                class_files.contains(invocation.uri.as_str())
-                    && dispatches_on_self(&invocation.name)
+        let tails: HashSet<&str> = self
+            .classes()
+            .map(|class| naming::key_holder_and_tail(&class.qualified_name).1)
+            .collect();
+        let interceptors_known = self
+            .classes()
+            .flat_map(|class| {
+                let own = class.class_object_interceptors.iter();
+                own.chain(&class.mixins).chain(&class.filters)
+            })
+            .all(|name| {
+                tails.contains(naming::key_holder_and_tail(name).1) || every(&made.methods, name)
             });
-        if closed {
+        let answers_known = made
+            .methods
+            .iter()
+            // registry-axis-ok: irreducible — TclOO's fallback method, a name the program declares; until never
+            .filter(|(name, _)| is_manufacturer(name) || name == "unknown")
+            .all(|(_, class)| elsewhere(class));
+        if interceptors_known && answers_known {
             unrelated.extend(replaced.classes().cloned());
         }
         unrelated

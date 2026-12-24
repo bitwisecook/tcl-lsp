@@ -76,6 +76,8 @@ rust/tcl-ide-names/src/receiver_identity/by_name/object_methods.rs	source-reader
 rust/tcl-ide-names/src/receiver_identity/by_name/object_methods.rs	source-walk	visit_object_calls:visit_object_calls	-	1
 rust/tcl-ide-names/src/receiver_identity/by_name/workspace_methods.rs	source-reader	constructor_call_at:visit_analysis_executable_commands	-	1
 rust/tcl-ide-names/src/receiver_identity/by_name/workspace_methods.rs	source-reader	created_objects:visit_analysis_executable_commands	-	1
+rust/tcl-ide-names/src/receiver_identity/by_name/workspace_methods.rs	source-reader	made_instance:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-names/src/receiver_identity/by_name/workspace_methods.rs	source-reader	may_declare:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-names/src/receiver_identity/by_name/workspace_methods.rs	source-reader	workspace_method_words:visit_analysis_executable_commands	-	1
 rust/tcl-irules/src/irules_event_checks.rs	source-reader	collect_debug_flag_names:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/logical_variable_alpha.rs	source-reader	inspect_conditional_variable_source:native_script_words_in	-	1

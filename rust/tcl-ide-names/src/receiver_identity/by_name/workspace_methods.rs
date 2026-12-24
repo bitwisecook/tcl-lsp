@@ -24,7 +24,7 @@ use std::collections::{HashMap, HashSet};
 
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{Span, Token, TokenType};
-use tcl_source::segment::SegmentedCommand;
+use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_config};
 use tcl_syntax::naming;
 
 use super::{NamedScan, literal_through, sole_token, whole_variable};
@@ -241,7 +241,111 @@ pub fn workspace_method_words(
     words
 }
 
+/// The class a procedure or method makes an instance of, by the name of the
+/// procedure or method; no class where its body does anything but return a new
+/// object.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MadeInstances {
+    pub procedures: Vec<(String, Option<String>)>,
+    pub methods: Vec<(String, Option<String>)>,
+}
+
+/// What the procedures and methods of one document make.
+#[must_use]
+pub fn made_instances(
+    analysis: &AnalysisResult,
+    source: &str,
+    known: &WorkspaceCommands,
+) -> MadeInstances {
+    let scan = NamedScan::new(analysis, source);
+    let made = |body: Span| scan.as_ref()?.made_instance(body, known);
+    let procedures = analysis
+        .all_procs
+        .values()
+        .chain(analysis.superseded_procs.values().flatten())
+        .map(|procedure| (procedure.qualified_name.clone(), made(procedure.body_span)))
+        .collect();
+    let classes = analysis
+        .all_classes
+        .values()
+        .chain(analysis.superseded_classes.values().flatten())
+        .chain(analysis.external_class_contributions.values());
+    let complete = classes.clone().all(|class| !class.member_set_incomplete);
+    let mut methods: Vec<(String, Option<String>)> = classes
+        .flat_map(|class| class.methods.iter().chain(&class.class_methods))
+        .chain(
+            analysis
+                .object_methods
+                .values()
+                .flatten()
+                .map(|record| (&record.def.name, &record.def)),
+        )
+        .map(|(name, method)| (name.clone(), made(method.body_span)))
+        .collect();
+    let mut recorded: HashMap<String, usize> = HashMap::new();
+    for (name, _) in &methods {
+        *recorded.entry(name.clone()).or_default() += 1;
+    }
+    // A class keeps one body for each name, so a second declaration of the
+    // name leaves the first unread.
+    for (name, class) in &mut methods {
+        let written = scan.as_ref().map(|scan| scan.may_declare(source, 0, name));
+        if !complete || recorded.get(name).copied() != written {
+            *class = None;
+        }
+    }
+    MadeInstances {
+        procedures,
+        methods,
+    }
+}
+
 impl NamedScan<'_, '_> {
+    /// How many commands of a script and the scripts in it may declare the
+    /// member `name`: they write it with another word after it.
+    fn may_declare(&self, script: &str, start: u32, name: &str) -> usize {
+        segment_commands_with_offset_and_config(script, start, self.config.nested())
+            .iter()
+            .map(|command| self.may_declare_in(command, name))
+            .sum()
+    }
+
+    fn may_declare_in(&self, command: &SegmentedCommand, name: &str) -> usize {
+        let words = &command.texts;
+        let own = words.iter().skip(1).rev().skip(1).any(|word| word == name);
+        let nested = words.iter().enumerate().filter_map(|(index, text)| {
+            let token = sole_token(command, index).filter(|_| text.contains(name))?;
+            if let Some((start, body)) = self.braced_text(token, text) {
+                return Some(self.may_declare(body, start, name));
+            }
+            Some(self.may_declare_in(&self.sole_substitution(token)?, name))
+        });
+        usize::from(own) + nested.sum::<usize>()
+    }
+
+    /// The class of the object that a body of one `return [CLS new ...]`
+    /// returns.
+    fn made_instance(&self, body: Span, known: &WorkspaceCommands) -> Option<String> {
+        let text = self.source.get(body.as_range())?;
+        let (text, start) = match text.strip_prefix('{') {
+            Some(inner) => (inner.strip_suffix('}').unwrap_or(inner), body.start() + 1),
+            None => (text, body.start()),
+        };
+        let commands = segment_commands_with_offset_and_config(text, start, self.config.nested());
+        let [command] = commands.as_slice() else {
+            return None;
+        };
+        let returns = self.registry.get(command.texts.first()?)?.lowering_hook
+            == Some(tcl_registry::hooks::LoweringHookId::Return);
+        if !returns || command.texts.len() != 2 {
+            return None;
+        }
+        match self.constructed(sole_token(command, 1)?, known)? {
+            Constructed::Instance(class) => Some(class),
+            Constructed::Computed(_) | Constructed::Fails => None,
+        }
+    }
+
     /// The objects of `CLS create name`, by qualified command name. A name
     /// given to objects of two classes is left out.
     fn created_objects(&self, known: &WorkspaceCommands) -> HashMap<String, String> {
@@ -361,7 +465,8 @@ impl NamedScan<'_, '_> {
                 .then_some(Constructed::Computed(maker));
         }
         if manufacturer {
-            return Some(if known.replaced.fails(&maker, word) {
+            let fails = known.replaced.fails(&maker, word);
+            return Some(if fails && !known.methods.contains("unknown") {
                 Constructed::Fails
             } else if known.replaced.contains(&maker, word) {
                 Constructed::Computed(maker)

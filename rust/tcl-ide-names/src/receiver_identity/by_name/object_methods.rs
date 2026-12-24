@@ -482,7 +482,7 @@ impl NamedScan<'_, '_> {
         }
     }
 
-    fn braced_text<'t>(&'t self, token: Token, text: &'t str) -> Option<(u32, &'t str)> {
+    pub(super) fn braced_text<'t>(&'t self, token: Token, text: &'t str) -> Option<(u32, &'t str)> {
         let start = token.span.start() + u32::from(token.content_offset);
         let close = (token.span.end() as usize).checked_sub(1)?;
         (token.kind == TokenType::Str).then(|| {
