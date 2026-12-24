@@ -2466,9 +2466,8 @@ Checked 2026-12-24T10:10Z on `rust` `b1337f041`, board `9b3615757` and audit `67
   - Independent Codex subagent reviewed `480040a73`; no blocking findings in the result-forwarding scope. Tcl 9 array widening and Tcl 8.5/8.6 positive precision remain controls.
   - Fresh CLI baseline shows reported O100 `puts 2147483648` on Tcl 8.4 and O103 `puts 9223372036854775808` on Tcl 9.0. In-range O103 still folds to `41`. All five manifest pins installed. Fail-first test build in progress.
   - Independent Codex subagent reviewed the native dispatch distinction and located the shared registry entry point. The named historical candidate branch no longer resolves.
-<!-- end 04: add lines above this marker -->
-
 STOPPED 2026-12-24T10:23Z: all work pushed
+<!-- end 04: add lines above this marker -->
 
 ### 05 W140 child interpreters
 - Owner: Codex Cloud / GPT-6 / 6b2288bb-ef6c-83eb-ab8b-fe2e249e404f
