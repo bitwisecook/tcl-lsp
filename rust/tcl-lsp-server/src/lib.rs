@@ -18007,7 +18007,7 @@ impl Backend {
         dialect: &'static tcl_dialect::DialectProfile,
     ) -> Vec<Location> {
         // An inherited call references the declaration it enters.
-        let family = {
+        let (seed_class, family) = {
             let index = self.workspace_index.read().await;
             let access = core_workspace_index::MethodAccess::Internal;
             let chain = if is_classmethod {
@@ -18018,7 +18018,14 @@ impl Backend {
             let seed_class = chain
                 .first()
                 .map_or(seed_class, |class| class.qualified_name.as_str());
-            Self::method_family_by_document(&index, dialect, seed_class, method, is_classmethod)
+            let family = Self::method_family_by_document(
+                &index,
+                dialect,
+                seed_class,
+                method,
+                is_classmethod,
+            );
+            (seed_class.to_owned(), family)
         };
         let external_callback_receivers = family.external_callback_receivers;
         let workspace = family.workspace;
@@ -18052,7 +18059,7 @@ impl Backend {
             let external_receivers_cl = external_callback_receivers.clone();
             let workspace_cl = workspace.clone();
             let next_reaches_seed_cl = next_reaches_seed.clone();
-            let seed_class_cl = seed_class.to_owned();
+            let seed_class_cl = seed_class.clone();
             let spans: Vec<tcl_lexer::Span> = crate::rt::spawn_blocking(move || {
                 family_spans_in_document(
                     FamilySpanScan {
