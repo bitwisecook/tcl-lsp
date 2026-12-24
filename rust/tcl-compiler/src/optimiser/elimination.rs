@@ -2434,8 +2434,7 @@ mod tests {
     /// nested cell update in a statement's words, or in a `return` word, are
     /// uses of the version they read — on the statement itself or on its
     /// word effects, the definition point the lowering pairs with it — so
-    /// they leave the scan; a braced `expr` body in an `incr` amount,
-    /// which nothing records, stays.
+    /// they leave the scan, as a braced `expr` body in an `incr` amount does.
     #[test]
     fn hidden_reads_are_what_the_ssa_does_not_record() {
         let reg = registry();
@@ -2461,7 +2460,7 @@ mod tests {
             ("proc p {} {set n 1; return [incr n]}", vec![]),
             (
                 "proc p {w} {set i 0; incr i [expr {$w}]; return $i}",
-                vec!["w"],
+                vec![],
             ),
         ] {
             let cu = CompilationUnit::build_for(src, &reg, false);
