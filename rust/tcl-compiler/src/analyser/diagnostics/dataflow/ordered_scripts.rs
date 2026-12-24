@@ -2322,7 +2322,9 @@ fn projection_calls<'a>(
             };
             // Synthetic word effects describe what the whole host may do.
             // Its first argument still sees the state from before those effects.
-            let prelude = if !matches!(projection, Projection::Phases(_)) {
+            let prelude = if matches!(projection, Projection::Phases(_)) {
+                0
+            } else {
                 cfg_block.statements[..entry_index]
                     .iter()
                     .rev()
@@ -2330,8 +2332,6 @@ fn projection_calls<'a>(
                         stmt.synthetic_marker().is_some() && stmt.span() == statement.span()
                     })
                     .count()
-            } else {
-                0
             };
             calls.push(ProjectionCall {
                 block,
@@ -2344,6 +2344,20 @@ fn projection_calls<'a>(
         }
     }
     (calls, host_count)
+}
+
+fn statement_at(fu: &FunctionUnit, block: BlockId, index: i32) -> Option<&Statement> {
+    let index = usize::try_from(index).ok()?;
+    fu.cfg.blocks.get(&block)?.statements.get(index)
+}
+
+/// Charges every traversal of a source script, including replays of a
+/// `finally` clause reached by multiple completion paths.
+fn replay_budget(args: &[WordExpr]) -> usize {
+    args.iter()
+        .map(|word| word.source().span.as_range().len())
+        .sum::<usize>()
+        .saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize)
 }
 
 pub(super) fn collect(
@@ -2402,13 +2416,7 @@ pub(super) fn collect(
             }
         };
         let mut ordered = std::collections::HashMap::new();
-        // Charge every traversal of a source script, including replays
-        // of a finally clause reached by multiple completion paths.
-        let work_left = args
-            .iter()
-            .map(|word| word.source().span.as_range().len())
-            .sum::<usize>()
-            .saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize);
+        let work_left = replay_budget(args);
         let (may_have_trace, unbind_evidence) =
             call.trace_evidence(trace_possible, frame.trace_evidence, host_count);
         let mut reads = Reads {
@@ -2431,9 +2439,7 @@ pub(super) fn collect(
         let flow = call.replay(&mut reads, base);
         if matches!(projection, Projection::BodyWrites) {
             if flow.is_some()
-                && let Some(statement) = usize::try_from(index)
-                    .ok()
-                    .and_then(|at| fu.cfg.blocks.get(&block)?.statements.get(at))
+                && let Some(statement) = statement_at(fu, block, index)
             {
                 keep_reads_beside_bodies(&mut ordered, (statement, args, base), registry, &entry);
                 keep_first(first, ordered);
