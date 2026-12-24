@@ -182,7 +182,7 @@ fn issue_3192_symbols_of_loop_defined_procs_have_one_order() {
     );
     let run = || run_tcl_allow_failure(&["symbols", path.to_str().expect("utf-8 path")]);
     let first = run();
-    assert!(!first.is_empty());
+    assert_ne!(first, [] as [u8; 0]);
     for _ in 0..8 {
         assert_eq!(run(), first);
     }
@@ -520,7 +520,8 @@ fn issue_2953_a_store_after_an_unread_source_is_kept() {
 /// opcode on some releases, so neither step is folded to one value.
 #[test]
 fn issue_2933_an_increment_past_the_wide_edge_is_not_folded() {
-    let source = "proc step {} {\n set n 9223372036854775807\n incr n\n return $n\n}\nputs [step]\n";
+    let source =
+        "proc step {} {\n set n 9223372036854775807\n incr n\n return $n\n}\nputs [step]\n";
     for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
         let output = optimised(dialect, source);
         assert!(output.contains("puts [step]"), "{dialect}: {output}");

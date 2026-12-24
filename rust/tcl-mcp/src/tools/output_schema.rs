@@ -19,6 +19,8 @@
 //! The result contract of the diagnostics tools, shared by their text and
 //! structured results.
 
+// registry-axis-ok(file): irreducible — MCP tool names, not Tcl words; until never
+
 use serde_json::{Map, Value, json};
 
 pub fn has_structured_diagnostics(tool: &str) -> bool {

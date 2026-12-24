@@ -1305,6 +1305,22 @@
       "notes": ""
     },
     {
+      "id": "tk/ttk-style-theme/dynamic",
+      "family": "tk",
+      "owner": "ttk::style theme",
+      "location": "dynamic-arg-role",
+      "kind": "dynamic",
+      "timing": "dynamic",
+      "appended_arity": null,
+      "dialects": [
+        "tk"
+      ],
+      "source": "Tk ttk::style(n) theme: the script is the last word of `theme settings` and the value of `theme create -settings`, run before the command returns",
+      "oracle": null,
+      "imprecision": null,
+      "notes": ""
+    },
+    {
       "id": "tk/wm-protocol/dynamic",
       "family": "tk",
       "owner": "wm protocol",

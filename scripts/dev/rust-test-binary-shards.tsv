@@ -514,6 +514,7 @@
 5	tcl-vm-it	lib	tcl-vm-it	tcl_vm_it
 5	tcl-vm-it::it_5	test	tcl-vm-it	it_5
 5	tcl-vm-it::step_trace_inline_e2e	test	tcl-vm-it	step_trace_inline_e2e
+5	tcl-mcp::default_dialect	test	tcl-mcp	default_dialect
 5	tcl-mcp::installs_surfaces	test	tcl-mcp	installs_surfaces
 5	tcl-names	lib	tcl-names	tcl_names
 5	tcl-names::cell_tables	test	tcl-names	cell_tables

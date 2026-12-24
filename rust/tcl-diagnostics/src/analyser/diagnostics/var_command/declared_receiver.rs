@@ -192,8 +192,8 @@ impl Analyser {
     /// Whether this document renames, aliases, deletes or defines a proc
     /// over the command `name` anywhere.
     pub(in super::super) fn command_name_disturbed(&self, name: &str) -> bool {
-        let bare = name.trim_start_matches("::");
-        let qualified = format!("::{bare}");
+        let bare = tcl_syntax::naming::without_leading_colons(name);
+        let qualified = tcl_syntax::naming::normalise_qualified_name(name);
         [bare, qualified.as_str()].iter().any(|name| {
             self.command_aliases.contains_key(*name)
                 || self.renamed_commands.contains_key(*name)

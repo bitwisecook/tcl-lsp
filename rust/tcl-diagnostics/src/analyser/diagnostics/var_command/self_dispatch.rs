@@ -66,7 +66,7 @@ impl Analyser {
                     .head_identities
                     .invocation_at_source("", site.cmd_span.start())
                     .original_recorded_command()?;
-                let receiver = format!("[{}]", site.cmd_text.trim());
+                let receiver = format!("[{}]", site.cmd_text);
                 self.self_dispatch_arity_diagnostic(
                     super::MethodCall {
                         receiver: &receiver,

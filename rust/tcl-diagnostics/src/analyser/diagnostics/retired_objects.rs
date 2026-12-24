@@ -86,11 +86,14 @@ impl Analyser {
     fn names_a_command(&self, name: &str) -> bool {
         self.result.all_classes.contains_key(name)
             || self.command_name_disturbed(name)
-            || self.extra_commands.contains(name.trim_start_matches("::"))
             || self
-                .registry
-                .as_deref()
-                .is_some_and(|registry| registry.get(name.trim_start_matches("::")).is_some())
+                .extra_commands
+                .contains(tcl_syntax::naming::without_leading_colons(name))
+            || self.registry.as_deref().is_some_and(|registry| {
+                registry
+                    .get(tcl_syntax::naming::without_leading_colons(name))
+                    .is_some()
+            })
     }
 
     /// Each retired object's command name and where its `destroy` is.

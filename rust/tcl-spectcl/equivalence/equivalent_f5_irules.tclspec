@@ -25264,6 +25264,7 @@ set back [binary decode hex $hex]
         # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
+        prefix_matching Strict
         arg 1 -type String
         arg 0 -values-from binary-decode-arg0 -closed
 
@@ -25299,6 +25300,7 @@ set back [binary decode hex $hex]
         #   F5String|F5Binary|VariableOperands|InitialiseEmptyVariable|CatchOutputs|PossibleBodies|CommandBindingTransition`,
         #   but a pack may not author this field.
         byte_array_effect {Rebinarifies 1}
+        prefix_matching Strict
         arg 1 -type ByteArray -shimmers
         arg 0 -values-from binary-decode-arg0 -closed
 
@@ -25848,10 +25850,11 @@ clock add [clock seconds] 1 day -timezone :UTC}
         #   …}} ?-partial? ?-complete WINDOW?…`, but a draft records only
         #   that the field is set, never the expression that set it.
 
-        option -gmt -takes boolean -role Boolean \
+        option -gmt -takes boolean -role Boolean -min-abbrev 4 \
             -detail {Do the arithmetic in UTC instead of the local time zone; superseded by -timezone :UTC but still accepted.}
-        option -locale -takes locale -detail {Locale used to resolve month/weekday names.}
-        option -timezone -takes tz \
+        option -locale -takes locale -min-abbrev 7 \
+            -detail {Locale used to resolve month/weekday names.}
+        option -timezone -takes tz -min-abbrev 9 \
             -detail {Time zone the calendar arithmetic (days/weekdays/weeks/months/years) is done in.}
     }
 
@@ -25967,13 +25970,13 @@ clock add [clock seconds] 1 day -timezone :UTC}
 
         option -base -takes seconds \
             -detail {Base date/time used to fill in fields the input string doesn't specify.}
-        option -format -takes format -role ScanFormat -available {tcl 8.5-} \
+        option -format -takes format -role ScanFormat -available {tcl 8.5-} -min-abbrev 7 \
             -detail {Explicit input format string for strict parsing; omitting it falls back to the deprecated free-form scanner.}
-        option -gmt -takes boolean -role Boolean \
+        option -gmt -takes boolean -role Boolean -min-abbrev 4 \
             -detail {Interpret the input as UTC instead of local time; superseded by -timezone :UTC but still accepted.}
-        option -locale -takes locale -available {tcl 8.5-} \
+        option -locale -takes locale -available {tcl 8.5-} -min-abbrev 7 \
             -detail {Locale for month / day-of-week names.}
-        option -timezone -takes tz -available {tcl 8.5-} \
+        option -timezone -takes tz -available {tcl 8.5-} -min-abbrev 9 \
             -detail {Time zone for interpretation.}
         option -validate -takes boolean -role Boolean -available {tcl 9.0-} \
             -detail {When true (the default), an out-of-range field (e.g. day 31 in a 30-day month) raises an error; when false, it is clamped into range instead.}
@@ -29914,6 +29917,7 @@ command return {
     #   it `native_result -native CONTRACT`, but a draft records only that the
     #   field is set, never the expression that set it.
     reserved_trailing_words 1
+    prefix_matching Strict
 
     arg_role_layout_resolver -native return::arg_role_layout_resolver
     arg_role_resolver_roles Result
@@ -32255,6 +32259,7 @@ command unset {
     #   -direct-provider
     #   F5String|F5Binary|VariableOperands|InitialiseEmptyVariable|CatchOutputs|PossibleBodies|CommandBindingTransition`,
     #   but a pack may not author this field.
+    prefix_matching Strict
 
     arg_role_layout_resolver -native unset::arg_role_layout_resolver
     arg_role_resolver_roles VarWrite

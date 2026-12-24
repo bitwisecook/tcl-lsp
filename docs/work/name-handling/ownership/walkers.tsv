@@ -22,6 +22,7 @@ rust/tcl-diagnostics/src/analyser/commands/body_walk.rs	source-reader	analyse_bo
 rust/tcl-diagnostics/src/analyser/commands/body_walk.rs	source-reader	analyse_list_quoted_body_reading_in:segment_commands_image_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/commands/dispatch_sites.rs	name-resolution	resolve_dynamic_command_head:resolve_dynamic_command_head	-	1
 rust/tcl-diagnostics/src/analyser/commands/dispatch_sites.rs	source-reader	record_var_or_cmd_command_site:segment_commands_with_offset_and_config	-	1
+rust/tcl-diagnostics/src/analyser/commands/nested_diagnostics.rs	source-reader	collect_index_segments:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/commands/nested_diagnostics.rs	source-reader	run_nested_command_diagnostics:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/commands/nested_invocations.rs	source-reader	nested_source_bodies:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/commands/original_source.rs	source-reader	original_readonly_vendor_source_vector:segment_commands_with_offset_and_config	-	1
