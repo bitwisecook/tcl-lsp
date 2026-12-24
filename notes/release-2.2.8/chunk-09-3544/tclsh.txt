@@ -1,0 +1,32 @@
+== tclsh8.6 3138a
+unknown method "frobnicate": must be create, destroy or new
+    while executing
+== tclsh8.6 3138b
+wrong # args: should be "::tcl::chan::events create ::E1"
+    while executing
+== tclsh8.6 3138c
+wrong # args: should be "::oo::Obj12 extra"
+    while executing
+== tclsh8.6 3140
+== tclsh8.6 3012-tokens
+3012-tokens.tcl:	Total	0	Passed	0	Skipped	0	Failed	0
+invalid command name "testIterations"
+== tclsh8.6 exports
+41
+makeFile cleanupTests 
+== tclsh9.0 3138a
+unknown method "frobnicate": must be create, destroy or new
+    while executing
+== tclsh9.0 3138b
+wrong # args: should be "::tcl::chan::events create ::E1"
+    while executing
+== tclsh9.0 3138c
+wrong # args: should be "::oo::Obj22 extra"
+    while executing
+== tclsh9.0 3140
+== tclsh9.0 3012-tokens
+3012-tokens.tcl:	Total	0	Passed	0	Skipped	0	Failed	0
+invalid command name "testIterations"
+== tclsh9.0 exports
+40
+makeFile cleanupTests 

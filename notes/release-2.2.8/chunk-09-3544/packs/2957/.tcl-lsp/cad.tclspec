@@ -1,0 +1,16 @@
+speclib cad 2.0 {
+  default dialects all-tcl
+  default required_package cad
+  command cad {
+    arity 1..
+    arg 0 -role Keyword
+    allow_unknown_subcommands no
+    subcommand box {
+      arity 3
+      arg 0 -role Value -type Double
+      arg 1 -role Value -type Double
+      arg 2 -role Value -type Double
+      synopsis {cad box x y z}
+    }
+  }
+}

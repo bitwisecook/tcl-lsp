@@ -1,0 +1,10 @@
+speclib definer 1.0 {
+    command MyDef {
+        arity 1..3
+        traits {LANGUAGE_KEYWORD DEFINES_PROCEDURE}
+        defines_command_at 0
+        arg 0 -role Name
+        arg 1 -role ParamList
+        arg 2 -role Body
+    }
+}

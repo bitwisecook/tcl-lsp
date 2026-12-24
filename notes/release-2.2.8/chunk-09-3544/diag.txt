@@ -1,0 +1,90 @@
+cases/2453-glob_var.tcl tcl8.6
+   before []
+   after  []
+cases/2453-glob_var.tcl tcl9.0
+   before []
+   after  []
+cases/2453-lit.tcl tcl8.6
+   before ['W152@2:12', 'W147@2:28', 'W152@2:28']
+   after  ['W152@2:12', 'W147@2:28', 'W152@2:28']
+cases/2453-lit.tcl tcl9.0
+   before ['W152@2:12', 'W147@2:28', 'W152@2:28']
+   after  ['W152@2:12', 'W147@2:28', 'W152@2:28']
+cases/2453-meth.tcl tcl8.6
+   before []
+   after  []
+cases/2453-meth.tcl tcl9.0
+   before []
+   after  []
+cases/2453-ns.tcl tcl8.6
+   before []
+   after  []
+cases/2453-ns.tcl tcl9.0
+   before []
+   after  []
+cases/2453-proc.tcl tcl8.6
+   before []
+   after  []
+cases/2453-proc.tcl tcl9.0
+   before []
+   after  []
+cases/2453a.tcl tcl8.6
+   before []
+   after  ['W152@3:1', 'W147@3:17', 'W152@3:17']
+cases/2453a.tcl tcl9.0
+   before []
+   after  ['W152@3:1', 'W147@3:17', 'W152@3:17']
+cases/2453b.tcl tcl8.6
+   before ['W152@2:1', 'W147@2:17', 'W152@2:17']
+   after  ['W152@2:1', 'W147@2:17', 'W152@2:17']
+cases/2453b.tcl tcl9.0
+   before ['W152@2:1', 'W147@2:17', 'W152@2:17']
+   after  ['W152@2:1', 'W147@2:17', 'W152@2:17']
+cases/3012-tokens.tcl tcl8.6
+   before ['W135@5:1']
+   after  ['W135@5:1']
+cases/3012-tokens.tcl tcl9.0
+   before []
+   after  []
+cases/3012.tcl tcl8.6
+   before ['E003@3:16', 'E003@4:14', 'E002@5:1']
+   after  ['E003@3:16', 'E003@4:14', 'E002@5:1']
+cases/3012.tcl tcl9.0
+   before ['E003@3:16', 'E003@4:14', 'E002@5:1']
+   after  ['E003@3:16', 'E003@4:14', 'E002@5:1']
+cases/3137.tcl tcl8.6
+   before []
+   after  ['W210@2:1', 'W210@7:1']
+cases/3137.tcl tcl9.0
+   before []
+   after  ['W210@2:1', 'W210@7:1']
+cases/3138a.tcl tcl8.6
+   before []
+   after  ['W001@2:19', 'W001@3:19']
+cases/3138a.tcl tcl9.0
+   before []
+   after  ['W001@2:19', 'W001@3:19']
+cases/3138b.tcl tcl8.6
+   before ['W211@2:5', 'W211@3:5']
+   after  ['W211@2:5', 'E003@2:40', 'W211@3:5', 'E003@3:32']
+cases/3138b.tcl tcl9.0
+   before ['W211@2:5', 'W211@3:5']
+   after  ['W211@2:5', 'E003@2:40', 'W211@3:5', 'E003@3:32']
+cases/3138c.tcl tcl8.6
+   before []
+   after  ['E003@4:1']
+cases/3138c.tcl tcl9.0
+   before []
+   after  ['E003@4:1']
+cases/3140.tcl tcl8.6
+   before ['W211@2:5', 'E002@2:8']
+   after  ['W211@2:5']
+cases/3140.tcl tcl9.0
+   before ['W211@2:5', 'E002@2:8']
+   after  ['W211@2:5']
+cases/3255.tcl tcl8.6
+   before ['I231@2:17']
+   after  ['I231@2:17']
+cases/3255.tcl tcl9.0
+   before ['I231@2:17']
+   after  ['I231@2:17']

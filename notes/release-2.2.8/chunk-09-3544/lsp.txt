@@ -1,0 +1,109 @@
+## replay-base
+-- 2955
+=== Diagnostics (6 items) ===
+  WARNING   W210   0:0-0:25  Variable 'a' is read before it is set
+  WARNING   W210   1:0-1:57  Variable 'absent' is read before it is set
+  WARNING   W210   1:0-1:57  Variable 'args' is read before it is set
+  WARNING   W210   1:0-1:57  Variable 'b' is read before it is set
+  WARNING   W210   4:0-4:54  Variable 'z' is read before it is set
+  WARNING   W210   5:48-5:72  Variable 'x' is read before it is set
+-- 2957
+2:0 None
+2:4 '**`cad box`** — subcommand\n\nSubcommand of `cad`.\n'
+-- 3137
+=== Semantic Tokens (24 tokens) ===
+    0:0    keyword       "package"
+    0:8    keyword       "require" [defaultLibrary]
+    0:16   string        "Tk"
+    1:0    namespace     "ttk::" [defaultLibrary]
+    1:5    function      "style" [defaultLibrary]
+    1:11   keyword       "theme" [defaultLibrary]
+    1:17   enumMember    "settings"
+    1:26   string        "equilux"
+    1:34   string        "{"
+    2:0    string        "    ttk::style map Treeview -background {{selected focus} #356893}"
+    3:0    string        "    set x 1"
+    4:0    string        "    puts $nope"
+    5:0    string        "}"
+    6:0    namespace     "ttk::" [defaultLibrary]
+    6:5    function      "style" [defaultLibrary]
+    6:11   keyword       "theme" [defaultLibrary]
+    6:17   enumMember    "create"
+    6:24   string        "foo"
+    6:28   string        "-parent"
+    6:36   string        "clam"
+    6:41   string        "-settings"
+    6:51   string        "{"
+    7:0    string        "    ttk::style configure . -bad $nope2"
+    8:0    string        "}"
+-- 3012
+=== Semantic Tokens (11 tokens) ===
+    0:0    keyword       "package"
+    0:8    keyword       "require" [defaultLibrary]
+    0:16   string        "tcltest"
+    1:0    keyword       "namespace"
+    1:10   keyword       "import" [defaultLibrary]
+    1:17   namespace     "::tcltest::*"
+    2:0    function      "makeFile"
+    2:9    string        "a"
+    2:11   string        "b"
+    3:0    function      "cleanupTests"
+    4:0    function      "testIterations"
+## replay
+-- 2955
+=== Diagnostics (4 items) ===
+  WARNING   W210   1:48-1:55  Variable 'absent' is read before it is set
+  HINT      W220   2:4-2:5  Assignment to 'c' is never read
+  WARNING   W210   3:20-3:22  Variable 'c' is read before it is set
+  HINT      W214   4:15-4:53  Parameter 'a' of proc '::MyDef#3' is unused
+-- 2957
+2:0 '**`cad`** — command from the `cad` pack\n\nArguments: 1 or more\n\nSubcommands: box\n'
+2:4 '**`cad box`** — subcommand\n\nSubcommand of `cad`.\n\n```tcl\ncad box x y z\n```\n'
+-- 3137
+=== Semantic Tokens (33 tokens) ===
+    0:0    keyword       "package"
+    0:8    keyword       "require" [defaultLibrary]
+    0:16   string        "Tk"
+    1:0    namespace     "ttk::" [defaultLibrary]
+    1:5    function      "style" [defaultLibrary]
+    1:11   keyword       "theme" [defaultLibrary]
+    1:17   enumMember    "settings"
+    1:26   string        "equilux"
+    2:4    namespace     "ttk::" [defaultLibrary]
+    2:9    function      "style" [defaultLibrary]
+    2:15   keyword       "map" [defaultLibrary]
+    2:19   string        "Treeview"
+    2:28   string        "-background"
+    2:40   string        "{{selected focus} #356893}"
+    3:4    function      "set" [defaultLibrary]
+    3:8    variable      "x" [declaration]
+    3:10   number        "1"
+    4:4    function      "puts" [defaultLibrary]
+    4:9    variable      "$nope"
+    6:0    namespace     "ttk::" [defaultLibrary]
+    6:5    function      "style" [defaultLibrary]
+    6:11   keyword       "theme" [defaultLibrary]
+    6:17   enumMember    "create"
+    6:24   string        "foo"
+    6:28   string        "-parent"
+    6:36   string        "clam"
+    6:41   string        "-settings"
+    7:4    namespace     "ttk::" [defaultLibrary]
+    7:9    function      "style" [defaultLibrary]
+    7:15   keyword       "configure" [defaultLibrary]
+    7:25   string        "."
+    7:27   string        "-bad"
+    7:32   variable      "$nope2"
+-- 3012
+=== Semantic Tokens (11 tokens) ===
+    0:0    keyword       "package"
+    0:8    keyword       "require" [defaultLibrary]
+    0:16   string        "tcltest"
+    1:0    keyword       "namespace"
+    1:10   keyword       "import" [defaultLibrary]
+    1:17   namespace     "::tcltest::*"
+    2:0    function      "makeFile" [defaultLibrary]
+    2:9    string        "a"
+    2:11   string        "b"
+    3:0    function      "cleanupTests" [defaultLibrary]
+    4:0    function      "testIterations"
