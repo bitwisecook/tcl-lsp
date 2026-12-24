@@ -23,7 +23,7 @@
 //! takes the spelling instead, unless the script runs a command of its own.
 
 use super::frame_commands::{record_upframe_body, resolve_frame_args};
-use super::{UpvarBindings, UpvarInfo};
+use super::{OpaqueWriteReason, UpvarBindings, UpvarInfo};
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_registry::facts::FactView;
 use tcl_registry::frame_effect::FrameArgLayout;
@@ -47,12 +47,18 @@ pub(super) fn settle_spelled_frame_body(
     };
     let (level, words) =
         resolve_frame_args(spec, args, registry, bindings.invocation_dialect(), tokens);
-    let names = level
-        .is_caller_frame()
-        .then(|| spelled_script(words, registry, bindings))
-        .flatten()
-        .and_then(|script| spelled_names(&script, registry, bindings, namespace));
-    info.head_dependent_writes = names.is_some();
+    if !level.is_caller_frame() {
+        return;
+    }
+    let Some(script) = spelled_script(words, registry, bindings) else {
+        return;
+    };
+    let names = spelled_names(&script, registry, bindings, namespace);
+    info.opaque_write_reason = if names.is_some() {
+        OpaqueWriteReason::CommandNames
+    } else {
+        OpaqueWriteReason::Unreadable
+    };
     info.uplevel_literal_writes
         .extend(names.unwrap_or_default());
 }

@@ -20,6 +20,8 @@
 
 use super::*;
 
+const NONE: [(u64, u64); 0] = [];
+
 #[test]
 fn same_frame_alias_reads_follow_word_evaluation_2658() {
     let source = |words| {
@@ -242,9 +244,9 @@ fn w210_accounts_for_opaque_procedure_effects_3098() {
 #[test]
 fn w210_uses_the_resolved_command_for_name_roles_2954() {
     let rebound = "proc incr {args} {puts side; return 0}\nincr z\n";
-    assert!(w210_positions(rebound, "tcl8.4").is_empty());
+    assert_eq!(w210_positions(rebound, "tcl8.4"), NONE);
     assert_eq!(w210_positions("incr z\n", "tcl8.4"), [(1, 1)]);
-    assert!(w210_positions("incr z\n", "tcl8.5").is_empty());
+    assert_eq!(w210_positions("incr z\n", "tcl8.5"), NONE);
     for release in RELEASES {
         let dialect = format!("tcl{release}");
         assert_eq!(
@@ -298,7 +300,7 @@ fn w210_distinguishes_an_unseen_call_after_a_merge_from_an_unset_2954() {
     let before_read = "if {$argc} {set g 1}; foo; puts $g\n";
     let after_read = "if {$argc} {set g 1}; puts $g; foo\n";
     let after_unset = "foo; if {$argc} {unset -nocomplain g}; puts $g\n";
-    assert!(w210_positions(before_read, "tcl8.6").is_empty());
+    assert_eq!(w210_positions(before_read, "tcl8.6"), NONE);
     assert_eq!(w210_positions(after_read, "tcl8.6").len(), 1);
     assert_eq!(w210_positions(after_unset, "tcl8.6").len(), 1);
 }
@@ -307,7 +309,7 @@ fn w210_distinguishes_an_unseen_call_after_a_merge_from_an_unset_2954() {
 fn w210_distinguishes_an_existence_query_in_a_frozen_loop_2954() {
     let script = "proc p {opt} {\n    if {$opt eq \"m\"} {set x 1}\n    \
                   while {[set err [gets stdin l]]} { if {[info exists x]} { break } }\n}\n";
-    assert!(w210_positions(script, "tcl8.6").is_empty());
+    assert_eq!(w210_positions(script, "tcl8.6"), NONE);
     let value_read = script.replace("{ break }", "{ break }; puts $x");
     assert_eq!(w210_positions(&value_read, "tcl8.6").len(), 1);
 }
@@ -351,7 +353,7 @@ fn w210_carries_the_existence_guard_into_a_frozen_loop_2954() {
     );
     let seeded = source(present, "unset x; puts $x").replace("    while", "    set x 1\n    while");
     assert_eq!(w210_positions(&seeded, "tcl8.6").len(), 1);
-    assert!(w210_positions(&source(present, "puts $x"), "tcl8.6").is_empty());
+    assert_eq!(w210_positions(&source(present, "puts $x"), "tcl8.6"), NONE);
 }
 
 /// The shapes #2845, #2871 and #2885 fixed that had no test of their own.

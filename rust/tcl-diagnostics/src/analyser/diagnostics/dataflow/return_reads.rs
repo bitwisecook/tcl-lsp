@@ -62,6 +62,20 @@ fn return_undefined_variable_message(name: &str, defined_vars: &HashSet<String>)
     message
 }
 
+fn return_value_scanner(
+    config: tcl_lexer::LexerConfig,
+) -> tcl_binding::var_refs::VarReferenceScanner {
+    tcl_binding::var_refs::VarReferenceScanner::with_config(
+        tcl_binding::var_refs::VarScanOptions {
+            include_var_read_roles: false,
+            recurse_cmd_substitutions: true,
+            include_reads_before_write: false,
+            element_qualified: false,
+        },
+        config,
+    )
+}
+
 impl Analyser {
     /// W210 on `return $v` reads where `v`'s reaching version can be
     /// undefined on some executable path (phi-from-undef / `unset`-killed).
@@ -73,8 +87,6 @@ impl Analyser {
         fu: &tcl_unit::api::FunctionUnit,
         ctx: &ReturnUndefCtx<'_>,
     ) {
-        use tcl_binding::var_refs::{VarReferenceScanner, VarScanOptions};
-
         // `defined_vars` / `considered` are used directly here; the remaining
         // sets are consulted by `return_read_fires_w210` through `ctx`.
         let defined_vars = ctx.defined_vars;
@@ -102,15 +114,7 @@ impl Analyser {
         // with the same context, so they share one memo (issue #2021).
         let mut memo = PhiUndefMemo::default();
 
-        let mut scanner = VarReferenceScanner::with_config(
-            VarScanOptions {
-                include_var_read_roles: false,
-                recurse_cmd_substitutions: true,
-                include_reads_before_write: false,
-                element_qualified: false,
-            },
-            self.lexer_config(),
-        );
+        let mut scanner = return_value_scanner(self.lexer_config());
 
         let mut reported: FxHashSet<String> = ctx.already_reported.iter().cloned().collect();
         // Deterministic block order for stable diagnostics (by BlockId =

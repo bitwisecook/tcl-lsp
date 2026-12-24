@@ -133,14 +133,7 @@ impl Analyser {
         ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
         ctx: &ReadBeforeSetCtx<'_>,
     ) -> HashSet<String> {
-        if rbs_trace_enabled() {
-            eprintln!(
-                "RBS_READ_OWNER stage=entry procedure={} dynamic_writes={} body_kind={:?}",
-                ir_proc.is_some(),
-                fu.dynamic_names.writes,
-                ir_proc.map(|procedure| procedure.body_kind)
-            );
-        }
+        rbs_trace_entry(fu, ir_proc);
         let exists_guards = collect_existence_guards(
             fu,
             self.analysis_context().commands().facts(),
@@ -1500,4 +1493,18 @@ fn w213_span_and_fix(
         }]
     });
     (diag_span, fixes)
+}
+
+fn rbs_trace_entry(
+    fu: &tcl_unit::api::FunctionUnit,
+    ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
+) {
+    if rbs_trace_enabled() {
+        eprintln!(
+            "RBS_READ_OWNER stage=entry procedure={} dynamic_writes={} body_kind={:?}",
+            ir_proc.is_some(),
+            fu.dynamic_names.writes,
+            ir_proc.map(|procedure| procedure.body_kind)
+        );
+    }
 }

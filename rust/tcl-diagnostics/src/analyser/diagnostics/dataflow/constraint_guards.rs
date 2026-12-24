@@ -2215,6 +2215,16 @@ impl<'a> Guards<'a> {
         }
     }
 
+    /// The span of a braced or quoted last word stops at its closer.
+    fn command_end(&self, command: &SegmentedCommand) -> u32 {
+        let closed = command.argv.last().and_then(|last| {
+            tcl_lexer::word_closer_offset_at(self.analyser.source.as_bytes(), last.span)
+        });
+        closed
+            .map_or(command.span.end(), |closer| closer + 1)
+            .max(command.span.end())
+    }
+
     fn index_script(
         &self,
         script: Span,
@@ -2231,14 +2241,7 @@ impl<'a> Guards<'a> {
         };
         let commands = self.commands(text, script.start());
         for (place, command) in commands.into_iter().enumerate() {
-            // The span of a braced or quoted last word stops at its closer.
-            let closed = command.argv.last().and_then(|last| {
-                tcl_lexer::word_closer_offset_at(self.analyser.source.as_bytes(), last.span)
-            });
-            let end = closed
-                .map_or(command.span.end(), |closer| closer + 1)
-                .max(command.span.end())
-                .min(script.end());
+            let end = self.command_end(&command).min(script.end());
             let words = word_spans(&command, end);
             let [head, args @ ..] = words.as_slice() else {
                 continue;

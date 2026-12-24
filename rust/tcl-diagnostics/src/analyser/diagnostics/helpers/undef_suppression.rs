@@ -277,7 +277,7 @@ pub(super) fn harvest_dict_with_suppression(
 ) {
     let dialect = fu
         .source_metadata_input()
-        .map(|input| tcl_binding::command_binding::source_input_dialect(input));
+        .map(tcl_binding::command_binding::source_input_dialect);
     for &bn in considered {
         let Some(block) = fu.cfg.blocks.get(&bn) else {
             continue;
@@ -491,6 +491,43 @@ fn collect_explicit_definitions(
     }
 }
 
+type VersionSet = FxHashSet<(
+    tcl_names::variable::VariableCellKey,
+    tcl_lowering::ssa::Version,
+)>;
+
+/// Merges fed only by the entry binding, by definitions this index does not
+/// record, or by each other: no `unset` or possible write is among them.
+fn entry_merges(
+    fu: &tcl_unit::api::FunctionUnit,
+    phi_def: &super::phi_undef::PhiDefMap,
+    killed: &VersionSet,
+    may_defs: &super::phi_undef::MayDefMap,
+) -> VersionSet {
+    let mut entry_merges: VersionSet = phi_def.keys().cloned().collect();
+    loop {
+        let kept = entry_merges
+            .iter()
+            .filter(|key| {
+                phi_def.get(key).is_some_and(|phi| {
+                    phi.incoming.values().all(|version| {
+                        let origin = (key.0.clone(), fu.ssa.binding_version(phi.name, *version));
+                        !killed.contains(&origin)
+                            && !may_defs.contains_key(&origin)
+                            && (!phi_def.contains_key(&origin) || entry_merges.contains(&origin))
+                    })
+                })
+            })
+            .cloned()
+            .collect::<VersionSet>();
+        if kept.len() == entry_merges.len() {
+            break;
+        }
+        entry_merges = kept;
+    }
+    entry_merges
+}
+
 pub(in super::super) fn build_undef_suppression(
     fu: &tcl_unit::api::FunctionUnit,
     considered: &HashSet<BlockId>,
@@ -581,27 +618,7 @@ pub(in super::super) fn build_undef_suppression(
             }
         }
     }
-    let mut entry_merges: FxHashSet<_> = phi_def.keys().cloned().collect();
-    loop {
-        let kept = entry_merges
-            .iter()
-            .filter(|key| {
-                phi_def.get(key).is_some_and(|phi| {
-                    phi.incoming.values().all(|version| {
-                        let origin = (key.0.clone(), fu.ssa.binding_version(phi.name, *version));
-                        !killed.contains(&origin)
-                            && !may_defs.contains_key(&origin)
-                            && (!phi_def.contains_key(&origin) || entry_merges.contains(&origin))
-                    })
-                })
-            })
-            .cloned()
-            .collect::<FxHashSet<_>>();
-        if kept.len() == entry_merges.len() {
-            break;
-        }
-        entry_merges = kept;
-    }
+    let entry_merges = entry_merges(fu, &phi_def, &killed, &may_defs);
     let loop_entry_only_undef =
         build_loop_entry_only_undef(fu, &can_undef, &undef_ctx, rules, &mut memo);
     let mut s = UndefSuppression {

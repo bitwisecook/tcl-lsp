@@ -465,25 +465,15 @@ impl Analyser {
                     else {
                         continue;
                     };
-                    // Reading a live array as a scalar is a wrong-kind error,
-                    // rather than evidence that the root cell is undefined.
-                    if super::super::helpers::original_read_is_live_array_scalar(
-                        access,
-                        registry.facts(),
-                    ) {
-                        continue;
-                    }
                     let read_cell =
                         super::super::helpers::original_read_cell(access, registry.facts());
-                    if read_cell.as_ref().is_some_and(|cell| {
-                        super::super::helpers::original_condition_read_is_guarded(
-                            fu,
-                            block,
-                            fu.abs_span(access.source.span),
-                            cell,
-                            registry.facts(),
-                        )
-                    }) {
+                    if read_is_array_or_guarded(
+                        fu,
+                        block,
+                        access,
+                        read_cell.as_ref(),
+                        registry.facts(),
+                    ) {
                         continue;
                     }
                     let read_reference =
@@ -514,10 +504,9 @@ impl Analyser {
                     }
                     if ctx.supp.suppresses(&name)
                         || !killed
-                            && exists_guards.iter().any(|(guarded, dominator)| {
-                                read_cell.as_ref().is_some_and(|cell| guarded == cell)
-                                    && block_dominated_by(&fu.ssa, block, *dominator)
-                            })
+                            && read_cell
+                                .as_ref()
+                                .is_some_and(|cell| is_guarded(fu, exists_guards, cell, block))
                         || condition_writes.covers(&name, &fu.ssa, block, presence.may_be_defined())
                     {
                         continue;
@@ -530,12 +519,7 @@ impl Analyser {
                         ctx,
                         registry.facts(),
                     );
-                    if startup_readable
-                        || read_cell
-                            .as_ref()
-                            .is_some_and(|cell| ctx.cell_facts.known_defined.contains(cell))
-                        || ctx.extra_known_defined.contains(name.as_str())
-                    {
+                    if startup_readable || is_known_defined(ctx, read_cell.as_ref(), &name) {
                         continue;
                     }
                     let span = fu.abs_span(access.source.span);
@@ -545,15 +529,55 @@ impl Analyser {
                     rbs_trace_read("physical_candidate", &name, span);
                     missing
                         .entry(name)
-                        .and_modify(|old: &mut tcl_lexer::Span| {
-                            if span.start() < old.start() {
-                                *old = span;
-                            }
-                        })
+                        .and_modify(|old| *old = earlier_span(*old, span))
                         .or_insert(span);
                 }
             }
         }
         missing
     }
+}
+
+/// Reading a live array as a scalar is a wrong-kind error, rather than evidence
+/// that the root cell is undefined, and a guard in the read's own condition
+/// answers for it.
+fn read_is_array_or_guarded(
+    fu: &tcl_unit::api::FunctionUnit,
+    block: tcl_binding::command_binding::cfg::BlockId,
+    access: &tcl_binding::command_binding::SourceVariableAccess,
+    cell: Option<&tcl_names::variable::VariableCellKey>,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> bool {
+    use super::super::helpers::{
+        original_condition_read_is_guarded, original_read_is_live_array_scalar,
+    };
+    original_read_is_live_array_scalar(access, registry)
+        || cell.is_some_and(|cell| {
+            let span = fu.abs_span(access.source.span);
+            original_condition_read_is_guarded(fu, block, span, cell, registry)
+        })
+}
+
+const fn earlier_span(old: tcl_lexer::Span, new: tcl_lexer::Span) -> tcl_lexer::Span {
+    if new.start() < old.start() { new } else { old }
+}
+
+fn is_guarded(
+    fu: &tcl_unit::api::FunctionUnit,
+    guards: &[super::super::helpers::ExistenceGuard],
+    cell: &tcl_names::variable::VariableCellKey,
+    block: tcl_binding::command_binding::cfg::BlockId,
+) -> bool {
+    guards.iter().any(|(guarded, dominator)| {
+        guarded == cell && block_dominated_by(&fu.ssa, block, *dominator)
+    })
+}
+
+fn is_known_defined(
+    ctx: &ReadBeforeSetCtx<'_>,
+    cell: Option<&tcl_names::variable::VariableCellKey>,
+    name: &str,
+) -> bool {
+    cell.is_some_and(|cell| ctx.cell_facts.known_defined.contains(cell))
+        || ctx.extra_known_defined.contains(name)
 }

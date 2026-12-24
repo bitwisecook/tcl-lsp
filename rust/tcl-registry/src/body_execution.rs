@@ -740,8 +740,7 @@ impl CapturedLifecycleSpec {
         } else {
             (self.leading_arguments..count)
                 .step_by(2)
-                .filter(|&index| arguments.literal_at(index) == Some(self.constraint_option))
-                .last()?
+                .rfind(|&index| arguments.literal_at(index) == Some(self.constraint_option))?
                 + 1
         };
         arguments

@@ -19,7 +19,7 @@
 //! The module facts prepared before any CFG is built: `upvar` detection, entered procedures and the shared context bundle.
 
 use super::summary_candidates::OriginalProcedureSummaryOwners;
-use super::upvar_info::UpvarInfo;
+use super::upvar_info::{OpaqueWriteReason, UpvarInfo};
 use super::{CfgCommandClasses, CfgContext, PreparedCfgContext, frame_effects};
 use std::collections::HashMap;
 use tcl_binding::command_binding::ModuleCommandBindings;
@@ -124,7 +124,7 @@ pub fn prepare_cfg_context_bundle(module: &Module, registry: FactView<'_>) -> Pr
             .is_some()
     }) {
         for info in upvar_procs.values_mut() {
-            info.head_dependent_writes = false;
+            info.opaque_write_reason = OpaqueWriteReason::Unreadable;
         }
     }
     let proc_params = module

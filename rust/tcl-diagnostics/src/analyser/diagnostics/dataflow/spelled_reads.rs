@@ -116,17 +116,50 @@ pub(super) fn spelled_names(text: &str, config: LexerConfig) -> Vec<String> {
         .collect()
 }
 
+/// What a call's grammar says of the variable and of the words it runs.
+struct CallShape {
+    /// The clause timing of each script word.
+    timings: Vec<(usize, ClauseTiming)>,
+    /// The script a loop runs after its body.
+    next: Option<usize>,
+    /// Whether a loop variable list may name the variable.
+    loops_over: bool,
+    /// Whether a handler's names may. One whose script is the next handler's
+    /// leaves its own names set.
+    handles: bool,
+    /// Whether a list looped over is not a literal empty one.
+    iterates: bool,
+    scripts: Vec<usize>,
+    expressions: Vec<usize>,
+}
+
+impl CallShape {
+    fn timing(&self, index: usize) -> Option<ClauseTiming> {
+        let mut timings = self.timings.iter();
+        timings
+            .find(|(word, _)| *word == index)
+            .map(|(_, timing)| *timing)
+    }
+}
+
+/// How a walk leaves the scripts it is in.
+#[derive(Default)]
+struct Exit {
+    /// Whether the script walked last ends in a command that leaves it.
+    script: bool,
+    /// Whether a command being walked leaves while its words are read.
+    command: bool,
+    /// Where the command that leaves the outermost script ends.
+    after: Option<u32>,
+}
+
 /// What one variable's text says of it so far.
 pub(super) struct SpelledReads<'a> {
     base: &'a str,
     registry: Registry<'a>,
     config: LexerConfig,
     bound: bool,
-    /// Whether the script walked last ends in a command that leaves it.
-    left: bool,
-    /// Whether a command being walked leaves while its words are read.
-    halted: bool,
-    left_after: Option<u32>,
+    exit: Exit,
     /// Whether the walk came to a read of the variable, set or not.
     seen: bool,
 }
@@ -143,9 +176,7 @@ impl<'a> SpelledReads<'a> {
             registry,
             config,
             bound,
-            left: false,
-            halted: false,
-            left_after: None,
+            exit: Exit::default(),
             seen: false,
         }
     }
@@ -173,7 +204,7 @@ impl<'a> SpelledReads<'a> {
 
     /// Where the command that leaves the outermost script ends.
     pub(super) const fn left_after(&self) -> Option<u32> {
-        self.left_after
+        self.exit.after
     }
 
     /// Runs what `word` substitutes, for what it leaves set.
@@ -182,28 +213,65 @@ impl<'a> SpelledReads<'a> {
     }
 
     fn in_script(&mut self, script: &str, at: u32, depth: u32) -> Option<Span> {
-        self.left = false;
+        self.exit.script = false;
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             return None;
         }
         for command in segment_commands_with_offset_and_config(script, 0, self.config) {
-            self.halted = false;
+            self.exit.command = false;
             let read = self.in_command(&command, script, at, depth);
-            self.left = std::mem::take(&mut self.halted)
+            self.exit.script = std::mem::take(&mut self.exit.command)
                 || command.texts.split_first().is_some_and(|(head, args)| {
                     let words: Vec<&str> = args.iter().map(String::as_str).collect();
                     self.registry
                         .call_traits(head, &words)
                         .contains(Traits::TERMINATES_BLOCK)
                 });
-            if read.is_some() || self.left {
-                if self.left && depth == 0 {
-                    self.left_after = Some(at.saturating_add(command.span.end()));
+            if read.is_some() || self.exit.script {
+                if self.exit.script && depth == 0 {
+                    self.exit.after = Some(at.saturating_add(command.span.end()));
                 }
                 return read;
             }
         }
         None
+    }
+
+    fn shape(&self, head: &str, words: &[&str]) -> CallShape {
+        let plan = self.registry.clause_plan(head, words);
+        let clauses = || plan.iter().flat_map(|plan| &plan.clauses);
+        let timings: Vec<_> = clauses()
+            .filter_map(|clause| Some((clause.operand(ArgRole::Body)?, clause.timing)))
+            .collect();
+        let lists = |names: &str| {
+            names.split_whitespace().any(|name| name == self.base) || names.starts_with(['$', '['])
+        };
+        CallShape {
+            next: timings
+                .iter()
+                .filter(|(_, timing)| *timing == ClauseTiming::LoopFixture(LoopPhase::Next))
+                .map(|(index, _)| *index)
+                .min(),
+            loops_over: self
+                .registry
+                .arg_indices_for_role(head, words, ArgRole::LoopVarList)
+                .into_iter()
+                .filter_map(|index| words.get(index))
+                .any(|names| lists(names)),
+            handles: clauses()
+                .filter(|clause| clause.timing == ClauseTiming::Selected)
+                .filter_map(|clause| words.get(clause.operand(ArgRole::LoopVarList)?))
+                .any(|names| lists(names)),
+            iterates: clauses()
+                .filter(|clause| clause.operand(ArgRole::LoopVarList).is_some())
+                .filter_map(|clause| words.get(clause.operand(ArgRole::Value)?))
+                .any(|list| !list.trim().is_empty()),
+            scripts: self.scripts_in_frame(head, words),
+            expressions: self
+                .registry
+                .arg_indices_for_role(head, words, ArgRole::Expr),
+            timings,
+        }
     }
 
     fn in_command(
@@ -215,43 +283,8 @@ impl<'a> SpelledReads<'a> {
     ) -> Option<Span> {
         let (head, args) = command.texts.split_first()?;
         let words: Vec<&str> = args.iter().map(String::as_str).collect();
-        let plan = self.registry.clause_plan(head, &words);
-        let timing = |index: usize| {
-            let clauses = plan.iter().flat_map(|plan| &plan.clauses);
-            clauses
-                .filter(|clause| clause.operand(ArgRole::Body) == Some(index))
-                .map(|clause| clause.timing)
-                .next()
-        };
-        let next = (0..words.len())
-            .find(|index| timing(*index) == Some(ClauseTiming::LoopFixture(LoopPhase::Next)));
-        let lists = |names: &str| {
-            names.split_whitespace().any(|name| name == self.base) || names.starts_with(['$', '['])
-        };
-        let loops_over = self
-            .registry
-            .arg_indices_for_role(head, &words, ArgRole::LoopVarList)
-            .into_iter()
-            .filter_map(|index| words.get(index))
-            .any(|names| lists(names));
-        // A handler whose script is the next one's leaves its own names set.
-        let handles = plan
-            .iter()
-            .flat_map(|plan| &plan.clauses)
-            .filter(|clause| clause.timing == ClauseTiming::Selected)
-            .filter_map(|clause| words.get(clause.operand(ArgRole::LoopVarList)?))
-            .any(|names| lists(names));
-        let scripts = self.scripts_in_frame(head, &words);
-        let expressions = self
-            .registry
-            .arg_indices_for_role(head, &words, ArgRole::Expr);
-        // A loop over a literal empty list sets nothing.
-        let passes = plan
-            .iter()
-            .flat_map(|plan| &plan.clauses)
-            .filter(|clause| clause.operand(ArgRole::LoopVarList).is_some())
-            .filter_map(|clause| words.get(clause.operand(ArgRole::Value)?))
-            .any(|list| !list.trim().is_empty());
+        let shape = self.shape(head, &words);
+        let next = shape.next;
         // A `for` runs its next script after its body.
         let order = (0..command.argv.len())
             .filter(|word| next.is_none_or(|next| next + 1 != *word))
@@ -277,24 +310,24 @@ impl<'a> SpelledReads<'a> {
             let content = u32::try_from(start + raw.find(text.as_str()).unwrap_or(0)).ok()?;
             let read = if !braced {
                 let read = self.in_word(raw, at + token.span.start(), depth);
-                if self.halted {
+                if self.exit.command {
                     return read;
                 }
                 read
-            } else if is(&scripts) {
-                let timing = timing(argument?);
+            } else if is(&shape.scripts) {
+                let timing = shape.timing(argument?);
                 let outside = self.bound;
                 self.bound |= if conditional { met } else { refused };
                 self.bound |= next == argument && passed;
                 self.bound |= match timing {
-                    Some(ClauseTiming::PerIteration) => loops_over,
-                    Some(ClauseTiming::Selected) => handles,
+                    Some(ClauseTiming::PerIteration) => shape.loops_over,
+                    Some(ClauseTiming::Selected) => shape.handles,
                     _ => false,
                 };
                 let read = self.in_script(text, at + content, depth + 1);
                 match timing {
                     Some(ClauseTiming::Selected) => {
-                        if !self.left {
+                        if !self.exit.script {
                             arms = Some(arms.unwrap_or(true) && self.bound);
                         }
                         if !conditional {
@@ -310,7 +343,7 @@ impl<'a> SpelledReads<'a> {
                 }
                 conditional = false;
                 read
-            } else if is(&expressions) {
+            } else if is(&shape.expressions) {
                 conditional = true;
                 self.bound |= refused;
                 let asks;
@@ -318,8 +351,8 @@ impl<'a> SpelledReads<'a> {
                 let outside = self.bound;
                 self.bound |= asks;
                 let read = self.in_word(text, at + content, depth);
-                self.halted &= !text.contains(['&', '|', '?']);
-                if self.halted {
+                self.exit.command &= !text.contains(['&', '|', '?']);
+                if self.exit.command {
                     return read;
                 }
                 self.bound = outside || (self.bound && !asks);
@@ -328,8 +361,8 @@ impl<'a> SpelledReads<'a> {
                 // What leaves the script leaves the one it is written in.
                 let mut inner = Self::new(self.base, self.registry, self.config, true);
                 inner.in_script(text, at + content, depth + 1);
-                if inner.left {
-                    self.halted = true;
+                if inner.exit.script {
+                    self.exit.command = true;
                     return None;
                 }
                 None
@@ -345,7 +378,7 @@ impl<'a> SpelledReads<'a> {
         } else {
             self.bound |= refused;
         }
-        self.bound |= loops_over && passes;
+        self.bound |= shape.loops_over && shape.iterates;
         self.names(command, &words, script, at)
     }
 
@@ -429,7 +462,7 @@ impl<'a> SpelledReads<'a> {
             let shipped = self.registry.get(head.trim_start_matches("::")).is_some();
             (shipped && !self.bound).then_some(first)
         })?;
-        (!bound && !(writes && read.is_none())).then(|| {
+        (!bound && (!writes || read.is_some())).then(|| {
             let token = command.argv[index + 1];
             authored_span(at, token.span.start() as usize, words[index].len())
         })
@@ -471,7 +504,7 @@ impl<'a> SpelledReads<'a> {
             {
                 let at = at + token.span.end() - u32::try_from(key.len()).ok()?;
                 let read = self.in_word(key.strip_suffix(')').unwrap_or(key), at, depth + 1);
-                if read.is_some() || self.halted {
+                if read.is_some() || self.exit.command {
                     return read;
                 }
             }
@@ -492,7 +525,7 @@ impl<'a> SpelledReads<'a> {
                         at + u32::try_from(inner).ok()?,
                         depth + 1,
                     );
-                    self.halted |= self.left;
+                    self.exit.command |= self.exit.script;
                     read
                 }
                 _ => None,

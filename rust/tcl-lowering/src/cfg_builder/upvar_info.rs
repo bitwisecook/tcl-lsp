@@ -111,6 +111,17 @@ mod spelled_frame_body;
 
 use body_walk::collect_upvar_targets_inner;
 
+/// Why a call may write any name of its caller's.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum OpaqueWriteReason {
+    /// The script, or the name it writes, cannot be read.
+    #[default]
+    Unreadable,
+    /// Only because the caller may give a command name of the script another
+    /// meaning. Advice reads the script as it is spelled; nothing else may.
+    CommandNames,
+}
+
 /// Per-proc summary of every `upvar` declaration in the body.
 ///
 /// `literal_targets` /
@@ -169,10 +180,8 @@ pub struct UpvarInfo {
     /// created or overwritten, so a call site must widen instead of
     /// enumerating.
     pub caller_frame_opaque_writes: bool,
-    /// [`Self::caller_frame_opaque_writes`] holds only because the caller may
-    /// give a command name of the script another meaning. Advice reads the
-    /// script as it is spelled; nothing else may.
-    pub head_dependent_writes: bool,
+    /// Why [`Self::caller_frame_opaque_writes`] holds.
+    pub opaque_write_reason: OpaqueWriteReason,
     /// The same script may **read** any caller-frame name, so no store in
     /// the caller can be proved dead across the call.
     pub caller_frame_opaque_reads: bool,
@@ -297,22 +306,25 @@ impl UpvarInfo {
 
     pub(super) fn widen_caller_writes(&mut self) {
         self.caller_frame_opaque_writes = true;
-        self.head_dependent_writes = false;
+        self.opaque_write_reason = OpaqueWriteReason::Unreadable;
     }
 
     /// As [`Self::widen_caller_writes`], where a shipped command is spelled
     /// that the caller's frame may give another meaning.
     fn widen_head_dependent_writes(&mut self) {
-        self.head_dependent_writes |= !self.caller_frame_opaque_writes;
+        if !self.caller_frame_opaque_writes {
+            self.opaque_write_reason = OpaqueWriteReason::CommandNames;
+        }
         self.caller_frame_opaque_writes = true;
     }
 
     /// Whether a call may write names of its caller's that the procedure does
     /// not spell, as advice about a read asks it.
     #[must_use]
-    pub const fn writes_unspelled_caller_names(&self) -> bool {
+    pub fn writes_unspelled_caller_names(&self) -> bool {
         self.has_unresolvable_caller_target
-            || (self.caller_frame_opaque_writes && !self.head_dependent_writes)
+            || (self.caller_frame_opaque_writes
+                && self.opaque_write_reason == OpaqueWriteReason::Unreadable)
     }
 
     /// Whether any effect lands past the direct caller.
