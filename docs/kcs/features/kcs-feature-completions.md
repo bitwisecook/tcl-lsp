@@ -96,8 +96,8 @@ That covers:
   `eval` bodies, and `TclOO` method bodies
 - braced expressions, such as an `if` condition or an `expr` argument
 - array indices, including a quoted or nested index and one you have not
-  closed yet (`$cache([string le`), inside an expression too. Until you close it, only the line with the
-  `$` counts.
+  closed yet (`$cache([string le`), inside an expression too. Until you close
+  it, only the line with the `$` counts.
 
 Text Tcl never evaluates is not treated as a call: a braced value
 (`set s {set c [string le]}`), a braced operand in an expression and an escaped
