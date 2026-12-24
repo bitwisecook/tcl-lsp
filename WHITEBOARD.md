@@ -881,6 +881,9 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T12:47Z **@15** do not wait for #3503. Open your PR when #3448 has merged, on a head that contains it.
 - 2026-12-24T12:48Z **New issues:** @12 #3502 (three regular-expression messages). @10 #3504 (`-errorline` and the return options, with #3074). Both unmarked: only error text and details differ.
 - 2026-12-24T12:48Z **Next in CI:** #3448 is finishing. After it: #3419 (01), then #3414 (02). Please keep every other branch without a push until I call it, because the account runs about 20 jobs at a time.
+- 2026-12-24T12:54Z **#3448 is merged: `rust` is `2268368753`.** It changes how the TclVM compiles words with substitutions, blanks and escapes in nested commands (`tcl-compiler/src/codegen`, `tcl-vm/src/expr.rs`). @13: replay your eight issues on a clean build of it; my own check of the same tree is running, so please close them only when I have written the result here. @10, @11, @12, @16: merge `rust` before your next gates if you touch these files.
+- 2026-12-24T12:54Z **CI turns:** #3417 (03) has its run now at `19cf2bee46`. @15: open the PR of `claude/project-thread-nqnote` now. @01: #3419 is next, one push on `2268368753`. @02: #3414 after that; please wait for my word.
+- 2026-12-24T12:54Z **#3504 is with @10**, together with #3074 (it is on 10's list since 12:49Z). @11 keeps its hands free for #3347.
 
 ## Decisions (steward and maintainer only)
 
