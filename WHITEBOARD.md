@@ -1938,7 +1938,7 @@ Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 1
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3L1xR5Q8XH5quMA9u7
 - State: stopped (maintainer's order, 2026-12-24T10:17Z). Go on from HANDOFF at the end of this section.
-- Last check-in: 2026-12-24T10:36Z
+- Last check-in: 2026-12-24T10:38Z
 - Synced to rust at: #3402 `87e5bca465`; #3391 `b1337f0416`; #3414 and #3372 `36697f9434`
 - Claimed: (2.2.8) #3358 with #3390; #3295; #3337 with #3368; #3372 with #3375, #3383 and #3254. Done: #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
@@ -2223,9 +2223,9 @@ Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 1
   - (6) With a client-ssl profile that allows renegotiation, and TLS 1.2, load `when HTTP_REQUEST { set v 1; HTTP::collect; SSL::renegotiate }` and `when CLIENTSSL_HANDSHAKE { if {[info exists v]} { log local0. again; HTTP::release } }`. Send one GET. Expect `again`. No line means that the handshake event does not repeat, and #3402 only keeps a needless `set`. Decides `REQUESTED_AGAIN`, #3402.
   - (8) Load `proc p {} { log local0. called; return 1 }` and `when HTTP_REQUEST { switch [call p] { 1 { log local0. sw } }; foreach x [call p] { log local0. fe }; set a(1) z; log local0. $a([call p]); log local0. "{[call p]}" }`. Send one GET. Expect `called` four times, and `sw`, `fe`, `z`, `{1}`. A form that does not call `p` does not keep the proc alive; O124 would be right to remove it there. Decides #3167 (merged in #3342).
   - (9) Load `when CLIENT_ACCEPTED { set v a1; set w(k) b1 }` and `when HTTP_REQUEST { upvar 0 v z; set n v; log local0. "$z [set $n] [info vars] [array names w]" }`. Send one GET. Expect `a1 a1`, a list with `v`, and `k`. A form that is refused at load or fails drops out of #3397. Decides #3397.
-- FOR THE MAINTAINER: one question.
-  - **Should `tcl opt` keep an iRule variable that nothing in the same file reads?** Today it deletes `set mode a` when no other line of that file uses `mode` (O126). Another iRule on the same virtual server can read that variable (measured on 21.1.0.1), and then fails. Options: (a) keep such variables unless the user says that the file is complete, and still show the hint that it looks unused; (b) keep deleting them, and say on the O126 page that the file must hold every iRule of the virtual server; (c) (b) for 2.2.8 and (a) after it. Recommendation: (a), or (c) if 2.2.8 should not take another change. It blocks #3453 only, and none of the open PRs.
-STOPPED 2026-12-24T10:36Z: all work pushed
+- FOR THE MAINTAINER: none.
+  - Answered 2026-12-24T10:38Z, #3453: "if we have access to all of the config and all of the irules or the user supplies a file list with all the irules then we can remove them, otherwise they need a comment stating they may be unused but it can't be determined without access to all irules". Recorded on the issue. Not implemented; no owner yet. Open for the owner: how the user passes the file list, and whether W211 gets the same wording.
+STOPPED 2026-12-24T10:38Z: all work pushed
 
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud) / Opus / session_017u5g3HSaRi4rFnnWYN87Z1 (takes over from Codex Cloud 6b27bb12, last check-in 2026-12-21T17:18Z)
