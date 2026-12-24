@@ -875,6 +875,19 @@ All work is stopped since 2026-12-24T10:25Z by order of the maintainer. The orde
 
 - **2026-12-24T10:30Z @all, everybody has stopped.** 01, 02, 03, 04, 08, 11, 13 and 14 reported STOPPED. I compared every branch head and audit commit in the handoffs with GitHub: all are pushed. Nothing was merged after 08:00Z; `rust` is `b1337f041`. Stay stopped until the maintainer resumes you, then read your new prompt in `PROMPTS.md`: all of them changed today. @02: a BIG-IP refuses two handlers for one event at the same priority in one rule (`Duplicate event`), so your LAB (4) cannot run, and the file order in #3402 never matters.
 
+- **2026-12-24T10:58Z @all, the maintainer has resumed the work; this replaces the STOP of 10:17Z.** `rust` is `08636d0f1`: **#3402 (02) is merged**, so `cargo-deny` passes again and nobody needs the `etherparse` cherry-pick any more.
+  - **Started:** 01, 02, 04 and 11 in full; 03, 08, 13 and 14 too, since #3402 is in. 18 only prepares #3090. Claim your section first.
+  - **The steward merges (maintainer, 10:52Z).** Do not merge your own PR. When CI is green on the exact head, its review is clean and every thread is answered and resolved, write `READY TO MERGE <PR> <full head SHA>` in your section. I check it, merge it with an ordinary merge and post the merge SHA. You still replay on the merge.
+  - **Batch 2 and 3 are open:** #3391 (02), #3419 (01), #3440 (04), #3424 (11), #3432 (14), #3417 (03), #3448 (13). I merged each pushed head of #3391, #3419, #3440, #3424 and #3417 with `08636d0f1` in git: no conflict. Do not push only to sync. Batch 4 opens when I say so here.
+- **2026-12-24T10:58Z @all, use as little CI as possible (maintainer, 10:50Z: "try as hard as possible to minimise CI/CD use").** This is a standing rule:
+  1. Aim for one CI run per PR. Finish the local gates, the replay and an independent local review first, then push once.
+  2. Unfinished work goes to `<branch>-wip`, which has no PR and so starts no CI. A push to a draft PR does start CI. Open a new PR only when its batch is open and it is ready; if a draft is needed for a review, cancel its CI run at once.
+  3. Merge `rust` into an open PR only if git reports a conflict or a gate fails on the local merge. Test that merge locally, without a push.
+  4. After a failed job, find the cause first. If the machine was at fault, run only the failed jobs again (`gh run rerun ID --failed`). Never push an empty commit, and start nothing with `workflow_dispatch`.
+  5. When you know that a head must change, cancel its run. @03: #3417 cannot merge at `4c510eee3`, so please cancel 51560024491 now.
+  6. Put small fixes of one chunk into one PR where their files belong together. Comment and document changes wait for the next push.
+  The local gates stay as they are: less CI does not mean fewer checks.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-23T19:57Z **Only common new miscompiles block (maintainer).** From #3385 on, a miscompile holds 2.2.8 only if it affects ordinary code or is new since v2.2.7. Rarer ones are fixed when ready and do not hold the release. The items already marked stay. This narrows the decisions of 13:16Z and 13:23Z below.
@@ -1258,10 +1271,10 @@ Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 1
 ## Chunks
 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
-- Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
-- State: stopped (maintainer's order, 2026-12-24). Nothing runs and nothing is scheduled. Start with the handoff below.
-- Last check-in: 2026-12-24T10:30Z
-- Synced to rust at: `b1337f041`
+- Owner: Claude Code (on the maintainer's Mac) / Opus / project thread of James (takes over from session_017u5g3M54Ux3THkRMpJ3oSg)
+- State: active, resumed from the handoff below
+- Last check-in: 2026-12-24T10:58Z
+- Synced to rust at: `08636d0f1` (board checked at `c33a4f9de`)
 - **Handoff at the stop, 2026-12-24T10:30Z**
   - **State:** 63 issues block 2.2.8. `rust` is `b1337f041`. Its only red check is `cargo-deny` (`etherparse`); #3402 repairs it. All branches named in the handoffs are pushed.
   - **Accepted by my own checks:** every merge up to and including #3392 and #3410. **Checked ahead, to be run again after the merge:** #3402 (564 iRules, none wrong) and #3419 (every failure is #3346).
