@@ -3025,6 +3025,51 @@ fn a_foreach_body_does_not_change_the_elements_3515() {
     }
 }
 
+/// Elements with a computed key share one array, but no value: one that holds
+/// a list and another that holds a string do not shimmer.
+#[test]
+fn elements_with_a_computed_key_do_not_shimmer() {
+    for body in [
+        "array unset c\n        for {set i 0} {$i < $n} {incr i} {lappend c($i) [list $i]}\n        \
+         for {set i 0} {$i < $n} {incr i} {set c($i) [string trim $c($i)]}",
+        "array unset c\n        for {set i 0} {$i < $n} {incr i} {lappend c($i) [list $i]}\n        \
+         for {set i 0} {$i < $n} {incr i} {set c($i) [other $c($i)]}",
+    ] {
+        let source = format!(
+            "proc p {{n}} {{\n    foreach pass {{1 2 3}} {{\n        {body}\n    }}\n    \
+             return [array get c]\n}}\n"
+        );
+        let found = diagnostics_at(&source, "tcl8.6", &[]);
+        assert!(
+            found.iter().all(|(_, _, code)| !code.starts_with("S10")),
+            "{source}: {found:?}"
+        );
+    }
+}
+
+/// #3516: a call reads no store that comes after it, so the store is unused
+/// where no path leads from it to such a call.
+#[test]
+fn a_store_after_an_unseen_call_is_unused_3516() {
+    let unused = [
+        "proc p {r} {other $r; if {$r} {set q 1} else {set q 2}; return $r}\n",
+        "proc p {r} {if {$r} {other $r; set q 1}; return $r}\n",
+        "proc ::m::rf {a b} {return [list $a $b]}\n\
+         proc ::m::p {r} {if {$r} {set q [::m::rf $r 1]}; return $r}\n",
+    ];
+    let read = [
+        "proc p {r} {if {$r} {set q 1} else {set q 2}; other $r; return $r}\n",
+        "proc p {r} {foreach i $r {other $i; if {$i} {set q 1} else {set q 2}}; return $r}\n",
+    ];
+    for (sources, reported) in [(&unused[..], true), (&read[..], false)] {
+        for source in sources {
+            let found = diagnostics_at(source, "tcl8.6", &[]);
+            let unused = found.iter().any(|(_, _, code)| code == "W211");
+            assert_eq!(unused, reported, "{source}: {found:?}");
+        }
+    }
+}
+
 /// A literal that a command builds on in place is parsed once, so neither
 /// the merge nor the loop converts the accumulator back and forth.
 #[test]

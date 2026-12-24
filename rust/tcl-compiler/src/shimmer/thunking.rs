@@ -316,7 +316,8 @@ pub(super) fn per_loop_body_types(
 }
 
 /// The *base* symbols of every array element (`arr(key)`) the function
-/// names — `arr`, not the per-element symbols.
+/// names — `arr`, not the per-element symbols. A computed key (`arr($i)`) has
+/// no symbol of its own, so the statements that write one are read too.
 ///
 /// A literal-key element interns as its own symbol (`arr(k)`), but every
 /// element write also refreshes the array base as a synthetic may-def
@@ -334,9 +335,22 @@ pub(super) fn per_loop_body_types(
 /// so any one of them could otherwise turn two stable-but-different elements
 /// into a spurious shimmer (FP-SH-13).
 pub(super) fn array_element_symbols(ssa: &SsaFunction) -> HashSet<Symbol> {
+    let computed = ssa
+        .blocks
+        .values()
+        .flat_map(|block| &block.statements)
+        .filter_map(|stmt| match &stmt.statement {
+            Statement::AssignConst { name, .. }
+            | Statement::AssignExpr { name, .. }
+            | Statement::AssignValue { name, .. }
+            | Statement::Incr { name, .. } => Some(name.as_str()),
+            _ => None,
+        });
     ssa.var_names()
         .iter()
-        .filter_map(|name| ssa.var_symbol(split_array_ref(name)?.0))
+        .map(AsRef::as_ref)
+        .chain(computed)
+        .filter_map(|name: &str| ssa.var_symbol(split_array_ref(name)?.0))
         .collect()
 }
 

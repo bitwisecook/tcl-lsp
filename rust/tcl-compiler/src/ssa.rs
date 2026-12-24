@@ -1595,15 +1595,46 @@ fn nonlocal_names_and_defsites(
     }
     // Code the module cannot see may read any name, so a merge ahead of it is
     // one it observes.
-    let runs_unseen = reachable
-        .iter()
-        .filter_map(|bn| func.blocks.get(bn))
-        .flat_map(|block| &block.statements)
-        .any(may_read_any_name);
-    if runs_unseen {
-        nonlocal_names.extend(defsites.keys().cloned());
+    let ahead = blocks_ahead_of_unseen_code(func, reachable);
+    if !ahead.is_empty() {
+        nonlocal_names.extend(
+            defsites
+                .iter()
+                .filter(|(_, sites)| !sites.is_disjoint(&ahead))
+                .map(|(name, _)| name.clone()),
+        );
     }
     (nonlocal_names, defsites)
+}
+
+/// The blocks from whose end control can pass to a call that
+/// [`may_read_any_name`].
+fn blocks_ahead_of_unseen_code(
+    func: &cfg::Function,
+    reachable: &HashSet<BlockId>,
+) -> FxHashSet<BlockId> {
+    let mut work: Vec<BlockId> = reachable
+        .iter()
+        .filter(|id| {
+            func.blocks
+                .get(id)
+                .is_some_and(|block| block.statements.iter().any(may_read_any_name))
+        })
+        .copied()
+        .collect();
+    let mut ahead = FxHashSet::default();
+    if work.is_empty() {
+        return ahead;
+    }
+    let predecessors = func.predecessors_fx();
+    while let Some(id) = work.pop() {
+        for previous in predecessors.get(&id).into_iter().flatten() {
+            if ahead.insert(*previous) {
+                work.push(*previous);
+            }
+        }
+    }
+    ahead
 }
 
 /// Whether control can pass from the end of one of `from` to `target`.
