@@ -3678,3 +3678,56 @@ puts [::apply#0 [lindex $argv 0]]
         );
     }
 }
+
+/// #3382: two elements of one array are two variables. A comparison of one
+/// variable with itself still folds.
+#[test]
+fn two_elements_of_an_array_are_not_one_operand() {
+    let programs = [
+        (
+            "proc f {} {array set d {a 1 b 2}; return [expr {$d(a) < $d(b)}]}\nputs [f]\n",
+            "",
+        ),
+        (
+            "proc f {} {array set d {a 1 b 2}; return [expr {$d(a) == $d(b)}]}\nputs [f]\n",
+            "",
+        ),
+        (
+            "proc f {x} {array set d {a 1 b 2}; set y [expr {$d(a) & $d(b)}]; set z [expr {$d(a) | $d(b)}]; puts $y$z; while {$d(a) < $d(b)} {incr d(a)}; puts $d(a)}\nf 1\n",
+            "",
+        ),
+        (
+            "proc f {n} {set d(b) 9; set d(a) [expr {$n % 7}]; if {$d(a) < $d(b)} {return less}; return more}\nputs [f 3]\n",
+            "if {$d(a) < $d(b)}",
+        ),
+        (
+            "proc g {n} {upvar 1 $n d; if {$d(x) < $d(y)} {return less}; return more}\nset q(x) 1; set q(y) 2; puts [g q]\n",
+            "if {$d(x) < $d(y)}",
+        ),
+        (
+            "proc f {i} {set d(1) 5; set d(2) 6; puts [expr {$d([incr i]) - $d([incr i])}]; puts [expr {$d($i) - $d($i)}]}\nf 0\n",
+            "{$d([incr i]) - $d([incr i])}",
+        ),
+        (
+            "proc f {n} {set d(b) 9; set d(a) [expr {$n % 7}]; return [expr {!($d(a) < $d(b))}][expr {$d(a) <= $d(b)}][expr {$d(a) - $d(b)}][expr {$d(a) / $d(b)}][expr {$d(a) % $d(b)}][expr {$d(a) ^ $d(b)}][expr {$d(a) & $d(b)}][expr {$d(a) | $d(b)}][expr {$d(a) == $d(b) ? 1 : 2}]}\nputs [f 3]\n",
+            "",
+        ),
+        (
+            "proc f {n} {set a 1; set d(b) 2; set d(c) 3; set r [expr {$d(b) * $d(b)}]; return $r[expr {$d(b) != $d(c)}][expr {$d(c) >= $d(c)}]}\nputs [f 3]\n",
+            "",
+        ),
+        (
+            "proc f {x} {return [expr {$x < $x}]}\nputs [f 3]\n",
+            "return 0",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, written) in programs {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert!(
+                optimised.contains(written),
+                "tcl{series}: expected {written}\n{source}\n---\n{optimised}"
+            );
+        }
+    }
+}

@@ -115,6 +115,8 @@ static SUBCOMMANDS: &[SubCommand] = &[
         closed_value_args: &[0],
         // `-strict` is documented only under decoding for every format
         // (base64/hex/uuencode); encoding takes no `-strict` option.
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: const {
             &[OptionSpec {
                 name: "-strict",
@@ -166,6 +168,8 @@ static SUBCOMMANDS: &[SubCommand] = &[
         // (`hex` takes no encoding options at all — noted in each option's
         // `detail`, since the registry does not model per-`format` option
         // sets). Neither option is present under decoding.
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: const {
             &[
                 OptionSpec {

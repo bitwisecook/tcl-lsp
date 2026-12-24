@@ -253,6 +253,8 @@ pub fn spec() -> CommandSpec {
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::completion::RETURN),
         forms: FORMS,
         context_gate: Some(return_context_gate),
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: const {
             &[
                 OptionSpec {
