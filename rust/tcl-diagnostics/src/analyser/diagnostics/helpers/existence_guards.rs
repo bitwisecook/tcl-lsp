@@ -260,7 +260,7 @@ pub(in super::super) fn block_dominated_by(
 /// The query operands of `node` whose truth value the branch's `edge`
 /// decides, each with that value: both operands of `&&` on its true edge and
 /// of `||` on its false edge, through `!`. Nothing else is implied.
-fn bound_atoms<'a>(
+pub(in super::super) fn bound_atoms<'a>(
     node: &'a tcl_syntax::expr::ExprNode,
     edge: bool,
     out: &mut Vec<(&'a tcl_syntax::expr::ExprNode, bool)>,

@@ -746,6 +746,107 @@ pub fn dynamic_name_barrier_in(
     barrier
 }
 
+/// Where a function writes names the program computes, for advice about a
+/// read. No transform may rely on it: a command whose identity the source walk
+/// lost is read as it is spelled, where [`dynamic_name_barrier_in`] takes it to
+/// do anything.
+#[derive(Debug, Clone, Default)]
+pub struct AuthoredNameWrites {
+    /// A write no block owns.
+    unplaced: bool,
+    /// Each write's block, and where the text of its statement ends.
+    sites: Vec<(crate::command_binding::cfg::BlockId, u32)>,
+}
+
+impl AuthoredNameWrites {
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        !self.unplaced && self.sites.is_empty()
+    }
+
+    /// Whether some write may run before the read at offset `at` of `block`.
+    /// The words of the writing statement itself are read before it writes.
+    #[must_use]
+    pub fn may_precede(
+        &self,
+        cfg: &CfgFunction,
+        block: crate::command_binding::cfg::BlockId,
+        at: u32,
+    ) -> bool {
+        self.unplaced
+            || self.sites.iter().any(|&(site, end)| {
+                if site == block {
+                    end <= at
+                } else {
+                    reaches(cfg, site, block)
+                }
+            })
+    }
+}
+
+fn reaches(
+    cfg: &CfgFunction,
+    from: crate::command_binding::cfg::BlockId,
+    to: crate::command_binding::cfg::BlockId,
+) -> bool {
+    let mut seen = std::collections::HashSet::from([from]);
+    let mut work = vec![from];
+    while let Some(block) = work.pop() {
+        if block == to {
+            return true;
+        }
+        work.extend(
+            cfg.block_successors(block)
+                .into_iter()
+                .filter(|next| seen.insert(*next)),
+        );
+    }
+    false
+}
+
+/// [`AuthoredNameWrites`] over the blocks `executable` admits.
+#[must_use]
+pub fn authored_name_writes_in(
+    cfg: &CfgFunction,
+    registry: FactView<'_>,
+    config: LexerConfig,
+    executable: impl Fn(&crate::command_binding::cfg::BlockId) -> bool,
+) -> AuthoredNameWrites {
+    let spelled = Commands::spelled(registry, &cfg.declared_frame_effects);
+    let writes = |proved: DynamicNameBarrier, authored: &dyn Fn() -> DynamicNameBarrier| {
+        proved.writes && (proved != DynamicNameBarrier::OPAQUE_SCRIPT || authored().writes)
+    };
+    let mut sites: Vec<_> = cfg
+        .facts
+        .authored_frame_writes
+        .iter()
+        .copied()
+        .filter(|(block, _)| executable(block))
+        .collect();
+    for (id, block) in cfg.blocks.iter().filter(|(id, _)| executable(id)) {
+        for (index, stmt) in block.statements.iter().enumerate() {
+            if writes(
+                statement_barrier_for_cfg(stmt, (cfg, *id, index), registry, config),
+                &|| statement_barrier_with_commands(stmt, None, spelled, config),
+            ) {
+                sites.push((*id, stmt.span().end()));
+            }
+        }
+        if block.terminator.as_ref().is_some_and(|terminator| {
+            writes(
+                terminator_barrier_for_cfg(terminator, cfg, registry, config),
+                &|| terminator_barrier_with_commands(terminator, spelled, config),
+            )
+        }) {
+            sites.push((*id, u32::MAX));
+        }
+    }
+    AuthoredNameWrites {
+        unplaced: cfg.facts.authored_frame_writes_unplaced,
+        sites,
+    }
+}
+
 /// Computed-name facts for an explicitly standalone statement scan.
 /// Source-producing consumers use [`statement_barrier_for_cfg`].
 #[must_use]
@@ -887,15 +988,26 @@ struct Commands<'a> {
     // profile-less standalone mode.
     metadata: Option<crate::registry_invocation::InvocationMetadataSelection<'a>>,
     standalone: bool,
+    /// Nested commands are read from the words' text, for a source whose
+    /// walk lost them.
+    spelled: bool,
 }
 
 impl<'a> Commands<'a> {
+    fn spelled(registry: FactView<'a>, declared: &'a DeclaredFrameEffects) -> Self {
+        Self {
+            spelled: true,
+            ..Self::standalone(registry, declared)
+        }
+    }
+
     fn standalone(registry: FactView<'a>, declared: &'a DeclaredFrameEffects) -> Self {
         Self {
             registry,
             declared,
             metadata: Some(crate::registry_invocation::InvocationMetadataSelection::Standalone),
             standalone: true,
+            spelled: false,
         }
     }
 
@@ -914,6 +1026,7 @@ impl<'a> Commands<'a> {
             declared: &cfg.declared_frame_effects,
             metadata,
             standalone: owner.is_standalone(),
+            spelled: false,
         }
     }
 
@@ -965,6 +1078,11 @@ fn scan_call_with_tokens(
             return;
         }
         scan_original_substitutions(tokens, commands, barrier, config);
+        return;
+    }
+    if !commands.standalone && crate::execution_region::frame_effects_are_lowered_phases(tokens) {
+        // The words were evaluated at the boundary before the phases, and
+        // each phase's own statements are scanned where they are lowered.
         return;
     }
     if !commands.standalone
@@ -1118,6 +1236,21 @@ fn scan_original_substitutions(
     barrier: &mut DynamicNameBarrier,
     config: LexerConfig,
 ) {
+    if commands.spelled {
+        let braced = (0..tokens.argv_texts.len()).map(|word| {
+            word.checked_sub(1)
+                .is_some_and(|index| tokens.arg_is_braced_literal(index))
+        });
+        for (text, _) in tokens
+            .argv_texts
+            .iter()
+            .zip(braced)
+            .filter(|(_, braced)| !braced)
+        {
+            scan_text(text, commands, barrier, 0, config);
+        }
+        return;
+    }
     let Some(metadata) = commands.metadata else {
         *barrier = barrier.union(DynamicNameBarrier::OPAQUE_SCRIPT);
         return;

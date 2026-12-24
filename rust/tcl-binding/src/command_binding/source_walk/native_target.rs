@@ -172,7 +172,7 @@ fn unmodelled_native_reentry(
         return if state.stock_tclsh_stdout {
             NativeReentry::None
         } else {
-            NativeReentry::Unwalked
+            NativeReentry::ChannelHandler
         };
     }
     if state.stock_tclsh_stdout && delegates_stock_script_effects(native, facts, incoming, context)

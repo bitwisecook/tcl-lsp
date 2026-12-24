@@ -43,6 +43,10 @@ struct PhiUndefIndex<'a> {
     phi_block: &'a super::super::helpers::PhiBlockMap,
     pub(super) killed: &'a FxHashSet<tcl_lowering::def_use::StorageValueKey>,
     may_defs: &'a super::super::helpers::MayDefMap,
+    lifecycles: &'a rustc_hash::FxHashMap<
+        tcl_binding::command_binding::cfg::BlockId,
+        tcl_binding::command_binding::cfg::BlockId,
+    >,
 }
 
 fn return_undefined_variable_message(name: &str, defined_vars: &HashSet<String>) -> String {
@@ -86,11 +90,13 @@ impl Analyser {
             killed,
             may_defs,
         } = build_phi_undef_index(fu, considered, registry.facts(), &ctx.supp.call_steps);
+        let lifecycles = super::super::helpers::unconstrained_lifecycles(&fu.cfg);
         let phi_idx = PhiUndefIndex {
             phi_def: &phi_def,
             phi_block: &phi_block,
             killed: &killed,
             may_defs: &may_defs,
+            lifecycles: &lifecycles,
         };
         // Every `return_read_fires_w210` call below traces the same phi graph
         // with the same context, so they share one memo (issue #2021).
@@ -176,7 +182,9 @@ impl Analyser {
                     .map_or(FactView::Pending, |symbol| {
                         fu.existence(symbol, ExistencePoint::Exit(bn))
                     });
-                if reportable(&fact).is_none() {
+                if reportable(&fact).is_none()
+                    || ctx.constrained.may_bind(self, ctx.frame(), &name, span)
+                {
                     continue;
                 }
                 reported.insert(name.clone());
@@ -235,6 +243,7 @@ impl Analyser {
             dialect: ctx.dialect,
             ssa: &fu.ssa,
             preserved: &fu.sccp.preserved,
+            lifecycles: phi_idx.lifecycles,
         };
         let Some(cell_name) = fu.ssa.cell_key(symbol) else {
             return false;

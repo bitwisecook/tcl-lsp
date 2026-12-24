@@ -60,7 +60,13 @@ pub(in super::super) struct UndefSuppression {
     /// marker for it ([`tcl_lowering::ssa::is_unseen_call_marker`]). A name nothing in
     /// the function assigns may be one that code set, so a read of it that
     /// follows a marker is no read before it is set. Suppress-only.
-    unseen_call_sites: Vec<(BlockId, usize)>,
+    unseen_call_sites: Vec<(BlockId, usize, bool)>,
+    /// Merges of the entry binding with values written since: what such a
+    /// merge lacks, code the module cannot see may have supplied.
+    entry_merges: FxHashSet<(
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    )>,
     /// Names written by a `Traits::SCRIPT_CONCATENATES_ARGS` call whose
     /// script the lowering left as an opaque barrier — `eval set l2 hello`
     /// really does set `l2` in the caller's own frame, but its words reach
@@ -191,24 +197,49 @@ impl UndefSuppression {
         })
     }
 
+    /// Whether the binding `key` is the one the function was entered with, or
+    /// a merge of it with nothing but values.
+    pub(in super::super) fn rests_on_entry(
+        &self,
+        key: &(
+            tcl_names::variable::VariableCellKey,
+            tcl_lowering::ssa::Version,
+        ),
+        ssa: &tcl_lowering::ssa::SsaFunction,
+    ) -> bool {
+        if self.killed.contains(key) {
+            return false;
+        }
+        let version = ssa
+            .cell_symbol(&key.0)
+            .map_or(key.1, |symbol| ssa.binding_version(symbol, key.1));
+        version == 0 || self.entry_merges.contains(&(key.0.clone(), version))
+    }
+
     /// Whether code the module cannot see runs before the read at `index` of
     /// `block` — earlier in the block, or in a block that dominates it; `index`
     /// -1 is the block's terminator. A read in the statement a marker stands
     /// ahead of is after it, as the marker for a substitution's command stands
-    /// ahead of its host.
+    /// ahead of its host. Out of sight, a procedure's callee makes an `element`
+    /// of an array it is told of in more ways than it makes a variable.
     pub(in super::super) fn unseen_call_before(
         &self,
         ssa: &tcl_lowering::ssa::SsaFunction,
         block: BlockId,
         index: i32,
+        element: bool,
     ) -> bool {
-        self.unseen_call_sites.iter().any(|&(site, at)| {
-            if site == block {
-                usize::try_from(index).map_or(true, |index| at < index)
-            } else {
-                tcl_lowering::loops::dominates(ssa, site, block)
-            }
-        })
+        self.unseen_call_sites
+            .iter()
+            .any(|&(site, at, every_name)| {
+                if !every_name && !element {
+                    false
+                } else if site == block {
+                    usize::try_from(index).map_or(true, |index| at < index)
+                } else {
+                    tcl_lowering::loops::dominates(ssa, site, block)
+                }
+            })
     }
 
     /// The name-level suppressions, none of them a substitution's write.
@@ -475,6 +506,7 @@ pub(in super::super) fn build_undef_suppression(
     // Phi versions that can reach an undef origin on some executable path —
     // a statement read of one is read-before-set. The per-use existence
     // guard + suppression set still apply in the emitter loop.
+    let lifecycles = super::phi_undef::unconstrained_lifecycles(&fu.cfg);
     let undef_ctx = PhiUndefCtx {
         registry: commands.facts(),
         phi_def: &phi_def,
@@ -489,6 +521,7 @@ pub(in super::super) fn build_undef_suppression(
         dialect,
         ssa: &fu.ssa,
         preserved: &fu.sccp.preserved,
+        lifecycles: &lifecycles,
     };
     let mut can_undef: FxHashSet<(
         tcl_names::variable::VariableCellKey,
@@ -536,12 +569,34 @@ pub(in super::super) fn build_undef_suppression(
             }
         }
     }
+    let mut entry_merges: FxHashSet<_> = phi_def.keys().cloned().collect();
+    loop {
+        let kept = entry_merges
+            .iter()
+            .filter(|key| {
+                phi_def.get(key).is_some_and(|phi| {
+                    phi.incoming.values().all(|version| {
+                        let origin = (key.0.clone(), fu.ssa.binding_version(phi.name, *version));
+                        !killed.contains(&origin)
+                            && !may_defs.contains_key(&origin)
+                            && (!phi_def.contains_key(&origin) || entry_merges.contains(&origin))
+                    })
+                })
+            })
+            .cloned()
+            .collect::<FxHashSet<_>>();
+        if kept.len() == entry_merges.len() {
+            break;
+        }
+        entry_merges = kept;
+    }
     let loop_entry_only_undef =
         build_loop_entry_only_undef(fu, &can_undef, &undef_ctx, rules, &mut memo);
     let mut s = UndefSuppression {
         cmd_sub_writes: collect_expr_cmd_sub_writes(fu, considered, semantics),
         script_concat_writes: collect_script_concat_writes(fu, considered, semantics),
         unseen_call_sites: collect_unseen_call_sites(fu, considered, initial_global, semantics),
+        entry_merges,
         killed,
         call_steps,
         can_undef,

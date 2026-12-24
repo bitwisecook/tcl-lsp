@@ -19,6 +19,7 @@
 //! W210 and W213: the reads of each undefined def-use chain, and the guards, existence queries and barriers that excuse one.
 
 use super::super::helpers::{UndefSuppression, block_dominated_by, collect_existence_guards};
+use super::spelled_reads::{self, SpelledReads};
 use super::{
     DeclaredReadProofs, ReadBeforeSetCtx, StartupReadFacts, StaticReadUseScope, rbs_read_option,
     rbs_trace_count, rbs_trace_enabled, rbs_trace_read, reportable, startup_read_facts,
@@ -84,6 +85,8 @@ struct W210DeclarationReads<'a> {
     advice: Option<&'a tcl_binding::script_binds::AuthoredProcedureReadAdvice>,
     statics: Option<&'a StaticReadUseScope<'a>>,
     pub(super) scope_aliases: &'a HashSet<String>,
+    constrained: &'a super::ConstrainedScripts,
+    frame: super::constraint_guards::ReadFrame<'a>,
 }
 
 /// Facts used while recording the read sites of one undef def-use chain.
@@ -151,7 +154,10 @@ impl Analyser {
         // Unknown writers retire physical absence proofs. Declaration advice
         // must establish a particular original read; ownership of the whole
         // body does not close an unknown option grammar or caller frame.
-        if fu.dynamic_names.writes {
+        if !fu
+            .authored_name_writes(self.profile_registry().facts())
+            .is_empty()
+        {
             let potential = ir_proc.and_then(|procedure| {
                 let declaration = rbs_read_option(
                     "read_recipe",
@@ -201,6 +207,8 @@ impl Analyser {
             declaration_advice.as_ref(),
             &mut w210_min,
         );
+
+        self.collect_opaque_loop_unset_reads(fu, &mut w210_min);
 
         let potential = declaration_advice.as_ref().and_then(|declaration| {
             rbs_read_option(
@@ -252,6 +260,8 @@ impl Analyser {
                 advice: declaration_advice,
                 statics: alternatives.as_ref(),
                 scope_aliases: ctx.scope_aliases,
+                constrained: ctx.constrained,
+                frame: ctx.frame(),
             },
             w210_min,
         );
@@ -360,7 +370,10 @@ impl Analyser {
             // dataflow cannot see those writers, so an otherwise-unresolved
             // qualified read is conservatively exempt. A same-unit `unset`
             // records a killed chain, however, so it must still be reported.
-            if cell_name.namespace_membership_for_advice().is_some()
+            // The initial frame's own simple names are written here, so only
+            // a spelling that names a namespace is exempt there.
+            if (!ctx.initial_global || tcl_syntax::naming::is_qualified(var.as_bytes()))
+                && cell_name.namespace_membership_for_advice().is_some()
                 && !ctx.supp.killed.contains(&physical_key)
             {
                 continue;
@@ -432,6 +445,54 @@ impl Analyser {
         }
     }
 
+    /// Where the text at `span` first reads the value of `var` while it is not
+    /// set, given whether it is `bound` where the text starts.
+    fn spelled_value_read(
+        &self,
+        span: tcl_lexer::Span,
+        var: &str,
+        bound: bool,
+    ) -> Option<tcl_lexer::Span> {
+        let Some(text) = super::super::helpers::source_slice(&self.source, span) else {
+            return (!bound).then_some(span);
+        };
+        let registry = self.profile_registry();
+        SpelledReads::new(var, registry.facts(), self.lexer_config().nested(), bound)
+            .first_unset(&text, span.start())
+    }
+
+    /// Reads after an `unset` inside a loop the CFG keeps as one statement.
+    fn collect_opaque_loop_unset_reads(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        reads: &mut std::collections::HashMap<String, tcl_lexer::Span>,
+    ) {
+        let registry = self.profile_registry();
+        for (id, block) in &fu.cfg.blocks {
+            if !fu.sccp.executable_blocks.contains(id) {
+                continue;
+            }
+            for statement in &block.statements {
+                if !is_opaque_loop(statement, registry.facts()) {
+                    continue;
+                }
+                let span = fu.abs_span(statement.span());
+                let Some(text) = super::super::helpers::source_slice(&self.source, span) else {
+                    continue;
+                };
+                for name in spelled_reads::unset_names(
+                    &text,
+                    registry.facts(),
+                    self.lexer_config().nested(),
+                ) {
+                    if let Some(read) = self.spelled_value_read(span, &name, true) {
+                        reads.entry(name).or_insert(read);
+                    }
+                }
+            }
+        }
+    }
+
     /// Record the earliest read-before-set span for one undef def-use chain
     /// (and emit any W213 `unset`-without-`-nocomplain`).  Walks the chain's
     /// uses, skipping phi-incoming pseudo-uses, auto-creating read-modify-write
@@ -452,7 +513,7 @@ impl Analyser {
         let Some(physical_key) = fu.def_use.physical_value_key(&fu.ssa, chain.key) else {
             return;
         };
-        let (cell_name, version) = &chain.key;
+        let (cell_name, _) = &chain.key;
         let Some(symbol) = fu.def_use.symbol(&fu.ssa, *cell_name) else {
             return;
         };
@@ -503,15 +564,18 @@ impl Analyser {
             }) {
                 continue;
             }
-            // A name nothing in the function assigns, read after code the module
-            // cannot see: the code may have set it, as a sourced file or a
-            // command the module does not define may set a global.
-            if *version == 0
+            // A name the entry binding still holds on some path, read after code
+            // the module cannot see: the code may have set it, as a sourced file
+            // or a command the module does not define may set a global.
+            if ctx.supp.rests_on_entry(&physical_key, &fu.ssa)
                 && fu.cfg.block_id(&use_site.block).is_some_and(|block| {
                     ctx.supp
-                        .unseen_call_before(&fu.ssa, block, use_site.statement_index)
+                        .unseen_call_before(&fu.ssa, block, use_site.statement_index, false)
                 })
             {
+                continue;
+            }
+            if written_under_another_key(fu, symbol, use_site) {
                 continue;
             }
             let Some(block) = fu.cfg.block_by_name(&use_site.block) else {
@@ -631,15 +695,17 @@ impl Analyser {
             // so the version-0 chain shows a read with no visible def and
             // W210 would false-fire. This is the only place the body-local
             // write is visible.
-            if barrier_body_locally_sets(
-                stmt_opt,
-                var,
-                &self.source,
-                &self.result,
-                &self.analysis_context(),
-                tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, use_id, use_index)
-                    .source_tokens(),
-            ) {
+            if !stmt_opt.is_some_and(|stmt| is_opaque_loop(stmt, self.profile_registry().facts()))
+                && barrier_body_locally_sets(
+                    stmt_opt,
+                    var,
+                    &self.source,
+                    &self.result,
+                    &self.analysis_context(),
+                    tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, use_id, use_index)
+                        .source_tokens(),
+                )
+            {
                 continue;
             }
             // A statement the lowering synthesised to carry an effect — the
@@ -875,6 +941,32 @@ impl Analyser {
             if static_alternative {
                 continue;
             }
+            // A name the statement's own text never reads: an existence query
+            // nested in an expression, or a global its callee asks about. A read
+            // proved inside the statement already has the closer anchor.
+            let read_span = if read_span == span
+                && (use_site.kind == UseKind::VariableName
+                    || stmt_opt
+                        .is_some_and(|stmt| is_opaque_loop(stmt, self.profile_registry().facts())))
+            {
+                if w210_min.get(var).is_some_and(|proved| {
+                    span.start() <= proved.start() && proved.end() <= span.end()
+                }) {
+                    continue;
+                }
+                let Some(read) = self.spelled_value_read(span, var, false) else {
+                    continue;
+                };
+                read
+            } else {
+                read_span
+            };
+            if declaration
+                .constrained
+                .may_bind(self, declaration.frame, var, read_span)
+            {
+                continue;
+            }
             rbs_trace_read("chain_candidate", var, read_span);
             w210_min
                 .entry(var.to_owned())
@@ -905,6 +997,58 @@ fn suppress_declared_read_warnings(
             || super::super::helpers::original_read_occurrence_at_span(fu, *span)
                 .is_some_and(|value| ctx.supp.killed.contains(&value))
     });
+}
+
+/// Whether the read at `use_site` follows a write of the same name that the
+/// SSA form keyed to another storage. The walk stops placing names in a frame
+/// after a statement it knows to fail, and the read is keyed by its spelling.
+fn written_under_another_key(
+    fu: &tcl_unit::api::FunctionUnit,
+    symbol: tcl_lowering::ssa::Symbol,
+    use_site: &tcl_lowering::def_use::UseSite,
+) -> bool {
+    if !matches!(
+        fu.ssa.cell_key(symbol),
+        Some(tcl_names::variable::VariableCellKey::Authored(_))
+    ) {
+        return false;
+    }
+    let Some(block) = fu.ssa.block_id(&use_site.block) else {
+        return false;
+    };
+    let before = usize::try_from(use_site.statement_index).unwrap_or(usize::MAX);
+    let name = fu.ssa.var_name(symbol);
+    fu.ssa.blocks.iter().any(|(&id, data)| {
+        let statements = if id == block {
+            &data.statements[..before.min(data.statements.len())]
+        } else if block_dominated_by(&fu.ssa, block, id) {
+            &data.statements[..]
+        } else {
+            return false;
+        };
+        statements.iter().any(|statement| {
+            statement
+                .defs
+                .keys()
+                .any(|&other| other != symbol && fu.ssa.var_name(other) == name)
+        })
+    })
+}
+
+/// Whether `stmt` is a loop whose body the CFG keeps as text.
+fn is_opaque_loop(
+    stmt: &tcl_binding::command_binding::ir::Statement,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> bool {
+    matches!(
+        stmt,
+        tcl_binding::command_binding::ir::Statement::Barrier { command, args, .. }
+            if spelled_reads::is_loop(
+                command,
+                &args.iter().map(String::as_str).collect::<Vec<_>>(),
+                registry,
+            )
+    )
 }
 
 /// Synthetic effect statements have no original argv for a diagnostic anchor.

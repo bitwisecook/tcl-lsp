@@ -30,14 +30,17 @@
 //! check (W128).
 
 mod constant_conditions;
+mod constraint_guards;
 mod dead_stores;
 mod declared_reads;
 mod no_match_outputs;
 mod read_before_set;
 mod return_reads;
 mod signed_scans;
+mod spelled_reads;
 mod unused_bindings;
 mod value_domains;
+pub(super) use constraint_guards::ConstrainedScripts;
 
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 #[cfg(test)]
@@ -95,6 +98,16 @@ pub(super) struct ReadBeforeSetCtx<'a> {
     pub extra_known_defined: &'a HashSet<String>,
     pub cell_facts: &'a super::helpers::DiagnosticCellFacts,
     pub supp: &'a UndefSuppression,
+    pub constrained: &'a ConstrainedScripts,
+}
+
+impl ReadBeforeSetCtx<'_> {
+    fn frame(&self) -> constraint_guards::ReadFrame<'_> {
+        constraint_guards::ReadFrame {
+            initial_global: self.initial_global,
+            scope_aliases: self.scope_aliases,
+        }
+    }
 }
 
 /// Existing absence proofs and guards used to classify declared reads.
@@ -120,6 +133,16 @@ pub(super) struct ReturnUndefCtx<'a> {
     pub defined_vars: &'a HashSet<String>,
     pub considered: &'a HashSet<tcl_binding::command_binding::cfg::BlockId>,
     pub supp: &'a UndefSuppression,
+    pub constrained: &'a ConstrainedScripts,
+}
+
+impl ReturnUndefCtx<'_> {
+    fn frame(&self) -> constraint_guards::ReadFrame<'_> {
+        constraint_guards::ReadFrame {
+            initial_global: self.initial_global,
+            scope_aliases: self.scope_aliases,
+        }
+    }
 }
 
 /// Registry-owned startup lifecycle facts for one SSA variable version.

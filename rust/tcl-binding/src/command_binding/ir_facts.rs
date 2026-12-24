@@ -22,7 +22,7 @@
 //! what fills each for [`BindingReceipts`], and the extension traits here hold
 //! the operations over a node that read binding's records.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use tcl_core_types::ProcedureId;
@@ -124,6 +124,13 @@ pub struct FunctionFacts {
     pub caller_frame_barriers: HashMap<BlockId, crate::dynamic_names::DynamicNameBarrier>,
     /// The part of [`Self::caller_frame_barrier`] no block owns.
     pub caller_frame_barrier_unplaced: crate::dynamic_names::DynamicNameBarrier,
+    /// Each call that, read as it is spelled, writes names in this frame that
+    /// no analysis can enumerate: its block and where its text ends. A call the source walk lost
+    /// the identity of raises [`Self::caller_frame_barrier`] and not this one,
+    /// which only advice may read.
+    pub authored_frame_writes: HashSet<(BlockId, u32)>,
+    /// Such a call that no block owns.
+    pub authored_frame_writes_unplaced: bool,
 }
 
 impl Default for FunctionFacts {
@@ -141,6 +148,8 @@ impl Default for FunctionFacts {
             caller_frame_barrier: crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_barriers: HashMap::new(),
             caller_frame_barrier_unplaced: crate::dynamic_names::DynamicNameBarrier::default(),
+            authored_frame_writes: HashSet::new(),
+            authored_frame_writes_unplaced: false,
         }
     }
 }

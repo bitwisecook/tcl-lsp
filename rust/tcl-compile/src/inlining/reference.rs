@@ -204,6 +204,7 @@ pub(super) fn lower_definition(
                 registry, input, config, profile,
             );
             let mut options = entry.options();
+            options.trusted_package_loaders = &[];
             options.compilation_scope = tcl_runtime_api::SourceCompilationScope::WholeModule;
             let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry, config)
                 .with_dialect(profile)

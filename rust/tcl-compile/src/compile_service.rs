@@ -508,6 +508,8 @@ impl BytecodeCompileService {
             Some(profile),
         );
         let mut options = entry.options();
+        // A compiler for execution cannot assert which package will load.
+        options.trusted_package_loaders = &[];
         options.compilation_scope = ModuleEmissionScope::WholeModule;
         // The VM's embedder can register commands the profile's catalogue
         // does not describe (`Vm::enable_threads` offers the `Thread` package).

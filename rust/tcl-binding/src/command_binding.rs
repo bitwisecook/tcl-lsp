@@ -852,6 +852,7 @@ pub use source_walk::{
 };
 pub use trusted_packages::{
     TrustedCommandLookup, TrustedPackageLoader, declared_surface_package_loader,
+    stock_body_provider_loader, stock_distribution_loaders,
 };
 use trusted_packages::{
     apply_package_transition, trusted_loader_is_selected, trusted_package_loader,

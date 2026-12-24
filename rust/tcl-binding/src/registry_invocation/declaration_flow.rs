@@ -190,6 +190,8 @@ pub struct DeclarationLifecycleInvocation {
     pub(crate) arguments: Vec<Option<String>>,
     pub(crate) argument_offset: usize,
     pub(crate) dialect: tcl_native_model::InvocationDialect,
+    /// The argument that constrains the phases, counted as `arguments` is.
+    constraint: Option<usize>,
 }
 
 /// Exact original declaration layout under its selected provider semantics.
@@ -205,6 +207,13 @@ pub(crate) fn declaration_lifecycle_invocation(
 }
 
 impl DeclarationLifecycleInvocation {
+    /// The written word of `tokens` that constrains the phases.
+    #[must_use]
+    pub fn constraint_word(&self, tokens: &CommandTokens) -> Option<tcl_lexer::Span> {
+        let written = self.effective.written_argument(self.constraint?)?;
+        Some(tokens.words().get(written + 1)?.source().span)
+    }
+
     pub(crate) fn for_layout(
         registry: FactView<'_>,
         tokens: &CommandTokens,
@@ -261,6 +270,9 @@ impl DeclarationLifecycleInvocation {
                     .collect(),
                 argument_offset: facts.argument_offset,
                 dialect,
+                constraint: contract
+                    .constraint_argument(arguments)
+                    .map(|argument| argument + facts.argument_offset),
             };
             if agreed.as_ref().is_some_and(|old| old != &selected) {
                 return None;

@@ -1,0 +1,368 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The first read of a variable that source text spells before it sets it.
+//!
+//! A loop whose condition the CFG cannot place keeps its body as text, and an
+//! expression or nested script may hold a read no statement anchors. The walk
+//! follows the text in evaluation order: a variable is set after a branch only
+//! where every path that goes on sets it, by a write, a link or a satisfied
+//! `[info exists x]`. A loop's first pass is the one read, and it may not run.
+
+use tcl_binding::existence_query::QueryReading;
+use tcl_lexer::{LexerConfig, Span, TokenType};
+use tcl_registry::clause_grammar::{ClauseTiming, LoopPhase};
+use tcl_registry::facts::FactView as Registry;
+use tcl_registry::{ArgRole, Traits};
+use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
+use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_config};
+
+use super::super::helpers::bound_atoms;
+
+/// The variable `name` is of, without its element or a leading `::`.
+fn variable_base(name: &str) -> &str {
+    tcl_syntax::naming::split_array_name_braced(name.trim_start_matches(':'), true).0
+}
+
+fn authored_span(base: u32, start: usize, len: usize) -> Span {
+    let offset = |at: usize| base.saturating_add(u32::try_from(at).unwrap_or(u32::MAX));
+    Span::new(offset(start), offset(start + len))
+}
+
+/// Whether the call runs one of its words once per pass.
+pub(super) fn is_loop(head: &str, args: &[&str], registry: Registry<'_>) -> bool {
+    registry.clause_plan(head, args).is_some_and(|plan| {
+        plan.clauses.iter().any(|clause| {
+            matches!(
+                clause.timing,
+                ClauseTiming::PerIteration | ClauseTiming::LoopFixture(_)
+            )
+        })
+    })
+}
+
+/// The scalars `text` destroys, in its own scripts at any depth.
+pub(super) fn unset_names(text: &str, registry: Registry<'_>, config: LexerConfig) -> Vec<String> {
+    let mut names = Vec::new();
+    collect_unset_names(text, registry, config, 0, &mut names);
+    names.sort_unstable();
+    names.dedup();
+    names
+}
+
+fn collect_unset_names(
+    text: &str,
+    registry: Registry<'_>,
+    config: LexerConfig,
+    depth: u32,
+    names: &mut Vec<String>,
+) {
+    if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        return;
+    }
+    for command in segment_commands_with_offset_and_config(text, 0, config) {
+        let Some((head, args)) = command.texts.split_first() else {
+            continue;
+        };
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        if registry
+            .call_traits(head, &words)
+            .contains(Traits::DESTROYS_VARIABLE)
+        {
+            let targets = registry.arg_indices_for_role(head, &words, ArgRole::VarWrite);
+            names.extend(
+                targets
+                    .into_iter()
+                    .filter_map(|index| words.get(index))
+                    .filter(|name| !name.contains(['$', '[', '(', ':']))
+                    .map(|name| (*name).to_owned()),
+            );
+        }
+        for index in registry.arg_indices_for_role(head, &words, ArgRole::Body) {
+            if let Some(body) = words.get(index) {
+                collect_unset_names(body, registry, config, depth + 1, names);
+            }
+        }
+    }
+}
+
+/// What one variable's text says of it so far.
+pub(super) struct SpelledReads<'a> {
+    base: &'a str,
+    registry: Registry<'a>,
+    config: LexerConfig,
+    bound: bool,
+    /// Whether the script walked last ends in a command that leaves it.
+    left: bool,
+}
+
+impl<'a> SpelledReads<'a> {
+    pub(super) fn new(
+        name: &'a str,
+        registry: Registry<'a>,
+        config: LexerConfig,
+        bound: bool,
+    ) -> Self {
+        Self {
+            base: variable_base(name),
+            registry,
+            config,
+            bound,
+            left: false,
+        }
+    }
+
+    /// The first read of the value in `script`, at `at`, while it is not set.
+    pub(super) fn first_unset(mut self, script: &str, at: u32) -> Option<Span> {
+        self.in_script(script, at, 0)
+    }
+
+    fn in_script(&mut self, script: &str, at: u32, depth: u32) -> Option<Span> {
+        self.left = false;
+        if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+            return None;
+        }
+        for command in segment_commands_with_offset_and_config(script, 0, self.config) {
+            let read = self.in_command(&command, script, at, depth);
+            self.left = command.texts.split_first().is_some_and(|(head, args)| {
+                let words: Vec<&str> = args.iter().map(String::as_str).collect();
+                self.registry
+                    .call_traits(head, &words)
+                    .contains(Traits::TERMINATES_BLOCK)
+            });
+            if read.is_some() || self.left {
+                return read;
+            }
+        }
+        None
+    }
+
+    fn in_command(
+        &mut self,
+        command: &SegmentedCommand,
+        script: &str,
+        at: u32,
+        depth: u32,
+    ) -> Option<Span> {
+        let (head, args) = command.texts.split_first()?;
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let plan = self.registry.clause_plan(head, &words);
+        let timing = |index: usize| {
+            let clauses = plan.iter().flat_map(|plan| &plan.clauses);
+            clauses
+                .filter(|clause| clause.operand(ArgRole::Body) == Some(index))
+                .map(|clause| clause.timing)
+                .next()
+        };
+        let next = (0..words.len())
+            .find(|index| timing(*index) == Some(ClauseTiming::LoopFixture(LoopPhase::Next)));
+        let loops_over = self
+            .registry
+            .arg_indices_for_role(head, &words, ArgRole::LoopVarList)
+            .into_iter()
+            .filter_map(|index| words.get(index))
+            .any(|names| names.split_whitespace().any(|name| name == self.base));
+        let scripts = self
+            .registry
+            .arg_indices_for_role(head, &words, ArgRole::Body);
+        let expressions = self
+            .registry
+            .arg_indices_for_role(head, &words, ArgRole::Expr);
+        // A loop over a literal empty list sets nothing.
+        let passes = plan
+            .iter()
+            .flat_map(|plan| &plan.clauses)
+            .filter(|clause| clause.operand(ArgRole::LoopVarList).is_some())
+            .filter_map(|clause| words.get(clause.operand(ArgRole::Value)?))
+            .any(|list| !list.trim().is_empty());
+        // A `for` runs its next script after its body.
+        let order = (0..command.argv.len())
+            .filter(|word| next.is_none_or(|next| next + 1 != *word))
+            .chain(next.map(|next| next + 1));
+        // Whether the last condition shows the variable set, by its outcome.
+        let (mut met, mut refused) = (false, false);
+        // Whether every branch so far that goes on sets it, and whether the
+        // last one is chosen where no other is.
+        let (mut arms, mut conditional) = (None, true);
+        let mut passed = false;
+        for word in order {
+            let token = command.argv.get(word)?;
+            let text = command.texts.get(word)?;
+            let start = token.span.start() as usize;
+            let end = command
+                .argv
+                .get(word + 1)
+                .map_or(command.span.end(), |next| next.span.start());
+            let raw = script.get(start..(end as usize).min(script.len()))?;
+            let argument = word.checked_sub(1);
+            let is = |roles: &[usize]| argument.is_some_and(|index| roles.contains(&index));
+            let braced = token.kind == TokenType::Str;
+            let content = u32::try_from(start + raw.find(text.as_str()).unwrap_or(0)).ok()?;
+            let read = if !braced {
+                self.in_word(raw, at + token.span.start(), depth)
+            } else if is(&scripts) {
+                let timing = timing(argument?);
+                let outside = self.bound;
+                self.bound |= if conditional { met } else { refused };
+                self.bound |= next == argument && passed;
+                if timing == Some(ClauseTiming::PerIteration) {
+                    self.bound |= loops_over;
+                }
+                let read = self.in_script(text, at + content, depth + 1);
+                match timing {
+                    Some(ClauseTiming::Selected) => {
+                        if !self.left {
+                            arms = Some(arms.unwrap_or(true) && self.bound);
+                        }
+                        if !conditional {
+                            refused = true;
+                        }
+                        self.bound = outside;
+                    }
+                    Some(ClauseTiming::PerIteration) => {
+                        passed = self.bound;
+                        self.bound &= outside;
+                    }
+                    _ => self.bound |= outside,
+                }
+                conditional = false;
+                read
+            } else if is(&expressions) {
+                conditional = true;
+                self.bound |= refused;
+                let asks;
+                (met, refused, asks) = self.conditions(text);
+                let outside = self.bound;
+                self.bound |= asks;
+                let read = self.in_word(text, at + content, depth);
+                self.bound = outside || (self.bound && !asks);
+                read
+            } else {
+                None
+            };
+            if read.is_some() {
+                return read;
+            }
+        }
+        if let Some(arms) = arms {
+            self.bound = arms && (self.bound || refused);
+        } else {
+            self.bound |= refused;
+        }
+        self.bound |= loops_over && passes;
+        self.names(command, &words, script, at)
+    }
+
+    /// What the call does with the words that name the variable.
+    fn names(
+        &mut self,
+        command: &SegmentedCommand,
+        words: &[&str],
+        script: &str,
+        at: u32,
+    ) -> Option<Span> {
+        let head = command.texts.first()?;
+        let named: Vec<usize> = (0..words.len())
+            .filter(|index| variable_base(words[*index]) == self.base)
+            .collect();
+        let first = *named.first()?;
+        let traits = self.registry.call_traits(head, words);
+        if traits.contains(Traits::DESTROYS_VARIABLE) {
+            self.bound = false;
+            return None;
+        }
+        let read = [ArgRole::VarRead, ArgRole::VarCell]
+            .into_iter()
+            .flat_map(|role| self.registry.arg_indices_for_role(head, words, role))
+            .find(|index| named.contains(index));
+        let source = script.get(
+            command.argv.first()?.span.start() as usize..command.argv.last()?.span.end() as usize,
+        )?;
+        let asks = QueryReading::for_authored_text(self.registry, self.config)
+            .in_text(&format!("[{source}]"))
+            .is_some();
+        if asks {
+            return None;
+        }
+        let writes = self
+            .registry
+            .arg_indices_for_role(head, words, ArgRole::VarWrite)
+            .into_iter()
+            .any(|index| named.contains(&index));
+        let bound = self.bound;
+        self.bound |= writes || traits.contains(Traits::CREATES_SCOPE_ALIAS);
+        let index = read.or_else(|| {
+            let shipped = self.registry.get(head.trim_start_matches("::")).is_some();
+            (shipped && !self.bound).then_some(first)
+        })?;
+        (!bound && !(writes && read.is_none())).then(|| {
+            let token = command.argv[index + 1];
+            authored_span(at, token.span.start() as usize, words[index].len())
+        })
+    }
+
+    /// Whether the variable is known set where `condition` is true, where it
+    /// is false, and whether it asks about the variable at all.
+    fn conditions(&self, condition: &str) -> (bool, bool, bool) {
+        let expr =
+            tcl_expr::expr::parser::parse_expr_for_profile(condition, self.registry.profile());
+        let queries = QueryReading::for_authored_text(self.registry, self.config);
+        let mut asks = false;
+        let mut known = |edge: bool| {
+            let mut atoms = Vec::new();
+            bound_atoms(&expr, edge, &mut atoms, 0);
+            atoms.into_iter().any(|(atom, value)| {
+                queries.in_expr(atom).is_some_and(|query| {
+                    let ours = variable_base(&query.var) == self.base;
+                    asks |= ours;
+                    ours && value != query.negated
+                })
+            })
+        };
+        let met = known(true);
+        let unmet = known(false);
+        (met, unmet, asks)
+    }
+
+    fn in_word(&mut self, word: &str, at: u32, depth: u32) -> Option<Span> {
+        let tokens = tcl_lexer::Lexer::with_config(word, self.config)
+            .tokenise_all()
+            .ok()?;
+        tokens.iter().find_map(|token| {
+            let start = token.span.start() as usize;
+            match token.kind {
+                TokenType::Var if !self.bound => {
+                    let reference = tcl_lexer::scan_var_ref(word.as_bytes(), start, self.config)
+                        .ok()
+                        .flatten()?;
+                    (variable_base(std::str::from_utf8(reference.name).ok()?) == self.base)
+                        .then(|| authored_span(at, start, reference.next - start))
+                }
+                TokenType::Cmd => {
+                    let inner = start + usize::from(token.content_offset);
+                    self.in_script(
+                        word.get(inner..token.span.end() as usize)?,
+                        at + u32::try_from(inner).ok()?,
+                        depth + 1,
+                    )
+                }
+                _ => None,
+            }
+        })
+    }
+}

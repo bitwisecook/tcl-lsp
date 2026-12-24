@@ -54,6 +54,85 @@ pub(in super::super) struct PhiUndefCtx<'a> {
     /// it read ([`tcl_analysis::sccp::SccpResult::preserved`]).
     pub preserved:
         &'a std::collections::HashMap<tcl_lowering::ssa::ValueKey, tcl_lowering::ssa::Version>,
+    /// Where the scripts of an unconstrained lifecycle end, with the block
+    /// that enters them ([`unconstrained_lifecycles`]).
+    pub lifecycles: &'a FxHashMap<BlockId, BlockId>,
+}
+
+/// The end of each captured lifecycle no constraint governs, with the block
+/// its words are evaluated in. The host may skip such a wrapper, or a script
+/// may fail, but a later read counts on what its scripts bind, as one after a
+/// loop counts on the body's.
+pub(in super::super) fn unconstrained_lifecycles(
+    cfg: &tcl_binding::command_binding::cfg::Function,
+) -> FxHashMap<BlockId, BlockId> {
+    use tcl_binding::command_binding::ir::SyntheticMarker;
+    use tcl_binding::command_binding::ir_facts::CommandTokensBinding as _;
+    let boundary = |block: BlockId, marker: &SyntheticMarker| {
+        cfg.blocks
+            .get(&block)?
+            .statements
+            .iter()
+            .find_map(|statement| {
+                let tokens = statement.tokens()?;
+                (tokens.synthetic.as_ref() == Some(marker)
+                    && tcl_binding::execution_region::frame_effects_are_lowered_phases(tokens)
+                    && tokens.evaluated_body()?.constraint.is_none())
+                .then(|| statement.span())
+            })
+    };
+    cfg.analysis_edges
+        .iter()
+        .filter(|(entry, exit)| {
+            boundary(*exit, &SyntheticMarker::EvaluatedWrapper).is_some_and(|span| {
+                boundary(*entry, &SyntheticMarker::EvaluatedArguments) == Some(span)
+            })
+        })
+        .map(|&(entry, exit)| (exit, entry))
+        .collect()
+}
+
+/// Whether the scripts between `entry` and the phi `node` bind its variable on
+/// some way through and unset it on none. A way that leaves it as `entry` had
+/// it is one the host skipped or an error cut short.
+fn lifecycle_binds(
+    ctx: &PhiUndefCtx<'_>,
+    key: &(
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    ),
+    entry: BlockId,
+    killed: &FxHashMap<VersionKey, bool>,
+) -> bool {
+    let Some(root) = ctx.phi_def.get(key) else {
+        return false;
+    };
+    let Some(&before) = root.incoming.get(&entry) else {
+        return false;
+    };
+    let mut seen = FxHashSet::from_iter([key.1]);
+    let mut work = vec![root];
+    let mut binds = false;
+    while let Some(phi) = work.pop() {
+        for (pred, &version) in &phi.incoming {
+            if version == before || !ctx.considered.contains(pred) || !seen.insert(version) {
+                continue;
+            }
+            let origin = binding_origin(ctx.ssa, ctx.preserved, phi.name, version);
+            if origin == before {
+                continue;
+            }
+            if killed.contains_key(&(phi.name, origin)) {
+                return false;
+            }
+            if let Some(inner) = ctx.phi_def.get(&(key.0.clone(), origin)) {
+                work.push(inner);
+            } else {
+                binds |= origin != 0;
+            }
+        }
+    }
+    binds
 }
 
 /// The version whose binding a read of `version` reads: through the
@@ -275,6 +354,11 @@ impl PhiUndefIndex {
             // The block this phi lives in — the destination of each incoming
             // edge.
             let this_block = ctx.phi_block.get(key).copied();
+            if let Some(&entry) = this_block.and_then(|block| ctx.lifecycles.get(&block))
+                && lifecycle_binds(ctx, key, entry, &killed)
+            {
+                continue;
+            }
             for (&pred, &incoming) in &phi.incoming {
                 if !ctx.considered.contains(&pred) {
                     continue;

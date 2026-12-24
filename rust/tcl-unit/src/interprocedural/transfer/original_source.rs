@@ -239,6 +239,14 @@ impl<'a> ModuleProcedures<'a> {
             .value_refusal(tokens, writes_land)
     }
 
+    /// What the module's bodies do to the command table.
+    #[must_use]
+    pub const fn command_mutations(
+        &self,
+    ) -> &'a tcl_binding::command_binding::ModuleCommandMutations {
+        self.mutations
+    }
+
     /// Retained source Module; callers still own their declaration/input joins.
     pub const fn original_source_module(&self) -> &'a tcl_binding::command_binding::ir::Module {
         self.ir

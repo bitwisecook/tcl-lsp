@@ -377,7 +377,7 @@ impl Analyser {
     }
 
     /// The existence rung has the last word: a place the solver proves bound
-    /// at a read is not missing, whatever the merged alternatives say (an
+    /// at a read, or never reaches, is not missing, whatever the merged alternatives say (an
     /// `info exists` fold removes the edge the unbound alternative arrives
     /// on). `index` is the statement, or `usize::MAX` for the terminator.
     fn read_is_proven_bound(
@@ -394,9 +394,32 @@ impl Analyser {
         read_reference.is_some_and(|read| {
             matches!(
                 fu.existence(read.symbol, point),
-                FactView::Domain(DomainFact::Existence(Existence::Bound(_)))
+                FactView::Pending | FactView::Domain(DomainFact::Existence(Existence::Bound(_)))
             )
         })
+    }
+
+    /// Whether code out of sight ran first and may have made what is read.
+    fn unseen_may_supply(
+        fu: &tcl_unit::api::FunctionUnit,
+        ctx: &ReadBeforeSetCtx<'_>,
+        read: Option<tcl_lowering::ssa::SsaReadReference>,
+        name: &str,
+        block: tcl_binding::command_binding::cfg::BlockId,
+        index: usize,
+    ) -> bool {
+        let element = tcl_syntax::naming::split_element_ref(name).is_some();
+        let entry = || {
+            read.and_then(|read| Some((fu.ssa.cell_key(read.symbol)?.clone(), read.version?)))
+                .is_none_or(|key| ctx.supp.rests_on_entry(&key, &fu.ssa))
+        };
+        (element || entry())
+            && ctx.supp.unseen_call_before(
+                &fu.ssa,
+                block,
+                i32::try_from(index).unwrap_or(-1),
+                element,
+            )
     }
 
     /// Potential missing contents require closed original read alternatives,
@@ -412,6 +435,7 @@ impl Analyser {
         let registry = self.profile_registry();
         let grammar = self.lexer_config().braced_var;
         let condition_writes = super::super::helpers::collect_condition_writes(fu);
+        let computed_writes = fu.authored_name_writes(registry.facts());
         for (&block, data) in &fu.ssa.blocks {
             if !fu
                 .diagnostic_value_facts()
@@ -465,7 +489,22 @@ impl Analyser {
                         grammar,
                     )
                     .to_owned();
-                    if !killed && Self::read_is_proven_bound(fu, read_reference, block, index) {
+                    if !killed
+                        && (Self::read_is_proven_bound(fu, read_reference, block, index)
+                            || computed_writes.may_precede(
+                                &fu.cfg,
+                                block,
+                                access.source.span.start(),
+                            )
+                            || Self::unseen_may_supply(
+                                fu,
+                                ctx,
+                                read_reference,
+                                &name,
+                                block,
+                                index,
+                            ))
+                    {
                         continue;
                     }
                     if ctx.supp.suppresses(&name)
@@ -495,6 +534,9 @@ impl Analyser {
                         continue;
                     }
                     let span = fu.abs_span(access.source.span);
+                    if ctx.constrained.may_bind(self, ctx.frame(), &name, span) {
+                        continue;
+                    }
                     rbs_trace_read("physical_candidate", &name, span);
                     missing
                         .entry(name)
