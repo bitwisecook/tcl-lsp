@@ -77,6 +77,7 @@ The report holds the source of the named file and of the workspace files its loa
 
 - Replay compares the analysis in a temporary workspace and uses a fresh cache directory. The original session's index observations are diagnosis evidence for the report reader.
 - A replay of a report that depends on files outside its load tree can differ in reference counts and code lenses, because those files are not carried.
+- A path that led out of the workspace may lead nowhere in a replay. The replay then says which word it did not compare.
 - A replay lists a binary the report named, but cannot reproduce its contents.
 - Editor settings are part of the report. A report from VS Code and one from the CLI match only when the settings in effect match.
 

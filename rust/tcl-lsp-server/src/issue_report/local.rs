@@ -430,19 +430,20 @@ pub fn materialise(bundle: &Value, workspace: &Path, config_home: &Path) -> Resu
 }
 
 /// The directory the workspace stood in, where a script shows it: a file of
-/// the workspace, or a directory of its library path, that a script names by
-/// an absolute path. The paths the report itself gives are relative.
+/// the workspace, or a directory holding one of its package indexes, that a
+/// script names by an absolute path. The paths the report itself gives are relative.
 fn recorded_root(bundle: &Value) -> Option<PathBuf> {
-    let list = |value: &'static str, of: &'static str| {
-        bundle[value][of].as_array().map_or(&[][..], Vec::as_slice)
+    let list = |of: &str| {
+        let items = bundle["loadTree"][of].as_array();
+        items.map_or(&[][..], Vec::as_slice)
     };
-    let nodes = list("loadTree", "nodes");
+    let nodes = list("nodes");
     let bare = |word: &str| word.trim_matches(['{', '}', '"']).to_owned();
     let root_of = |written: &str, relative: &str| {
         let root = written.strip_suffix(relative)?.strip_suffix('/')?;
         (!root.is_empty() && Path::new(root).is_absolute()).then(|| PathBuf::from(root))
     };
-    let from_edges = list("loadTree", "edges").iter().find_map(|edge| {
+    let from_edges = list("edges").iter().find_map(|edge| {
         let node = nodes.get(usize::try_from(edge["to"].as_u64()?).ok()?)?;
         if !matches!(node["kind"].as_str(), Some("workspace" | "binary")) {
             return None;
@@ -450,20 +451,22 @@ fn recorded_root(bundle: &Value) -> Option<PathBuf> {
         root_of(&bare(edge["written"].as_str()?), node["path"].as_str()?)
     });
     from_edges.or_else(|| {
-        let library = list("environment", "autoPath");
-        let is_listed = |word: &str| library.iter().any(|dir| dir == word);
+        // A `tclIndex` stands in its library directory, a `pkgIndex.tcl` there
+        // or one below.
+        let libraries: Vec<&str> = nodes
+            .iter()
+            .filter(|node| node["kind"] == "index")
+            .filter_map(|node| Path::new(node["path"].as_str()?).parent())
+            .flat_map(|dir| [Some(dir), dir.parent()])
+            .filter_map(|dir| dir?.to_str())
+            .filter(|dir| !dir.is_empty())
+            .collect();
         nodes
             .iter()
             .filter_map(|node| node["text"].as_str())
             .flat_map(str::split_whitespace)
             .map(bare)
-            .filter(|word| Path::new(word).is_absolute() && !is_listed(word))
-            .find_map(|word| {
-                library
-                    .iter()
-                    .filter_map(Value::as_str)
-                    .find_map(|dir| root_of(&word, dir))
-            })
+            .find_map(|word| libraries.iter().find_map(|dir| root_of(&word, dir)))
     })
 }
 
@@ -498,33 +501,31 @@ mod tests {
 
     #[test]
     fn a_script_shows_where_the_workspace_stood() {
-        let bundle = |edges: Value, auto_path: Value, text: &str| {
-            json!({
-                "environment": { "autoPath": auto_path },
+        let root = |edges: Value, text: &str| {
+            recorded_root(&json!({
                 "loadTree": {
                     "nodes": [
                         { "kind": "workspace", "path": "main.tcl", "text": text },
                         { "kind": "workspace", "path": "lib/a.tcl", "text": "" },
+                        { "kind": "index", "path": "pkgs/x/pkgIndex.tcl", "text": "" },
                     ],
                     "edges": edges,
                 },
-            })
+            }))
         };
-        let root = |edges, auto_path, text| recorded_root(&bundle(edges, auto_path, text));
         let ws = Some(PathBuf::from("/abs/ws"));
         for written in ["/abs/ws/lib/a.tcl", "{/abs/ws/lib/a.tcl}"] {
-            assert_eq!(
-                root(json!([{ "to": 1, "written": written }]), json!([]), ""),
-                ws
-            );
+            assert_eq!(root(json!([{ "to": 1, "written": written }]), ""), ws);
         }
-        assert_eq!(
-            root(json!([{ "to": 1, "written": "lib/a.tcl" }]), json!([]), ""),
-            None
-        );
-        let script = "lappend auto_path {/abs/ws/lib}\n";
-        assert_eq!(root(json!([]), json!(["lib"]), script), ws);
-        assert_eq!(root(json!([]), json!(["/abs/ws/lib"]), script), None);
+        assert_eq!(root(json!([{ "to": 1, "written": "lib/a.tcl" }]), ""), None);
+        for (dir, shown) in [
+            ("/abs/ws/pkgs", &ws),
+            ("/abs/ws/pkgs/x", &ws),
+            ("/abs/lib", &None),
+        ] {
+            let script = format!("lappend auto_path {{{dir}}}\n");
+            assert_eq!(&root(json!([]), &script), shown, "{dir}");
+        }
     }
 
     #[test]

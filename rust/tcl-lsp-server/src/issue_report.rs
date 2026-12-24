@@ -630,8 +630,8 @@ pub fn replay_view(bundle: &Value) -> Value {
 ///
 /// A report names a file outside the workspace but does not carry it, so the
 /// replay finds the file only where the script's path still leads to it.
-/// Where it does not, the edge and the outputs that point outside say nothing
-/// about the server and are left out of both views.
+/// Where it does not, the edge, and the answers about a definition in such a
+/// file, say nothing about the server and are left out of both views.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReplayViews {
     /// The report's view.
@@ -677,12 +677,21 @@ impl ReplayViews {
             if let Some(edges) = view["loadTree"]["edges"].as_array_mut() {
                 edges.retain(|edge| !lost.iter().any(|other| same_site(edge, other)));
             }
-            drop_outside_answers(&mut view["outputs"]);
+        }
+        if defined_in_uncarried_file(&views.recorded) {
+            for view in [&mut views.recorded, &mut views.replayed] {
+                if let Some(outputs) = view["outputs"].as_object_mut() {
+                    outputs.retain(|key, _| {
+                        !matches!(key.as_str(), "references" | "definition" | "hover")
+                    });
+                }
+            }
         }
         views.unreachable = lost
             .iter()
             .filter_map(|edge| edge["written"].as_str().map(str::to_owned))
             .collect();
+        views.unreachable.dedup();
         views
     }
 }
@@ -693,31 +702,24 @@ fn edges_of(bundle: &Value) -> &[Value] {
         .map_or(&[], Vec::as_slice)
 }
 
-/// Remove from a report's outputs the locations outside the workspace, and
-/// the hover, which describes the definition.
-fn drop_outside_answers(outputs: &mut Value) {
-    let is_outside = |location: &Value| {
-        ["uri", "targetUri"]
-            .iter()
-            .filter_map(|key| location[key].as_str())
-            .any(|uri| uri.starts_with(redact::EXTERNAL) || uri.starts_with("~/"))
+/// Whether the definition a report gives is in a file it does not carry. The
+/// references and the hover describe that definition too.
+fn defined_in_uncarried_file(bundle: &Value) -> bool {
+    let nodes = bundle["loadTree"]["nodes"].as_array();
+    let is_carried = |uri: &str| {
+        nodes
+            .into_iter()
+            .flatten()
+            .any(|node| node["path"] == uri && node["text"].is_string())
     };
-    let Some(outputs) = outputs.as_object_mut() else {
-        return;
-    };
-    for key in ["references", "definition"] {
-        let Some(answer) = outputs.get_mut(key) else {
-            continue;
-        };
-        let mut locations = match answer.take() {
-            Value::Array(items) => items,
-            Value::Null => Vec::new(),
-            single => vec![single],
-        };
-        locations.retain(|location| !is_outside(location));
-        *answer = Value::Array(locations);
-    }
-    outputs.remove("hover");
+    let definition = &bundle["outputs"]["definition"];
+    definition
+        .as_array()
+        .map_or(std::slice::from_ref(definition), Vec::as_slice)
+        .iter()
+        .flat_map(|location| [&location["uri"], &location["targetUri"]])
+        .filter_map(Value::as_str)
+        .any(|uri| !is_carried(uri))
 }
 
 /// Now, as an RFC 3339 UTC timestamp to the second; null where the host has

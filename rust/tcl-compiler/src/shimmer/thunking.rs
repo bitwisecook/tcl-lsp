@@ -182,7 +182,8 @@ fn literal_versions(ssa: &SsaFunction) -> HashMap<ValueKey, &str> {
         let (text, may_copy) = match &stmt.statement {
             Statement::AssignConst { value, .. } => (Some(value.as_str()), false),
             Statement::AssignValue { value, .. } => {
-                (value.is_empty().then_some(value.as_str()), true)
+                let is_literal = !value.contains(['$', '[', '\\']);
+                (is_literal.then_some(value.as_str()), true)
             }
             _ => continue,
         };

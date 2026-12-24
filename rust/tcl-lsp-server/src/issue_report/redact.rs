@@ -53,7 +53,7 @@ const SECRET_KEY_ENDINGS: &[&str] = &[
 ];
 
 /// What the name of a file outside the workspace and home starts with.
-pub(super) const EXTERNAL: &str = "[external]/";
+const EXTERNAL: &str = "[external]/";
 
 /// The replacement for a credential's value.
 pub(super) const REDACTED: &str = "[redacted]";

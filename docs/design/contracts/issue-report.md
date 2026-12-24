@@ -146,6 +146,14 @@ directory. It compares the two bundles without `generatedAt`, the original
 session's `index` observations, `minimized.originalLines`, and binary hashes,
 and prints a unified diff (exit 1) or `no differences` (exit 0).
 
+Where a script names one of its own workspace files by an absolute path, the
+report shows where the workspace stood. The child then sees the temporary files
+at that place (`LocalRequest::recorded_root`), so the path resolves as it did.
+A file outside the workspace is not carried. Where the report's edge led outside
+and the replay finds nothing there, `ReplayViews` leaves the edge out of the
+comparison, with the answers about a definition in a file the report does not
+carry, and the command names the word it skipped.
+
 ## Decision rules / contracts
 
 1. The bundle is built in `Backend::generate_issue_report_command` and

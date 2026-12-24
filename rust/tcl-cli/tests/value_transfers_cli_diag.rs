@@ -2999,7 +2999,7 @@ fn a_foreach_body_does_not_change_the_elements_3515() {
         for body in ["puts done", "mk 1", "lappend l x", "set l abc"] {
             assert!(!s101("lappend l [llength $n]", body), "{dialect}: {body}");
         }
-        assert!(s101("lappend l [string range $n 0 0]", "mk 1"), "{dialect}");
+        assert!(s101("lappend l [list $n]", "mk 1"), "{dialect}");
     }
 }
 

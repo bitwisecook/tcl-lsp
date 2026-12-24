@@ -2143,6 +2143,9 @@ file; this call falls through to the 'unknown' handler."
         } else {
             fu.sccp.executable_blocks.iter().copied().collect()
         };
+        let Some(registry) = self.registry.clone() else {
+            return;
+        };
         let findings = crate::interval_bounds::find_interval_bounds_with(
             &fu.cfg,
             &fu.ssa,
@@ -2152,7 +2155,7 @@ file; this call falls through to the 'unknown' handler."
             // append boundary — dialect-derived facts, threaded rather than
             // ambient.
             self.bounds_release(),
-            self.grammar(),
+            (self.grammar(), &registry),
         );
         for f in findings {
             if f.span.is_empty() {

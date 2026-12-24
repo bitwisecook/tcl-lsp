@@ -39,11 +39,15 @@ use tcl_core_types::DiagCode;
 use tcl_dialect::{NumberSyntax, StringCharacterModel};
 
 use tcl_lexer::Span;
+use tcl_registry::CommandRegistry;
+use tcl_registry::hooks::LoweringHookId;
 use tcl_syntax::expr::ast::ExprNode;
 
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
-use crate::intervals::{Interval, compute_intervals_with, refine_interval};
+use crate::intervals::{
+    Interval, compute_intervals_with, constant, parse_whole_int, refine_interval,
+};
 use crate::ir::Statement;
 use crate::sccp::SccpResult;
 use crate::segmenter::segment_commands_with_offset_and_config;
@@ -441,15 +445,20 @@ fn parse_index_sub(text: &str, grammar: tcl_dialect::LexerGrammar) -> Option<Can
 
 /// The whole-word `[lindex …]` / `[string index …]` substitutions among a
 /// command's argument words, each with where its word starts when the words
-/// are recorded: a braced word is literal text, never substituted.
+/// are recorded: a braced word is literal text, never substituted, except the
+/// `template` a command substitutes itself ([`template_argument`]).
 fn argument_candidates(
     args: &[String],
     tokens: Option<&crate::ir::CommandTokens>,
     grammar: tcl_dialect::LexerGrammar,
+    template: Option<usize>,
 ) -> Vec<(Candidate, Option<u32>)> {
     args.iter()
         .enumerate()
-        .filter(|&(index, _)| !tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(index)))
+        .filter(|&(index, _)| {
+            template == Some(index)
+                || !tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(index))
+        })
         .filter_map(|(index, word)| {
             let start = tokens
                 .and_then(|tokens| tokens.argv.get(index + 1))
@@ -457,6 +466,16 @@ fn argument_candidates(
             Some((parse_index_sub(word, grammar)?, start))
         })
         .collect()
+}
+
+/// The argument in which `command` itself runs the `[…]` and reads the
+/// variables (`subst {[lindex $l $i]}`).
+fn template_argument(command: &str, args: &[String], registry: &CommandRegistry) -> Option<usize> {
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let kinds = registry.substitutions_performed(command, &words)?;
+    (kinds.commands && kinds.variables)
+        .then(|| args.len().checked_sub(1))
+        .flatten()
 }
 
 /// Index accesses embedded as `[…]` command substitutions inside an expression,
@@ -572,6 +591,7 @@ fn walk_eager_at(expr: &ExprNode, visit: &mut impl FnMut(&ExprNode), depth: u32)
 fn statement_candidates(
     stmt: &Statement,
     grammar: tcl_dialect::LexerGrammar,
+    registry: &CommandRegistry,
 ) -> Vec<(Candidate, Option<u32>)> {
     let mut out = Vec::new();
     match stmt {
@@ -608,21 +628,37 @@ fn statement_candidates(
                     None,
                 ));
             }
-            out.extend(argument_candidates(args, tokens.as_ref(), grammar));
+            let template = template_argument(command, args, registry);
+            out.extend(argument_candidates(
+                args,
+                tokens.as_ref(),
+                grammar,
+                template,
+            ));
         }
         Statement::AssignValue { value, .. } => {
             if let Some(c) = parse_index_sub(value, grammar) {
                 out.push((c, None));
             }
         }
-        Statement::Barrier { args, tokens, .. } => {
+        Statement::Barrier {
+            command,
+            args,
+            tokens,
+            ..
+        } => {
             // Tokens made for a barrier with no source words mark every word
             // braced.
             let tokens = tokens.as_ref().filter(|seen| seen.synthetic.is_none());
             out.extend(
-                argument_candidates(args, tokens, grammar)
-                    .into_iter()
-                    .map(|(candidate, _)| (candidate, None)),
+                argument_candidates(
+                    args,
+                    tokens,
+                    grammar,
+                    template_argument(command, args, registry),
+                )
+                .into_iter()
+                .map(|(candidate, _)| (candidate, None)),
             );
         }
         Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } => {
@@ -648,10 +684,15 @@ fn statement_candidates(
 }
 
 /// Cheap pre-scan: any index access with a plain `$var` index?
-fn has_candidate(cfg: &CfgFunction, ssa: &SsaFunction, grammar: tcl_dialect::LexerGrammar) -> bool {
+fn has_candidate(
+    cfg: &CfgFunction,
+    ssa: &SsaFunction,
+    grammar: tcl_dialect::LexerGrammar,
+    registry: &CommandRegistry,
+) -> bool {
     for sb in ssa.blocks.values() {
         for s in &sb.statements {
-            for (c, _) in statement_candidates(&s.statement, grammar) {
+            for (c, _) in statement_candidates(&s.statement, grammar, registry) {
                 if plain_var_name(&c.index_arg, tcl_lexer::LexerConfig::from_grammar(grammar))
                     .is_some()
                 {
@@ -711,13 +752,13 @@ pub fn find_interval_bounds_with<S, T>(
     (sccp, types): (&SccpResult, &HashMap<ValueKey, TypeLattice, T>),
     executable: &std::collections::HashSet<BlockId, S>,
     release: BoundsRelease,
-    grammar: tcl_dialect::LexerGrammar,
+    (grammar, registry): (tcl_dialect::LexerGrammar, &CommandRegistry),
 ) -> Vec<BoundsFinding>
 where
     S: std::hash::BuildHasher,
     T: std::hash::BuildHasher,
 {
-    if !has_candidate(cfg, ssa, grammar) {
+    if !has_candidate(cfg, ssa, grammar, registry) {
         return Vec::new();
     }
     let ctx = BoundsCtx {
@@ -759,7 +800,7 @@ where
             let Some(span) = statement_span(&s.statement) else {
                 continue;
             };
-            let candidates = statement_candidates(&s.statement, grammar);
+            let candidates = statement_candidates(&s.statement, grammar, registry);
             // A word reads the statement's versions less the names a
             // substitution in an earlier word of the same command may have
             // written.
@@ -781,13 +822,25 @@ where
                 })
                 .flatten();
             for (cand, start) in candidates {
-                if let (Some(host), Some(start)) = (&host, start)
-                    && host
+                let writers: Vec<_> = match (&host, start) {
+                    (Some(host), Some(start)) => host
                         .calls_before(start)
-                        .any(|call| spells_a_variable_of(call, &cand, grammar))
-                {
-                    continue;
-                }
+                        .filter(|call| spells_a_variable_of(call, &cand, grammar))
+                        .collect(),
+                    _ => Vec::new(),
+                };
+                let set_index = match writers.as_slice() {
+                    [] => None,
+                    [call] => {
+                        let Some(index) =
+                            index_set_by(call, &cand, (grammar, registry), release.numbers)
+                        else {
+                            continue;
+                        };
+                        Some(index)
+                    }
+                    _ => continue,
+                };
                 let versions = match (&host, start) {
                     (Some(host), Some(start)) => host.versions_at(Some(start)),
                     _ => Cow::Borrowed(&s.uses),
@@ -799,6 +852,7 @@ where
                     entry_versions: &sb.entry_versions,
                     block_stmts: &sb.statements,
                     stmt_idx: idx,
+                    set_index,
                 };
                 ctx.process(&cand, &site, &mut findings);
             }
@@ -837,6 +891,29 @@ fn spells_a_variable_of(
     })
 }
 
+/// The integer `call` stores in the variable that `cand` reads as its index,
+/// when it does only that (`[set i 5]`).
+fn index_set_by(
+    call: &crate::word_subst::LiftedCall,
+    cand: &Candidate,
+    (grammar, registry): (tcl_dialect::LexerGrammar, &CommandRegistry),
+    numbers: NumberSyntax,
+) -> Option<i64> {
+    let config = tcl_lexer::LexerConfig::from_grammar(grammar);
+    let index = plain_var_name(&cand.index_arg, config)?;
+    if plain_var_name(&cand.list_arg, config).as_ref() == Some(&index)
+        || registry.get(&call.command)?.lowering_hook != Some(LoweringHookId::Set)
+    {
+        return None;
+    }
+    let [name, value] = call.args.as_slice() else {
+        return None;
+    };
+    (*name == index)
+        .then(|| parse_whole_int(value, numbers))
+        .flatten()
+}
+
 /// Read-only analysis state shared by the per-candidate bounds checks,
 /// borrowed for the duration of [`find_interval_bounds`].
 struct BoundsCtx<'a, T> {
@@ -869,6 +946,9 @@ struct CandidateSite<'a> {
     entry_versions: &'a HashMap<Symbol, Version>,
     block_stmts: &'a [crate::ssa::SsaStatement],
     stmt_idx: usize,
+    /// The index an earlier word of the same command has just stored
+    /// ([`index_set_by`]).
+    set_index: Option<i64>,
 }
 
 impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
@@ -934,15 +1014,6 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
         ) else {
             return;
         };
-        let Some(index_sym) = ssa.var_symbol(&index_var) else {
-            return;
-        };
-        let Some(&index_version) = site.version_map.get(&index_sym) else {
-            return;
-        };
-        if index_version == 0 {
-            return;
-        }
         let length = if cand.command == STRING_INDEX {
             let str_var = plain_var_name(
                 &cand.list_arg,
@@ -959,14 +1030,25 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
         let Some(length) = length else {
             return;
         };
-        let iv = refine_interval(
-            &self.intervals,
-            ssa,
-            (self.sccp, self.types),
-            site.bn,
-            &index_var,
-            index_version,
-        );
+        let iv = if let Some(index) = site.set_index {
+            constant(index)
+        } else {
+            let Some(&index_version) = ssa
+                .var_symbol(&index_var)
+                .and_then(|symbol| site.version_map.get(&symbol))
+                .filter(|&&version| version != 0)
+            else {
+                return;
+            };
+            refine_interval(
+                &self.intervals,
+                ssa,
+                (self.sccp, self.types),
+                site.bn,
+                &index_var,
+                index_version,
+            )
+        };
         if iv.is_top() || iv.is_bottom() {
             return;
         }
@@ -1007,6 +1089,7 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
             entry_versions: &sb.exit_versions,
             block_stmts: &sb.statements,
             stmt_idx: sb.statements.len(),
+            set_index: None,
         };
         match &block.terminator {
             Some(Terminator::Return {
@@ -1509,6 +1592,22 @@ mod tests {
             assert_eq!(read("{[lindex $l $i]}"), 0, "{head}");
             assert_eq!(read("[lindex $l $i]"), 1, "{head}");
         }
+    }
+
+    /// #3171: an earlier word that stores a constant index, and a template
+    /// that `subst` reads; the index in range is the control.
+    #[test]
+    fn a_stored_index_and_a_template_are_index_reads_3171() {
+        let read =
+            |i: u8, tail: &str| bounds(&format!("set l {{a b c}}\nset i {i}\n{tail}\n")).len();
+        assert_eq!(read(1, "list [set i 5] [lindex $l $i]"), 1);
+        assert_eq!(read(5, "list [set i 1] [lindex $l $i]"), 0);
+        assert_eq!(read(1, "list [set i $argc] [lindex $l $i]"), 0);
+        assert_eq!(read(5, "puts [set i 9]; subst {[lindex $l $i]}"), 1);
+        assert_eq!(read(5, "subst {[lindex $l $i]}"), 1);
+        assert_eq!(read(1, "subst {[lindex $l $i]}"), 0);
+        assert_eq!(read(5, "subst -nocommands {[lindex $l $i]}"), 0);
+        assert_eq!(read(5, "puts {[lindex $l $i]}"), 0);
     }
 
     /// #3173: an earlier word may write the index through a script or a
