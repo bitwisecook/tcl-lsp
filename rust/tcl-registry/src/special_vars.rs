@@ -100,15 +100,21 @@ impl NativeErrorStorageVariable {
 /// C Tcl error presentation can write both global cells, independently of the
 /// physical frame where an invocation or compilation failure occurred. A
 /// source fork of the C core (the F5 trunk and its iRules offshoot) keeps
-/// that presentation. A reimplementation retains an unresolved footprint.
+/// that presentation. Jim's `catch`, `try`, `return -errorcode` and `exec`
+/// write `errorCode` alone. Any other reimplementation retains an unresolved
+/// footprint.
 #[must_use]
 pub fn native_error_storage(
     dialect: tcl_native_model::InvocationDialect,
 ) -> Option<&'static [NativeErrorStorageVariable]> {
-    dialect.family().is_some_and(c_core_lineage).then_some(&[
-        NativeErrorStorageVariable::ErrorCode,
-        NativeErrorStorageVariable::ErrorInfo,
-    ])
+    match dialect.family()? {
+        tcl_dialect::model::Family::Jim => Some(&[NativeErrorStorageVariable::ErrorCode]),
+        family if c_core_lineage(family) => Some(&[
+            NativeErrorStorageVariable::ErrorCode,
+            NativeErrorStorageVariable::ErrorInfo,
+        ]),
+        _ => None,
+    }
 }
 
 fn c_core_lineage(family: tcl_dialect::model::Family) -> bool {
@@ -827,7 +833,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         kind: SpecialVarKind::Scalar,
         access: VarAccess::ReadWrite,
         origin: VarOrigin::Interpreter,
-        surface: SpecSurface::ALL_TCL_AND_IRULES,
+        surface: TCL_IRULES_AND_JIM,
         initially_bound: SpecSurface::TCL84,
         lazily_readable: &[],
         startup_binding: StartupBinding::TclInit,

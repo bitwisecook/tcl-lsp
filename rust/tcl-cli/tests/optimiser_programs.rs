@@ -51,16 +51,16 @@ use common::{RELEASES, output_of, tcl};
 use std::path::Path;
 use std::process::Command;
 
-/// `source` rewritten for `release`, or `None` when nothing was rewritten.
-fn optimised(source: &str, release: &str) -> Option<String> {
+/// `source` rewritten for `dialect`, or `None` when nothing was rewritten.
+fn optimised(source: &str, dialect: &str) -> Option<String> {
     let output = output_of(
         tcl()
             .args(["opt", "--source", source, "--profile", "full"])
-            .args(["--dialect", &format!("tcl{release}")]),
+            .args(["--dialect", dialect]),
     );
     assert!(
         output.status.success(),
-        "tcl opt under {release}: {}\n{source}",
+        "tcl opt under {dialect}: {}\n{source}",
         String::from_utf8_lossy(&output.stderr)
     );
     let text = String::from_utf8(output.stdout).expect("utf-8 output");
@@ -70,8 +70,9 @@ fn optimised(source: &str, release: &str) -> Option<String> {
 }
 
 /// What a program does: its exit code, what it prints, and the message it
-/// fails with. The rest of a trace quotes the source, which a rewrite changes.
-fn behaviour(tclsh: &Path, script: &str) -> (Option<i32>, String, String) {
+/// fails with. The rest of a trace quotes the source, which a rewrite changes,
+/// and Jim puts the failing line's number before the message.
+fn behaviour(shell: &Path, script: &str) -> (Option<i32>, String, String) {
     use std::sync::atomic::{AtomicUsize, Ordering};
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let directory = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!(
@@ -81,19 +82,23 @@ fn behaviour(tclsh: &Path, script: &str) -> (Option<i32>, String, String) {
     ));
     std::fs::create_dir_all(&directory).expect("scratch directory");
     std::fs::write(directory.join("program.tcl"), script).expect("scratch program");
-    let output = Command::new(tclsh)
+    let output = Command::new(shell)
         .arg("program.tcl")
         .current_dir(&directory)
         .env("LC_ALL", "C.UTF-8")
         .stdin(std::process::Stdio::null())
         .output()
-        .expect("failed to run tclsh");
+        .expect("failed to run the Tcl shell");
     std::fs::remove_dir_all(&directory).expect("remove the scratch directory");
     let error = String::from_utf8_lossy(&output.stderr);
+    let message = error.lines().next().unwrap_or_default();
+    let message = message
+        .split_once(": Error: ")
+        .map_or(message, |(_, message)| message);
     (
         output.status.code(),
         String::from_utf8_lossy(&output.stdout).into_owned(),
-        error.lines().next().unwrap_or_default().to_owned(),
+        message.to_owned(),
     )
 }
 
@@ -114,19 +119,22 @@ fn programs(fixture: &str) -> Vec<(&str, &str)> {
 fn assert_programs_run_alike(fixture: &str) {
     let tclshs = RELEASES.into_iter().filter_map(|release| {
         let version = tcl_dialect::TclVersion::from_version_string(release)?;
-        Some((release, tcl_test_support::witness_tclsh(version)?))
+        let shell = tcl_test_support::witness_tclsh(version)?;
+        Some((format!("tcl{release}"), shell.path))
     });
+    let jimsh = tcl_test_support::locate_jimsh().expect("a usable jimsh");
+    let shells = tclshs.chain(jimsh.map(|shell| ("jim".to_owned(), shell.path)));
     let mut changed = Vec::new();
-    for (release, tclsh) in tclshs {
+    for (dialect, shell) in shells {
         for (issue, program) in programs(fixture) {
-            let Some(rewritten) = optimised(program, release) else {
+            let Some(rewritten) = optimised(program, &dialect) else {
                 continue;
             };
-            let before = behaviour(&tclsh.path, program);
-            let after = behaviour(&tclsh.path, &rewritten);
+            let before = behaviour(&shell, program);
+            let after = behaviour(&shell, &rewritten);
             if before != after {
                 changed.push(format!(
-                    "{issue} under {release}:\n{program}\n{before:?}\n--- rewritten\n{rewritten}\n{after:?}"
+                    "{issue} under {dialect}:\n{program}\n{before:?}\n--- rewritten\n{rewritten}\n{after:?}"
                 ));
             }
         }
