@@ -2313,7 +2313,7 @@ fn parse_list(s: &[u8]) -> Vec<Vec<u8>> {
 }
 
 /// Build a Tcl list string from elements.
-fn build_list(elems: &[Vec<u8>]) -> Vec<u8> {
+pub(crate) fn build_list(elems: &[Vec<u8>]) -> Vec<u8> {
     let objs: Vec<*mut TclObj> = elems.iter().map(|e| obj::new_string_bytes(e)).collect();
     let l = list::new_list_obj(&objs);
     let s = obj_bytes(l);

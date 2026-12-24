@@ -144,9 +144,7 @@ impl CommandVisibilityError {
             Self::ExposeNonGlobal => {
                 completion_from_cmd_error(tcl_cmd_core::interp::expose_to_namespace(release))
             }
-            Self::MissingCommand(name) => {
-                crate::command::unknown_command(&name)
-            }
+            Self::MissingCommand(name) => crate::command::unknown_command(&name),
             Self::MissingHiddenToken(name) => lookup_error(
                 format!("unknown hidden command \"{name}\""),
                 "HIDDENTOKEN",
@@ -845,6 +843,8 @@ pub(crate) struct PendingControl {
     pub(crate) subst: Option<crate::exec::SubstReq>,
     /// Runtime `foreach`/`lmap` request.
     pub(crate) each_loop: Option<crate::exec::EachLoopReq>,
+    /// File a coroutine `source`d.
+    pub(crate) source: Option<Box<crate::exec::SourceReq>>,
     /// Next body, handler, or `finally` phase of a `try`.
     pub(crate) try_phase: Option<crate::cmd_try::TryReq>,
     /// The running unit of the invocation being dispatched, where the release
@@ -5049,9 +5049,7 @@ impl Vm {
                 Value::string("-value"),
                 l.cmd_value.map_or_else(|| Value::string(""), Value::int),
             ])),
-            [opt] => Ok(query(
-                resolve_limit_opt(&opt.to_str(), OPTS)?,
-            )),
+            [opt] => Ok(query(resolve_limit_opt(&opt.to_str(), OPTS)?)),
             _ => {
                 for [opt, val] in args.as_chunks::<2>().0 {
                     let opt = resolve_limit_opt(&opt.to_str(), OPTS)?;
@@ -5060,7 +5058,9 @@ impl Vm {
                         "-granularity" => {
                             let n = i64::from(val.as_c_int()?);
                             if n < 1 {
-                                return Err(bad_limit_value("granularity must be at least 1").into());
+                                return Err(
+                                    bad_limit_value("granularity must be at least 1").into()
+                                );
                             }
                             self.limits.cmd_granularity = n;
                         }
@@ -5108,9 +5108,7 @@ impl Vm {
                 l.time_value
                     .map_or_else(|| Value::string(""), |(s, _)| Value::int(s)),
             ])),
-            [opt] => Ok(query(
-                resolve_limit_opt(&opt.to_str(), OPTS)?,
-            )),
+            [opt] => Ok(query(resolve_limit_opt(&opt.to_str(), OPTS)?)),
             _ => {
                 let release = self.runtime_version();
                 let (mut sec, mut ms) = self.limits.time_value.unwrap_or((0, 0));
@@ -5122,7 +5120,9 @@ impl Vm {
                         "-granularity" => {
                             let n = i64::from(val.as_c_int()?);
                             if n < 1 {
-                                return Err(bad_limit_value("granularity must be at least 1").into());
+                                return Err(
+                                    bad_limit_value("granularity must be at least 1").into()
+                                );
                             }
                             self.limits.time_granularity = n;
                         }
@@ -5868,10 +5868,17 @@ impl Vm {
         }
         let completion = self.in_interp(id, |vm| {
             vm.reset_idle_descendant_cancellations();
+            let outermost = !vm.interps[vm.cur.0].is_root() && vm.interps[vm.cur.0].active == 1;
             let mut completion = match vm.eval_source_as(script, evaluation) {
                 Ok(c) => c,
                 Err(e) => err(e.message),
             };
+            // With nothing else running in the interpreter, C settles the
+            // completion as it leaves (`numLevels == 0`), though it lets an
+            // exceptional one through (`Tcl_AllowExceptions`).
+            if outermost && completion.code == Code::Return {
+                vm.update_return_info(&mut completion);
+            }
             if completion.code == Code::Error {
                 completion.options = vm.completion_options_snapshot(&completion);
             }
@@ -6446,8 +6453,7 @@ impl Vm {
         let own = id == self.cur;
         let completion = self.in_interp(id, |vm| {
             vm.reset_error_state_for_eval();
-            let mut completion =
-                vm.invoke_own_hidden_in_namespace(&cmd.to_str(), args, namespace);
+            let mut completion = vm.invoke_own_hidden_in_namespace(&cmd.to_str(), args, namespace);
             if completion.code == Code::Error && !own {
                 completion.options = vm.completion_options_snapshot(&completion);
             }
@@ -11606,7 +11612,11 @@ impl Vm {
         match newlimit {
             None => Ok(i64::try_from(self.recursion_limit).unwrap_or(i64::MAX)),
             Some(word) => {
-                let n = i64::from(word.as_c_int()?);
+                let n = if self.runtime_version() < tcl_dialect::TclVersion::V9_0 {
+                    i64::from(word.as_c_int()?)
+                } else {
+                    word.as_int()?
+                };
                 if n <= 0 {
                     return Err(TclError::with_error_code(
                         "recursion limit must be > 0",
@@ -14356,13 +14366,7 @@ impl Vm {
 
     /// `interp share` and `interp transfer`: let `to` use the channel `from`
     /// knows as `id`, and for a transfer take it away from `from`.
-    pub(crate) fn pass_channel(
-        &mut self,
-        from: InterpId,
-        id: &str,
-        to: InterpId,
-        transfer: bool,
-    ) {
+    pub(crate) fn pass_channel(&mut self, from: InterpId, id: &str, to: InterpId, transfer: bool) {
         if let Some(channel) = self.in_interp(from, |vm| vm.channel(id)) {
             self.in_interp(to, |vm| vm.channels.insert(id.to_owned(), channel));
         } else {
@@ -14692,22 +14696,45 @@ impl Vm {
                 CommandEvaluation::Direct,
                 crate::exec::ActivationRole::TopLevel { direct: true },
             )
-        } else if tcl_registry::release_compilation::evaluates_script_directly(
-            self.runtime_version,
-            "source",
-            1,
-        ) {
-            (
-                CommandEvaluation::Direct,
-                crate::exec::ActivationRole::Plain,
-            )
         } else {
             (
-                CommandEvaluation::Compiled,
+                self.sourced_evaluation(),
                 crate::exec::ActivationRole::Plain,
             )
         };
         let previous_filename = self.script_filename.replace(filename);
+        let location = self.sourced_location(path, evaluation);
+        let mut c = self
+            .eval_source_in_role(src, evaluation, role, file, location)
+            .unwrap_or_else(|e| err(e.message));
+        let file = crate::exec::SourcedFile {
+            path: path.to_owned(),
+            previous_filename,
+        };
+        self.settle_sourced_file(file, &mut c);
+        c
+    }
+
+    /// How this release evaluates a `source`d file's commands.
+    fn sourced_evaluation(&self) -> CommandEvaluation {
+        if tcl_registry::release_compilation::evaluates_script_directly(
+            self.runtime_version,
+            "source",
+            1,
+        ) {
+            CommandEvaluation::Direct
+        } else {
+            CommandEvaluation::Compiled
+        }
+    }
+
+    /// The command location of the file `info script` now names, read from
+    /// `path`.
+    fn sourced_location(
+        &mut self,
+        path: &str,
+        evaluation: CommandEvaluation,
+    ) -> crate::cmd_frames::ScriptFrame {
         let physical_path = self
             .normalised_script_filename()
             .unwrap_or_else(|| Rc::from(path.as_bytes()));
@@ -14715,21 +14742,55 @@ impl Vm {
             file: Some(physical_path),
             line_base: 0,
         };
-        let location = if evaluation == CommandEvaluation::Direct {
+        if evaluation == CommandEvaluation::Direct {
             crate::cmd_frames::ScriptFrame::DirectSource(origin)
         } else {
             crate::cmd_frames::ScriptFrame::Source(origin)
+        }
+    }
+
+    /// Hand a `source`d file's script to the coroutine running `source`, so
+    /// that a `yield` in it suspends the coroutine. `false` when no command
+    /// of it can run.
+    pub(crate) fn defer_sourced_file(&mut self, path: &str, filename: &Value, src: &str) -> bool {
+        let evaluation = self.sourced_evaluation();
+        let Ok(prepared) = self.prepare_script_commands_as(src, evaluation) else {
+            return false;
         };
-        let mut c = self
-            .eval_source_in_role(src, evaluation, role, file, location)
-            .unwrap_or_else(|e| err(e.message));
-        self.script_filename = previous_filename;
+        let Some(script) = prepared.prefix else {
+            return false;
+        };
+        let previous_filename = self.script_filename.replace(filename.clone());
+        self.pending.source = Some(Box::new(crate::exec::SourceReq {
+            script,
+            fatal_tail: prepared.fatal_tail,
+            location: self.sourced_location(path, evaluation),
+            file: crate::exec::SourcedFile {
+                path: path.to_owned(),
+                previous_filename,
+            },
+        }));
+        true
+    }
+
+    pub(crate) fn restore_script_filename(&mut self, filename: Option<Value>) {
+        self.script_filename = filename;
+    }
+
+    /// Settle the completion `c` of a `source`d file's script
+    /// (`Tcl_FSEvalFileEx`'s epilogue).
+    pub(crate) fn settle_sourced_file(
+        &mut self,
+        file: crate::exec::SourcedFile,
+        c: &mut Completion<Value>,
+    ) {
+        self.script_filename = file.previous_filename;
         // An error the `return` settles to names no file, as C's `else if`.
         if c.code == Code::Return {
-            self.update_return_info(&mut c);
+            self.update_return_info(c);
         } else if c.code == Code::Error {
             let text =
-                tcl_cmd_core::error::file_frame_text(path.as_bytes(), self.runtime_version());
+                tcl_cmd_core::error::file_frame_text(file.path.as_bytes(), self.runtime_version());
             let line = self.error_line();
             let message = c.result.to_str().to_string();
             self.seed_error_info_frame(
@@ -14737,7 +14798,6 @@ impl Vm {
                 &format!("\n    ({} line {line})", String::from_utf8_lossy(&text)),
             );
         }
-        c
     }
 
     /// [`Self::eval_source`], the script's own commands evaluated as

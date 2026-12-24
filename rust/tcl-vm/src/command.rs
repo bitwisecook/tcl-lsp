@@ -357,7 +357,14 @@ fn cmd_source(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Ok(text) => text,
         Err(error) => return completion_from_cmd_error(error),
     };
-    contents.with_unicode(|text| vm.eval_sourced_file(&path, filename.clone(), text, &bytes))
+    contents.with_unicode(|text| {
+        if crate::cmd_coro::in_yieldable_command(vm)
+            && vm.defer_sourced_file(&path, &filename, text)
+        {
+            return ok(Value::empty());
+        }
+        vm.eval_sourced_file(&path, filename.clone(), text, &bytes)
+    })
 }
 
 /// `tcl::build-info ?option?` — report build-time configuration. With no
@@ -987,7 +994,6 @@ fn interp_debug_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     }
 }
 
-
 /// `interp hide|expose path cmd` — move a command between the (current or
 /// child) interp's visible and hidden tables.
 fn interp_hidectl_cmd(vm: &mut Vm, hide: bool, rest: &[Value]) -> Completion<Value> {
@@ -1431,8 +1437,9 @@ fn cmd_proc(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // (C's `TclGetNamespaceForQualName` → `nsPtr == NULL`). An unqualified name
     // lands in the current namespace, which always exists (proc-1.2).
     if name_s.contains("::") && !vm.namespace_accepts_command_definition(&namespace) {
-        return err(format!(
-            "can't create procedure \"{name_s}\": unknown namespace"
+        return completion_from_cmd_error(tcl_cmd_core::namespace::unknown_procedure_namespace(
+            &name_s,
+            "TCL VALUE COMMAND",
         ));
     }
     let (params_vec, has_args) = match parse_params(&params.to_str()) {

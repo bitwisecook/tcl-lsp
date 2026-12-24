@@ -625,8 +625,8 @@ pub(crate) fn puts_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         _ => {
             let chan_state = interp.channels.borrow().get(&chan);
-        let mut chan_state = chan_state.as_deref().map(RefCell::borrow_mut);
-        match chan_state.as_deref_mut() {
+            let mut chan_state = chan_state.as_deref().map(RefCell::borrow_mut);
+            match chan_state.as_deref_mut() {
                 Some(state) => match state.writer.as_mut() {
                     Some(writer) => {
                         // A read-write channel's reader may have buffered past
@@ -696,8 +696,8 @@ fn flush_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         _ => {
             let found = {
                 let chan_state = interp.channels.borrow().get(&id);
-        let mut chan_state = chan_state.as_deref().map(RefCell::borrow_mut);
-        match chan_state.as_deref_mut() {
+                let mut chan_state = chan_state.as_deref().map(RefCell::borrow_mut);
+                match chan_state.as_deref_mut() {
                     Some(st) => {
                         if let Some(w) = st.writer.as_mut() {
                             let _ = w.flush();
@@ -721,7 +721,12 @@ fn eof_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"eof channelId");
     }
     let id = obj_bytes(argv[1]);
-    let eof = interp.channels.borrow().map.get(&id).map(|st| st.borrow().eof);
+    let eof = interp
+        .channels
+        .borrow()
+        .map
+        .get(&id)
+        .map(|st| st.borrow().eof);
     match eof {
         Some(eof) => {
             interp.set_result_bytes(if eof { b"1" } else { b"0" });

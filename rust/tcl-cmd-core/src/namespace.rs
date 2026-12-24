@@ -406,6 +406,15 @@ pub fn variable_fqn<O: Namespaces + ?Sized>(
         .map(|fqn| String::from_utf8_lossy(&fqn).into_owned())
 }
 
+/// `proc` or `coroutine` creating `name` in a namespace that does not exist.
+#[must_use]
+pub fn unknown_procedure_namespace(name: &str, error_code: &str) -> CmdError {
+    CmdError::with_error_code(
+        format!("can't create procedure \"{name}\": unknown namespace"),
+        error_code,
+    )
+}
+
 /// `namespace origin command` over a **byte-valued** name — the fully-qualified
 /// name of the *original* command `name` resolves to, following `namespace
 /// import` links to their source. This is `NamespaceOriginCmd`

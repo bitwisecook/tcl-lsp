@@ -57,12 +57,10 @@ fn default_bgerror_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     };
     let option = |name: &[u8]| crate::dict::dict_get(options, name).ok().flatten();
     let release = interp.runtime_version();
-    let completion = event::BackgroundCompletion::read(
-        option(b"-level"),
-        option(b"-code"),
-        release,
-        |value| tcl_cmd_core::index::read_c_int(interp, &value, release),
-    );
+    let completion =
+        event::BackgroundCompletion::read(option(b"-level"), option(b"-code"), release, |value| {
+            tcl_cmd_core::index::read_c_int(interp, &value, release)
+        });
     let completion = match completion {
         Ok(Some(completion)) => completion,
         Ok(None) => {
@@ -349,8 +347,11 @@ fn run_event(
         let code = target.eval_event_script(&script);
         if code != Code::Ok {
             let message = target.result_bytes();
-            let options =
-                crate::cmd_error::traced_completion_options(target, code, event::AFTER_SCRIPT_FRAME);
+            let options = crate::cmd_error::traced_completion_options(
+                target,
+                code,
+                event::AFTER_SCRIPT_FRAME,
+            );
             target.report_bg_error(&message, &obj_bytes(options));
             crate::interp::drop_fresh(options);
             target.end_error_episode();

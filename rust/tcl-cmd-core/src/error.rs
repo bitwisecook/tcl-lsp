@@ -229,6 +229,21 @@ impl CmdError {
             tcl_syntax::list::join_list(["TCL", "LOOKUP", "INTERP", path]),
         )
     }
+
+    /// `yield` or `yieldto` (`verb`) outside any coroutine.
+    #[must_use]
+    pub fn not_in_coroutine(verb: &str) -> Self {
+        Self::with_error_code(
+            format!("{verb} can only be called in a coroutine"),
+            "TCL COROUTINE ILLEGAL_YIELD",
+        )
+    }
+
+    /// A yield across an evaluation that C runs on its own stack.
+    #[must_use]
+    pub fn cannot_yield() -> Self {
+        Self::with_error_code("cannot yield: C stack busy", "TCL COROUTINE CANT_YIELD")
+    }
 }
 
 /// The message C's `ProcessUnexpectedResult` gives a completion code that

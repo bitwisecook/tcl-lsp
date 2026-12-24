@@ -30,8 +30,8 @@ use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::{Code, CommandEvaluation, Completion};
 
 use crate::command::{
-    completion_from_cmd_error, completion_from_tcl_error, err_with_code,
-    lookup_error, settle_control_options,
+    completion_from_cmd_error, completion_from_tcl_error, err_with_code, lookup_error,
+    settle_control_options,
 };
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;

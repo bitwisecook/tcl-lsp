@@ -81,9 +81,7 @@ pub fn target_alias_not_found(alias: &str, path: &str) -> CmdError {
 #[must_use]
 pub fn target_not_descendant(alias: &str, path: &str) -> CmdError {
     operation_error(
-        format!(
-            "target interpreter for alias \"{alias}\" in path \"{path}\" is not my descendant"
-        ),
+        format!("target interpreter for alias \"{alias}\" in path \"{path}\" is not my descendant"),
         "TARGETSHROUDED",
     )
 }

@@ -35,22 +35,36 @@ pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"apply", apply_cmd);
 }
 
+/// Require the namespace of a qualified procedure or coroutine `name` to exist
+/// already (C's `TclGetNamespaceForQualName`); `error_code` names the refusal.
+pub(crate) fn require_procedure_namespace(
+    interp: &mut Interp,
+    name: &[u8],
+    error_code: &str,
+) -> Result<(), Code> {
+    let Some(i) = name.windows(2).rposition(|w| w == b"::") else {
+        return Ok(());
+    };
+    let qualifier = &name[..i];
+    if qualifier.is_empty() || interp.find_command_namespace_id(qualifier).is_some() {
+        return Ok(());
+    }
+    Err(
+        interp.report_cmd_error(tcl_cmd_core::namespace::unknown_procedure_namespace(
+            &String::from_utf8_lossy(name),
+            error_code,
+        )),
+    )
+}
+
 /// `proc name params body` — define a procedure.
 fn proc_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 4 {
         return interp.wrong_args(b"proc name args body");
     }
     let name = obj_bytes(argv[1]);
-    // A namespace-qualified proc name requires that namespace to already exist
-    // (C's `Tcl_ProcObjCmd` via `TclGetNamespaceForQualName`).
-    if let Some(i) = name.windows(2).rposition(|w| w == b"::") {
-        let qualifier = &name[..i];
-        if !qualifier.is_empty() && interp.find_command_namespace_id(qualifier).is_none() {
-            let mut m = b"can't create procedure \"".to_vec();
-            m.extend_from_slice(&name);
-            m.extend_from_slice(b"\": unknown namespace");
-            return interp.set_error(&m);
-        }
+    if let Err(code) = require_procedure_namespace(interp, &name, "TCL VALUE COMMAND") {
+        return code;
     }
     let params = match parse_params(&obj_bytes(argv[2])) {
         Ok(p) => p,

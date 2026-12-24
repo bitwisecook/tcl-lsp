@@ -543,7 +543,9 @@ impl CoroContext {
             error_stack: ErrorStack::default(),
             error_line: 1,
             arg_locs: Vec::new(),
-            eval_depth: 0,
+            // The coroutine command itself is an evaluation: an error leaving
+            // its body has not reached the top level.
+            eval_depth: 1,
             oo: crate::cmd_oo::OoExec::default(),
         }
     }
@@ -805,6 +807,9 @@ thread_local! {
     /// (each cross-interp hop adds real frames).
     static CROSS_INTERP_DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 
+    /// Active `interp eval`s. See [`yield_is_barred`].
+    static YIELD_BARRIERS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+
     /// Depth of active alias redirects (`Command::Alias`). An alias whose target
     /// resolves to another alias trampolines through `dispatch_alias` → `invoke`
     /// → `dispatch_alias` in native frames, so an alias *cycle* would exhaust the
@@ -826,6 +831,12 @@ const MAX_ALIAS_DISPATCH_DEPTH: u32 = 128;
 /// re-entrant parent⇄child recursion the Safe Base needs). Generous enough for
 /// safe-base setup (a handful of hops) while still catching runaway recursion.
 const MAX_CROSS_INTERP_DEPTH: u32 = 80;
+
+/// Whether an `interp eval` or a cross-interpreter alias is active in this
+/// flow. C runs both on its own stack, which a coroutine cannot yield across.
+pub(crate) fn yield_is_barred() -> bool {
+    YIELD_BARRIERS.with(std::cell::Cell::get) + CROSS_INTERP_DEPTH.with(std::cell::Cell::get) > 0
+}
 
 /// One formal parameter of a [`ProcDef`]: a name and an optional default value.
 #[derive(Clone)]
@@ -2427,6 +2438,9 @@ impl Interp {
             .resolve_cmd_fqn(old)
             .and_then(|fqn| self.renamed_cmd_key(&fqn));
         let old: &[u8] = through_window.as_deref().unwrap_or(old);
+        if self.resolve_cmd_fqn(old).is_none() {
+            return RenameOutcome::NoSuchCommand;
+        }
         // C's `TclPreventAliasLoop` guards `rename` too, and refuses before
         // anything observable happens — no rename trace fires for a rename that
         // does not take place.
@@ -4110,6 +4124,9 @@ impl Interp {
         }
         let code = self.eval_uplevel_unpublished(0, script);
         if direct || !outermost {
+            if code != Code::Error {
+                self.error_line.set(1);
+            }
             return code;
         }
         match self.settle_return(code) {
@@ -7461,10 +7478,8 @@ impl Interp {
         self.end_error_episode();
         if !self.runtime_version().has_return_options_dictionary() {
             let opts = obj::new_string_bytes(options);
-            for (option, variable) in [
-                (b"-errorinfo", b"errorInfo"),
-                (b"-errorcode", b"errorCode"),
-            ] {
+            for (option, variable) in [(b"-errorinfo", b"errorInfo"), (b"-errorcode", b"errorCode")]
+            {
                 if let Ok(Some(value)) = crate::dict::dict_get(opts, option) {
                     self.set_global_raw(variable, &obj_bytes(value));
                 }
@@ -10120,8 +10135,7 @@ impl Interp {
                 crate::cmd_alias::hidectl_in(self, &[name.to_vec()], op, &argv[2..])
             }
             b"invokehidden" => {
-                let operands =
-                    tcl_cmd_core::interp::invokehidden_operands(self.runtime_version());
+                let operands = tcl_cmd_core::interp::invokehidden_operands(self.runtime_version());
                 let mut usage = invoked_word(argv);
                 usage.extend_from_slice(b" invokehidden ");
                 usage.extend_from_slice(operands.as_bytes());
@@ -10849,7 +10863,7 @@ impl Interp {
     }
 
     /// `interp recursionlimit` get / set on this interp. `newlimit` is the
-    /// optional new limit, read as a C `int`;
+    /// optional new limit, a C `int` before 9.0 and a wide integer from it;
     /// returns the resulting limit, or the error the caller should raise (the
     /// typed read's, or `recursion limit must be > 0`). Each interp keeps its
     /// own limit, so a child raising its limit leaves the parent's untouched.
@@ -10860,7 +10874,11 @@ impl Interp {
         match newlimit {
             None => Ok(self.recursion_limit.get() as i64),
             Some(word) => {
-                let n = i64::from(crate::typed_value::int(word)?);
+                let n = if self.runtime_version() < tcl_dialect::TclVersion::V9_0 {
+                    i64::from(crate::typed_value::int(word)?)
+                } else {
+                    crate::typed_value::wide_int(word)?
+                };
                 if n <= 0 {
                     return Err(tcl_cmd_core::CmdError::with_error_code(
                         "recursion limit must be > 0",
@@ -10927,14 +10945,18 @@ impl Interp {
                 b"-granularity" => {
                     let n = i64::from(crate::typed_value::int(val)?);
                     if n < 1 {
-                        return Err(tcl_cmd_core::interp::bad_limit_value("granularity must be at least 1"));
+                        return Err(tcl_cmd_core::interp::bad_limit_value(
+                            "granularity must be at least 1",
+                        ));
                     }
                     self.limits.borrow_mut().cmd_granularity = n;
                 }
                 _ => {
                     let n = crate::typed_value::wide_int(val)?;
                     if n < 0 {
-                        return Err(tcl_cmd_core::interp::bad_limit_value("command limit value must be at least 0"));
+                        return Err(tcl_cmd_core::interp::bad_limit_value(
+                            "command limit value must be at least 0",
+                        ));
                     }
                     self.limits.borrow_mut().cmd_value = Some(n);
                 }
@@ -10984,14 +11006,19 @@ impl Interp {
                 b"-granularity" => {
                     let n = i64::from(crate::typed_value::int(val)?);
                     if n < 1 {
-                        return Err(tcl_cmd_core::interp::bad_limit_value("granularity must be at least 1"));
+                        return Err(tcl_cmd_core::interp::bad_limit_value(
+                            "granularity must be at least 1",
+                        ));
                     }
                     self.limits.borrow_mut().time_granularity = n;
                 }
                 b"-seconds" => {
                     let n = crate::typed_value::wide_int(val)?;
                     if n < 0 {
-                        return Err(tcl_cmd_core::interp::negative_time_limit("seconds", self.runtime_version()));
+                        return Err(tcl_cmd_core::interp::negative_time_limit(
+                            "seconds",
+                            self.runtime_version(),
+                        ));
                     }
                     sec = n;
                     touched = true;
@@ -10999,7 +11026,10 @@ impl Interp {
                 _ => {
                     let n = crate::typed_value::wide_int(val)?;
                     if n < 0 {
-                        return Err(tcl_cmd_core::interp::negative_time_limit("milliseconds", self.runtime_version()));
+                        return Err(tcl_cmd_core::interp::negative_time_limit(
+                            "milliseconds",
+                            self.runtime_version(),
+                        ));
                     }
                     ms = n;
                     touched = true;
@@ -11135,6 +11165,13 @@ impl Interp {
     /// *during* this eval — via a child→parent alias — can re-enter the same child
     /// (`interp invokehidden $child …`), which the Safe Base relies on.
     pub(crate) fn eval_in_child(&mut self, path: &[Vec<u8>], script: &[u8]) -> Code {
+        YIELD_BARRIERS.with(|d| d.set(d.get() + 1));
+        let code = self.eval_at_path(path, script);
+        YIELD_BARRIERS.with(|d| d.set(d.get() - 1));
+        code
+    }
+
+    fn eval_at_path(&mut self, path: &[Vec<u8>], script: &[u8]) -> Code {
         let reset_descendants = |target: &Self| {
             target.update_descendant_cancellations(|state| {
                 if state.eval_depth.get() == 0 {
@@ -11148,7 +11185,16 @@ impl Interp {
         }
         match self.with_child_path(path, |target| {
             reset_descendants(target);
+            // With nothing else running in the interpreter, C settles the
+            // completion as it leaves (`numLevels == 0`), though it lets an
+            // exceptional one through (`Tcl_AllowExceptions`).
+            let outermost = target.eval_depth.get() == 0;
             target.eval_str_boundary(script, CommandEvaluation::Direct, |target, code| {
+                let code = if outermost {
+                    target.settle_return(code)
+                } else {
+                    code
+                };
                 (
                     code,
                     target.result_bytes(),

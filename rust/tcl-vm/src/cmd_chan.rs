@@ -235,7 +235,12 @@ fn cmd_gets(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             None => ok(Value::string("")),
         };
     }
-    let line = match vm.channel(&id).as_deref().map(RefCell::borrow_mut).as_deref_mut() {
+    let line = match vm
+        .channel(&id)
+        .as_deref()
+        .map(RefCell::borrow_mut)
+        .as_deref_mut()
+    {
         Some(Channel::Read { data, pos, .. }) => {
             if *pos >= data.len() {
                 None
@@ -325,7 +330,12 @@ fn cmd_read(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             }
         },
     };
-    let bytes = match vm.channel(&id).as_deref().map(RefCell::borrow_mut).as_deref_mut() {
+    let bytes = match vm
+        .channel(&id)
+        .as_deref()
+        .map(RefCell::borrow_mut)
+        .as_deref_mut()
+    {
         Some(Channel::Read { data, pos, .. }) => {
             let start = *pos;
             let end = count.map_or(data.len(), |n| start.saturating_add(n).min(data.len()));
@@ -353,7 +363,12 @@ fn cmd_eof(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if vm.std_channels.contains(&id) {
         return ok(Value::bool(&*id == "stdin"));
     }
-    match vm.channel(&id).as_deref().map(RefCell::borrow_mut).as_deref_mut() {
+    match vm
+        .channel(&id)
+        .as_deref()
+        .map(RefCell::borrow_mut)
+        .as_deref_mut()
+    {
         Some(Channel::Read { data, pos, .. }) => ok(Value::bool(*pos >= data.len())),
         Some(Channel::Write { eof, .. }) => ok(Value::bool(*eof)),
         None => completion_from_cmd_error(channel_not_found(&id)),
@@ -368,7 +383,12 @@ fn cmd_flush(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if vm.std_channels.contains(&id) {
         return ok(Value::empty());
     }
-    match vm.channel(&id).as_deref().map(RefCell::borrow_mut).as_deref_mut() {
+    match vm
+        .channel(&id)
+        .as_deref()
+        .map(RefCell::borrow_mut)
+        .as_deref_mut()
+    {
         Some(Channel::Write { file, .. }) => {
             let _ = file.flush();
             ok(Value::empty())
@@ -394,7 +414,12 @@ fn cmd_tell(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return err("wrong # args: should be \"tell channelId\"");
     };
     let id = chan.to_str();
-    match vm.channel(&id).as_deref().map(RefCell::borrow_mut).as_deref_mut() {
+    match vm
+        .channel(&id)
+        .as_deref()
+        .map(RefCell::borrow_mut)
+        .as_deref_mut()
+    {
         Some(Channel::Read { pos, .. }) => ok(Value::int(i64::try_from(*pos).unwrap_or(i64::MAX))),
         Some(Channel::Write { file, .. }) => ok(Value::int(
             file.stream_position()
@@ -430,7 +455,12 @@ fn cmd_seek(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Some(Ok(index)) => index,
         Some(Err(error)) => return vm.cmd_error(error),
     };
-    match vm.channel(&id).as_deref().map(RefCell::borrow_mut).as_deref_mut() {
+    match vm
+        .channel(&id)
+        .as_deref()
+        .map(RefCell::borrow_mut)
+        .as_deref_mut()
+    {
         Some(Channel::Read { data, pos, .. }) => {
             let base = match origin {
                 1 => i64::try_from(*pos).unwrap_or(0),
@@ -543,7 +573,12 @@ pub(crate) fn chan_puts(
             vm.host().stdio().write_stderr(&encoded.bytes);
             vm.host().stdio().flush_stderr();
         }
-        _ => match vm.channel(id).as_deref().map(RefCell::borrow_mut).as_deref_mut() {
+        _ => match vm
+            .channel(id)
+            .as_deref()
+            .map(RefCell::borrow_mut)
+            .as_deref_mut()
+        {
             Some(Channel::Write { file, .. }) => file
                 .write_all(&encoded.bytes)
                 .map_err(|error| write_error(id, &error))?,

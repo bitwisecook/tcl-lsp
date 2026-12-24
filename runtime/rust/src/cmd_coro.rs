@@ -98,12 +98,12 @@ mod imp {
         Inject(Vec<Vec<u8>>),
     }
 
-    /// Worker → main: a `yield` (value), the body finished (code + result), a
-    /// probe's result (code + result + its error trace, to transplant into the
+    /// Worker → main: a `yield` (value), the body finished, or a
+    /// probe did (code + result + its error trace, to transplant into the
     /// caller), or an acknowledgement that an inject was queued.
     pub(super) enum FromCoro {
         Yield(Vec<u8>),
-        Done(Code, Vec<u8>),
+        Done(Code, Vec<u8>, crate::interp::ErrorSnapshot),
         ProbeDone(Code, Vec<u8>, crate::interp::ErrorSnapshot),
         InjectAck,
     }
@@ -180,8 +180,15 @@ mod imp {
             return interp.set_error(b"wrong # args: should be \"coroutine name cmd ?arg ...?\"");
         }
         let raw = obj_bytes(argv[1]);
+        if let Err(code) =
+            crate::cmd_proc::require_procedure_namespace(interp, &raw, "TCL LOOKUP NAMESPACE")
+        {
+            return code;
+        }
         let name = interp.fqn_for(&raw);
-        if interp.command_exists(&name) {
+        // C replaces whatever holds the name. A worker cannot tear another one
+        // down, so a coroutine cannot replace a suspended coroutine.
+        if in_coroutine() && interp.coros_mut().contains_key(&name) {
             let mut m = b"can't create procedure \"".to_vec();
             m.extend_from_slice(&raw);
             m.extend_from_slice(b"\": command already exists");
@@ -261,11 +268,14 @@ mod imp {
                 unsafe { obj::incr_ref_count(a) };
             }
             let code = ip.dispatch(&argv);
+            if code == Code::Error {
+                ip.log_command_bytes(1, &crate::cmd_oo::build_list(&cmd_bytes));
+            }
             let result = ip.result_bytes();
             for &a in &argv {
                 unsafe { obj::decr_ref_count(a) };
             }
-            (code, result)
+            (code, result, ip.snapshot_error())
         }));
         // Restore the caller's context, then acknowledge (Done on normal
         // completion, or in response to a terminate). The main thread is blocked
@@ -275,8 +285,8 @@ mod imp {
         // suspended moved the registry key this swap has to address.
         ip.coro_swap_named(&read_name(&name));
         let msg = match outcome {
-            Ok((code, result)) => FromCoro::Done(code, result),
-            Err(_) => FromCoro::Done(Code::Error, Vec::new()),
+            Ok((code, result, error)) => FromCoro::Done(code, result, error),
+            Err(_) => FromCoro::Done(Code::Error, Vec::new(), ip.snapshot_error()),
         };
         let _ = from_tx.send(msg);
         // TLS drops with the thread.
@@ -319,8 +329,12 @@ mod imp {
     /// `coroinject` (queue a command for the next resume) requests.
     pub(super) fn do_yield(interp: &mut Interp, value: Vec<u8>) -> Code {
         let name = current_name();
-        if name.is_empty() {
-            return interp.set_error(b"yield can only be called in a coroutine");
+        if name.is_empty() || !interp.coros_mut().contains_key(&name) {
+            return interp
+                .report_cmd_error(tcl_cmd_core::error::CmdError::not_in_coroutine("yield"));
+        }
+        if crate::interp::yield_is_barred() {
+            return interp.report_cmd_error(tcl_cmd_core::error::CmdError::cannot_yield());
         }
         // Restore the caller's context, hand back the yield value, then loop
         // servicing requests until an actual resume (or teardown) arrives.
@@ -416,9 +430,12 @@ mod imp {
                 interp.set_result_bytes(&v);
                 Code::Ok
             }
-            Ok(FromCoro::Done(code, result)) => {
+            Ok(FromCoro::Done(code, result, error)) => {
                 finish(interp, name);
                 interp.set_result_bytes(&result);
+                if code == Code::Error {
+                    interp.restore_error(error);
+                }
                 code
             }
             // A resume only ever draws `Yield`/`Done`; a probe/inject reply or a
@@ -602,9 +619,15 @@ fn yield_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn yieldto_cmd(interp: &mut Interp, _argv: &[*mut TclObj]) -> Code {
+fn yieldto_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if argv.len() < 2 {
+        return interp.wrong_args(b"yieldto command ?arg ...?");
+    }
     // `yieldto cmd args` yields and arranges for `cmd args` to be invoked on the
     // next resume. Not yet needed by the OO suites; report rather than misbehave.
+    if !imp::in_coroutine() {
+        return interp.report_cmd_error(tcl_cmd_core::error::CmdError::not_in_coroutine("yieldto"));
+    }
     interp.set_error(b"yieldto is not yet implemented")
 }
 
@@ -709,7 +732,7 @@ fn coroutine_cmd(interp: &mut Interp, _argv: &[*mut TclObj]) -> Code {
 
 #[cfg(target_arch = "wasm32")]
 fn yield_cmd(interp: &mut Interp, _argv: &[*mut TclObj]) -> Code {
-    interp.set_error(b"yield can only be called in a coroutine")
+    interp.report_cmd_error(tcl_cmd_core::error::CmdError::not_in_coroutine("yield"))
 }
 
 #[cfg(target_arch = "wasm32")]

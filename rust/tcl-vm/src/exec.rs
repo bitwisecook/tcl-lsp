@@ -257,6 +257,8 @@ pub(crate) struct Frame {
     /// `cmd_package::finish_phase`, which pushes the next script or delivers
     /// the require's own completion — the `try_ctx` pattern.
     package: Option<Box<crate::cmd_package::RequireState>>,
+    /// Set on the activation running a file a coroutine `source`d.
+    sourced: Option<Box<SourcedFile>>,
     /// The call frames set aside while this activation runs at a lower level
     /// (a package script runs at `#0`), re-attached when it completes. Kept
     /// on the activation so it survives a coroutine suspension.
@@ -333,6 +335,21 @@ pub(crate) struct EvalReq {
     /// frames above it set aside until it completes; `None` runs it in the
     /// current frame.
     pub(crate) level: Option<usize>,
+}
+
+/// A `source` deferred to the explicit stack of the coroutine that runs it.
+pub(crate) struct SourceReq {
+    pub(crate) script: crate::compiled::CompiledUnit,
+    pub(crate) fatal_tail: Option<FatalTail>,
+    pub(crate) location: ScriptFrame,
+    pub(crate) file: SourcedFile,
+}
+
+/// What `source` settles once its file's script completes.
+pub(crate) struct SourcedFile {
+    pub(crate) path: String,
+    /// `info script` as `source` found it, which it puts back.
+    pub(crate) previous_filename: Option<Value>,
 }
 
 /// A `catch` body deferred to the explicit stack: the compiled body plus the
@@ -511,6 +528,7 @@ impl Frame {
             each_loop: None,
             try_ctx: None,
             package: None,
+            sourced: None,
             level_restore: None,
             exec_leave: Vec::new(),
             cleanup_proc: None,
@@ -667,6 +685,14 @@ impl Frame {
         f
     }
 
+    fn new_sourced(req: SourceReq) -> Self {
+        let mut f = Self::from_compiled_unit(req.script);
+        f.location = req.location;
+        f.fatal_tail = req.fatal_tail;
+        f.sourced = Some(Box::new(req.file));
+        f
+    }
+
     /// Push `v` onto this frame's operand stack. Used by a coroutine `resume` to
     /// deliver the resume value as the result of the `yield` that suspended here
     /// — exactly where the normal builtin-return path (`f.stack.push`) would have
@@ -791,6 +817,9 @@ enum Tick {
     /// (yieldable) via a package activation ([`Vm::package_frame`]). Drained
     /// from `Vm.pending.package`.
     PushPackage(crate::cmd_package::PackageReq),
+    /// Run a file a coroutine `source`d on its explicit stack (yieldable).
+    /// Drained from `Vm.pending.source`.
+    PushSource(Box<SourceReq>),
     /// `tailcall cmd ?arg …?` — the current proc finishes and `cmd args` runs in
     /// its place (in the caller's activation), its result becoming the proc's.
     /// `words` is `[cmd, arg, …]` (the `tailcall` prefix word already dropped).
@@ -1821,6 +1850,10 @@ impl Vm {
                 self.push_frame(acts, frame);
                 TickAction::Resume
             }
+            Tick::PushSource(req) => {
+                self.push_frame(acts, Frame::new_sourced(*req));
+                TickAction::Resume
+            }
             Tick::Tailcall(words) => TickAction::Tailcall(words),
             Tick::Suspend(req) => TickAction::Suspend(req),
         }
@@ -2104,6 +2137,9 @@ impl Vm {
             }
             if let Some(state) = frame.package.take() {
                 crate::cmd_package::abandon_require(self, &state);
+            }
+            if let Some(file) = frame.sourced.take() {
+                self.restore_script_filename(file.previous_filename);
             }
         }
         self.finish_coroutine_flow();
@@ -2588,8 +2624,10 @@ impl Vm {
             // settle only after that work is complete. Every other activation
             // settles here, preserving the established proc-boundary and
             // apply-cleanup ordering.
-            let defer_exec_leave =
-                act.catch.is_some() || act.try_ctx.is_some() || act.package.is_some();
+            let defer_exec_leave = act.catch.is_some()
+                || act.try_ctx.is_some()
+                || act.package.is_some()
+                || act.sourced.is_some();
             if !defer_exec_leave && !act.exec_leave.is_empty() {
                 c = self.settle_exec_leaves(&mut act.exec_leave, c);
             }
@@ -2758,6 +2796,11 @@ impl Vm {
                 }
                 crate::cmd_try::TryOutcome::Deliver(fc) => c = fc,
             }
+        }
+        if let Some(file) = act.sourced.take() {
+            self.clear_error_logged();
+            self.settle_sourced_file(*file, &mut c);
+            self.log_failed_command(acts.last(), &c);
         }
         // A require runs its loader after its `package unknown` callback. A
         // failed require is the parent's failed command, which no inner frame
@@ -6329,7 +6372,8 @@ impl Vm {
                     | Tick::PushSubst { .. }
                     | Tick::PushEachLoop { .. }
                     | Tick::PushTry { .. }
-                    | Tick::PushPackage(_) => self.pending_exec_leave = Some(ctx),
+                    | Tick::PushPackage(_)
+                    | Tick::PushSource(_) => self.pending_exec_leave = Some(ctx),
                     // Control shapes with no owning frame (a traced `yield` /
                     // `tailcall` builtin itself): settle with an empty ok —
                     // their real result forms elsewhere.
@@ -6566,6 +6610,9 @@ impl Vm {
         // frame (see `Frame::package`).
         if let Some(req) = self.pending.package.take() {
             return Ok(Some(Tick::PushPackage(req)));
+        }
+        if let Some(req) = self.pending.source.take() {
+            return Ok(Some(Tick::PushSource(req)));
         }
         Self::deliver_sync(f, res)
     }
@@ -6977,6 +7024,9 @@ impl Vm {
         if let Some(req) = self.pending.package.take() {
             let frame = self.package_frame(req);
             return self.run_activation(frame);
+        }
+        if let Some(req) = self.pending.source.take() {
+            return self.run_activation(Frame::new_sourced(*req));
         }
         res
     }
