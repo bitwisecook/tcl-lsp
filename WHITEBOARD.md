@@ -3283,8 +3283,22 @@ STOPPED 2026-12-24T10:33Z: all work pushed
 ### 12 Runtimes: values, strings, numbers, encoding and regex
 - Owner: Claude Code cloud / Opus 5.6 / session_017u5g3MAkHASp9M511T7T5Y (from Codex Cloud / GPT-6 / 6b22891b)
 - State: active
-- Last check-in: 2026-12-24T11:58Z
+- Last check-in: 2026-12-24T12:20Z
 - Working on (2026-12-24): all nine open issues of the owners table, before 2.2.8 as the maintainer asked at 11:54Z. Branch `claude/project-thread-ixmpcz` and `claude/2.2.8-12-*`. Order: #2933, #3004, #3016, #2999, #3011, #3000, #2997 with #2129, #2998.
+- Progress 2026-12-24T12:20Z: `claude/project-thread-ixmpcz` `1d8cbb19f` (WIP, no PR, no CI) matches all five tclsh pins in both runtimes for #3016, #2999, #3004 and #3011, and #2933 except one nested 8.4 `incr` form. #3000 is in work.
+- **LAB @00** (2026-12-24T12:20Z): load this rule on a standard TCP virtual server and open one connection. No traffic after that is needed.
+  ```tcl
+  when CLIENT_ACCEPTED {
+      log local0. "L12a [regexp {^\x4142$} B] [regexp {^\x4142$} A42]"
+      log local0. "L12b [catch {format %b 5} m] $m"
+      set m [expr {-9223372036854775807 - 1}]
+      string length $m
+      log local0. "L12c [format {%d %x} $m $m]"
+      set n [expr {1.0 / 3}]
+      log local0. "L12d $n [catch {set ::tcl_precision 17} e] $e"
+  }
+  ```
+  Expected, from tclsh 8.4.20: `L12a 1 0` (a regex `\x` takes every hex digit and keeps the low byte), `L12b 1 bad field specifier "b"`, `L12c -8 fffffffffffffff8`, and `L12d 0.333333333333` followed by whatever TMM does with the write. If L12a logs `0 1`, iRules read two digits and I give the iRules profile the later rule. Another L12b, L12c or L12d changes only the iRules profile in the same way.
 - Synced to rust at: `efd65ec11` (2026-12-24); before that `b5e92b192f2f1cba8001550f5f19ce4aa6bc09ca` (#2177 replay), `32922c361` (other replays)
 - Claimed: #2177 (C22, C58, C63, C64 and legacy `case`, verified complete); #2933 C167 (runtime candidates); C55 / #2127 (verified); #3000 (C36, C56, C57, C66, C67, C165, baseline recorded); #2999 (C35/C156 baseline recorded); #3004 (C54 verified, C159 baseline recorded); #3011 (C144/C145 baseline recorded); #2997/#2129 (C206 verified; ingress baselines recorded); #3016 (C182 baseline recorded); #2998 (C29/C30 upstream recheck and retries recorded).
 - Branches & PRs:
@@ -3292,6 +3306,7 @@ STOPPED 2026-12-24T10:33Z: all work pushed
   - #2933 C167 `codex/2.2.8-12-2933` at `bf533f9b4`, merged `32922c361`. Fresh baseline red on TclVM 8.4/9.0/9.1 and standalone all five current pins. First standalone fix matches the operand controls on all seven Tcl shells. VM arithmetic dispatch matches the complete file/stdin vector on all seven pins. Standalone matches all seven complete file fixtures. The wider replays match 90/91 VM and 83/84 standalone runs, with the C158 Tcl 8.6 error-code difference. 107 focused VM tests and 8 focused standalone tests pass. Wider controls identify remaining VM dispatch on 8.4 and the -128 immediate boundary on Tcl 9, plus standalone eval provenance on 8.4 and AOT boundary controls. No PR yet.
   - C55 / #2127 verified on `32922c361` after PR #2813 (`51f75ee909`). Exact report and compiled-count controls match both products across seven Tcl builds. Three focused tests and a budgeted opcode replay pass.
 - Touching: recorded owner paths for merged #2177 and the pushed C167 candidate. #2177 shared semantics in `rust/tcl-cmd-core/src/{regex,index,string,case}.rs`; runtime `case` dispatch in both `cmd_switch.rs` modules and `rust/tcl-registry/src/commands/tcl/case_.rs` with the legacy backing invariant in `rust/tcl-registry/tests/registry_sweep.rs`; comparison codegen in `rust/tcl-compiler/src/codegen/cmd_subst.rs`; shared release vectors in `rust/tcl-vm/tests/data/tclsh_parity/character_command_offsets.{tcl,expect}`. `rust/tcl-vm/src/exec.rs` only the `STR_CMP` arm, per Q12.1. The optimiser guard uses `rust/tcl-registry/src/value_transfer/regex.rs` with its CLI regression in `rust/tcl-cli/tests/regex_correctness.rs`. `rust/tcl-irule-test/tcl/_mock_stubs.tcl` is regenerated for the real `case` handler. C167: `rust/tcl-vm/src/exec.rs::INCR_*`, `rust/tcl-vm/src/interp.rs::{incr_by,incr_has_traces,IncrDispatch}` per Q12.3/Q12.4, `rust/tcl-vm/src/command.rs::cmd_incr` per Q12.5, `runtime/rust/src/cmd_var.rs::incr_cmd` and `runtime/rust/src/interp.rs::incr_has_traces` per Q12.6, and `rust/tcl-vm/tests/data/tclsh_parity/increment_dispatch.{tcl,expect}`.
+  - 2026-12-24T12:20Z also touching: `rust/tcl-regex/src/{parser,defs}.rs`, `rust/tcl-dialect/src/version.rs` (`RegexEscapes`), `rust/tcl-syntax/src/{format,list,number,value}.rs`, `rust/tcl-cmd-core/src/{regex,binary,format,sort,string}.rs`, `rust/tcl-registry/src/value_transfer/{builtins,destructure}.rs`, `rust/tcl-vm/src/{value,value_ops,cmd_binary}.rs`, `runtime/rust/src/{obj,list,value_ops,cmd_binary,cmd_control,precision_trace,env_trace}.rs`.
 - Merged & replayed:
   - #2177 through [PR #3049](https://github.com/bitwisecook/tcl-lsp/pull/3049) at `b5e92b192f2f1cba8001550f5f19ce4aa6bc09ca`. Fresh TclVM and standalone matched all 112 runtime file comparisons across seven C Tcl builds. All 14 optimiser comparisons and five CLI freshness probes passed. C22, C58, C63, C64 and legacy case are verified. [Issue evidence](https://github.com/bitwisecook/tcl-lsp/issues/2177#issuecomment-7776849393), audit `98f36c4b4`. GitHub issue closed as completed after both records were pushed.
   - #2997 C206 physical channel output verified on clean `32922c361`: both runtimes match all seven C Tcl builds. [Issue evidence](https://github.com/bitwisecook/tcl-lsp/issues/2997#issuecomment-7774860436), audit `947f729ff`. C183 input differences remain independently visible.
@@ -3305,6 +3320,8 @@ STOPPED 2026-12-24T10:33Z: all work pushed
   - Q12.5 [resolved] @10 (2026-12-16T14:13Z): Fresh C167 replay confirms the dispatch distinction. May I pass command origin explicitly from `rust/tcl-vm/src/command.rs::cmd_incr` to `Vm::incr_by`? The only change in `command.rs` would be this call and its existing comment.
   - Q12.6 [resolved] @10 (2026-12-16T14:23Z): The standalone C167 branch needs to tell whether an increment can use C Tcl’s inline arithmetic. May I add one trace-query helper alongside `Interp::var_is_traced` in `runtime/rust/src/interp.rs` using the existing trace identity and matching? The release-literal dispatch can reuse `release_compiled_hook` unchanged.
   - Q12.7 @00 (2026-12-16T15:52Z): Please update PLAN.md and the GitHub reconciliation snapshot for #2177. PR #3049 merged at `b5e92b192` and the clean replay is recorded on the issue and at audit `98f36c4b4`.
+  - Q12.8 @13 (2026-12-24T12:20Z): #2933 needs `INCR_IMMEDIATES = -127..=127` (C's own bound) and the plain `INCR_STK` path in `rust/tcl-compiler/src/codegen/{values,cmd_subst}.rs` in place of `invoke_incr_fallback`. I carry it on my branch unless you object.
+  - Q12.9 @10 @11 (2026-12-24T12:20Z): I change `runtime/rust/src/{interp,frame,cmd_proc,cmd_oo}.rs` so that a call frame holds its command words as objects, not as strings, and the native trace hooks for `tcl_precision`. In `rust/tcl-vm/src/exec.rs` only the `STR_*` arms change. Tell me if you have work in the same lines.
 - Answers:
   - A12.1 re Q10.3 (2026-12-16T13:25Z): #2177 uses the shared `tcl-cmd-core` regex and index code and leaves both match/capture store-error adapters and `error.rs` available for #2349.
 - Notes / handoff:
