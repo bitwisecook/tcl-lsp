@@ -502,12 +502,16 @@ fn a_script_kept_in_a_variable_reaches_the_caller_3495() {
         "set s [list upvar 1 $nm v]; uplevel 0 $s",
         "set t [list upvar 1 $nm v]; set s $t; eval $s",
         "set c upvar; eval $c 1 $nm v",
+        "set c upvar; $c 1 $nm v",
         "if {$nm eq {z}} {set s {set z 1}} else {set s [list upvar 1 $nm v]}; eval $s",
     ]
     .iter()
     .map(|link| format!("proc bump {{nm}} {{{link}; incr v}}\n{CALLER}"))
     .collect();
-    let programs: Vec<(&str, &str)> = programs.iter().map(|it| ("8.4", it.as_str())).collect();
+    let mut programs: Vec<(&str, &str)> = programs.iter().map(|it| ("8.4", it.as_str())).collect();
+    let expanded =
+        format!("proc bump {{nm}} {{set s [list upvar 1 $nm v]; {{*}}$s; incr v}}\n{CALLER}");
+    programs.push(("8.5", &expanded));
     assert_rewrites_behave_alike(&programs);
 }
 

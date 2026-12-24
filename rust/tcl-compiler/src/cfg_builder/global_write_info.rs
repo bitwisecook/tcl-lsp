@@ -305,6 +305,7 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
             name: qname,
             procedure: proc,
             body,
+            ..
         } = procedure_body;
         let mut substitutions = BodySubstitutions::with_links(registry, links);
         let (mut info, calls, calls_opaque) = body_global_writes_and_calls(
@@ -666,7 +667,11 @@ impl AppliedLambdas {
             }
             let script = if param == "args" && index + 1 == params.len() {
                 (index..arguments.len())
-                    .map(|index| arguments.literal_at(index).map(list_element))
+                    .map(|index| {
+                        arguments
+                            .literal_at(index)
+                            .map(tcl_syntax::list::list_element)
+                    })
                     .collect::<Option<Vec<_>>>()
                     .map(|words| words.join(" "))
             } else {

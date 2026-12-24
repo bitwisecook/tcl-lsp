@@ -44,7 +44,7 @@ followed the body (`cfg_builder/called_bodies.rs`, #3287):
   (`eval [list upvar 1 $nm v]`, `uplevel 0 …`, `catch "upvar 1 $nm v"`), as the
   text it is built from: it runs in the frame that builds it, so `$nm` is the
   same parameter there (#3441). A script kept in a variable first
-  (`set s [list upvar …]; eval $s`) is read as every value a `set` in the body
+  (`set s [list upvar …]; eval $s`, `{*}$s`) is read as every value a `set` in the body
   gives that variable (#3495). What `append` or `lappend` adds is not read;
 - the command a command prefix names (`lsort -command cmp`);
 - a coroutine's command, as an `uplevel #0` body, since it runs directly above

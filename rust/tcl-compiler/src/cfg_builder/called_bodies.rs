@@ -159,6 +159,23 @@ fn held_values(script: &Script) -> BTreeMap<String, Vec<HeldValue>> {
     held
 }
 
+/// `name` when `word` is `$name` or `${name}`.
+fn scalar_read(word: &str) -> Option<&str> {
+    let name = word.strip_prefix('$')?;
+    Some(
+        name.strip_prefix('{')
+            .and_then(|name| name.strip_suffix('}'))
+            .unwrap_or(name),
+    )
+}
+
+fn followed_by_operands(script: &str, operands: &str) -> String {
+    match operands {
+        "" => script.to_owned(),
+        operands => format!("{script} {operands}"),
+    }
+}
+
 impl<'r> Frame<'r> {
     fn new(
         registry: &'r CommandRegistry,
@@ -233,7 +250,14 @@ impl<'r> Frame<'r> {
                     .all_commands()
                     .cloned()
                     .collect();
+                if let Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. } = stmt
+                    && let Some(tokens) = tokens
+                {
+                    self.held_command(&tokens.argv_texts, command_namespace);
+                }
                 for words in &embedded {
+                    let written: Vec<&str> = words.iter().map(|it| it.text.as_str()).collect();
+                    self.held_command(&written, command_namespace);
                     let texts: Vec<&str> = words[1..].iter().map(|it| it.text.as_str()).collect();
                     aliases.for_each_resolved_command_words(
                         words,
@@ -418,37 +442,66 @@ impl<'r> Frame<'r> {
         }
         // A script kept in a variable first: `set s [list upvar 1 $nm v]; eval $s`.
         let (word, operands) = text.split_once(' ').unwrap_or((text, ""));
-        let variable = word.strip_prefix('$').map(|name| {
-            name.strip_prefix('{')
-                .and_then(|name| name.strip_suffix('}'))
-                .unwrap_or(name)
-        });
-        if let Some(name) = variable {
+        if let Some(name) = scalar_read(word) {
             self.script_variables.insert(name.to_owned());
-        }
-        let body = self.body;
-        let held = self.held.get_or_insert_with(|| held_values(body));
-        if let Some((name, values)) = variable.and_then(|name| held.remove_entry(name)) {
-            for value in &values {
-                let (HeldValue::Literal(script) | HeldValue::Built(script)) = value;
-                let script = match operands {
-                    "" => script.clone(),
-                    operands => format!("{script} {operands}"),
-                };
-                match value {
-                    HeldValue::Literal(_) => self.pending.push(script),
-                    HeldValue::Built(_) => self.constructed_script(&script, namespace),
+            if let Some((name, values)) = self.take_held(name) {
+                for value in &values {
+                    let (HeldValue::Literal(script) | HeldValue::Built(script)) = value;
+                    let script = followed_by_operands(script, operands);
+                    match value {
+                        HeldValue::Literal(_) => self.pending.push(script),
+                        HeldValue::Built(_) => self.constructed_script(&script, namespace),
+                    }
                 }
+                self.put_back(name, values);
+                return;
             }
-            // Taken out above so that `set s "$s x"` ends.
-            self.held.get_or_insert_default().insert(name, values);
-            return;
         }
         let config = crate::dynamic_names::lexer_config_for(self.registry);
         let script = self
             .listed_command(text, config, namespace)
             .unwrap_or_else(|| tcl_lexer::backslash_subst_in(text, config.escapes).into_owned());
         self.pending.push(script);
+    }
+
+    /// The command `words` run when a variable holds its first words:
+    /// `set s [list upvar 1 $nm v]; {*}$s`, `set c upvar; $c 1 $nm v`. A value
+    /// that is neither literal nor a built list is an object or a computed
+    /// name, and stays the computed call it is.
+    fn held_command(&mut self, words: &[impl AsRef<str>], namespace: &str) {
+        let Some((head, operands)) = words.split_first() else {
+            return;
+        };
+        let head = head.as_ref();
+        let head = head.strip_prefix("{*}").unwrap_or(head);
+        let Some((name, values)) = scalar_read(head).and_then(|name| self.take_held(name)) else {
+            return;
+        };
+        let operands: Vec<&str> = operands.iter().map(AsRef::as_ref).collect();
+        let operands = operands.join(" ");
+        let config = crate::dynamic_names::lexer_config_for(self.registry);
+        for value in &values {
+            let command = match value {
+                HeldValue::Literal(command) => Some(command.clone()),
+                HeldValue::Built(word) => self.listed_command(word, config, namespace),
+            };
+            self.pending
+                .extend(command.map(|command| followed_by_operands(&command, &operands)));
+        }
+        self.put_back(name, values);
+    }
+
+    /// What `name` holds. It is taken out so that a value which reads the
+    /// variable itself (`set s "$s x"`) ends.
+    fn take_held(&mut self, name: &str) -> Option<(String, Vec<HeldValue>)> {
+        let body = self.body;
+        self.held
+            .get_or_insert_with(|| held_values(body))
+            .remove_entry(name)
+    }
+
+    fn put_back(&mut self, name: String, values: Vec<HeldValue>) {
+        self.held.get_or_insert_default().insert(name, values);
     }
 
     /// The command a `[list COMMAND ARG …]` word builds, as it is written.
