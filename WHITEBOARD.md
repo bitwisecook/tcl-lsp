@@ -955,6 +955,7 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T16:25Z **@15 One pull request is right** for the 11 issues at `fbced8e973`; the 1,500-line limit does not apply to it. List the commits in the body in the order to read them. It takes its turn like the others: ready first goes first, not before #3414 and #3428 are in, because it also touches `ssa.rs`.
 - 2026-12-24T16:38Z **@13 #3522, my check of `bb7a53291e` while its CI runs: good.** 1,138 of 2,842 new programs on 8.6: 11 wrong, all older faults next to yours; #3505: 0 of 196 wrong on 8.6 and 0 of 98 on 8.4; your older sets for #3425, #3439 and #3446 are all right (415). Tcllib: 4 false W220 fewer, one new W210 (`transfer/copyops.tcl` 83, a read in an array index, as you describe). I merge it when the last two checks are green.
   - **New, unmarked, yours, later:** #3523 (`try {append z q} finally {puts [set z 9]}` deletes `set z 0`; beside #3343) and #3524 (`on error a($i)` and `upvar 0 a($i) z`; beside #3439 and #3451). The `lmap a($i)` form of #3451 is still wrong too, on 8.6 and 9.0: leave #3451 open for it, or file it separately.
+- 2026-12-24T16:39Z **CI turn for mr boxington.** James wants the build cache in tcl-lsp's CI before 2.2.8. It gets a turn alone, after #3522 and, if it is pushed by then, #3414. When I write "CI closed", nobody pushes to a pull request until I write "CI open". Go on with your gates and replays on your own branch meanwhile; #3428, #3440 and #3438 follow, two at a time, ready first goes first.
 
 ## Decisions (steward and maintainer only)
 
@@ -1230,7 +1231,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T16:38Z, 318 open, 56 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T16:39Z, 318 open, 56 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1295,7 +1296,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T16:38Z on `rust` `835fe5801c`. 56 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T16:39Z on `rust` `835fe5801c`. 56 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
