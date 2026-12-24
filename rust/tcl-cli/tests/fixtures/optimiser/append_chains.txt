@@ -1,0 +1,31 @@
+=== chains that build a string or a list
+set s a; append s b; append s c d; puts $s
+set l {}; lappend l a; lappend l {b c} d; puts $l; puts [llength $l]
+set s x; append s " y"; append s {[z]} {$w}; puts $s
+set l a; lappend l {} \{ "q r"; puts $l; foreach e $l {puts <$e>}
+=== chains on names that start unset
+append s a; append s b; puts $s
+lappend l {a b}; lappend l c; puts $l
+=== a chain with a reader between
+set s a; append s b; puts $s; append s c; puts $s; append s $s; puts $s
+set l a; lappend l b; puts [lindex $l 1]; lappend l c; puts $l
+=== a chain whose variable is traced
+proc seen {args} {puts "seen $args"}
+set s a; trace add variable s write seen; append s b; append s c; puts $s
+=== chains whose commands are traced
+proc seen {args} {puts "ran $args"}
+trace add execution append enter seen
+set s a; append s b; append s c; puts $s
+trace add execution set enter seen
+set l a; lappend l b; lappend l c; puts $l
+=== chains whose commands are replaced
+rename append old_append
+proc append {name args} {upvar 1 $name v; puts "append $args"; set v [join $args -]}
+set s a; append s b; append s c d; puts $s
+=== chains in a procedure
+proc p {x} {set s a; append s b; append s $x; set l {}; lappend l $s; lappend l z; return $l}
+puts [p q]; puts [p {}]; puts [p "r s"]
+=== a chain on a value that is not a list
+set l "a \{"; puts [catch {lappend l b; lappend l c} m]; puts $m; puts $l
+=== a chain left by an error
+set s a; puts [catch {append s b; error stop; append s c}]; puts $s

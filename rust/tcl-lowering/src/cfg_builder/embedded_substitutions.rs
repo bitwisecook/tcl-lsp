@@ -475,8 +475,8 @@ impl CfgBuilder<'_> {
                 defs.push(name);
             }
         }
-        let (global_defs, mut opaque_global) =
-            self.global_write_defs_from_commands(&embedded.commands, self.original_tokens_at(owner));
+        let (global_defs, mut opaque_global) = self
+            .global_write_defs_from_commands(&embedded.commands, self.original_tokens_at(owner));
         opaque_global |= embedded.opaque || opaque_upvar;
         opaque_global |= writes.opaque;
         for name in global_defs

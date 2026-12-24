@@ -265,6 +265,53 @@ fn a_loop_testing_a_command_keeps_the_values_it_leaves_alone() {
     }
 }
 
+#[test]
+fn folded_expression_results_keep_their_programs_alike() {
+    assert_programs_run_alike(include_str!("fixtures/optimiser/expression_results.txt"));
+}
+
+#[test]
+fn folded_append_chains_keep_their_programs_alike() {
+    assert_programs_run_alike(include_str!("fixtures/optimiser/append_chains.txt"));
+}
+
+/// Every kind of expression result folds, and one converted operand keeps the
+/// values the rest of the file reads.
+#[test]
+fn an_expression_of_known_values_folds_to_its_result() {
+    for (expression, result) in [
+        ("$b == 5", "1"),
+        ("$b > 6 ? 1 : 2", "2"),
+        ("$b * 1.5", "7.5"),
+        ("abs($b) + 2", "7"),
+        ("double($b)", "5.0"),
+    ] {
+        let source = format!("set b 5\nputs [expr {{{expression}}}]\nputs [expr {{abs($b)}}]\n");
+        for release in RELEASES {
+            let rewritten = optimised(&source, &format!("tcl{release}")).expect("a rewrite");
+            assert!(
+                rewritten.contains(&format!("puts {result}\nputs 5\n")),
+                "{release}: {rewritten}"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_append_chain_becomes_one_store() {
+    for (chain, store) in [
+        ("set v a; append v b; append v c", "set v abc"),
+        ("set v {}; lappend v a; lappend v {b c}", "set v {a {b c}}"),
+    ] {
+        for release in RELEASES {
+            let source = format!("{chain}\nputs [string length $v][clock seconds]\n");
+            let rewritten = optimised(&source, &format!("tcl{release}")).expect("a rewrite");
+            assert!(rewritten.contains(store), "{release}: {rewritten}");
+            assert!(!rewritten.contains("append"), "{release}: {rewritten}");
+        }
+    }
+}
+
 /// #3256: a store goes only with the reads it feeds, so turning the rewrite of
 /// the reads off keeps it.
 #[test]

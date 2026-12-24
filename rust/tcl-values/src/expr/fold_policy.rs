@@ -78,6 +78,10 @@ pub struct FoldPolicy {
     /// not a Tcl execution proof; execution consumers leave it false and supply
     /// the reached native function-binding query instead.
     pub intrinsic_math: bool,
+    /// Whether the program is known to leave the target's precision variable
+    /// alone, so a computed double has the release's one spelling. Without
+    /// this, only a target that has no such variable spells a double.
+    pub precision_unwritten: bool,
 }
 
 impl FoldPolicy {
@@ -87,6 +91,13 @@ impl FoldPolicy {
     #[must_use]
     pub const fn with_intrinsic_math(mut self) -> Self {
         self.intrinsic_math = true;
+        self
+    }
+
+    /// Record whether the program leaves the target's precision variable alone.
+    #[must_use]
+    pub const fn with_precision_unwritten(mut self, unwritten: bool) -> Self {
+        self.precision_unwritten = unwritten;
         self
     }
 
@@ -139,6 +150,7 @@ impl FoldPolicy {
             numbers: None,
             word_rules: tcl_syntax::word_rules::WordValueRules::TCL,
             intrinsic_math: false,
+            precision_unwritten: false,
         }
     }
 
@@ -168,6 +180,7 @@ impl FoldPolicy {
             numbers: profile.map(|p| NumberSyntax::of_profile(Some(p))),
             word_rules: tcl_syntax::word_rules::WordValueRules::of_profile(profile),
             intrinsic_math: false,
+            precision_unwritten: false,
         }
     }
 
@@ -258,6 +271,7 @@ impl FoldPolicy {
             numbers: Some(registry.numbers()),
             word_rules: tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile()),
             intrinsic_math: false,
+            precision_unwritten: false,
         }
     }
 }

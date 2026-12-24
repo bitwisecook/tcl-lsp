@@ -63,6 +63,13 @@ pub(crate) fn retained_substitution_calls(
     )
 }
 
+/// Whether `call` passes its command exactly one word, in braces.
+pub(super) fn is_one_braced_argument(call: &tcl_binding::word_subst::LiftedCall) -> bool {
+    call.tokens.as_ref().is_some_and(|tokens| {
+        tokens.argv_kinds.len() == 2 && tokens.argv_kinds[1] == tcl_lexer::TokenType::Str
+    })
+}
+
 pub(crate) fn retained_call_at(
     calls: &[tcl_binding::word_subst::LiftedCall],
     start: u32,

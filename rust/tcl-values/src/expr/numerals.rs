@@ -44,6 +44,12 @@ pub fn format_tcl_value_with_policy(value: &TclValue, policy: FoldPolicy) -> Opt
     if let TclValue::Int(value) = value {
         return tcl_syntax::number::spell_wide(*value, policy.spelling());
     }
+    if policy.precision_unwritten
+        && let TclValue::Float(value) = value
+    {
+        policy.invocation_dialect?;
+        return tcl_syntax::number::spell_double(*value, policy.spelling());
+    }
     format_with_double_format(value, policy.double_format())
 }
 

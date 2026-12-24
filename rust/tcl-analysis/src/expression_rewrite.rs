@@ -73,28 +73,17 @@ pub fn expression_result_protocol_equivalence(
     }
 }
 
-/// A contents-only replacement for an evaluated normal result. Beyond
-/// [`expression_result_protocol_equivalence`], an arithmetic operator whose
-/// evaluated result is an integer is admitted: C then produces an integer
-/// object with the same canonical spelling. A double keeps its operation,
-/// since its spelling follows `tcl_precision` when its string is generated;
-/// comparison and logical results, operand normalisation and unknown
-/// recipes keep theirs too.
+/// A contents-only replacement for an evaluated normal result: the result's
+/// string stands in for the object whichever operator produced it. The
+/// evaluator owns the string, and answers none where the program may change how
+/// a computed double is spelled.
 pub fn contents_only_result_equivalence(
     original: &tcl_registry::runtime_expr_validation::PreparedExpressionWitness,
-    value: &tcl_values::expr::TclValue,
 ) -> Result<(), ExpressionRewriteDecline> {
-    use tcl_registry::runtime_expr_validation::NativeExpressionResultRecipe as Recipe;
-    use tcl_values::expr::TclValue;
-    match expression_result_protocol_equivalence(original, None) {
-        Err(ExpressionRewriteDecline::NativeResultAllocation)
-            if original.numeric_result_recipe() == Recipe::NumericOperation
-                && original.normal_numeric_result_production().is_some()
-                && matches!(value, TclValue::Int(_) | TclValue::Big(_)) =>
-        {
-            Ok(())
-        }
-        result => result,
+    if original.context().native_syntax == tcl_syntax::expr::parser::NativeExprSyntax::Unknown {
+        Err(ExpressionRewriteDecline::PreparationUnknown)
+    } else {
+        Ok(())
     }
 }
 

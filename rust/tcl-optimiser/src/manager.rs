@@ -537,6 +537,8 @@ fn couple_propagated_const_dead_stores_once(
     selected: &mut Vec<Optimisation>,
 ) -> bool {
     let mut removals: Vec<Optimisation> = Vec::new();
+    let policy = tcl_values::expr::FoldPolicy::from_registry(registry)
+        .with_precision_unwritten(!cu.command_mutations.may_set_precision());
     for &fu in functions {
         // Skip a function the complexity guard excluded from deep analysis:
         // its lattices are trivial, so const/dead-store coupling has nothing
@@ -550,7 +552,7 @@ fn couple_propagated_const_dead_stores_once(
             registry,
             source,
             selected,
-            &cu.ir_module.traced_variables,
+            policy,
             &mut removals,
         );
     }
@@ -605,6 +607,7 @@ struct CoupleCtx<'a> {
     /// [`tcl_binding::command_binding::ir::Module::traced_variables`] — canonical (`::`-stripped)
     /// names under an active variable trace anywhere in the module.
     traced: &'a std::collections::BTreeSet<String>,
+    policy: tcl_values::expr::FoldPolicy,
 }
 
 fn couple_const_dead_stores_in_function(
@@ -613,7 +616,7 @@ fn couple_const_dead_stores_in_function(
     registry: FactView<'_>,
     source: &str,
     selected: &[Optimisation],
-    traced: &std::collections::BTreeSet<String>,
+    policy: tcl_values::expr::FoldPolicy,
     removals: &mut Vec<Optimisation>,
 ) {
     use tcl_lowering::def_use::DefKind;
@@ -653,7 +656,8 @@ fn couple_const_dead_stores_in_function(
             fu, registry, &deleted,
         ),
         deleted,
-        traced,
+        traced: &module.traced_variables,
+        policy,
     };
 
     for chain in fu.def_use.chains.values() {
@@ -704,6 +708,7 @@ fn couple_const_dead_store_chain(
         rmw_hidden,
         deleted,
         traced,
+        policy,
     } = ctx;
 
     if chain.definition.kind != DefKind::Statement {
@@ -778,7 +783,7 @@ fn couple_const_dead_store_chain(
     //
     // Either way reject a value bearing `$ [ ] \`: it could re-substitute
     // differently once inlined, so those are left to the conservative path.
-    let inlined_value = coupled_constant_value(fu, def_stmt, (symbol, chain.key.1), *registry)?;
+    let inlined_value = coupled_constant_value(fu, def_stmt, (symbol, chain.key.1), *policy)?;
     if inlined_value.contains(['$', '[', ']', '\\']) {
         return None;
     }
@@ -849,7 +854,7 @@ fn coupled_constant_value(
     function: &tcl_unit::api::FunctionUnit,
     statement: &tcl_binding::command_binding::ir::Statement,
     value: (tcl_lowering::ssa::Symbol, u32),
-    registry: FactView<'_>,
+    policy: tcl_values::expr::FoldPolicy,
 ) -> Option<String> {
     Some(match statement {
         tcl_binding::command_binding::ir::Statement::AssignConst { value, .. } => value.clone(),
@@ -860,10 +865,7 @@ fn coupled_constant_value(
             else {
                 return None;
             };
-            super::helpers::literals::format_constant_with_policy(
-                c,
-                tcl_values::expr::FoldPolicy::from_registry(registry),
-            )?
+            super::helpers::literals::format_constant_with_policy(c, policy)?
         }
         _ => return None,
     })

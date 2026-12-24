@@ -213,13 +213,10 @@ fn retained_result_needs_native_protocol(
     // projection cannot preserve. Consumed branch values have no output object.
     preparation.is_some_and(|preparation| {
         match value {
-            Some(FoldedExpressionContents::Numeric(value)) => {
-                crate::expression_rewrite::contents_only_result_equivalence(
-                    &preparation.witness,
-                    value,
-                )
+            Some(_) => {
+                crate::expression_rewrite::contents_only_result_equivalence(&preparation.witness)
             }
-            _ => crate::expression_rewrite::expression_result_protocol_equivalence(
+            None => crate::expression_rewrite::expression_result_protocol_equivalence(
                 &preparation.witness,
                 None,
             ),

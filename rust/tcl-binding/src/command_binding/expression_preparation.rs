@@ -1431,7 +1431,8 @@ impl SourceCommandBindings {
                 )
             }
             ExpressionPreparationProof::Unknown => {
-                Arc::make_mut(&mut state.source_variables).invalidate_shared_representations();
+                // The compiler converts objects and runs no code of theirs.
+                Arc::make_mut(&mut state.source_variables).coerce_representations_for_values(None);
                 if self.declaration_preview_depth == 0 {
                     self.expression_preparations.insert(invocation, None);
                 }
