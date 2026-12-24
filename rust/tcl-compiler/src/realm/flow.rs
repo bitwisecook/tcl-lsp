@@ -1649,6 +1649,28 @@ mod tests {
         }
     }
 
+    /// Tcl looks in the namespace first, so removing its own `format` leaves
+    /// the built-in one to answer.
+    #[test]
+    fn removing_a_namespace_command_uncovers_the_global_one_3007() {
+        let shadow = "proc format args {}";
+        for (body, expected) in [
+            (format!("{shadow}; rename format {{}}"), "format"),
+            (format!("{shadow}; rename format other"), "format"),
+            (shadow.to_owned(), ""),
+            ("rename format {}".to_owned(), ""),
+            (format!("if $c {{{shadow}}}; rename format {{}}"), ""),
+        ] {
+            for src in [
+                format!("namespace eval n {{{body}; format x}}"),
+                format!("namespace eval n {{proc p {{}} {{{body}; format x}}}}"),
+                format!("namespace eval n {{proc p {{}} {{{body}; format x}}\np}}"),
+            ] {
+                assert_eq!(last_format(&src), expected, "{src}");
+            }
+        }
+    }
+
     #[test]
     fn a_procedure_body_reads_what_its_first_call_finds_3115() {
         let go = "proc go {} {format x}\n";

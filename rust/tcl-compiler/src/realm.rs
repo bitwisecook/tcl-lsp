@@ -755,7 +755,22 @@ impl CommandBindingRealm {
             .filter(|&index| self.scope_name(Some(index)) != Some("::"));
         let namespace = self.scope_name(scope).unwrap_or("::");
         let qualified = tcl_syntax::naming::qualify(namespace, head);
-        self.record_in_scope(head, binding, from, scope);
+        // Removing a namespace's own command uncovers the global one.
+        let uncovers = scope.is_some()
+            && binding == FactBinding::Deleted
+            && self
+                .facts
+                .get(head)
+                .and_then(|facts| self.latest_fact(facts, Some(namespace), self.view(from)))
+                .is_some_and(|local| {
+                    matches!(local, FactBinding::Spec(_) | FactBinding::TakenOver)
+                });
+        let local = if uncovers {
+            FactBinding::Vacated
+        } else {
+            binding
+        };
+        self.record_in_scope(head, local, from, scope);
         if scope.is_some() {
             let relative = qualified.strip_prefix("::").unwrap_or(&qualified);
             self.record_in_scope(relative, binding, from, None);

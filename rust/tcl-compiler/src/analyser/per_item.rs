@@ -2098,6 +2098,29 @@ fn rebase_scope_names(s: &mut super::types::Scope, fix: &impl Fn(&mut String)) {
     }
 }
 
+/// The ensemble tables of [`rebase_result_names`].
+fn rebase_ensemble_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
+    fix_string_keys(&mut r.ensemble_subcommand_targets, fix);
+    // Same key space as the map's outer keys, so it rebases with it.
+    fix_string_set(&mut r.prefixless_ensembles, fix);
+    for subs in r.ensemble_subcommand_targets.values_mut() {
+        for entry in subs.values_mut() {
+            fix(&mut entry.target);
+        }
+    }
+    for record in &mut r.ensembles {
+        fix(&mut record.ensemble);
+        match &mut record.table {
+            EnsembleTable::Exports(ns) => fix(ns),
+            EnsembleTable::Explicit(entries) => {
+                for (_, entry) in entries {
+                    fix(&mut entry.target);
+                }
+            }
+        }
+    }
+}
+
 /// [`rebase_fragment_synthetic_names`] over the fragment's `AnalysisResult`
 /// fields the graft merges into the shell.
 fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
@@ -2149,25 +2172,7 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
     }
     fix_string_keys(&mut r.rename_offsets, fix);
     fix_string_keys(&mut r.object_copies, fix);
-    fix_string_keys(&mut r.ensemble_subcommand_targets, fix);
-    // Same key space as the map's outer keys, so it rebases with it.
-    fix_string_set(&mut r.prefixless_ensembles, fix);
-    for subs in r.ensemble_subcommand_targets.values_mut() {
-        for entry in subs.values_mut() {
-            fix(&mut entry.target);
-        }
-    }
-    for record in &mut r.ensembles {
-        fix(&mut record.ensemble);
-        match &mut record.table {
-            EnsembleTable::Exports(ns) => fix(ns),
-            EnsembleTable::Explicit(entries) => {
-                for (_, entry) in entries {
-                    fix(&mut entry.target);
-                }
-            }
-        }
-    }
+    rebase_ensemble_names(r, fix);
     for imp in &mut r.namespace_imports {
         fix(&mut imp.ns);
         fix(&mut imp.pattern);
