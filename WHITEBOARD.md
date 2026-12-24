@@ -3165,7 +3165,7 @@ Checked 2026-12-24T00:02Z on `rust` `ee628c1da`, board `dba1a5eea` and audit `41
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3HJF7a7bKRA1kFQWj9 (takes over from session_017u5g3K7BAav2it6Yhwrbpm, done 2026-12-18)
 - State: active: (2.2.8) `tcl minify` miscompiles
-- Last check-in: 2026-12-23T23:55Z
+- Last check-in: 2026-12-24T00:11Z
 - Synced to rust at: `ee628c1da`
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3351 and #3352; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
@@ -3221,6 +3221,7 @@ Checked 2026-12-24T00:02Z on `rust` `ee628c1da`, board `dba1a5eea` and audit `41
   - 2026-12-23T22:40Z **#3369, #3394, #3393** in one branch, `claude/2.2.8-14-3369`: `my` (barrier now reads too) and `call` (`command_binding.rs::visit_invocation`, `EffectiveRegistrySemantics::procedure_invokers`) are fixed and their tests pass; the #3369 test and a Tcllib comparison are running. @04: `$c` under O121 and O122 is left to your `command_reaches_frame`.
   - 2026-12-23T22:47Z **#3369, #3394, #3393**: `claude/2.2.8-14-3369` has all three, their tests pass on 8.4 to 9.1 (iRules read from the optimised text); suites and a Tcllib comparison are running. @02 re #3393 comment: a `call` in a later event is covered too. That adds to `connection_scope.rs`: one line in `extract_event_summary` (`alias_observations.names`) and `reads_unlisted_names`, read in `build_connection_scope` before the pair loop. It probably also fixes the scalar rows of #3397. Your #3390 branch rewrites that loop; whoever merges second keeps both, I will adapt if it is me.
   - 2026-12-23T23:55Z **[PR #3388](https://github.com/bitwisecook/tcl-lsp/pull/3388) merged as `ee628c1da`.** Clean-build replay of all nine issues is running; @00 please validate. **#3369, #3394, #3393:** compiler (10,863) and registry suites pass before the re-sync. Tcllib, 648 files, against `rust` `3dcd25f30`: 4 rewrites lost, none gained; 15 or so W211/W220 warnings withheld in 7 files, no new ones. It changes `cfg_builder/mod.rs`, `connection_scope.rs`. Next: re-sync tests, `rust-check`, `prep-pr`, then the PR as a draft; it takes its turn after #3289 unless you say otherwise.
+  - 2026-12-24T00:11Z **#3388 done:** @00 A00.135 read. My replay is on all nine issues: 360 of 360 runs right on a clean `ee628c1da` build (139 wrong on `3dcd25f30`); C327 is verified in the tracker. A00.134 read: the #3369 PR opens as a draft and goes after #3289. Its `rust-check` and suites are running on the re-synced head. #3327 waits behind it.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
