@@ -727,12 +727,29 @@ pub(super) fn call_steps(
             continue;
         };
         for (index, statement) in block.statements.iter().enumerate() {
-            for (place, step) in crate::value_transfer::summary_steps(
+            let view = (&config, registry.profile());
+            let summary =
+                crate::value_transfer::summary_steps(module, &fu.name, &statement.statement, view);
+            if summary.is_empty() {
+                continue;
+            }
+            // A loop of the callee is taken to run, as one of this function is.
+            let loops_bind = crate::value_transfer::places_loops_bind(
                 module,
                 &fu.name,
                 &statement.statement,
-                (&config, registry.profile()),
-            ) {
+                view,
+            );
+            for (place, step) in summary {
+                let step = if loops_bind.contains(&place) {
+                    crate::value_transfer::ExistenceStep::of(
+                        tcl_registry::value_transfer::ExistenceOutcome::Bind(
+                            tcl_registry::value_transfer::BindingKind::Either,
+                        ),
+                    )
+                } else {
+                    step
+                };
                 let Some(symbol) = fu.ssa.var_symbol(&place) else {
                     continue;
                 };
@@ -1845,7 +1862,7 @@ fn build_loop_entry_only_undef(
             };
             // A provably-empty `foreach` runs zero times: its body-assigned
             // variables are never set, so tclsh always errors — keep firing.
-            if foreach_header_provably_empty(fu, header_id, rules) {
+            if crate::loops::foreach_makes_no_pass(&fu.cfg, header_id, rules) {
                 continue;
             }
             let body_blocks: FxHashSet<String> = natural.blocks.iter().cloned().collect();
@@ -1909,33 +1926,6 @@ fn build_loop_entry_only_undef(
         }
     }
     out
-}
-
-/// True when `header_id` is the header of a `foreach` / `lmap` / `dict for`
-/// whose iterator lists are *all* statically-empty literals (so the loop body
-/// provably never runs). The synthetic iterator-binding node placed at the
-/// loop header records each iterator list's text in `args`; an argument splits
-/// to zero elements only for an empty literal (a `$`/`[` substitution splits
-/// to a single opaque element, a non-empty literal to ≥1 element).
-fn foreach_header_provably_empty(
-    fu: &crate::compilation_unit::FunctionUnit,
-    header_id: BlockId,
-    rules: tcl_syntax::word_rules::WordValueRules,
-) -> bool {
-    use crate::ir::Statement;
-    let Some(block) = fu.cfg.blocks.get(&header_id) else {
-        return false;
-    };
-    block.statements.iter().any(|stmt| {
-        matches!(
-            stmt,
-            Statement::Call { foreach_groups: Some(_), args, .. }
-                if !args.is_empty()
-                    && args
-                        .iter()
-                        .all(|a| crate::tcl_expr_eval::split_tcl_list(a, rules).is_empty())
-        )
-    })
 }
 
 /// Local-alias tail names declared by a *qualified* `variable`

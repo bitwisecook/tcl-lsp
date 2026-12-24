@@ -107,7 +107,9 @@ impl TransferSummaries {
             .map(|(role, param)| match role {
                 ParamRole::Value => format!("{param}: value"),
                 ParamRole::Unused => format!("{param}: unused"),
-                ParamRole::Name { level, outcomes } => {
+                ParamRole::Name {
+                    level, outcomes, ..
+                } => {
                     format!(
                         "{param}: names a place {}, {}",
                         level_text(*level),
@@ -186,6 +188,9 @@ pub(crate) enum ParamRole {
         level: FrameLevel,
         /// What the body does to the place's existence.
         outcomes: Vec<ExistenceOutcome>,
+        /// Whether only a loop that runs no pass leaves the place unbound
+        /// ([`binds_where_loops_run`]).
+        loops_bind: bool,
     },
     /// Never read.
     Unused,
@@ -582,7 +587,10 @@ impl<'a> ModuleProcedures<'a> {
         };
         let mut places: Vec<(String, ExistenceStep)> = Vec::new();
         for (index, role) in roles.iter().enumerate() {
-            let ParamRole::Name { level, outcomes } = role else {
+            let ParamRole::Name {
+                level, outcomes, ..
+            } = role
+            else {
                 continue;
             };
             if *level != FrameLevel::Relative(1) {
@@ -603,6 +611,31 @@ impl<'a> ModuleProcedures<'a> {
             places.push((word.to_owned(), step_of(outcomes)));
         }
         Some(CallTransfer::Places(places))
+    }
+
+    /// The words of a call to `callee` that name a place only a loop without a
+    /// pass leaves unbound ([`ParamRole::Name`]).
+    pub(crate) fn places_loops_bind<'w>(
+        &self,
+        callee: &str,
+        words: &[Option<&'w str>],
+    ) -> Vec<&'w str> {
+        self.summaries
+            .borrow()
+            .get(callee)
+            .into_iter()
+            .flat_map(|summary| summary.params.iter().zip(words))
+            .filter(|(role, _)| {
+                matches!(
+                    role,
+                    ParamRole::Name {
+                        loops_bind: true,
+                        ..
+                    }
+                )
+            })
+            .filter_map(|(_, word)| *word)
+            .collect()
     }
 
     /// The existence step a call to `callee` takes on each outer place it
@@ -1568,9 +1601,17 @@ impl<'a> ModuleProcedures<'a> {
             } else {
                 ANY_OUTCOME.to_vec()
             };
+            let loops_bind = matches!(outcomes[..], [ExistenceOutcome::MayBind(_)])
+                && binds_where_loops_run(
+                    (cfg, &ssa),
+                    &runs[1],
+                    local,
+                    (inputs.registry, self.word_rules),
+                );
             roles[*index] = ParamRole::Name {
                 level: FrameLevel::Relative(1),
                 outcomes,
+                loops_bind,
             };
         }
         Some(roles)
@@ -2022,6 +2063,7 @@ fn linked_roles(
                 ParamRole::Name {
                     level: FrameLevel::Relative(1),
                     outcomes: outcomes.to_vec(),
+                    loops_bind: false,
                 }
             } else {
                 role
@@ -2076,6 +2118,98 @@ fn exit_fact(
         })
         .fold(Existence::Pending, Existence::join);
     (fact != Existence::Pending).then_some(fact)
+}
+
+/// Whether every path of `run` to a normal exit binds `local`, taking each loop
+/// to run at least once: `foreach {a b} $pair break` binds `a` unless `$pair`
+/// is empty. Read-before-set gives a loop of the function itself the same
+/// benefit of the doubt.
+fn binds_where_loops_run(
+    (cfg, ssa): (&CfgFunction, &SsaFunction),
+    run: &SccpResult,
+    local: &str,
+    (registry, rules): (&CommandRegistry, WordValueRules),
+) -> bool {
+    let Some(symbol) = ssa.var_symbol(local) else {
+        return false;
+    };
+    let binds = |block: &crate::cfg::BlockId| {
+        ssa.blocks.get(block).is_some_and(|entries| {
+            entries.statements.iter().any(|entry| {
+                let header = matches!(
+                    entry.statement,
+                    Statement::Call {
+                        foreach_groups: Some(_),
+                        ..
+                    }
+                ) && !crate::loops::foreach_makes_no_pass(cfg, *block, rules);
+                !links_local(&entry.statement, local, registry)
+                    && entry.defs.get(&symbol).is_some_and(|&version| {
+                        header
+                            || matches!(
+                                run.existence.get(&(symbol, version)),
+                                Some(Existence::Bound(_))
+                            )
+                    })
+            })
+        })
+    };
+    // The blocks a run reaches from `from` without binding the local.
+    let unbound_from =
+        |from: Vec<crate::cfg::BlockId>,
+         skips: &HashSet<(crate::cfg::BlockId, crate::cfg::BlockId)>| {
+            let mut seen: HashSet<crate::cfg::BlockId> = HashSet::new();
+            let mut pending = from;
+            while let Some(block) = pending.pop() {
+                if binds(&block) || !seen.insert(block) {
+                    continue;
+                }
+                pending.extend(
+                    run.executable_edges
+                        .iter()
+                        .filter(|edge| edge.0 == block && !skips.contains(edge))
+                        .map(|edge| edge.1),
+                );
+            }
+            seen
+        };
+    // A loop whose every pass binds the local is left with it bound. One inside
+    // another settles first, whichever the forest lists first.
+    let loops = crate::loops::build_loop_forest(cfg, ssa, &run.executable_blocks).loops;
+    let mut skips: HashSet<(crate::cfg::BlockId, crate::cfg::BlockId)> = HashSet::new();
+    loop {
+        let settled = skips.len();
+        for natural in &loops {
+            let Some(header) = cfg
+                .block_id(&natural.header)
+                .filter(|header| !crate::loops::foreach_makes_no_pass(cfg, *header, rules))
+            else {
+                continue;
+            };
+            let blocks: HashSet<_> = natural
+                .blocks
+                .iter()
+                .filter_map(|name| cfg.block_id(name))
+                .collect();
+            let (body, exits): (Vec<_>, Vec<_>) = run
+                .executable_edges
+                .iter()
+                .copied()
+                .filter(|edge| edge.0 == header)
+                .partition(|edge| blocks.contains(&edge.1));
+            let passes: Vec<crate::cfg::BlockId> = body.iter().map(|edge| edge.1).collect();
+            if !passes.is_empty() && !unbound_from(passes, &skips).contains(&header) {
+                skips.extend(exits);
+            }
+        }
+        if skips.len() == settled {
+            break;
+        }
+    }
+    let missed = unbound_from(vec![cfg.entry], &skips);
+    !normal_exits(cfg, run)
+        .iter()
+        .any(|exit| missed.contains(exit))
 }
 
 /// Whether a block a run reached defines `local`, by a statement or a φ.
@@ -2388,6 +2522,7 @@ mod tests {
         ParamRole::Name {
             level: FrameLevel::Relative(1),
             outcomes: outcomes.to_vec(),
+            loops_bind: false,
         }
     }
 

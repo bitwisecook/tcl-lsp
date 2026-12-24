@@ -3477,3 +3477,74 @@ fn w210_a_package_command_may_set_the_name_it_is_given_3514() {
         assert_eq!(!found.is_empty(), reported, "{source}");
     }
 }
+
+/// #3228: a helper binds the name it is given where its other path raises, or
+/// where only a loop that makes no pass leaves it unset.
+#[test]
+fn w210_a_helper_binds_a_name_on_every_path_that_returns_3228() {
+    for (source, reported) in [
+        (
+            "proc h {c v x} {upvar $v o; if {$c} {set o $x} else {error bad}}\nproc u {} {h 1 g 5; return $g}\nu\n",
+            false,
+        ),
+        (
+            "proc parserange {range startvar endvar} {\n    upvar $startvar start $endvar end\n    set rangelist [split $range :]\n    switch -- [llength $rangelist] {\n        1 {set start $range; set end $range}\n        2 {foreach {start end} $rangelist break}\n        default {error \"bad range\"}\n    }\n}\nproc fetch {range} {\n    parserange $range start end\n    return \"$start:$end\"\n}\nputs [fetch 1:2]\n",
+            false,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; foreach s $x break}\nproc p x {h a $x; return $a}\np 1\n",
+            false,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; foreach q $x {set s $q}}\nproc p x {h a $x; return $a}\np 1\n",
+            false,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; foreach q $x {foreach r $q {set s $r}}}\nproc p x {h a $x; return $a}\np 1\n",
+            false,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; while {$x > 0} {incr x -1; set s $x}}\nproc p x {h a $x; return $a}\np 1\n",
+            false,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; foreach q $x {if {$q} {set s $q}}}\nproc p x {h a $x; return $a}\np 0\n",
+            true,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; foreach q $x {if {$q} break; set s $q}}\nproc p x {h a $x; return $a}\np 1\n",
+            true,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; if {$x} {set s 1}}\nproc p x {h a $x; return $a}\np 0\n",
+            true,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; if {$x} {return}; set s 1}\nproc p x {h a $x; return $a}\np 1\n",
+            true,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; foreach q $x {set s 1}; unset s}\nproc p x {h a $x; return $a}\np 1\n",
+            true,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; foreach q {} {set s 1}}\nproc p x {h a $x; return $a}\np 1\n",
+            true,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; foreach q $x {regexp z $q s}}\nproc p x {h a $x; return $a}\np 1\n",
+            true,
+        ),
+        (
+            "proc h {v x} {upvar 1 $v s; switch $x {1 {set s 1} 2 {foreach s $x break} default {return}}}\nproc p x {h a $x; return $a}\np 3\n",
+            true,
+        ),
+        (
+            "proc g {v x} {upvar 1 $v s; if {$x} {set s 1}}\nproc h {v x} {upvar 1 $v s; g s $x}\nproc p x {h a $x; return $a}\np 0\n",
+            true,
+        ),
+    ] {
+        let found = w210_positions(source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}");
+    }
+}

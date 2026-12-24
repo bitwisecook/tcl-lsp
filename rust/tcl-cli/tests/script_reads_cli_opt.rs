@@ -406,6 +406,7 @@ fn a_store_a_package_command_is_given_by_name_is_kept_3514() {
         ("set argv {-v f}", "return [cmdline::getopt argv {v} o]"),
         ("set a(k) 1", "cmdline::getopt a(k) {v} o; puts $a(k)"),
         ("set d 101", "asn::asnGetBitString d b; puts $d"),
+        ("set a {-v f}", "cmdline::getKnownOpt a {v} o p; puts $a"),
     ] {
         let source = format!("proc p {{}} {{{store}; {body}}}\np\n");
         let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.6"]);

@@ -58,6 +58,30 @@ impl LoopForest {
     }
 }
 
+/// Whether `header` is the header of a `foreach`, `lmap` or `dict for` whose
+/// lists are all literals without an element, so its body never runs. The
+/// header's own statement has the text of each list in `args`; one that
+/// substitutes splits to at least one element.
+pub(crate) fn foreach_makes_no_pass(
+    cfg: &CfgFunction,
+    header: BlockId,
+    rules: tcl_syntax::word_rules::WordValueRules,
+) -> bool {
+    use crate::ir::Statement;
+    cfg.blocks.get(&header).is_some_and(|block| {
+        block.statements.iter().any(|stmt| {
+            matches!(
+                stmt,
+                Statement::Call { foreach_groups: Some(_), args, .. }
+                    if !args.is_empty()
+                        && args
+                            .iter()
+                            .all(|list| crate::tcl_expr_eval::split_tcl_list(list, rules).is_empty())
+            )
+        })
+    })
+}
+
 /// Whether `dominator` dominates `node` in the SSA dominator tree
 /// (reflexive). Walks the idom chain.
 #[must_use]

@@ -791,6 +791,38 @@ pub(crate) fn summary_steps(
     }
 }
 
+/// The places the call `statement` names that its callee binds unless one of its
+/// loops makes no pass
+/// ([`crate::interprocedural::ModuleProcedures::places_loops_bind`]).
+pub(crate) fn places_loops_bind(
+    module: &crate::interprocedural::ModuleProcedures<'_>,
+    function: &str,
+    statement: &Statement,
+    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+) -> Vec<String> {
+    let Statement::Call {
+        command,
+        args,
+        tokens,
+        ..
+    } = statement
+    else {
+        return Vec::new();
+    };
+    let Some(callee) = module.resolve(command, function, FoldTrust::ObservedBindings) else {
+        return Vec::new();
+    };
+    let Some(words) = call_literal_words(args, tokens.as_ref(), config, profile) else {
+        return Vec::new();
+    };
+    let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
+    module
+        .places_loops_bind(&callee, &words)
+        .into_iter()
+        .map(str::to_owned)
+        .collect()
+}
+
 /// The transfer summary of a call statement's callee, resolved from
 /// `function` under the shared lattice's trust.
 fn statement_transfer(
