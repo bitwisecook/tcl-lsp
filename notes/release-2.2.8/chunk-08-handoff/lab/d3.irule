@@ -1,0 +1,9 @@
+proc bump {n} {
+    upvar 1 $n v
+    incr v
+}
+when HTTP_REQUEST {
+    set hits 1
+    call bump hits
+    if {$hits == 1} { log local0. "one" } else { log local0. "two" }
+}

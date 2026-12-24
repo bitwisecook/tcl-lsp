@@ -1,0 +1,8 @@
+proc get {n} {
+    upvar 1 $n v
+    return $v
+}
+when HTTP_REQUEST {
+    set color red
+    log local0. "read [call get color]"
+}

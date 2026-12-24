@@ -1,0 +1,9 @@
+proc put {n} {
+    upvar 1 $n v
+    set v blue
+}
+when HTTP_REQUEST {
+    set color red
+    call put color
+    log local0. "write $color"
+}

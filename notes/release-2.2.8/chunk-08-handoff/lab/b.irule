@@ -1,0 +1,9 @@
+proc get {n} {
+    upvar 1 $n v
+    return $v
+}
+when HTTP_REQUEST {
+    set color red
+    set which color
+    log local0. "3293 [call get $which]"
+}

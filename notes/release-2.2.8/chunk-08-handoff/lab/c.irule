@@ -1,0 +1,10 @@
+when HTTP_REQUEST {
+    set x 5
+    set cmd "trace"
+    if {[catch {trace variable x w {set x 9 ;#}} err]} {
+        log local0. "3294 refused: $err"
+    } else {
+        set x 6
+        log local0. "3294 $x"
+    }
+}
