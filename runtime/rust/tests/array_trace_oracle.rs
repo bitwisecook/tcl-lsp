@@ -262,7 +262,7 @@ array set A {x A y A2}
 array set B {x B}
 trace add variable A(x) read R
 set out {}
-coroutine cb apply {{} {yield; while 1 {yield [array get ::B]}}}
+coroutine cb apply {{} {yield; yield [array get ::B]; yield [array get ::B]}}
 lappend out [lsort [array get ::A]] [coroutine ca apply {{} {lsort [array get ::A]}}]
 "#;
     let expected = "{x B} {x B} {A A2 x y} {A A2 x y}";

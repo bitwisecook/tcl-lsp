@@ -1117,7 +1117,7 @@ fn fresh_label_is_monotonic_and_place_label_records_position() {
     let mut ctx = proc_ctx(&reg, &[]);
     let l0 = ctx.fresh_label("blk");
     let l1 = ctx.fresh_label("blk");
-    assert_eq!((l0.as_str(), l1.as_str()), ("blk_0", "blk_1"));
+    assert_eq!((l0.as_str(), l1.as_str()), ("blk.0", "blk.1"));
     ctx.emit(Op::NOP, vec![]); // index 0
     ctx.place_label(&l1); // points at the next (index 1)
     // `label_positions` is crate-private; inspect it through the public `labels`
@@ -1145,7 +1145,7 @@ fn into_function_asm_carries_name_literals_lvt_and_labels() {
     assert!(fa.literals.entries().iter().any(|l| l == "hello"));
     assert_eq!(fa.lvt.entries()[0], "p", "the param is in the LVT");
     assert!(
-        fa.labels.iter().any(|(k, _)| k == "end_0"),
+        fa.labels.iter().any(|(k, _)| k == "end.0"),
         "the placed label is carried into the FunctionAsm: {:?}",
         fa.labels
     );

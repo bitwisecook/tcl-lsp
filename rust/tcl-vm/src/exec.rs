@@ -2332,6 +2332,27 @@ impl Vm {
         self.unwind(acts, c, skip_handlers)
     }
 
+    /// Log the commands around the substitution `instruction` failed in. In a
+    /// statement evaluated directly they are levels of their own, which log
+    /// after the command inside it logged; 8.4's `Tcl_ExprObj` keeps the error
+    /// logged past them.
+    fn log_direct_substitution(&mut self, instruction: &Instruction, message: &str) {
+        let enclosing = instruction.error_info_enclosing();
+        if enclosing.is_empty() && instruction.expression_line == 0 {
+            return;
+        }
+        if self
+            .runtime_version()
+            .keeps_expression_substitution_errors_logged()
+        {
+            self.mark_error_logged_through_frames();
+            return;
+        }
+        let (text, line) = instruction.error_info_text();
+        self.clear_error_logged();
+        self.log_command_with_enclosing(text, Value::string(text), enclosing, message, line);
+    }
+
     /// Log an error completion against the command `frame` just dispatched
     /// (C's `TclLogCommandInfo`).
     fn log_failed_command(&mut self, frame: Option<&Frame>, c: &Completion<Value>) {
@@ -2979,7 +3000,16 @@ impl Vm {
             self.log_failed_command(acts.last(), &c);
         }
         if let Some(exit) = act.exit.take() {
+            let substitution = matches!(*exit, CommandExit::Substitution(_));
             c = exit.settle(self, c);
+            if substitution
+                && c.code == Code::Error
+                && let Some(frame) = acts.last()
+                && let Some(instruction) = frame.asm.instructions.get(frame.pc.saturating_sub(1))
+                && matches!(instruction.op, Op::PUSH1 | Op::PUSH4)
+            {
+                self.log_direct_substitution(instruction, &c.result.to_str());
+            }
             self.log_failed_command(acts.last(), &c);
         }
         std::ops::ControlFlow::Continue(c)
@@ -3962,27 +3992,8 @@ impl Vm {
                         // loop's exception range / a proc boundary handles it).
                         Err(e) => {
                             let code = e.code.unwrap_or(Code::Error);
-                            // Evaluated directly, the commands enclosing the
-                            // substitution are levels of their own, which log
-                            // after the command inside it logged; 8.4's
-                            // `Tcl_ExprObj` keeps the error logged past them.
-                            if code == Code::Error && !instr.error_info_enclosing().is_empty() {
-                                if self
-                                    .runtime_version()
-                                    .keeps_expression_substitution_errors_logged()
-                                {
-                                    self.mark_error_logged_through_frames();
-                                } else {
-                                    let (text, line) = instr.error_info_text();
-                                    self.clear_error_logged();
-                                    self.log_command_with_enclosing(
-                                        text,
-                                        Value::string(text),
-                                        instr.error_info_enclosing(),
-                                        &e.message,
-                                        line,
-                                    );
-                                }
+                            if code == Code::Error {
+                                self.log_direct_substitution(instr, &e.message);
                             }
                             return Tick::Return(crate::command::completion_from_tcl_error(e));
                         }

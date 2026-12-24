@@ -504,7 +504,26 @@ type Expectation = (&'static [&'static str], &'static str);
 
 /// Scripts whose error passes through nested commands, each with what every
 /// release reports: tclsh 8.4.20 through 9.1.0's, the path written `PATH`.
-const NESTED_CASES: [(&str, &str, &[Expectation]); 13] = [
+const NESTED_CASES: [(&str, &str, &[Expectation]); 14] = [
+    (
+        "statement.tcl",
+        "proc p {} {error boom}\nexpr {[p] && 1}\n",
+        &[
+            (
+                &["8.4"],
+                "boom\n    while executing\n\"error boom\"\n    \
+                 (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    \
+                 (file \"PATH\" line 1)\n",
+            ),
+            (
+                &["8.5", "8.6", "9.0", "9.1"],
+                "boom\n    while executing\n\"error boom\"\n    \
+                 (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    \
+                 invoked from within\n\"expr {[p] && 1}\"\n    \
+                 (file \"PATH\" line 2)\n",
+            ),
+        ],
+    ),
     (
         "expr.tcl",
         "proc p {} {error boom}\nset w [expr {[p]}]\n",

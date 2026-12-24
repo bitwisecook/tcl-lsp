@@ -121,7 +121,7 @@ fn vm_output(src: &str, release: TclVersion, entry: Entry) -> String {
     match entry {
         Entry::File => {
             let completion = vm.eval_file(FILE_NAME, src, true);
-            if !completion.code.is_ok() {
+            if !completion.code.is_ok() && vm.take_exit().is_none() {
                 let options = vm.return_options(&completion);
                 let pairs = options.as_list().expect("options");
                 let info = pairs
