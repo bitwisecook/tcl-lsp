@@ -3074,7 +3074,7 @@ STOPPED 2026-12-24T10:30Z: all work pushed
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus / session_017u5g3LPkqhsb9iAmojSDSd (takes over from Codex Cloud 6b22d835-8854-83eb-b555-15a009e3b05c)
 - State: stopped (maintainer's order of 2026-12-24T10:17Z). Nothing runs, nothing is scheduled, no PR is watched. (2.2.8) open: #3355 (#3424, ready), #3296 with #3338 and #3345 (#3434, draft), #3347 with #3297 and #3436 (branch, no PR). See Notes / handoff
-- Last check-in: 2026-12-24T10:21Z
+- Last check-in: 2026-12-24T10:33Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
@@ -3281,7 +3281,8 @@ STOPPED 2026-12-24T10:30Z: all work pushed
 - 2026-12-24T10:19Z Stop order of 10:17Z read and done: background gates of #3347 stopped before a result, scheduled task deleted, #3424 and #3434 unwatched, CI runs left alone, programs and results on the audit branch.
 - 2026-12-24T10:19Z STOPPED 2026-12-24T10:19Z: all work pushed
 - 2026-12-24T10:20Z LAB and FOR THE MAINTAINER lists added, as the addition to the stop order asks. STOPPED: all work pushed.
-STOPPED 2026-12-24T10:21Z: all work pushed
+- 2026-12-24T10:33Z On the maintainer's order to file every find without an issue: [#3462](https://github.com/bitwisecook/tcl-lsp/issues/3462) filed, unmarked (analysis time grows quadratically with the `if` commands of one procedure; tcllib `filetypes.tcl` does not finish; v2.2.7 has it). Everything else I noted already has an issue. `a_spawned_tcl_keeps_its_pack_cache_out_of_the_user_cache` is no defect: cargo sets the cache path, and `suite.py` starts test binaries without cargo.
+STOPPED 2026-12-24T10:33Z: all work pushed
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
