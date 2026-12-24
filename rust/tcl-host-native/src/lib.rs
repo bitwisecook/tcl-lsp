@@ -160,6 +160,9 @@ fn map_io(e: &std::io::Error) -> HostError {
         ErrorKind::NotFound => HostError::NotFound,
         ErrorKind::PermissionDenied => HostError::Permission,
         ErrorKind::AlreadyExists => HostError::AlreadyExists,
+        ErrorKind::IsADirectory => HostError::IsADirectory,
+        ErrorKind::NotADirectory => HostError::NotADirectory,
+        ErrorKind::DirectoryNotEmpty => HostError::DirectoryNotEmpty,
         ErrorKind::WouldBlock => HostError::WouldBlock,
         _ => HostError::Io(e.to_string()),
     }

@@ -310,22 +310,12 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             ok(Value::empty())
         }
         "delete" => {
-            // `file delete ?-force? ?--? name ...`
-            let mut paths = rest;
-            while let Some(first) = paths.first() {
-                match &*first.to_str() {
-                    "-force" | "--" => paths = &paths[1..],
-                    _ => break,
-                }
+            let words: Vec<_> = rest.iter().map(Value::to_str).collect();
+            let release = vm.runtime_version();
+            match tcl_cmd_core::platform::delete_paths(vm.host().filesystem(), &words, release) {
+                Ok(()) => ok(Value::empty()),
+                Err(error) => vm.cmd_error(error),
             }
-            if let Some(fs) = vm.host().filesystem() {
-                for p in paths {
-                    // Removes a file or a directory (recursively); a missing
-                    // target is ignored, matching `file delete`.
-                    let _ = fs.remove(&s(p), true);
-                }
-            }
-            ok(Value::empty())
         }
         // Reached by a word that matched nothing, prefixed several entries, or
         // resolved to a subcommand this engine does not implement.

@@ -14131,6 +14131,16 @@ impl Vm {
         self.error_line = line;
     }
 
+    /// Count the error's line from the line the word at `index` of the current
+    /// command's `argc` words starts on.
+    pub(crate) fn offset_error_line(&mut self, index: usize, argc: usize) {
+        let config = self.lexer_config();
+        if let Some(frame) = &self.command_frame {
+            let line = frame.argument_line(config, index, argc);
+            self.error_line = line.saturating_add(self.error_line.saturating_sub(1));
+        }
+    }
+
     /// Record the word a builtin is being invoked under (its source `objv[0]`).
     pub(crate) fn set_invoked_name(&mut self, name: &str) {
         self.invoked_name = Some(name.to_owned());
@@ -14474,7 +14484,7 @@ impl Vm {
                 TclError::new(message)
             });
         }
-        let mut ops = ExprEval { vm: self };
+        let mut ops = ExprEval::new(self, src);
         eval(&node, &mut ops)
     }
 
@@ -14832,15 +14842,28 @@ impl Vm {
         display_file: Option<Rc<[u8]>>,
     ) -> Result<Completion<Value>, TclError> {
         let display_file = display_file.filter(|_| self.direct_source_frame_active());
+        let expression_line = self
+            .command_frame
+            .as_ref()
+            .and_then(|frame| frame.expression_line());
+        let first_line = first_line.map(|line| {
+            self.command_frame
+                .as_ref()
+                .map_or(line, |frame| frame.body_line(line))
+        });
+        let location = expression_line.map_or(
+            crate::cmd_frames::ScriptFrame::Substitution {
+                first_line,
+                display_file,
+            },
+            crate::cmd_frames::ScriptFrame::Expression,
+        );
         self.eval_source_in_role(
             src,
             evaluation,
             crate::exec::ActivationRole::Plain,
             None,
-            crate::cmd_frames::ScriptFrame::Substitution {
-                first_line,
-                display_file,
-            },
+            location,
         )
     }
 

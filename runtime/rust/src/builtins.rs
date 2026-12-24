@@ -806,6 +806,12 @@ fn parse_i64(bytes: &[u8]) -> Option<i64> {
 #[cfg(have_tommath)]
 struct InterpExprCtx<'a> {
     interp: &'a mut Interp,
+    source: &'a str,
+    /// Whether the command holding the expression is compiled, the
+    /// expression with it. One that is run evaluates its expression as code
+    /// of its own, with its own `info frame` level.
+    compiled: bool,
+    operand_start: usize,
     /// Set when a completion code propagated out of a sub-evaluation (`[cmd]`, a
     /// math function, or a `$arr(idx)` index subst) rather than originating in
     /// `expr` itself. For an *error* the inner command already built the
@@ -822,7 +828,37 @@ struct InterpExprCtx<'a> {
 }
 
 #[cfg(have_tommath)]
+impl<'a> InterpExprCtx<'a> {
+    fn new(interp: &'a mut Interp, source: &'a str, compiled: bool) -> Self {
+        Self {
+            interp,
+            source,
+            compiled,
+            operand_start: 0,
+            propagated: false,
+            propagated_code: Code::Error,
+        }
+    }
+
+    /// Run `evaluate` for the operand about to be evaluated, at its own line.
+    fn at_operand<T>(&mut self, evaluate: impl FnOnce(&mut Interp) -> T) -> T {
+        let mut before = self.source.get(..self.operand_start).unwrap_or("");
+        if !self.compiled {
+            // `info frame` counts the lines ahead of the first operand.
+            before = &before[..before.len() - before.trim_start().len()];
+        }
+        let lines = before.bytes().filter(|&byte| byte == b'\n').count() as u32;
+        self.interp
+            .eval_expression_operand(lines, self.compiled, evaluate)
+    }
+}
+
+#[cfg(have_tommath)]
 impl crate::expr::ExprCtx for InterpExprCtx<'_> {
+    fn operand_at(&mut self, start: u32) {
+        self.operand_start = start as usize;
+    }
+
     fn read_var(&mut self, name: &str) -> Result<crate::expr::Owned, crate::expr::ExprError> {
         let (base, elem) = split_array_ref(name.as_bytes());
         // `expr {$arr($i)}`: the array index is itself substituted (Tcl parses
@@ -868,8 +904,17 @@ impl crate::expr::ExprCtx for InterpExprCtx<'_> {
         // returns the code, which unwinds the `expr`-bearing command. For an
         // error the interp result already holds the message + `::errorInfo`; for
         // the others it holds the substitution's result value.
-        let code = self.interp.eval_str(script.as_bytes());
+        let code = self.at_operand(|interp| interp.eval_shared_script(script.as_bytes()));
         if code != Code::Ok {
+            if code == Code::Error
+                && !self.compiled
+                && self
+                    .interp
+                    .runtime_version()
+                    .keeps_expression_substitution_errors_logged()
+            {
+                self.interp.keep_error_logged();
+            }
             self.propagated = true;
             self.propagated_code = code;
             return Err(crate::expr::ExprError::from_bytes(obj_bytes(
@@ -881,10 +926,15 @@ impl crate::expr::ExprCtx for InterpExprCtx<'_> {
 
     fn subst_string(&mut self, inner: &str) -> Result<crate::expr::Owned, crate::expr::ExprError> {
         // A `"…"` operand substitutes like a double-quoted word ($var/[cmd]/\).
-        match self
-            .interp
-            .do_subst(inner.as_bytes(), crate::subst::SubstFlags::default())
-        {
+        let substituted = if inner.contains('[') {
+            self.at_operand(|interp| {
+                interp.do_subst(inner.as_bytes(), crate::subst::SubstFlags::default())
+            })
+        } else {
+            self.interp
+                .do_subst(inner.as_bytes(), crate::subst::SubstFlags::default())
+        };
+        match substituted {
             Ok(v) => Ok(crate::expr::Owned::fresh(crate::obj::new_string_bytes(&v))),
             // A `"…"` operand whose `[cmd]` completed non-OK carries that code
             // (error, or `return`/`break`/`continue`) out of the expression.
@@ -966,14 +1016,21 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(node) => node,
         Err(e) => return raise_expr_parse_error(interp, src, &e),
     };
-    let mut ctx = InterpExprCtx {
-        interp: &mut *interp,
-        propagated: false,
-        propagated_code: Code::Error,
-    };
+    // One literal word is compiled with the command.
+    let compiled = argv.len() == 2
+        && interp
+            .compiled_words(argv)
+            .is_some_and(|literal| literal[1]);
+    let saved = cached_on
+        .and_then(|word| interp.arg_location(word))
+        .and_then(|(_, line)| interp.push_cond_line_base(line));
+    let mut ctx = InterpExprCtx::new(&mut *interp, src, compiled);
     let result = crate::expr::eval_expr(&node, &mut ctx);
     let propagated = ctx.propagated;
     let propagated_code = ctx.propagated_code;
+    if let Some(old) = saved {
+        interp.restore_line_base(old);
+    }
     match result {
         Ok(r) => {
             // `set_result` takes its own `+1`; `r` drops its reference after.
@@ -999,11 +1056,7 @@ fn raise_expr_error(
 ) -> Code {
     let folded = interp.runtime_version().raises_folded_expr_errors()
         && node.folded_operations().into_iter().any(|operation| {
-            let mut ctx = InterpExprCtx {
-                interp: &mut *interp,
-                propagated: false,
-                propagated_code: Code::Error,
-            };
+            let mut ctx = InterpExprCtx::new(&mut *interp, "", true);
             matches!(crate::expr::eval_expr(operation, &mut ctx), Err(e) if e.msg == error.msg)
         });
     let code = match &error.code {
@@ -1026,11 +1079,7 @@ pub(crate) fn eval_expr_obj(interp: &mut Interp, src: &[u8]) -> Result<*mut TclO
         return Err(interp.set_error(b"expr operand is not valid UTF-8"));
     };
     let node = parse_runtime_expr(interp, s).map_err(|e| raise_expr_parse_error(interp, s, &e))?;
-    let mut ctx = InterpExprCtx {
-        interp: &mut *interp,
-        propagated: false,
-        propagated_code: Code::Error,
-    };
+    let mut ctx = InterpExprCtx::new(&mut *interp, s, false);
     let result = crate::expr::eval_expr(&node, &mut ctx);
     let propagated = ctx.propagated;
     let propagated_code = ctx.propagated_code;
@@ -1046,9 +1095,14 @@ pub(crate) fn eval_expr_obj(interp: &mut Interp, src: &[u8]) -> Result<*mut TclO
 /// carries the completion code (with the interp result already set to the error
 /// message). A located-literal condition shifts the shared frame's `line_base` to
 /// the condition word so a `[cmd]` substitution inside reports its file-absolute
-/// line (TIP 280); the base is restored afterward.
+/// line (TIP 280); the base is restored afterward. `compiled` says whether the
+/// release compiles the command holding the condition.
 #[cfg(have_tommath)]
-pub(crate) fn eval_bool_expr(interp: &mut Interp, cond: *mut TclObj) -> Result<bool, Code> {
+pub(crate) fn eval_bool_expr(
+    interp: &mut Interp,
+    cond: *mut TclObj,
+    compiled: bool,
+) -> Result<bool, Code> {
     let src = obj_bytes(cond);
     let Ok(s) = core::str::from_utf8(&src) else {
         return Err(interp.set_error(b"expr operand is not valid UTF-8"));
@@ -1066,11 +1120,7 @@ pub(crate) fn eval_bool_expr(interp: &mut Interp, cond: *mut TclObj) -> Result<b
             return Err(raise_expr_parse_error(interp, s, &e));
         }
     };
-    let mut ctx = InterpExprCtx {
-        interp: &mut *interp,
-        propagated: false,
-        propagated_code: Code::Error,
-    };
+    let mut ctx = InterpExprCtx::new(&mut *interp, s, compiled);
     let result = crate::expr::eval_expr(&node, &mut ctx);
     let propagated = ctx.propagated;
     let propagated_code = ctx.propagated_code;
@@ -1262,7 +1312,7 @@ mod tests {
             unsafe { crate::obj::incr_ref_count(cond) };
 
             crate::expr::reset_expr_parse_count();
-            assert_eq!(crate::builtins::eval_bool_expr(i, cond), Ok(true));
+            assert_eq!(crate::builtins::eval_bool_expr(i, cond, true), Ok(true));
             assert_eq!(crate::expr::expr_parse_count(), 1);
             assert!(
                 core::ptr::eq(crate::obj::obj_type_ptr(cond), &crate::expr::TCL_EXPR_TYPE),
@@ -1274,7 +1324,7 @@ mod tests {
                 "the spelling survives the shimmer"
             );
 
-            assert_eq!(crate::builtins::eval_bool_expr(i, cond), Ok(true));
+            assert_eq!(crate::builtins::eval_bool_expr(i, cond, true), Ok(true));
             assert_eq!(
                 crate::expr::expr_parse_count(),
                 1,
@@ -1288,7 +1338,7 @@ mod tests {
                 crate::obj::obj_type_ptr(cond),
                 &crate::expr::TCL_EXPR_TYPE
             ));
-            assert_eq!(crate::builtins::eval_bool_expr(i, cond), Ok(true));
+            assert_eq!(crate::builtins::eval_bool_expr(i, cond, true), Ok(true));
             assert_eq!(crate::expr::expr_parse_count(), 2);
 
             // SAFETY: balances the reference taken above.
@@ -1308,11 +1358,11 @@ mod tests {
             unsafe { crate::obj::incr_ref_count(cond) };
 
             crate::expr::reset_expr_parse_count();
-            assert_eq!(crate::builtins::eval_bool_expr(i, cond), Ok(true));
+            assert_eq!(crate::builtins::eval_bool_expr(i, cond, true), Ok(true));
             assert_eq!(crate::expr::expr_parse_count(), 1);
 
             i.set_runtime_version(tcl_dialect::TclVersion::V8_6);
-            assert_eq!(crate::builtins::eval_bool_expr(i, cond), Ok(true));
+            assert_eq!(crate::builtins::eval_bool_expr(i, cond, true), Ok(true));
             assert_eq!(
                 crate::expr::expr_parse_count(),
                 2,

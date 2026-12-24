@@ -2910,3 +2910,28 @@ fn try_handler_receives_error_metadata() {
         "1 {INNER {returnImm boom {}}}\n",
     );
 }
+
+/// `file delete` leaves a directory that holds entries unless `-force` is
+/// given, and refuses an unknown option.
+#[test]
+fn file_delete_keeps_a_directory_that_holds_entries() {
+    let root = std::env::temp_dir().join(format!("tcl-vm-file-delete-{}", std::process::id()));
+    std::fs::create_dir_all(root.join("sub")).expect("create the directories");
+    std::fs::write(root.join("sub/f"), "").expect("create the file");
+    let dir = root.to_string_lossy().into_owned();
+    let not_empty = format!("1 {{error deleting \"{dir}\": directory not empty}}");
+    let delete = |words: &str| run(&format!("list [catch {{file delete {words}}} m] $m")).1;
+
+    assert_eq!(delete(&dir), not_empty);
+    assert!(root.join("sub/f").exists());
+    assert_eq!(
+        delete(&format!("-x {dir}")),
+        "1 {bad option \"-x\": must be -force or --}"
+    );
+    assert!(root.join("sub/f").exists());
+    assert_eq!(delete(&format!("{dir}/none {dir}/sub/f {dir}/sub")), "0 {}");
+    assert!(!root.join("sub").exists());
+    std::fs::create_dir_all(root.join("sub")).expect("create the directory");
+    assert_eq!(delete(&format!("-force -- {dir}")), "0 {}");
+    assert!(!root.exists());
+}

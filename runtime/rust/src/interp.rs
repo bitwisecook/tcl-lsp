@@ -450,6 +450,22 @@ pub(crate) struct ExceptionState {
     /// `ERR_ALREADY_LOGGED`: the current command has already been logged deeper
     /// in the same script, so its enclosing command must not re-log it.
     already_logged: bool,
+    /// Logged past every frame up to a procedure's, as an error leaving a
+    /// command substitution in an expression 8.4 evaluates as it runs is.
+    logged_through_frames: bool,
+}
+
+impl ExceptionState {
+    /// Let the command around a frame boundary log itself.
+    fn pass_frame(&mut self) {
+        self.already_logged = self.logged_through_frames;
+    }
+
+    /// Let the call of the procedure the error left log itself.
+    fn pass_procedure(&mut self) {
+        self.logged_through_frames = false;
+        self.already_logged = false;
+    }
 }
 
 struct TraceCompletionState {
@@ -6840,6 +6856,7 @@ impl Interp {
             code: code.map(<[u8]>::to_vec).unwrap_or_default(),
             code_explicit: code.is_some(),
             already_logged: false,
+            logged_through_frames: false,
         };
         self.c_api_errors.set(self.c_api_errors.get() + 1);
     }
@@ -6852,6 +6869,7 @@ impl Interp {
             code: code.to_vec(),
             code_explicit: true,
             already_logged: false,
+            logged_through_frames: false,
         };
         self.c_api_errors.set(self.c_api_errors.get() + 1);
     }
@@ -7042,6 +7060,7 @@ impl Interp {
             code: code.to_vec(),
             code_explicit: false,
             already_logged: false,
+            logged_through_frames: false,
         };
         Code::Error
     }
@@ -7057,6 +7076,7 @@ impl Interp {
             code: code.to_vec(),
             code_explicit: false,
             already_logged: false,
+            logged_through_frames: false,
         };
         Code::Error
     }
@@ -7087,6 +7107,7 @@ impl Interp {
                 // The variable-trace frame is already present, but the array
                 // command which propagated it still has to log while unwinding.
                 already_logged: false,
+                logged_through_frames: false,
             };
             if let Some(line) = line.and_then(|value| u32::try_from(value).ok()) {
                 self.error_line.set(line);
@@ -7415,6 +7436,7 @@ impl Interp {
             code: code.to_vec(),
             code_explicit: false,
             already_logged: true,
+            logged_through_frames: false,
         };
         Code::Error
     }
@@ -7428,6 +7450,7 @@ impl Interp {
             code: code.to_vec(),
             code_explicit: false,
             already_logged: false,
+            logged_through_frames: false,
         };
         Code::Error
     }
@@ -7456,6 +7479,7 @@ impl Interp {
             code: errorcode.unwrap_or(b"NONE").to_vec(),
             code_explicit: errorcode.is_some(),
             already_logged,
+            logged_through_frames: false,
         };
         if let Some(es) = errorstack.filter(|_| self.runtime_version().has_error_stack()) {
             if let Ok(parts) = validate_error_stack(crate::parse::split_list(es)) {
@@ -7627,7 +7651,7 @@ impl Interp {
             }
         };
         self.append_frame_line(&inner);
-        self.exc.borrow_mut().already_logged = false;
+        self.exc.borrow_mut().pass_procedure();
     }
 
     /// Append a `("LABEL" body line N)` frame (the `eval`/`uplevel`/`foreach`
@@ -7642,7 +7666,7 @@ impl Interp {
         inner.extend_from_slice(label);
         inner.extend_from_slice(b"\" body");
         self.append_frame_line(&inner);
-        self.exc.borrow_mut().already_logged = false;
+        self.exc.borrow_mut().pass_frame();
     }
 
     /// Append the `(in namespace eval "<fqn>" script line N)` errorInfo frame
@@ -7653,7 +7677,7 @@ impl Interp {
         let inner =
             tcl_cmd_core::namespace::script_frame_text(command, fqn, self.runtime_version());
         self.append_frame_line(&inner);
-        self.exc.borrow_mut().already_logged = false;
+        self.exc.borrow_mut().pass_frame();
     }
 
     /// Shared tail of the `(... line N)` frames: append `"\n    (<inner> line
@@ -7664,7 +7688,15 @@ impl Interp {
     /// (e.g. an OO definition script), so the enclosing command logs its own
     /// `invoked from within` frame.
     pub(crate) fn clear_error_logged(&self) {
-        self.exc.borrow_mut().already_logged = false;
+        self.exc.borrow_mut().pass_frame();
+    }
+
+    /// Keep the error logged past every frame up to a procedure's.
+    #[cfg(have_tommath)]
+    pub(crate) fn keep_error_logged(&self) {
+        let mut exc = self.exc.borrow_mut();
+        exc.already_logged = true;
+        exc.logged_through_frames = true;
     }
 
     /// Append `"\n    (parsing lambda expression \"<name>\")"` to errorInfo — the
@@ -7684,7 +7716,7 @@ impl Interp {
             buf.extend_from_slice(name);
             buf.extend_from_slice(b"\")");
         }
-        self.exc.borrow_mut().already_logged = false;
+        self.exc.borrow_mut().pass_frame();
     }
 
     pub(crate) fn append_frame_line(&mut self, inner: &[u8]) {
@@ -7719,7 +7751,7 @@ impl Interp {
             buf.extend_from_slice(text);
             buf.push(b')');
         }
-        self.exc.borrow_mut().already_logged = false;
+        self.exc.borrow_mut().pass_frame();
     }
 
     /// Append a literal `"\n    <text>"` errorInfo context line. Ensemble
@@ -7737,7 +7769,7 @@ impl Interp {
             buf.extend_from_slice(b"\n    ");
             buf.extend_from_slice(text);
         }
-        self.exc.borrow_mut().already_logged = false;
+        self.exc.borrow_mut().pass_frame();
     }
 
     /// The current accumulated `errorInfo` (for `catch`'s `-errorinfo`): the
@@ -8119,7 +8151,7 @@ impl Interp {
         };
         if code == Code::Error {
             if returned && !self.runtime_version().has_return_options_dictionary() {
-                self.exc.borrow_mut().already_logged = false;
+                self.exc.borrow_mut().pass_procedure();
             }
             self.log_command_info(src, cmd);
         }
@@ -8501,6 +8533,51 @@ impl Interp {
             top.line_base = line.saturating_sub(1);
             old
         })
+    }
+
+    /// Run `evaluate`, which evaluates an operand `lines` below the start of an
+    /// expression, at its own line. An expression not `compiled` with its
+    /// command is code of its own, and its commands run a level down.
+    #[cfg(have_tommath)]
+    pub(crate) fn eval_expression_operand<T>(
+        &mut self,
+        lines: u32,
+        compiled: bool,
+        evaluate: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        if compiled || self.cmd_frames.borrow().is_empty() {
+            let saved = self.cmd_frames.borrow_mut().last_mut().map(|top| {
+                let saved = (top.line_base, top.line, top.cmd.clone());
+                top.line_base += lines;
+                saved
+            });
+            let result = evaluate(self);
+            if let Some((line_base, line, cmd)) = saved {
+                if let Some(top) = self.cmd_frames.borrow_mut().last_mut() {
+                    top.line_base = line_base;
+                    top.line = line;
+                    top.cmd = cmd;
+                }
+            }
+            return result;
+        }
+        let mut frame = self.unlocated_frame();
+        frame.line_base = lines;
+        self.cmd_frames.borrow_mut().push(frame);
+        let evaluation = self.evaluation.replace(CommandEvaluation::Compiled);
+        let proc_body = self.proc_body.replace(false);
+        let result = evaluate(self);
+        self.proc_body.set(proc_body);
+        self.evaluation.set(evaluation);
+        self.cmd_frames.borrow_mut().pop();
+        result
+    }
+
+    /// Evaluate `src` in the current `info frame` level, whose line advances
+    /// with its commands.
+    #[cfg(have_tommath)]
+    pub(crate) fn eval_shared_script(&mut self, src: &[u8]) -> Code {
+        self.eval_script_mode(src, None, true)
     }
 
     /// Restore a `line_base` saved by [`push_cond_line_base`](Self::push_cond_line_base).
@@ -11123,7 +11200,7 @@ impl Interp {
         }
         if code == Code::Error {
             let mut error = parent.exc.borrow().clone();
-            error.already_logged = false;
+            error.pass_procedure();
             if redact_trace {
                 error.info = None;
                 self.error_line.set(1);
@@ -11442,7 +11519,7 @@ impl Interp {
                 // logs its own `invoked from within "<call>"` frame, so release
                 // the already-logged flag that `process_return_error` may have set
                 // for an explicit `-errorinfo` (error-6.7).
-                self.clear_error_logged();
+                self.exc.borrow_mut().pass_procedure();
             }
         }
         settled

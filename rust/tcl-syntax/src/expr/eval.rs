@@ -90,6 +90,9 @@ pub trait ExprOps {
     fn reference(&mut self, written: &str) -> Result<Self::Value, Self::Error> {
         self.var(crate::naming::var_reference(written))
     }
+    /// Called before a quoted or command operand is evaluated, with where it
+    /// starts in the expression's text.
+    fn operand_at(&mut self, _start: super::ast::ExprOffset) {}
     /// Evaluate a `[script]` (brackets already stripped).
     fn command(&mut self, script: &str) -> Result<Self::Value, Self::Error>;
     /// A `func(args…)` math-function call (dispatched through `::tcl::mathfunc`).
@@ -149,7 +152,8 @@ pub trait ExprOps {
 pub fn eval<O: ExprOps>(node: &ExprNode, ops: &mut O) -> Result<O::Value, O::Error> {
     match node {
         ExprNode::Literal { text, .. } => ops.literal(text),
-        ExprNode::String { text, .. } => {
+        ExprNode::String { text, start, .. } => {
+            ops.operand_at(*start);
             ops.string(strip_delims(text), quoted_string_body(text).is_some())
         }
         // The value as-is — there are no delimiters to strip, which is the
@@ -174,7 +178,10 @@ pub fn eval<O: ExprOps>(node: &ExprNode, ops: &mut O) -> Result<O::Value, O::Err
         // so an evaluator can read array elements; the base `name` field stays
         // for analysis (`.vars_with_grammar(...)`).
         ExprNode::Var { text, .. } => ops.reference(text),
-        ExprNode::Command { text, .. } => ops.command(strip_brackets(text)),
+        ExprNode::Command { text, start, .. } => {
+            ops.operand_at(*start);
+            ops.command(strip_brackets(text))
+        }
         ExprNode::Unary { op, operand } => {
             let v = eval(operand, ops)?;
             ops.unary(*op, v)

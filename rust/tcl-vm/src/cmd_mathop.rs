@@ -73,7 +73,7 @@ fn mathop(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // the resolved `::tcl::mathop::!` (mathop-3.9/4.9/…).
     let invoked = vm.invoked_name().unwrap_or_default().to_owned();
     let op = invoked.rsplit("::").next().unwrap_or(&invoked).to_owned();
-    let mut ops = ExprEval { vm };
+    let mut ops = ExprEval::new(vm, "");
     match tcl_cmd_core::mathop::eval(&mut ops, &op, args.to_vec()) {
         Ok(v) => ok(v),
         Err(MathopError::WrongArgs(usage)) => {

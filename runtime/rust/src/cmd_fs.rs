@@ -402,37 +402,14 @@ fn file_unknown_subcommand(
 /// A non-existent path is silently ignored; `-force` removes non-empty
 /// directories recursively. Returns the empty string.
 fn file_delete(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    let mut force = false;
-    let mut i = 2;
-    while i < argv.len() {
-        match obj_bytes(argv[i]).as_slice() {
-            b"-force" => force = true,
-            b"--" => {
-                i += 1;
-                break;
-            }
-            _ => break,
-        }
-        i += 1;
+    let words: Vec<_> = argv[2..].iter().map(|&word| obj_bytes(word)).collect();
+    let words: Vec<_> = words.iter().map(|word| as_str(word)).collect();
+    let release = interp.runtime_version();
+    let host = interp.host();
+    match tcl_cmd_core::platform::delete_paths(host.filesystem(), &words, release) {
+        Ok(()) => str_result(interp, b""),
+        Err(error) => interp.report_cmd_error(error),
     }
-    for &a in &argv[i..] {
-        let p = obj_bytes(a);
-        // The host's `remove` already takes its own (non-following)
-        // `symlink_metadata` to decide file-vs-recursive-dir, so a symlink to a
-        // directory is unlinked rather than recursed — matching the prior
-        // inline logic. A missing path yields `NotFound`, which we swallow
-        // (`file delete` ignores absent targets).
-        let res = interp
-            .host()
-            .filesystem()
-            .map_or(Ok(()), |fs| fs.remove(as_str(&p), force));
-        match res {
-            Ok(()) | Err(HostError::NotFound) => {}
-            Err(e) => return host_fs_error(interp, b"error deleting", &p, &e.reason()),
-        }
-    }
-    interp.set_result_bytes(b"");
-    Code::Ok
 }
 
 /// A `file` I/O error in Tcl's shape, with the reason already rendered from a

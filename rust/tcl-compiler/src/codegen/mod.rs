@@ -297,6 +297,10 @@ pub struct CodegenCtx<'r> {
     /// compiles an expression, and the commands in it, even in a command it
     /// evaluates without compiling.
     expr_depth: u32,
+    /// Where the text of the condition being emitted starts in the source.
+    condition_base: Option<u32>,
+    /// Whether the release runs the command holding that condition.
+    condition_runs_apart: bool,
     /// Per command span, under a release that keeps the commands running
     /// bytecode compiled: where it compiled every command whose binding the
     /// command's specialised instructions retain
@@ -390,6 +394,8 @@ impl<'r> CodegenCtx<'r> {
             direct_body: false,
             direct_body_commands: Vec::new(),
             expr_depth: 0,
+            condition_base: None,
+            condition_runs_apart: false,
             release_holds: HashMap::new(),
             current_command_namespace: String::new(),
             cmd_arg_braced: Vec::new(),

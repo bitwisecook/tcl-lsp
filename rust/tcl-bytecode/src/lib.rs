@@ -1349,6 +1349,10 @@ pub struct Instruction {
     /// site is unavailable.
     #[serde(rename = "substitution_line")]
     pub nested_script_line: u32,
+    /// The line, counted within its expression, of the operand this instruction
+    /// evaluates, where the release evaluates the expression as code of its
+    /// own: its commands then run an `info frame` level down. Zero elsewhere.
+    pub expression_line: u32,
     /// Runtime-only recipe for structured error-stack logging.
     pub error_stack_context: Option<ErrorStackContext>,
     /// The command `errorInfo` names for this instruction where C's differs
@@ -1500,6 +1504,7 @@ impl Instruction {
             source_line: 0,
             source_cmd_text: String::new(),
             nested_script_line: 0,
+            expression_line: 0,
             error_stack_context: None,
             error_info_command: None,
             error_origin: ErrorOrigin::Execution,

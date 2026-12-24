@@ -98,6 +98,12 @@ pub enum HostError {
     Permission,
     /// The target already exists.
     AlreadyExists,
+    /// The target is a directory.
+    IsADirectory,
+    /// A component of the path is not a directory.
+    NotADirectory,
+    /// The directory to remove still holds entries.
+    DirectoryNotEmpty,
     /// A non-blocking operation would block.
     WouldBlock,
     /// Any other I/O error, with a rendered reason string.
@@ -114,6 +120,9 @@ impl HostError {
             HostError::NotFound => "no such file or directory".to_string(),
             HostError::Permission => "permission denied".to_string(),
             HostError::AlreadyExists => "file already exists".to_string(),
+            HostError::IsADirectory => "illegal operation on a directory".to_string(),
+            HostError::NotADirectory => "not a directory".to_string(),
+            HostError::DirectoryNotEmpty => "directory not empty".to_string(),
             HostError::WouldBlock => "operation would block".to_string(),
             HostError::Io(msg) => msg.clone(),
         }

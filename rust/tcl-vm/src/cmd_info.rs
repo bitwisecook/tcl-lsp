@@ -81,10 +81,6 @@ const INFO_SUBS: &[&str] = &[
     "vars",
 ];
 
-/// `info`'s implementation namespace — the `ns_fqn` an empty ensemble's miss
-/// message would name (`TclMakeEnsemble`, `tclBasic.c`).
-const INFO_NS: &[u8] = b"::tcl::info";
-
 /// Resolve an `info` subcommand word to its canonical Tcl 9 name through the
 /// shared ensemble owner: an exact match wins, otherwise a unique prefix — so
 /// `info command` resolves to `commands` (cmdAH.test). `None` when the word
@@ -96,7 +92,7 @@ fn canonical_info_sub<'a>(subs: &[&'a str], sub: &str) -> Option<&'a str> {
 #[allow(clippy::too_many_lines)] // One subcommand-dispatch match; splitting obscures it.
 fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"info subcommand ?arg ...?\"");
+        return vm.cmd_error(tcl_cmd_core::info::usage(vm.runtime_version()));
     };
     let sub_str = sub.to_str();
     // `cmdtype`, `constant` and `consts` are Tcl 9 (`class`, `coroutine`,
@@ -113,15 +109,11 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // arms below match on the canonical name, so a word the *pinned release*
     // does not have (`info cmdtype` under 8.6) would otherwise still dispatch.
     let Some(canon) = canonical_info_sub(subs, &sub_str) else {
-        return err(
-            String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-                subs,
-                sub_str.as_bytes(),
-                true,
-                INFO_NS,
-            ))
-            .into_owned(),
-        );
+        return vm.cmd_error(tcl_cmd_core::info::unknown_subcommand(
+            subs,
+            sub_str.as_bytes(),
+            vm.runtime_version(),
+        ));
     };
     match canon {
         // `info exists varName` — the shared Family-B core over `VarStore::exists`.
@@ -150,7 +142,8 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 [n] => Some(n),
                 _ => return err("wrong # args: should be \"info level ?number?\""),
             };
-            match tcl_cmd_core::info::level(vm, number) {
+            let release = vm.runtime_version();
+            match tcl_cmd_core::info::level(vm, number, release) {
                 Ok(v) => ok(v),
                 Err(e) => vm.cmd_error(e),
             }
@@ -329,15 +322,11 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         }
         // Reached by a word that matched nothing, prefixed several entries, or
         // resolved to a subcommand this engine does not implement.
-        other => err(
-            String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-                subs,
-                other.as_bytes(),
-                true,
-                INFO_NS,
-            ))
-            .into_owned(),
-        ),
+        other => vm.cmd_error(tcl_cmd_core::info::unknown_subcommand(
+            subs,
+            other.as_bytes(),
+            vm.runtime_version(),
+        )),
     }
 }
 

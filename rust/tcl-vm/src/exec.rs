@@ -1886,21 +1886,26 @@ impl Vm {
     }
 
     fn substitution_location(&self, parent: &Frame, line_base: u32) -> ScriptFrame {
-        let direct_subst = parent
-            .asm
-            .instructions
-            .get(parent.pc.saturating_sub(1))
-            .is_some_and(|instruction| {
-                instruction.op == Op::EVAL_STK
-                    && instruction.evaluation == CommandEvaluation::Direct
-            });
+        let instruction = parent.asm.instructions.get(parent.pc.saturating_sub(1));
+        if let Some(line) = instruction
+            .map(|instruction| instruction.expression_line)
+            .filter(|line| *line != 0)
+        {
+            return ScriptFrame::Expression(line);
+        }
+        let direct_subst = instruction.is_some_and(|instruction| {
+            instruction.op == Op::EVAL_STK && instruction.evaluation == CommandEvaluation::Direct
+        });
         let display_file = if direct_subst && self.direct_source_frame_active() {
             self.normalised_script_filename()
         } else {
             None
         };
         ScriptFrame::Substitution {
-            first_line: Some(line_base.saturating_add(1)),
+            first_line: Some(crate::cmd_frames::body_line(
+                &parent.asm,
+                line_base.saturating_add(1),
+            )),
             display_file,
         }
     }
@@ -6014,13 +6019,15 @@ impl Vm {
             Op::CURRENT_NAMESPACE => {
                 f.stack.push(tcl_cmd_core::namespace::current(self));
             }
-            Op::INFO_LEVEL_NUM => match tcl_cmd_core::info::level(self, None) {
-                Ok(v) => f.stack.push(v),
-                Err(e) => return Tick::Return(err(e.message())),
-            },
+            Op::INFO_LEVEL_NUM => {
+                match tcl_cmd_core::info::level(self, None, self.runtime_version()) {
+                    Ok(v) => f.stack.push(v),
+                    Err(e) => return Tick::Return(err(e.message())),
+                }
+            }
             Op::INFO_LEVEL_ARGS => {
                 let n = pop(f);
-                match tcl_cmd_core::info::level(self, Some(&n)) {
+                match tcl_cmd_core::info::level(self, Some(&n), self.runtime_version()) {
                     Ok(v) => f.stack.push(v),
                     Err(e) => return Tick::Return(err(e.message())),
                 }

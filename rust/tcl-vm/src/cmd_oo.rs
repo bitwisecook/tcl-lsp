@@ -3069,7 +3069,7 @@ fn info_object_isa(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 /// `info class subcommand class ?arg…?`.
 pub(crate) fn info_class(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"info class subcommand class ?arg ...?\"");
+        return err("wrong # args: should be \"info class subcommand ?arg ...?\"");
     };
     let sub = sub.to_str();
     let subcommands = info_oo_subcommands(InfoOoEnsembleKind::Class, vm.runtime_version());

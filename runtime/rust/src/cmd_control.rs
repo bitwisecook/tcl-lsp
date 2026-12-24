@@ -441,6 +441,7 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let mut then_body: Option<*mut TclObj> = None;
     // The keyword before the expected expression — for the "no expression" error.
     let mut clause: &[u8] = b"if";
+    let compiled = interp.release_compiles_control(argv);
 
     loop {
         if i >= objc {
@@ -459,7 +460,7 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             return no_script_following(interp, &obj_bytes(argv[i - 1]));
         }
         if then_body.is_none() {
-            match crate::builtins::eval_bool_expr(interp, cond_obj) {
+            match crate::builtins::eval_bool_expr(interp, cond_obj, compiled) {
                 Ok(true) => then_body = Some(argv[i]),
                 Ok(false) => {}
                 Err(code) => return code,
@@ -490,7 +491,6 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             .set_error(b"wrong # args: extra words after \"else\" clause in \"if\" command");
     }
 
-    let compiled = interp.release_compiles_control(argv);
     let code = match then_body {
         Some(body) => interp.eval_compiled_control_body(body, compiled),
         None if i < objc => interp.eval_compiled_control_body(argv[i], compiled),
@@ -532,7 +532,7 @@ fn while_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         if let Some(code) = interp.limit_check_tick() {
             return code;
         }
-        match crate::builtins::eval_bool_expr(interp, cond) {
+        match crate::builtins::eval_bool_expr(interp, cond, compiled) {
             Ok(true) => {}
             Ok(false) => break,
             Err(code) => return code,
@@ -591,7 +591,7 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         if let Some(code) = interp.limit_check_tick() {
             return code;
         }
-        match crate::builtins::eval_bool_expr(interp, cond) {
+        match crate::builtins::eval_bool_expr(interp, cond, compiled) {
             Ok(true) => {}
             Ok(false) => break,
             Err(code) => return code,

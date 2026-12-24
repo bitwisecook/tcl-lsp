@@ -85,9 +85,15 @@ fn representation_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
+fn unknown_info_subcommand(interp: &mut Interp, subs: &[&[u8]], word: &[u8]) -> Code {
+    let error = tcl_cmd_core::info::unknown_subcommand(subs, word, interp.runtime_version());
+    interp.report_cmd_error(error)
+}
+
 fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
-        return interp.wrong_args(b"info subcommand ?arg ...?");
+        let error = tcl_cmd_core::info::usage(interp.runtime_version());
+        return interp.report_cmd_error(error);
     }
     // `info` is an ensemble: resolve an exact name, else an unambiguous prefix
     // (so `info command` → `commands`, matching tclsh).
@@ -137,12 +143,7 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // arms below match on the canonical name, so a word the *pinned release*
     // does not have (`info cmdtype` under 8.6) would otherwise still dispatch.
     let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(subs, &raw, true) else {
-        return interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            subs,
-            &raw,
-            true,
-            b"::tcl::info",
-        ));
+        return unknown_info_subcommand(interp, subs, &raw);
     };
     let sub: &[u8] = subs[index];
     match sub {
@@ -295,12 +296,7 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Code::Ok
         }
         b"consts" => info_consts(interp, argv),
-        other => interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            SUBS,
-            other,
-            true,
-            b"::tcl::info",
-        )),
+        other => unknown_info_subcommand(interp, SUBS, other),
     }
 }
 
@@ -427,7 +423,8 @@ fn info_level(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         3 => Some(&argv[2]),
         _ => return interp.wrong_args(b"info level ?number?"),
     };
-    match tcl_cmd_core::info::level(interp, number) {
+    let release = interp.runtime_version();
+    match tcl_cmd_core::info::level(interp, number, release) {
         Ok(v) => {
             interp.set_result(v);
             Code::Ok
@@ -448,9 +445,10 @@ fn info_frame(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         3 => {
             let spec = obj_bytes(argv[2]);
-            let n = match crate::typed_value::int(argv[2]) {
+            let release = interp.runtime_version();
+            let n = match tcl_cmd_core::index::read_c_int(interp, &argv[2], release) {
                 Ok(n) => i64::from(n),
-                Err(error) => return interp.report_typed_error(&error),
+                Err(error) => return interp.report_cmd_error(error.into()),
             };
             match interp.cmd_frame_info(n) {
                 Some(pairs) => {

@@ -27,7 +27,9 @@
 //! intends.
 
 use tcl_dialect::TclVersion;
-use tcl_platform::{ChildExit, ExecOutput, Host, HostError, StderrMode, SystemEncoding};
+use tcl_platform::{
+    ChildExit, ExecOutput, Filesystem, Host, HostError, StderrMode, SystemEncoding,
+};
 use tcl_syntax::value::ValueOps;
 
 use crate::channel::EncodingProfile;
@@ -264,9 +266,82 @@ pub fn host_posix_error_code(error: &HostError, reason: &str) -> Option<String> 
     let errno = match error {
         HostError::NotFound => "ENOENT",
         HostError::Permission => "EACCES",
+        HostError::IsADirectory => "EISDIR",
+        HostError::NotADirectory => "ENOTDIR",
         _ => return None,
     };
     Some(tcl_syntax::list::join_list(["POSIX", errno, reason]))
+}
+
+/// `file delete ?-force? ?--? ?pathname ...?`, given the words after `delete`.
+/// A missing path is no error, and a directory that holds entries is removed
+/// only by `-force`.
+///
+/// # Errors
+/// The release's option, arity or removal error.
+pub fn delete_paths<W: AsRef<str>>(
+    fs: Option<&dyn Filesystem>,
+    words: &[W],
+    release: TclVersion,
+) -> Result<(), CmdError> {
+    let mut force = false;
+    let mut paths = words;
+    while let Some((word, rest)) = paths.split_first() {
+        match word.as_ref() {
+            "-force" => force = true,
+            "--" => {
+                paths = rest;
+                break;
+            }
+            option if option.starts_with('-') => return Err(bad_force_option(option, release)),
+            _ => break,
+        }
+        paths = rest;
+    }
+    if paths.is_empty() && release < TclVersion::V8_6 {
+        return Err(CmdError::new(
+            "wrong # args: should be \"file delete ?options? file ?file ...?\"",
+        ));
+    }
+    let Some(fs) = fs else {
+        return Ok(());
+    };
+    for path in paths {
+        let path = path.as_ref();
+        match fs.remove(path, force) {
+            Ok(()) | Err(HostError::NotFound) => {}
+            Err(error) => {
+                let reason = error.reason();
+                let message = format!("error deleting \"{path}\": {reason}");
+                let code = if error == HostError::DirectoryNotEmpty {
+                    let reason = if release < TclVersion::V9_0 {
+                        "file already exists"
+                    } else {
+                        "file exists"
+                    };
+                    Some(tcl_syntax::list::join_list(["POSIX", "EEXIST", reason]))
+                } else {
+                    host_posix_error_code(&error, &reason)
+                };
+                return Err(match code {
+                    Some(code) => CmdError::with_error_code(message, code),
+                    None => CmdError::new(message),
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
+fn bad_force_option(option: &str, release: TclVersion) -> CmdError {
+    if release < TclVersion::V8_6 {
+        return CmdError::new(format!("bad option \"{option}\": should be -force or --"));
+    }
+    CmdError::lookup_index(
+        format!("bad option \"{option}\": must be -force or --"),
+        "option",
+        option,
+    )
 }
 
 /// `pwd` — the current working directory. The working directory is a *mandatory*

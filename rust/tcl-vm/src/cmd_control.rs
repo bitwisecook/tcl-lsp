@@ -52,6 +52,7 @@ pub(crate) fn register(vm: &mut Vm) {
 /// An expression error — or a non-boolean result — surfaces as an `Err`
 /// completion that the caller propagates.
 fn cond_bool(vm: &mut Vm, cond: &Value) -> Result<bool, Completion<Value>> {
+    vm.set_error_line(1);
     match vm.eval_expr(&cond.to_str()) {
         Ok(v) => v.as_bool().map_err(|e| err(e.message)),
         Err(e) => Err(completion_from_tcl_error(e)),
@@ -60,9 +61,16 @@ fn cond_bool(vm: &mut Vm, cond: &Value) -> Result<bool, Completion<Value>> {
 
 /// An error leaving a loop's test or body. A loop the release compiles runs
 /// them inline, so the command that failed in them is the one logged and the
-/// loop adds no frame or line of its own.
-fn loop_error(vm: &mut Vm, compiled: bool, c: Completion<Value>) -> Completion<Value> {
+/// loop adds no frame of its own. `word` is the loop's word that failed and
+/// how many it has: the error's line counts from where that word starts.
+fn loop_error(
+    vm: &mut Vm,
+    compiled: bool,
+    c: Completion<Value>,
+    word: (usize, usize),
+) -> Completion<Value> {
     if compiled && c.code == Code::Error {
+        vm.offset_error_line(word.0, word.1);
         vm.mark_error_logged();
     }
     c
@@ -178,13 +186,13 @@ fn cmd_while(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         match cond_bool(vm, &cond) {
             Ok(true) => {}
             Ok(false) => break,
-            Err(c) => return loop_error(vm, compiled, c),
+            Err(c) => return loop_error(vm, compiled, c, (1, 3)),
         }
         let c = eval_body(vm, &body);
         match c.code {
             Code::Ok | Code::Continue => {}
             Code::Break => break,
-            Code::Error if compiled => return loop_error(vm, compiled, c),
+            Code::Error if compiled => return loop_error(vm, compiled, c, (2, 3)),
             Code::Error => {
                 // The uncompiled `while` adds a `("while" body line N)` frame.
                 vm.append_body_frame("while");
@@ -212,7 +220,7 @@ fn cmd_for(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     );
     let c = eval_body(vm, &init);
     if c.code != Code::Ok {
-        return clause_error(vm, compiled, c, "\"for\" initial command");
+        return clause_error(vm, compiled, c, "\"for\" initial command", 1);
     }
     loop {
         if let Some(c) = vm.limit_check_tick() {
@@ -221,13 +229,13 @@ fn cmd_for(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         match cond_bool(vm, &cond) {
             Ok(true) => {}
             Ok(false) => break,
-            Err(c) => return loop_error(vm, compiled, c),
+            Err(c) => return loop_error(vm, compiled, c, (2, 5)),
         }
         let c = eval_body(vm, &body);
         match c.code {
             Code::Ok | Code::Continue => {} // `continue` still runs `next`
             Code::Break => break,
-            Code::Error if compiled => return loop_error(vm, compiled, c),
+            Code::Error if compiled => return loop_error(vm, compiled, c, (4, 5)),
             Code::Error => {
                 vm.append_body_frame("for");
                 return c;
@@ -240,7 +248,7 @@ fn cmd_for(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             // A `break` in the step clause ends the loop cleanly (C's
             // `Tcl_ForObjCmd`: `case TCL_BREAK: result = TCL_OK`).
             Code::Break => break,
-            _ => return clause_error(vm, compiled, c, "\"for\" loop-end command"),
+            _ => return clause_error(vm, compiled, c, "\"for\" loop-end command", 3),
         }
     }
     ok(Value::empty())
@@ -253,12 +261,13 @@ fn clause_error(
     compiled: bool,
     c: Completion<Value>,
     frame: &str,
+    word: usize,
 ) -> Completion<Value> {
     if c.code == Code::Error && !compiled {
         vm.append_frame_text(frame);
         return c;
     }
-    loop_error(vm, compiled, c)
+    loop_error(vm, compiled, c, (word, 5))
 }
 
 // foreach / lmap

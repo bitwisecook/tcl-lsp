@@ -325,6 +325,8 @@ impl Owned {
 pub trait ExprCtx {
     /// Resolve a `$name` reference to an owned value, or `Err` (`can't read …`).
     fn read_var(&mut self, name: &str) -> Result<Owned, ExprError>;
+    /// Where the next quoted or command operand starts in the expression.
+    fn operand_at(&mut self, _start: u32) {}
     /// Evaluate a `[script]` (brackets stripped) to an owned result.
     fn eval_command(&mut self, script: &str) -> Result<Owned, ExprError>;
     /// Substitute the raw contents of a `"…"` operand — `$var`, `${var}`,
@@ -426,6 +428,9 @@ impl ExprOps for TowerOps<'_> {
     }
     fn var(&mut self, name: &str) -> Result<Owned, ExprError> {
         self.ctx.read_var(name)
+    }
+    fn operand_at(&mut self, start: u32) {
+        self.ctx.operand_at(start);
     }
     fn command(&mut self, script: &str) -> Result<Owned, ExprError> {
         self.ctx.eval_command(script)
