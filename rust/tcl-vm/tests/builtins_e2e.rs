@@ -741,7 +741,7 @@ fn ensemble_subcommand_words_resolve_like_tclsh() {
     const CLOCK_MUST: &str = "must be add, clicks, format, microseconds, milliseconds, \
                               scan, or seconds";
     const FORMATS: &str = "must be base64, hex, or uuencode";
-    const ENC_MUST: &str = "must be convertfrom, convertto, dirs, names, or system";
+    const ENC_MUST: &str = "must be convertfrom, convertto, dirs, names, profiles, or system";
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
@@ -767,7 +767,7 @@ fn ensemble_subcommand_words_resolve_like_tclsh() {
         format!("unknown subcommand \"b\": {FORMATS}")
     );
     // `encoding`: this engine advertises only what it implements (9.0 also has
-    // `profiles` and `user`), but the verdicts are tclsh's.
+    // `user`), but the verdicts are tclsh's.
     // The default system encoding is locale-dependent; pin it so the prefix
     // lookup is what is measured.
     assert_eq!(run("encoding system utf-8; encoding s").1, "utf-8");

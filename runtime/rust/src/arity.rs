@@ -111,7 +111,10 @@ impl Interp {
         name: *mut TclObj,
         parameters: &[Vec<u8>],
     ) -> Code {
-        let mut operands: Vec<String> = parameters.iter().map(|word| text(word)).collect();
+        let mut operands: Vec<String> = parameters
+            .iter()
+            .map(|word| tcl_syntax::list::list_element(&text(word)))
+            .collect();
         operands.push(subcommand_operands(self.runtime_version()).to_owned());
         self.raise_arity_error(ArityError::new(
             vec![text(&obj_bytes(name))],

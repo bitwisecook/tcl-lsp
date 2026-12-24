@@ -7043,6 +7043,13 @@ impl Interp {
     /// `CommandId`. `None` if it resolves to no command. The `Namespaces::find_command`
     /// engine (`state_traits.rs`), keeping the namespace-table access here.
     pub(crate) fn find_command_id(&self, cxt: NsId, name: &[u8]) -> Option<u32> {
+        let (fqn, generation) = self.visible_command_location(cxt, name)?;
+        Some(self.intern_cmd(&fqn, generation))
+    }
+
+    /// The name and generation of the command `name` resolves to from `cxt`,
+    /// where the emulated release has it.
+    fn visible_command_location(&self, cxt: NsId, name: &[u8]) -> Option<(Vec<u8>, u64)> {
         let (fqn, generation) = {
             let namespaces = self.namespaces.borrow();
             (
@@ -7050,7 +7057,9 @@ impl Interp {
                 namespaces.resolve_generation(cxt, name)?,
             )
         };
-        Some(self.intern_cmd(&fqn, generation))
+        let (_, command) = self.raw_command_location_by_generation(generation)?;
+        self.command_visible_for_surface_at(&command, &fqn, Some(generation))
+            .then_some((fqn, generation))
     }
 
     /// The exact `(FQN, generation)` an interned raw `CommandId` names.
@@ -8920,6 +8929,8 @@ impl Interp {
             unsafe { obj::incr_ref_count(e) };
         }
         let code = self.dispatch(&elems);
+        // The call is the script's own, whatever command evaluated the list.
+        self.take_arity_error();
         release_all(&elems);
         self.cmd_frames.borrow_mut().pop();
         code
@@ -10018,9 +10029,8 @@ impl Interp {
     /// must address the same binding `dispatch` hits and error
     /// `invalid command name` on a miss.
     pub(crate) fn resolve_cmd_fqn(&self, name: &[u8]) -> Option<Vec<u8>> {
-        self.namespaces
-            .borrow()
-            .resolve_fqn(self.current_ns.get(), name)
+        self.visible_command_location(self.current_ns.get(), name)
+            .map(|(fqn, _)| fqn)
     }
 
     /// The child-as-command subcommand words, in C table order (`options[]` in
@@ -14850,7 +14860,11 @@ mod tests {
                 assert_eq!(i.eval_str(b"set s [interp create -safe]"), Code::Ok);
                 let hidden = ok(i, b"lsort [$s hidden]");
                 let hidden = String::from_utf8_lossy(&hidden);
-                let actual: Vec<&str> = hidden.split_whitespace().collect();
+                // The unsafe members of ensembles are `cmd_ensemble`'s test.
+                let actual: Vec<&str> = hidden
+                    .split_whitespace()
+                    .filter(|name| !name.starts_with("tcl:"))
+                    .collect();
                 assert_eq!(actual, carried, "{version:?} hidden set");
                 i.eval_str(b"interp delete $s");
             });

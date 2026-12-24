@@ -377,7 +377,7 @@ fn namespace_upvar_release_surface_and_zero_pair_arity_are_registry_driven() {
         TclVersion::V8_4,
     );
     assert!(
-        unavailable.starts_with("1:unknown or ambiguous subcommand \"upvar\":"),
+        unavailable.starts_with("1:bad option \"upvar\":"),
         "Tcl 8.4 must not expose the 8.5 subcommand: {unavailable}"
     );
 
@@ -393,7 +393,7 @@ fn namespace_upvar_release_surface_and_zero_pair_arity_are_registry_driven() {
             "puts [catch {namespace upvar ::} msg]:$msg\n",
             TclVersion::V8_5,
         ),
-        "1:wrong # args: should be \"namespace upvar ns ?otherVar myVar ...?\""
+        "1:wrong # args: should be \"namespace upvar ns otherVar myVar ?otherVar myVar ...?\""
     );
 
     for version in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {

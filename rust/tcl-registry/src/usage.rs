@@ -651,6 +651,19 @@ const OPERANDS: &[(&str, &[(TclVersion, &str)])] = &[
         ],
     ),
     (
+        "switch {}",
+        &[
+            (
+                TclVersion::V8_4,
+                "?switches? string {pattern body ... ?default body?}",
+            ),
+            (
+                TclVersion::V8_6,
+                "?-option ...? string {?pattern body ...? ?default body?}",
+            ),
+        ],
+    ),
+    (
         "tell",
         &[
             (TclVersion::V8_4, "channelId"),
@@ -825,6 +838,8 @@ impl ArityError {
             depth += 1;
         }
         let named = match error.called.as_slice() {
+            // Its patterns as one list.
+            [_] if command == "switch" && forms[0].contains('{') => Some("switch {}".to_owned()),
             [_] => Some(command),
             [_, member] => Some(format!("{canonical} {member}")),
             _ => None,

@@ -46,7 +46,11 @@ impl Vm {
         args: &[Value],
         mut completion: Completion<Value>,
     ) -> Completion<Value> {
-        if completion.code != Code::Error || opt_get(&completion.options, "-errorinfo").is_some() {
+        // An error with a trace is of a command this one evaluated.
+        if completion.code != Code::Error
+            || self.error_info_value().is_some()
+            || opt_get(&completion.options, "-errorinfo").is_some()
+        {
             return completion;
         }
         let message = completion.result.to_str();

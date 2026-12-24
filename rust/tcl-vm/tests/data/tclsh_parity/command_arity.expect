@@ -187,6 +187,8 @@ si {wrong # args: should be "string index string charIndex"}
 ne {wrong # args: should be "namespace eval name arg ?arg...?"}
 l5 {wrong # args: should be "lindex list ?index...?"}
 {{a b}} {wrong # args: should be "lindex list ?index...?"}
+{switch -- a {}} {wrong # args: should be "switch ?switches? string {pattern body ... ?default body?}"}
+{switch a} {wrong # args: should be "switch ?switches? string pattern body ... ?default body?"}
 p {wrong # args: should be "p a ?b? args"}
 q {wrong # args: should be "q a b"}
 {q 1} {wrong # args: should be "q a b"}
@@ -389,6 +391,8 @@ si {wrong # args: should be "string index string charIndex"}
 ne {wrong # args: should be "namespace eval name arg ?arg...?"}
 l5 {wrong # args: should be "lindex list ?index...?"}
 {{a b}} {wrong # args: should be "lindex list ?index...?"}
+{switch -- a {}} {wrong # args: should be "switch ?switches? string {pattern body ... ?default body?}"}
+{switch a} {wrong # args: should be "switch ?switches? string pattern body ... ?default body?"}
 p {wrong # args: should be "p a ?b? args"}
 q {wrong # args: should be "q a b"}
 {q 1} {wrong # args: should be "q a b"}
@@ -609,6 +613,8 @@ si {wrong # args: should be "::tcl::string::index string charIndex"}
 ne {wrong # args: should be "ne name arg ?arg...?"}
 l5 {wrong # args: should be "l5 list ?index...?"}
 {{a b}} {wrong # args: should be "a b list ?index...?"}
+{switch -- a {}} {wrong # args: should be "switch ?switches? string {pattern body ... ?default body?}"}
+{switch a} {wrong # args: should be "switch ?switches? string pattern body ... ?default body?"}
 p {wrong # args: should be "p a ?b? ..."}
 q {wrong # args: should be "q a b"}
 {q 1} {wrong # args: should be "q a b"}
@@ -849,6 +855,8 @@ si {wrong # args: should be "::tcl::string::index string charIndex"}
 ne {wrong # args: should be "ne name arg ?arg...?"}
 l5 {wrong # args: should be "l5 list ?index...?"}
 {{a b}} {wrong # args: should be "a b list ?index...?"}
+{switch -- a {}} {wrong # args: should be "switch ?switches? string {pattern body ... ?default body?}"}
+{switch a} {wrong # args: should be "switch ?switches? string pattern body ... ?default body?"}
 p {wrong # args: should be "p a ?b? ..."}
 q {wrong # args: should be "q a b"}
 {q 1} {wrong # args: should be "q a b"}
@@ -1089,6 +1097,8 @@ si {wrong # args: should be "::tcl::string::index string charIndex"}
 ne {wrong # args: should be "ne name arg ?arg...?"}
 l5 {wrong # args: should be "l5 list ?index ...?"}
 {{a b}} {wrong # args: should be "a b list ?index ...?"}
+{switch -- a {}} {wrong # args: should be "switch ?-option ...? string {?pattern body ...? ?default body?}"}
+{switch a} {wrong # args: should be "switch ?-option ...? string ?pattern body ...? ?default body?"}
 p {wrong # args: should be "p a ?b? ?arg ...?"}
 q {wrong # args: should be "q a b"}
 {q 1} {wrong # args: should be "q a b"}
@@ -1329,6 +1339,8 @@ si {wrong # args: should be "::tcl::string::index string charIndex"}
 ne {wrong # args: should be "ne name arg ?arg...?"}
 l5 {wrong # args: should be "l5 list ?index ...?"}
 {{a b}} {wrong # args: should be "a b list ?index ...?"}
+{switch -- a {}} {wrong # args: should be "switch ?-option ...? string {?pattern body ...? ?default body?}"}
+{switch a} {wrong # args: should be "switch ?-option ...? string ?pattern body ...? ?default body?"}
 p {wrong # args: should be "p a ?b? ?arg ...?"}
 q {wrong # args: should be "q a b"}
 {q 1} {wrong # args: should be "q a b"}
@@ -1569,6 +1581,8 @@ si {wrong # args: should be "::tcl::string::index string charIndex"}
 ne {wrong # args: should be "ne name arg ?arg...?"}
 l5 {wrong # args: should be "l5 list ?index ...?"}
 {{a b}} {wrong # args: should be "{a b} list ?index ...?"}
+{switch -- a {}} {wrong # args: should be "switch ?-option ...? string {?pattern body ...? ?default body?}"}
+{switch a} {wrong # args: should be "switch ?-option ...? string ?pattern body ...? ?default body?"}
 p {wrong # args: should be "p a ?b? ?arg ...?"}
 q {wrong # args: should be "q a b"}
 {q 1} {wrong # args: should be "q a b"}
@@ -1809,6 +1823,8 @@ si {wrong # args: should be "::tcl::string::index string charIndex"}
 ne {wrong # args: should be "ne name arg ?arg...?"}
 l5 {wrong # args: should be "l5 list ?index ...?"}
 {{a b}} {wrong # args: should be "{a b} list ?index ...?"}
+{switch -- a {}} {wrong # args: should be "switch ?-option ...? string {?pattern body ...? ?default body?}"}
+{switch a} {wrong # args: should be "switch ?-option ...? string ?pattern body ...? ?default body?"}
 p {wrong # args: should be "p a ?b? ?arg ...?"}
 q {wrong # args: should be "q a b"}
 {q 1} {wrong # args: should be "q a b"}
@@ -2049,6 +2065,8 @@ si {wrong # args: should be "::tcl::string::index string charIndex"}
 ne {wrong # args: should be "ne name arg ?arg...?"}
 l5 {wrong # args: should be "l5 list ?index ...?"}
 {{a b}} {wrong # args: should be "{a b} list ?index ...?"}
+{switch -- a {}} {wrong # args: should be "switch ?-option ...? string {?pattern body ...? ?default body?}"}
+{switch a} {wrong # args: should be "switch ?-option ...? string ?pattern body ...? ?default body?"}
 p {wrong # args: should be "p a ?b? ?arg ...?"}
 q {wrong # args: should be "q a b"}
 {q 1} {wrong # args: should be "q a b"}
@@ -2289,6 +2307,8 @@ si {wrong # args: should be "::tcl::string::index string charIndex"}
 ne {wrong # args: should be "ne name arg ?arg...?"}
 l5 {wrong # args: should be "l5 list ?index ...?"}
 {{a b}} {wrong # args: should be "{a b} list ?index ...?"}
+{switch -- a {}} {wrong # args: should be "switch ?-option ...? string {?pattern body ...? ?default body?}"}
+{switch a} {wrong # args: should be "switch ?-option ...? string ?pattern body ...? ?default body?"}
 p {wrong # args: should be "p a ?b? ?arg ...?"}
 q {wrong # args: should be "q a b"}
 {q 1} {wrong # args: should be "q a b"}

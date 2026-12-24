@@ -6142,7 +6142,10 @@ impl Vm {
     /// `namespace::sub`), threading any `-parameters` values in after the
     /// target prefix (`NsEnsembleImplementationCmd`, `tclEnsemble.c`).
     fn ensemble_wrong_args(&mut self, ens_name: &str, parameters: &[String]) -> Completion<Value> {
-        let mut operands = parameters.to_vec();
+        let mut operands: Vec<String> = parameters
+            .iter()
+            .map(|word| tcl_syntax::list::list_element(word))
+            .collect();
         operands.push(tcl_registry::usage::subcommand_operands(self.runtime_version()).to_owned());
         self.raise_arity_error(tcl_registry::usage::ArityError::new(
             vec![ens_name.to_owned()],
