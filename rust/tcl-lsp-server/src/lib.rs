@@ -16230,7 +16230,7 @@ impl Backend {
         &self,
         uri: &Uri,
         doc: &DocumentState,
-        analysis: &AnalysisResult,
+        analysis: &Arc<AnalysisResult>,
         position: Position,
     ) -> Vec<Location> {
         self.reference_locations(uri, doc, analysis, position, false)
@@ -16249,7 +16249,7 @@ impl Backend {
         &self,
         uri: &Uri,
         doc: &DocumentState,
-        analysis: &AnalysisResult,
+        analysis: &Arc<AnalysisResult>,
         position: Position,
         include_declaration: bool,
     ) -> Vec<Location> {
@@ -16266,7 +16266,7 @@ impl Backend {
         }
         let text = doc.text.clone();
         let dialect = doc.dialect.clone();
-        let analysis_for_worker = analysis.clone();
+        let analysis_for_worker = Arc::clone(analysis);
         // Which definition a bare call is a reference *to* can turn on a
         // `namespace export` in another file, so the
         // single-document pass gets the same whole-program export view
@@ -17148,14 +17148,14 @@ impl Backend {
         &self,
         uri: &Uri,
         doc: &DocumentState,
-        analysis: &AnalysisResult,
+        analysis: &Arc<AnalysisResult>,
         registry: &Arc<tcl_registry::CommandRegistry>,
         pos: Position,
         new_name: &str,
     ) -> jsonrpc::Result<Vec<core_rename::TextEdit>> {
         let text = doc.text.clone();
         let dialect = doc.dialect.clone();
-        let analysis_for_worker = analysis.clone();
+        let analysis_for_worker = Arc::clone(analysis);
         let new_name_worker = new_name.to_owned();
         let exports = self.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
@@ -18505,13 +18505,13 @@ impl Backend {
         source: &str,
         dialect: &'static tcl_dialect::DialectProfile,
         item: &core_call_hierarchy::CallHierarchyItem,
-        analysis: &AnalysisResult,
+        analysis: &Arc<AnalysisResult>,
     ) -> Vec<CallHierarchyOutgoingCall> {
         let unresolved = {
             let source = source.to_owned();
             let dialect = dialect.to_owned();
             let item = item.clone();
-            let analysis = analysis.clone();
+            let analysis = Arc::clone(analysis);
             let exports = self.export_snapshot().await;
             let uri_key = current_uri.as_str().to_owned();
             crate::rt::spawn_blocking(move || {
@@ -22453,10 +22453,8 @@ impl Backend {
     /// warnings that `publish_diagnostics` adds (the capability is advertised
     /// unconditionally, so `vscode-languageclient` and peers may choose pull).
     ///
-    /// Compiler checks run **uncached** here: pull requests are on demand
-    /// (hover/save), not per-keystroke, so they need no salsa file handle, and
-    /// the analyser result still comes through the shared [`Self::analysis_for`]
-    /// cache.
+    /// The compiler checks ([`Self::compiler_diagnostics_for`]) and the analyser
+    /// result ([`Self::analysis_for`]) both come from the shared queries.
     /// The project's proc arities for opt-in callback validation, or `None`
     /// when `crossFileResolution` is off. Computed inside `spawn_blocking`: on
     /// a cold cache this tracked query can demand `item_sigs` / `item_tree` for
@@ -22490,21 +22488,61 @@ impl Backend {
             .ok()
     }
 
-    /// Run the compiler-check diagnostics for `text` off the event-loop thread.
+    /// The compiler checks the push path published for `uri`, from the shared
+    /// query. `None` when the database does not hold this text, dialect and
+    /// pack set, or an edit cancelled the read.
+    async fn shared_compiler_diagnostics(
+        &self,
+        uri: &Uri,
+        text: &Arc<str>,
+        dialect: &'static tcl_dialect::DialectProfile,
+        registry: &CommandRegistry,
+    ) -> Option<Arc<tcl_lsp_db::CompilerDiagnostics>> {
+        let file = self.db_files.lock().await.get(uri).copied()?;
+        let config = self.resolved_db_config(uri).await;
+        let overlay = registry.overlay_generation().unwrap_or(0);
+        let text = Arc::clone(text);
+        let snapshot = self.db.snapshot("shared_compiler_diagnostics").await;
+        crate::rt::spawn_blocking(move || {
+            with_pack_hooks(|| {
+                salsa::Cancelled::catch(|| {
+                    let db = &*snapshot;
+                    (config.spec_pack_key(db) == overlay
+                        && file.dialect(db) == dialect.name
+                        && *file.text(db) == *text)
+                        .then(|| tcl_lsp_db::compiler_check_diagnostics(db, file, config))
+                })
+                .ok()
+                .flatten()
+            })
+        })
+        .await
+        .ok()
+        .flatten()
+    }
+
+    /// The compiler-check diagnostics for `text`: the push path's own when the
+    /// database holds this document, otherwise built off the event-loop thread.
     async fn compiler_diagnostics_for(
         &self,
         uri: &Uri,
-        text: &str,
+        text: &Arc<str>,
         dialect: &'static tcl_dialect::DialectProfile,
         registry: &Arc<CommandRegistry>,
-    ) -> tcl_lsp_db::CompilerDiagnostics {
+    ) -> Arc<tcl_lsp_db::CompilerDiagnostics> {
+        if let Some(shared) = self
+            .shared_compiler_diagnostics(uri, text, dialect, registry)
+            .await
+        {
+            return shared;
+        }
         let (c_text, c_dialect, c_registry) =
-            (text.to_owned(), dialect.to_owned(), Arc::clone(registry));
+            (Arc::clone(text), dialect.to_owned(), Arc::clone(registry));
         // URI-scoped (folder/project override aware), matching the push
         // path's `resolved_generic_variable_patterns(uri)` so IRULE4002
         // honours a folder's `diagnostics.genericVariablePatterns` override.
         let c_generic = self.resolved_generic_variable_patterns(uri).await;
-        // The pull path builds a standalone unit, so it must be handed the
+        // This builds a standalone unit, so it must be handed the
         // project's call-site evidence explicitly — the tracked query's own
         // read of `SourceFile::external_call_sites` never reaches here.
         let c_evidence = self.cross_file_evidence_for(uri).await;
@@ -22513,21 +22551,23 @@ impl Backend {
             let db = self.db.lock().await;
             config.bigip_version(&*db).clone()
         };
-        crate::rt::spawn_blocking(move || {
-            tcl_lsp_db::compiler_check_diagnostics_uncached_with_version(
-                &c_text,
-                &c_registry,
-                c_dialect.name,
-                c_generic.as_deref(),
-                c_evidence.as_deref(),
-                c_bigip.as_deref(),
-            )
-        })
-        .await
-        .unwrap_or_else(|_| tcl_lsp_db::CompilerDiagnostics {
-            checks: Vec::new(),
-            optimisations: Vec::new(),
-        })
+        Arc::new(
+            crate::rt::spawn_blocking(move || {
+                tcl_lsp_db::compiler_check_diagnostics_uncached_with_version(
+                    &c_text,
+                    &c_registry,
+                    c_dialect.name,
+                    c_generic.as_deref(),
+                    c_evidence.as_deref(),
+                    c_bigip.as_deref(),
+                )
+            })
+            .await
+            .unwrap_or_else(|_| tcl_lsp_db::CompilerDiagnostics {
+                checks: Vec::new(),
+                optimisations: Vec::new(),
+            }),
+        )
     }
 
     /// The pull-path report for an F5 **model** dialect — BIG-IP config or
@@ -25842,9 +25882,7 @@ async fn log_range_convergence_settled(
 /// grouped so the call site does not spell out seven parameters.
 struct CodeActionReportInputs {
     published: Vec<tcl_compiler::analyser::Diagnostic>,
-    registry: Arc<CommandRegistry>,
-    generic_patterns: Option<Vec<String>>,
-    evidence: Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
+    checks: Arc<tcl_lsp_db::CompilerDiagnostics>,
     layers: PolicyLayers,
     style_line_length: u32,
     xc_for_irules: bool,
@@ -25854,7 +25892,7 @@ impl Backend {
     async fn code_action_report_inputs(
         &self,
         uri: &Uri,
-        dialect: &str,
+        doc: &DocumentState,
         analysis: &AnalysisResult,
         registry: &Arc<CommandRegistry>,
     ) -> CodeActionReportInputs {
@@ -25862,17 +25900,17 @@ impl Backend {
         // suppressed by workspace refinement must not leave a quick fix.
         let (disabled_codes, _) = self.resolved_analysis_settings(uri).await;
         let layers = self.resolved_policy_layers(uri).await;
-        let profile = tcl_lsp_core::profile_for_dialect(dialect);
+        let profile = tcl_lsp_core::profile_for_dialect(&doc.dialect);
         let published = self
             .published_analyser_diagnostics(uri, analysis, profile, registry, &disabled_codes)
             .await;
-        let generic_patterns = self.generic_variable_patterns.lock().await.clone();
+        let checks = self
+            .compiler_diagnostics_for(uri, &doc.text, profile, registry)
+            .await;
         let xc_for_irules = profile.is_irules() && self.xc_diagnostics_enabled(uri).await;
         CodeActionReportInputs {
             published,
-            registry: Arc::clone(registry),
-            generic_patterns,
-            evidence: self.cross_file_evidence_for(uri).await,
+            checks,
             layers,
             style_line_length: self.resolved_style_line_length(uri).await,
             xc_for_irules,
@@ -25881,29 +25919,22 @@ impl Backend {
 }
 
 /// The report the lightbulb reads (`docs/design/compiler/diagnostic-policy.md`
-/// § Adapters, code actions): `published_findings` over the uncached
+/// § Adapters, code actions): `published_findings` over the
 /// compiler checks and the document's own producers (the style pass, the
 /// `SslicTcl` projection, O111, the XC findings), through `published_report`
 /// — the pull path's own shape, so a fix is decided against the exact set
 /// the document publishes.
-///
-/// The checks run uncached with the project's call-site evidence — the same
-/// standalone-unit caveat as the pull-diagnostics path: without it a
-/// quick-fix could offer to delete a branch the project proves reachable.
 fn code_action_report(
     doc: &DocumentState,
     analysis: &AnalysisResult,
     inputs: &CodeActionReportInputs,
 ) -> core_policy::Report {
-    let checks = tcl_lsp_db::compiler_check_diagnostics_uncached_with_version(
+    let produced = published_findings(
+        &inputs.published,
+        &inputs.checks,
+        inputs.xc_for_irules,
         &doc.text,
-        &inputs.registry,
-        &doc.dialect,
-        inputs.generic_patterns.as_deref(),
-        inputs.evidence.as_deref(),
-        analysis.library_versions.bigip_version.as_deref(),
     );
-    let produced = published_findings(&inputs.published, &checks, inputs.xc_for_irules, &doc.text);
     // `doc.text` is already this snapshot's analysis form
     // (`DocumentState::normalised_for_analysis`); `doc.raw()` is the
     // client's exact buffer, kept aside for a lone-`\r` document.
@@ -28733,7 +28764,7 @@ impl LanguageServer for Backend {
         let worker_uri = uri_str.clone();
         let lenses = crate::rt::spawn_blocking(move || {
             let workspace = workspace_index.blocking_read();
-            core_code_lens::code_lenses(
+            core_code_lens::unresolved_code_lenses(
                 &doc.text,
                 tcl_lsp_core::profile_for_dialect(&doc.dialect),
                 Some(&analysis),
@@ -28895,7 +28926,7 @@ impl LanguageServer for Backend {
         let dialect = doc.dialect.clone();
         let uri_str = uri.as_str().to_string();
         let report_inputs = self
-            .code_action_report_inputs(&uri, &dialect, &analysis, &registry)
+            .code_action_report_inputs(&uri, &doc, &analysis, &registry)
             .await;
         // The action builders compose their inserted text with plain `\n`;
         // this is the line ending it is retargeted onto below, so a docstring

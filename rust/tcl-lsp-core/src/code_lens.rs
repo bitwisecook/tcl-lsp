@@ -116,7 +116,10 @@ pub struct CodeLens {
     pub fixed_title: bool,
 }
 
-/// Compute code lenses for the document.
+/// The sites one lens counts, counted only when its title is asked for.
+type SiteCount<'a> = Box<dyn Fn() -> usize + 'a>;
+
+/// Compute code lenses for the document, each titled with its count.
 ///
 /// `analysis` is the analyser result for the document; when
 /// `None`, returns an empty vector (preserves the stub call
@@ -131,6 +134,34 @@ pub fn code_lenses(
     analysis: Option<&AnalysisResult>,
     workspace: Option<&crate::workspace_index::WorkspaceIndex>,
     current_uri: &str,
+) -> Vec<CodeLens> {
+    titled_lenses(source, dialect, analysis, workspace, current_uri, |_| true)
+}
+
+/// [`code_lenses`] for a client that resolves each lens before showing it:
+/// only a lens it cannot resolve, one with a final title
+/// ([`CodeLens::fixed_title`]) or no name, is counted. The rest carry an empty
+/// title.
+#[must_use]
+pub fn unresolved_code_lenses(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: Option<&AnalysisResult>,
+    workspace: Option<&crate::workspace_index::WorkspaceIndex>,
+    current_uri: &str,
+) -> Vec<CodeLens> {
+    titled_lenses(source, dialect, analysis, workspace, current_uri, |lens| {
+        lens.fixed_title || lens.qname.is_empty()
+    })
+}
+
+fn titled_lenses(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: Option<&AnalysisResult>,
+    workspace: Option<&crate::workspace_index::WorkspaceIndex>,
+    current_uri: &str,
+    counted: impl Fn(&CodeLens) -> bool,
 ) -> Vec<CodeLens> {
     let Some(analysis) = analysis else {
         return Vec::new();
@@ -155,7 +186,7 @@ pub fn code_lenses(
         index.own_ensemble_calls(current_uri, analysis)
     });
     let line_index = LineIndex::new(source);
-    let mut lenses: Vec<(CodeLens, usize)> = Vec::new();
+    let mut lenses: Vec<(CodeLens, SiteCount<'_>)> = Vec::new();
 
     for (qname, proc_def) in &analysis.all_procs {
         if unresolved_name(qname) {
@@ -168,18 +199,19 @@ pub fn code_lenses(
         // another namespace).  `proc_reference_spans` takes the resolved
         // proc directly, so iterating every proc here doesn't rebuild a
         // `LineIndex` or rescan the proc table per definition.
-        let mut count =
-            crate::references::proc_reference_spans(analysis, resolution, qname, proc_def).len();
-        if let Some(index) = workspace {
-            count += index
-                .invocations_of(&proc_def.qualified_name, current_uri)
-                .len();
-        }
-        count += own_calls
-            .iter()
-            .filter(|(_, run)| run.target == proc_def.qualified_name)
-            .count();
-        let title = reference_count_title(count);
+        let own_calls = &own_calls;
+        let count = move || {
+            crate::references::proc_reference_spans(analysis, resolution, qname, proc_def).len()
+                + workspace.map_or(0, |index| {
+                    index
+                        .invocations_of(&proc_def.qualified_name, current_uri)
+                        .len()
+                })
+                + own_calls
+                    .iter()
+                    .filter(|(_, run)| run.target == proc_def.qualified_name)
+                    .count()
+        };
         let start = line_index.position_at_utf16(proc_def.name_span.start(), source);
         let end = line_index.position_at_utf16(proc_def.name_span.end(), source);
         lenses.push((
@@ -190,7 +222,7 @@ pub fn code_lenses(
                     end_line: end.line,
                     end_character: end.character.get(),
                 },
-                command_title: title,
+                command_title: String::new(),
                 // Empty command — the lens is informational only.
                 // Editors render the title as text; clicking is a
                 // no-op until the references-jump command is wired
@@ -199,7 +231,7 @@ pub fn code_lenses(
                 qname: proc_def.qualified_name.clone(),
                 fixed_title: dynamic_anchor(source, proc_def.name_span),
             },
-            count,
+            Box::new(count),
         ));
     }
 
@@ -217,12 +249,14 @@ pub fn code_lenses(
         // a read of `n`, so a class lens there would count classes the cursor
         // does not name (#2584). The literal member words keep theirs.
         if !dynamic_anchor(source, class_def.name_span) {
-            let mut count = count_class_references(qname, class_def, analysis, resolution);
-            if let Some(index) = workspace {
-                count += index
-                    .invocations_of(&class_def.qualified_name, current_uri)
-                    .len();
-            }
+            let count = move || {
+                count_class_references(qname, class_def, analysis, resolution)
+                    + workspace.map_or(0, |index| {
+                        index
+                            .invocations_of(&class_def.qualified_name, current_uri)
+                            .len()
+                    })
+            };
             let start = line_index.position_at_utf16(class_def.name_span.start(), source);
             let end = line_index.position_at_utf16(class_def.name_span.end(), source);
             lenses.push((
@@ -233,12 +267,12 @@ pub fn code_lenses(
                         end_line: end.line,
                         end_character: end.character.get(),
                     },
-                    command_title: reference_count_title(count),
+                    command_title: String::new(),
                     command: String::new(),
                     qname: class_def.qualified_name.clone(),
                     fixed_title: false,
                 },
-                count,
+                Box::new(count),
             ));
         }
         // Per-method / classmethod lenses inside the class body.  The count
@@ -263,6 +297,15 @@ pub fn code_lenses(
     emit_object_method_lenses(source, dialect, analysis, &line_index, &mut lenses);
 
     coalesce_by_anchor(lenses)
+        .into_iter()
+        .map(|(mut lens, counts)| {
+            if counted(&lens) {
+                let count = counts.iter().map(|count| count()).sum();
+                lens.command_title = reference_count_title(count);
+            }
+            lens
+        })
+        .collect()
 }
 
 /// Reference-count lenses for the per-object methods `oo::objdefine` installs
@@ -270,12 +313,12 @@ pub fn code_lenses(
 /// excluded) of the shared per-object scan the peek uses, so the two cannot
 /// drift; the `qname` ([`tcl_compiler::analyser::object_method_key`])
 /// round-trips through `codeLens/resolve` like a class member's.
-fn emit_object_method_lenses(
-    source: &str,
+fn emit_object_method_lenses<'a>(
+    source: &'a str,
     dialect: &'static tcl_dialect::DialectProfile,
-    analysis: &AnalysisResult,
+    analysis: &'a AnalysisResult,
     line_index: &LineIndex,
-    lenses: &mut Vec<(CodeLens, usize)>,
+    lenses: &mut Vec<(CodeLens, SiteCount<'a>)>,
 ) {
     let mut keys: Vec<&String> = analysis.object_methods.keys().collect();
     keys.sort();
@@ -291,9 +334,11 @@ fn emit_object_method_lenses(
             else {
                 continue;
             };
-            let (_decls, calls) =
-                crate::references::object_method_spans(source, dialect, analysis, &target);
-            let count = calls.len();
+            let count = move || {
+                crate::references::object_method_spans(source, dialect, analysis, &target)
+                    .1
+                    .len()
+            };
             let start = line_index.position_at_utf16(name_span.start(), source);
             let end = line_index.position_at_utf16(name_span.end(), source);
             lenses.push((
@@ -304,12 +349,12 @@ fn emit_object_method_lenses(
                         end_line: end.line,
                         end_character: end.character.get(),
                     },
-                    command_title: reference_count_title(count),
+                    command_title: String::new(),
                     command: String::new(),
                     qname: tcl_compiler::analyser::object_method_key(key, &record.def.name),
                     fixed_title: dynamic_anchor(source, name_span),
                 },
-                count,
+                Box::new(count),
             ));
         }
     }
@@ -340,8 +385,10 @@ fn names_method(qname: &str) -> bool {
 /// methods — and editors draw every lens at that range side by side
 /// (`1 reference | 1 reference | 1 reference`, #2573). One lens stands for
 /// the anchor, titled with the summed count.
-fn coalesce_by_anchor(lenses: Vec<(CodeLens, usize)>) -> Vec<CodeLens> {
-    let mut out: Vec<(CodeLens, usize)> = Vec::with_capacity(lenses.len());
+fn coalesce_by_anchor<'a>(
+    lenses: Vec<(CodeLens, SiteCount<'a>)>,
+) -> Vec<(CodeLens, Vec<SiteCount<'a>>)> {
+    let mut out: Vec<(CodeLens, Vec<SiteCount<'a>>)> = Vec::with_capacity(lenses.len());
     let mut at: rustc_hash::FxHashMap<(u32, u32, u32, u32), usize> =
         rustc_hash::FxHashMap::default();
     for (lens, count) in lenses {
@@ -349,11 +396,10 @@ fn coalesce_by_anchor(lenses: Vec<(CodeLens, usize)>) -> Vec<CodeLens> {
         let key = (r.start_line, r.start_character, r.end_line, r.end_character);
         if let Some(&i) = at.get(&key) {
             let merged = &mut out[i];
-            merged.1 += count;
+            merged.1.push(count);
             // One written `method m` that several classes share is a single
             // reference target, so its lens still resolves to the call sites.
             merged.0.fixed_title |= !(names_method(&merged.0.qname) && names_method(&lens.qname));
-            merged.0.command_title = reference_count_title(merged.1);
             // Symbol tables are hash maps; pick the representative by name
             // so the lens data does not depend on iteration order.
             if lens.qname < merged.0.qname {
@@ -361,10 +407,10 @@ fn coalesce_by_anchor(lenses: Vec<(CodeLens, usize)>) -> Vec<CodeLens> {
             }
         } else {
             at.insert(key, out.len());
-            out.push((lens, count));
+            out.push((lens, vec![count]));
         }
     }
-    out.into_iter().map(|(lens, _)| lens).collect()
+    out
 }
 
 /// Emit per-member reference-count lenses for every method, classmethod, and
@@ -390,21 +436,21 @@ fn coalesce_by_anchor(lenses: Vec<(CodeLens, usize)>) -> Vec<CodeLens> {
 /// `tcl-lsp.showReferences` command instead of leaving it an inert bare
 /// title that reports "reference is not active".  Properties get the same
 /// treatment.
-fn emit_class_member_lenses(
-    source: &str,
+fn emit_class_member_lenses<'a>(
+    source: &'a str,
     dialect: &'static tcl_dialect::DialectProfile,
-    class_q: &str,
-    class_def: &tcl_compiler::analyser::ClassDef,
-    analysis: &AnalysisResult,
+    class_q: &'a str,
+    class_def: &'a tcl_compiler::analyser::ClassDef,
+    analysis: &'a AnalysisResult,
     line_index: &LineIndex,
-    lenses: &mut Vec<(CodeLens, usize)>,
+    lenses: &mut Vec<(CodeLens, SiteCount<'a>)>,
 ) {
     // Reference count for one member, matching the peek exactly: the number
     // of call sites (declaration excluded) the shared resolver returns.
     // `is_classmethod` is passed explicitly rather than inferred, so a
     // `method` and `classmethod` sharing a name each count and resolve only
     // their own dispatch shape.
-    let member_ref_count = |name: &str, is_classmethod: bool| -> usize {
+    let member_ref_count = move |name: &str, is_classmethod: bool| -> usize {
         crate::references::method_references_readonly(
             source,
             dialect,
@@ -417,8 +463,8 @@ fn emit_class_member_lenses(
     };
     let push_lens = |name_span: tcl_lexer::Span,
                      qname: String,
-                     count: usize,
-                     lenses: &mut Vec<(CodeLens, usize)>| {
+                     count: SiteCount<'a>,
+                     lenses: &mut Vec<(CodeLens, SiteCount<'a>)>| {
         let start = line_index.position_at_utf16(name_span.start(), source);
         let end = line_index.position_at_utf16(name_span.end(), source);
         lenses.push((
@@ -429,7 +475,7 @@ fn emit_class_member_lenses(
                     end_line: end.line,
                     end_character: end.character.get(),
                 },
-                command_title: reference_count_title(count),
+                command_title: String::new(),
                 command: String::new(),
                 qname,
                 fixed_title: dynamic_anchor(source, name_span),
@@ -444,7 +490,7 @@ fn emit_class_member_lenses(
         push_lens(
             m.name_span,
             tcl_compiler::analyser::class_member_key(class_q, name, false),
-            member_ref_count(name, false),
+            Box::new(move || member_ref_count(name, false)),
             lenses,
         );
     }
@@ -455,7 +501,7 @@ fn emit_class_member_lenses(
         push_lens(
             m.name_span,
             tcl_compiler::analyser::class_member_key(class_q, name, true),
-            member_ref_count(name, true),
+            Box::new(move || member_ref_count(name, true)),
             lenses,
         );
     }
@@ -463,14 +509,16 @@ fn emit_class_member_lenses(
         if p.name_span.is_empty() {
             continue;
         }
-        let count = crate::references::property_references_for_class(
-            source, dialect, analysis, class_q, name,
-        )
-        .map_or(0, |(_decl, calls)| calls.len());
+        let count = move || {
+            crate::references::property_references_for_class(
+                source, dialect, analysis, class_q, name,
+            )
+            .map_or(0, |(_decl, calls)| calls.len())
+        };
         push_lens(
             p.name_span,
             tcl_compiler::analyser::class_property_key(class_q, name),
-            count,
+            Box::new(count),
             lenses,
         );
     }
@@ -485,27 +533,28 @@ fn emit_class_member_lenses(
     if let Some(ctor) = class_def.constructors.last()
         && !ctor.name_span.is_empty()
     {
-        let count = crate::references::constructor_next_chain_references(
-            source, dialect, analysis, class_q,
-        )
-        .map_or(0, |(_decl, calls)| calls.len());
+        let count = move || {
+            crate::references::constructor_next_chain_references(source, dialect, analysis, class_q)
+                .map_or(0, |(_decl, calls)| calls.len())
+        };
         push_lens(
             ctor.name_span,
             tcl_compiler::analyser::class_constructor_key(class_q),
-            count,
+            Box::new(count),
             lenses,
         );
     }
     if let Some(dtor) = &class_def.destructor
         && !dtor.name_span.is_empty()
     {
-        let count =
+        let count = move || {
             crate::references::destructor_next_chain_references(source, dialect, analysis, class_q)
-                .map_or(0, |(_decl, calls)| calls.len());
+                .map_or(0, |(_decl, calls)| calls.len())
+        };
         push_lens(
             dtor.name_span,
             tcl_compiler::analyser::class_destructor_key(class_q),
-            count,
+            Box::new(count),
             lenses,
         );
     }
