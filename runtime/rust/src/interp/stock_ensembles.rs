@@ -1416,7 +1416,10 @@ impl Interp {
                 previous_len,
                 currency: originals.currency().clone(),
             };
-            callback(self, &view)
+            let forwarded = self.forward_compiled_words(arguments, 1, &view, prefix.len());
+            let code = callback(self, &view);
+            self.drop_forwarded_words(forwarded);
+            code
         };
         originals.finish(code)
     }

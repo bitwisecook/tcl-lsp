@@ -16,22 +16,24 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Event storage retains original script objects and selected global wait subjects.
+//! `after`, `vwait` and `update` over the queue every interpreter of a VM
+//! shares, and the background errors its callbacks report.
 
-use crate::interp::{Vm, ok};
+use crate::interp::{InterpId, Vm, err, ok};
 use crate::value::Value;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
-use tcl_cmd_core::event::EventKind;
+use tcl_cmd_core::event::{EventCallback, EventKind};
 use tcl_native_model::native_event::{NativeEventProtocol, NativeEventWait};
-use tcl_runtime_api::Completion;
 use tcl_runtime_api::native_variable_trace::{
     NativeVariableObserver, NativeVariableTraceAccess, NativeVariableTraceOperation,
 };
+use tcl_runtime_api::{Code, Completion};
 use tcl_syntax::value::{ValueError, ValueOps};
 
-pub(crate) type EventQueue = tcl_cmd_core::event::EventQueue<Value>;
+pub(crate) type EventQueue = tcl_cmd_core::event::EventQueue<Value, InterpId>;
+pub(crate) type BackgroundErrors = tcl_cmd_core::event::BackgroundErrors<BackgroundReport>;
 pub(crate) fn register(vm: &mut Vm) {
     vm.register_stock_builtin("after", cmd_after);
     vm.register_stock_builtin("vwait", cmd_vwait);
@@ -225,9 +227,10 @@ fn schedule(
     } else {
         kind
     };
+    let owner = vm.cur_interp();
     let id = vm
         .events
-        .push(p.first_id(), delay, actual, reported, original);
+        .push(owner, p.first_id(), delay, actual, reported, original);
     ok(Value::string(format!("after#{id}")))
 }
 fn after_id(p: NativeEventProtocol, bytes: &[u8]) -> Result<Option<u64>, ValueError> {
@@ -240,6 +243,7 @@ fn cancel(vm: &mut Vm, p: NativeEventProtocol, args: &[Value]) -> Completion<Val
     let Some(first) = args.first() else {
         return wrong(vm, "wrong # args: should be \"after cancel id|command\"");
     };
+    let owner = vm.cur_interp();
     let mut id = None;
     if p.cancel_id_first() {
         let bytes = match vm.native_string_bytes(first) {
@@ -260,8 +264,8 @@ fn cancel(vm: &mut Vm, p: NativeEventProtocol, args: &[Value]) -> Completion<Val
             Ok(b) => b,
             Err(e) => return failure(vm, e),
         };
-        for candidate in vm.events.ids(p.deadline_order()) {
-            let Some((s, _)) = vm.events.script(candidate) else {
+        for candidate in vm.events.ids(&owner, p.deadline_order()) {
+            let Some((s, _)) = vm.events.script(&owner, candidate) else {
                 continue;
             };
             let s = s.clone();
@@ -282,8 +286,8 @@ fn cancel(vm: &mut Vm, p: NativeEventProtocol, args: &[Value]) -> Completion<Val
         }
     }
     if let Some(id) = id {
-        let remaining = vm.events.remaining(id);
-        let cancelled = vm.events.cancel(id);
+        let remaining = vm.events.remaining(&owner, id);
+        let cancelled = vm.events.cancel(&owner, id);
         if p.cancel_id_first()
             && cancelled.is_some()
             && let Some(remaining) = remaining
@@ -296,10 +300,11 @@ fn cancel(vm: &mut Vm, p: NativeEventProtocol, args: &[Value]) -> Completion<Val
     ok(Value::empty())
 }
 fn info(vm: &mut Vm, p: NativeEventProtocol, args: &[Value]) -> Completion<Value> {
+    let owner = vm.cur_interp();
     if args.is_empty() {
         let values = vm
             .events
-            .ids(p.deadline_order())
+            .ids(&owner, p.deadline_order())
             .into_iter()
             .map(|i| Value::string(format!("after#{i}")))
             .collect();
@@ -317,7 +322,7 @@ fn info(vm: &mut Vm, p: NativeEventProtocol, args: &[Value]) -> Completion<Value
         Err(error) => return failure(vm, error),
     };
     if let Some(id) = id
-        && let Some((script, kind)) = vm.events.script(id)
+        && let Some((script, kind)) = vm.events.script(&owner, id)
     {
         let script = script.clone();
         let kind = Value::string(if kind == EventKind::Idle {
@@ -496,8 +501,8 @@ fn service_ready(vm: &mut Vm, idle_only: bool) -> bool {
     let Some(turn) = vm.events.begin_turn(Instant::now(), idle_only) else {
         return false;
     };
-    while let Some(script) = vm.events.pop_turn(turn) {
-        run_event(vm, &script);
+    while let Some((owner, callback)) = vm.events.pop_turn(turn) {
+        run_event(vm, owner, &callback);
         if vm.refused_completion().is_some() {
             break;
         }
@@ -521,99 +526,238 @@ fn process_one(vm: &mut Vm) {
         service_ready(vm, false);
     }
 }
-fn run_event(vm: &mut Vm, script: &Value) {
+fn run_event(vm: &mut Vm, owner: InterpId, callback: &EventCallback<Value>) {
+    vm.in_interp(owner, |vm| match callback {
+        EventCallback::Script(script) => run_script(vm, script),
+        EventCallback::BackgroundErrors => handle_background_errors(vm, owner),
+    });
+}
+fn run_script(vm: &mut Vm, script: &Value) {
     let completion = vm.eval_original_event(script);
     let Ok(p) = selected(vm) else {
         return;
     };
-    if vm.refused_completion().is_none() && p.reports_callback_code(completion.code.as_int()) {
-        let options = match vm.completion_options_snapshot(&completion) {
-            Ok(options) => options.into_native_reference(),
-            Err(error) => {
-                let _ = crate::command::completion_from_tcl_error(vm, error);
-                return;
-            }
-        };
-        report_bg_error(vm, completion.result.into_native_reference(), options, p);
+    if vm.refused_completion().is_some() || !p.reports_callback_code(completion.code.as_int()) {
+        return;
+    }
+    if p.after_options_exact() {
+        report_jim_background_error(vm, completion.result.into_native_reference());
+    } else {
+        queue_background_error(vm, completion, Some(b"\n    (\"after\" script)"));
     }
 }
-fn report_bg_error(vm: &mut Vm, message: Value, options: Value, p: NativeEventProtocol) {
-    let prefix = if p.after_options_exact() {
-        Value::empty()
-    } else {
-        match vm.bgerror_apply(&[]) {
-            Ok(prefix) => prefix,
-            Err(_) => return,
+
+/// One callback completion awaiting its interpreter's background-error handler.
+pub(crate) struct BackgroundReport {
+    code: Code,
+    message: Value,
+    options: Value,
+    error_info: Option<Vec<u8>>,
+    error_code: Option<Value>,
+}
+
+/// Report a callback's completion as `Tcl_BackgroundException` does, once an
+/// idle handler of the current interpreter runs. `frame` ends its trace.
+pub(crate) fn queue_background_error(
+    vm: &mut Vm,
+    completion: Completion<Value>,
+    frame: Option<&[u8]>,
+) {
+    if let Some(frame) = frame {
+        let message = completion.result.string_bytes();
+        vm.seed_error_info_frame(&*message, frame);
+    }
+    let report = match background_report(vm, completion) {
+        Ok(report) => report,
+        Err(error) => {
+            let _ = crate::command::completion_from_tcl_error(vm, error);
+            return;
         }
+    };
+    if vm.background_errors.push(report) {
+        let owner = vm.cur_interp();
+        vm.events.push_background_errors(owner);
+    }
+}
+fn background_report(
+    vm: &mut Vm,
+    completion: Completion<Value>,
+) -> Result<BackgroundReport, crate::TclError> {
+    use crate::command::{opt_get_checked, with_return_option};
+    let mut options = vm.completion_options_snapshot(&completion)?;
+    let traced = opt_get_checked(vm, &options, b"-errorinfo")?;
+    let mut error_code = opt_get_checked(vm, &options, b"-errorcode")?;
+    let mut error_info = traced.map(|info| info.string_bytes().to_vec());
+    if error_info.is_none()
+        && let Some(info) = vm.take_error_info()
+    {
+        let code = error_code
+            .take()
+            .unwrap_or_else(|| vm.native_default_error_code(b"NONE"));
+        let value = Value::from_native_string_bytes(info.clone());
+        options = with_return_option(vm, &options, "-errorcode", code.clone())?;
+        options = with_return_option(vm, &options, "-errorinfo", value)?;
+        error_code = Some(code);
+        error_info = Some(info);
+    }
+    vm.reset_native_error_result();
+    let _ = vm.take_error_info();
+    Ok(BackgroundReport {
+        code: completion.code,
+        message: completion.result.into_native_reference(),
+        options: options.into_native_reference(),
+        error_info,
+        error_code,
+    })
+}
+
+/// C's `HandleBgErrors`: hand every report to the handler, those the handler
+/// adds included, until one ends in `break`.
+fn handle_background_errors(vm: &mut Vm, owner: InterpId) {
+    let prefixed = vm.runtime_version() >= tcl_dialect::TclVersion::V8_5;
+    while let Some(report) = vm.background_errors.next_report() {
+        if !prefixed && !vm.interp_alive(owner) {
+            return;
+        }
+        let code = if prefixed {
+            run_background_handler(vm, owner, report)
+        } else {
+            run_bgerror(vm, &report)
+        };
+        if vm.refused_completion().is_some() {
+            return;
+        }
+        if code == Code::Break {
+            vm.background_errors.discard();
+            return;
+        }
+    }
+}
+fn run_background_handler(vm: &mut Vm, owner: InterpId, report: BackgroundReport) -> Code {
+    let Ok(prefix) = vm.bgerror_apply(&[]) else {
+        return Code::Error;
     };
     let mut words = match vm.list_elements(&prefix) {
         Ok(words) => words,
-        Err(e) => {
-            let _ = failure(vm, e);
-            return;
+        Err(error) => {
+            let _ = failure(vm, error);
+            return Code::Error;
         }
     };
-    if let Some(head) = words.first() {
-        match vm.lookup_original_command_at(
-            if p.after_options_exact() {
-                vm.current_ns_id()
-            } else {
-                tcl_core_types::ROOT_NS
-            },
-            head,
-        ) {
-            Ok(Some(_)) => {
-                let head = words.remove(0);
-                words.push(message);
-                if !p.after_options_exact() {
-                    words.push(options);
-                }
-                vm.with_event_global_frame(|vm| {
-                    let _ = vm.invoke_host_original_object_vector(&head, &words);
-                });
-                return;
-            }
-            Err(e) => {
-                let _ = crate::command::completion_from_cmd_error(vm, e);
-                return;
-            }
-            Ok(None) => {}
+    let alive = vm.interp_alive(owner);
+    if alive && is_default_handler(vm, &words) {
+        return run_bgerror(vm, &report);
+    }
+    words.push(report.message);
+    words.push(report.options);
+    let completion = if alive {
+        invoke_global(vm, &words)
+    } else {
+        err("attempt to call eval in deleted interpreter")
+    };
+    if completion.code == Code::Error && vm.refused_completion().is_none() && !vm.is_safe() {
+        let message = completion.result.string_bytes();
+        if !alive {
+            let command = Value::list(words);
+            vm.log_command_info_with_context(command.string_bytes(), command, &*message, 0);
+        }
+        let info = vm.take_error_info().unwrap_or_else(|| message.to_vec());
+        report_stderr(vm, &tcl_cmd_core::event::failed_handler_report(&info));
+    }
+    completion.code
+}
+
+/// Whether `prefix` is `::tcl::Bgerror`, with no command of a script's own
+/// under that name.
+fn is_default_handler(vm: &mut Vm, prefix: &[Value]) -> bool {
+    let [head] = prefix else { return false };
+    head.string_bytes().as_ref() == b"::tcl::Bgerror" && !global_command_exists(vm, head)
+}
+fn global_command_exists(vm: &mut Vm, head: &Value) -> bool {
+    match vm.lookup_original_command_at(tcl_core_types::ROOT_NS, head) {
+        Ok(found) => found.is_some(),
+        Err(error) => {
+            let _ = crate::command::completion_from_cmd_error(vm, error);
+            false
         }
     }
+}
+fn invoke_global(vm: &mut Vm, words: &[Value]) -> Completion<Value> {
+    vm.with_event_global_frame(|vm| vm.invoke_host_original_object_vector(&words[0], &words[1..]))
+}
+
+/// C's `TclDefaultBgErrorHandlerObjCmd`, 8.4's only handler: publish the error
+/// and call the application's `bgerror`.
+fn run_bgerror(vm: &mut Vm, report: &BackgroundReport) -> Code {
+    let mut message = report.message.clone();
+    let mut info = report.error_info.clone();
+    if vm.runtime_version() >= tcl_dialect::TclVersion::V8_5
+        && let Some(text) = tcl_cmd_core::event::background_message(report.code)
+    {
+        if let Some(info) = &mut info {
+            info.splice(..0, text.bytes());
+        }
+        message = Value::string(text);
+    }
+    if let Some(info) = &info {
+        let _ = vm.set_var_bytes(
+            b"::errorInfo",
+            Value::from_native_string_bytes(info.clone()),
+        );
+    }
+    if let Some(code) = &report.error_code {
+        let _ = vm.set_var_bytes(b"::errorCode", code.clone());
+    }
+    let words = [
+        Value::new_native_string_bytes(b"bgerror".as_slice()),
+        message,
+    ];
+    if !global_command_exists(vm, &words[0]) {
+        if vm.refused_completion().is_none() && !vm.is_safe() {
+            let text = info.unwrap_or_else(|| words[1].string_bytes().to_vec());
+            report_stderr(vm, &text);
+        }
+        return Code::Ok;
+    }
+    let completion = invoke_global(vm, &words);
+    if completion.code != Code::Error {
+        return completion.code;
+    }
+    if vm.refused_completion().is_none() && !vm.is_safe() {
+        let failure = tcl_cmd_core::event::failed_bgerror_report(
+            &words[1].string_bytes(),
+            &completion.result.string_bytes(),
+        );
+        report_stderr(vm, &failure);
+    }
+    Code::Ok
+}
+fn report_stderr(vm: &mut Vm, bytes: &[u8]) {
+    match tcl_syntax::raw_string::RawString::from_bytes(bytes).unicode() {
+        Ok(text) => vm.report_stderr_text(&text),
+        Err(_) => vm.report_stderr_text(&format!("native Tcl error bytes: {bytes:?}")),
+    }
+}
+fn report_jim_background_error(vm: &mut Vm, message: Value) {
     let head = Value::new_native_string_bytes(b"bgerror".as_slice());
-    let context = if p.after_options_exact() {
-        vm.current_ns_id()
-    } else {
-        tcl_core_types::ROOT_NS
-    };
-    match vm.lookup_original_command_at(context, &head) {
+    match vm.lookup_original_command_at(vm.current_ns_id(), &head) {
         Ok(Some(_)) => {
-            if p.after_options_exact() {
-                let _ = vm.invoke_host_original_object_vector(&head, &[message]);
-            } else {
-                vm.with_event_global_frame(|vm| {
-                    let _ = vm.invoke_host_original_object_vector(&head, &[message]);
-                });
-            }
-            return;
+            let _ = vm.invoke_host_original_object_vector(&head, &[message]);
         }
         Err(error) => {
             let _ = crate::command::completion_from_cmd_error(vm, error);
-            return;
         }
-        Ok(None) => {}
-    }
-    let bytes = match vm.native_string_bytes(&message) {
-        Ok(b) => b,
-        Err(e) => {
-            let _ = failure(vm, e);
-            return;
+        Ok(None) => {
+            let bytes = match vm.native_string_bytes(&message) {
+                Ok(bytes) => bytes,
+                Err(error) => {
+                    let _ = failure(vm, error);
+                    return;
+                }
+            };
+            let mut info = vm.take_error_info().unwrap_or_else(|| bytes.to_vec());
+            info.extend_from_slice(b"\n    (\"after\" script)");
+            report_stderr(vm, &info);
         }
-    };
-    let mut info = vm.take_error_info().unwrap_or_else(|| bytes.to_vec());
-    info.extend_from_slice(b"\n    (\"after\" script)");
-    match tcl_syntax::raw_string::RawString::from_bytes(info.as_slice()).unicode() {
-        Ok(text) => vm.report_stderr_text(&text),
-        Err(_) => vm.report_stderr_text(&format!("native Tcl error bytes: {info:?}")),
     }
 }

@@ -326,6 +326,11 @@ impl Vm {
                 }
             }
             "limit" => self.dispatch_child_limit(name, id, rest),
+            "bgerror" if rest.len() <= 1 => match self.in_interp(id, |vm| vm.bgerror_apply(rest)) {
+                Ok(prefix) => ok(prefix),
+                Err(completion) => completion,
+            },
+            "bgerror" => self.child_wrong_arguments(name, b"bgerror ?cmdPrefix?"),
             _ => self.refuse_host_command("native child interpreter worker unavailable".to_owned()),
         }
     }

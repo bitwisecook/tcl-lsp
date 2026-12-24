@@ -1097,14 +1097,13 @@ impl Vm {
             };
             // An `apply` lambda's body names its lambda (C's `MakeLambdaError`).
             // C names a procedure by the word that invoked it.
-            let invoked = if act.oo_call_exit.is_none() {
-                self.current_invoking_word()
+            if act.oo_call_exit.is_some() {
+                self.append_method_frame(n);
+            } else if let Some(lambda) = self.current_lambda_term() {
+                self.append_lambda_frame(&lambda.to_str(), n);
             } else {
-                None
-            };
-            match self.current_lambda_term() {
-                Some(lambda) => self.append_lambda_frame(&lambda.to_str(), n),
-                None => self.append_proc_frame(invoked.as_deref().unwrap_or(&name), n),
+                let invoked = self.current_invoking_word();
+                self.append_proc_frame(invoked.as_deref().unwrap_or(&name), n);
             }
         }
         if !self.check_oo_proc_exit(oo_exit) {

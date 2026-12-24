@@ -87,6 +87,44 @@ impl Interp {
         })
     }
 
+    /// Mark the words of `to`, the command an ensemble or its member's worker
+    /// forwards `from` to, as [`Self::compiled_words`] has them in `from`:
+    /// the first `prefix` words of `to` stand for the first `selecting` of
+    /// `from`, all literal in a command the release compiles. Returns how
+    /// many marks [`Self::drop_forwarded_words`] takes back.
+    pub(crate) fn forward_compiled_words(
+        &self,
+        from: &[*mut TclObj],
+        selecting: usize,
+        to: &[*mut TclObj],
+        prefix: usize,
+    ) -> usize {
+        let Some(literal) = self.compiled_words(from) else {
+            return 0;
+        };
+        if from.len() < selecting || !literal[..selecting].iter().all(|&literal| literal) {
+            return 0;
+        }
+        let base = to.as_ptr() as usize;
+        let forwarded = (selecting..from.len())
+            .filter(|&index| literal[index])
+            .map(|index| index - selecting + prefix);
+        let marks: Vec<_> = (0..prefix)
+            .chain(forwarded)
+            .map(|index| (base, index))
+            .collect();
+        let count = marks.len();
+        self.compiled_literals.borrow_mut().extend(marks);
+        count
+    }
+
+    /// Take back the last `count` marks of [`Self::forward_compiled_words`].
+    pub(crate) fn drop_forwarded_words(&self, count: usize) {
+        let mut literals = self.compiled_literals.borrow_mut();
+        let keep = literals.len() - count;
+        literals.truncate(keep);
+    }
+
     /// [`Self::compiled_words`] of a `catch` or `try` that runs untraced.
     pub(crate) fn compiled_exception_words(&self, argv: &[*mut TclObj]) -> Option<Vec<bool>> {
         if self.traced_argv.get() == Some(argv.as_ptr() as usize) {

@@ -288,6 +288,14 @@ pub(super) fn binary(
             operation.check()?;
             return super::native_integer_result(dialect, integer, &[left.ptr(), right.ptr()]);
         }
+        // `INST_EXPON` leaves its integer operand in place: `0x10 ** 1` is `0x10`.
+        if op == BinOp::Pow
+            && matches!(right_number, Number::Int(1))
+            && matches!(left_number, Number::Int(_) | Number::Big { .. })
+        {
+            operation.check()?;
+            return Ok(left.clone());
+        }
         let left_kernel = kernel_operand(left_number)?;
         let right_kernel = kernel_operand(right_number)?;
         operation.check()?;

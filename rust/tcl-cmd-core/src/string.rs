@@ -47,6 +47,8 @@ mod native_range;
 pub use native_range::{NativeCompiledRangeResult, compiled_immediate_range};
 mod native_trim;
 pub use native_trim::compiled_trim;
+pub(crate) mod units;
+pub use units::lossy_text;
 
 use crate::index::NativeIndexOps;
 use tcl_dialect::TclVersion;
@@ -67,6 +69,10 @@ pub fn length<O: ValueOps>(ops: &mut O, s: &O::Value) -> Result<O::Value, CmdErr
 /// `string bytelength str` counts the original Tcl string representation.
 pub fn bytelength<O: ValueOps>(ops: &mut O, s: &O::Value) -> Result<O::Value, CmdError> {
     let length = match ops.native_string_bytes(s) {
+        // C 8.6 writes each half of a surrogate pair in three bytes.
+        Ok(bytes) if units::release(ops) == TclVersion::V8_6 => {
+            bytes.len() + 2 * bytes.iter().filter(|&&byte| byte >= 0xf0).count()
+        }
         Ok(bytes) => bytes.len(),
         Err(tcl_syntax::value::ValueError::CommandProtocolUnavailable(_)) => {
             modified_utf8_length(&ops.checked_character_view(s)?)
@@ -214,13 +220,11 @@ pub fn index<O: NativeIndexOps>(
         if let Some(version) = ops.index_c_version() {
             return native_c::original_index(ops, s, idx, version);
         }
-        let chars: Vec<char> = ops.index_unicode(s)?.chars().collect();
+        let release = units::release(ops);
+        let chars = units::decode(&ops.index_operand_bytes(s)?, release);
         let i = index::resolve_value_with(ops, idx, chars.len(), numbers)?;
-        if i < 0 {
-            return Ok(ops.empty());
-        }
         match usize::try_from(i).ok().and_then(|i| chars.get(i)) {
-            Some(c) => Ok(ops.new_text(c.to_string())),
+            Some(&unit) => Ok(units::value(ops, &[unit], release)),
             None => Ok(ops.empty()),
         }
     })
@@ -310,7 +314,8 @@ pub fn range<O: NativeIndexOps>(
             return native_c::original_range(ops, s, first, last, version)
                 .map(index::IndexResult::Created);
         }
-        let chars: Vec<char> = ops.index_unicode(s)?.chars().collect();
+        let release = units::release(ops);
+        let chars = units::decode(&ops.index_operand_bytes(s)?, release);
         let len = chars.len();
         let lo = index::resolve_value_with(ops, first, len, numbers)?.max(0);
         let hi = index::resolve_value_with(ops, last, len, numbers)?;
@@ -321,8 +326,11 @@ pub fn range<O: NativeIndexOps>(
             return Ok(index::IndexResult::Created(ops.empty()));
         }
         let hi = usize::try_from(hi).unwrap_or(usize::MAX).min(len - 1);
-        let out: String = chars[lo..=hi].iter().collect();
-        Ok(index::IndexResult::Created(ops.new_text(out)))
+        Ok(index::IndexResult::Created(units::value(
+            ops,
+            &chars[lo..=hi],
+            release,
+        )))
     })
 }
 
@@ -332,8 +340,13 @@ pub fn reverse<O: ValueOps>(ops: &mut O, s: &O::Value) -> Result<O::Value, CmdEr
         let raw = RawString::from_bytes(ops.as_bytes(s)).jim084_reversed();
         return Ok(ops.new_bytes(&raw.bytes()));
     }
-    let out: String = ops.try_as_str(s)?.chars().rev().collect();
-    Ok(ops.new_text(out))
+    let release = units::release(ops);
+    let chars = units::decode(&ops.native_string_bytes(s)?, release);
+    Ok(units::value(
+        ops,
+        &units::reversed(&chars, release),
+        release,
+    ))
 }
 
 /// `string repeat str count` — `count` (clamped at 0) copies, with the result
@@ -506,10 +519,11 @@ pub fn compare<O: ValueOps>(
         }
     }
 
-    let key = |ops: &mut O, value: &O::Value| -> Result<Vec<char>, CmdError> {
-        let mut chars: Vec<char> = ops.try_as_str(value)?.chars().collect();
+    let release = units::release(ops);
+    let key = |ops: &mut O, value: &O::Value| -> Result<Vec<u32>, CmdError> {
+        let mut chars = units::decode(&ops.native_string_bytes(value)?, release);
         if nocase {
-            chars = chars.iter().flat_map(|c| c.to_lowercase()).collect();
+            chars = units::lower(&chars);
         }
         if let Some(n) = length {
             chars.truncate(n);
@@ -635,7 +649,9 @@ pub fn case_convert<O: NativeIndexOps>(
             [s, f, l] => (s, Some(f), Some(l)),
             _ => return Err(CmdError::wrong_args(usage)),
         };
-        let chars: Vec<char> = ops.index_unicode(s)?.chars().collect();
+        let release = units::release(ops);
+        let source = ops.index_operand_bytes(s)?;
+        let chars = units::decode(&source, release);
         let len = chars.len();
         if len == 0 {
             return Ok(ops.empty());
@@ -649,28 +665,30 @@ pub fn case_convert<O: NativeIndexOps>(
             None if first_spec.is_some() => first,
             None => i64::try_from(len).unwrap_or(i64::MAX) - 1,
         };
-        let mut out = String::new();
-        for (idx, &c) in chars.iter().enumerate() {
+        // Per-character *simple* mapping throughout ([`simple_upper`] &co), the
+        // way C's `Tcl_UtfTo{Upper,Lower,Title}` do it: `string toupper ß` is
+        // `ß`, not `SS`. `string totitle`'s first character uses the Unicode
+        // *titlecase* mapping (`Tcl_UniCharToTitle`), which differs from
+        // uppercase only for the Latin DŽ/LJ/NJ/DZ digraphs (string-17.7), and
+        // its remaining characters go through `Tcl_UtfToTitle`'s
+        // lowercase-with-Georgian-exception rule.
+        let convert = |idx: usize, c: char| {
             let i = i64::try_from(idx).unwrap_or(i64::MAX);
             if i < first || i > last {
-                out.push(c);
-                continue;
+                return c;
             }
-            // Per-character *simple* mapping throughout ([`simple_upper`] &co), the
-            // way C's `Tcl_UtfTo{Upper,Lower,Title}` do it: `string toupper ß` is
-            // `ß`, not `SS`. `string totitle`'s first character uses the Unicode
-            // *titlecase* mapping (`Tcl_UniCharToTitle`), which differs from
-            // uppercase only for the Latin DŽ/LJ/NJ/DZ digraphs (string-17.7), and
-            // its remaining characters go through `Tcl_UtfToTitle`'s
-            // lowercase-with-Georgian-exception rule.
-            out.push(match mode {
+            match mode {
                 CaseMode::Upper => simple_upper(c),
                 CaseMode::Lower => simple_lower(c),
                 CaseMode::Title if i == first => simple_title(c),
                 CaseMode::Title => simple_title_rest(c),
-            });
+            }
+        };
+        let mapped = units::map_units(&chars, convert);
+        if mapped == chars {
+            return Ok(ops.new_bytes(&source));
         }
-        Ok(ops.new_text(out))
+        Ok(units::value(ops, &mapped, release))
     })
 }
 
@@ -986,7 +1004,8 @@ pub fn replace<O: NativeIndexOps>(
         if let Some(version) = ops.index_c_version() {
             return replace_c(ops, args, version);
         }
-        let chars: Vec<char> = ops.index_unicode(&args[0])?.chars().collect();
+        let release = units::release(ops);
+        let chars = units::decode(&ops.index_operand_bytes(&args[0])?, release);
         let len = chars.len();
         let end = i64::try_from(len).unwrap_or(i64::MAX) - 1;
         let first = index::resolve_value_with(ops, &args[1], len, numbers)?;
@@ -998,12 +1017,14 @@ pub fn replace<O: NativeIndexOps>(
         let last = last.min(end);
         let lo = usize::try_from(first).unwrap_or(0);
         let hi_excl = usize::try_from(last + 1).unwrap_or(0).min(len);
-        let mut out: String = chars[..lo].iter().collect();
-        if args.len() == 4 {
-            out.push_str(&ops.index_unicode(&args[3])?);
+        let mut out = chars[..lo].to_vec();
+        if let Some(new) = args.get(3) {
+            out.extend(units::decode(&ops.index_operand_bytes(new)?, release));
         }
-        out.extend(chars[hi_excl..].iter());
-        Ok(index::IndexResult::Created(ops.new_text(out)))
+        out.extend_from_slice(&chars[hi_excl..]);
+        Ok(index::IndexResult::Created(units::value(
+            ops, &out, release,
+        )))
     })
 }
 
@@ -1153,7 +1174,8 @@ pub fn insert<O: NativeIndexOps>(
                 "string insert string index insertString",
             ));
         };
-        let chars: Vec<char> = ops.index_unicode(s)?.chars().collect();
+        let release = units::release(ops);
+        let chars = units::decode(&ops.index_operand_bytes(s)?, release);
         let len = chars.len();
         let at = index::resolve_value_with(ops, idx, len + 1, numbers)?;
         let at = if at < 0 {
@@ -1161,10 +1183,10 @@ pub fn insert<O: NativeIndexOps>(
         } else {
             usize::try_from(at).unwrap_or(len).min(len)
         };
-        let mut out: String = chars[..at].iter().collect();
-        out.push_str(&ops.index_unicode(ins)?);
-        out.extend(chars[at..].iter());
-        Ok(ops.new_text(out))
+        let mut out = chars[..at].to_vec();
+        out.extend(units::decode(&ops.index_operand_bytes(ins)?, release));
+        out.extend_from_slice(&chars[at..]);
+        Ok(units::value(ops, &out, release))
     })
 }
 
@@ -1286,8 +1308,9 @@ pub fn first<O: NativeIndexOps>(
                 ops.new_int(found.map_or(-1, |index| i64::try_from(index).unwrap_or(i64::MAX)))
             );
         }
-        let hay: Vec<char> = ops.index_unicode(haystack)?.chars().collect();
-        let needle: Vec<char> = ops.index_unicode(needle)?.chars().collect();
+        let release = units::release(ops);
+        let hay = units::decode(&ops.index_operand_bytes(haystack)?, release);
+        let needle = units::decode(&ops.index_operand_bytes(needle)?, release);
         let start = match start {
             None => 0,
             Some(s) => {
@@ -1338,8 +1361,9 @@ pub fn last<O: NativeIndexOps>(
                 ops.new_int(found.map_or(-1, |index| i64::try_from(index).unwrap_or(i64::MAX)))
             );
         }
-        let hay: Vec<char> = ops.index_unicode(haystack)?.chars().collect();
-        let needle: Vec<char> = ops.index_unicode(needle)?.chars().collect();
+        let release = units::release(ops);
+        let hay = units::decode(&ops.index_operand_bytes(haystack)?, release);
+        let needle = units::decode(&ops.index_operand_bytes(needle)?, release);
         let last: i64 = match last_index {
             None => i64::try_from(hay.len()).unwrap_or(i64::MAX) - 1,
             Some(s) => index::resolve_value_with(ops, s, hay.len(), numbers)?,
@@ -1414,9 +1438,26 @@ pub fn string_match<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Va
             ));
         }
     };
-    let pattern = ops.try_as_str(pat)?.to_string();
-    let text = ops.try_as_str(s)?.to_string();
-    Ok(ops.new_bool(tcl_syntax::glob::string_case_match(&pattern, &text, nocase)))
+    let matched = glob_match(ops, pat, s, nocase)?;
+    Ok(ops.new_bool(matched))
+}
+
+/// Whether the C glob `pattern` matches `subject`, character by character.
+///
+/// # Errors
+/// The host's refusal of an operand.
+pub fn glob_match<O: ValueOps>(
+    ops: &mut O,
+    pattern: &O::Value,
+    subject: &O::Value,
+    nocase: bool,
+) -> Result<bool, CmdError> {
+    let release = units::release(ops);
+    let pattern = units::decode(&ops.native_string_bytes(pattern)?, release);
+    let subject = units::decode(&ops.native_string_bytes(subject)?, release);
+    Ok(tcl_syntax::glob::unit_case_match(
+        &pattern, &subject, nocase,
+    ))
 }
 
 /// Whether `opt` is `-nocase` or an unambiguous prefix of it (`-n`, `-no`, …).
@@ -1434,13 +1475,6 @@ fn is_nocase(opt: &str) -> bool {
 /// `string map ?-nocase? charMap string` — replace substrings per the
 /// `key value ...` map, scanning left-to-right and taking the first matching key
 /// at each position (advancing past it), else copying one character.
-/// Full Unicode simple-lowercase fold of a character sequence, used by
-/// `string map -nocase` to compare keys against the source the same way
-/// `string equal -nocase` and `tolower` do.
-fn fold_chars(cs: &[char]) -> Vec<char> {
-    cs.iter().flat_map(|c| c.to_lowercase()).collect()
-}
-
 pub fn map<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdError> {
     let (nocase, pairs, text) = match args {
         [m, s] => (false, m, s),
@@ -1464,63 +1498,101 @@ pub fn map<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdE
     if items.is_empty() {
         return Ok(text.clone());
     }
-    let mut map: Vec<(String, String)> = Vec::with_capacity(items.len() / 2);
+    let release = units::release(ops);
+    let mut map = Vec::with_capacity(items.len() / 2);
     for c in items.as_chunks::<2>().0 {
-        map.push((
-            ops.try_as_str(&c[0])?.to_string(),
-            ops.try_as_str(&c[1])?.to_string(),
-        ));
+        map.push(MapPair::read(ops, &c[0], &c[1], release)?);
     }
-    let string = ops.try_as_str(text)?.to_string();
+    let source = units::decode(&ops.native_string_bytes(text)?, release);
+    let mapped = map_units(ops, &map, &source, nocase)?;
+    Ok(units::value(ops, &mapped, release))
+}
 
-    // Case-insensitive matching folds full Unicode case (like `string equal
-    // -nocase` and `tolower`), not just ASCII, and matches/advances by
-    // *character* so a key whose case fold changes byte length stays aligned
-    // with C's `Tcl_UniCharNcasecmp` over `length2` characters.
-    let keys: Vec<(Vec<char>, Vec<char>, &str)> = map
-        .iter()
-        .filter(|(from, _)| !from.is_empty())
-        .map(|(from, to)| {
-            let chars: Vec<char> = from.chars().collect();
-            let folded = if nocase {
-                fold_chars(&chars)
-            } else {
-                Vec::new()
-            };
-            (chars, folded, to.as_str())
+/// The one-pair, case-sensitive `string map` C compiles a two-element literal
+/// map to (`INST_STR_MAP`).
+///
+/// # Errors
+/// The host's refusal of an operand or of the result's size.
+pub fn compiled_map<O: ValueOps>(
+    ops: &mut O,
+    from: &O::Value,
+    to: &O::Value,
+    text: &O::Value,
+) -> Result<O::Value, CmdError> {
+    let release = units::release(ops);
+    let map = [MapPair::read(ops, from, to, release)?];
+    let source = units::decode(&ops.native_string_bytes(text)?, release);
+    let mapped = map_units(ops, &map, &source, false)?;
+    Ok(units::value(ops, &mapped, release))
+}
+
+/// One `key value` pair of a `string map`, with the value's size in bytes.
+struct MapPair {
+    from: Vec<u32>,
+    to: Vec<u32>,
+    to_size: usize,
+}
+
+impl MapPair {
+    fn read<O: ValueOps>(
+        ops: &mut O,
+        from: &O::Value,
+        to: &O::Value,
+        release: TclVersion,
+    ) -> Result<Self, CmdError> {
+        let from = units::decode(&ops.native_string_bytes(from)?, release);
+        let to = ops.native_string_bytes(to)?;
+        Ok(Self {
+            from,
+            to: units::decode(&to, release),
+            to_size: to.len(),
         })
-        .collect();
-    let src: Vec<char> = string.chars().collect();
-    let mut out = String::with_capacity(string.len());
-    let limit = ops.value_size_limit();
-    let mut i = 0;
-    'outer: while i < src.len() {
-        for (key, folded_key, to) in &keys {
-            let klen = key.len();
-            if i + klen > src.len() {
-                continue;
-            }
-            let region = &src[i..i + klen];
-            let hit = if nocase {
-                fold_chars(region) == *folded_key
-            } else {
-                region == key.as_slice()
-            };
-            if hit {
-                out.push_str(to);
-                // A short key mapped to a long value multiplies the input, so
-                // the limit is charged as the result grows.
-                if limit.is_some_and(|limit| out.len() as u64 > limit) {
-                    value_size::charge(ops, |_, _| out.len() as u64)?;
-                }
-                i += klen;
-                continue 'outer;
-            }
-        }
-        out.push(src[i]);
-        i += 1;
     }
-    Ok(ops.new_text(out))
+}
+
+/// `source` with the first key of `map` that matches at each position
+/// replaced. An empty key never matches. Without case, keys match unit by
+/// unit as C's `Tcl_UniCharNcasecmp` compares them.
+fn map_units<O: ValueOps>(
+    ops: &mut O,
+    map: &[MapPair],
+    source: &[u32],
+    nocase: bool,
+) -> Result<Vec<u32>, CmdError> {
+    let folded = |units: &[u32]| {
+        if nocase {
+            units::lower(units)
+        } else {
+            units.to_vec()
+        }
+    };
+    let keys: Vec<(Vec<u32>, &MapPair)> = map
+        .iter()
+        .filter(|pair| !pair.from.is_empty())
+        .map(|pair| (folded(&pair.from), pair))
+        .collect();
+    let subject = folded(source);
+    let limit = ops.value_size_limit();
+    let mut out = Vec::with_capacity(source.len());
+    let mut size = 0;
+    let mut i = 0;
+    while i < source.len() {
+        let Some((key, pair)) = keys.iter().find(|(key, _)| subject[i..].starts_with(key)) else {
+            size += char::from_u32(source[i]).map_or(3, char::len_utf8);
+            out.push(source[i]);
+            i += 1;
+            continue;
+        };
+        out.extend_from_slice(&pair.to);
+        size += pair.to_size;
+        // A short key mapped to a long value multiplies the input, so the
+        // limit is charged as the result grows.
+        if limit.is_some_and(|limit| size as u64 > limit) {
+            value_size::charge(ops, |_, _| size as u64)?;
+        }
+        i += key.len();
+    }
+    Ok(out)
 }
 
 /// Arity-check (`string ?chars?`) wrapper shared by the three `trim` arms.
@@ -1656,7 +1728,8 @@ pub fn word_bound<O: NativeIndexOps>(
     numbers: NumberSyntax,
 ) -> Result<O::Value, CmdError> {
     index::run_created_index_result(ops, |ops| {
-        let chars: Vec<char> = ops.index_unicode(s)?.chars().collect();
+        let release = units::release(ops);
+        let chars = units::decode(&ops.index_operand_bytes(s)?, release);
         let index = index::resolve_value_with(ops, idx, chars.len(), numbers)?;
         let result = if start {
             word_start(&chars, index)
@@ -1669,7 +1742,7 @@ pub fn word_bound<O: NativeIndexOps>(
 
 /// The start of the word containing (clamped) `index` — walk left over word
 /// chars. A non-word char at `index` is its own word start.
-fn word_start(chars: &[char], index: i64) -> usize {
+fn word_start(chars: &[u32], index: i64) -> usize {
     let n = chars.len();
     if n == 0 {
         return 0;
@@ -1692,7 +1765,7 @@ fn word_start(chars: &[char], index: i64) -> usize {
 
 /// The end (one past the last char) of the word containing (clamped) `index` —
 /// walk right over word chars. A non-word char advances exactly one.
-fn word_end(chars: &[char], index: i64) -> usize {
+fn word_end(chars: &[u32], index: i64) -> usize {
     let n = chars.len();
     if index >= i64::try_from(n).unwrap_or(i64::MAX) {
         return n;
@@ -1707,8 +1780,8 @@ fn word_end(chars: &[char], index: i64) -> usize {
 
 /// `Tcl_UniCharIsWordChar`: letters and decimal digits (approximated by
 /// `char::is_alphanumeric`) plus connector punctuation.
-fn is_word_char(c: char) -> bool {
-    c.is_alphanumeric() || is_connector_punct(c)
+fn is_word_char(unit: u32) -> bool {
+    char::from_u32(unit).is_some_and(|c| c.is_alphanumeric() || is_connector_punct(c))
 }
 
 /// The Unicode connector-punctuation set Tcl treats as word characters

@@ -864,11 +864,11 @@ impl ValueOps for Vm {
         value: &Value,
     ) -> Result<usize, tcl_syntax::raw_string::UnicodeAccessError> {
         match self.native_invocation_dialect().characters {
-            Some(model) => value.native_character_count(
+            Some(model) => Ok(value.native_character_count(
                 model,
                 self.native_invocation_dialect()
                     .string_length_representation(),
-            ),
+            )),
             None => Ok(string_char_len(
                 &value.try_to_str()?,
                 self.runtime_version(),

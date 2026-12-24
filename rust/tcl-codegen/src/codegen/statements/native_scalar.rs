@@ -36,9 +36,9 @@ impl CodegenCtx<'_> {
         // knows at compile time and emits no `strlen`.
         if recipe.operation == NativeScalarOperation::StringLength
             && let Some(Some(literal)) = recipe.literals.first()
-            && let Ok(length) = tcl_syntax::raw_string::RawString::from_bytes(literal.clone())
-                .character_count(version.string_character_model())
         {
+            let length = tcl_syntax::raw_string::RawString::from_bytes(literal.clone())
+                .character_count(version.string_character_model());
             operations.push(NativeEmissionTask::Literal(length.to_string().into_bytes()));
             return true;
         }

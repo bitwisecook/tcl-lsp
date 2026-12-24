@@ -530,7 +530,7 @@ impl Vm {
         }
     }
 
-    pub(super) fn native_default_error_code(&self, bytes: &[u8]) -> Value {
+    pub(crate) fn native_default_error_code(&self, bytes: &[u8]) -> Value {
         let dialect = self.native_invocation_dialect();
         if dialect.native_error_variable_protocol().is_none() {
             return Value::from_string_bytes(bytes);

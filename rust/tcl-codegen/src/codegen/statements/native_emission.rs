@@ -733,7 +733,7 @@ impl CodegenCtx<'_> {
     ) {
         use NativeEmissionTask as Task;
         match task {
-            Task::ExpressionSyntax(message, error_code) => {
+            Task::ExpressionSyntax(message, error_code, parsed) => {
                 if let Some(failed) = self.native_speculative_compilations.last() {
                     failed.set(true);
                     while !pending.last().is_some_and(|task| {
@@ -787,10 +787,16 @@ impl CodegenCtx<'_> {
                         word(b"-errorcode".to_vec()),
                         word(error_code.unwrap_or_else(|| b"NONE".to_vec())),
                     ];
-                    if !direct && syntax.is_some() {
+                    let mut info = message.clone();
+                    if let Some(source) = &parsed {
+                        info.extend(tcl_syntax::expr::ExprSyntaxError::error_info_frame_bytes(
+                            source,
+                        ));
+                    }
+                    if (!direct || parsed.is_some()) && syntax.is_some() {
                         words.extend([
                             word(b"-errorinfo".to_vec()),
-                            word(message.clone()),
+                            word(info),
                             word(b"-errorline".to_vec()),
                             word(b"1".to_vec()),
                         ]);
@@ -806,7 +812,7 @@ impl CodegenCtx<'_> {
                             retains_controls: true,
                         };
                     let index = self.literals.register_private_return_options(options);
-                    if !direct && shares_message {
+                    if !direct && parsed.is_none() && shares_message {
                         self.literals.retain_syntax_error_info(index, message_index);
                     }
                     self.push_native_pool_literal(index);

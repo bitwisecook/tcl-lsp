@@ -255,62 +255,17 @@ fn recipe(
     {
         return Err(Selection::Generic);
     }
-    let mut nocase = false;
-    let mut saw_last = false;
-    let mut index = 0;
-    while index < arguments.len() - 2 {
-        let option = projected_simple(&arguments[index]).ok_or(Selection::Generic)?;
-        index += 1;
-        match regexp_option(option).ok_or(Selection::Generic)? {
-            RegexpOption::Last => {
-                saw_last = true;
-                break;
-            }
-            RegexpOption::Nocase => nocase = true,
-        }
-    }
-    let [pattern, subject] = &arguments[index..] else {
+    let literals: Vec<_> = arguments.iter().map(projected_simple).collect();
+    let form = compiled_form(&literals, version).ok_or(Selection::Generic)?;
+    let nocase = form.nocase;
+    let [pattern, subject] = &arguments[form.switches..] else {
         return Err(Selection::Generic);
     };
-    if version == TclVersion::V8_4 {
-        // C8.4 rejects a leading `-` even after `--`.
-        let bytes = projected_simple(pattern)
-            .filter(|bytes| bytes.first() != Some(&b'-'))
-            .ok_or(Selection::Generic)?;
-        let matcher = match c84_pattern(bytes) {
-            C84Pattern::Plain(literal, true) if !nocase => NativeRegexpMatcher::Equal(literal),
-            C84Pattern::Plain(literal, _) => NativeRegexpMatcher::Glob {
-                pattern: literal,
-                nocase,
-            },
-            C84Pattern::Empty => NativeRegexpMatcher::Always,
-            C84Pattern::Declined => return Err(Selection::Generic),
-        };
-        return Ok(NativeRegexpInstruction {
-            matcher,
-            subject: subject.operand.clone(),
-        });
-    }
-    let glob = match projected_simple(pattern) {
-        Some(bytes) if bytes.first() == Some(&b'-') && !saw_last => {
-            return Err(Selection::Generic);
-        }
-        Some([]) if version == TclVersion::V8_5 => {
-            return Ok(NativeRegexpInstruction {
-                matcher: NativeRegexpMatcher::Always,
-                subject: subject.operand.clone(),
-            });
-        }
-        Some(bytes) => tcl_syntax::glob::re_to_glob(bytes),
-        None => None,
-    };
-    let matcher = match glob {
-        Some((glob, true)) if !nocase => NativeRegexpMatcher::Equal(glob),
-        Some((glob, _)) => NativeRegexpMatcher::Glob {
-            pattern: glob,
-            nocase,
-        },
-        None => NativeRegexpMatcher::Regexp {
+    let matcher = match form.pattern {
+        CompiledPattern::Always => NativeRegexpMatcher::Always,
+        CompiledPattern::Glob(glob, true) if !nocase => NativeRegexpMatcher::Equal(glob),
+        CompiledPattern::Glob(pattern, _) => NativeRegexpMatcher::Glob { pattern, nocase },
+        CompiledPattern::Regexp => NativeRegexpMatcher::Regexp {
             pattern: pattern.operand.clone(),
             nocase,
         },
@@ -318,6 +273,79 @@ fn recipe(
     Ok(NativeRegexpInstruction {
         matcher,
         subject: subject.operand.clone(),
+    })
+}
+
+/// How `TclCompileRegexpCmd` treats the pattern word.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CompiledPattern {
+    /// Matches without reading the subject.
+    Always,
+    /// Compared as this glob, or as a string when it is exact.
+    Glob(Vec<u8>, bool),
+    /// Compiled as a regular expression.
+    Regexp,
+}
+
+/// The parts of a `regexp` call that `TclCompileRegexpCmd` compiles.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompiledRegexpForm {
+    /// Whether a `-nocase` abbreviation was accepted.
+    pub nocase: bool,
+    /// How many arguments come before the pattern.
+    pub switches: usize,
+    /// What the pattern becomes.
+    pub pattern: CompiledPattern,
+}
+
+/// Read the arguments after the command name, each given its text when it is
+/// a simple word. `None` where the release invokes the command instead.
+#[must_use]
+pub fn compiled_form(
+    arguments: &[Option<&[u8]>],
+    version: TclVersion,
+) -> Option<CompiledRegexpForm> {
+    let options = arguments.len().checked_sub(2)?;
+    let mut nocase = false;
+    let mut saw_last = false;
+    let mut switches = 0;
+    while switches < options {
+        let option = regexp_option(arguments[switches]?)?;
+        switches += 1;
+        match option {
+            RegexpOption::Last => {
+                saw_last = true;
+                break;
+            }
+            RegexpOption::Nocase => nocase = true,
+        }
+    }
+    let [pattern, _] = &arguments[switches..] else {
+        return None;
+    };
+    let dashed = pattern.is_some_and(|bytes| bytes.first() == Some(&b'-'));
+    let pattern = if version == TclVersion::V8_4 {
+        // C8.4 rejects a leading `-` even after `--`.
+        match c84_pattern(pattern.filter(|_| !dashed)?) {
+            C84Pattern::Plain(literal, exact) => CompiledPattern::Glob(literal, exact),
+            C84Pattern::Empty => CompiledPattern::Always,
+            C84Pattern::Declined => return None,
+        }
+    } else {
+        match pattern {
+            Some(_) if dashed && !saw_last => return None,
+            Some([]) if version == TclVersion::V8_5 => CompiledPattern::Always,
+            Some(bytes) => tcl_syntax::glob::re_to_glob(bytes)
+                .map_or(CompiledPattern::Regexp, |(glob, exact)| {
+                    CompiledPattern::Glob(glob, exact)
+                }),
+            None => CompiledPattern::Regexp,
+        }
+    };
+    Some(CompiledRegexpForm {
+        nocase,
+        switches,
+        pattern,
     })
 }
 

@@ -708,12 +708,9 @@ impl Vm {
     }
 
     fn complete_expression(&mut self, frame: &Frame, value: Value) -> Tick {
-        let value = if frame
-            .expression
-            .as_ref()
-            .expect("expression state present")
-            .normalize
-        {
+        let expression = frame.expression.as_ref().expect("expression state present");
+        let as_written = expression.first_power && value.resident_string_bytes().is_some();
+        let value = if expression.normalize && !as_written {
             match crate::expr::normalize_result_for_vm(self, &value, tcl_native_model::native_boolean_truth::NativeBooleanExpressionResultProduction::PublicExpressionApi) {
                 Ok(value) => value.with_native_double_format(self.native_invocation_dialect()),
                 Err(error) => {
@@ -876,6 +873,7 @@ impl Vm {
                         Ok(node) => {
                             return Tick::PushExpression {
                                 req: Box::new(ExpressionReq {
+                                    first_power: node.returns_first_power(),
                                     state: tcl_syntax::expr::ExprEvalState::new(node),
                                     awaiting_array: None,
                                     normalize: false,

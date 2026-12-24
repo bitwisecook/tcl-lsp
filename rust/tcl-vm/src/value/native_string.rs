@@ -27,7 +27,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use tcl_syntax::native_string::{NativeStringProtocol, NativeStringStorageIdentity};
 use tcl_syntax::number::Number;
-use tcl_syntax::raw_string::{RawString, UnicodeAccessError};
+use tcl_syntax::raw_string::RawString;
 use tcl_syntax::scalar_getter::NativeScalarCache;
 use tcl_syntax::value::ValueError;
 
@@ -725,7 +725,7 @@ impl Value {
                         || tcl_syntax::native_tcl_utf::NativeTclUtf::for_version(
                             protocol.tcl_version().unwrap(),
                         )
-                        .encode_units(units)
+                        .encode_string(units)
                         .is_none()
                 }) || (resident.is_none() && unicode.is_none() && num_chars != Some(0))
                 {
@@ -997,33 +997,33 @@ impl Value {
         representation: Option<
             tcl_native_model::native_string_length::NativeStringLengthRepresentation,
         >,
-    ) -> Result<usize, UnicodeAccessError> {
+    ) -> usize {
         use tcl_native_model::native_string_length::NativeStringLengthRepresentation;
         if representation.is_some_and(NativeStringLengthRepresentation::preserves_short_string)
             && let Some(string) = self.0.string.borrow().as_ref()
             && string.bytes().len() < 2
         {
-            return Ok(string.bytes().len());
+            return string.bytes().len();
         }
         if let IntRep::ByteArray(bytes) = &*self.0.intrep.borrow()
             && representation.is_some_and(|policy| {
                 policy.counts_byte_array(self.0.string.borrow().is_none(), bytes.proper)
             })
         {
-            return Ok(bytes.bytes.len());
+            return bytes.bytes.len();
         }
         if model == tcl_dialect::StringCharacterModel::Jim084Utf8 {
             if let IntRep::JimString(Some(count)) = *self.0.intrep.borrow() {
-                return Ok(count);
+                return count;
             }
-            let count = self.to_raw_string_at_depth(0).0.character_count(model)?;
+            let count = self.to_raw_string_at_depth(0).0.character_count(model);
             *self.0.intrep.borrow_mut() = IntRep::JimString(Some(count));
-            return Ok(count);
+            return count;
         }
-        let count = self.to_raw_string_at_depth(0).0.character_count(model)?;
+        let count = self.to_raw_string_at_depth(0).0.character_count(model);
         if representation.is_some() {
             *self.0.intrep.borrow_mut() = IntRep::Str;
         }
-        Ok(count)
+        count
     }
 }

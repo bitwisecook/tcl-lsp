@@ -436,10 +436,20 @@ fn compiled_string(
                 .and_then(|class| {
                     tcl_cmd_core::string_is::resolve_class(&class, interp.runtime_version()).ok()
                 });
-            if compiles && class.is_some_and(tcl_cmd_core::string_is::is_character_class) {
-                crate::list::read_as_string(argv[argv.len() - 1]);
+            let class = class.filter(|class| tcl_cmd_core::string_is::is_character_class(class))?;
+            let value = argv[argv.len() - 1];
+            crate::list::read_as_string(value);
+            let bytes = obj_bytes(value);
+            if bytes.is_ascii() {
+                return None;
             }
-            None
+            let member = tcl_cmd_core::string_is::compiled_class_check(
+                class,
+                &bytes,
+                interp.runtime_version(),
+            );
+            interp.set_result_bytes(if member { b"1" } else { b"0" });
+            Some(Code::Ok)
         }
         // `INST_STR_EQ` for a literal pattern with no glob character, else
         // `INST_STR_MATCH`, which reads both by character only where either
@@ -1195,15 +1205,8 @@ fn str_is(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
     let s = obj_bytes(argv[last]);
     let class_str = std::str::from_utf8(class).unwrap_or("");
-    let s_str = String::from_utf8_lossy(&s);
-    // The numeric classes follow the emulated release's numeral grammar (the
-    // ambient syntax this interpreter installed for its runtime version).
-    let (ok, fail_index) = tcl_cmd_core::string_is::class_check(
-        class_str,
-        &s_str,
-        strict,
-        tcl_syntax::number::runtime_syntax(),
-    );
+    let (ok, fail_index) =
+        tcl_cmd_core::string_is::class_check_bytes(class_str, &s, strict, interp.runtime_version());
 
     if !ok {
         if let Some(var) = failvar {

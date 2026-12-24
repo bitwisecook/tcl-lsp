@@ -18,8 +18,8 @@
 
 use super::*;
 
-fn chars(s: &str) -> Vec<char> {
-    s.chars().collect()
+fn chars(s: &str) -> Vec<u32> {
+    s.chars().map(u32::from).collect()
 }
 
 /// A throwaway string-only `ValueOps` for the `first`/`last` index tests.
@@ -279,6 +279,30 @@ fn string_last_empty_haystack_with_index_does_not_panic() {
     assert_eq!(last_of("a", "", None), -1);
     // Needle longer than haystack with an explicit index.
     assert_eq!(last_of("abc", "ab", Some("1")), -1);
+}
+
+#[test]
+fn string_first_and_last_count_characters_and_miss_an_empty_needle() {
+    let first_of = |needle: &str, haystack: &str| {
+        let (needle, haystack) = (needle.to_owned(), haystack.to_owned());
+        first(&mut StrOps, &needle, &haystack, None, NumberSyntax::Tcl90).expect("string first")
+    };
+    assert_eq!(first_of("é", "héllo"), "1");
+    assert_eq!(first_of("llo", "héllo"), "2");
+    assert_eq!(last_of("l", "héllo", None), 3);
+    assert_eq!(first_of("", "hello"), "-1");
+    assert_eq!(first_of("", ""), "-1");
+    assert_eq!(last_of("", "hello", None), -1);
+}
+
+#[test]
+fn nocase_abbreviates_to_two_characters_or_more() {
+    for option in ["-nocase", "-n", "-noc"] {
+        assert!(super::is_nocase(option), "{option}");
+    }
+    for option in ["-", "-x", "", "-nocasex"] {
+        assert!(!super::is_nocase(option), "{option}");
+    }
 }
 
 #[test]

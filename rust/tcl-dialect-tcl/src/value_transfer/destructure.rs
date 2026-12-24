@@ -27,7 +27,7 @@
 //! pair. Each route answers only where every release its target names
 //! reads the words alike; the rest decline on the axis that differs.
 
-use tcl_cmd_core::scan::{Scanned, scan_match, validate_format};
+use tcl_cmd_core::scan::{ScanText, Scanned, scan_match, validate_format};
 use tcl_dialect::TclVersion;
 use tcl_dialect::model::SpecSurface;
 use tcl_syntax::value::ValueOps as _;
@@ -155,7 +155,9 @@ impl ScanSemantics {
                 Err(DeclineReason::Unsupported)
             }
             Scanned::Double(d) => Ok(ops.new_double(*d)),
-            Scanned::Str(s) => Ok(ConstValue::text(s)),
+            Scanned::Str(s) => std::str::from_utf8(s)
+                .map(ConstValue::text)
+                .map_err(|_| DeclineReason::WrongRepresentation),
         }
     }
 
@@ -168,9 +170,10 @@ impl ScanSemantics {
             return EvalAnswer::Declined(DeclineReason::WrongRepresentation);
         };
         let fmt: Vec<char> = format.chars().collect();
+        let template = ScanText::from(format.as_ref());
         // The command's own validation first: a malformed format, or one
         // whose conversions and variables disagree, raises.
-        let Ok(fields) = validate_format(&fmt, vars.len()) else {
+        let Ok(fields) = validate_format(&template, vars.len()) else {
             return EvalAnswer::Declined(DeclineReason::WrongRepresentation);
         };
         if let Some(reason) = Self::format_decline(&ops, &fmt, string) {
@@ -180,8 +183,7 @@ impl ScanSemantics {
         if let Err(reason) = ops.charge(u64::try_from(string.len()).unwrap_or(u64::MAX)) {
             return EvalAnswer::Declined(reason);
         }
-        let chars: Vec<char> = string.chars().collect();
-        let outcome = scan_match(&chars, &fmt);
+        let outcome = scan_match(&ScanText::from(string.as_ref()), &template);
         let mut values = Vec::with_capacity(outcome.values.len());
         for scanned in &outcome.values {
             match scanned

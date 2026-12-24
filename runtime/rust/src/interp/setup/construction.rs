@@ -247,8 +247,8 @@ impl Interp {
             exit_code: Cell::new(None),
             measure_overhead: Cell::new(0.0),
             bgerror: RefCell::new(None),
-            bg_queue: RefCell::new(Vec::new()),
-            events: RefCell::new(crate::cmd_event::EventQueue::default()),
+            background_errors: RefCell::default(),
+            events: std::cell::OnceCell::new(),
             coros: RefCell::new(std::collections::BTreeMap::new()),
             #[cfg(not(target_arch = "wasm32"))]
             coro_probe_error: RefCell::new(None),

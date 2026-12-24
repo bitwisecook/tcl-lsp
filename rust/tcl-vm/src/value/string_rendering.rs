@@ -207,7 +207,7 @@ impl Value {
                     .tcl_version()
                     .expect("native C String unit backing");
                 let bytes = tcl_syntax::native_tcl_utf::NativeTclUtf::for_version(version)
-                    .encode_units(unicode)
+                    .encode_string(unicode)
                     .expect("validated native Unicode units");
                 (RawString::from_bytes(bytes), false)
             }

@@ -445,10 +445,12 @@ impl Interp {
         &mut self,
         purpose: tcl_native_model::native_eval_object::EvalObjectPurpose,
         original: *mut TclObj,
-        frame: CmdFrame,
+        mut frame: CmdFrame,
         inventory: &mut Option<Rc<native_jim_lookup::OriginalJimCommandInventoryReturn>>,
     ) -> Code {
         *inventory = None;
+        // The body is its own `codePtr->source`, which `errorLine` counts from.
+        frame.proc_line_base = frame.line_base;
         let mut prepared = match self.prepare_original_body_evaluation(purpose, original) {
             Ok(prepared) => prepared,
             Err(code) => return code,

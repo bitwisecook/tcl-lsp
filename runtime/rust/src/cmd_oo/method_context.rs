@@ -356,9 +356,9 @@ pub(super) fn next_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         interp.oo.borrow_mut().filter_handling = saved_fh;
         code
     } else if chain.report_role() == NativeTclooMethodReportRole::Constructor {
-        // Past the last constructor in the chain — a no-op (C's default).
-        interp.set_result_bytes(b"");
-        Code::Ok
+        err(interp, b"no next constructor implementation")
+    } else if chain.report_role() == NativeTclooMethodReportRole::Destructor {
+        err(interp, b"no next destructor implementation")
     } else if let Some(code) =
         interp.oo_builtin_method(object, &target, &argv[1..], external, Some(argv))
     {

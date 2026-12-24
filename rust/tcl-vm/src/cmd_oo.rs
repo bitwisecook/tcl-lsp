@@ -40,6 +40,7 @@
 //! Declaration objects retain counted byte keys independently of `CString`
 //! validation. Constructed command slots remain separate from reporting names.
 
+pub(crate) use native_context::running_method_frame_text;
 use std::collections::{BTreeMap, BTreeSet};
 
 use tcl_native_model::native_tcloo_method_definition::{

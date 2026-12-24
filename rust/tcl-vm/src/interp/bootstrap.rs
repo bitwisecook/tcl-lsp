@@ -183,6 +183,7 @@ impl Vm {
             authored_timers: crate::retained_activation::AuthoredTimers::default(),
             authored_tmm_static: authored_tmm_static::AuthoredTmmStaticDomain::default(),
             cur: ROOT_INTERP,
+            events: crate::cmd_event::EventQueue::default(),
             interps: vec![InterpSlot {
                 parked: None,
                 active: 0,
@@ -400,7 +401,7 @@ impl InterpState {
             pending: PendingControl::default(),
             cancellation: tcl_cmd_core::interp::Cancellation::default(),
             evaluation_depth: 0,
-            events: crate::cmd_event::EventQueue::default(),
+            background_errors: crate::cmd_event::BackgroundErrors::default(),
             timer_epoch: Rc::new(crate::frame::ActivationIdentity::new()),
             timer_rules: HashMap::new(),
             timer_anchor: None,

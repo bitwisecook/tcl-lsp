@@ -493,6 +493,11 @@ impl Interp {
                 layout.arguments,
                 prefix_len + layout.parameters.len(),
             );
+            let forwarded = if layout.parameters.is_empty() {
+                self.forward_compiled_words(argv, layout.arguments, &words, prefix_len)
+            } else {
+                0
+            };
             let code = self.dispatch_selection_with_entry(
                 &words,
                 CommandDispatchSelection::LookupAt(
@@ -501,6 +506,7 @@ impl Interp {
                 ),
                 false,
             );
+            self.drop_forwarded_words(forwarded);
             let current = originals.check().and_then(|()| selected_words.check());
             if current.is_ok()
                 && code == Code::Error

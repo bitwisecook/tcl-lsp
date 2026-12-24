@@ -59,6 +59,7 @@ use crate::index;
 use crate::prefix::OptionTable;
 use crate::regex::{RegexEngine, RegexFlags, decode_utf8};
 use crate::sort::{self, SortMode};
+use crate::string::units;
 
 // C's `options[]` in `Tcl_LsearchObjCmd` (`tclCmdIL.c`), resolved with
 // abbreviations allowed (flags 0), so `lsearch -exa …`/`lsearch -inl …` work
@@ -830,15 +831,13 @@ fn linear_search<O: NativeIndexOps, R>(
                 let kb = index::checked_operand_bytes(ops, index::key_value::<O>(&key))
                     .map_err(LsearchError::from_command)?;
                 // C matches the NUL-terminated strings (Tcl_StringCaseMatch).
-                match (
-                    str_opt(tcl_core_types::c_string_extent(
-                        pattern.expect("glob pattern"),
-                    )),
-                    str_opt(tcl_core_types::c_string_extent(&kb)),
-                ) {
-                    (Some(p), Some(e)) => tcl_syntax::glob::string_case_match(p, e, o.nocase),
-                    _ => false,
-                }
+                let release = units::release(ops);
+                let units = |bytes| units::decode(tcl_core_types::c_string_extent(bytes), release);
+                tcl_syntax::glob::unit_case_match(
+                    &units(pattern.expect("glob pattern")),
+                    &units(&kb),
+                    o.nocase,
+                )
             }
             SearchMode::Regexp => regex_matches(
                 ops,

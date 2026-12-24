@@ -48,6 +48,16 @@ pub struct NativeTclUtf {
     version: TclVersion,
 }
 
+/// The character a surrogate pair encodes.
+#[must_use]
+pub fn joined_pair(high: u32, low: u32) -> Option<char> {
+    if (0xd800..=0xdbff).contains(&high) && (0xdc00..=0xdfff).contains(&low) {
+        char::from_u32(0x1_0000 + ((high - 0xd800) << 10) + (low - 0xdc00))
+    } else {
+        None
+    }
+}
+
 impl NativeTclUtf {
     /// Whether the available prefix satisfies the selected native UTF unit's
     /// completeness table. This does not validate Rust UTF-8 or decode a unit.
@@ -161,6 +171,28 @@ impl NativeTclUtf {
     pub fn encode_units(self, units: &[u32]) -> Option<Vec<u8>> {
         let mut bytes = Vec::new();
         for &unit in units {
+            self.encode_unit(unit, &mut bytes)?;
+        }
+        Some(bytes)
+    }
+
+    /// [`Self::encode_units`] as the engines hold a string's bytes: a surrogate
+    /// pair is written as the four bytes of the character it encodes, the
+    /// spelling the rest of the host reads, where C 8.6 writes six.
+    #[must_use]
+    pub fn encode_string(self, units: &[u32]) -> Option<Vec<u8>> {
+        let mut bytes = Vec::with_capacity(units.len());
+        let mut rest = units;
+        while let Some((&unit, tail)) = rest.split_first() {
+            rest = tail;
+            if self.version == TclVersion::V8_6
+                && let Some((&low, tail)) = tail.split_first()
+                && let Some(character) = joined_pair(unit, low)
+            {
+                bytes.extend_from_slice(character.encode_utf8(&mut [0; 4]).as_bytes());
+                rest = tail;
+                continue;
+            }
             self.encode_unit(unit, &mut bytes)?;
         }
         Some(bytes)

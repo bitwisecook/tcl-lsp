@@ -231,7 +231,7 @@ impl Interp {
     /// Apply the one outermost-evaluation tail after any result/options
     /// projection has observed the live completion state.
     pub(in super::super) fn finish_outermost_eval(&mut self, code: Code) {
-        let Ok(scope) = native_operation_currency::NativeOperationScope::enter(self) else {
+        let Ok(_scope) = native_operation_currency::NativeOperationScope::enter(self) else {
             return;
         };
         if self.host_refusal_pending() || self.eval_depth.get() != 0 {
@@ -243,23 +243,12 @@ impl Interp {
                 .native_error_variable_protocol()
                 .is_some()
             {
-                if self.propagate_error_stage().is_err() {
-                    return;
-                }
+                let _ = self.propagate_error_stage();
             } else {
                 // C8.4 keeps ERR_IN_PROGRESS and ERROR_CODE_SET until the next
                 // Tcl_ResetResult; the next outermost evaluation resets them.
                 self.publish_error_episode(!self.uses_c84_global_error_info());
             }
-        }
-        if scope.currency().ensure_current_or_refuse().is_err() {
-            return;
-        }
-        // Between top-level commands, drain any queued background errors with the
-        // current handler — the event loop's behaviour, so errors from one
-        // command don't leak into a later command's intercepted handler.
-        if !self.bg_queue.borrow().is_empty() {
-            self.process_bg_errors();
         }
     }
 

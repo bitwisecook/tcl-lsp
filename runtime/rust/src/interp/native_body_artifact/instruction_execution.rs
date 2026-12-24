@@ -354,8 +354,14 @@ impl Interp {
             Operation::Try(operation) => {
                 self.execute_body_try(artifact, command, operation, execution)
             }
-            Operation::Break => Ok(Code::Break),
-            Operation::Continue => Ok(Code::Continue),
+            Operation::Break => {
+                self.set_result_bytes(b"");
+                Ok(Code::Break)
+            }
+            Operation::Continue => {
+                self.set_result_bytes(b"");
+                Ok(Code::Continue)
+            }
             Operation::Control(control) => {
                 self.execute_body_control(artifact, command, control, execution)
             }

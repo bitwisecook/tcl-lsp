@@ -391,6 +391,13 @@ impl ExprSyntaxFailure {
         if let Some(diagnostic) = tcl84_parser_diagnostic(source, context) {
             return Some(diagnostic);
         }
+        // It reads left to right, so a bareword comes before any later failure.
+        if self.reason != ExprParseFailureReason::Bareword
+            && rejected_by_tcl84_parser(source, context)
+        {
+            let error = crate::expr::syntax_84::parse_tcl84(std::str::from_utf8(source).ok()?);
+            return error.err().map(tcl84_diagnostic);
+        }
         if let Some(failure) = self.lexical {
             return native_lexical_diagnostic(source, context, failure);
         }
@@ -686,10 +693,16 @@ pub fn tcl84_parser_diagnostic(
     {
         return None;
     }
-    Some(NativeExprSyntaxDiagnostic {
+    Some(tcl84_diagnostic(error))
+}
+
+fn tcl84_diagnostic(
+    error: crate::expr::syntax_84::Tcl84ExprError,
+) -> NativeExprSyntaxDiagnostic<Vec<u8>> {
+    NativeExprSyntaxDiagnostic {
         message: error.message.into_bytes(),
         error_code: Some(error.error_code.unwrap_or("NONE").as_bytes().to_vec()),
-    })
+    }
 }
 
 /// C8.4's lexer reads a leading `eq`/`ne` of a longer word as the operator,

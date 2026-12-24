@@ -1253,6 +1253,9 @@ pub fn eval_expr<Text: tcl_syntax::expr::ExprText>(
         safe: false,
     };
     let value = float_result(eval(node, &mut ops)?)?;
+    if node.returns_first_power() && obj::has_string_rep(value.ptr()) {
+        return Ok(value);
+    }
     ops.ctx.original_expression_result(value.as_ptr(), tcl_native_model::native_boolean_truth::NativeBooleanExpressionResultProduction::PublicExpressionApi)
 }
 
@@ -1341,7 +1344,7 @@ pub(crate) fn eval_compiler_constant(
         let evaluated = eval_compiled_expression_node(node, ctx);
         operation.check()?;
         let value = evaluated?;
-        if matches!(node, ExprNode::Ternary { .. }) {
+        if matches!(node, ExprNode::Ternary { .. }) && !node.returns_first_power() {
             // The admitted constant program reaches its numeric instruction;
             // an inline condition's skipped producer cannot replace it.
             let result = if let Some(interpreter) = operation.interpreter() {
@@ -1515,30 +1518,34 @@ fn make_literal(
     text: &str,
     dialect: tcl_native_model::InvocationDialect,
 ) -> Result<Owned, ExprError> {
+    use tcl_dialect::NativeArithmetic;
     use tcl_syntax::number::{parse_whole_with, Number, ParseFlags};
-    if let Some(number) = parse_whole_with(text, ParseFlags::for_syntax(dialect.numbers)) {
-        if let Some(policy) = dialect
-            .arithmetic()
-            .filter(|policy| *policy != tcl_dialect::NativeArithmetic::TclBignum)
+    let as_written = || Owned::fresh(obj::new_string_bytes(text.as_bytes()));
+    let Some(number) = parse_whole_with(text, ParseFlags::for_syntax(dialect.numbers)) else {
+        return Ok(as_written());
+    };
+    let policy = dialect.arithmetic();
+    let number = match (policy, number) {
+        (Some(policy), number @ (Number::Int(_) | Number::Big { .. }))
+            if policy != NativeArithmetic::TclBignum =>
         {
-            if matches!(number, Number::Int(_) | Number::Big { .. }) {
-                let value = tcl_syntax::expr::wide::parsed_literal(policy, &number)
-                    .map_err(|error| wide_error(error, policy))?;
-                return Ok(Owned::fresh(obj::new_wide_int_obj(value)));
-            }
+            tcl_syntax::expr::wide::parsed_literal(policy, &number)
+                .map(Number::Int)
+                .map_err(|error| wide_error(error, policy))?
         }
-        return Ok(Owned::fresh(match number {
-            Number::Int(value) => obj::new_wide_int_obj(value),
-            Number::Double(value) => obj::new_double_obj(value),
-            Number::Big {
-                negative,
-                radix,
-                digits,
-            } => bignum::from_big_digits(negative, radix, &digits),
-            Number::Nan { .. } => obj::new_double_obj(f64::NAN),
-        }));
-    }
-    Ok(Owned::fresh(obj::new_string_bytes(text.as_bytes())))
+        (_, number) => number,
+    };
+    let keeps_spelling = policy != Some(NativeArithmetic::JimWide);
+    Ok(match number {
+        Number::Int(value) if !keeps_spelling || value.to_string() == text => {
+            Owned::fresh(obj::new_wide_int_obj(value))
+        }
+        Number::Double(value) if !keeps_spelling => Owned::fresh(obj::new_double_obj(value)),
+        Number::Nan { .. } if !keeps_spelling => Owned::fresh(obj::new_double_obj(f64::NAN)),
+        // A string operator or a math function command reads the literal as
+        // written: `0x10 eq 16` is 0.
+        _ => as_written(),
+    })
 }
 
 fn operand_overflow(mut error: ExprError, operator: &[u8]) -> ExprError {

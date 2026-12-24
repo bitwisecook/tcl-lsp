@@ -281,6 +281,9 @@ pub struct Vm {
     state: Box<InterpState>,
     /// Which interp `state` belongs to.
     cur: InterpId,
+    /// The pending timer and idle events (`after`/`vwait`/`update`) of every
+    /// interpreter. See [`crate::cmd_event`].
+    pub(crate) events: crate::cmd_event::EventQueue,
     /// All interpreters ever created; slot 0 is the root. Slots are never
     /// removed — a deleted interp's slot stays, `parked: None`, `dying`.
     interps: Vec<InterpSlot>,
@@ -1276,9 +1279,8 @@ pub struct InterpState {
     pub(crate) cancellation: tcl_cmd_core::interp::Cancellation,
     /// Evaluations of this interpreter on the stack (C's `numLevels`).
     pub(crate) evaluation_depth: usize,
-    /// The event loop's pending timer/idle events (`after`/`vwait`/`update`).
-    /// The scheduler half of the coroutine subsystem. See [`crate::cmd_event`].
-    pub(crate) events: crate::cmd_event::EventQueue,
+    /// Errors of this interpreter's callbacks that `bgerror` has yet to see.
+    pub(crate) background_errors: crate::cmd_event::BackgroundErrors,
     pub(crate) timer_epoch: Rc<crate::frame::ActivationIdentity>,
     pub(crate) timer_rules: HashMap<Vec<u8>, Rc<crate::frame::ActivationIdentity>>,
     pub(crate) timer_anchor: Option<crate::retained_activation::RetainedActivation>,

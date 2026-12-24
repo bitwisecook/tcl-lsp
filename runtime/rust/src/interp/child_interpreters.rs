@@ -475,6 +475,11 @@ impl Interp {
             Interp::with_host(self.host())
         };
         child.native_child_interpreter.set(true);
+        assert!(
+            child.events.set(Rc::clone(self.shared_events())).is_ok(),
+            "a new interpreter has no events"
+        );
+        child.parent.replace(Rc::downgrade(&self.0));
         // A child interpreter is another interpreter of the *same* Tcl build,
         // not a different release — C compiles one library in, so every child
         // reports and behaves as its parent's release. Inherited before the
@@ -597,8 +602,7 @@ impl Interp {
     /// `self` — a child's aliased `source`/`invokehidden` calling back to the
     /// parent — and even re-enter the same child through a fresh handle: the
     /// shared `InterpState` is reached via the `Rc` plus per-field interior
-    /// mutability, never an aliased `&mut`. The child's `parent` `Weak` is set for
-    /// the call so re-entrancy can reach up, and restored after.
+    /// mutability, never an aliased `&mut`.
     ///
     /// The child is marked active for the call ([`eval_active`](InterpState)), so
     /// a deleted child remains alive through this retained activation while its
@@ -614,18 +618,21 @@ impl Interp {
             .get(name)
             .filter(|child| !child.pending_delete.get())?
             .clone();
-        // Parent association and active/deferred-delete lifecycle are part of
-        // child-interpreter policy. A token minted before this entry must not
-        // survive into a differently-associated child evaluation.
-        child.invalidate_interpreter_policy();
-        let saved_parent = child.parent.replace(Rc::downgrade(&self.0));
-        child.eval_active.set(child.eval_active.get() + 1);
-        let r = f(&mut child);
-        child.eval_active.set(child.eval_active.get() - 1);
-        *child.parent.borrow_mut() = saved_parent;
-        child.invalidate_interpreter_policy();
+        let r = child.while_active(f);
         self.retire_pending_children();
         Some(r)
+    }
+
+    /// Run `f` here as an activation of this interpreter, which outlives its
+    /// own deletion until the activation ends.
+    pub(crate) fn while_active<R>(&mut self, f: impl FnOnce(&mut Interp) -> R) -> R {
+        // A token minted before this entry must not survive into it.
+        self.invalidate_interpreter_policy();
+        self.eval_active.set(self.eval_active.get() + 1);
+        let r = f(self);
+        self.eval_active.set(self.eval_active.get() - 1);
+        self.invalidate_interpreter_policy();
+        r
     }
 
     /// Run `f` against the interpreter addressed by a (possibly multi-level)
@@ -760,6 +767,8 @@ impl Interp {
         }
         child.retire_ordinary_entry_observation();
         child.pending_delete.set(true);
+        self.events_mut()
+            .retain_owners(|owner| owner.upgrade().is_some_and(|owner| !owner.is_deleted()));
         child.invalidate_interpreter_policy();
         self.retire_pending_children();
         self.invalidate_command_environment();

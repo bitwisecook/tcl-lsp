@@ -217,6 +217,59 @@ impl Builder<'_> {
         }
     }
 
+    /// The options `TclCompileSyntaxError` stores: `Tcl_GetReturnOptions` of the
+    /// failure, whose `-errorinfo` 9.1 shares with an unextended message.
+    fn expression_syntax_options(
+        &mut self,
+        error_code: Option<Vec<u8>>,
+        error_info: Vec<u8>,
+        message: Option<usize>,
+    ) -> usize {
+        use tcl_runtime_api::native_return_literal::{
+            NativeKnownWordLiteral, NativeReturnOptionsLiteral,
+        };
+        let shared = message.filter(|_| {
+            self.interp
+                .native_invocation_dialect()
+                .native_return_options_application(
+                    tcl_native_model::native_return_options::NativeReturnOptionsApplication::Syntax,
+                )
+                .is_some_and(|recipe| recipe.syntax_options_share_message())
+        });
+        let mut words = vec![
+            b"-errorcode".to_vec(),
+            error_code.unwrap_or_else(|| b"NONE".to_vec()),
+        ];
+        if shared.is_none() {
+            words.extend([
+                b"-errorinfo".to_vec(),
+                error_info,
+                b"-errorline".to_vec(),
+                b"1".to_vec(),
+            ]);
+        }
+        let options = self
+            .literals
+            .register_private_return_options(NativeReturnOptionsLiteral {
+                protocol: self.stamp.source_protocol,
+                size: words.len() / 2,
+                words: words
+                    .into_iter()
+                    .map(|bytes| NativeKnownWordLiteral {
+                        pieces: vec![bytes],
+                        composite: false,
+                    })
+                    .collect(),
+                code: 0,
+                level: 1,
+                retains_controls: false,
+            });
+        if let Some(message) = shared {
+            self.literals.retain_syntax_error_info(options, message);
+        }
+        options
+    }
+
     pub(super) fn expression_operation(
         &mut self,
         captured: &NativeCompilerWords<'_>,
@@ -296,37 +349,13 @@ impl Builder<'_> {
             else {
                 unreachable!()
             };
+            let mut info = message.clone();
+            info.extend(tcl_syntax::expr::ExprSyntaxError::error_info_frame_bytes(
+                &program.source,
+            ));
             let message = self.expression_syntax_message(message);
-            let options = self.literals.register_private_return_options(
-                tcl_runtime_api::native_return_literal::NativeReturnOptionsLiteral {
-                    protocol: self.stamp.source_protocol,
-                    words: vec![
-                        tcl_runtime_api::native_return_literal::NativeKnownWordLiteral {
-                            pieces: vec![b"-errorcode".to_vec()],
-                            composite: false,
-                        },
-                        tcl_runtime_api::native_return_literal::NativeKnownWordLiteral {
-                            pieces: vec![error_code.clone().unwrap_or_else(|| b"NONE".to_vec())],
-                            composite: false,
-                        },
-                    ],
-                    code: 0,
-                    level: 1,
-                    size: 1,
-                    retains_controls: false,
-                },
-            );
+            let options = self.expression_syntax_options(error_code.clone(), info, None);
             prepared.rejected = Some((message, options));
-            if self
-                .interp
-                .native_invocation_dialect()
-                .native_return_options_application(
-                    tcl_native_model::native_return_options::NativeReturnOptionsApplication::Syntax,
-                )
-                .is_some_and(|recipe| recipe.syntax_options_share_message())
-            {
-                self.literals.retain_syntax_error_info(options, message);
-            }
             return Ok(prepared);
         };
         let physical = tcl_native_model::InvocationDialect::for_version(self.stamp.physical);
@@ -424,26 +453,8 @@ impl Builder<'_> {
                             );
                         }
                         let message = self.expression_syntax_message(&error.msg);
-                        let options = self.literals.register_private_return_options(
-                            tcl_runtime_api::native_return_literal::NativeReturnOptionsLiteral {
-                                protocol: self.stamp.source_protocol,
-                                words: vec![
-                                    tcl_runtime_api::native_return_literal::NativeKnownWordLiteral {
-                                        pieces: vec![b"-errorcode".to_vec()], composite: false,
-                                    },
-                                    tcl_runtime_api::native_return_literal::NativeKnownWordLiteral {
-                                        pieces: vec![error.code.unwrap_or_else(|| b"NONE".to_vec())], composite: false,
-                                    },
-                                ],
-                                code: 0, level: 1, size: 1, retains_controls: false,
-                            },
-                        );
-                        if self.interp.native_invocation_dialect()
-                            .native_return_options_application(tcl_native_model::native_return_options::NativeReturnOptionsApplication::Syntax)
-                            .is_some_and(|recipe| recipe.syntax_options_share_message())
-                        {
-                            self.literals.retain_syntax_error_info(options, message);
-                        }
+                        let options =
+                            self.expression_syntax_options(error.code, error.msg, Some(message));
                         Err((message, options))
                     }
                 };

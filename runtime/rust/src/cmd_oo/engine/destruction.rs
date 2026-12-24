@@ -18,7 +18,6 @@
 
 //! Destroying objects and classes: the destructor chain, background teardown and a class's descendants.
 
-use super::super::slots::build_list;
 use super::super::{native_method_cache, CallStep, MethodInvocation};
 use crate::interp::{Code, Interp};
 use tcl_core_types::OoId;
@@ -35,35 +34,9 @@ impl Interp {
             return;
         }
         let outcome = self.with_preserved_result_checked(|interp| {
-            if interp.oo_destroy(obj) == Code::Error {
-                let msg = match interp.completion_result_bytes_checked() {
-                    Ok(message) => message,
-                    Err(_) => return,
-                };
-                let ec = match interp.error_code_bytes_checked() {
-                    Ok(code) => code,
-                    Err(_) => return,
-                };
-                let options = match build_list(
-                    interp,
-                    &[
-                        b"-code".to_vec(),
-                        b"1".to_vec(),
-                        b"-level".to_vec(),
-                        b"0".to_vec(),
-                        b"-errorcode".to_vec(),
-                        ec,
-                        b"-errorinfo".to_vec(),
-                        msg.clone(),
-                    ],
-                ) {
-                    Ok(options) => options,
-                    Err(error) => {
-                        interp.report_cmd_error(error);
-                        return;
-                    }
-                };
-                interp.report_bg_error(&msg, &options);
+            let code = interp.oo_destroy(obj);
+            if code != Code::Ok && !interp.host_refusal_pending() {
+                interp.queue_background_error(code, None);
             }
         });
         if let Err(first) = outcome {

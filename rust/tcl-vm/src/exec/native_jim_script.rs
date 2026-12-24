@@ -190,6 +190,7 @@ impl Vm {
                     Ok(node) => {
                         return Err(Box::new(Tick::PushExpression {
                             req: Box::new(ExpressionReq {
+                                first_power: node.returns_first_power(),
                                 state: tcl_syntax::expr::ExprEvalState::new(node),
                                 awaiting_array: None,
                                 normalize: false,

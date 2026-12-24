@@ -264,6 +264,7 @@ impl Vm {
             });
         }
         self.alias_backrefs.retain(|b| b.target != id);
+        self.events.retain_owners(|owner| *owner != id);
         let slot = &mut self.interps[id.0];
         slot.dying = true;
         if slot.active == 0 {

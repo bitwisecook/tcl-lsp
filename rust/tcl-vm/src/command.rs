@@ -952,13 +952,14 @@ fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // members are numbers produces its string through the interpreter's
     // numeric operation, which an unchecked read cannot reach.
     let text_of = |vm: &mut Vm, value: &Value| {
+        let release = vm.runtime_version();
         tcl_syntax::value::ValueOps::native_string_bytes(vm, value)
             .map(|bytes| {
                 // A Tcl NUL is stored as `C0 80` and leaves the channel as a NUL.
                 tcl_syntax::raw_string::RawString::from_bytes(bytes.as_ref())
                     .unicode()
                     .map_or_else(
-                        |_| String::from_utf8_lossy(&bytes).into_owned(),
+                        |_| tcl_cmd_core::string::lossy_text(&bytes, release),
                         |text| text.to_string(),
                     )
             })
@@ -1038,6 +1039,7 @@ fn cmd_expr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     match vm.prepare_original_expression_value(&source) {
         Ok(node) => {
             vm.pending.expression = Some(crate::exec::ExpressionReq {
+                first_power: node.returns_first_power(),
                 state: tcl_syntax::expr::ExprEvalState::new(node),
                 awaiting_array: None,
                 normalize: true,

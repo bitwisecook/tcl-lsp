@@ -119,7 +119,7 @@ impl Interp {
         Ok(())
     }
 
-    pub(super) fn retire_pending_children(&mut self) {
+    pub(crate) fn retire_pending_children(&mut self) {
         let changed = {
             let mut children = self.children.borrow_mut();
             let before = children.len();

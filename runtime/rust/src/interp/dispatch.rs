@@ -61,13 +61,7 @@ pub(crate) enum ProcFrame<'a> {
     },
 }
 
-/// What a TclOO method-body error frame names: a method (`method "NAME"`) or a
-/// constructor/destructor (a bare keyword).
-pub(crate) enum MethodFrameWhat<'a> {
-    Named(&'a [u8]),
-    Constructor,
-    Destructor,
-}
+pub(crate) use tcl_cmd_core::error::MethodMember as MethodFrameWhat;
 
 /// What a proc/lambda call contributes to the diagnostic stacks: the errorInfo
 /// frame (PC-4) plus the `info frame` proc FQN and defining-source (PC-5).

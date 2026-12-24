@@ -166,6 +166,26 @@ pub enum ExprNode<Text = String> {
 }
 
 impl<Text> ExprNode<Text> {
+    /// Whether the value can be an operand of `**` as it was written, which
+    /// `CompileExprTree` returns without `INST_TRY_CVT_TO_NUMERIC`: `0x10 ** 1`
+    /// is `0x10`, though `1 ? 0x10 ** 1 : 0` is `16`.
+    #[must_use]
+    pub fn returns_first_power(&self) -> bool {
+        match self {
+            Self::Binary { op, .. } => *op == BinOp::Pow,
+            Self::Ternary {
+                true_branch,
+                false_branch,
+                ..
+            } => {
+                !true_branch.needs_numeric_result_conversion()
+                    && !false_branch.needs_numeric_result_conversion()
+                    && (true_branch.returns_first_power() || false_branch.returns_first_power())
+            }
+            _ => false,
+        }
+    }
+
     /// Whether this node consists of a numeric or Boolean literal,
     /// optionally preceded by a unary sign. This classifies syntax only.
     #[must_use]
@@ -183,19 +203,23 @@ impl<Text> ExprNode<Text> {
         }
     }
 
-    /// Scalar leaf results need numeric conversion independently of command spelling.
+    /// Scalar leaf results need numeric conversion independently of command spelling,
+    /// and so does a ternary with such a leaf for either value.
     /// Opaque fallback text remains conservative; checked Native syntax validates it separately.
     #[must_use]
-    pub const fn needs_numeric_result_conversion(&self) -> bool {
-        matches!(
-            self,
-            Self::Literal { .. }
-                | Self::String { .. }
-                | Self::Var { .. }
-                | Self::Command { .. }
-                | Self::Call { .. }
-                | Self::Raw { .. }
-        )
+    pub fn needs_numeric_result_conversion(&self) -> bool {
+        match self {
+            Self::Ternary {
+                true_branch,
+                false_branch,
+                ..
+            } => {
+                true_branch.needs_numeric_result_conversion()
+                    || false_branch.needs_numeric_result_conversion()
+            }
+            Self::Binary { .. } | Self::Unary { .. } | Self::CompiledWord { .. } => false,
+            _ => true,
+        }
     }
 
     /// Change leaf ownership without changing operators, ordering or offsets.

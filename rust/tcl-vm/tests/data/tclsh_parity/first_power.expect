@@ -1,0 +1,276 @@
+==== 8.4 file ====
+010 ** 1: syntax error in expression "010 ** 1": unexpected operator *
+0x10 ** 1: syntax error in expression "0x10 ** 1": unexpected operator *
+0x7fffffffffffffffff ** 1: integer value too large to represent
+" 7 " ** 1: syntax error in expression "" 7 " ** 1": unexpected operator *
+007 ** 01: syntax error in expression "007 ** 01": unexpected operator *
+00 ** 1: syntax error in expression "00 ** 1": unexpected operator *
+-0x5 ** 1: syntax error in expression "-0x5 ** 1": unexpected operator *
+(0x10 ** 1) + 0: syntax error in expression "(0x10 ** 1) + 0": unexpected operator *
+0x10 ** 1.0: syntax error in expression "0x10 ** 1.0": unexpected operator *
+0x10 ** 2: syntax error in expression "0x10 ** 2": unexpected operator *
+01 ** 7: syntax error in expression "01 ** 7": unexpected operator *
+1.50 ** 1: syntax error in expression "1.50 ** 1": unexpected operator *
+abc ** 1: syntax error in expression "abc ** 1": variable references require preceding $
+sin ** 1: syntax error in expression "sin ** 1": expected parenthesis enclosing function arguments
+1 + abc ** 1: syntax error in expression "1 + abc ** 1": variable references require preceding $
+1 ? 0x10 ** 1 : 0: syntax error in expression "1 ? 0x10 ** 1 : 0": unexpected operator *
+1 ? 0x10 ** 1 : 1 + 1: syntax error in expression "1 ? 0x10 ** 1 : 1 + 1": unexpected operator *
+(0x10 ** 1) ** 1: syntax error in expression "(0x10 ** 1) ** 1": unexpected operator *
+0 || 0x10 ** 1: syntax error in expression "0 || 0x10 ** 1": unexpected operator *
+abs(0x10 ** 1): syntax error in expression "abs(0x10 ** 1)": unexpected operator *
++(0x10 ** 1): syntax error in expression "+(0x10 ** 1)": unexpected operator *
+variable 0x10 1: 1 60
+variable 0x10 01: 1 60
+variable 0x10 2: 1 60
+no power operator
+==== 8.4 stdin ====
+010 ** 1: syntax error in expression "010 ** 1": unexpected operator *
+0x10 ** 1: syntax error in expression "0x10 ** 1": unexpected operator *
+0x7fffffffffffffffff ** 1: integer value too large to represent
+" 7 " ** 1: syntax error in expression "" 7 " ** 1": unexpected operator *
+007 ** 01: syntax error in expression "007 ** 01": unexpected operator *
+00 ** 1: syntax error in expression "00 ** 1": unexpected operator *
+-0x5 ** 1: syntax error in expression "-0x5 ** 1": unexpected operator *
+(0x10 ** 1) + 0: syntax error in expression "(0x10 ** 1) + 0": unexpected operator *
+0x10 ** 1.0: syntax error in expression "0x10 ** 1.0": unexpected operator *
+0x10 ** 2: syntax error in expression "0x10 ** 2": unexpected operator *
+01 ** 7: syntax error in expression "01 ** 7": unexpected operator *
+1.50 ** 1: syntax error in expression "1.50 ** 1": unexpected operator *
+abc ** 1: syntax error in expression "abc ** 1": variable references require preceding $
+sin ** 1: syntax error in expression "sin ** 1": expected parenthesis enclosing function arguments
+1 + abc ** 1: syntax error in expression "1 + abc ** 1": variable references require preceding $
+1 ? 0x10 ** 1 : 0: syntax error in expression "1 ? 0x10 ** 1 : 0": unexpected operator *
+1 ? 0x10 ** 1 : 1 + 1: syntax error in expression "1 ? 0x10 ** 1 : 1 + 1": unexpected operator *
+(0x10 ** 1) ** 1: syntax error in expression "(0x10 ** 1) ** 1": unexpected operator *
+0 || 0x10 ** 1: syntax error in expression "0 || 0x10 ** 1": unexpected operator *
+abs(0x10 ** 1): syntax error in expression "abs(0x10 ** 1)": unexpected operator *
++(0x10 ** 1): syntax error in expression "+(0x10 ** 1)": unexpected operator *
+variable 0x10 1: 1 60
+variable 0x10 01: 1 60
+variable 0x10 2: 1 60
+no power operator
+==== 8.5 file ====
+010 ** 1: 010
+0x10 ** 1: 0x10
+0x7fffffffffffffffff ** 1: 0x7fffffffffffffffff
+" 7 " ** 1:  7 
+007 ** 01: 007
+00 ** 1: 00
+-0x5 ** 1: -5
+(0x10 ** 1) + 0: 16
+0x10 ** 1.0: 16.0
+0x10 ** 2: 256
+01 ** 7: 1
+1.50 ** 1: 1.5
+abc ** 1: invalid bareword "abc"
+sin ** 1: invalid bareword "sin"
+1 + abc ** 1: invalid bareword "abc"
+1 ? 0x10 ** 1 : 0: 16
+1 ? 0x10 ** 1 : 1 + 1: 0x10
+(0x10 ** 1) ** 1: 0x10
+0 || 0x10 ** 1: 1
+abs(0x10 ** 1): 16
++(0x10 ** 1): 16
+variable 0x10 1: 0 4
+variable 0x10 01: 0 4
+variable 0x10 2: 0 3
+literal 0x10
+chosen 16 0x10 256 256
+command 0x10 0x10 0x10
+==== 8.5 stdin ====
+010 ** 1: 010
+0x10 ** 1: 0x10
+0x7fffffffffffffffff ** 1: 0x7fffffffffffffffff
+" 7 " ** 1:  7 
+007 ** 01: 007
+00 ** 1: 00
+-0x5 ** 1: -5
+(0x10 ** 1) + 0: 16
+0x10 ** 1.0: 16.0
+0x10 ** 2: 256
+01 ** 7: 1
+1.50 ** 1: 1.5
+abc ** 1: invalid bareword "abc"
+sin ** 1: invalid bareword "sin"
+1 + abc ** 1: invalid bareword "abc"
+1 ? 0x10 ** 1 : 0: 16
+1 ? 0x10 ** 1 : 1 + 1: 0x10
+(0x10 ** 1) ** 1: 0x10
+0 || 0x10 ** 1: 1
+abs(0x10 ** 1): 16
++(0x10 ** 1): 16
+variable 0x10 1: 0 4
+variable 0x10 01: 0 4
+variable 0x10 2: 0 3
+literal 0x10
+chosen 16 0x10 256 256
+command 0x10 0x10 0x10
+==== 8.6 file ====
+010 ** 1: 010
+0x10 ** 1: 0x10
+0x7fffffffffffffffff ** 1: 0x7fffffffffffffffff
+" 7 " ** 1:  7 
+007 ** 01: 007
+00 ** 1: 00
+-0x5 ** 1: -5
+(0x10 ** 1) + 0: 16
+0x10 ** 1.0: 16.0
+0x10 ** 2: 256
+01 ** 7: 1
+1.50 ** 1: 1.5
+abc ** 1: invalid bareword "abc"
+sin ** 1: invalid bareword "sin"
+1 + abc ** 1: invalid bareword "abc"
+1 ? 0x10 ** 1 : 0: 16
+1 ? 0x10 ** 1 : 1 + 1: 0x10
+(0x10 ** 1) ** 1: 0x10
+0 || 0x10 ** 1: 1
+abs(0x10 ** 1): 16
++(0x10 ** 1): 16
+variable 0x10 1: 0 4
+variable 0x10 01: 0 4
+variable 0x10 2: 0 3
+literal 0x10
+chosen 16 0x10 256 256
+command 0x10 0x10 0x10
+==== 8.6 stdin ====
+010 ** 1: 010
+0x10 ** 1: 0x10
+0x7fffffffffffffffff ** 1: 0x7fffffffffffffffff
+" 7 " ** 1:  7 
+007 ** 01: 007
+00 ** 1: 00
+-0x5 ** 1: -5
+(0x10 ** 1) + 0: 16
+0x10 ** 1.0: 16.0
+0x10 ** 2: 256
+01 ** 7: 1
+1.50 ** 1: 1.5
+abc ** 1: invalid bareword "abc"
+sin ** 1: invalid bareword "sin"
+1 + abc ** 1: invalid bareword "abc"
+1 ? 0x10 ** 1 : 0: 16
+1 ? 0x10 ** 1 : 1 + 1: 0x10
+(0x10 ** 1) ** 1: 0x10
+0 || 0x10 ** 1: 1
+abs(0x10 ** 1): 16
++(0x10 ** 1): 16
+variable 0x10 1: 0 4
+variable 0x10 01: 0 4
+variable 0x10 2: 0 3
+literal 0x10
+chosen 16 0x10 256 256
+command 0x10 0x10 0x10
+==== 9.0 file ====
+010 ** 1: 010
+0x10 ** 1: 0x10
+0x7fffffffffffffffff ** 1: 0x7fffffffffffffffff
+" 7 " ** 1:  7 
+007 ** 01: 007
+00 ** 1: 00
+-0x5 ** 1: -5
+(0x10 ** 1) + 0: 16
+0x10 ** 1.0: 16.0
+0x10 ** 2: 256
+01 ** 7: 1
+1.50 ** 1: 1.5
+abc ** 1: invalid bareword "abc"
+sin ** 1: invalid bareword "sin"
+1 + abc ** 1: invalid bareword "abc"
+1 ? 0x10 ** 1 : 0: 16
+1 ? 0x10 ** 1 : 1 + 1: 0x10
+(0x10 ** 1) ** 1: 0x10
+0 || 0x10 ** 1: 1
+abs(0x10 ** 1): 16
++(0x10 ** 1): 16
+variable 0x10 1: 0 4
+variable 0x10 01: 0 4
+variable 0x10 2: 0 3
+literal 0x10
+chosen 16 0x10 256 256
+command 0x10 0x10 0x10
+==== 9.0 stdin ====
+010 ** 1: 010
+0x10 ** 1: 0x10
+0x7fffffffffffffffff ** 1: 0x7fffffffffffffffff
+" 7 " ** 1:  7 
+007 ** 01: 007
+00 ** 1: 00
+-0x5 ** 1: -5
+(0x10 ** 1) + 0: 16
+0x10 ** 1.0: 16.0
+0x10 ** 2: 256
+01 ** 7: 1
+1.50 ** 1: 1.5
+abc ** 1: invalid bareword "abc"
+sin ** 1: invalid bareword "sin"
+1 + abc ** 1: invalid bareword "abc"
+1 ? 0x10 ** 1 : 0: 16
+1 ? 0x10 ** 1 : 1 + 1: 0x10
+(0x10 ** 1) ** 1: 0x10
+0 || 0x10 ** 1: 1
+abs(0x10 ** 1): 16
++(0x10 ** 1): 16
+variable 0x10 1: 0 4
+variable 0x10 01: 0 4
+variable 0x10 2: 0 3
+literal 0x10
+chosen 16 0x10 256 256
+command 0x10 0x10 0x10
+==== 9.1 file ====
+010 ** 1: 010
+0x10 ** 1: 0x10
+0x7fffffffffffffffff ** 1: 0x7fffffffffffffffff
+" 7 " ** 1:  7 
+007 ** 01: 007
+00 ** 1: 00
+-0x5 ** 1: -5
+(0x10 ** 1) + 0: 16
+0x10 ** 1.0: 16.0
+0x10 ** 2: 256
+01 ** 7: 1
+1.50 ** 1: 1.5
+abc ** 1: invalid bareword "abc"
+sin ** 1: invalid bareword "sin"
+1 + abc ** 1: invalid bareword "abc"
+1 ? 0x10 ** 1 : 0: 16
+1 ? 0x10 ** 1 : 1 + 1: 0x10
+(0x10 ** 1) ** 1: 0x10
+0 || 0x10 ** 1: 1
+abs(0x10 ** 1): 16
++(0x10 ** 1): 16
+variable 0x10 1: 0 4
+variable 0x10 01: 0 4
+variable 0x10 2: 0 3
+literal 0x10
+chosen 16 0x10 256 256
+command 0x10 0x10 0x10
+==== 9.1 stdin ====
+010 ** 1: 010
+0x10 ** 1: 0x10
+0x7fffffffffffffffff ** 1: 0x7fffffffffffffffff
+" 7 " ** 1:  7 
+007 ** 01: 007
+00 ** 1: 00
+-0x5 ** 1: -5
+(0x10 ** 1) + 0: 16
+0x10 ** 1.0: 16.0
+0x10 ** 2: 256
+01 ** 7: 1
+1.50 ** 1: 1.5
+abc ** 1: invalid bareword "abc"
+sin ** 1: invalid bareword "sin"
+1 + abc ** 1: invalid bareword "abc"
+1 ? 0x10 ** 1 : 0: 16
+1 ? 0x10 ** 1 : 1 + 1: 0x10
+(0x10 ** 1) ** 1: 0x10
+0 || 0x10 ** 1: 1
+abs(0x10 ** 1): 16
++(0x10 ** 1): 16
+variable 0x10 1: 0 4
+variable 0x10 01: 0 4
+variable 0x10 2: 0 3
+literal 0x10
+chosen 16 0x10 256 256
+command 0x10 0x10 0x10

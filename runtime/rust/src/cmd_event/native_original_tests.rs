@@ -255,7 +255,9 @@ fn original_vwait_extended_forms_decline_before_global_observers_or_callbacks() 
                 },
             )
             .unwrap();
+            let owner = interp.downgrade();
             let id = interp.events_mut().push(
+                owner.clone(),
                 0,
                 std::time::Duration::ZERO,
                 tcl_cmd_core::event::EventKind::Timer,
@@ -286,7 +288,7 @@ fn original_vwait_extended_forms_decline_before_global_observers_or_callbacks() 
                 "{engine}/{form:?}: {refusal:?}"
             );
             assert_eq!(
-                interp.events_mut().ids(false),
+                interp.events_mut().ids(&owner, false),
                 vec![id],
                 "{engine}/{form:?}: no callback processed"
             );

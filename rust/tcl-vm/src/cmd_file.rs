@@ -505,7 +505,8 @@ fn bool_query(
         [p] => ok(Value::bool(
             vm.host()
                 .filesystem()
-                .is_some_and(|fs| pred(fs, &p.to_str())),
+                .zip(p.try_to_str().ok())
+                .is_some_and(|(fs, path)| pred(fs, &path)),
         )),
         _ => crate::command::native_wrong_arguments_message(
             vm,

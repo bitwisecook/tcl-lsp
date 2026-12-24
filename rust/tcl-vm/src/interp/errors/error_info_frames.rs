@@ -22,6 +22,7 @@ use super::super::Vm;
 use super::ErrorLogged;
 use crate::value::Value;
 use std::rc::Rc;
+use tcl_cmd_core::error::callable_frame_text;
 
 /// [`tcl_syntax::naming::key_holder_and_tail`] for the VM's **unrooted** key
 /// convention: root the key, split by the construction-inverse rule, and
@@ -280,13 +281,13 @@ impl Vm {
     /// `line` is the proc-relative line of the innermost logged command. Clears
     /// `error_logged` so the call site then logs its `invoked from within` frame.
     pub(crate) fn append_proc_frame(&mut self, name: &str, line: u32) {
-        self.append_callable_frame("procedure", name, line);
+        self.append_callable_frame(&callable_frame_text("procedure", name.as_bytes()), line);
     }
 
     /// Append a `(lambda term "<lambda>" line N)` frame — the frame an `apply`
     /// lambda body adds in place of a procedure's (C's `MakeLambdaError`).
     pub(crate) fn append_lambda_frame(&mut self, lambda: &str, line: u32) {
-        self.append_callable_frame("lambda term", lambda, line);
+        self.append_callable_frame(&callable_frame_text("lambda term", lambda.as_bytes()), line);
     }
 
     /// The lambda expression of the `apply` lambda whose body the current call
@@ -306,28 +307,20 @@ impl Vm {
         declaration.lambda_term.clone()
     }
 
-    /// C's `MakeProcError`/`MakeLambdaError`: the name is cut at 60 bytes
-    /// with `...`.
-    fn append_callable_frame(&mut self, kind: &str, name: &str, line: u32) {
-        const LIMIT: usize = 60;
+    /// Append the frame of a `TclOO` method body.
+    pub(crate) fn append_method_frame(&mut self, line: u32) {
+        let text = crate::cmd_oo::running_method_frame_text(self);
+        self.append_callable_frame(&text, line);
+    }
+
+    fn append_callable_frame(&mut self, text: &[u8], line: u32) {
         if self.uses_jim_error_stack() {
             return;
         }
-        let shown = if name.len() > LIMIT {
-            let mut end = LIMIT;
-            while !name.is_char_boundary(end) {
-                end -= 1;
-            }
-            format!("{}...", &name[..end])
-        } else {
-            name.to_owned()
-        };
         let info = self.native_errors.error_info.get_or_insert_with(Vec::new);
         info.extend_from_slice(b"\n    (");
-        info.extend_from_slice(kind.as_bytes());
-        info.extend_from_slice(b" \"");
-        info.extend_from_slice(shown.as_bytes());
-        info.extend_from_slice(b"\" line ");
+        info.extend_from_slice(text);
+        info.extend_from_slice(b" line ");
         info.extend_from_slice(line.to_string().as_bytes());
         info.push(b')');
         self.native_errors.error_logged = ErrorLogged::No;

@@ -896,7 +896,7 @@ fn diagnostic_argv_observes_ownership_until_actual_error_capture() {
     let result = argv[0].jim_string_trim_result(plan);
     assert!(result.is_same_object(&argv[0]));
     assert_eq!(result.string_bytes().as_ref(), &bytes[..4]);
-    assert_eq!(result.native_character_count(model, None).unwrap(), 4);
+    assert_eq!(result.native_character_count(model, None), 4);
     drop((result, retained_frame, diagnostic, argv));
 
     let argv = Rc::new(vec![Value::native_jim_string(bytes, 4)]);
@@ -905,7 +905,7 @@ fn diagnostic_argv_observes_ownership_until_actual_error_capture() {
     let result = argv[0].jim_string_trim_result(plan);
     assert!(!result.is_same_object(&argv[0]));
     assert_eq!(result.string_bytes().as_ref(), &bytes[..4]);
-    assert_eq!(result.native_character_count(model, None).unwrap(), 3);
+    assert_eq!(result.native_character_count(model, None), 3);
     assert_eq!(argv[0].string_bytes().as_ref(), bytes);
     assert!(captured.as_list().unwrap()[0].is_same_object(&argv[0]));
 }
@@ -998,7 +998,7 @@ fn character_length_obeys_actual_bytearray_conversion_and_purity() {
                 dialect.characters.unwrap(),
                 dialect.string_length_representation()
             ),
-            Ok(2)
+            2
         );
         assert_eq!(
             value.byte_array_representation().is_some(),
@@ -1013,7 +1013,7 @@ fn character_length_obeys_actual_bytearray_conversion_and_purity() {
                 dialect.characters.unwrap(),
                 dialect.string_length_representation()
             ),
-            Ok(2)
+            2
         );
         assert_eq!(
             value.byte_array_representation().is_some(),
@@ -1029,7 +1029,7 @@ fn character_length_obeys_actual_bytearray_conversion_and_purity() {
             dialect.characters.unwrap(),
             dialect.string_length_representation()
         ),
-        Ok(1)
+        1
     );
     assert!(value.byte_array_representation().is_some());
 }
@@ -1046,9 +1046,7 @@ fn byte_conversion_caches_are_selected_and_failed_conversion_preserves_source() 
         &[0xc3, b'A', 0xc3, 0xa9]
     );
     assert_eq!(
-        cached
-            .native_character_count(tcl_dialect::StringCharacterModel::Jim084Utf8, None)
-            .unwrap(),
+        cached.native_character_count(tcl_dialect::StringCharacterModel::Jim084Utf8, None),
         2
     );
     assert!(cached.byte_array_representation().is_none());

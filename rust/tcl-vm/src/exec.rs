@@ -540,6 +540,8 @@ pub(crate) struct ExpressionReq {
     pub(crate) awaiting_array: Option<Vec<u8>>,
     pub(crate) state: tcl_syntax::expr::ExprEvalState<Value, Vec<u8>>,
     pub(crate) normalize: bool,
+    /// The value may be an operand of `**`, kept as it was written.
+    pub(crate) first_power: bool,
     pub(crate) jim_objects:
         Option<Rc<tcl_syntax::expr::native_objects::JimExpressionObjects<Value>>>,
     pub(crate) restore_primary: Option<Box<dyn FnOnce()>>,
@@ -925,9 +927,9 @@ mod instructions;
 mod splice;
 
 pub(crate) use completion::LoggedCommand;
-use instructions::pop;
 #[cfg(test)]
-use instructions::{char_find, imm_index};
+use instructions::imm_index;
+use instructions::pop;
 
 /// The dict decode/rebuild helpers behind the `dict*` opcodes.
 ///

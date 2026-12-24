@@ -105,7 +105,8 @@ enum NativeEmissionTask {
         tcl_registry::native_expression_program::NativeExpressionProgram,
         tcl_syntax::expr::NativeExprNode,
     ),
-    ExpressionSyntax(Vec<u8>, Option<Vec<u8>>),
+    /// Message, error code, and the expression text of a parse failure.
+    ExpressionSyntax(Vec<u8>, Option<Vec<u8>>, Option<Vec<u8>>),
     PrivateExpressionNumber(
         tcl_dialect::TclVersion,
         tcl_bytecode::NativeExpressionNumberLiteral,

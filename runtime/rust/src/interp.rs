@@ -885,6 +885,12 @@ impl WeakInterp {
     }
 }
 
+impl PartialEq for WeakInterp {
+    fn eq(&self, other: &Self) -> bool {
+        Weak::ptr_eq(&self.0, &other.0)
+    }
+}
+
 impl Interp {
     pub(crate) fn downgrade(&self) -> WeakInterp {
         WeakInterp(Rc::downgrade(&self.0))
@@ -1046,14 +1052,9 @@ pub struct InterpState {
     /// invocable via `interp invokehidden`. A safe interp hides the dangerous
     /// commands here.
     hidden: RefCell<std::collections::BTreeMap<Vec<u8>, CommandBinding>>,
-    /// While this interp runs as a child (`$parent eval`/`$child eval`), a `Weak`
+    /// For a child, a `Weak`
     /// handle to its parent — for cross-interp aliases that delegate to a parent
-    /// command. `Weak` (not `Rc`) so the parent→child ownership has no cycle;
-    /// upgraded for the call's duration. Set on entry to a child eval
-    /// ([`eval_in_child`]/[`with_child`]) and restored after.
-    ///
-    /// [`eval_in_child`]: Interp::eval_in_child
-    /// [`with_child`]: Interp::with_child
+    /// command. `Weak` (not `Rc`) so the parent→child ownership has no cycle.
     parent: RefCell<Weak<InterpState>>,
     /// Actual child creation remains independent of the temporary reentrant parent handle.
     native_child_interpreter: Cell<bool>,
@@ -1183,11 +1184,12 @@ pub struct InterpState {
     /// default. A background error (e.g. a destructor failing during implicit
     /// teardown) is reported to it: `{*}$handler $message $options`.
     bgerror: RefCell<Option<obj::Owned>>,
-    /// Queued background errors `(message, options)`, drained by `update` (Tcl
-    /// defers them to the event loop rather than firing at the error site).
-    bg_queue: RefCell<Vec<(obj::Owned, obj::Owned)>>,
-    /// The event loop's pending timer + idle events (`after`/`vwait`/`update`).
-    events: RefCell<crate::cmd_event::EventQueue>,
+    /// Failures of this interpreter's callbacks and destructors that the
+    /// background-error handler has yet to see.
+    background_errors: RefCell<crate::cmd_event::BackgroundErrors>,
+    /// The pending timer and idle events (`after`/`vwait`/`update`), one queue
+    /// for an interpreter and its descendants.
+    events: std::cell::OnceCell<Rc<RefCell<crate::cmd_event::EventQueue>>>,
     /// Live coroutines (`coroutine`/`yield`), keyed by command name. Each holds
     /// the coroutine's saved execution context (swapped in/out on resume/yield)
     /// and the handoff channels to its worker thread (`cmd_coro`).
@@ -1468,7 +1470,21 @@ impl Interp {
     /// `update`, in `cmd_event`). Callers must drop the borrow before evaluating
     /// an event script.
     pub(crate) fn events_mut(&self) -> std::cell::RefMut<'_, crate::cmd_event::EventQueue> {
-        self.events.borrow_mut()
+        self.shared_events().borrow_mut()
+    }
+
+    fn shared_events(&self) -> &Rc<RefCell<crate::cmd_event::EventQueue>> {
+        self.events.get_or_init(Rc::default)
+    }
+
+    pub(crate) fn background_errors_mut(
+        &self,
+    ) -> std::cell::RefMut<'_, crate::cmd_event::BackgroundErrors> {
+        self.background_errors.borrow_mut()
+    }
+
+    pub(crate) fn is_deleted(&self) -> bool {
+        self.pending_delete.get()
     }
 
     /// A second owning handle to the same interpreter state (an `Rc` clone) —

@@ -96,12 +96,12 @@ impl Vm {
             Op::STR_CMP => {
                 let b = pop(f);
                 let a = pop(f);
-                let ord = (*a.to_str()).cmp(&b.to_str());
-                f.stack.push(Value::int(match ord {
-                    std::cmp::Ordering::Less => -1,
-                    std::cmp::Ordering::Equal => 0,
-                    std::cmp::Ordering::Greater => 1,
-                }));
+                let order = tcl_cmd_core::string::compare(
+                    self,
+                    &[a, b],
+                    tcl_cmd_core::string::CompareMode::Compare,
+                );
+                f.stack.push(try_core!(order));
             }
             _ => unreachable!("tick_comparison_instruction handles only comparison opcodes"),
         }

@@ -28,6 +28,7 @@
 
 use crate::error::CmdError;
 use crate::prefix::OptionTable;
+use crate::string::units;
 use tcl_dialect::TclVersion;
 use tcl_syntax::number::{self, Number, NumberSyntax, ParseFlags};
 use tcl_syntax::scalar_getter::{NativeScalarGetterKind, NativeScalarGetterProtocol};
@@ -211,6 +212,55 @@ pub fn class_check_in_release(
         return class_check(class, s, strict, numbers);
     }
     scan_c_int(s, numbers, release <= TclVersion::V8_5)
+}
+
+/// [`class_check_in_release`] of a string in Tcl's internal form. Half of a
+/// surrogate pair belongs to no character class.
+#[must_use]
+pub fn class_check_bytes(
+    class: &str,
+    bytes: &[u8],
+    strict: bool,
+    release: TclVersion,
+) -> (bool, i64) {
+    let units = units::decode(bytes, release);
+    // 8.6 looks a character past the BMP up by its low sixteen bits.
+    let classes_low_half = release == TclVersion::V8_6 && is_character_class(class);
+    let mut lone = None;
+    let text: String = units::join_pairs(&units, release)
+        .enumerate()
+        .map(|(at, point)| {
+            let point = if classes_low_half {
+                point & 0xffff
+            } else {
+                point
+            };
+            char::from_u32(point).unwrap_or_else(|| {
+                lone.get_or_insert(at);
+                char::REPLACEMENT_CHARACTER
+            })
+        })
+        .collect();
+    let Some(at) = lone.filter(|_| is_character_class(class)) else {
+        return class_check_in_release(class, &text, strict, release);
+    };
+    let before: String = text.chars().take(at).collect();
+    match class_check_in_release(class, &before, false, release) {
+        (true, _) => (false, i64::try_from(at).unwrap_or(i64::MAX)),
+        failed => failed,
+    }
+}
+
+/// Whether every character of `bytes` is in the character class `class`, as
+/// `INST_STR_CLASS` tests them. It reads 8.6's units one by one, so it finds
+/// a surrogate pair in no class where the command finds the character.
+#[must_use]
+pub fn compiled_class_check(class: &str, bytes: &[u8], release: TclVersion) -> bool {
+    let pairs = release == TclVersion::V8_6
+        && units::decode(bytes, release)
+            .iter()
+            .any(|unit| (0xd800..=0xdfff).contains(unit));
+    !pairs && class_check_bytes(class, bytes, false, release).0
 }
 
 fn scan_c_int(s: &str, numbers: NumberSyntax, unsigned_long_read: bool) -> (bool, i64) {
