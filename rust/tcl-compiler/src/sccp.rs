@@ -1280,8 +1280,7 @@ fn settled_result(
         refinements_at,
     } = run;
     let narrowing = Narrowing::new(&refinements, &refinements_at);
-    let mut conditions_catching_errors = HashSet::new();
-    let mut constant_branches = collect_constant_branches(
+    let (mut constant_branches, conditions_catching_errors) = collect_constant_branches(
         cfg,
         ssa,
         (&mut values, narrowing),
@@ -1289,7 +1288,6 @@ fn settled_result(
         order,
         BranchFold { grammar, driver },
         existence.as_ref().map(|run| &run.exits),
-        &mut conditions_catching_errors,
     );
     let rung = existence.map_or_else(RungResults::default, |run| run.finish(ssa));
     // The post-passes read the settled lattice, each block under the
@@ -4729,7 +4727,8 @@ fn sccp_process_terminator(
 /// Post-fixpoint sweep that records every reachable branch whose
 /// condition evaluated to a constant lattice value, and the definitions a
 /// condition the shared engine decided left untouched
-/// ([`record_condition_preserves`]). Extracted from [`sccp`].
+/// ([`record_condition_preserves`]), with the blocks of
+/// [`SccpResult::conditions_catching_errors`]. Extracted from [`sccp`].
 fn collect_constant_branches(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
@@ -4738,9 +4737,9 @@ fn collect_constant_branches(
     order: &[BlockId],
     fold: BranchFold<'_>,
     existence_exits: Option<&HashMap<BlockId, Vec<Existence>>>,
-    catching_errors: &mut HashSet<BlockId>,
-) -> Vec<ConstantBranch> {
+) -> (Vec<ConstantBranch>, HashSet<BlockId>) {
     let mut constant_branches: Vec<ConstantBranch> = Vec::new();
+    let mut catching_errors = HashSet::new();
     for bn in order {
         if !executable_blocks.contains(bn) {
             continue;
@@ -4807,7 +4806,7 @@ fn collect_constant_branches(
             None => {}
         }
     }
-    constant_branches
+    (constant_branches, catching_errors)
 }
 
 /// The post-passes over the settled lattice, block by block under the
