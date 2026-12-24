@@ -893,6 +893,10 @@ fn scan_tokens(
 ) -> BTreeSet<String> {
     let mut vars_found = BTreeSet::new();
     if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        vars_found.extend(
+            names_after_dollars(source)
+                .map(|name| crate::naming::element_var_name_braced(name, false).to_string()),
+        );
         return vars_found;
     }
     let source_map = SourceMap::new(source);
@@ -1136,13 +1140,35 @@ enum RefForms {
     Value,
 }
 
+/// Every name that follows a `$` in text nested too deeply to tokenise. It may
+/// name a literal's text too, which keeps a store and never loses a read.
+fn names_after_dollars(text: &str) -> impl Iterator<Item = &str> {
+    text.split('$').skip(1).filter_map(|rest| {
+        let name = rest.strip_prefix('{').map_or_else(
+            || {
+                let end = rest
+                    .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == ':'))
+                    .unwrap_or(rest.len());
+                &rest[..end]
+            },
+            |braced| braced.split('}').next().unwrap_or(braced),
+        );
+        (!name.is_empty()).then_some(name)
+    })
+}
+
 fn collect_ref_forms(
     text: &str,
     out: &mut Vec<(String, bool)>,
     config: LexerConfig,
     mode: RefForms,
+    depth: u32,
 ) {
     if text.is_empty() {
+        return;
+    }
+    if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        out.extend(names_after_dollars(text).map(|name| (name.to_owned(), false)));
         return;
     }
     let source_map = SourceMap::new(text);
@@ -1172,7 +1198,7 @@ fn collect_ref_forms(
                     && !matches!(mode, RefForms::Script)
                     && let Some((_, index)) = crate::naming::split_element_ref(form)
                 {
-                    collect_ref_forms(index, out, config, RefForms::Value);
+                    collect_ref_forms(index, out, config, RefForms::Value, depth + 1);
                 }
             }
             // `ExprSugar` is `JimTcl`'s `$(…)`. Its body is an *expression*
@@ -1185,7 +1211,7 @@ fn collect_ref_forms(
                         RefForms::Script => RefForms::Script,
                         RefForms::Value | RefForms::ValueScript => RefForms::ValueScript,
                     };
-                    collect_ref_forms(inner, out, config, inner_mode);
+                    collect_ref_forms(inner, out, config, inner_mode, depth + 1);
                 }
             }
             _ => {}
@@ -1230,6 +1256,7 @@ pub fn scan_var_ref_forms_braced_with_config(
         &mut out,
         config.nested().normalized(),
         RefForms::Script,
+        0,
     );
     out
 }
@@ -1244,6 +1271,7 @@ pub(crate) fn substituted_ref_forms(text: &str, config: LexerConfig) -> Vec<(Str
         &mut out,
         config.nested().normalized(),
         RefForms::Value,
+        0,
     );
     out
 }
@@ -1319,6 +1347,20 @@ mod tests {
         let text = format!("{}[incr n]{}", "$a(".repeat(depth), ")".repeat(depth));
         let texts = command_subst_texts_cfg(&text);
         assert!(texts.iter().any(|text| text.contains("incr n")));
+    }
+
+    #[test]
+    fn a_read_in_a_deeply_nested_index_is_still_reported_3337() {
+        let config = LexerConfig::default();
+        let depth = 100_000;
+        let text = format!("{}$k${{j}}{}", "$a(".repeat(depth), ")".repeat(depth));
+        let forms = substituted_ref_forms(&text, config);
+        for name in ["k", "j"] {
+            assert!(forms.iter().any(|(form, _)| form == name), "{name}");
+        }
+        let mut scanner = VarReferenceScanner::with_config(VarScanOptions::default(), config);
+        let names = scanner.scan_word(&text, &default_registry());
+        assert!(names.contains("k") && names.contains("j"));
     }
 
     #[test]
