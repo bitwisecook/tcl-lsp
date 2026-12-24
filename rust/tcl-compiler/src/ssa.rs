@@ -272,6 +272,13 @@ pub struct SsaFunction {
     /// reaches may read it, so a store to it is observed. What the code writes
     /// is the fresh version after the marker ([`Self::value_clobbers`]).
     unseen_call_versions: HashSet<(Symbol, Version)>,
+    /// The versions a diagnostic counts as read by such a call: a store in a
+    /// branch that only a merge placed for the call brings to it is not one,
+    /// unless the call names the variable or may alias it.
+    apparent_call_versions: HashSet<(Symbol, Version)>,
+    /// The merges placed only for such a call: nothing the source shows reads
+    /// them.
+    call_merges: HashSet<(Symbol, Version)>,
     /// Reads of a cell another spelling of the same frame may have written
     /// ([`crate::cell_reads`]).
     pub(crate) cell_reads: crate::cell_reads::CellReads,
@@ -360,6 +367,8 @@ impl SsaFunction {
             var_names: Vec::new(),
             var_to_symbol: FxHashMap::default(),
             unseen_call_versions: HashSet::new(),
+            apparent_call_versions: HashSet::new(),
+            call_merges: HashSet::new(),
             cell_reads: HashMap::new(),
         }
     }
@@ -379,6 +388,25 @@ impl SsaFunction {
         self.var_to_symbol
             .get(name)
             .is_some_and(|&sym| self.is_observed_by_unseen_call(sym, version))
+    }
+
+    /// Whether a diagnostic counts version `version` of `name` as read by a
+    /// call to code the module cannot see. The optimiser asks the stricter
+    /// [`Self::is_observed_by_unseen_call`].
+    #[must_use]
+    pub fn is_apparently_read_by_unseen_call(&self, name: &str, version: Version) -> bool {
+        self.var_to_symbol
+            .get(name)
+            .is_some_and(|&sym| self.apparent_call_versions.contains(&(sym, version)))
+    }
+
+    /// Whether version `version` of `name` is a merge placed only for a call to
+    /// code the module cannot see.
+    #[must_use]
+    pub fn is_call_merge(&self, name: &str, version: Version) -> bool {
+        self.var_to_symbol
+            .get(name)
+            .is_some_and(|&sym| self.call_merges.contains(&(sym, version)))
     }
 
     /// Executable version behind analysis-only scalar clobbers. Binding and
@@ -1325,14 +1353,14 @@ pub(crate) fn compute_phi_vars(
     registry: &CommandRegistry,
     elems: &ArrayElems,
 ) -> HashMap<BlockId, HashSet<String>> {
-    let (names, sites) = nonlocal_names_and_defsites(
+    let found = nonlocal_names_and_defsites(
         func,
         &func.reachable_blocks(),
         registry,
         elems,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
     );
-    place_phi_vars(func, df, &names, &sites)
+    place_phi_vars(func, df, &found.nonlocal_names, &found.defsites)
 }
 
 fn place_phi_vars(
@@ -1494,13 +1522,23 @@ fn expand_uses(direct_uses: &[String], direct_defs: &[String], elems: &ArrayElem
     out
 }
 
+/// What the placement of phis starts from.
+struct PhiCandidates {
+    /// The names a block reads that it has not written before.
+    nonlocal_names: FxHashSet<String>,
+    defsites: FxHashMap<String, FxHashSet<BlockId>>,
+    /// Those of `nonlocal_names` that only a call that [`may_read_any_name`]
+    /// reads.
+    merged_for_calls: FxHashSet<String>,
+}
+
 fn nonlocal_names_and_defsites(
     func: &cfg::Function,
     reachable: &HashSet<BlockId>,
     registry: &CommandRegistry,
     elems: &ArrayElems,
     config: tcl_lexer::LexerConfig,
-) -> (FxHashSet<String>, FxHashMap<String, FxHashSet<BlockId>>) {
+) -> PhiCandidates {
     let mut scanner = VarReferenceScanner::with_config(
         VarScanOptions {
             include_var_read_roles: true,
@@ -1596,15 +1634,17 @@ fn nonlocal_names_and_defsites(
     // Code the module cannot see may read any name, so a merge ahead of it is
     // one it observes.
     let ahead = blocks_ahead_of_unseen_code(func, reachable);
-    if !ahead.is_empty() {
-        nonlocal_names.extend(
-            defsites
-                .iter()
-                .filter(|(_, sites)| !sites.is_disjoint(&ahead))
-                .map(|(name, _)| name.clone()),
-        );
+    let merged_for_calls: FxHashSet<String> = defsites
+        .iter()
+        .filter(|(name, sites)| !nonlocal_names.contains(*name) && !sites.is_disjoint(&ahead))
+        .map(|(name, _)| name.clone())
+        .collect();
+    nonlocal_names.extend(merged_for_calls.iter().cloned());
+    PhiCandidates {
+        nonlocal_names,
+        defsites,
+        merged_for_calls,
     }
-    (nonlocal_names, defsites)
 }
 
 /// The blocks from whose end control can pass to a call that
@@ -3131,6 +3171,11 @@ struct RenameOutputs {
     stmt_infos: HashMap<BlockId, Vec<SsaStatement>>,
     /// The versions live at each call that [`may_read_any_name`].
     unseen_call_versions: Vec<(String, Version)>,
+    /// Those of them that a diagnostic counts as read, with every version they
+    /// merge.
+    named_call_versions: Vec<(String, Version)>,
+    /// Those of them that a diagnostic counts as read by themselves.
+    plain_call_versions: Vec<(String, Version)>,
 }
 
 /// Add variable definitions introduced through a registry-typed instance's
@@ -3422,6 +3467,9 @@ struct RenameWalk {
     out: RenameOutputs,
     value_clobbers: ValueClobbers,
     clobber_bindings: FxHashMap<(Symbol, Version), Version>,
+    /// For each merge placed only for a call to unseen code, the version its
+    /// block would otherwise start with.
+    before_merge: HashMap<(String, Version), Version>,
 }
 
 impl RenameWalk {
@@ -3451,6 +3499,7 @@ impl RenameWalk {
             out,
             value_clobbers: HashMap::new(),
             clobber_bindings: FxHashMap::default(),
+            before_merge: HashMap::new(),
         }
     }
 
@@ -3460,6 +3509,36 @@ impl RenameWalk {
             .get(var)
             .and_then(|s| s.last().copied())
             .unwrap_or(0)
+    }
+
+    /// Record what a diagnostic counts as read by the call that `marker` marks,
+    /// of the versions `live` there.
+    fn record_apparent_reads(
+        &mut self,
+        marker: &Statement,
+        block: &[Statement],
+        live: &HashMap<String, Version>,
+    ) {
+        let unseen = is_unseen_call_marker(marker);
+        let args = block.iter().find_map(|stmt| match stmt {
+            Statement::Call { args, .. }
+                if stmt.span() == marker.span() && !is_effect_marker(stmt) =>
+            {
+                Some(args.as_slice())
+            }
+            _ => None,
+        });
+        for (name, &version) in live {
+            if !unseen || args.is_some_and(|args| args.contains(name)) {
+                self.out.named_call_versions.push((name.clone(), version));
+                continue;
+            }
+            let mut key = (name.clone(), version);
+            while let Some(&before) = self.before_merge.get(&key) {
+                key.1 = before;
+            }
+            self.out.plain_call_versions.push(key);
+        }
     }
 
     /// The names with a live version that `mentions` may read.
@@ -3628,13 +3707,12 @@ impl RenameWalk {
     fn enter_block(
         &mut self,
         frame: &mut RenameFrame,
-        func: &cfg::Function,
         phi_vars: &HashMap<BlockId, HashSet<String>>,
-        registry: &CommandRegistry,
-        elems: &ArrayElems,
+        inputs: &RenameInputs<'_>,
         clobbers: &UnseenCallClobberNames,
     ) {
         let bn = frame.block;
+        let (func, registry, elems) = (inputs.func, inputs.registry, inputs.elems);
 
         // Process phi nodes — push new versions.
         let mut phi_var_list: Vec<String> = phi_vars
@@ -3643,7 +3721,11 @@ impl RenameWalk {
         phi_var_list.sort();
 
         for var in &phi_var_list {
+            let before = self.top(var);
             let ver = self.push_new(var);
+            if inputs.merged_for_calls.contains(var) {
+                self.before_merge.insert((var.clone(), ver), before);
+            }
             frame.pushed_vars.push(var.clone());
             self.out
                 .phi_versions
@@ -3672,6 +3754,7 @@ impl RenameWalk {
                 // read each of them.
                 if may_read_any_name(stmt) {
                     let live = self.visible_versions(bn);
+                    self.record_apparent_reads(stmt, &stmts, &live);
                     self.out.unseen_call_versions.extend(live);
                 }
                 self.out.stmt_infos.get_mut(&bn).unwrap().push(info);
@@ -3794,7 +3877,11 @@ pub(crate) fn build_ssa_for_entry(
     let df = compute_dominance_frontier(effective, &idom);
     let tree = build_dom_tree(&idom);
     let elems = collect_array_elems(effective, registry, config);
-    let (nonlocal_names, mut defsites) = nonlocal_names_and_defsites(
+    let PhiCandidates {
+        nonlocal_names,
+        mut defsites,
+        merged_for_calls,
+    } = nonlocal_names_and_defsites(
         effective,
         &effective.reachable_blocks(),
         registry,
@@ -3808,6 +3895,7 @@ pub(crate) fn build_ssa_for_entry(
         config,
         tree: &tree,
         elems: &elems,
+        merged_for_calls: &merged_for_calls,
     };
     let initial = build_ssa_inner(&inputs, &phi_vars, &HashMap::new());
     let clobbers = unseen_call_clobbers(func, &initial, registry, entry_bindings);
@@ -3936,6 +4024,7 @@ struct RenameInputs<'a> {
     config: tcl_lexer::LexerConfig,
     tree: &'a HashMap<BlockId, Vec<BlockId>>,
     elems: &'a ArrayElems,
+    merged_for_calls: &'a FxHashSet<String>,
 }
 
 fn build_ssa_inner(
@@ -3948,7 +4037,7 @@ fn build_ssa_inner(
         registry,
         config,
         tree,
-        elems,
+        ..
     } = *inputs;
 
     // 2. Set up rename state: the transient version stacks / counters, the
@@ -3972,7 +4061,7 @@ fn build_ssa_inner(
     while let Some(frame) = stack.last_mut() {
         match frame.phase {
             RenamePhase::Enter => {
-                walk.enter_block(frame, func, phi_vars, registry, elems, clobbers);
+                walk.enter_block(frame, phi_vars, inputs, clobbers);
                 frame.phase = RenamePhase::ProcessChildren;
             }
 
@@ -4014,6 +4103,18 @@ fn build_ssa_inner(
         .map(|(name, version)| (walk.interner.intern(&name), version))
         .collect();
     let unseen_call_versions = with_merged_versions(unseen_call_versions, &ssa_blocks);
+    let named = std::mem::take(&mut walk.out.named_call_versions)
+        .into_iter()
+        .map(|(name, version)| (walk.interner.intern(&name), version))
+        .collect();
+    let mut apparent_call_versions = with_merged_versions(named, &ssa_blocks);
+    for (name, version) in std::mem::take(&mut walk.out.plain_call_versions) {
+        apparent_call_versions.insert((walk.interner.intern(&name), version));
+    }
+    let call_merges = std::mem::take(&mut walk.before_merge)
+        .into_keys()
+        .map(|(name, version)| (walk.interner.intern(&name), version))
+        .collect();
     SsaFunction {
         name: func.name.clone(),
         entry: func.entry,
@@ -4027,6 +4128,8 @@ fn build_ssa_inner(
         var_names: walk.interner.names,
         var_to_symbol: walk.interner.to_symbol,
         unseen_call_versions,
+        apparent_call_versions,
+        call_merges,
         cell_reads: HashMap::new(),
     }
 }
@@ -4373,6 +4476,8 @@ mod tests {
             var_names: Vec::new(),
             var_to_symbol: rustc_hash::FxHashMap::default(),
             unseen_call_versions: HashSet::new(),
+            apparent_call_versions: HashSet::new(),
+            call_merges: HashSet::new(),
             cell_reads: HashMap::new(),
         };
         assert_eq!(func.name, "::test");

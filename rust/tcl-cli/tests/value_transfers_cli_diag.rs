@@ -3047,10 +3047,11 @@ fn elements_with_a_computed_key_do_not_shimmer() {
     }
 }
 
-/// #3516: a call reads no store that comes after it, so the store is unused
-/// where no path leads from it to such a call.
+/// #3516: `tcl opt` keeps a store that a call to unseen code may read. The store
+/// is still reported as unused where the call does not name the variable, and
+/// where no path leads from the store to the call.
 #[test]
-fn a_store_after_an_unseen_call_is_unused_3516() {
+fn an_unused_store_is_reported_beside_an_unseen_call_3516() {
     let unused = [
         "proc p {r} {other $r; if {$r} {set q 1} else {set q 2}; return $r}\n",
         "proc p {r} {if {$r} {other $r; set q 1}; return $r}\n",
@@ -3058,11 +3059,17 @@ fn a_store_after_an_unseen_call_is_unused_3516() {
          proc ::m::p {r} {if {$r} {set q [::m::rf $r 1]}; return $r}\n",
         "proc p {a} {set q 1; catch {return x {*}$a}}\n",
         "proc p {a} {if {$a} {set q 1}; catch {return -options $a x}}\n",
+        "proc p {r} {if {$r} {set q 1}; other $r}\n",
+        "proc p {r} {if {$r} {set q 1} else {set q 2}; other $r; return $r}\n",
+        "proc p {r} {foreach i $r {other $i; if {$i} {set q 1}}; return $r}\n",
+        "proc p {r} {while {$r} {set q 1; incr r -1}; other $r}\n",
+        "proc p {r} {if {$r} {set q 1} else {set q 2}; catch {other $r}; return $r}\n",
     ];
     let read = [
-        "proc p {r} {if {$r} {set q 1} else {set q 2}; other $r; return $r}\n",
-        "proc p {r} {foreach i $r {other $i; if {$i} {set q 1} else {set q 2}}; return $r}\n",
-        "proc p {r} {if {$r} {set q 1} else {set q 2}; catch {other $r}; return $r}\n",
+        "proc p {r} {if {$r} {set q 1}; other q}\n",
+        "proc p {r} {if {$r} {set q 1} else {set q 2}; other $r q; return $r}\n",
+        "proc show n {upvar 1 $n v; puts $v}\n\
+         proc p {r} {if {$r} {set q 1} else {set q 2}; foreach n q {show $n}}\n",
         "proc p {r} {if {$r} {set q 1} else {set q 2}; catch {eval $r}; return $r}\n",
     ];
     for (sources, reported) in [(&unused[..], true), (&read[..], false)] {
