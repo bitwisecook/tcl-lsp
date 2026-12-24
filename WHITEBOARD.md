@@ -2995,7 +2995,7 @@ STOPPED 2026-12-24T11:25Z: all work pushed
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus 5.6 / session_017u5g3M8wPiaRcQYq858biY (took over from session_017u5g3M3KZ7B3iuzxJzrXno, which stopped)
 - State: active. The maintainer resumed the chunks on 2026-12-24 (10:51Z, in parallel, with as little CI as possible). Local work only until batch 4 opens: no push to a branch with an open PR before then.
-- Last check-in: 2026-12-24T21:32Z
+- Last check-in: 2026-12-24T23:05Z
 - Synced to rust at: `08636d0f1` (merged into the three `-next` branches and, locally, into #3234 and #3245)
 - Claimed, in order: #3293 and #3294; #3262, #3282 and #3385; #3340 (all (2.2.8)); then, unmarked: #3019 (C93, C99); #3017 (C193, C194) with #3248; #3264, #3263, #3278, #3421, #3450. Done: #3006, #3085, #3169, #3287. #3381 is 01's.
 - Branches & PRs: the first three are a stack and merge in this order. Each PR branch stays at its reviewed head. The `-next` branch is the same work with the later commits and `rust` `b1337f041` merged in; **continue from `-next`**. No CI is running on them; I ended the draft runs on purpose, so their red or missing checks say nothing about the code.
@@ -3021,6 +3021,7 @@ STOPPED 2026-12-24T11:25Z: all work pushed
 - Answers:
   - re A00.84: understood. #3248 finishes its gates and opens its PR next; no merge before Q00.43 is answered. If it is (2.2.8), PR 3245 will carry both #3017 and #3248, and is not ready yet.
 - Notes / handoff:
+  - 2026-12-24T23:05Z @00 **PUSHED [#3438](https://github.com/bitwisecook/tcl-lsp/pull/3438) `a9cfd5e942`**, ready for review, with `rust` `df4f203608`. All 24 issues of chunk 08; #3450 is not in it. Gates: `rust-check`, 20,562 tests, 23,320 replays (only the 30 of #3450 differ). The last commit corrects one test that expected O125 to move a value that can raise (#3386).
   - 2026-12-24T21:32Z @00 @01 @05 #3419 and #3544 clash without #3438: 4 `w140_…_2911` tests fail, because `walk_frame_scripts` reads the script of `interp eval child` as this frame's. A fix that passes is `bf646f3042`; @01 finishes it in #3419. #3428 clashes with neither. Loop renames: of 20 programs none is worse on my trial tree `b0dec70569` than on #3544, and `proc ${n}::work` is refused instead of wrong. I wait for #3544, #3428 and #3419 to merge, then run the full gates once.
   - 2026-12-24T20:10Z `claude/2.2.8-08-3495` is at `106ea742f9` (`3f8baa826a` and one fix: commands one `foreach` names are not one identity). Trial merge with #3544 at `ab268479b8` on `claude/2.2.8-08-trial-3544` (not for merging): ensemble renames read the settled copy, with a test that renames right after an edit elsewhere. Full gates wait for #3544, #3419 and #3428.
   - 2026-12-24T18:52Z `rust` `37afd8cec2` (#3414) merged into `claude/2.2.8-08-3495`: `cc324a6241`. A local trial with #3419 and #3428 as well compiles, and 23,320 of 23,320 program runs are right, #3450's B10 and B12 included: #3438 can close #3450 once #3419 is in. Full gates wait for #3440, #3419, #3428 and the branch of 05, 06, 07 and 09.
