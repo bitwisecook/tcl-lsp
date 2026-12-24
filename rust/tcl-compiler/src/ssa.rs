@@ -3376,6 +3376,8 @@ struct RenameWalk {
     global: bool,
     version_counter: HashMap<String, Version>,
     stacks: HashMap<String, Vec<Version>>,
+    /// Names whose top version changed since the last unseen call marker.
+    moved_since_marker: HashSet<String>,
     scanner: VarReferenceScanner,
     interner: VarInterner,
     out: RenameOutputs,
@@ -3397,6 +3399,7 @@ impl RenameWalk {
             global: func.top_level,
             version_counter: HashMap::new(),
             stacks: HashMap::new(),
+            moved_since_marker: HashSet::new(),
             scanner: VarReferenceScanner::with_config(
                 VarScanOptions {
                     include_var_read_roles: true,
@@ -3436,21 +3439,31 @@ impl RenameWalk {
         let vn = self.version_counter.get(var).copied().unwrap_or(0) + 1;
         self.version_counter.insert(var.to_owned(), vn);
         self.stacks.entry(var.to_owned()).or_default().push(vn);
+        self.moved_since_marker.insert(var.to_owned());
         vn
     }
 
     /// Snapshot the currently-visible (var, version) pairs (those with a live
-    /// version > 0), including this block's phi targets.
-    fn visible_versions(&self, bn: BlockId) -> HashMap<String, Version> {
-        let mut visible_vars: BTreeSet<String> = self.stacks.keys().cloned().collect();
-        visible_vars.extend(self.out.phi_versions[&bn].keys().cloned());
-        visible_vars
+    /// version > 0).
+    fn visible_versions(&self) -> HashMap<String, Version> {
+        self.stacks
             .iter()
-            .filter_map(|v| {
-                let t = self.top(v);
-                (t > 0).then(|| (v.clone(), t))
+            .filter_map(|(name, versions)| {
+                let top = *versions.last()?;
+                (top > 0).then(|| (name.clone(), top))
             })
             .collect()
+    }
+
+    /// Record the versions live at an unseen call marker. A version that was
+    /// already on top at the previous marker is recorded already.
+    fn record_unseen_call(&mut self) {
+        for name in std::mem::take(&mut self.moved_since_marker) {
+            let top = self.top(&name);
+            if top > 0 {
+                self.out.unseen_call_versions.push((name, top));
+            }
+        }
     }
 
     /// Rename one statement's uses and defs into SSA form: look up each read's
@@ -3618,7 +3631,7 @@ impl RenameWalk {
         }
 
         // Record entry versions.
-        let ev = self.visible_versions(bn);
+        let ev = self.visible_versions();
         *self.out.entry_versions.get_mut(&bn).unwrap() = ev;
 
         // Process statements.
@@ -3630,8 +3643,7 @@ impl RenameWalk {
                 // ones it leaves are pushed below: the code it reaches may
                 // read each of them.
                 if is_unseen_call_marker(stmt) {
-                    let live = self.visible_versions(bn);
-                    self.out.unseen_call_versions.extend(live);
+                    self.record_unseen_call();
                 }
                 self.out.stmt_infos.get_mut(&bn).unwrap().push(info);
                 if let Some(names) = clobbers.get(&bn).and_then(|markers| markers.get(&index)) {
@@ -3664,7 +3676,7 @@ impl RenameWalk {
         }
 
         // Record exit versions.
-        let xv = self.visible_versions(bn);
+        let xv = self.visible_versions();
         *self.out.exit_versions.get_mut(&bn).unwrap() = xv;
 
         // Fill in phi incoming edges for successors — the terminator's
@@ -3927,6 +3939,7 @@ fn build_ssa_inner(
                                 walk.stacks.remove(var);
                             }
                         }
+                        walk.moved_since_marker.insert(var.clone());
                     }
                     stack.pop();
                 }
@@ -6310,6 +6323,24 @@ mod tests {
         ] {
             let ssa = ssa_of_function(source, "::top");
             assert!(ssa.name_is_observed_by_unseen_call("x", 1), "{source}");
+        }
+    }
+
+    /// Leaving a branch brings the version from before it back, and a call in
+    /// the other branch may read that one.
+    #[test]
+    fn an_unseen_call_records_a_version_the_other_branch_hid() {
+        for (first, second) in [("set x 2\n foo", "foo"), ("foo", "set x 2\n foo")] {
+            let source = format!(
+                "proc p {{c}} {{\n set x 1\n if {{$c}} {{\n {first}\n }} else {{\n {second}\n }}\n}}\n"
+            );
+            let ssa = ssa_of_function(&source, "::p");
+            for version in [1, 2] {
+                assert!(
+                    ssa.name_is_observed_by_unseen_call("x", version),
+                    "{version}: {source}"
+                );
+            }
         }
     }
 
