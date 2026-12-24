@@ -1,0 +1,990 @@
+==== 8.4 file ====
+type-alone 1 {wrong # args: should be "file type name"} NONE
+type 0 {file directory characterSpecial} {}
+type-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+size-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-alone 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} NONE
+link-many 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} NONE
+link-kind 1 {bad switch "-foo": must be -symbolic or -hard} NONE
+link-kind-ambiguous 1 {ambiguous switch "-": must be -symbolic or -hard} NONE
+link 0 {link 1} {}
+link-read 0 1 {}
+link-abbreviated 0 link {}
+link-hard 0 {file one} {}
+link-exists 1 {could not create new link "@l": that path already exists} NONE
+link-no-target 1 {could not create new link "@l3" since target "@nope" doesn't exist} NONE
+link-hard-no-target 1 {could not create new link "@l3" since target "@nope" doesn't exist} NONE
+link-no-parent 1 {could not create new link "@no/l" since target "@a" doesn't exist} NONE
+link-relative 1 {could not create new link "@d/l" since target "../a" doesn't exist} NONE
+link-relative-none 1 {could not create new link "@l3" since target "not-beside-the-link" doesn't exist} NONE
+link-not-a-link 1 {could not read link "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+link-missing 1 {could not read link "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+readlink-alone 1 {wrong # args: should be "file readlink name"} NONE
+readlink-file 1 {could not readlink "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+readlink-missing 1 {could not readlink "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+dangling 0 {0 link} {}
+dangling-time 1 {could not read "@dl": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-over-dangling 1 {could not create new link "@dl": that path already exists} NONE
+stat-alone 1 {wrong # args: should be "file stat name varName"} NONE
+stat-many 1 {wrong # args: should be "file stat name varName"} NONE
+stat-fields 0 {atime ctime dev gid ino mode mtime nlink size type uid} {}
+stat 0 {3 file 100750 2} {}
+stat-dictionary 1 {wrong # args: should be "file stat name varName"} NONE
+stat-link 0 file {}
+lstat-link 0 link {}
+lstat-alone 1 {wrong # args: should be "file lstat name varName"} NONE
+stat-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+stat-scalar 1 {can't set "scalar(dev)": variable isn't array} NONE
+stat-under-file 1 {could not read "@a/x": not a directory} {POSIX ENOTDIR {not a directory}}
+atime-alone 1 {wrong # args: should be "file atime name ?time?"} NONE
+mtime-many 1 {wrong # args: should be "file mtime name ?time?"} NONE
+mtime-set 0 {2000 2000} {}
+atime-set 0 {1000 1000 2000} {}
+mtime-negative 0 -5 {}
+mtime-bad 1 {expected integer but got "xx"} NONE
+mtime-too-big 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+mtime-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-missing-set 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-directory 0 3000 {}
+owned 0 {1 0} {}
+owned-alone 1 {wrong # args: should be "file owned name"} NONE
+executable 0 {0 1 1 0} {}
+readable 0 {1 1 0} {}
+readable-alone 1 {wrong # args: should be "file readable name"} NONE
+system 0 {native native} {}
+system-alone 1 {wrong # args: should be "file system name"} NONE
+volumes-many 1 {wrong # args: should be "file volumes"} NONE
+channels 0 {{stderr stdin stdout} 1 {}} {}
+channels-many 1 {wrong # args: should be "file channels ?pattern?"} NONE
+attributes-alone 1 {wrong # args: should be "file attributes name ?option? ?value? ?option value ...?"} NONE
+attributes-mode 0 {00740 040750} {}
+attributes-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-set-none 1 {could not set permissions for file "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-odd 1 {value for "-group" missing} NONE
+attributes-owner 1 {could not set owner for file "@a": user "no such user" does not exist} NONE
+attributes-group 1 {could not set group for file "@a": group "no such group" does not exist} NONE
+attributes-format 1 {unknown permission string format "foo"} NONE
+tempfile-many 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+tempfile 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+tempfile-unnamed 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+tempfile-no-parent 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+tempfile-variable 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+tempdir-many 1 {bad option "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+tempdir 1 {bad option "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+tempdir-in 1 {bad option "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+tempdir-no-parent 1 {bad option "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+{mode 0} 0 00000 {}
+{mode 0600} 0 00600 {}
+{mode 00755} 0 00755 {}
+{mode  0755} 0 00755 {}
+{mode 420} 0 00644 {}
+{mode 0x1ff} 0 00777 {}
+{mode rwx} 1 {unknown permission string format "rwx"} NONE
+{mode rwxr-x---} 0 00750 {}
+{mode ---------} 0 00000 {}
+{mode u=rwx,g=rx,o=} 0 00750 {}
+{mode a=r} 0 00444 {}
+{mode +} 0 00644 {}
+{mode -} 0 00644 {}
+{mode =} 0 00000 {}
+{mode u} 0 00644 {}
+{mode u+x,} 0 00744 {}
+{mode u,} 1 {unknown permission string format "u,"} NONE
+{mode ,} 1 {unknown permission string format ","} NONE
+{mode } 0 00644 {}
+{mode ug=rw} 0 00664 {}
+{mode u+r+w} 1 {unknown permission string format "u+r+w"} NONE
+{mode u=g} 1 {unknown permission string format "u=g"} NONE
+{mode x+u} 1 {unknown permission string format "x+u"} NONE
+{mode u-w,g-w} 0 00444 {}
+==== 8.4 stdin ====
+type-alone 1 {wrong # args: should be "file type name"} NONE
+type 0 {file directory characterSpecial} {}
+type-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+size-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-alone 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} NONE
+link-many 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} NONE
+link-kind 1 {bad switch "-foo": must be -symbolic or -hard} NONE
+link-kind-ambiguous 1 {ambiguous switch "-": must be -symbolic or -hard} NONE
+link 0 {link 1} {}
+link-read 0 1 {}
+link-abbreviated 0 link {}
+link-hard 0 {file one} {}
+link-exists 1 {could not create new link "@l": that path already exists} NONE
+link-no-target 1 {could not create new link "@l3" since target "@nope" doesn't exist} NONE
+link-hard-no-target 1 {could not create new link "@l3" since target "@nope" doesn't exist} NONE
+link-no-parent 1 {could not create new link "@no/l" since target "@a" doesn't exist} NONE
+link-relative 1 {could not create new link "@d/l" since target "../a" doesn't exist} NONE
+link-relative-none 1 {could not create new link "@l3" since target "not-beside-the-link" doesn't exist} NONE
+link-not-a-link 1 {could not read link "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+link-missing 1 {could not read link "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+readlink-alone 1 {wrong # args: should be "file readlink name"} NONE
+readlink-file 1 {could not readlink "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+readlink-missing 1 {could not readlink "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+dangling 0 {0 link} {}
+dangling-time 1 {could not read "@dl": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-over-dangling 1 {could not create new link "@dl": that path already exists} NONE
+stat-alone 1 {wrong # args: should be "file stat name varName"} NONE
+stat-many 1 {wrong # args: should be "file stat name varName"} NONE
+stat-fields 0 {atime ctime dev gid ino mode mtime nlink size type uid} {}
+stat 0 {3 file 100750 2} {}
+stat-dictionary 1 {wrong # args: should be "file stat name varName"} NONE
+stat-link 0 file {}
+lstat-link 0 link {}
+lstat-alone 1 {wrong # args: should be "file lstat name varName"} NONE
+stat-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+stat-scalar 1 {can't set "scalar(dev)": variable isn't array} NONE
+stat-under-file 1 {could not read "@a/x": not a directory} {POSIX ENOTDIR {not a directory}}
+atime-alone 1 {wrong # args: should be "file atime name ?time?"} NONE
+mtime-many 1 {wrong # args: should be "file mtime name ?time?"} NONE
+mtime-set 0 {2000 2000} {}
+atime-set 0 {1000 1000 2000} {}
+mtime-negative 0 -5 {}
+mtime-bad 1 {expected integer but got "xx"} NONE
+mtime-too-big 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+mtime-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-missing-set 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-directory 0 3000 {}
+owned 0 {1 0} {}
+owned-alone 1 {wrong # args: should be "file owned name"} NONE
+executable 0 {0 1 1 0} {}
+readable 0 {1 1 0} {}
+readable-alone 1 {wrong # args: should be "file readable name"} NONE
+system 0 {native native} {}
+system-alone 1 {wrong # args: should be "file system name"} NONE
+volumes-many 1 {wrong # args: should be "file volumes"} NONE
+channels 0 {{stderr stdin stdout} 1 {}} {}
+channels-many 1 {wrong # args: should be "file channels ?pattern?"} NONE
+attributes-alone 1 {wrong # args: should be "file attributes name ?option? ?value? ?option value ...?"} NONE
+attributes-mode 0 {00740 040750} {}
+attributes-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-set-none 1 {could not set permissions for file "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-odd 1 {value for "-group" missing} NONE
+attributes-owner 1 {could not set owner for file "@a": user "no such user" does not exist} NONE
+attributes-group 1 {could not set group for file "@a": group "no such group" does not exist} NONE
+attributes-format 1 {unknown permission string format "foo"} NONE
+tempfile-many 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+tempfile 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+tempfile-unnamed 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+tempfile-no-parent 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+tempfile-variable 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+tempdir-many 1 {bad option "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+tempdir 1 {bad option "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+tempdir-in 1 {bad option "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+tempdir-no-parent 1 {bad option "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} NONE
+{mode 0} 0 00000 {}
+{mode 0600} 0 00600 {}
+{mode 00755} 0 00755 {}
+{mode  0755} 0 00755 {}
+{mode 420} 0 00644 {}
+{mode 0x1ff} 0 00777 {}
+{mode rwx} 1 {unknown permission string format "rwx"} NONE
+{mode rwxr-x---} 0 00750 {}
+{mode ---------} 0 00000 {}
+{mode u=rwx,g=rx,o=} 0 00750 {}
+{mode a=r} 0 00444 {}
+{mode +} 0 00644 {}
+{mode -} 0 00644 {}
+{mode =} 0 00000 {}
+{mode u} 0 00644 {}
+{mode u+x,} 0 00744 {}
+{mode u,} 1 {unknown permission string format "u,"} NONE
+{mode ,} 1 {unknown permission string format ","} NONE
+{mode } 0 00644 {}
+{mode ug=rw} 0 00664 {}
+{mode u+r+w} 1 {unknown permission string format "u+r+w"} NONE
+{mode u=g} 1 {unknown permission string format "u=g"} NONE
+{mode x+u} 1 {unknown permission string format "x+u"} NONE
+{mode u-w,g-w} 0 00444 {}
+==== 8.5 file ====
+type-alone 1 {wrong # args: should be "file type name"} NONE
+type 0 {file directory characterSpecial} {}
+type-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+size-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-alone 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} NONE
+link-many 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} NONE
+link-kind 1 {bad switch "-foo": must be -symbolic or -hard} {TCL LOOKUP INDEX switch -foo}
+link-kind-ambiguous 1 {ambiguous switch "-": must be -symbolic or -hard} {TCL LOOKUP INDEX switch -}
+link 0 {link 1} {}
+link-read 0 1 {}
+link-abbreviated 0 link {}
+link-hard 0 {file one} {}
+link-exists 1 {could not create new link "@l": that path already exists} NONE
+link-no-target 1 {could not create new link "@l3": target "@nope" doesn't exist} NONE
+link-hard-no-target 1 {could not create new link "@l3": target "@nope" doesn't exist} NONE
+link-no-parent 1 {could not create new link "@no/l": no such file or directory} NONE
+link-relative 0 {../a one} {}
+link-relative-none 1 {could not create new link "@l3": target "not-beside-the-link" doesn't exist} NONE
+link-not-a-link 1 {could not read link "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+link-missing 1 {could not read link "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+readlink-alone 1 {wrong # args: should be "file readlink name"} NONE
+readlink-file 1 {could not readlink "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+readlink-missing 1 {could not readlink "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+dangling 0 {0 link} {}
+dangling-time 1 {could not read "@dl": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-over-dangling 1 {could not create new link "@dl": that path already exists} NONE
+stat-alone 1 {wrong # args: should be "file stat name varName"} NONE
+stat-many 1 {wrong # args: should be "file stat name varName"} NONE
+stat-fields 0 {atime blksize blocks ctime dev gid ino mode mtime nlink size type uid} {}
+stat 0 {3 file 100750 2} {}
+stat-dictionary 1 {wrong # args: should be "file stat name varName"} NONE
+stat-link 0 file {}
+lstat-link 0 link {}
+lstat-alone 1 {wrong # args: should be "file lstat name varName"} NONE
+stat-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+stat-scalar 1 {can't set "scalar(dev)": variable isn't array} NONE
+stat-under-file 1 {could not read "@a/x": not a directory} {POSIX ENOTDIR {not a directory}}
+atime-alone 1 {wrong # args: should be "file atime name ?time?"} NONE
+mtime-many 1 {wrong # args: should be "file mtime name ?time?"} NONE
+mtime-set 0 {2000 2000} {}
+atime-set 0 {1000 1000 2000} {}
+mtime-negative 0 -5 {}
+mtime-bad 1 {expected integer but got "xx"} {TCL VALUE NUMBER}
+mtime-too-big 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+mtime-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-missing-set 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-directory 0 3000 {}
+owned 0 {1 0} {}
+owned-alone 1 {wrong # args: should be "file owned name"} NONE
+executable 0 {0 1 1 0} {}
+readable 0 {1 1 0} {}
+readable-alone 1 {wrong # args: should be "file readable name"} NONE
+system 0 {native native} {}
+system-alone 1 {wrong # args: should be "file system name"} NONE
+volumes-many 1 {wrong # args: should be "file volumes"} NONE
+channels 0 {{stderr stdin stdout} 1 {}} {}
+channels-many 1 {wrong # args: should be "file channels ?pattern?"} NONE
+attributes-alone 1 {wrong # args: should be "file attributes name ?option? ?value? ?option value ...?"} NONE
+attributes-mode 0 {00740 040750} {}
+attributes-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-set-none 1 {could not set permissions for file "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-odd 1 {value for "-group" missing} NONE
+attributes-owner 1 {could not set owner for file "@a": user "no such user" does not exist} NONE
+attributes-group 1 {could not set group for file "@a": group "no such group" does not exist} NONE
+attributes-format 1 {unknown permission string format "foo"} NONE
+tempfile-many 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempfile}
+tempfile 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempfile}
+tempfile-unnamed 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempfile}
+tempfile-no-parent 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempfile}
+tempfile-variable 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempfile}
+tempdir-many 1 {bad option "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempdir}
+tempdir 1 {bad option "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempdir}
+tempdir-in 1 {bad option "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempdir}
+tempdir-no-parent 1 {bad option "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempdir}
+{mode 0} 0 00000 {}
+{mode 0600} 0 00600 {}
+{mode 00755} 0 00755 {}
+{mode  0755} 0 00755 {}
+{mode 420} 0 00644 {}
+{mode 0x1ff} 0 00777 {}
+{mode rwx} 1 {unknown permission string format "rwx"} NONE
+{mode rwxr-x---} 0 00750 {}
+{mode ---------} 0 00000 {}
+{mode u=rwx,g=rx,o=} 0 00750 {}
+{mode a=r} 0 00444 {}
+{mode +} 0 00644 {}
+{mode -} 0 00644 {}
+{mode =} 0 00000 {}
+{mode u} 0 00644 {}
+{mode u+x,} 0 00744 {}
+{mode u,} 1 {unknown permission string format "u,"} NONE
+{mode ,} 1 {unknown permission string format ","} NONE
+{mode } 0 00644 {}
+{mode ug=rw} 0 00664 {}
+{mode u+r+w} 1 {unknown permission string format "u+r+w"} NONE
+{mode u=g} 1 {unknown permission string format "u=g"} NONE
+{mode x+u} 1 {unknown permission string format "x+u"} NONE
+{mode u-w,g-w} 0 00444 {}
+==== 8.5 stdin ====
+type-alone 1 {wrong # args: should be "file type name"} NONE
+type 0 {file directory characterSpecial} {}
+type-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+size-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-alone 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} NONE
+link-many 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} NONE
+link-kind 1 {bad switch "-foo": must be -symbolic or -hard} {TCL LOOKUP INDEX switch -foo}
+link-kind-ambiguous 1 {ambiguous switch "-": must be -symbolic or -hard} {TCL LOOKUP INDEX switch -}
+link 0 {link 1} {}
+link-read 0 1 {}
+link-abbreviated 0 link {}
+link-hard 0 {file one} {}
+link-exists 1 {could not create new link "@l": that path already exists} NONE
+link-no-target 1 {could not create new link "@l3": target "@nope" doesn't exist} NONE
+link-hard-no-target 1 {could not create new link "@l3": target "@nope" doesn't exist} NONE
+link-no-parent 1 {could not create new link "@no/l": no such file or directory} NONE
+link-relative 0 {../a one} {}
+link-relative-none 1 {could not create new link "@l3": target "not-beside-the-link" doesn't exist} NONE
+link-not-a-link 1 {could not read link "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+link-missing 1 {could not read link "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+readlink-alone 1 {wrong # args: should be "file readlink name"} NONE
+readlink-file 1 {could not readlink "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+readlink-missing 1 {could not readlink "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+dangling 0 {0 link} {}
+dangling-time 1 {could not read "@dl": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-over-dangling 1 {could not create new link "@dl": that path already exists} NONE
+stat-alone 1 {wrong # args: should be "file stat name varName"} NONE
+stat-many 1 {wrong # args: should be "file stat name varName"} NONE
+stat-fields 0 {atime blksize blocks ctime dev gid ino mode mtime nlink size type uid} {}
+stat 0 {3 file 100750 2} {}
+stat-dictionary 1 {wrong # args: should be "file stat name varName"} NONE
+stat-link 0 file {}
+lstat-link 0 link {}
+lstat-alone 1 {wrong # args: should be "file lstat name varName"} NONE
+stat-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+stat-scalar 1 {can't set "scalar(dev)": variable isn't array} NONE
+stat-under-file 1 {could not read "@a/x": not a directory} {POSIX ENOTDIR {not a directory}}
+atime-alone 1 {wrong # args: should be "file atime name ?time?"} NONE
+mtime-many 1 {wrong # args: should be "file mtime name ?time?"} NONE
+mtime-set 0 {2000 2000} {}
+atime-set 0 {1000 1000 2000} {}
+mtime-negative 0 -5 {}
+mtime-bad 1 {expected integer but got "xx"} {TCL VALUE NUMBER}
+mtime-too-big 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+mtime-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-missing-set 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-directory 0 3000 {}
+owned 0 {1 0} {}
+owned-alone 1 {wrong # args: should be "file owned name"} NONE
+executable 0 {0 1 1 0} {}
+readable 0 {1 1 0} {}
+readable-alone 1 {wrong # args: should be "file readable name"} NONE
+system 0 {native native} {}
+system-alone 1 {wrong # args: should be "file system name"} NONE
+volumes-many 1 {wrong # args: should be "file volumes"} NONE
+channels 0 {{stderr stdin stdout} 1 {}} {}
+channels-many 1 {wrong # args: should be "file channels ?pattern?"} NONE
+attributes-alone 1 {wrong # args: should be "file attributes name ?option? ?value? ?option value ...?"} NONE
+attributes-mode 0 {00740 040750} {}
+attributes-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-set-none 1 {could not set permissions for file "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-odd 1 {value for "-group" missing} NONE
+attributes-owner 1 {could not set owner for file "@a": user "no such user" does not exist} NONE
+attributes-group 1 {could not set group for file "@a": group "no such group" does not exist} NONE
+attributes-format 1 {unknown permission string format "foo"} NONE
+tempfile-many 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempfile}
+tempfile 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempfile}
+tempfile-unnamed 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempfile}
+tempfile-no-parent 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempfile}
+tempfile-variable 1 {bad option "tempfile": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempfile}
+tempdir-many 1 {bad option "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempdir}
+tempdir 1 {bad option "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempdir}
+tempdir-in 1 {bad option "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempdir}
+tempdir-no-parent 1 {bad option "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mtime, mkdir, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, type, volumes, or writable} {TCL LOOKUP INDEX option tempdir}
+{mode 0} 0 00000 {}
+{mode 0600} 0 00600 {}
+{mode 00755} 0 00755 {}
+{mode  0755} 0 00755 {}
+{mode 420} 0 00644 {}
+{mode 0x1ff} 0 00777 {}
+{mode rwx} 1 {unknown permission string format "rwx"} NONE
+{mode rwxr-x---} 0 00750 {}
+{mode ---------} 0 00000 {}
+{mode u=rwx,g=rx,o=} 0 00750 {}
+{mode a=r} 0 00444 {}
+{mode +} 0 00644 {}
+{mode -} 0 00644 {}
+{mode =} 0 00000 {}
+{mode u} 0 00644 {}
+{mode u+x,} 0 00744 {}
+{mode u,} 1 {unknown permission string format "u,"} NONE
+{mode ,} 1 {unknown permission string format ","} NONE
+{mode } 0 00644 {}
+{mode ug=rw} 0 00664 {}
+{mode u+r+w} 1 {unknown permission string format "u+r+w"} NONE
+{mode u=g} 1 {unknown permission string format "u=g"} NONE
+{mode x+u} 1 {unknown permission string format "x+u"} NONE
+{mode u-w,g-w} 0 00444 {}
+==== 8.6 file ====
+type-alone 1 {wrong # args: should be "file type name"} {TCL WRONGARGS}
+type 0 {file directory characterSpecial} {}
+type-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+size-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-alone 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} {TCL WRONGARGS}
+link-many 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} {TCL WRONGARGS}
+link-kind 1 {bad option "-foo": must be -symbolic or -hard} {TCL LOOKUP INDEX option -foo}
+link-kind-ambiguous 1 {ambiguous option "-": must be -symbolic or -hard} {TCL LOOKUP INDEX option -}
+link 0 {link 1} {}
+link-read 0 1 {}
+link-abbreviated 0 link {}
+link-hard 0 {file one} {}
+link-exists 1 {could not create new link "@l": that path already exists} {POSIX EEXIST {file already exists}}
+link-no-target 1 {could not create new link "@l3": target "@nope" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-hard-no-target 1 {could not create new link "@l3": target "@nope" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-no-parent 1 {could not create new link "@no/l": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-relative 0 {../a one} {}
+link-relative-none 1 {could not create new link "@l3": target "not-beside-the-link" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-not-a-link 1 {could not read link "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+link-missing 1 {could not read link "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+readlink-alone 1 {wrong # args: should be "file readlink name"} {TCL WRONGARGS}
+readlink-file 1 {could not read link "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+readlink-missing 1 {could not read link "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+dangling 0 {0 link} {}
+dangling-time 1 {could not read "@dl": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-over-dangling 1 {could not create new link "@dl": that path already exists} {POSIX EEXIST {file already exists}}
+stat-alone 1 {wrong # args: should be "file stat name varName"} {TCL WRONGARGS}
+stat-many 1 {wrong # args: should be "file stat name varName"} {TCL WRONGARGS}
+stat-fields 0 {atime blksize blocks ctime dev gid ino mode mtime nlink size type uid} {}
+stat 0 {3 file 100750 2} {}
+stat-dictionary 1 {wrong # args: should be "file stat name varName"} {TCL WRONGARGS}
+stat-link 0 file {}
+lstat-link 0 link {}
+lstat-alone 1 {wrong # args: should be "file lstat name varName"} {TCL WRONGARGS}
+stat-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+stat-scalar 1 {can't set "scalar(dev)": variable isn't array} {TCL LOOKUP VARNAME scalar}
+stat-under-file 1 {could not read "@a/x": not a directory} {POSIX ENOTDIR {not a directory}}
+atime-alone 1 {wrong # args: should be "file atime name ?time?"} {TCL WRONGARGS}
+mtime-many 1 {wrong # args: should be "file mtime name ?time?"} {TCL WRONGARGS}
+mtime-set 0 {2000 2000} {}
+atime-set 0 {1000 1000 2000} {}
+mtime-negative 0 -5 {}
+mtime-bad 1 {expected integer but got "xx"} {TCL VALUE NUMBER}
+mtime-too-big 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+mtime-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-missing-set 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-directory 0 3000 {}
+owned 0 {1 0} {}
+owned-alone 1 {wrong # args: should be "file owned name"} {TCL WRONGARGS}
+executable 0 {0 1 1 0} {}
+readable 0 {1 1 0} {}
+readable-alone 1 {wrong # args: should be "file readable name"} {TCL WRONGARGS}
+system 0 {native native} {}
+system-alone 1 {wrong # args: should be "::tcl::file::system name"} {TCL WRONGARGS}
+volumes-many 1 {wrong # args: should be "file volumes"} {TCL WRONGARGS}
+channels 0 {{stderr stdin stdout} 1 {}} {}
+channels-many 1 {wrong # args: should be "file channels ?pattern?"} {TCL WRONGARGS}
+attributes-alone 1 {wrong # args: should be "file attributes name ?-option value ...?"} {TCL WRONGARGS}
+attributes-mode 0 {00740 040750} {}
+attributes-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-set-none 1 {could not set permissions for file "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-odd 1 {value for "-group" missing} {TCL OPERATION FATTR NOVALUE}
+attributes-owner 1 {could not set owner for file "@a": user "no such user" does not exist} {TCL OPERATION SETOWN NO_USER}
+attributes-group 1 {could not set group for file "@a": group "no such group" does not exist} {TCL OPERATION SETGRP NO_GROUP}
+attributes-format 1 {unknown permission string format "foo"} {TCL VALUE PERMISSION}
+tempfile-many 1 {wrong # args: should be "file tempfile ?nameVar? ?template?"} {TCL WRONGARGS}
+tempfile 0 {hello 6 00600 1} {}
+tempfile-unnamed 0 {} {}
+tempfile-no-parent 1 {can't create temporary file: no such file or directory} {POSIX ENOENT {no such file or directory}}
+tempfile-variable 1 {can't set "scalar(x)": variable isn't array} {TCL LOOKUP VARNAME scalar}
+tempdir-many 1 {unknown or ambiguous subcommand "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempfile, type, volumes, or writable} {TCL LOOKUP SUBCOMMAND tempdir}
+tempdir 1 {unknown or ambiguous subcommand "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempfile, type, volumes, or writable} {TCL LOOKUP SUBCOMMAND tempdir}
+tempdir-in 1 {unknown or ambiguous subcommand "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempfile, type, volumes, or writable} {TCL LOOKUP SUBCOMMAND tempdir}
+tempdir-no-parent 1 {unknown or ambiguous subcommand "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempfile, type, volumes, or writable} {TCL LOOKUP SUBCOMMAND tempdir}
+{mode 0} 0 00000 {}
+{mode 0600} 0 00600 {}
+{mode 00755} 0 00755 {}
+{mode  0755} 0 00755 {}
+{mode 420} 0 00644 {}
+{mode 0x1ff} 0 00777 {}
+{mode rwx} 1 {unknown permission string format "rwx"} {TCL VALUE PERMISSION}
+{mode rwxr-x---} 0 00750 {}
+{mode ---------} 0 00000 {}
+{mode u=rwx,g=rx,o=} 0 00750 {}
+{mode a=r} 0 00444 {}
+{mode +} 0 00644 {}
+{mode -} 0 00644 {}
+{mode =} 0 00000 {}
+{mode u} 0 00644 {}
+{mode u+x,} 0 00744 {}
+{mode u,} 1 {unknown permission string format "u,"} {TCL VALUE PERMISSION}
+{mode ,} 1 {unknown permission string format ","} {TCL VALUE PERMISSION}
+{mode } 0 00644 {}
+{mode ug=rw} 0 00664 {}
+{mode u+r+w} 1 {unknown permission string format "u+r+w"} {TCL VALUE PERMISSION}
+{mode u=g} 1 {unknown permission string format "u=g"} {TCL VALUE PERMISSION}
+{mode x+u} 1 {unknown permission string format "x+u"} {TCL VALUE PERMISSION}
+{mode u-w,g-w} 0 00444 {}
+==== 8.6 stdin ====
+type-alone 1 {wrong # args: should be "file type name"} {TCL WRONGARGS}
+type 0 {file directory characterSpecial} {}
+type-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+size-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-alone 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} {TCL WRONGARGS}
+link-many 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} {TCL WRONGARGS}
+link-kind 1 {bad option "-foo": must be -symbolic or -hard} {TCL LOOKUP INDEX option -foo}
+link-kind-ambiguous 1 {ambiguous option "-": must be -symbolic or -hard} {TCL LOOKUP INDEX option -}
+link 0 {link 1} {}
+link-read 0 1 {}
+link-abbreviated 0 link {}
+link-hard 0 {file one} {}
+link-exists 1 {could not create new link "@l": that path already exists} {POSIX EEXIST {file already exists}}
+link-no-target 1 {could not create new link "@l3": target "@nope" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-hard-no-target 1 {could not create new link "@l3": target "@nope" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-no-parent 1 {could not create new link "@no/l": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-relative 0 {../a one} {}
+link-relative-none 1 {could not create new link "@l3": target "not-beside-the-link" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-not-a-link 1 {could not read link "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+link-missing 1 {could not read link "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+readlink-alone 1 {wrong # args: should be "file readlink name"} {TCL WRONGARGS}
+readlink-file 1 {could not read link "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+readlink-missing 1 {could not read link "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+dangling 0 {0 link} {}
+dangling-time 1 {could not read "@dl": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-over-dangling 1 {could not create new link "@dl": that path already exists} {POSIX EEXIST {file already exists}}
+stat-alone 1 {wrong # args: should be "file stat name varName"} {TCL WRONGARGS}
+stat-many 1 {wrong # args: should be "file stat name varName"} {TCL WRONGARGS}
+stat-fields 0 {atime blksize blocks ctime dev gid ino mode mtime nlink size type uid} {}
+stat 0 {3 file 100750 2} {}
+stat-dictionary 1 {wrong # args: should be "file stat name varName"} {TCL WRONGARGS}
+stat-link 0 file {}
+lstat-link 0 link {}
+lstat-alone 1 {wrong # args: should be "file lstat name varName"} {TCL WRONGARGS}
+stat-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+stat-scalar 1 {can't set "scalar(dev)": variable isn't array} {TCL LOOKUP VARNAME scalar}
+stat-under-file 1 {could not read "@a/x": not a directory} {POSIX ENOTDIR {not a directory}}
+atime-alone 1 {wrong # args: should be "file atime name ?time?"} {TCL WRONGARGS}
+mtime-many 1 {wrong # args: should be "file mtime name ?time?"} {TCL WRONGARGS}
+mtime-set 0 {2000 2000} {}
+atime-set 0 {1000 1000 2000} {}
+mtime-negative 0 -5 {}
+mtime-bad 1 {expected integer but got "xx"} {TCL VALUE NUMBER}
+mtime-too-big 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+mtime-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-missing-set 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-directory 0 3000 {}
+owned 0 {1 0} {}
+owned-alone 1 {wrong # args: should be "file owned name"} {TCL WRONGARGS}
+executable 0 {0 1 1 0} {}
+readable 0 {1 1 0} {}
+readable-alone 1 {wrong # args: should be "file readable name"} {TCL WRONGARGS}
+system 0 {native native} {}
+system-alone 1 {wrong # args: should be "::tcl::file::system name"} {TCL WRONGARGS}
+volumes-many 1 {wrong # args: should be "file volumes"} {TCL WRONGARGS}
+channels 0 {{stderr stdin stdout} 1 {}} {}
+channels-many 1 {wrong # args: should be "file channels ?pattern?"} {TCL WRONGARGS}
+attributes-alone 1 {wrong # args: should be "file attributes name ?-option value ...?"} {TCL WRONGARGS}
+attributes-mode 0 {00740 040750} {}
+attributes-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-set-none 1 {could not set permissions for file "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-odd 1 {value for "-group" missing} {TCL OPERATION FATTR NOVALUE}
+attributes-owner 1 {could not set owner for file "@a": user "no such user" does not exist} {TCL OPERATION SETOWN NO_USER}
+attributes-group 1 {could not set group for file "@a": group "no such group" does not exist} {TCL OPERATION SETGRP NO_GROUP}
+attributes-format 1 {unknown permission string format "foo"} {TCL VALUE PERMISSION}
+tempfile-many 1 {wrong # args: should be "file tempfile ?nameVar? ?template?"} {TCL WRONGARGS}
+tempfile 0 {hello 6 00600 1} {}
+tempfile-unnamed 0 {} {}
+tempfile-no-parent 1 {can't create temporary file: no such file or directory} {POSIX ENOENT {no such file or directory}}
+tempfile-variable 1 {can't set "scalar(x)": variable isn't array} {TCL LOOKUP VARNAME scalar}
+tempdir-many 1 {unknown or ambiguous subcommand "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempfile, type, volumes, or writable} {TCL LOOKUP SUBCOMMAND tempdir}
+tempdir 1 {unknown or ambiguous subcommand "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempfile, type, volumes, or writable} {TCL LOOKUP SUBCOMMAND tempdir}
+tempdir-in 1 {unknown or ambiguous subcommand "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempfile, type, volumes, or writable} {TCL LOOKUP SUBCOMMAND tempdir}
+tempdir-no-parent 1 {unknown or ambiguous subcommand "tempdir": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempfile, type, volumes, or writable} {TCL LOOKUP SUBCOMMAND tempdir}
+{mode 0} 0 00000 {}
+{mode 0600} 0 00600 {}
+{mode 00755} 0 00755 {}
+{mode  0755} 0 00755 {}
+{mode 420} 0 00644 {}
+{mode 0x1ff} 0 00777 {}
+{mode rwx} 1 {unknown permission string format "rwx"} {TCL VALUE PERMISSION}
+{mode rwxr-x---} 0 00750 {}
+{mode ---------} 0 00000 {}
+{mode u=rwx,g=rx,o=} 0 00750 {}
+{mode a=r} 0 00444 {}
+{mode +} 0 00644 {}
+{mode -} 0 00644 {}
+{mode =} 0 00000 {}
+{mode u} 0 00644 {}
+{mode u+x,} 0 00744 {}
+{mode u,} 1 {unknown permission string format "u,"} {TCL VALUE PERMISSION}
+{mode ,} 1 {unknown permission string format ","} {TCL VALUE PERMISSION}
+{mode } 0 00644 {}
+{mode ug=rw} 0 00664 {}
+{mode u+r+w} 1 {unknown permission string format "u+r+w"} {TCL VALUE PERMISSION}
+{mode u=g} 1 {unknown permission string format "u=g"} {TCL VALUE PERMISSION}
+{mode x+u} 1 {unknown permission string format "x+u"} {TCL VALUE PERMISSION}
+{mode u-w,g-w} 0 00444 {}
+==== 9.0 file ====
+type-alone 1 {wrong # args: should be "file type name"} {TCL WRONGARGS}
+type 0 {file directory characterSpecial} {}
+type-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+size-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-alone 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} {TCL WRONGARGS}
+link-many 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} {TCL WRONGARGS}
+link-kind 1 {bad option "-foo": must be -symbolic or -hard} {TCL LOOKUP INDEX option -foo}
+link-kind-ambiguous 1 {ambiguous option "-": must be -symbolic or -hard} {TCL LOOKUP INDEX option -}
+link 0 {link 1} {}
+link-read 0 1 {}
+link-abbreviated 0 link {}
+link-hard 0 {file one} {}
+link-exists 1 {could not create new link "@l": that path already exists} {POSIX EEXIST {file exists}}
+link-no-target 1 {could not create new link "@l3": target "@nope" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-hard-no-target 1 {could not create new link "@l3": target "@nope" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-no-parent 1 {could not create new link "@no/l": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-relative 0 {../a one} {}
+link-relative-none 1 {could not create new link "@l3": target "not-beside-the-link" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-not-a-link 1 {could not read link "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+link-missing 1 {could not read link "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+readlink-alone 1 {wrong # args: should be "file readlink name"} {TCL WRONGARGS}
+readlink-file 1 {could not read link "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+readlink-missing 1 {could not read link "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+dangling 0 {0 link} {}
+dangling-time 1 {could not read "@dl": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-over-dangling 1 {could not create new link "@dl": that path already exists} {POSIX EEXIST {file exists}}
+stat-alone 1 {wrong # args: should be "file stat name ?varName?"} {TCL WRONGARGS}
+stat-many 1 {wrong # args: should be "file stat name ?varName?"} {TCL WRONGARGS}
+stat-fields 0 {atime blksize blocks ctime dev gid ino mode mtime nlink size type uid} {}
+stat 0 {3 file 100750 2} {}
+stat-dictionary 0 {dev ino nlink uid gid size blocks blksize atime mtime ctime mode type} {}
+stat-link 0 file {}
+lstat-link 0 link {}
+lstat-alone 1 {wrong # args: should be "file lstat name ?varName?"} {TCL WRONGARGS}
+stat-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+stat-scalar 1 {can't set "scalar(dev)": variable isn't array} {TCL LOOKUP VARNAME scalar}
+stat-under-file 1 {could not read "@a/x": not a directory} {POSIX ENOTDIR {not a directory}}
+atime-alone 1 {wrong # args: should be "file atime name ?time?"} {TCL WRONGARGS}
+mtime-many 1 {wrong # args: should be "file mtime name ?time?"} {TCL WRONGARGS}
+mtime-set 0 {2000 2000} {}
+atime-set 0 {1000 1000 2000} {}
+mtime-negative 0 -5 {}
+mtime-bad 1 {expected integer but got "xx"} {TCL VALUE NUMBER}
+mtime-too-big 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+mtime-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-missing-set 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-directory 0 3000 {}
+owned 0 {1 0} {}
+owned-alone 1 {wrong # args: should be "file owned name"} {TCL WRONGARGS}
+executable 0 {0 1 1 0} {}
+readable 0 {1 1 0} {}
+readable-alone 1 {wrong # args: should be "file readable name"} {TCL WRONGARGS}
+system 0 {native native} {}
+system-alone 1 {wrong # args: should be "::tcl::file::system name"} {TCL WRONGARGS}
+volumes-many 1 {wrong # args: should be "file volumes"} {TCL WRONGARGS}
+channels 0 {{stderr stdin stdout} 1 {}} {}
+channels-many 1 {wrong # args: should be "file channels ?pattern?"} {TCL WRONGARGS}
+attributes-alone 1 {wrong # args: should be "file attributes name ?-option value ...?"} {TCL WRONGARGS}
+attributes-mode 0 {0o740 0o40750} {}
+attributes-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-set-none 1 {could not set permissions for file "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-odd 1 {value for "-group" missing} {TCL OPERATION FATTR NOVALUE}
+attributes-owner 1 {could not set owner for file "@a": user "no such user" does not exist} {TCL OPERATION SETOWN NO_USER}
+attributes-group 1 {could not set group for file "@a": group "no such group" does not exist} {TCL OPERATION SETGRP NO_GROUP}
+attributes-format 1 {unknown permission string format "foo"} {TCL VALUE PERMISSION}
+tempfile-many 1 {wrong # args: should be "file tempfile ?nameVar? ?template?"} {TCL WRONGARGS}
+tempfile 0 {hello 6 0o600 1} {}
+tempfile-unnamed 0 {} {}
+tempfile-no-parent 1 {can't create temporary file: no such file or directory} {POSIX ENOENT {no such file or directory}}
+tempfile-variable 1 {can't set "scalar(x)": variable isn't array} {TCL LOOKUP VARNAME scalar}
+tempdir-many 1 {wrong # args: should be "file tempdir ?template?"} {TCL WRONGARGS}
+tempdir 0 {0o40700 1} {}
+tempdir-in 0 1 {}
+tempdir-no-parent 1 {can't create temporary directory: no such file or directory} {POSIX ENOENT {no such file or directory}}
+{mode 0} 0 00000 {}
+{mode 0600} 0 0o600 {}
+{mode 00755} 0 0o755 {}
+{mode  0755} 0 0o755 {}
+{mode 420} 0 0o644 {}
+{mode 0x1ff} 0 0o777 {}
+{mode rwx} 1 {unknown permission string format "rwx"} {TCL VALUE PERMISSION}
+{mode rwxr-x---} 0 0o750 {}
+{mode ---------} 0 00000 {}
+{mode u=rwx,g=rx,o=} 0 0o750 {}
+{mode a=r} 0 0o444 {}
+{mode +} 0 0o644 {}
+{mode -} 0 0o644 {}
+{mode =} 0 00000 {}
+{mode u} 0 0o644 {}
+{mode u+x,} 0 0o744 {}
+{mode u,} 1 {unknown permission string format "u,"} {TCL VALUE PERMISSION}
+{mode ,} 1 {unknown permission string format ","} {TCL VALUE PERMISSION}
+{mode } 0 0o644 {}
+{mode ug=rw} 0 0o664 {}
+{mode u+r+w} 1 {unknown permission string format "u+r+w"} {TCL VALUE PERMISSION}
+{mode u=g} 1 {unknown permission string format "u=g"} {TCL VALUE PERMISSION}
+{mode x+u} 1 {unknown permission string format "x+u"} {TCL VALUE PERMISSION}
+{mode u-w,g-w} 0 0o444 {}
+==== 9.0 stdin ====
+type-alone 1 {wrong # args: should be "file type name"} {TCL WRONGARGS}
+type 0 {file directory characterSpecial} {}
+type-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+size-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-alone 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} {TCL WRONGARGS}
+link-many 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} {TCL WRONGARGS}
+link-kind 1 {bad option "-foo": must be -symbolic or -hard} {TCL LOOKUP INDEX option -foo}
+link-kind-ambiguous 1 {ambiguous option "-": must be -symbolic or -hard} {TCL LOOKUP INDEX option -}
+link 0 {link 1} {}
+link-read 0 1 {}
+link-abbreviated 0 link {}
+link-hard 0 {file one} {}
+link-exists 1 {could not create new link "@l": that path already exists} {POSIX EEXIST {file exists}}
+link-no-target 1 {could not create new link "@l3": target "@nope" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-hard-no-target 1 {could not create new link "@l3": target "@nope" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-no-parent 1 {could not create new link "@no/l": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-relative 0 {../a one} {}
+link-relative-none 1 {could not create new link "@l3": target "not-beside-the-link" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-not-a-link 1 {could not read link "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+link-missing 1 {could not read link "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+readlink-alone 1 {wrong # args: should be "file readlink name"} {TCL WRONGARGS}
+readlink-file 1 {could not read link "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+readlink-missing 1 {could not read link "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+dangling 0 {0 link} {}
+dangling-time 1 {could not read "@dl": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-over-dangling 1 {could not create new link "@dl": that path already exists} {POSIX EEXIST {file exists}}
+stat-alone 1 {wrong # args: should be "file stat name ?varName?"} {TCL WRONGARGS}
+stat-many 1 {wrong # args: should be "file stat name ?varName?"} {TCL WRONGARGS}
+stat-fields 0 {atime blksize blocks ctime dev gid ino mode mtime nlink size type uid} {}
+stat 0 {3 file 100750 2} {}
+stat-dictionary 0 {dev ino nlink uid gid size blocks blksize atime mtime ctime mode type} {}
+stat-link 0 file {}
+lstat-link 0 link {}
+lstat-alone 1 {wrong # args: should be "file lstat name ?varName?"} {TCL WRONGARGS}
+stat-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+stat-scalar 1 {can't set "scalar(dev)": variable isn't array} {TCL LOOKUP VARNAME scalar}
+stat-under-file 1 {could not read "@a/x": not a directory} {POSIX ENOTDIR {not a directory}}
+atime-alone 1 {wrong # args: should be "file atime name ?time?"} {TCL WRONGARGS}
+mtime-many 1 {wrong # args: should be "file mtime name ?time?"} {TCL WRONGARGS}
+mtime-set 0 {2000 2000} {}
+atime-set 0 {1000 1000 2000} {}
+mtime-negative 0 -5 {}
+mtime-bad 1 {expected integer but got "xx"} {TCL VALUE NUMBER}
+mtime-too-big 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+mtime-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-missing-set 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-directory 0 3000 {}
+owned 0 {1 0} {}
+owned-alone 1 {wrong # args: should be "file owned name"} {TCL WRONGARGS}
+executable 0 {0 1 1 0} {}
+readable 0 {1 1 0} {}
+readable-alone 1 {wrong # args: should be "file readable name"} {TCL WRONGARGS}
+system 0 {native native} {}
+system-alone 1 {wrong # args: should be "::tcl::file::system name"} {TCL WRONGARGS}
+volumes-many 1 {wrong # args: should be "file volumes"} {TCL WRONGARGS}
+channels 0 {{stderr stdin stdout} 1 {}} {}
+channels-many 1 {wrong # args: should be "file channels ?pattern?"} {TCL WRONGARGS}
+attributes-alone 1 {wrong # args: should be "file attributes name ?-option value ...?"} {TCL WRONGARGS}
+attributes-mode 0 {0o740 0o40750} {}
+attributes-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-set-none 1 {could not set permissions for file "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-odd 1 {value for "-group" missing} {TCL OPERATION FATTR NOVALUE}
+attributes-owner 1 {could not set owner for file "@a": user "no such user" does not exist} {TCL OPERATION SETOWN NO_USER}
+attributes-group 1 {could not set group for file "@a": group "no such group" does not exist} {TCL OPERATION SETGRP NO_GROUP}
+attributes-format 1 {unknown permission string format "foo"} {TCL VALUE PERMISSION}
+tempfile-many 1 {wrong # args: should be "file tempfile ?nameVar? ?template?"} {TCL WRONGARGS}
+tempfile 0 {hello 6 0o600 1} {}
+tempfile-unnamed 0 {} {}
+tempfile-no-parent 1 {can't create temporary file: no such file or directory} {POSIX ENOENT {no such file or directory}}
+tempfile-variable 1 {can't set "scalar(x)": variable isn't array} {TCL LOOKUP VARNAME scalar}
+tempdir-many 1 {wrong # args: should be "file tempdir ?template?"} {TCL WRONGARGS}
+tempdir 0 {0o40700 1} {}
+tempdir-in 0 1 {}
+tempdir-no-parent 1 {can't create temporary directory: no such file or directory} {POSIX ENOENT {no such file or directory}}
+{mode 0} 0 00000 {}
+{mode 0600} 0 0o600 {}
+{mode 00755} 0 0o755 {}
+{mode  0755} 0 0o755 {}
+{mode 420} 0 0o644 {}
+{mode 0x1ff} 0 0o777 {}
+{mode rwx} 1 {unknown permission string format "rwx"} {TCL VALUE PERMISSION}
+{mode rwxr-x---} 0 0o750 {}
+{mode ---------} 0 00000 {}
+{mode u=rwx,g=rx,o=} 0 0o750 {}
+{mode a=r} 0 0o444 {}
+{mode +} 0 0o644 {}
+{mode -} 0 0o644 {}
+{mode =} 0 00000 {}
+{mode u} 0 0o644 {}
+{mode u+x,} 0 0o744 {}
+{mode u,} 1 {unknown permission string format "u,"} {TCL VALUE PERMISSION}
+{mode ,} 1 {unknown permission string format ","} {TCL VALUE PERMISSION}
+{mode } 0 0o644 {}
+{mode ug=rw} 0 0o664 {}
+{mode u+r+w} 1 {unknown permission string format "u+r+w"} {TCL VALUE PERMISSION}
+{mode u=g} 1 {unknown permission string format "u=g"} {TCL VALUE PERMISSION}
+{mode x+u} 1 {unknown permission string format "x+u"} {TCL VALUE PERMISSION}
+{mode u-w,g-w} 0 0o444 {}
+==== 9.1 file ====
+type-alone 1 {wrong # args: should be "file type name"} {TCL WRONGARGS}
+type 0 {file directory characterSpecial} {}
+type-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+size-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-alone 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} {TCL WRONGARGS}
+link-many 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} {TCL WRONGARGS}
+link-kind 1 {bad option "-foo": must be -symbolic or -hard} {TCL LOOKUP INDEX option -foo}
+link-kind-ambiguous 1 {ambiguous option "-": must be -symbolic or -hard} {TCL LOOKUP INDEX option -}
+link 0 {link 1} {}
+link-read 0 1 {}
+link-abbreviated 0 link {}
+link-hard 0 {file one} {}
+link-exists 1 {could not create new link "@l": that path already exists} {POSIX EEXIST {file exists}}
+link-no-target 1 {could not create new link "@l3": target "@nope" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-hard-no-target 1 {could not create new link "@l3": target "@nope" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-no-parent 1 {could not create new link "@no/l": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-relative 0 {../a one} {}
+link-relative-none 1 {could not create new link "@l3": target "not-beside-the-link" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-not-a-link 1 {could not read link "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+link-missing 1 {could not read link "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+readlink-alone 1 {wrong # args: should be "file readlink name"} {TCL WRONGARGS}
+readlink-file 1 {could not read link "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+readlink-missing 1 {could not read link "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+dangling 0 {0 link} {}
+dangling-time 1 {could not read "@dl": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-over-dangling 1 {could not create new link "@dl": that path already exists} {POSIX EEXIST {file exists}}
+stat-alone 1 {wrong # args: should be "file stat name ?varName?"} {TCL WRONGARGS}
+stat-many 1 {wrong # args: should be "file stat name ?varName?"} {TCL WRONGARGS}
+stat-fields 0 {atime blksize blocks ctime dev gid ino mode mtime nlink size type uid} {}
+stat 0 {3 file 100750 2} {}
+stat-dictionary 0 {dev ino nlink uid gid size blocks blksize atime mtime ctime mode type} {}
+stat-link 0 file {}
+lstat-link 0 link {}
+lstat-alone 1 {wrong # args: should be "file lstat name ?varName?"} {TCL WRONGARGS}
+stat-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+stat-scalar 1 {can't set "scalar(dev)": variable isn't array} {TCL LOOKUP VARNAME scalar}
+stat-under-file 1 {could not read "@a/x": not a directory} {POSIX ENOTDIR {not a directory}}
+atime-alone 1 {wrong # args: should be "file atime name ?time?"} {TCL WRONGARGS}
+mtime-many 1 {wrong # args: should be "file mtime name ?time?"} {TCL WRONGARGS}
+mtime-set 0 {2000 2000} {}
+atime-set 0 {1000 1000 2000} {}
+mtime-negative 0 -5 {}
+mtime-bad 1 {expected integer but got "xx"} {TCL VALUE NUMBER}
+mtime-too-big 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+mtime-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-missing-set 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-directory 0 3000 {}
+owned 0 {1 0} {}
+owned-alone 1 {wrong # args: should be "file owned name"} {TCL WRONGARGS}
+executable 0 {0 1 1 0} {}
+readable 0 {1 1 0} {}
+readable-alone 1 {wrong # args: should be "file readable name"} {TCL WRONGARGS}
+system 0 {native native} {}
+system-alone 1 {wrong # args: should be "::tcl::file::system name"} {TCL WRONGARGS}
+volumes-many 1 {wrong # args: should be "file volumes"} {TCL WRONGARGS}
+channels 0 {{stderr stdin stdout} 1 {}} {}
+channels-many 1 {wrong # args: should be "file channels ?pattern?"} {TCL WRONGARGS}
+attributes-alone 1 {wrong # args: should be "file attributes name ?-option value ...?"} {TCL WRONGARGS}
+attributes-mode 0 {0o740 0o40750} {}
+attributes-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-set-none 1 {could not set permissions for file "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-odd 1 {value for "-group" missing} {TCL OPERATION FATTR NOVALUE}
+attributes-owner 1 {could not set owner for file "@a": user "no such user" does not exist} {TCL OPERATION SETOWN NO_USER}
+attributes-group 1 {could not set group for file "@a": group "no such group" does not exist} {TCL OPERATION SETGRP NO_GROUP}
+attributes-format 1 {unknown permission string format "foo"} {TCL VALUE PERMISSION}
+tempfile-many 1 {wrong # args: should be "file tempfile ?nameVar? ?template?"} {TCL WRONGARGS}
+tempfile 0 {hello 6 0o600 1} {}
+tempfile-unnamed 0 {} {}
+tempfile-no-parent 1 {can't create temporary file: no such file or directory} {POSIX ENOENT {no such file or directory}}
+tempfile-variable 1 {can't set "scalar(x)": variable isn't array} {TCL LOOKUP VARNAME scalar}
+tempdir-many 1 {wrong # args: should be "file tempdir ?template?"} {TCL WRONGARGS}
+tempdir 0 {0o40700 1} {}
+tempdir-in 0 1 {}
+tempdir-no-parent 1 {can't create temporary directory: no such file or directory} {POSIX ENOENT {no such file or directory}}
+{mode 0} 0 00000 {}
+{mode 0600} 0 0o600 {}
+{mode 00755} 0 0o755 {}
+{mode  0755} 0 0o755 {}
+{mode 420} 0 0o644 {}
+{mode 0x1ff} 0 0o777 {}
+{mode rwx} 1 {unknown permission string format "rwx"} {TCL VALUE PERMISSION}
+{mode rwxr-x---} 0 0o750 {}
+{mode ---------} 0 00000 {}
+{mode u=rwx,g=rx,o=} 0 0o750 {}
+{mode a=r} 0 0o444 {}
+{mode +} 0 0o644 {}
+{mode -} 0 0o644 {}
+{mode =} 0 00000 {}
+{mode u} 0 0o644 {}
+{mode u+x,} 0 0o744 {}
+{mode u,} 1 {unknown permission string format "u,"} {TCL VALUE PERMISSION}
+{mode ,} 1 {unknown permission string format ","} {TCL VALUE PERMISSION}
+{mode } 0 0o644 {}
+{mode ug=rw} 0 0o664 {}
+{mode u+r+w} 1 {unknown permission string format "u+r+w"} {TCL VALUE PERMISSION}
+{mode u=g} 1 {unknown permission string format "u=g"} {TCL VALUE PERMISSION}
+{mode x+u} 1 {unknown permission string format "x+u"} {TCL VALUE PERMISSION}
+{mode u-w,g-w} 0 0o444 {}
+==== 9.1 stdin ====
+type-alone 1 {wrong # args: should be "file type name"} {TCL WRONGARGS}
+type 0 {file directory characterSpecial} {}
+type-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+size-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-alone 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} {TCL WRONGARGS}
+link-many 1 {wrong # args: should be "file link ?-linktype? linkname ?target?"} {TCL WRONGARGS}
+link-kind 1 {bad option "-foo": must be -symbolic or -hard} {TCL LOOKUP INDEX option -foo}
+link-kind-ambiguous 1 {ambiguous option "-": must be -symbolic or -hard} {TCL LOOKUP INDEX option -}
+link 0 {link 1} {}
+link-read 0 1 {}
+link-abbreviated 0 link {}
+link-hard 0 {file one} {}
+link-exists 1 {could not create new link "@l": that path already exists} {POSIX EEXIST {file exists}}
+link-no-target 1 {could not create new link "@l3": target "@nope" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-hard-no-target 1 {could not create new link "@l3": target "@nope" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-no-parent 1 {could not create new link "@no/l": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-relative 0 {../a one} {}
+link-relative-none 1 {could not create new link "@l3": target "not-beside-the-link" doesn't exist} {POSIX ENOENT {no such file or directory}}
+link-not-a-link 1 {could not read link "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+link-missing 1 {could not read link "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+readlink-alone 1 {wrong # args: should be "file readlink name"} {TCL WRONGARGS}
+readlink-file 1 {could not read link "@a": invalid argument} {POSIX EINVAL {invalid argument}}
+readlink-missing 1 {could not read link "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+dangling 0 {0 link} {}
+dangling-time 1 {could not read "@dl": no such file or directory} {POSIX ENOENT {no such file or directory}}
+link-over-dangling 1 {could not create new link "@dl": that path already exists} {POSIX EEXIST {file exists}}
+stat-alone 1 {wrong # args: should be "file stat name ?varName?"} {TCL WRONGARGS}
+stat-many 1 {wrong # args: should be "file stat name ?varName?"} {TCL WRONGARGS}
+stat-fields 0 {atime blksize blocks ctime dev gid ino mode mtime nlink size type uid} {}
+stat 0 {3 file 100750 2} {}
+stat-dictionary 0 {dev ino nlink uid gid size blocks blksize atime mtime ctime mode type} {}
+stat-link 0 file {}
+lstat-link 0 link {}
+lstat-alone 1 {wrong # args: should be "file lstat name ?varName?"} {TCL WRONGARGS}
+stat-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+stat-scalar 1 {can't set "scalar(dev)": variable isn't array} {TCL LOOKUP VARNAME scalar}
+stat-under-file 1 {could not read "@a/x": not a directory} {POSIX ENOTDIR {not a directory}}
+atime-alone 1 {wrong # args: should be "file atime name ?time?"} {TCL WRONGARGS}
+mtime-many 1 {wrong # args: should be "file mtime name ?time?"} {TCL WRONGARGS}
+mtime-set 0 {2000 2000} {}
+atime-set 0 {1000 1000 2000} {}
+mtime-negative 0 -5 {}
+mtime-bad 1 {expected integer but got "xx"} {TCL VALUE NUMBER}
+mtime-too-big 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+mtime-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-missing-set 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+mtime-directory 0 3000 {}
+owned 0 {1 0} {}
+owned-alone 1 {wrong # args: should be "file owned name"} {TCL WRONGARGS}
+executable 0 {0 1 1 0} {}
+readable 0 {1 1 0} {}
+readable-alone 1 {wrong # args: should be "file readable name"} {TCL WRONGARGS}
+system 0 {native native} {}
+system-alone 1 {wrong # args: should be "::tcl::file::system name"} {TCL WRONGARGS}
+volumes-many 1 {wrong # args: should be "file volumes"} {TCL WRONGARGS}
+channels 0 {{stderr stdin stdout} 1 {}} {}
+channels-many 1 {wrong # args: should be "file channels ?pattern?"} {TCL WRONGARGS}
+attributes-alone 1 {wrong # args: should be "file attributes name ?-option value ...?"} {TCL WRONGARGS}
+attributes-mode 0 {0o740 0o40750} {}
+attributes-missing 1 {could not read "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-set-none 1 {could not set permissions for file "@nope": no such file or directory} {POSIX ENOENT {no such file or directory}}
+attributes-odd 1 {value for "-group" missing} {TCL OPERATION FATTR NOVALUE}
+attributes-owner 1 {could not set owner for file "@a": user "no such user" does not exist} {TCL OPERATION SETOWN NO_USER}
+attributes-group 1 {could not set group for file "@a": group "no such group" does not exist} {TCL OPERATION SETGRP NO_GROUP}
+attributes-format 1 {unknown permission string format "foo"} {TCL VALUE PERMISSION}
+tempfile-many 1 {wrong # args: should be "file tempfile ?nameVar? ?template?"} {TCL WRONGARGS}
+tempfile 0 {hello 6 0o600 1} {}
+tempfile-unnamed 0 {} {}
+tempfile-no-parent 1 {can't create temporary file: no such file or directory} {POSIX ENOENT {no such file or directory}}
+tempfile-variable 1 {can't set "scalar(x)": variable isn't array} {TCL LOOKUP VARNAME scalar}
+tempdir-many 1 {wrong # args: should be "file tempdir ?template?"} {TCL WRONGARGS}
+tempdir 0 {0o40700 1} {}
+tempdir-in 0 1 {}
+tempdir-no-parent 1 {can't create temporary directory: no such file or directory} {POSIX ENOENT {no such file or directory}}
+{mode 0} 0 00000 {}
+{mode 0600} 0 0o600 {}
+{mode 00755} 0 0o755 {}
+{mode  0755} 0 0o755 {}
+{mode 420} 0 0o644 {}
+{mode 0x1ff} 0 0o777 {}
+{mode rwx} 1 {unknown permission string format "rwx"} {TCL VALUE PERMISSION}
+{mode rwxr-x---} 0 0o750 {}
+{mode ---------} 0 00000 {}
+{mode u=rwx,g=rx,o=} 0 0o750 {}
+{mode a=r} 0 0o444 {}
+{mode +} 0 0o644 {}
+{mode -} 0 0o644 {}
+{mode =} 0 00000 {}
+{mode u} 0 0o644 {}
+{mode u+x,} 0 0o744 {}
+{mode u,} 1 {unknown permission string format "u,"} {TCL VALUE PERMISSION}
+{mode ,} 1 {unknown permission string format ","} {TCL VALUE PERMISSION}
+{mode } 0 0o644 {}
+{mode ug=rw} 0 0o664 {}
+{mode u+r+w} 1 {unknown permission string format "u+r+w"} {TCL VALUE PERMISSION}
+{mode u=g} 1 {unknown permission string format "u=g"} {TCL VALUE PERMISSION}
+{mode x+u} 1 {unknown permission string format "x+u"} {TCL VALUE PERMISSION}
+{mode u-w,g-w} 0 0o444 {}

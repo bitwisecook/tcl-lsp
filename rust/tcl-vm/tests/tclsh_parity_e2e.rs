@@ -86,6 +86,8 @@ fn vectors() -> Vec<(String, String)> {
             let name = entry.ok()?.file_name().into_string().ok()?;
             name.strip_suffix(".tcl").map(str::to_owned)
         })
+        // These use Unix modes, links and `/tmp`.
+        .filter(|name| cfg!(unix) || !name.starts_with("disk_"))
         .collect();
     names.sort();
     names

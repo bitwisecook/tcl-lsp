@@ -27,12 +27,14 @@
 //! intends.
 
 use tcl_dialect::TclVersion;
-use tcl_platform::{ChildExit, ExecOutput, Filesystem, Host, HostError, StderrMode};
+use tcl_platform::{ChildExit, ExecOutput, Host, HostError, StderrMode};
 use tcl_syntax::value::ValueOps;
 
 use crate::channel::EncodingProfile;
 use crate::encoding::{Encoding, convert_from, resolve_encoding};
 use crate::error::CmdError;
+use crate::files::{force_option, posix_error};
+use crate::path::translate;
 use crate::prefix::OptionTable;
 
 // `Tcl_ExecObjCmd`'s `options[]`, matched with `TCL_EXACT`: `-ignorestderr`
@@ -261,13 +263,7 @@ fn couldnt_execute(name: &str, error: &HostError) -> CmdError {
 /// The caller supplies the reason already used in its error message.
 #[must_use]
 pub fn host_posix_error_code(error: &HostError, reason: &str) -> Option<String> {
-    let errno = match error {
-        HostError::NotFound => "ENOENT",
-        HostError::Permission => "EACCES",
-        HostError::IsADirectory => "EISDIR",
-        HostError::NotADirectory => "ENOTDIR",
-        _ => return None,
-    };
+    let errno = error.errno()?;
     Some(tcl_syntax::list::join_list(["POSIX", errno, reason]))
 }
 
@@ -278,38 +274,26 @@ pub fn host_posix_error_code(error: &HostError, reason: &str) -> Option<String> 
 /// # Errors
 /// The release's option, arity or removal error.
 pub fn delete_paths<W: AsRef<str>>(
-    fs: Option<&dyn Filesystem>,
+    host: &dyn Host,
     words: &[W],
     release: TclVersion,
 ) -> Result<(), CmdError> {
-    let mut force = false;
-    let mut paths = words;
-    while let Some((word, rest)) = paths.split_first() {
-        match word.as_ref() {
-            "-force" => force = true,
-            "--" => {
-                paths = rest;
-                break;
-            }
-            option if option.starts_with('-') => return Err(bad_force_option(option, release)),
-            _ => break,
-        }
-        paths = rest;
-    }
+    let (force, paths) = force_option(words, release)?;
     if paths.is_empty() && release < TclVersion::V8_6 {
         return Err(CmdError::new(
             "wrong # args: should be \"file delete ?options? file ?file ...?\"",
         ));
     }
-    let Some(fs) = fs else {
+    let Some(fs) = host.filesystem() else {
         return Ok(());
     };
     for path in paths {
         let path = path.as_ref();
-        match fs.remove(path, force) {
+        let native = translate(path.as_bytes(), release, host.env())?;
+        match fs.remove(&String::from_utf8_lossy(&native), force) {
             Ok(()) | Err(HostError::NotFound) => {}
             Err(error) => {
-                let reason = error.reason();
+                let (_, reason) = posix_error(&error, release);
                 let message = format!("error deleting \"{path}\": {reason}");
                 let code = if error == HostError::DirectoryNotEmpty {
                     let reason = if release < TclVersion::V9_0 {
@@ -331,7 +315,7 @@ pub fn delete_paths<W: AsRef<str>>(
     Ok(())
 }
 
-fn bad_force_option(option: &str, release: TclVersion) -> CmdError {
+pub(crate) fn bad_force_option(option: &str, release: TclVersion) -> CmdError {
     if release < TclVersion::V8_6 {
         return CmdError::new(format!("bad option \"{option}\": should be -force or --"));
     }

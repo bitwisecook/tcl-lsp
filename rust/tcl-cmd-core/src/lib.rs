@@ -48,6 +48,7 @@ pub mod encoding;
 pub mod ensemble;
 pub mod error;
 pub mod event;
+pub mod files;
 pub mod format;
 pub mod frame;
 pub mod index;

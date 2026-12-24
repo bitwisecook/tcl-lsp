@@ -38,8 +38,12 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::io::Write;
 use std::rc::Rc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+#[cfg(not(unix))]
+use std::time::Duration;
+use std::time::{SystemTime, UNIX_EPOCH};
 
+#[cfg(unix)]
+use tcl_platform::{Access, Principal};
 use tcl_platform::{
     Capabilities, ChildExit, Clock, Env, ExecOutput, Filesystem, Host, HostError, Metadata,
     Process, StdIo, StderrMode, SystemEncoding,
@@ -156,6 +160,9 @@ fn locale_system_encoding(locale: Option<&str>) -> SystemEncoding {
 /// Map a `std::io::Error` onto the host-neutral [`HostError`].
 fn map_io(e: &std::io::Error) -> HostError {
     use std::io::ErrorKind;
+    if let Some(errno) = named_errno(e) {
+        return HostError::Posix(errno);
+    }
     match e.kind() {
         ErrorKind::NotFound => HostError::NotFound,
         ErrorKind::PermissionDenied => HostError::Permission,
@@ -165,6 +172,43 @@ fn map_io(e: &std::io::Error) -> HostError {
         ErrorKind::DirectoryNotEmpty => HostError::DirectoryNotEmpty,
         ErrorKind::WouldBlock => HostError::WouldBlock,
         _ => HostError::Io(e.to_string()),
+    }
+}
+
+/// The errnos [`HostError`] has no variant for. `std` files `EPERM` with
+/// `EACCES`, and Tcl tells them apart.
+#[cfg(unix)]
+fn named_errno(e: &std::io::Error) -> Option<&'static str> {
+    use nix::errno::Errno;
+    Some(match Errno::from_raw(e.raw_os_error()?) {
+        Errno::EBUSY => "EBUSY",
+        Errno::EDQUOT => "EDQUOT",
+        Errno::EFBIG => "EFBIG",
+        Errno::EINVAL => "EINVAL",
+        Errno::EIO => "EIO",
+        Errno::ELOOP => "ELOOP",
+        Errno::EMFILE => "EMFILE",
+        Errno::EMLINK => "EMLINK",
+        Errno::ENAMETOOLONG => "ENAMETOOLONG",
+        Errno::ENFILE => "ENFILE",
+        Errno::ENOSPC => "ENOSPC",
+        Errno::EPERM => "EPERM",
+        Errno::EROFS => "EROFS",
+        Errno::ETXTBSY => "ETXTBSY",
+        Errno::EXDEV => "EXDEV",
+        _ => return None,
+    })
+}
+
+#[cfg(not(unix))]
+fn named_errno(e: &std::io::Error) -> Option<&'static str> {
+    use std::io::ErrorKind;
+    match e.kind() {
+        ErrorKind::CrossesDevices => Some("EXDEV"),
+        ErrorKind::InvalidInput => Some("EINVAL"),
+        ErrorKind::ReadOnlyFilesystem => Some("EROFS"),
+        ErrorKind::StorageFull => Some("ENOSPC"),
+        _ => None,
     }
 }
 
@@ -286,6 +330,34 @@ impl Env for NativeEnv {
     fn user_home(&self, user: &str) -> Option<String> {
         user_home(user)
     }
+
+    #[cfg(unix)]
+    fn effective_uid(&self) -> Option<u64> {
+        Some(u64::from(nix::unistd::geteuid().as_raw()))
+    }
+
+    #[cfg(unix)]
+    fn principal_name(&self, kind: Principal, id: u64) -> Option<String> {
+        use nix::unistd::{Gid, Group, Uid, User};
+        let id = u32::try_from(id).ok()?;
+        match kind {
+            Principal::User => User::from_uid(Uid::from_raw(id))
+                .ok()?
+                .map(|user| user.name),
+            Principal::Group => Group::from_gid(Gid::from_raw(id))
+                .ok()?
+                .map(|group| group.name),
+        }
+    }
+
+    #[cfg(unix)]
+    fn principal_id(&self, kind: Principal, name: &str) -> Option<u32> {
+        use nix::unistd::{Group, User};
+        match kind {
+            Principal::User => User::from_name(name).ok()?.map(|user| user.uid.as_raw()),
+            Principal::Group => Group::from_name(name).ok()?.map(|group| group.gid.as_raw()),
+        }
+    }
 }
 
 #[cfg(unix)]
@@ -362,52 +434,96 @@ impl Filesystem for NativeFs {
         .map_err(|e| map_io(&e))
     }
 
-    fn rename(&self, source: &str, target: &str, force: bool) -> Result<(), HostError> {
-        if force {
-            let _ = std::fs::remove_file(target);
-            let _ = std::fs::remove_dir_all(target);
-        }
+    #[cfg(unix)]
+    fn accessible(&self, path: &str, access: Access) -> bool {
+        use nix::unistd::AccessFlags;
+        let flags = match access {
+            Access::Read => AccessFlags::R_OK,
+            Access::Write => AccessFlags::W_OK,
+            Access::Execute => AccessFlags::X_OK,
+        };
+        nix::unistd::access(path, flags).is_ok()
+    }
+
+    fn rename(&self, source: &str, target: &str) -> Result<(), HostError> {
         std::fs::rename(source, target).map_err(|e| map_io(&e))
     }
 
-    fn copy(
-        &self,
-        source: &str,
-        target: &str,
-        recursive: bool,
-        force: bool,
-    ) -> Result<(), HostError> {
-        let src = std::path::Path::new(source);
-        let dst = std::path::Path::new(target);
-        let meta = std::fs::symlink_metadata(src).map_err(|e| map_io(&e))?;
-        if meta.file_type().is_symlink() {
-            let link = std::fs::read_link(src).map_err(|e| map_io(&e))?;
-            if force {
-                let _ = std::fs::remove_file(dst);
+    fn copy(&self, source: &str, target: &str) -> Result<(), HostError> {
+        #[cfg(unix)]
+        {
+            use nix::sys::stat::{Mode, SFlag, mknod};
+            use std::os::unix::fs::FileTypeExt;
+            let meta = std::fs::symlink_metadata(source).map_err(|e| map_io(&e))?;
+            let kind = meta.file_type();
+            // Reading a fifo or a device could wait for ever.
+            let special = if kind.is_fifo() {
+                Some(SFlag::S_IFIFO)
+            } else if kind.is_char_device() {
+                Some(SFlag::S_IFCHR)
+            } else if kind.is_block_device() {
+                Some(SFlag::S_IFBLK)
+            } else {
+                None
+            };
+            if let Some(special) = special {
+                // `lstat` for `st_rdev` in the platform's own `dev_t`.
+                return nix::sys::stat::lstat(source)
+                    .and_then(|stat| {
+                        let mode = Mode::S_IRUSR | Mode::S_IWUSR;
+                        mknod(target, special, mode, stat.st_rdev)
+                    })
+                    .map_err(|errno| map_io(&errno.into()));
             }
-            create_link(dst, &link, false)
-        } else if meta.is_dir() {
-            if !recursive {
-                return Err(HostError::Io("is a directory".to_string()));
-            }
-            std::fs::create_dir_all(dst).map_err(|e| map_io(&e))?;
-            for entry in std::fs::read_dir(src).map_err(|e| map_io(&e))? {
-                let entry = entry.map_err(|e| map_io(&e))?;
-                let child = dst.join(entry.file_name());
-                self.copy(
-                    &entry.path().to_string_lossy(),
-                    &child.to_string_lossy(),
-                    true,
-                    force,
-                )?;
-            }
-            Ok(())
-        } else {
-            if !force && dst.exists() {
-                return Err(HostError::AlreadyExists);
-            }
-            std::fs::copy(src, dst).map(|_| ()).map_err(|e| map_io(&e))
         }
+        std::fs::copy(source, target)
+            .map(|_| ())
+            .map_err(|e| map_io(&e))
+    }
+
+    fn create_temporary(
+        &self,
+        prefix: &str,
+        suffix: &str,
+        directory: bool,
+    ) -> Result<String, HostError> {
+        loop {
+            let path = format!("{prefix}{}{suffix}", random_characters());
+            let made = if directory {
+                #[cfg_attr(not(unix), expect(unused_mut))]
+                let mut builder = std::fs::DirBuilder::new();
+                #[cfg(unix)]
+                std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+                builder.create(&path)
+            } else {
+                let mut options = std::fs::OpenOptions::new();
+                options.write(true).create_new(true);
+                #[cfg(unix)]
+                std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+                options.open(&path).map(|_| ())
+            };
+            match made {
+                Ok(()) => return Ok(path),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(e) => return Err(map_io(&e)),
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    fn set_permissions(&self, path: &str, mode: u32) -> Result<(), HostError> {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
+            .map_err(|e| map_io(&e))
+    }
+
+    #[cfg(unix)]
+    fn set_owner(&self, path: &str, kind: Principal, id: u32) -> Result<(), HostError> {
+        let (uid, gid) = match kind {
+            Principal::User => (Some(id), None),
+            Principal::Group => (None, Some(id)),
+        };
+        std::os::unix::fs::chown(path, uid, gid).map_err(|e| map_io(&e))
     }
 
     fn readlink(&self, path: &str) -> Result<String, HostError> {
@@ -424,28 +540,47 @@ impl Filesystem for NativeFs {
         )
     }
 
-    fn set_times(
-        &self,
-        path: &str,
-        atime_secs: Option<i64>,
-        mtime_secs: Option<i64>,
-    ) -> Result<(), HostError> {
-        let file = std::fs::OpenOptions::new()
-            .read(true)
-            .write(false)
+    /// Through the path, since a file its owner cannot read has times to set
+    /// too.
+    #[cfg(unix)]
+    fn set_times(&self, path: &str, atime_secs: i64, mtime_secs: i64) -> Result<(), HostError> {
+        use nix::sys::time::{TimeVal, TimeValLike};
+        nix::sys::stat::utimes(
+            path,
+            &TimeVal::seconds(atime_secs),
+            &TimeVal::seconds(mtime_secs),
+        )
+        .map_err(|errno| map_io(&errno.into()))
+    }
+
+    #[cfg(not(unix))]
+    fn set_times(&self, path: &str, atime_secs: i64, mtime_secs: i64) -> Result<(), HostError> {
+        let times = std::fs::FileTimes::new()
+            .set_accessed(epoch_time(atime_secs))
+            .set_modified(epoch_time(mtime_secs));
+        std::fs::OpenOptions::new()
+            .write(true)
             .open(path)
-            .map_err(|e| map_io(&e))?;
-        let mut times = std::fs::FileTimes::new();
-        if let Some(secs) = atime_secs {
-            times = times.set_accessed(epoch_time(secs));
-        }
-        if let Some(secs) = mtime_secs {
-            times = times.set_modified(epoch_time(secs));
-        }
-        file.set_times(times).map_err(|e| map_io(&e))
+            .and_then(|file| file.set_times(times))
+            .map_err(|e| map_io(&e))
     }
 }
 
+/// Six characters nothing else is likely to choose, as `mkstemp` picks them.
+fn random_characters() -> String {
+    use std::hash::{BuildHasher, Hasher};
+    const LETTERS: &[u8; 62] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    let mut bits = std::hash::RandomState::new().build_hasher().finish();
+    (0..6)
+        .map(|_| {
+            let letter = LETTERS[usize::try_from(bits % 62).expect("under 62")];
+            bits /= 62;
+            char::from(letter)
+        })
+        .collect()
+}
+
+#[cfg(not(unix))]
 fn epoch_time(secs: i64) -> SystemTime {
     if secs < 0 {
         UNIX_EPOCH - Duration::from_secs(secs.unsigned_abs())
@@ -491,12 +626,6 @@ fn create_link(
 /// resolves the link and reports the target).
 fn meta_from(m: &std::fs::Metadata) -> Metadata {
     let ft = m.file_type();
-    let mtime_secs = m
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-        .and_then(|d| i64::try_from(d.as_secs()).ok())
-        .unwrap_or(0);
     // Executability from the Unix mode bits; elsewhere (no Unix perms) we cannot
     // tell, so assume yes rather than hiding a runnable file.
     #[cfg(unix)]
@@ -507,7 +636,20 @@ fn meta_from(m: &std::fs::Metadata) -> Metadata {
     #[cfg(not(unix))]
     let executable = true;
     #[cfg(unix)]
-    let (dev, ino, nlink, uid, gid, mode, blocks, blksize, atime_secs, ctime_secs) = {
+    let (
+        dev,
+        ino,
+        nlink,
+        uid,
+        gid,
+        mode,
+        blocks,
+        blksize,
+        rdev,
+        atime_secs,
+        mtime_secs,
+        ctime_secs,
+    ) = {
         use std::os::unix::fs::{MetadataExt, PermissionsExt};
         (
             m.dev(),
@@ -518,13 +660,48 @@ fn meta_from(m: &std::fs::Metadata) -> Metadata {
             m.permissions().mode(),
             m.blocks(),
             m.blksize(),
+            m.rdev(),
             m.atime(),
+            m.mtime(),
             m.ctime(),
         )
     };
     #[cfg(not(unix))]
-    let (dev, ino, nlink, uid, gid, mode, blocks, blksize, atime_secs, ctime_secs) =
-        (0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+    let (
+        dev,
+        ino,
+        nlink,
+        uid,
+        gid,
+        mode,
+        blocks,
+        blksize,
+        rdev,
+        atime_secs,
+        mtime_secs,
+        ctime_secs,
+    ) = {
+        let seconds = |time: std::io::Result<SystemTime>| {
+            time.ok()
+                .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+                .and_then(|since| i64::try_from(since.as_secs()).ok())
+                .unwrap_or(0)
+        };
+        (
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            seconds(m.accessed()),
+            seconds(m.modified()),
+            0,
+        )
+    };
     Metadata {
         is_dir: ft.is_dir(),
         is_file: ft.is_file(),
@@ -540,6 +717,7 @@ fn meta_from(m: &std::fs::Metadata) -> Metadata {
         mode,
         blocks,
         blksize,
+        rdev,
         atime_secs,
         ctime_secs,
     }

@@ -185,6 +185,34 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
+/// Open the file `file tempfile` made at `path`, storing the path in
+/// `variable`. With no variable the script never learns the name, and the
+/// file goes when the channel closes.
+pub(crate) fn open_temporary(vm: &mut Vm, path: &str, variable: Option<&str>) -> Completion<Value> {
+    let file = match OpenOptions::new().read(true).write(true).open(path) {
+        Ok(file) => file,
+        Err(e) => return err(format!("can't create temporary file: {}", io_reason(&e))),
+    };
+    if variable.is_none() {
+        let _ = std::fs::remove_file(path);
+    }
+    let version = vm.runtime_version();
+    let access = resolve_open_access_mode(version, "w+").expect("a mode of every release");
+    let id = vm.add_channel(Channel::Write {
+        file,
+        readable: true,
+        input: InputState::default(),
+        config: ChannelConfig::for_open_access(version, vm.system_encoding(), access),
+    });
+    if let Some(variable) = variable
+        && let Err(error) = vm.store_var_result(variable, Value::string(path))
+    {
+        vm.remove_channel(&id);
+        return error;
+    }
+    ok(Value::string(id))
+}
+
 fn io_reason(e: &std::io::Error) -> String {
     match e.kind() {
         std::io::ErrorKind::NotFound => "no such file or directory".to_string(),

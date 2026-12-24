@@ -106,6 +106,8 @@ pub enum HostError {
     DirectoryNotEmpty,
     /// A non-blocking operation would block.
     WouldBlock,
+    /// Another POSIX error, by its symbolic name (`EINVAL`).
+    Posix(&'static str),
     /// Any other I/O error, with a rendered reason string.
     Io(String),
 }
@@ -124,7 +126,43 @@ impl HostError {
             HostError::NotADirectory => "not a directory".to_string(),
             HostError::DirectoryNotEmpty => "directory not empty".to_string(),
             HostError::WouldBlock => "operation would block".to_string(),
+            HostError::Posix(errno) => match *errno {
+                "EBUSY" => "device or resource busy",
+                "EDQUOT" => "disk quota exceeded",
+                "EFBIG" => "file too large",
+                "EINVAL" => "invalid argument",
+                "EIO" => "input/output error",
+                "ELOOP" => "too many levels of symbolic links",
+                "EMFILE" => "too many open files",
+                "EMLINK" => "too many links",
+                "ENAMETOOLONG" => "file name too long",
+                "ENFILE" => "too many open files in system",
+                "ENOSPC" => "no space left on device",
+                "EPERM" => "operation not permitted",
+                "EROFS" => "read-only file system",
+                "ETXTBSY" => "text file busy",
+                "EXDEV" => "invalid cross-device link",
+                other => other,
+            }
+            .to_string(),
             HostError::Io(msg) => msg.clone(),
+        }
+    }
+
+    /// The symbolic errno name, where the failure has one.
+    #[must_use]
+    pub const fn errno(&self) -> Option<&'static str> {
+        match self {
+            HostError::Unsupported => Some("ENOTSUP"),
+            HostError::NotFound => Some("ENOENT"),
+            HostError::Permission => Some("EACCES"),
+            HostError::AlreadyExists => Some("EEXIST"),
+            HostError::IsADirectory => Some("EISDIR"),
+            HostError::NotADirectory => Some("ENOTDIR"),
+            HostError::DirectoryNotEmpty => Some("ENOTEMPTY"),
+            HostError::WouldBlock => Some("EAGAIN"),
+            HostError::Posix(errno) => Some(errno),
+            HostError::Io(_) => None,
         }
     }
 }
@@ -170,8 +208,25 @@ pub struct Metadata {
     pub mode: u32,
     pub blocks: u64,
     pub blksize: u64,
+    /// The device a character or block special file stands for.
+    pub rdev: u64,
     pub atime_secs: i64,
     pub ctime_secs: i64,
+}
+
+/// A permission [`Filesystem::accessible`] asks about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Access {
+    Read,
+    Write,
+    Execute,
+}
+
+/// The two kinds of owner a file has.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Principal {
+    User,
+    Group,
 }
 
 /// How a finished subprocess ended.
@@ -279,19 +334,48 @@ pub trait Filesystem {
     }
     /// Remove `path` (a file, or a directory when `recursive`).
     fn remove(&self, path: &str, recursive: bool) -> Result<(), HostError>;
-    /// Rename or move an entry without following a final symlink.
-    fn rename(&self, _source: &str, _target: &str, _force: bool) -> Result<(), HostError> {
+    /// Whether the interpreter's user may use `path` as `access` says. By
+    /// default whatever exists may be read and written.
+    fn accessible(&self, path: &str, access: Access) -> bool {
+        self.metadata(path)
+            .is_ok_and(|meta| access != Access::Execute || meta.executable)
+    }
+    /// Move an entry, not following a final symlink, over whatever `rename(2)`
+    /// replaces: a file, or an empty directory by a directory.
+    fn rename(&self, _source: &str, _target: &str) -> Result<(), HostError> {
         Err(HostError::Unsupported)
     }
-    /// Copy a file, directory, or symlink. The `recursive` flag permits a
-    /// directory tree; `force` permits replacement where the host supports it.
-    fn copy(
+    /// Copy one entry that is neither a directory nor a link to `target`,
+    /// which does not exist: a file by its contents, a device or a fifo as
+    /// one of its own kind.
+    fn copy(&self, source: &str, target: &str) -> Result<(), HostError> {
+        self.write(target, &self.read(source)?)
+    }
+    /// Make a new empty file, or a directory, named `prefix`, six characters
+    /// of the host's choosing and `suffix`, that only its owner can use.
+    fn create_temporary(
         &self,
-        _source: &str,
-        _target: &str,
-        _recursive: bool,
-        _force: bool,
-    ) -> Result<(), HostError> {
+        prefix: &str,
+        suffix: &str,
+        directory: bool,
+    ) -> Result<String, HostError> {
+        let path = (0..1_000_000)
+            .map(|number| format!("{prefix}{number:06}{suffix}"))
+            .find(|path| !self.exists(path))
+            .ok_or(HostError::AlreadyExists)?;
+        if directory {
+            self.create_dir(&path)
+        } else {
+            self.write(&path, &[])
+        }
+        .map(|()| path)
+    }
+    /// Set the permission bits (`chmod`).
+    fn set_permissions(&self, _path: &str, _mode: u32) -> Result<(), HostError> {
+        Err(HostError::Unsupported)
+    }
+    /// Give the file to another user or group (`chown`).
+    fn set_owner(&self, _path: &str, _kind: Principal, _id: u32) -> Result<(), HostError> {
         Err(HostError::Unsupported)
     }
     /// Read the target of a symbolic link without following it.
@@ -304,12 +388,7 @@ pub trait Filesystem {
         Err(HostError::Unsupported)
     }
     /// Update access and modification times, in Unix epoch seconds.
-    fn set_times(
-        &self,
-        _path: &str,
-        _atime_secs: Option<i64>,
-        _mtime_secs: Option<i64>,
-    ) -> Result<(), HostError> {
+    fn set_times(&self, _path: &str, _atime_secs: i64, _mtime_secs: i64) -> Result<(), HostError> {
         Err(HostError::Unsupported)
     }
 }
@@ -379,6 +458,18 @@ pub trait Env {
     /// `None` where the host knows no such user, or names no users at all
     /// (the browser, WASI).
     fn user_home(&self, _user: &str) -> Option<String> {
+        None
+    }
+    /// The user the interpreter acts as (`geteuid`), where the host has users.
+    fn effective_uid(&self) -> Option<u64> {
+        None
+    }
+    /// The name of the user or group `id`.
+    fn principal_name(&self, _kind: Principal, _id: u64) -> Option<String> {
+        None
+    }
+    /// The id of the user or group `name`.
+    fn principal_id(&self, _kind: Principal, _name: &str) -> Option<u32> {
         None
     }
 }

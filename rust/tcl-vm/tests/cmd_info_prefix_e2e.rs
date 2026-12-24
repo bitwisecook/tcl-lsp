@@ -1782,11 +1782,11 @@ fn file_subcommand_table_follows_the_emulated_release() {
 
     // 8.6: `te` is unique (no `tempdir`), so it resolves to `tempfile`; `h`
     // matches nothing, and the enumeration has no 9.0 names in it.
-    let (ok, msg, _) = run_for_version("file te x", tcl_dialect::TclVersion::V8_6);
+    let (ok, msg, _) = run_for_version("file te a b c", tcl_dialect::TclVersion::V8_6);
     assert!(!ok);
     assert_eq!(
         msg,
-        format!("unknown or ambiguous subcommand \"tempfile\": {FILE_MUST_86}")
+        "wrong # args: should be \"file tempfile ?nameVar? ?template?\""
     );
     let (ok, msg, _) = run_for_version("file h", tcl_dialect::TclVersion::V8_6);
     assert!(!ok);

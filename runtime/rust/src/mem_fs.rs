@@ -122,6 +122,7 @@ impl Filesystem for MemFs {
                 mode: 0o100644,
                 blocks: 0,
                 blksize: 0,
+                rdev: 0,
                 atime_secs: 0,
                 ctime_secs: 0,
             });
@@ -142,6 +143,7 @@ impl Filesystem for MemFs {
                 mode: 0o40755,
                 blocks: 0,
                 blksize: 0,
+                rdev: 0,
                 atime_secs: 0,
                 ctime_secs: 0,
             });
@@ -222,7 +224,7 @@ impl Filesystem for MemFs {
             if !recursive {
                 // Non-recursive removal of a non-empty directory fails.
                 if !self.read_dir(&p)?.is_empty() {
-                    return Err(HostError::Io("directory not empty".to_string()));
+                    return Err(HostError::DirectoryNotEmpty);
                 }
             }
             let prefix = child_prefix(&p);

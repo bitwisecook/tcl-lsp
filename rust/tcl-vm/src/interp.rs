@@ -14621,6 +14621,24 @@ impl Vm {
         self.channels.get(id).cloned()
     }
 
+    /// The channels this interpreter can name that match `pattern` (`file
+    /// channels`), the predefined ones first.
+    pub(crate) fn channel_names(&self, pattern: Option<&str>) -> Value {
+        let mut open: Vec<&str> = self.channels.keys().map(String::as_str).collect();
+        open.sort_unstable();
+        Value::list(
+            ["stdin", "stdout", "stderr"]
+                .into_iter()
+                .filter(|name| self.std_channels.contains(name))
+                .chain(open)
+                .filter(|name| {
+                    pattern.is_none_or(|pattern| tcl_syntax::glob::string_match(pattern, name))
+                })
+                .map(Value::string)
+                .collect(),
+        )
+    }
+
     /// Drop this interpreter's hold on a channel, which closes a file no other
     /// interpreter shares. Returns `true` if the channel existed.
     pub(crate) fn remove_channel(&mut self, id: &str) -> bool {

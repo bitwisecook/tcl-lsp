@@ -1,7 +1,7 @@
 # Channels in two-byte and escape encodings: the shift state a channel keeps
 # between writes and reads, how its output ends, and a pair split between two
 # buffers (#2997).
-set path channel_multibyte.tmp
+set path channel_multibyte-[expr {int(rand()*1e9)}]-[clock clicks].tmp
 proc chars s {
     set out {}
     foreach char [split $s {}] {append out [format %x. [scan $char %c]]}

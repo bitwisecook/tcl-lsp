@@ -27,8 +27,10 @@
 
 use std::borrow::Cow;
 
+use tcl_cmd_core::CmdError;
+use tcl_cmd_core::files::{Attributes, FileTime, Files};
 use tcl_cmd_core::path::{self, PathReading};
-use tcl_platform::Filesystem;
+use tcl_platform::{Access, Filesystem};
 use tcl_runtime_api::Completion;
 
 use crate::interp::{Vm, err, err_wrong_args, ok};
@@ -90,9 +92,7 @@ fn path_str(bytes: &[u8]) -> Completion<Value> {
 }
 
 /// `file`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it — the
-/// full Tcl 9 table, so ambiguity matches C even for subcommands the VM does
-/// not yet implement (those resolve, then fall through to the
-/// unknown-subcommand arm).
+/// full Tcl 9 table.
 ///
 /// It is filtered to the emulated release before use
 /// ([`crate::environment::release_subcommands`]): `home`, `tempdir` and
@@ -243,7 +243,6 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
         return err("wrong # args: should be \"file subcommand ?arg ...?\"");
     };
-    let s = |v: &Value| v.to_str().to_string();
     let sub_str = sub.to_str();
     let subs = crate::environment::release_subcommands(
         vm.command_surface_profile(),
@@ -270,86 +269,123 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return c;
     }
     match canon {
-        // Filesystem queries.
-        // `readable`/`writable`/`executable` only check existence (good enough
-        // for the test host where files are owned by the runner).
-        "exists" | "readable" | "writable" | "executable" => {
-            bool_query(vm.host().filesystem(), canon, rest, |fs, p| fs.exists(p))
-        }
-        "isdirectory" | "isdir" => bool_query(vm.host().filesystem(), canon, rest, |fs, p| {
+        "exists" => bool_query(vm, canon, rest, |fs, p| fs.exists(p)),
+        "isdirectory" => bool_query(vm, canon, rest, |fs, p| {
             fs.metadata(p).is_ok_and(|m| m.is_dir)
         }),
-        "isfile" => bool_query(vm.host().filesystem(), canon, rest, |fs, p| {
+        "isfile" => bool_query(vm, canon, rest, |fs, p| {
             fs.metadata(p).is_ok_and(|m| m.is_file)
         }),
-        "size" => match rest {
-            [p] => match vm
-                .host()
-                .filesystem()
-                .and_then(|fs| fs.metadata(&s(p)).ok())
-            {
-                Some(m) => ok(Value::int(i64::try_from(m.len).unwrap_or(i64::MAX))),
-                None => err(format!("could not read \"{}\": no such file", s(p))),
-            },
-            _ => err("wrong # args: should be \"file size name\""),
+        "channels" => match rest {
+            [] => ok(vm.channel_names(None)),
+            [pattern] => ok(vm.channel_names(Some(&pattern.to_str()))),
+            _ => err_wrong_args("file channels ?pattern?"),
         },
-        "mtime" => match rest {
-            [p] => file_mtime(vm.host().filesystem(), &s(p)),
-            _ => err("wrong # args: should be \"file mtime name ?time?\""),
-        },
-        // Filesystem mutation.
-        "mkdir" => {
-            let Some(fs) = vm.host().filesystem() else {
-                return err("can't create directory: filesystem not available");
-            };
-            for p in rest {
-                if let Err(e) = fs.create_dir_all(&s(p)) {
-                    return err(format!("can't create directory \"{}\": {e}", s(p)));
-                }
-            }
-            ok(Value::empty())
-        }
         "delete" => {
             let words: Vec<_> = rest.iter().map(Value::to_str).collect();
             let release = vm.runtime_version();
-            match tcl_cmd_core::platform::delete_paths(vm.host().filesystem(), &words, release) {
+            match tcl_cmd_core::platform::delete_paths(vm.host(), &words, release) {
                 Ok(()) => ok(Value::empty()),
                 Err(error) => vm.cmd_error(error),
             }
         }
-        // Reached by a word that matched nothing, prefixed several entries, or
-        // resolved to a subcommand this engine does not implement.
-        other => crate::command::completion_from_cmd_error(
-            tcl_cmd_core::ensemble::shipped_subcommand_error(
-                "file",
-                subs,
-                other.as_bytes(),
-                vm.runtime_version(),
-            ),
-        ),
+        _ => {
+            let words: Vec<_> = rest.iter().map(Value::to_str).collect();
+            let host = vm.host_rc();
+            Files::new(&*host, vm.runtime_version())
+                .and_then(|files| file_on_disk(vm, files, canon, &words))
+                .unwrap_or_else(|error| vm.cmd_error(error))
+        }
     }
 }
 
+/// The subcommands whose semantics are the shared [`Files`]'s.
+fn file_on_disk<W: AsRef<str>>(
+    vm: &mut Vm,
+    files: Files<'_>,
+    canon: &str,
+    words: &[W],
+) -> Result<Completion<Value>, CmdError> {
+    Ok(ok(match canon {
+        "atime" => Value::int(files.time(words, FileTime::Access)?),
+        "mtime" => Value::int(files.time(words, FileTime::Modification)?),
+        "size" => Value::int(i64::try_from(files.size(words)?).unwrap_or(i64::MAX)),
+        "type" => Value::string(files.type_of(words)?),
+        "owned" => Value::bool(files.owned(words)?),
+        "readable" => Value::bool(files.accessible(words, Access::Read)?),
+        "writable" => Value::bool(files.accessible(words, Access::Write)?),
+        "executable" => Value::bool(files.accessible(words, Access::Execute)?),
+        "readlink" => Value::string(files.readlink(words)?),
+        "link" => Value::string(files.link(words)?),
+        "system" => Value::string(files.system(words)?),
+        "volumes" => Value::string(files.volumes(words)?),
+        "tempdir" => Value::string(files.temporary_directory(words)?),
+        "copy" => {
+            files.copy(words)?;
+            Value::empty()
+        }
+        "rename" => {
+            files.rename(words)?;
+            Value::empty()
+        }
+        "mkdir" => {
+            files.make_directories(words)?;
+            Value::empty()
+        }
+        "attributes" => match files.attributes(words)? {
+            Attributes::All(options) => pairs(options),
+            Attributes::One(value) => Value::string(value),
+            Attributes::Set => Value::empty(),
+        },
+        "stat" | "lstat" => {
+            let (fields, variable) = files.stat(words, canon == "stat")?;
+            let Some(array) = variable else {
+                return Ok(ok(pairs(fields)));
+            };
+            for (field, value) in fields {
+                let stored =
+                    vm.store_var_result(&format!("{array}({field})"), Value::string(value));
+                if let Err(error) = stored {
+                    return Ok(error);
+                }
+            }
+            Value::empty()
+        }
+        "tempfile" => {
+            let (path, variable) = files.temporary_file(words)?;
+            return Ok(crate::cmd_chan::open_temporary(vm, &path, variable));
+        }
+        _ => unreachable!("every other `file` subcommand is dispatched before this"),
+    }))
+}
+
+fn pairs(options: Vec<(&'static str, String)>) -> Value {
+    Value::list(
+        options
+            .into_iter()
+            .flat_map(|(name, value)| [Value::string(name), Value::string(value)])
+            .collect(),
+    )
+}
+
 /// A boolean `file` query through the host filesystem. A host without a
-/// filesystem (`None`) answers `false` — nothing exists where there is no fs.
+/// filesystem (`None`) answers `false` — nothing exists where there is no fs —
+/// and so does the `~user` of no user.
 fn bool_query(
-    fs: Option<&dyn Filesystem>,
+    vm: &Vm,
     canon: &str,
     rest: &[Value],
     pred: impl Fn(&dyn Filesystem, &str) -> bool,
 ) -> Completion<Value> {
     match rest {
-        [p] => ok(Value::bool(fs.is_some_and(|fs| pred(fs, &p.to_str())))),
+        [p] => {
+            let (name, host) = (p.to_str(), vm.host());
+            let path = path::translate(name.as_bytes(), vm.runtime_version(), host.env());
+            ok(Value::bool(host.filesystem().is_some_and(|fs| {
+                path.is_ok_and(|path| pred(fs, &String::from_utf8_lossy(&path)))
+            })))
+        }
         _ => err_wrong_args(&format!("file {canon} name")),
-    }
-}
-
-fn file_mtime(fs: Option<&dyn Filesystem>, path: &str) -> Completion<Value> {
-    match fs.and_then(|fs| fs.metadata(path).ok()) {
-        Some(m) => ok(Value::int(m.mtime_secs)),
-        None => err(format!(
-            "could not read \"{path}\": no such file or directory"
-        )),
     }
 }
 

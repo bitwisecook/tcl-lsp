@@ -116,8 +116,14 @@ impl ChannelTable {
         self.system_encoding.set(encoding);
     }
 
+    /// Every channel the interpreter can name, the standard ones first.
     pub(crate) fn names(&self) -> Vec<Vec<u8>> {
-        self.map.keys().cloned().collect()
+        [&b"stdin"[..], b"stdout", b"stderr"]
+            .into_iter()
+            .filter(|&name| self.names_standard(name) && !self.map.contains_key(name))
+            .map(<[u8]>::to_vec)
+            .chain(self.map.keys().cloned())
+            .collect()
     }
 
     /// Forget the standard channels, as `Tcl_MakeSafe` does.
