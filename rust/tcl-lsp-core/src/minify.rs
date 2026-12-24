@@ -537,7 +537,7 @@ pub fn minify_tcl(
     registry: &CommandRegistry,
 ) -> String {
     let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
-    minify_body(
+    end_script(minify_body(
         source,
         MinifyEnv {
             dialect,
@@ -545,7 +545,17 @@ pub fn minify_tcl(
             identities: &identities,
         },
         0,
-    )
+    ))
+}
+
+/// A backslash that ends a script stands for itself, but would escape the
+/// newline a writer puts after it. Two backslashes mean the same in both.
+fn end_script(mut script: String) -> String {
+    let backslashes = script.bytes().rev().take_while(|&b| b == b'\\').count();
+    if backslashes % 2 == 1 {
+        script.push('\\');
+    }
+    script
 }
 
 /// Aggressive minification: apply the compiler's optimiser
@@ -620,7 +630,12 @@ pub fn minify_tcl_aggressive_with(
     let renamed = if dialect.is_irules() {
         renamed
     } else {
-        alias_repeats(&renamed, dialect, registry, &mut symbol_map)
+        let tag = if isolated {
+            String::new()
+        } else {
+            file_tag(source)
+        };
+        alias_repeats(&renamed, dialect, registry, &tag, &mut symbol_map)
     };
 
     // Emit unique-prefix keyword abbreviations.
@@ -634,7 +649,7 @@ pub fn minify_tcl_aggressive_with(
     // The identity facts come from the *renamed* text, which is what the
     // recursion below actually sees.
     let identities = tcl_compiler::realm::document_realm_bindings(&renamed, dialect, registry);
-    let minified = minify_body(
+    let minified = end_script(minify_body(
         &renamed,
         MinifyEnv {
             dialect,
@@ -642,7 +657,7 @@ pub fn minify_tcl_aggressive_with(
             identities: &identities,
         },
         0,
-    );
+    ));
 
     MinifyResult {
         source: minified,
@@ -652,7 +667,21 @@ pub fn minify_tcl_aggressive_with(
     }
 }
 
-/// Alias repeated commands, arguments and strings of `renamed`.
+/// Four characters that tell the global aliases of one file from those of
+/// another loaded into the same interpreter.
+fn file_tag(source: &str) -> String {
+    let mut hash = xxhash_rust::xxh3::xxh3_64(source.as_bytes());
+    (0..4)
+        .map(|_| {
+            let digit = char::from_digit((hash % 36) as u32, 36).unwrap_or('0');
+            hash /= 36;
+            digit
+        })
+        .collect()
+}
+
+/// Alias repeated commands, arguments and strings of `renamed`. An alias that
+/// a procedure reads outlives the load, so its name ends in `tag`.
 ///
 /// Every compacted short name is claimed first so aliases never shadow a local
 /// variable, and so is every live name the compiler can see (analysed scopes,
@@ -663,6 +692,7 @@ fn alias_repeats(
     renamed: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     registry: &CommandRegistry,
+    tag: &str,
     symbol_map: &mut SymbolMap,
 ) -> String {
     let mut claimed_names = collect_symbol_shorts(symbol_map);
@@ -676,13 +706,13 @@ fn alias_repeats(
         );
     }
     let (renamed, cmd_aliases) =
-        alias_repeated_commands(renamed, dialect, &mut claimed_names, registry);
+        alias_repeated_commands(renamed, dialect, &mut claimed_names, registry, tag);
     symbol_map.command_aliases = cmd_aliases;
     let (renamed, arg_aliases) =
-        alias_repeated_arguments(&renamed, dialect, &mut claimed_names, registry);
+        alias_repeated_arguments(&renamed, dialect, &mut claimed_names, registry, tag);
     symbol_map.argument_aliases = arg_aliases;
     let (renamed, str_aliases) =
-        alias_string_literals(&renamed, dialect, &mut claimed_names, registry);
+        alias_string_literals(&renamed, dialect, &mut claimed_names, registry, tag);
     symbol_map.string_aliases = str_aliases;
     renamed
 }
@@ -705,7 +735,7 @@ pub fn minify_tcl_compact(
     // The identity facts come from the *renamed* text, which is what the
     // recursion below actually sees.
     let identities = tcl_compiler::realm::document_realm_bindings(&renamed, dialect, registry);
-    let minified = minify_body(
+    let minified = end_script(minify_body(
         &renamed,
         MinifyEnv {
             dialect,
@@ -713,7 +743,7 @@ pub fn minify_tcl_compact(
             identities: &identities,
         },
         0,
-    );
+    ));
     (minified, symbol_map)
 }
 
@@ -1566,7 +1596,7 @@ fn compact_names(
         compact_procs(
             source,
             &analysis,
-            registry,
+            env,
             &barriers.written,
             &mut ScopeOut {
                 symbol_map: &mut symbol_map,
@@ -1585,17 +1615,19 @@ fn compact_names(
 /// `info commands`, `rename`, `namespace export`, `unknown`, traces, and
 /// callable by code outside this script — so the caller must have asserted a
 /// closed world (`isolated`) with no command-name reflection and no computed
-/// command name. A name is kept when any other word in `written` spells it: a
-/// callback, a word of a list, a math function. A new name is never one of those
+/// command name. A name is kept when any other word in `written` spells it, in
+/// place or through an escape: a callback, a word of a list, a math function. A new name is never one of those
 /// words either, so a call that failed still fails.
 fn compact_procs(
     source: &str,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    env: MinifyEnv<'_>,
     written: &BTreeMap<usize, usize>,
     out: &mut ScopeOut<'_>,
 ) {
+    let registry = env.registry;
     let mut names = NameGenerator::new();
+    let escaped = escaped_words(source, env.dialect, written);
     let builtin_names: FxHashSet<&str> = registry.command_names().collect();
     let used_names: FxHashSet<String> = analysis
         .all_procs
@@ -1618,7 +1650,11 @@ fn compact_procs(
         // A proc that overrides a registry-known command (`proc unknown …`, an
         // `auto_*` replacement, a shadowed builtin) is invoked by the
         // interpreter or library through that exact spelling.
-        if name.len() <= 1 || name.contains("::") || builtin_names.contains(name) {
+        if name.len() <= 1
+            || name.contains("::")
+            || builtin_names.contains(name)
+            || escaped.contains(name)
+        {
             continue;
         }
         let mut sites: BTreeSet<usize> = BTreeSet::new();
@@ -1643,6 +1679,7 @@ fn compact_procs(
         let taken = |short: &str| {
             builtin_names.contains(short)
                 || used_names.contains(short)
+                || escaped.contains(short)
                 || source
                     .match_indices(short)
                     .any(|(at, _)| spells_word(source, written, at, short))
@@ -1658,6 +1695,26 @@ fn compact_procs(
         out.edits.extend(edits);
         out.symbol_map.procs.insert(name.to_owned(), short);
     }
+}
+
+/// The words of `written` text that only its decoded escapes spell
+/// (`hi\x64`).
+fn escaped_words(
+    source: &str,
+    dialect: &tcl_dialect::DialectProfile,
+    written: &BTreeMap<usize, usize>,
+) -> FxHashSet<String> {
+    written
+        .iter()
+        .filter_map(|(&start, &end)| source.get(start..end.min(source.len())))
+        .filter(|text| text.contains('\\'))
+        .flat_map(|text| {
+            tcl_lexer::backslash_subst_in(text, dialect.grammar.escapes)
+                .split(|c: char| !c.is_alphanumeric() && c != '_')
+                .map(ToOwned::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .collect()
 }
 
 /// Whether `name` at `at` is a whole word in `written` text, not part of a
@@ -1780,6 +1837,7 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
         for var_name in var_names {
             if var_name.len() <= 1
                 || var_name.contains("::")
+                || has_several_spellings(var_name)
                 || proc_def.is_some_and(|proc_def| {
                     is_variadic_binding(&proc_def.params, var_name, jim_formals)
                 })
@@ -1815,6 +1873,13 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
         let label = child_scope_label(scope_label, &child.name);
         process_scope(ctx, child, &label, out);
     }
+}
+
+/// Whether the text around a word can change how `name` is spelled there, or
+/// needs the name to keep its own braces balanced: `{a\<newline>b}` and
+/// `{a b}` are one name.
+fn has_several_spellings(name: &str) -> bool {
+    name.contains(|c: char| c.is_whitespace() || matches!(c, '\\' | '{' | '}' | '"' | '[' | ']'))
 }
 
 /// The parameters of a procedure: their names, and where its parameter list
@@ -2016,6 +2081,25 @@ fn alias_namespace(other_frames: &[std::ops::Range<usize>], sites: &[usize]) -> 
     }
 }
 
+/// The next alias name nothing in the script uses, with `tag` after one that
+/// is global.
+fn next_alias(
+    r#gen: &mut NameGenerator,
+    claimed: &HashSet<String>,
+    namespace: &str,
+    tag: &str,
+) -> String {
+    loop {
+        let mut alias = r#gen.next_name();
+        if !namespace.is_empty() {
+            alias.push_str(tag);
+        }
+        if !claimed.contains(&alias) {
+            return alias;
+        }
+    }
+}
+
 /// Shared cost-benefit + apply for command / argument aliasing:
 /// each name used ≥ 2 times becomes `$alias` with a `set alias name`
 /// preamble when that saves bytes.  `used` accumulates claimed alias
@@ -2026,6 +2110,7 @@ fn alias_by_uses(
     uses: &HashMap<String, Vec<usize>>,
     claimed: &mut HashSet<String>,
     other_frames: &[std::ops::Range<usize>],
+    tag: &str,
 ) -> (String, BTreeMap<String, String>) {
     if order.is_empty() {
         return (source.to_owned(), BTreeMap::new());
@@ -2047,12 +2132,10 @@ fn alias_by_uses(
         if count < 2 {
             continue;
         }
-        let mut alias = r#gen.next_name();
-        while claimed.contains(&alias) {
-            alias = r#gen.next_name();
-        }
+        let namespace = alias_namespace(other_frames, &uses[name]);
+        let alias = next_alias(&mut r#gen, claimed, namespace, tag);
         let original_cost = count * name.len();
-        let namespace = alias_namespace(other_frames, &uses[name]).len();
+        let namespace = namespace.len();
         let preamble_cost = 4 + namespace + alias.len() + 1 + name.len() + 1;
         let aliased_cost = preamble_cost + count * (namespace + alias.len() + 1);
         if aliased_cost >= original_cost {
@@ -2092,6 +2175,7 @@ fn alias_repeated_commands(
     dialect: &'static tcl_dialect::DialectProfile,
     claimed: &mut HashSet<String>,
     registry: &CommandRegistry,
+    tag: &str,
 ) -> (String, BTreeMap<String, String>) {
     let analysis = Analyser::new().analyse(source, dialect.name).clone();
     let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
@@ -2120,7 +2204,7 @@ fn alias_repeated_commands(
         .collect();
     let (order, uses) = group_uses(found);
     let other_frames = other_frame_scripts(source, env);
-    alias_by_uses(source, &order, &uses, claimed, &other_frames)
+    alias_by_uses(source, &order, &uses, claimed, &other_frames, tag)
 }
 
 /// Emit unique-prefix keyword abbreviations, after the aliasing passes.
@@ -2598,6 +2682,7 @@ fn alias_repeated_arguments(
     dialect: &'static tcl_dialect::DialectProfile,
     claimed: &mut HashSet<String>,
     registry: &CommandRegistry,
+    tag: &str,
 ) -> (String, BTreeMap<String, String>) {
     let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
     let env = MinifyEnv {
@@ -2636,7 +2721,7 @@ fn alias_repeated_arguments(
     );
     let (order, uses) = group_uses(found);
     let other_frames = other_frame_scripts(source, env);
-    alias_by_uses(source, &order, &uses, claimed, &other_frames)
+    alias_by_uses(source, &order, &uses, claimed, &other_frames, tag)
 }
 
 /// Group `(offset, text)` sites by text, both in source order.
@@ -2768,6 +2853,7 @@ fn alias_string_literals(
     dialect: &'static tcl_dialect::DialectProfile,
     claimed: &mut HashSet<String>,
     registry: &CommandRegistry,
+    tag: &str,
 ) -> (String, BTreeMap<String, String>) {
     let occ = string_alias_candidates(source, dialect, registry);
     if occ.is_empty() {
@@ -2817,13 +2903,11 @@ fn alias_string_literals(
         if free.len() < 2 {
             continue;
         }
-        let mut alias = r#gen.next_name();
-        while claimed.contains(&alias) {
-            alias = r#gen.next_name();
-        }
+        let namespace = alias_namespace(other_frames, &free);
+        let alias = next_alias(&mut r#gen, claimed, namespace, tag);
         let count = free.len();
         let original_cost = count * sub.len();
-        let namespace = alias_namespace(other_frames, &free).len();
+        let namespace = namespace.len();
         let preamble_cost = 4 + namespace + alias.len() + 1 + 1 + sub.len() + 1 + 1;
         let mut aliased_cost = preamble_cost;
         for &off in &free {
@@ -2976,6 +3060,7 @@ fn fold_static_substrings(
             fu,
             style: dialect.grammar.braced_var,
             var_syntax: dialect.grammar.var_syntax,
+            escapes: dialect.grammar.escapes,
         };
         collect_folds_for_scope(source, cx, &mut edits, &mut fold_map);
     }
@@ -2997,12 +3082,13 @@ fn fold_static_substrings(
 
 /// The read-only context a constant-fold decision needs: the scope's
 /// analysed unit and the document's `${…}` close and bare-name rules
-/// (which decide where a reference's name ends).
+/// (which decide where a reference's name ends) and its escapes.
 #[derive(Clone, Copy)]
 struct FoldContext<'a> {
     fu: &'a FunctionUnit,
     style: tcl_dialect::BracedVarStyle,
     var_syntax: tcl_dialect::VarSyntax,
+    escapes: tcl_dialect::EscapeSyntax,
 }
 
 /// Collect static-fold edits for one function scope.
@@ -3012,7 +3098,7 @@ fn collect_folds_for_scope(
     edits: &mut Vec<Edit>,
     fold_map: &mut BTreeMap<String, String>,
 ) {
-    let (fu, style, var_syntax) = (cx.fu, cx.style, cx.var_syntax);
+    let (fu, style, var_syntax, escapes) = (cx.fu, cx.style, cx.var_syntax, cx.escapes);
     for (block_id, block) in &fu.cfg.blocks {
         let Some(ssa_block) = fu.ssa.blocks.get(block_id) else {
             continue;
@@ -3060,7 +3146,10 @@ fn collect_folds_for_scope(
                             &fu.sccp.values,
                             &fu.ssa,
                             (style, var_syntax),
-                        ) {
+                            escapes,
+                        )
+                        .filter(|folded| can_stand_in(source, folded))
+                        {
                             if has_unsafe_tainted_inputs(
                                 content,
                                 &uses,
@@ -3101,10 +3190,16 @@ fn try_fold_region(
     edits: &mut Vec<Edit>,
     fold_map: &mut BTreeMap<String, String>,
 ) {
-    let (fu, style, var_syntax) = (cx.fu, cx.style, cx.var_syntax);
-    let Some(folded) =
-        fold_string_via_sccp(value, uses, &fu.sccp.values, &fu.ssa, (style, var_syntax))
-    else {
+    let (fu, style, var_syntax, escapes) = (cx.fu, cx.style, cx.var_syntax, cx.escapes);
+    let Some(folded) = fold_string_via_sccp(
+        value,
+        uses,
+        &fu.sccp.values,
+        &fu.ssa,
+        (style, var_syntax),
+        escapes,
+    )
+    .filter(|folded| can_stand_in(source, folded)) else {
         return;
     };
     if has_unsafe_tainted_inputs(value, uses, &fu.taints, &fu.ssa, (style, var_syntax)) {
@@ -3136,6 +3231,7 @@ fn fold_string_via_sccp(
     values: &HashMap<(tcl_compiler::ssa::Symbol, Version), LatticeValue>,
     ssa: &tcl_compiler::ssa::SsaFunction,
     syntax: (tcl_dialect::BracedVarStyle, tcl_dialect::VarSyntax),
+    escapes: tcl_dialect::EscapeSyntax,
 ) -> Option<String> {
     let bytes = content.as_bytes();
     let n = bytes.len();
@@ -3161,13 +3257,9 @@ fn fold_string_via_sccp(
             }
             b'[' => return None, // command substitution — not handled.
             b'\\' if pos + 1 < n => {
-                match bytes[pos + 1] {
-                    b'n' => out.push('\n'),
-                    b't' => out.push('\t'),
-                    b'r' => out.push('\r'),
-                    _ => out.push_str(&content[pos + 1..pos + 1 + utf8_len(bytes[pos + 1])]),
-                }
-                pos += 1 + utf8_len(bytes[pos + 1]);
+                let end = tcl_lexer::backslash_escape_end_in(content, pos, escapes);
+                out.push_str(&tcl_lexer::backslash_subst_in(&content[pos..end], escapes));
+                pos = end;
             }
             _ => {
                 let len = utf8_len(bytes[pos]);
@@ -3176,7 +3268,17 @@ fn fold_string_via_sccp(
             }
         }
     }
-    if has_dynamic { Some(out) } else { None }
+    has_dynamic.then_some(out)
+}
+
+/// Whether `text` can stand in the file that holds `source`: `source` reads
+/// some control characters as others, and the encoding of the file is only
+/// known to hold the characters already there.
+fn can_stand_in(source: &str, text: &str) -> bool {
+    text.chars().all(|c| match c {
+        '\n' | '\t' | ' '..='~' => true,
+        _ => !c.is_ascii() && source.contains(c),
+    })
 }
 
 /// Render an integer / string SCCP constant; `None` for boolean /
@@ -3263,7 +3365,7 @@ fn parse_var_ref(
 
 /// Build a replacement token for a folded static string: bare when
 /// no quoting is needed, braced when safe, else escaped double
-/// quotes.
+/// quotes. A brace is escaped too: it would end the body around the word.
 fn build_replacement(folded: &str) -> String {
     let needs_quoting = folded.is_empty()
         || folded.contains([' ', '\t', '\n', '"', '{', '}', '[', ']', '$', '\\', ';']);
@@ -3277,7 +3379,9 @@ fn build_replacement(folded: &str) -> String {
         .replace('\\', "\\\\")
         .replace('"', "\\\"")
         .replace('$', "\\$")
-        .replace('[', "\\[");
+        .replace('[', "\\[")
+        .replace('{', "\\{")
+        .replace('}', "\\}");
     format!("\"{escaped}\"")
 }
 

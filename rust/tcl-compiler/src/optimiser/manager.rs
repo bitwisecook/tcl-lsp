@@ -243,9 +243,19 @@ fn without_rewrites_the_module_forbids(
         .collect()
 }
 
+/// Whether `source` ends inside a brace, bracket or quote, so that Tcl stops
+/// at the open command. A rewrite there could balance it and make it run
+/// (#3489).
+#[must_use]
+pub fn is_cut_short(source: &str) -> bool {
+    // A continuation at the end of the file is only an open line.
+    !tcl_lexer::script_is_complete(source.trim_end()) && !tcl_lexer::script_is_complete(source)
+}
+
 /// The second half of [`optimise_unit`]: the **whole-module tail** over a
 /// canonicalised raw optimisation set — overlap selection, const-propagation/dead-store
-/// coupling, the resurrected-reference guard, and group renumbering.  Reads
+/// coupling, the resurrected-reference guard, and group renumbering. A script
+/// that does not parse to its end gets no rewrite.  Reads
 /// `cu.source` (absolute span slices) and iterates `cu.procedures` / `cu.methods`,
 /// so it always runs over the **real whole-module unit** with the assembled,
 /// rebased raw set — never a single-procedure unit.
@@ -256,6 +266,9 @@ pub fn finalise_optimisations(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
+    if is_cut_short(&cu.source) {
+        return Vec::new();
+    }
     let raw = without_rewrites_the_module_forbids(raw, cu, registry);
     let mut selected = select_non_overlapping(&raw);
     // Couple constant propagation with dead-store removal: a `set x <const>`

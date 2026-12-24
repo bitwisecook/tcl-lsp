@@ -106,7 +106,7 @@ are `table`, `SSL::cert` and `SSL::cipher`, which BIG-IP 21.1.0.4 was measured
 to take shortened, as it does the words of `string`, `info`, `array`, `clock`
 and `binary`.
 
-**Aggressive mode is not frame-transparent.**  The aliasing passes inject `set alias value` preambles (`set ::alias value` when a procedure reads the alias): these create real Tcl variables that are visible to `info vars`, fire variable traces, and would collide with a same-named variable that exists only in the hosting interpreter (one set before the minified script is sourced).  The alias generators avoid every name visible in the script itself — compacted shorts, every analysed or SSA-known variable name, and every `$name` reference — so a collision with a name that appears anywhere in the script cannot happen.  Use basic or compact mode when the script must not add variables.
+**Aggressive mode is not frame-transparent.**  The aliasing passes inject `set alias value` preambles (`set ::alias value` when a procedure reads the alias, with four characters after the name that differ from file to file unless `--isolated` is given): these create real Tcl variables that are visible to `info vars`, fire variable traces, and would collide with a same-named variable that exists only in the hosting interpreter (one set before the minified script is sourced).  The alias generators avoid every name visible in the script itself — compacted shorts, every analysed or SSA-known variable name, and every `$name` reference — so a collision with a name that appears anywhere in the script cannot happen.  Use basic or compact mode when the script must not add variables.
 
 ## Examples
 
@@ -209,7 +209,8 @@ proc unsafe {} {global myvar;set myvar 42}
 - Aggressive mode's alias variables cannot be proven absent from the *hosting* interpreter's frames — only from the script itself.  That is why the tier is documented as behaviour-changing.
 - Tcl's own usage message for a renamed procedure shows the short parameter names (`should be "f a"`).
 - An iRule gets no alias variables: its top level cannot run `set`.
-- Two files minified on their own can use the same alias names, so load both into one interpreter only from the default or compact tier.
+- Two files minified on their own with `--isolated` can use the same alias names, so load both into one interpreter only without it.
+- `tcl minify` does not repair a script that ends inside a brace, bracket or quote.
 - `isolated` is a user assertion, not something the tool verifies: only pass it for scripts with no external callers (e.g. a self-contained iRule event body or a standalone script).
 
 ## Operational context
