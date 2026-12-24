@@ -1089,6 +1089,11 @@ pub struct Lowerer<'r> {
     /// script is lowered, which the guard reads as "nothing to compare
     /// against" and leaves every body text alone.
     source: String,
+    /// The position [`Self::source`] starts at: 0, or past the document for a
+    /// carried script ([`crate::carried`]).
+    source_base: u32,
+    /// Where the next carried script goes.
+    next_carried: u32,
     /// The buffer each word model is read from — see [`WordSpace`].
     word_space: WordSpace,
 }
@@ -1209,6 +1214,8 @@ impl<'r> Lowerer<'r> {
             body_cache: None,
             nest_depth: 0,
             source: String::new(),
+            source_base: 0,
+            next_carried: crate::carried::CARRIED_BASE,
             word_space: WordSpace::new("", 0),
             root_bindings: crate::realm::CommandBindingRealm::default(),
         }
@@ -1374,24 +1381,45 @@ impl<'r> Lowerer<'r> {
         result
     }
 
-    /// Lower a source-text literal into a [`Script`] without
-    /// installing it as the module top-level. Used by passes that
-    /// need to lower a sub-script (e.g. the
-    /// [`crate::inline_uplevel`] rewriter materialising a
-    /// brace-literal callsite body).
-    pub fn lower_into_script(&mut self, source: &str, namespace: &str) -> Script {
-        self.lower_script(source, namespace)
+    /// Lower `source` as a carried script ([`crate::carried`]) placed at
+    /// `base`, and return it with the next free position.
+    pub(crate) fn lower_carried_at(
+        &mut self,
+        source: &str,
+        base: u32,
+        namespace: &str,
+    ) -> (Script, u32) {
+        self.next_carried = base;
+        let script = self.lower_carried_script(source, namespace);
+        (script, self.next_carried)
+    }
+
+    /// Lower a script whose text is not in the document at the place that runs
+    /// it. Bytecode keeps positions relative to the script, which its error
+    /// lines are counted in.
+    fn lower_carried_script(&mut self, source: &str, namespace: &str) -> Script {
+        if self.target.is_bytecode() {
+            return self.lower_script(source, namespace);
+        }
+        let base = self.next_carried;
+        self.next_carried = crate::carried::after(base, source.len());
+        self.lower_script_at(source, base, namespace)
     }
 
     /// [`Self::lower_into_script`] for a literal that starts at `offset` of the
-    /// module's source, so its statements keep their place there.
+    /// module's source, so its statements keep their place there. The carried
+    /// scripts it holds go from `carried` up; the next free position is
+    /// returned with it.
     pub(crate) fn lower_into_script_at(
         &mut self,
         source: &str,
         offset: u32,
+        carried: u32,
         namespace: &str,
-    ) -> Script {
-        self.lower_body(source, offset, namespace)
+    ) -> (Script, u32) {
+        self.next_carried = carried;
+        let script = self.lower_body(source, offset, namespace);
+        (script, self.next_carried)
     }
 
     /// Lower a source string to an IR script.
@@ -1405,18 +1433,24 @@ impl<'r> Lowerer<'r> {
     /// downstream passes (SCCP, dead-code elimination, …) must treat
     /// unanalysed content as having unknown effects, not as empty/dead.
     fn lower_script(&mut self, source: &str, namespace: &str) -> Script {
+        self.lower_script_at(source, 0, namespace)
+    }
+
+    fn lower_script_at(&mut self, source: &str, base: u32, namespace: &str) -> Script {
         self.nest_depth += 1;
         if MAX_LOWER_NEST_DEPTH.exceeded(self.nest_depth) {
             self.nest_depth -= 1;
-            return over_depth_script(0, source.len());
+            return over_depth_script(base, source.len());
         }
         // `source` starts a span space: its statements' offsets are relative
         // to it, whether it is the document or a literal materialised inside
         // one.  Swap it in for the descent and restore the enclosing one after
         // (see [`Self::source`]).
         let enclosing_source = std::mem::replace(&mut self.source, source.to_owned());
-        let result = self.lower_script_inner(source, namespace);
+        let enclosing_base = std::mem::replace(&mut self.source_base, base);
+        let result = self.lower_script_inner(source, base, namespace);
         self.source = enclosing_source;
+        self.source_base = enclosing_base;
         self.nest_depth -= 1;
         result
     }
@@ -1431,8 +1465,8 @@ impl<'r> Lowerer<'r> {
         result
     }
 
-    fn lower_script_inner(&mut self, source: &str, namespace: &str) -> Script {
-        let commands = segment_commands_with_offset_and_config(source, 0, self.config);
+    fn lower_script_inner(&mut self, source: &str, base: u32, namespace: &str) -> Script {
+        let commands = segment_commands_with_offset_and_config(source, base, self.config);
         if self.is_root_analysis_script(namespace) {
             self.root_bindings = crate::realm::document_realm_bindings_from_segments(
                 source,
@@ -1443,8 +1477,9 @@ impl<'r> Lowerer<'r> {
         }
         self.const_map_stack.push(HashMap::new());
         self.command_binding_site_stack.push(Vec::new());
-        let stmts =
-            self.in_word_space(source, 0, |this| this.lower_segmented(&commands, namespace));
+        let stmts = self.in_word_space(source, base, |this| {
+            this.lower_segmented(&commands, namespace)
+        });
         let command_binding_sites = self
             .command_binding_site_stack
             .pop()
@@ -1518,7 +1553,7 @@ impl<'r> Lowerer<'r> {
         context: IrulesExecutionContext,
     ) -> Script {
         let previous = std::mem::replace(&mut self.irules_execution_context, context);
-        let result = self.lower_script(source, namespace);
+        let result = self.lower_carried_script(source, namespace);
         self.irules_execution_context = previous;
         result
     }
@@ -1549,9 +1584,27 @@ impl<'r> Lowerer<'r> {
         }
         crate::segmenter::body_text_in_region(
             &self.source,
-            (tok.span.start() + u32::from(tok.content_offset)) as usize,
-            tok.span.end() as usize,
+            (tok.span.start() - self.source_base + u32::from(tok.content_offset)) as usize,
+            (tok.span.end() - self.source_base) as usize,
             text,
+        )
+    }
+
+    /// `seg`'s argument tokens at their offsets in [`Self::source`].
+    fn tokens_in_source(&self, seg: &SegmentedCommand) -> Vec<tcl_lexer::Token> {
+        seg.arg_tokens()
+            .iter()
+            .map(|token| tcl_lexer::Token {
+                span: self.span_in_source(token.span),
+                ..*token
+            })
+            .collect()
+    }
+
+    fn span_in_source(&self, span: tcl_lexer::Span) -> tcl_lexer::Span {
+        tcl_lexer::Span::new(
+            span.start().saturating_sub(self.source_base),
+            span.end().saturating_sub(self.source_base),
         )
     }
 
@@ -1615,15 +1668,19 @@ impl<'r> Lowerer<'r> {
     fn debug_assert_spans_in_source(&self, stmts: &[Statement]) {
         debug_assert!(
             self.source.is_empty()
-                || stmts
-                    .iter()
-                    .all(|stmt| self.source.get(stmt.span().as_range()).is_some()),
+                || stmts.iter().all(|stmt| self
+                    .source
+                    .get(self.span_in_source(stmt.span()).as_range())
+                    .is_some()),
             "lowering emitted a span outside its {} byte source: {:?}",
             self.source.len(),
             stmts
                 .iter()
                 .map(Statement::span)
-                .filter(|span| self.source.get(span.as_range()).is_none())
+                .filter(|span| self
+                    .source
+                    .get(self.span_in_source(*span).as_range())
+                    .is_none())
                 .collect::<Vec<_>>(),
         );
     }
@@ -2228,7 +2285,7 @@ impl<'r> Lowerer<'r> {
             let arg_refs: Vec<&str> = seg.args().iter().map(String::as_str).collect();
             let closed = tcl_registry::events::closed_braced_argument_words(
                 &self.source,
-                seg.arg_tokens(),
+                &self.tokens_in_source(seg),
                 seg.arg_single_token(),
             )?;
             let declaration = tcl_registry::events::IrulesDeclarationArguments::new(
@@ -2267,7 +2324,7 @@ impl<'r> Lowerer<'r> {
         let arg_refs: Vec<&str> = seg.args().iter().map(String::as_str).collect();
         let closed = tcl_registry::events::closed_braced_argument_words(
             &self.source,
-            seg.arg_tokens(),
+            &self.tokens_in_source(seg),
             seg.arg_single_token(),
         )?;
         let arguments = tcl_registry::events::IrulesDeclarationArguments::new(
@@ -2725,8 +2782,19 @@ impl<'r> Lowerer<'r> {
             }) {
                 // Only context-free Tcl bodies can use the offset-zero body cache.
                 let mut script = cache(body_text, body_namespace);
-                crate::lattice_rebase::rebase_script(&mut script, i64::from(body_offset));
-                script
+                if crate::carried::contains_carried(&script) {
+                    // Carried positions are unique in a module, and the
+                    // isolated lowering numbered these on its own.
+                    lowerer.lower_body_in_irules_context(
+                        body_text,
+                        body_offset,
+                        body_namespace,
+                        IrulesExecutionContext::ProcedureBody,
+                    )
+                } else {
+                    crate::lattice_rebase::rebase_script(&mut script, i64::from(body_offset));
+                    script
+                }
             } else {
                 lowerer.lower_body_in_irules_context(
                     body_text,
@@ -3005,7 +3073,7 @@ impl<'r> Lowerer<'r> {
             // const-map to a brace-string literal — fold the literal
             // in and lower as a static UpFrame.
             let literal = self.const_map_lookup(&args[body_tok_idx])?;
-            self.lower_script(&literal, body_namespace)
+            self.lower_carried_script(&literal, body_namespace)
         } else {
             return None;
         };
@@ -3137,7 +3205,7 @@ impl<'r> Lowerer<'r> {
             if body_has_dynamic_barrier(&literal, self.registry, self.config) {
                 return None;
             }
-            let mut body = self.lower_script(&literal, namespace);
+            let mut body = self.lower_carried_script(&literal, namespace);
             // The script word still reads its variable before the script
             // runs: without this the `set s {…}` that fed it would look
             // like a dead store (W220, #2684).
@@ -3176,7 +3244,7 @@ impl<'r> Lowerer<'r> {
             if crate::const_subst::folded_literal_reads_apart(&synthesised, release) {
                 return None;
             }
-            self.lower_script(&synthesised, namespace)
+            self.lower_carried_script(&synthesised, namespace)
         } else {
             return None;
         };

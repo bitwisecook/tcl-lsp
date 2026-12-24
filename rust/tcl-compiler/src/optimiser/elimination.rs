@@ -1955,7 +1955,9 @@ pub(crate) fn collect_textual_var_references(
     let span_iter = cfg.blocks.values().flat_map(|b| {
         let stmts = b.statements.iter().map(crate::ir::Statement::span);
         let term = b.terminator.as_ref().and_then(crate::cfg::Terminator::span);
-        stmts.chain(term)
+        stmts
+            .chain(term)
+            .filter(|span| !crate::carried::is_carried(*span))
     });
     let Some((lo, hi)) = span_iter.fold(None, |acc: Option<(u32, u32)>, span| {
         let s = span.start();

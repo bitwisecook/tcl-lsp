@@ -3033,6 +3033,10 @@ pub struct CheckSolve {
 /// the first one that gains a quick fix must not silently edit at an
 /// unrebased offset.
 fn rebase_check(mut d: CompilerCheck, body_offset: u32) -> CompilerCheck {
+    // A carried script is at no offset in the document.
+    if tcl_compiler::carried::is_carried(d.span) {
+        return d;
+    }
     if d.span.start() != 0 || d.span.end() != 0 {
         d.span = tcl_lexer::Span::new(d.span.start() + body_offset, d.span.end() + body_offset);
     }
@@ -4471,6 +4475,7 @@ pub fn compiler_check_diagnostics(
         &mut checks,
         bigip_version,
     );
+    tcl_compiler::compiler_checks::place_in_document(&cu, &mut checks);
     tcl_compiler::compiler_checks::sort_diagnostics(&mut checks);
     let findings = Arc::new(CompilerDiagnostics {
         checks,
