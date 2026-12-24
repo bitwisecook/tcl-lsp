@@ -429,7 +429,13 @@ fn run() -> i32 {
                 }
             };
             let mut vm = new_vm(&options);
-            let src = vm.script_file_text(&bytes);
+            let src = match vm.script_file_text(&path, &bytes) {
+                Ok(src) => src,
+                Err(error) => {
+                    eprintln!("{}", String::from_utf8_lossy(error.message_bytes()));
+                    return 1;
+                }
+            };
             set_argv(&mut vm, &path, &argv);
             run_file(&mut vm, &path, &src)
         }

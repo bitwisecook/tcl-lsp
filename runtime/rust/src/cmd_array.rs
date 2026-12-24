@@ -236,6 +236,22 @@ fn array_default_option(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<&'s
 
 fn unknown_subcommand(interp: &mut Interp, sub: &[u8]) -> Code {
     let names = subcommand_names(interp);
+    // Before 8.6 `Tcl_ArrayObjCmd` reads its member as an option.
+    if let Some(release) = interp
+        .native_invocation_dialect()
+        .tcl_version
+        .filter(|_| array_precedes_arity(interp))
+    {
+        let options: Vec<&str> = names
+            .iter()
+            .filter_map(|name| core::str::from_utf8(name).ok())
+            .collect();
+        if let Err(error) =
+            tcl_cmd_core::prefix::OptionTable::abbreviating("option", &options).index_of_in(sub, release)
+        {
+            return interp.report_cmd_error(error);
+        }
+    }
     interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
         names,
         sub,
@@ -676,6 +692,10 @@ fn not_array(interp: &mut Interp, name: &[u8]) -> Code {
 /// `array set arrayName {key value …}` — store each pair as an element.
 fn array_set(interp: &mut Interp, argv: &[*mut TclObj], arguments: &OriginalArguments) -> Code {
     if argv.len() != 4 {
+        if array_precedes_arity(interp) {
+            // The usage names the option the word selected, not its spelling.
+            return interp.wrong_args_for_invocation(argv, b"set arrayName list");
+        }
         return interp.wrong_args_for_prefix(argv, 2, b"arrayName list");
     }
     if interp

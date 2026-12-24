@@ -153,7 +153,13 @@ impl Interp {
         script: &[u8],
         name: &[u8],
     ) -> Result<tcl_runtime_api::ScriptCompletion, tcl_runtime_api::NativeExecutionError> {
-        let script = self.utf8_text(script);
+        let script = match self.script_file_text(script, name) {
+            Ok(script) => script,
+            Err(error) => {
+                let code = self.report_cmd_error(error);
+                return crate::completion::capture_bytes(self, code);
+            }
+        };
         self.next_top_level_file.set(true);
         let completion = self.eval_sourced_boundary(
             &script,
@@ -167,17 +173,27 @@ impl Interp {
         completion
     }
 
-    /// The bytes this release's strings hold for UTF-8 `input`. Before 8.6 a
-    /// character takes three bytes at most, so each byte of a longer sequence
-    /// is a character of its own.
-    pub(crate) fn utf8_text<'a>(&self, input: &'a [u8]) -> std::borrow::Cow<'a, [u8]> {
-        let version = self.runtime_version();
-        if version >= tcl_dialect::TclVersion::V8_6 {
-            return input.into();
+    /// The text of the UTF-8 script file `name` as this release reads it. Jim
+    /// converts nothing.
+    fn script_file_text<'a>(
+        &self,
+        script: &'a [u8],
+        name: &[u8],
+    ) -> Result<std::borrow::Cow<'a, [u8]>, tcl_cmd_core::CmdError> {
+        if self
+            .native_invocation_dialect()
+            .native_jim_enum_protocol()
+            .is_some()
+        {
+            return Ok(script.into());
         }
-        tcl_cmd_core::channel::decode_text(input, tcl_platform::SystemEncoding::Utf8, version)
-            .into_bytes()
-            .into()
+        tcl_cmd_core::channel::decode_script_file(
+            name,
+            script,
+            tcl_platform::SystemEncoding::Utf8,
+            self.runtime_version(),
+        )
+        .map(|text| text.into_bytes().into())
     }
 
     /// Evaluate a package file in the interpreter-global frame and namespace.

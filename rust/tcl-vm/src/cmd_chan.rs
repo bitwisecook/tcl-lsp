@@ -34,7 +34,8 @@ use std::io::{Read as _, Seek as _, SeekFrom, Write as _};
 use tcl_cmd_core::CmdError;
 use tcl_cmd_core::channel::{
     ChannelConfig, ChannelEncoding, ConfigOption, channel_output_error, config_list, config_value,
-    encode_output, is_standard_channel, resolve_open_access_mode, set_config_value,
+    decode_input, encode_output, is_standard_channel, read_characters, resolve_open_access_mode,
+    set_config_value,
 };
 use tcl_runtime_api::Completion;
 
@@ -465,12 +466,18 @@ fn cmd_gets(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         if bytes.last() == Some(&b'\r') {
             bytes.pop();
         }
-        channel_text(&bytes, config.as_ref(), release)
+        channel_text(&id, &bytes, config, release)
     });
+    let line = match line.transpose() {
+        Ok(line) => line,
+        Err(error) => return crate::command::completion_from_cmd_error(vm, error),
+    };
     match (var, line) {
         (Some(name), Some(s)) => {
-            let n = s.chars().count();
-            if let Err(c) = vm.set_var(&name, Value::string(s)) {
+            let bytes = s.len();
+            let line = Value::string(s);
+            let n = tcl_syntax::value::ValueOps::native_char_len(vm, &line).unwrap_or(bytes);
+            if let Err(c) = vm.set_var(&name, line) {
                 return c;
             }
             ok(Value::int(i64::try_from(n).unwrap_or(i64::MAX)))
@@ -749,6 +756,14 @@ fn cmd_read_in_original(
     } else if id != "stdin" {
         return Ok(not_readable(&id));
     }
+    let release = vm.runtime_version();
+    let config = channel_config(vm, &id).unwrap_or_else(|| {
+        ChannelConfig::file(
+            release,
+            vm.system_encoding(),
+            tcl_cmd_core::channel::ChannelDirection::Input,
+        )
+    });
     let count = if let Some(value) = count {
         let (count, suffix) = read_count_operand(vm, value, context)?;
         nonewline |= suffix;
@@ -759,55 +774,84 @@ fn cmd_read_in_original(
     context
         .current(vm)
         .map_err(TclError::from_execution_failure)?;
+    let count = count.and_then(|count| usize::try_from(count).ok());
     if is_std(&id) {
-        let limit = count.and_then(|count| usize::try_from(count).ok());
-        let mut bytes = Vec::new();
-        if let Err(e) = vm.host().stdio().read_stdin(&mut bytes, limit) {
-            return Ok(host_error(
-                &format!("error reading \"{id}\""),
-                &e,
-                vm.runtime_version(),
-            ));
-        }
-        vm.stdin_eof = limit.is_none_or(|n| bytes.len() < n);
-        if nonewline && bytes.last() == Some(&b'\n') {
-            bytes.pop();
-        }
-        return Ok(ok(Value::string(
-            String::from_utf8_lossy(&bytes).into_owned(),
-        )));
+        let read = |limit: Option<usize>| {
+            let mut bytes = Vec::new();
+            vm.host()
+                .stdio()
+                .read_stdin(&mut bytes, limit)
+                .map(|_| bytes)
+        };
+        let reached = match count {
+            Some(count) => read_characters(count, config, release, |limit| read(Some(limit))),
+            None => read(None).map(|bytes| (bytes, true)),
+        };
+        let (bytes, ended) = match reached {
+            Ok(reached) => reached,
+            Err(e) => {
+                return Ok(host_error(&format!("error reading \"{id}\""), &e, release));
+            }
+        };
+        vm.stdin_eof = ended;
+        return Ok(read_result(vm, &id, &bytes, nonewline, config));
     }
-    let release = vm.runtime_version();
-    let config = channel_config(vm, &id);
     let bytes = match vm.channel_mut(&id) {
         Some(Channel::Read { data, pos, eof, .. }) => {
             let start = (*pos).min(data.len());
-            let end = match count {
-                Some(count) if count >= 0 => start
-                    .saturating_add(usize::try_from(count).unwrap_or(usize::MAX))
-                    .min(data.len()),
-                _ => data.len(),
+            let mut end = start;
+            let read = |limit: usize| {
+                let from = end;
+                end = from.saturating_add(limit).min(data.len());
+                Ok::<_, std::convert::Infallible>(data[from..end].to_vec())
             };
-            *eof = count.is_none_or(|n| (end - start) < usize::try_from(n).unwrap_or(usize::MAX));
-            *pos = pos.saturating_add(end - start);
-            data[start..end].to_vec()
+            let Ok((bytes, ended)) =
+                read_characters(count.unwrap_or(usize::MAX), config, release, read);
+            *eof = ended;
+            *pos = pos.saturating_add(bytes.len());
+            bytes
         }
         Some(Channel::Write { file, eof, .. }) => {
             // A read-write channel reads the file at its shared offset.
-            let limit = count.and_then(|count| usize::try_from(count).ok());
-            match read_file(file, eof, limit) {
-                Ok(bytes) => bytes,
+            let reached = match count {
+                Some(count) => read_characters(count, config, release, |limit| {
+                    read_file(file, eof, Some(limit))
+                }),
+                None => read_file(file, eof, None).map(|bytes| (bytes, true)),
+            };
+            match reached {
+                Ok((bytes, _)) => bytes,
                 Err(e) => return Ok(os_error(&format!("error reading \"{id}\""), &e, release)),
             }
         }
         None => return Ok(err(format!("can not find channel named \"{id}\""))),
     };
-    let mut bytes = &bytes[..];
-    if nonewline && bytes.last() == Some(&b'\n') {
-        bytes = &bytes[..bytes.len() - 1];
-    }
-    Ok(ok(channel_value(vm, bytes, config.as_ref())))
+    Ok(read_result(vm, &id, &bytes, nonewline, config))
 }
+
+/// `read`'s result for the `bytes` channel `id` gave.
+fn read_result(
+    vm: &mut Vm,
+    id: &str,
+    mut bytes: &[u8],
+    nonewline: bool,
+    config: ChannelConfig,
+) -> Completion<Value> {
+    if nonewline {
+        bytes = bytes.strip_suffix(b"\n").unwrap_or(bytes);
+    }
+    if matches!(
+        config.encoding,
+        ChannelEncoding::Iso88591 | ChannelEncoding::Tcl8Binary
+    ) {
+        return ok(crate::cmd_binary::bytes_to_value(vm, bytes));
+    }
+    match decode_input(id, bytes, config, vm.runtime_version()) {
+        Ok(text) => ok(Value::string(text)),
+        Err(error) => crate::command::completion_from_cmd_error(vm, error),
+    }
+}
+
 fn cmd_eof(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let [chan] = args else {
         return crate::command::native_wrong_arguments_message(
@@ -1091,27 +1135,17 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
+/// The text `bytes` read from channel `id` are; UTF-8 where it has no
+/// configuration of its own.
 fn channel_text(
+    id: &str,
     bytes: &[u8],
-    config: Option<&ChannelConfig>,
+    config: Option<ChannelConfig>,
     version: tcl_dialect::TclVersion,
-) -> String {
-    let encoding = config.map_or(ChannelEncoding::Utf8, |config| config.encoding);
-    tcl_cmd_core::channel::decode_text(
-        bytes,
-        encoding
-            .system_encoding()
-            .unwrap_or(tcl_platform::SystemEncoding::Iso88591),
-        version,
-    )
-}
-
-fn channel_value(vm: &Vm, bytes: &[u8], config: Option<&ChannelConfig>) -> Value {
-    match config.map(|config| config.encoding) {
-        Some(ChannelEncoding::Iso88591 | ChannelEncoding::Tcl8Binary) => {
-            crate::cmd_binary::bytes_to_value(vm, bytes)
-        }
-        _ => Value::string(channel_text(bytes, config, vm.runtime_version())),
+) -> Result<String, CmdError> {
+    match config {
+        Some(config) => decode_input(id, bytes, config, version),
+        None => Ok(String::from_utf8_lossy(bytes).into_owned()),
     }
 }
 
@@ -1147,7 +1181,7 @@ pub(crate) fn chan_puts(vm: &mut Vm, id: &str, text: &str, newline: bool) -> Res
             "can not find channel named \"{id}\""
         )));
     };
-    let encoded = encode_output(text, newline, config);
+    let encoded = encode_output(text, newline, config, vm.runtime_version());
     let release = vm.runtime_version();
     match id {
         "stdout" => vm

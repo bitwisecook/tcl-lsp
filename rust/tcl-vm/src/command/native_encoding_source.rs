@@ -51,11 +51,10 @@ fn lookup(
             let host = vm.host_rc();
             let catalogue = host.encoding_catalogue();
             names.current_for_value(vm, original)?;
-            // Stock system encoding names are ASCII. Without a provider, a
-            // non-ASCII name cannot name a stock codec; a provider remains
-            // authoritative for any additional names it supplies.
+            // A provider is authoritative for the names it supplies; without
+            // one, only a stock encoding has a conversion to be missing.
             let Some(catalogue) = catalogue else {
-                if matches!(purpose, NativeEncodingNamePurpose::System(_)) && !name.is_ascii() {
+                if !tcl_cmd_core::encoding::is_unconverted_stock_encoding(name) {
                     return Ok(None);
                 }
                 return Err(

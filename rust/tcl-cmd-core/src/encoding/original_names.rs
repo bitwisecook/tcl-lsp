@@ -20,7 +20,7 @@
 
 use crate::{
     CmdError,
-    channel::{ChannelEncoding, decode_text},
+    channel::{ChannelEncoding, decode_script_file},
 };
 use std::rc::Rc;
 use tcl_dialect::TclVersion;
@@ -92,14 +92,8 @@ pub fn resolve_original_encoding_name(
             ].concat()).with_native_string_result(NativeStringProtocol::C(protocol.version)))
         };
     }
-    // C9 has an anonymous binary encoding but no stock named identity codec.
     // A separately supplied catalogue may still establish an installed name.
-    let known = if protocol.version >= TclVersion::V9_0 && name == b"identity" {
-        None
-    } else {
-        implemented_encoding(name)
-    };
-    let encoding = match known {
+    let encoding = match implemented_encoding(protocol.version, name) {
         Some(encoding) => Some(encoding),
         None => catalogue(name)?,
     };
@@ -108,14 +102,63 @@ pub fn resolve_original_encoding_name(
         .ok_or_else(|| protocol.unknown(name))
 }
 
-pub(crate) fn implemented_encoding(name: &[u8]) -> Option<SystemEncoding> {
+/// The encodings C Tcl ships in some release that [`super::convert_from`] and
+/// [`super::convert_to`] do not implement.
+const UNCONVERTED_STOCK: &[&str] = &[
+    "big5",
+    "cesu-8",
+    "cns11643",
+    "cp932",
+    "cp936",
+    "cp949",
+    "cp950",
+    "euc-cn",
+    "euc-jp",
+    "euc-kr",
+    "gb12345",
+    "gb2312",
+    "gb2312-raw",
+    "iso2022",
+    "iso2022-jp",
+    "iso2022-kr",
+    "jis0208",
+    "jis0212",
+    "ksc5601",
+    "macJapan",
+    "shiftjis",
+    "ucs-2",
+    "ucs-2be",
+    "ucs-2le",
+    "utf-16",
+    "utf-16be",
+    "utf-16le",
+    "utf-32",
+    "utf-32be",
+    "utf-32le",
+];
+
+/// Whether `name` names a stock encoding this crate has no conversion for. Any
+/// other name [`resolve_original_encoding_name`] passes to its catalogue is
+/// unknown to a stock Tcl.
+#[must_use]
+pub fn is_unconverted_stock_encoding(name: &[u8]) -> bool {
+    UNCONVERTED_STOCK
+        .iter()
+        .any(|known| known.as_bytes() == name)
+}
+
+/// The encoding `name` names in `version` among those the conversions
+/// implement.
+pub(crate) fn implemented_encoding(version: TclVersion, name: &[u8]) -> Option<SystemEncoding> {
     match name {
         b"utf-8" => Some(SystemEncoding::Utf8),
-        b"identity" => Some(SystemEncoding::Identity),
+        // C9 has an anonymous binary encoding but no stock named identity codec.
+        b"identity" => (version < TclVersion::V9_0).then_some(SystemEncoding::Identity),
         b"iso8859-1" => Some(SystemEncoding::Iso88591),
         b"ascii" => Some(SystemEncoding::Ascii),
         b"unicode" => Some(SystemEncoding::Unicode),
-        _ => None,
+        _ => super::table::canonical_name(version, std::str::from_utf8(name).ok()?)
+            .map(SystemEncoding::Table),
     }
 }
 
@@ -320,25 +363,19 @@ fn prepare_source_filename<O: OriginalSourceFileOps>(
 fn decode_source_script(
     protocol: NativeSourceFileProtocol,
     encoding: ChannelEncoding,
-    bytes: Vec<u8>,
+    path: &[u8],
+    bytes: &[u8],
 ) -> Result<Vec<u8>, CmdError> {
-    if encoding == ChannelEncoding::Identity {
-        return Ok(bytes);
-    }
-    let system = match encoding {
-        ChannelEncoding::Utf8 => SystemEncoding::Utf8,
-        ChannelEncoding::Iso88591 | ChannelEncoding::Tcl8Binary => SystemEncoding::Iso88591,
-        ChannelEncoding::Ascii => SystemEncoding::Ascii,
-        ChannelEncoding::Unicode => SystemEncoding::Unicode,
-        ChannelEncoding::Identity => unreachable!("identity returned separately"),
-    };
+    let system = encoding
+        .system_encoding()
+        .unwrap_or(SystemEncoding::Iso88591);
     let version = match protocol {
         NativeSourceFileProtocol::CSystem(version) | NativeSourceFileProtocol::CUtf8(version) => {
             version
         }
         NativeSourceFileProtocol::Jim => unreachable!("Jim returned separately"),
     };
-    let text = decode_text(&bytes, system, version);
+    let text = decode_script_file(path, bytes, system, version)?;
     let units: Vec<u32> = if version < TclVersion::V9_0 {
         text.encode_utf16().map(u32::from).collect()
     } else {
@@ -419,7 +456,7 @@ pub fn prepare_source_file<O: OriginalSourceFileOps>(
                 script: bytes,
             });
         }
-        let script = decode_source_script(protocol, encoding, bytes)?;
+        let script = decode_source_script(protocol, encoding, &path, &bytes)?;
         ops.check()?;
         Ok(PreparedSourceFile {
             path: filename.label.clone(),

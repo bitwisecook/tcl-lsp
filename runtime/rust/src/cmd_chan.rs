@@ -32,10 +32,13 @@ use std::io::{BufRead, BufReader, Cursor, Read, Seek, Write};
 use std::rc::Rc;
 
 use tcl_cmd_core::channel::{
-    channel_output_error, config_list, config_value, encode_output_bytes, resolve_open_access_mode,
-    set_config_value, ChannelConfig, OpenAccess, StandardChannelConfigs,
+    channel_output_error, config_list, config_value, decode_input, encode_output_bytes,
+    read_characters, resolve_open_access_mode, set_config_value, ChannelConfig, ChannelEncoding,
+    OpenAccess, StandardChannelConfigs,
 };
+use tcl_cmd_core::CmdError;
 use tcl_platform::SystemEncoding;
+use tcl_syntax::value::ValueOps;
 
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::obj::TclObj;
@@ -315,29 +318,52 @@ enum ChanOp {
     Io(std::io::Error),
 }
 
-/// The string read `bytes` are under the channel's `-encoding`.
-fn channel_text<'a>(interp: &Interp, id: &[u8], bytes: &'a [u8]) -> std::borrow::Cow<'a, [u8]> {
-    let encoding = interp
-        .channels
-        .borrow()
-        .config(id)
-        .and_then(|config| config.encoding.system_encoding());
-    if encoding == Some(SystemEncoding::Utf8) {
-        interp.utf8_text(bytes)
-    } else {
-        bytes.into()
+/// The string read `bytes` are under channel `id`'s `-encoding`. Jim's
+/// channels convert nothing.
+fn channel_text(interp: &Interp, id: &[u8], bytes: Vec<u8>) -> Result<Vec<u8>, CmdError> {
+    let config = interp.channels.borrow().config(id);
+    match config {
+        Some(config) if !is_jim(interp) => decode_input(
+            &String::from_utf8_lossy(id),
+            &bytes,
+            config,
+            interp.runtime_version(),
+        )
+        .map(String::into_bytes),
+        _ => Ok(bytes),
     }
+}
+
+fn is_jim(interp: &Interp) -> bool {
+    interp
+        .native_invocation_dialect()
+        .native_jim_enum_protocol()
+        .is_some()
+}
+
+/// Whether channel `id` gives each byte as the character of its number.
+fn reads_bytes(interp: &Interp, id: &[u8]) -> bool {
+    !is_jim(interp)
+        && interp.channels.borrow().config(id).is_some_and(|config| {
+            matches!(
+                config.encoding,
+                ChannelEncoding::Iso88591 | ChannelEncoding::Tcl8Binary
+            )
+        })
 }
 
 /// Translate a [`ChanOp`] into a completion code (the channel was addressed by
 /// `id`), after the `channels` borrow has been released.
 fn finish_chan(interp: &mut Interp, id: &[u8], op: ChanOp) -> Code {
     match op {
-        ChanOp::Bytes(b) => {
-            let text = channel_text(interp, id, &b).into_owned();
-            interp.set_result_bytes(&text);
-            Code::Ok
-        }
+        ChanOp::Bytes(b) if reads_bytes(interp, id) => interp.set_result_byte_array(&b),
+        ChanOp::Bytes(b) => match channel_text(interp, id, b) {
+            Ok(text) => {
+                interp.set_result_bytes(&text);
+                Code::Ok
+            }
+            Err(error) => interp.report_cmd_error(error),
+        },
         ChanOp::NoChannel => no_channel(interp, id),
         ChanOp::WriteOnly => not_readable(interp, id),
         ChanOp::Io(e) => io_error(interp, &e),
@@ -478,6 +504,7 @@ fn read_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
         },
     };
+    let version = interp.runtime_version();
     let op = {
         let mut channels = interp.channels.borrow_mut();
         match channels.map.get_mut(&id) {
@@ -485,15 +512,18 @@ fn read_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Some(st) => match st.reader.as_mut() {
                 None => ChanOp::WriteOnly,
                 Some(reader) => {
-                    let mut buf = Vec::new();
-                    let res = match nchars {
-                        Some(n) => reader.take(n as u64).read_to_end(&mut buf),
-                        None => reader.read_to_end(&mut buf),
+                    let read = |limit: usize| {
+                        let mut bytes = Vec::new();
+                        reader
+                            .take(limit as u64)
+                            .read_to_end(&mut bytes)
+                            .map(|_| bytes)
                     };
-                    match res {
+                    let count = nchars.unwrap_or(usize::MAX);
+                    match read_characters(count, st.config, version, read) {
                         Err(e) => ChanOp::Io(e),
-                        Ok(_) => {
-                            st.eof = nchars.is_none() || buf.is_empty();
+                        Ok((mut buf, ended)) => {
+                            st.eof = ended;
                             if nonewline && buf.last() == Some(&b'\n') {
                                 buf.pop();
                             }
@@ -554,7 +584,10 @@ fn gets_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Gets::NoChannel => return no_channel(interp, &id),
         Gets::WriteOnly => return not_readable(interp, &id),
         Gets::Io(e) => return io_error(interp, &e),
-        Gets::Line(line, n) => (channel_text(interp, &id, &line).into_owned(), n),
+        Gets::Line(line, n) => match channel_text(interp, &id, line) {
+            Ok(line) => (line, n),
+            Err(error) => return interp.report_cmd_error(error),
+        },
     };
     if argv.len() == 3 {
         // gets chan var → set var to the line, return its length (or -1 at EOF).
@@ -563,11 +596,12 @@ fn gets_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             return c;
         }
         let o = crate::interp::new_string(&line);
+        let characters = ValueOps::native_char_len(interp, &o).unwrap_or(line.len());
         if let Err(e) = interp.var_set(&var, o) {
             crate::interp::drop_fresh(o);
             return crate::builtins::var_error(interp, &var, e);
         }
-        let len = if n == 0 { -1 } else { line.len() as i64 };
+        let len = if n == 0 { -1 } else { characters as i64 };
         interp.set_result_bytes(len.to_string().as_bytes());
     } else {
         interp.set_result_bytes(&line);
@@ -615,7 +649,7 @@ pub(crate) fn puts_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if chan == b"stdin" {
         return interp.set_error(b"channel \"stdin\" wasn't opened for writing");
     }
-    let encoded = encode_output_bytes(&string, newline, config);
+    let encoded = encode_output_bytes(&string, newline, config, interp.runtime_version());
     enum RawWrite {
         Done(std::io::Result<()>),
         NotWritable,

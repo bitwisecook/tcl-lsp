@@ -333,11 +333,25 @@ impl Vm {
         }
     }
 
-    /// The text of a UTF-8 script file as the emulated release reads it, for
-    /// [`Self::eval_file`].
-    #[must_use]
-    pub fn script_file_text(&self, bytes: &[u8]) -> String {
-        tcl_cmd_core::channel::decode_text(
+    /// The text of the UTF-8 script file `path` as the emulated release reads
+    /// it, for [`Self::eval_file`].
+    ///
+    /// # Errors
+    /// Bytes that are not UTF-8, from 9.0.
+    pub fn script_file_text(
+        &self,
+        path: &str,
+        bytes: &[u8],
+    ) -> Result<String, tcl_cmd_core::CmdError> {
+        if self
+            .native_invocation_dialect()
+            .native_jim_enum_protocol()
+            .is_some()
+        {
+            return Ok(String::from_utf8_lossy(bytes).into_owned());
+        }
+        tcl_cmd_core::channel::decode_script_file(
+            path.as_bytes(),
             bytes,
             tcl_platform::SystemEncoding::Utf8,
             self.runtime_version(),

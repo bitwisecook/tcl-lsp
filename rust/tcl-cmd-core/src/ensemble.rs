@@ -852,12 +852,18 @@ mod usage_tests {
             ),
             ("pwd", "pwd", "::pwd", Some("::pwd")),
             ("ll2 list", "llength", "ll2", None),
-            ("binary format string", "binary", "binary", None),
+            (
+                "binary format string",
+                "binary",
+                "binary format",
+                Some("binary format string"),
+            ),
             ("sets list", "set", "s", None),
         ] {
             let message = format!("wrong # args: should be \"{message}\"");
+            let called = header.split(' ').next().unwrap_or_default();
             let respelt =
-                BuiltinUsage::of(message.as_bytes(), identity, header.as_bytes(), is_member)
+                BuiltinUsage::of(message.as_bytes(), identity, called.as_bytes(), is_member)
                     .map(|usage| usage.respell(header.as_bytes()));
             let expected =
                 expected.map(|usage| format!("wrong # args: should be \"{usage}\"").into_bytes());

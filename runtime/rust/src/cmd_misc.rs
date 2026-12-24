@@ -249,7 +249,8 @@ fn encoding_in_scope(
             _ => interp.wrong_args(b"encoding system ?encoding?"),
         },
         b"names" => {
-            interp.set_result_bytes(b"utf-8 unicode ascii iso8859-1");
+            let names = tcl_cmd_core::encoding::names(interp.runtime_version());
+            interp.set_result_bytes(names.as_bytes());
             Code::Ok
         }
         // TIP 656's profiles, as `EncodingProfilesObjCmd` lists them.
@@ -423,7 +424,9 @@ mod tests {
         );
         // A unique prefix resolves.
         assert_eq!(i.eval_str(b"encoding na"), Code::Ok);
-        assert_eq!(i.result_bytes(), b"utf-8 unicode ascii iso8859-1");
+        assert!(i
+            .result_bytes()
+            .starts_with(b"utf-8 unicode ascii iso8859-1 "));
     }
 
     /// `encoding profiles` and `encoding user` exist from 9.0 only.

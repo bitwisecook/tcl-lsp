@@ -43,11 +43,17 @@ pub(crate) fn lookup(
         tcl_cmd_core::encoding::resolve_original_encoding_name(protocol, purpose, bytes, |name| {
             let catalogue = host.encoding_catalogue();
             arguments.check_original_for(interpreter, index, original)?;
-            let result = catalogue
-                .ok_or(ValueError::CommandProtocolUnavailable(
-                    "original encoding catalogue",
-                ))?
-                .lookup(name);
+            // A provider is authoritative for the names it supplies; without
+            // one, only a stock encoding has a conversion to be missing.
+            let Some(catalogue) = catalogue else {
+                if !tcl_cmd_core::encoding::is_unconverted_stock_encoding(name) {
+                    return Ok(None);
+                }
+                return Err(
+                    ValueError::CommandProtocolUnavailable("original encoding catalogue").into(),
+                );
+            };
+            let result = catalogue.lookup(name);
             arguments.check_original_for(interpreter, index, original)?;
             result.map_err(|_| {
                 ValueError::CommandProtocolUnavailable("original encoding catalogue lookup").into()
