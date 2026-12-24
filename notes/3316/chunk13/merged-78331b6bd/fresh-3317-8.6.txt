@@ -1,0 +1,12 @@
+binary   /home/user/tcl-lsp-chk/target/debug/tcl  mtime 2026-12-24T07:55:18Z  fresh (newest source rust/xtask/src/registry_axes.rs 2026-12-24T07:45:50Z)
+run      /home/user/tcl-lsp-chk/target/debug/tcl diag --json --dialect tcl8.6 /home/user/audit/notes/3316/chunk13/merged-78331b6bd/3317-1.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+(no rows match)
+
+FILE                                                             DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/audit/notes/3316/chunk13/merged-78331b6bd/3317-1.tcl  tcl8.6   0         0            0           0
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                             DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT      FIRST_LINE
+/home/user/audit/notes/3316/chunk13/merged-78331b6bd/3317-1.tcl  tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN  -
