@@ -59,8 +59,8 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-lsp-core/src/formatting/engine.rs:523` | site | `blank_lines_between_procs` is a style policy about literally `proc` (its own doc comment: "Blank lines between proc definitions"), not about every `DefinesProcedure`-trait command (TclOO class/object definers, iRules' own `proc`, …); widening it to the trait would change formatter output for those other definers, which nothing asked for |
 | irreducible | never | `rust/tcl-lsp-core/src/formatting/engine.rs:527` | site | same reason |
 | irreducible | never | `rust/tcl-lsp-core/src/formatting/keywords.rs:545` | site | this scan is generic across every command's option scope (`scope.options`, any dialect); reading `OptionEffectKind::EndsOptions` off *this* scope's own rows, like `tcl-mcp/src/datagroup.rs`'s `analyse_switch`, would be correct for the two commands whose "--" row has that effect populated today, but silently stop recognising "--" as ending option scanning for the other ~21 commands that declare a "--" row without it — a formatter-safety regression, not a fix |
-| irreducible | never | `rust/tcl-lsp-core/src/hover.rs:2131` | site | bare ampersand is Tcl regsub replacement syntax, not command resolution |
-| irreducible | never | `rust/tcl-lsp-core/src/hover.rs:2291` | site | these are Tcl ARE anchor spellings for parsed regex metadata, not registry command words |
+| irreducible | never | `rust/tcl-lsp-core/src/hover.rs:2151` | site | bare ampersand is Tcl regsub replacement syntax, not command resolution |
+| irreducible | never | `rust/tcl-lsp-core/src/hover.rs:2311` | site | these are Tcl ARE anchor spellings for parsed regex metadata, not registry command words |
 | irreducible | never | `rust/tcl-lsp-core/src/minify.rs:304` | site | `section` is this parser's own section tag, set a few lines up from *this format's own* `# Procs` / `# Variables in …` headers (the `Self::format` writer's own vocabulary for its symbol-map file), not a dispatch on `info procs` / `info variables`; the spelling coincides with `info`'s subcommand names only |
 | irreducible | never | `rust/tcl-lsp-core/src/minify.rs:307` | site | `section` is this parser's own section tag, set a few lines up from *this format's own* `# Procs` / `# Variables in …` headers (the `Self::format` writer's own vocabulary for its symbol-map file), not a dispatch on `info procs` / `info variables`; the spelling coincides with `info`'s subcommand names only |
 | irreducible | never | `rust/tcl-lsp-core/src/refactor/datagroup.rs:163` | site | `eq` / `ne` are expr comparison-operator spellings (`tcl_syntax::expr::operators`'s own vocabulary), read here as parsed condition text; they coincide with `::tcl::mathop::eq` / `ne`'s bare registration only by spelling |
@@ -84,9 +84,9 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:3219` | site | same population gap as `formatting/keywords.rs`'s `scan_options`: only `switch` and `regexp` have `OptionEffectKind::EndsOptions` populated on a "--" row today, so reading `spec`'s own row here would stop recognising "--" for every other command's options |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/persistence.rs:266` | site | index verification mode |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/persistence/inspection.rs:394` | site | decoded record fields for callable definitions |
-| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1145` | site | literal wrapper shapes for storage layout only |
-| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1147` | site | literal wrapper shapes for storage layout only |
-| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1149` | site | literal wrapper shapes for storage layout only |
+| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1202` | site | literal wrapper shapes for storage layout only |
+| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1204` | site | literal wrapper shapes for storage layout only |
+| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1206` | site | literal wrapper shapes for storage layout only |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:103` | site | dispatch to one of this tool's two bespoke heuristics, each shaped for exactly one command's own syntax; no registry fact picks between them more abstractly than their names, and every other command answers `None` here |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:104` | site | dispatch to one of this tool's two bespoke heuristics, each shaped for exactly one command's own syntax; no registry fact picks between them more abstractly than their names, and every other command answers `None` here |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:270` | site | `op` is the parsed expr comparison operator's own text (`eq`/`ne`/`==`/`!=`), never a command name; it coincides with the bare `::tcl::mathop::ne` registration only by spelling |
@@ -96,7 +96,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:197` | site | component labels describe the inferred request target field |
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:879` | site | this message names the two operands resolved by the component proof |
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:906` | site | whole-query extraction has accessor-specific wording |
-| options | an option descriptor states which form raises on an absent target | `rust/tcl-compiler/src/analyser/diagnostics/dataflow/read_verdict.rs:752` | site | the unbind's quiet form, as `UnbindSemantics` reads it |
+| options | an option descriptor states which form raises on an absent target | `rust/tcl-compiler/src/analyser/diagnostics/dataflow/read_verdict.rs:890` | site | the unbind's quiet form, as `UnbindSemantics` reads it |
 | options | option effects describe class results | `rust/tcl-bigip/src/validator/datagroup_prefix.rs:97` | site | restrict advice to the measured value-returning form |
 | subcommands | timer cancellation is represented in the registry | `rust/tcl-irules/src/timer_context.rs:84` | site | the iRules timer spec models body roles but has no cancellation subcommand row |
 

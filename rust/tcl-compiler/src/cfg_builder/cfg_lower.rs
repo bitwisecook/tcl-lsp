@@ -1789,20 +1789,13 @@ impl CfgBuilder<'_> {
         }
     }
 
-    /// The block a `try` body that succeeds goes to: the end, through the handler
-    /// that takes `ok` where there is one (#3275).
-    fn after_success<'a>(
-        &self,
-        chain: &HandlerChain,
-        handler_blocks: &'a [String],
-        end_block: &'a str,
-    ) -> &'a str {
-        chain
+    /// The handler a `try` body that succeeds runs next: the one that takes
+    /// `ok`, where there is one (#3275).
+    fn after_success<'b>(&self, chain: &HandlerChain, blocks: &'b [String]) -> Option<&'b String> {
+        let taken = chain
             .first_taking(tcl_registry::completion::CompletionCode::Ok)
-            .filter(|_| self.faithful_exceptions)
-            .map_or(end_block, |taken| {
-                handler_blocks[chain.owner(taken)].as_str()
-            })
+            .filter(|_| self.faithful_exceptions)?;
+        Some(&blocks[chain.owner(taken)])
     }
 
     /// Flatten `Statement::Try` into body → handlers → finally → end CFG.
@@ -1882,13 +1875,11 @@ impl CfgBuilder<'_> {
         self.try_entry = outer_entry;
         // A split body's last step, where it leaves in a straight line, is the
         // block a handler may catch whole.
-        let run_end = body_terminal.clone().unwrap_or_else(|| body_block.clone());
-        if self.caught_by_handler(&run_end, &body_block, &chain, &handler_blocks) {
-            self.handler_caught.insert(run_end);
-        }
+        let run_end = body_terminal.as_deref().unwrap_or(&body_block);
+        self.note_caught_whole(run_end, &body_block, &chain, &handler_blocks);
         if !handlers.is_empty() {
-            let next = self.after_success(&chain, &handler_blocks, &end_block);
-            self.ensure_goto(&post_body, next, Some(*span));
+            let next = self.after_success(&chain, &handler_blocks);
+            self.ensure_goto(&post_body, next.unwrap_or(&end_block), Some(*span));
         }
         self.route_caught_loop_jumps(
             &chain,
@@ -1933,13 +1924,36 @@ impl CfgBuilder<'_> {
             jump_targets,
         );
         if self.faithful_exceptions && completes_normally {
-            self.finally_exits.push(crate::cfg::FinallyExit {
-                entry: self.bid(&end_block),
-                after: self.bid(&after),
-                completing,
-            });
+            self.note_finally_exit(&end_block, &after, completing);
         }
         after
+    }
+
+    /// Records that a handler may catch the whole of `block`.
+    fn note_caught_whole(
+        &mut self,
+        block: &str,
+        body_block: &str,
+        chain: &HandlerChain,
+        handler_blocks: &[String],
+    ) {
+        if self.caught_by_handler(block, body_block, chain, handler_blocks) {
+            self.handler_caught.insert(block.to_owned());
+        }
+    }
+
+    /// Records where a `finally` script goes when the `try` completes.
+    fn note_finally_exit(
+        &mut self,
+        entry: &str,
+        after: &str,
+        completing: Vec<crate::cfg::BlockId>,
+    ) {
+        self.finally_exits.push(crate::cfg::FinallyExit {
+            entry: self.bid(entry),
+            after: self.bid(after),
+            completing,
+        });
     }
 
     /// The blocks whose terminator may go to `target`, in order.

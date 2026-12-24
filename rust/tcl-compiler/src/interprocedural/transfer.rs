@@ -484,6 +484,18 @@ impl<'a> ModuleProcedures<'a> {
         stands.then_some(qname)
     }
 
+    /// [`Self::resolve`], of a `head` a `proc` is known to have taken over
+    /// where it is called, whatever else the module imports.
+    pub(crate) fn resolve_taken_over(&self, head: &str, function: &str) -> Option<String> {
+        let qname = super::resolve_internal_call_with(head, function, |qname| {
+            self.procedures.contains_key(qname)
+        })?;
+        (!self.redefined.contains(&qname)
+            && self.projection.trusts_proc_binding(&qname)
+            && !self.mutations.moves_binding(&qname))
+        .then_some(qname)
+    }
+
     /// Whether the value solver may use this retained callee's body for a
     /// call. The CFG's source replay already observed which command ran.
     pub(crate) fn proves_call(&self, function: &str, head: &str, callee: &str) -> bool {
@@ -698,6 +710,77 @@ impl<'a> ModuleProcedures<'a> {
         self.procedures
             .get(qname)
             .map(|declared| declared.params.as_slice())
+    }
+
+    /// Which of the `count` arguments `caller` gives the procedure `head` names
+    /// it never looks at; `taken_over` says a `proc` is known to have taken the
+    /// name over there.
+    pub(crate) fn unread_arguments(
+        &self,
+        head: &str,
+        caller: &str,
+        count: usize,
+        taken_over: bool,
+    ) -> Option<Vec<bool>> {
+        let procedure = if taken_over {
+            self.resolve_taken_over(head, caller)?
+        } else {
+            self.resolve(head, caller, crate::sccp::FoldTrust::ObservedBindings)?
+        };
+        self.unread_by(&procedure, count)
+    }
+
+    /// Which of a call's `count` arguments `callee` never looks at, where it
+    /// takes that many. A body may ask for them without naming them, so the
+    /// callee needs a summary or a body that plainly does not.
+    fn unread_by(&self, callee: &str, count: usize) -> Option<Vec<bool>> {
+        let formals = self.formals(callee)?;
+        if !accepts(&formals, count) {
+            return None;
+        }
+        if !self.summaries.borrow().contains_key(callee) && !self.asks_for_no_arguments(callee) {
+            return None;
+        }
+        let roles = value_roles(self.procedures.get(callee)?);
+        let variadic = crate::signature_scan::arity::is_variadic(&formals);
+        (0..count)
+            .map(|index| {
+                let formal = if variadic {
+                    index.min(formals.len() - 1)
+                } else {
+                    index
+                };
+                roles.get(formal).map(|role| *role == ParamRole::Unused)
+            })
+            .collect()
+    }
+
+    /// Whether `callee` only runs builtins that read no frame, none of them in
+    /// a substitution. An import the module cannot see leaves such a procedure
+    /// without a summary.
+    fn asks_for_no_arguments(&self, callee: &str) -> bool {
+        let plain = |statement: &Statement| match statement {
+            Statement::Call { args, .. } => {
+                let head = statement.canonical_command_or_source();
+                let words: Vec<&str> = args.iter().map(String::as_str).collect();
+                self.registry.get(head).is_some()
+                    && self.registry.frame_effect(head).is_none()
+                    && !self
+                        .registry
+                        .invocation_traits(head, &words, self.registry.own_surface_query())
+                        .contains(tcl_registry::Traits::CURRENT_FRAME_INTROSPECTION)
+            }
+            Statement::Barrier { .. } => false,
+            _ => true,
+        };
+        self.procedures
+            .get(callee)
+            .and_then(|declared| declared.body_source.as_deref())
+            .is_some_and(|body| !body.contains('['))
+            && self.cfg.procedures.get(callee).is_some_and(|cfg| {
+                let mut statements = cfg.blocks.values().flat_map(|block| &block.statements);
+                statements.all(plain)
+            })
     }
 
     /// `callee`'s `Name` links: each such parameter's index and the local

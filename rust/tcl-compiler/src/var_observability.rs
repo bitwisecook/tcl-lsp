@@ -272,9 +272,9 @@ pub(crate) fn stmt_gen(stmt: &Statement, state: &mut State, registry: &CommandRe
         return;
     };
     if stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::ScriptLinks) {
-        for link in args.chunks_exact(2) {
-            let flag = link[1].parse().map(EscapeFlag::from_bits_truncate);
-            mark_name(state, &link[0], flag.unwrap_or(EscapeFlag::all()));
+        for [name, bits] in args.as_chunks::<2>().0 {
+            let flag = bits.parse().map(EscapeFlag::from_bits_truncate);
+            mark_name(state, name, flag.unwrap_or(EscapeFlag::all()));
         }
         return;
     }

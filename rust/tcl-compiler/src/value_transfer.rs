@@ -803,11 +803,10 @@ pub(crate) fn summary_steps(
         Some(crate::interprocedural::CallTransfer::Places(places)) => places,
         Some(crate::interprocedural::CallTransfer::Never) => {
             call_places(module, function, statement, view)
-                .map(|(callee, words)| {
+                .map_or_else(Default::default, |(callee, words)| {
                     let words: Vec<_> = words.iter().map(Option::as_deref).collect();
                     module.places_left_alone(&callee, &words)
                 })
-                .unwrap_or_default()
                 .into_iter()
                 .map(|place| (place, ExistenceStep::PRESERVE))
                 .collect()

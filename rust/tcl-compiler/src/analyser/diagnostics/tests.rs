@@ -5792,6 +5792,7 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
     use crate::compilation_unit::{CompilationUnit, FunctionUnit};
     use std::collections::HashMap;
     use std::sync::Arc;
+    let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
     for src in MEMOIZED_DIAGNOSTIC_SNIPPETS {
         // The permissive `tcl` profile loads no pack of its own.
         let registry = tcl_registry::CommandRegistry::build_default();
@@ -5810,9 +5811,7 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
                     registry: &registry,
                     defer_top_level: false,
                     config: tcl_lexer::LexerConfig::default(),
-                    dialect: Some(
-                        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-                    ),
+                    dialect: Some(profile),
                     external_call_sites: None,
                     source_binding_files: None,
                     declared_commands: None,
@@ -5876,10 +5875,7 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
                     fu
                 },
             )
-            .with_interprocedural(
-                &registry,
-                Some(tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile()),
-            )
+            .with_interprocedural(&registry, Some(profile))
         };
 
         let cold = build_cu(&mut cache);
@@ -12191,6 +12187,7 @@ fn analyse_w123_package_require_gate_suppresses_when_recorded() {
             existence_probe: false,
             is_mathfunc_call: false,
             ensemble_dispatch: None,
+            subcommand_word: None,
         });
     let registry = tcl_registry::CommandRegistry::build_default();
     a.emit_unresolved_command_diagnostics(&registry);

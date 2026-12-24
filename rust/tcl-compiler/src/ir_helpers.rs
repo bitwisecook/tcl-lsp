@@ -2189,7 +2189,7 @@ fn template_escapes_command(
 /// Whether reading the backslashes of `word` gives a `[` that opens nothing in
 /// the word as written.
 fn has_escaped_bracket(word: &str) -> bool {
-    let brackets = |text: &[u8]| text.iter().filter(|&&byte| byte == b'[').count();
+    let brackets = |text: &[u8]| text.split(|&byte| byte == b'[').count();
     word.contains('\\')
         && (word.contains("\\[")
             || brackets(&tcl_syntax::backslash::decode_bytes(word.as_bytes()))

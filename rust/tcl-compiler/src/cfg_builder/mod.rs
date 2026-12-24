@@ -366,11 +366,10 @@ pub(crate) fn statement_has_literal_head(stmt: &Statement) -> bool {
         Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. } => {
             tokens.as_ref().is_none_or(|tokens| {
                 tokens.synthetic.is_none()
-                    && tokens.words().first().is_none_or(|head| {
-                        crate::registry_invocation::invocation_word(head)
-                            .literal()
-                            .is_some()
-                    })
+                    && tokens
+                        .words()
+                        .first()
+                        .is_none_or(|head| crate::registry_invocation::literal_head(head).is_some())
             })
         }
         _ => false,

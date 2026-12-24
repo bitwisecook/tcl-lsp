@@ -72,6 +72,9 @@
 //!   table is what is being described.
 //! * **Conditional bindings** — a `rename` inside an `if` body, a proc, an
 //!   `eval`, or an `uplevel` is not an unconditional fact and is not scanned.
+//!   The analyser adds one narrower kind while it walks a procedure body: a
+//!   `proc if …` there holds for the rest of that body and is dropped with it
+//!   ([`CommandBindingRealm::bind_body_procedure`]).
 //!   A `namespace eval` body *is* unconditional, so it is: its bindings are
 //!   recorded against that namespace rather than the document, because a
 //!   `proc` inside `namespace eval ::n` defines `::n::format`, not `::format`
@@ -258,6 +261,9 @@ pub struct CommandBindingRealm {
     namespaces: Vec<NamespaceScope>,
     /// Namespace removals also affect commands discovered after this scan.
     namespace_deletions: Vec<(String, u32)>,
+    /// The spellings bound for the script body being walked, innermost last
+    /// ([`Self::bind_body_procedure`]).
+    body_bindings: Vec<String>,
 }
 
 /// The shared empty map, for a consumer that has no document to scan (an
@@ -575,6 +581,71 @@ impl CommandBindingRealm {
             });
     }
 
+    /// Note that the script body now being walked declared the procedure
+    /// written `name`, known as `qualified`, at `from`. A nested declaration
+    /// is no document-wide fact, but the rest of that body runs after it; the
+    /// walker drops it with [`Self::end_body`].
+    pub(crate) fn bind_body_procedure(&mut self, name: &str, qualified: &str, from: u32) {
+        self.bind_in_body(name, qualified, FactBinding::TakenOver, from);
+    }
+
+    /// The body being walked deleted or moved a procedure it had declared.
+    pub(crate) fn unbind_body_procedure(&mut self, name: &str, qualified: &str, from: u32) {
+        if self.body_bindings.iter().any(|bound| bound == qualified) {
+            self.bind_in_body(name, qualified, FactBinding::Vacated, from);
+        }
+    }
+
+    fn bind_in_body(&mut self, name: &str, qualified: &str, binding: FactBinding, from: u32) {
+        let (holder, tail) = tcl_syntax::naming::key_holder_and_tail(qualified);
+        let mut bind = |head: &str, scope: Option<u32>| {
+            if !head.is_empty() {
+                self.record_in_scope(head, binding, from, scope);
+                self.body_bindings.push(head.to_owned());
+            }
+        };
+        bind(qualified, None);
+        if holder == "::" {
+            bind(tail, None);
+        }
+        if !tcl_syntax::naming::is_qualified(name.as_bytes()) {
+            let scope = self.scope_index_at(from);
+            if scope.is_some() || holder != "::" {
+                self.record_in_scope(name, binding, from, scope);
+                self.body_bindings.push(name.to_owned());
+            }
+        }
+    }
+
+    /// A mark to hand back to [`Self::end_body`].
+    pub(crate) fn begin_body(&self) -> usize {
+        self.body_bindings.len()
+    }
+
+    /// Drop every binding noted since `mark`.
+    pub(crate) fn end_body(&mut self, mark: usize) {
+        for head in self.body_bindings.drain(mark..).rev() {
+            if let Some(facts) = self.facts.get_mut(&head) {
+                facts.pop();
+                if facts.is_empty() {
+                    self.facts.remove(&head);
+                }
+            }
+        }
+    }
+
+    /// The names a load-level statement took from the registry.
+    pub(crate) fn rebound_heads(&self) -> impl Iterator<Item = &str> {
+        self.facts
+            .iter()
+            .filter(|(_, facts)| {
+                facts.iter().any(|fact| {
+                    matches!(fact.binding, FactBinding::TakenOver | FactBinding::Deleted)
+                })
+            })
+            .map(|(head, _)| head.as_str())
+    }
+
     /// Record a target in the command table selected by its qualifiers.
     fn record_both_spellings(
         &mut self,
@@ -713,7 +784,7 @@ impl<'a> HeadSpelling<'a> {
         let Some(head) = tokens.words().first() else {
             return Self::Literal(command);
         };
-        if let Some(literal) = crate::registry_invocation::invocation_word(head).literal() {
+        if let Some(literal) = crate::registry_invocation::literal_head(head) {
             return Self::Literal(literal);
         }
         match literal_command_tail(head) {

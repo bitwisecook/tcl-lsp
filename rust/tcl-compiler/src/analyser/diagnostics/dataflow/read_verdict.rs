@@ -38,6 +38,7 @@ use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence, FactView}
 use super::super::helpers::{
     PhiUndefCtx, PhiUndefMemo, UndefSuppression, phi_can_undef, version_read_in,
 };
+use super::ordered_guards::Guards;
 use super::same_frame_links;
 use super::{
     ArrayDefaults, array_base_may_be_defined, barrier_body_locally_sets,
@@ -51,8 +52,10 @@ use crate::cfg::{BlockId, Terminator};
 use crate::compilation_unit::{ExistencePoint, FunctionUnit};
 use crate::def_use::{DefKind, DefUseChain};
 use crate::ir::Statement;
+use crate::realm::HeadVerdict;
 use crate::ssa::{UseClass, Version};
 use crate::unseen_effects::UnseenView;
+use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(in crate::analyser::diagnostics) enum TraceEvidence {
@@ -94,6 +97,10 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     pub unseen: UnseenView<'a>,
     /// The function has a procedure behind it (a `proc`, method or lambda).
     pub in_procedure: bool,
+    /// Which arguments of a call `head` makes with that many words the
+    /// procedure of the module it names never looks at; the flag says a `proc`
+    /// is known to have taken the name over there.
+    pub unread_arguments: UnreadArguments<'a>,
     /// Whole-module mutations that can invalidate a result-dependent write.
     pub command_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
     /// Whole-module dispatch and trace facts for the exact alias replay.
@@ -196,9 +203,14 @@ pub(super) enum EarlierScript {
     Binds,
     /// The script may have unbound it.
     Unbinds,
+    /// The statement runs no script a replay covers.
+    NoScript,
     /// No replay of the statement says.
     Unknown,
 }
+
+/// Which arguments of a call the callee never looks at.
+pub(crate) type UnreadArguments<'a> = &'a dyn Fn(&str, usize, bool) -> Option<Vec<bool>>;
 
 /// The [`EarlierScript`] a statement of the block, by its index, leaves of a
 /// place.
@@ -349,16 +361,7 @@ impl Analyser {
         if projected != fact && entry == OrderedEntry::SelectedScript {
             // No statement since the place's last binding names it, so only
             // what an earlier script's replay shows of it is evidence.
-            let mut entered = projected;
-            for at in clobbers {
-                match (earlier(at, name), fact) {
-                    (EarlierScript::Keeps, _) => {}
-                    (EarlierScript::Binds, Existence::MayBound) => break,
-                    (EarlierScript::Unknown, Existence::MayBound) => entered = Existence::Pending,
-                    _ => return fact,
-                }
-            }
-            return entered;
+            return after_earlier_scripts(clobbers.map(|at| earlier(at, name)), projected, fact);
         }
         match fact {
             // Every path binds it. Code since then that may do anything is no
@@ -396,7 +399,7 @@ impl Analyser {
                 EarlierScript::Unbinds => return fu.cfg.root_frame,
                 EarlierScript::Binds => return false,
                 EarlierScript::Keeps => continue,
-                EarlierScript::Unknown => {}
+                EarlierScript::NoScript | EarlierScript::Unknown => {}
             }
             let statement = &body.statements[at];
             let written = statement.defs.keys().any(|&symbol| {
@@ -464,13 +467,13 @@ impl Analyser {
         if frame.unseen.may_write_by_name() || read.class == UseClass::Quoted {
             return Verdict::Silent;
         }
-        if self.rebound_name_read(fu, read) {
+        if self.rebound_name_read(fu, read) || self.only_in_unread_arguments(frame, read) {
             return Verdict::Silent;
         }
         let Some(facts) = self.read_name_facts(fu, frame, state, read) else {
             return Verdict::Silent;
         };
-        if read_path_writes(fu, frame, facts, read) {
+        if self.read_path_writes(fu, frame, facts, read) {
             return Verdict::Silent;
         }
         let linked = state.links.at(read.block_name, read.index, read.name);
@@ -540,6 +543,57 @@ impl Analyser {
             }
             _ => Verdict::Silent,
         }
+    }
+
+    /// Whether the statement mentions the name only in braced words of a call
+    /// to a procedure of the module that never looks at them (#3106). A braced
+    /// word is otherwise taken for a script the callee may run in this frame.
+    fn only_in_unread_arguments(&self, frame: &ReadFrame<'_>, read: &Read<'_>) -> bool {
+        let Some(
+            statement @ Statement::Call {
+                command,
+                args,
+                tokens: Some(tokens),
+                ..
+            },
+        ) = read.statement
+        else {
+            return false;
+        };
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        let taken_over = matches!(
+            self.head_identities.verdict_at(command, read.span.start()),
+            HeadVerdict::Rebound { .. }
+        );
+        if read.class != UseClass::Substituted
+            || !(0..args.len()).any(|index| tokens.arg_is_braced_literal(index))
+            || (registry.get(command).is_some() && !taken_over)
+        {
+            return false;
+        }
+        let head = statement.canonical_command_or_source();
+        let Some(unread) = (frame.unread_arguments)(head, args.len(), taken_over) else {
+            return false;
+        };
+        let mut scanner = VarReferenceScanner::with_config(
+            VarScanOptions {
+                include_var_read_roles: true,
+                element_qualified: true,
+                ..Default::default()
+            },
+            self.lexer_config(),
+        );
+        let mut mentions = |text: &str| scanner.scan_word(text, registry).contains(read.name);
+        !mentions(command)
+            && args
+                .iter()
+                .zip(unread)
+                .enumerate()
+                .all(|(index, (arg, unread))| {
+                    (unread && tokens.arg_is_braced_literal(index)) || !mentions(arg)
+                })
     }
 
     /// The registry's by-name role belongs to the command the head reaches.
@@ -768,32 +822,42 @@ impl Analyser {
     }
 }
 
-/// Whether the path to the read writes the name where SSA does not see
-/// it: a route the solver proved never runs past a preserved
-/// definition, a loop that may run and assigns it on every pass, an
-/// `expr` substitution or a `dict with` key ahead of the read, or, for
-/// the entry version, code the module cannot see that runs first on
-/// every path.
-fn read_path_writes(
-    fu: &FunctionUnit,
-    frame: &ReadFrame<'_>,
-    facts: NameFacts,
-    read: &Read<'_>,
-) -> bool {
-    let supp = frame.supp;
-    let key = (read.name.to_owned(), read.version);
-    (supp.preserved_undef.contains(&key) && !fu.sccp.executable_blocks.contains(&read.block))
-        || supp.after_loop_defined(&key, read.block_name)
-        || supp.written_by_substitution_before(read.name, &fu.ssa, read.block, read.index)
-        || (facts.kill.is_none()
-            && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index))
-        || (unseen_may_supply_entry(fu, frame, facts, read)
-            && (frame
-                .unseen
-                .ran_before_must(&fu.ssa, read.block, read.index)
-                || frame
+impl Analyser {
+    /// Whether the path to the read writes the name where SSA does not see
+    /// it: a route the solver proved never runs past a preserved
+    /// definition, a loop that may run and assigns it on every pass, an
+    /// `expr` substitution or a `dict with` key ahead of the read, or, for
+    /// the entry version, code the module cannot see that runs first on
+    /// every path.
+    fn read_path_writes(
+        &self,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        facts: NameFacts,
+        read: &Read<'_>,
+    ) -> bool {
+        let supp = frame.supp;
+        let key = (read.name.to_owned(), read.version);
+        (supp.preserved_undef.contains(&key) && !fu.sccp.executable_blocks.contains(&read.block))
+            || supp.after_loop_defined(&key, read.block_name)
+            || supp.written_by_substitution_before(read.name, &fu.ssa, read.block, read.index)
+            || (facts.kill.is_none()
+                && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index))
+            || (unseen_may_supply_entry(fu, frame, facts, read)
+                && (frame
                     .unseen
-                    .callee_may_write_before(&fu.ssa, read.block, read.index)))
+                    .ran_before_must(&fu.ssa, read.block, read.index)
+                    || frame
+                        .unseen
+                        .callee_may_write_before(&fu.ssa, read.block, read.index)
+                    || self.registry.as_deref().is_some_and(|registry| {
+                        Guards::new(self, registry, frame).script_elsewhere_may_set(
+                            fu,
+                            (read.block, read.index),
+                            read.name,
+                        )
+                    })))
+    }
 }
 
 /// Code that runs after a merge can supply its missing entry binding. A
@@ -951,4 +1015,25 @@ fn guard_tested_possibly_bound(fu: &FunctionUnit, name: &str, block: BlockId) ->
         .guard_tests(&fu.ssa, name, block)
         .into_iter()
         .any(|test| reportable(&place_fact_at(fu, test, -1, name)) != Some(Existence::Unbound))
+}
+
+/// What a place holds after the `earlier` scripts, latest first: `projected`,
+/// unless one of them leaves only the sparse `fact` as evidence.
+fn after_earlier_scripts(
+    earlier: impl Iterator<Item = EarlierScript>,
+    projected: Existence,
+    fact: Existence,
+) -> Existence {
+    let mut entered = projected;
+    for script in earlier {
+        match (script, fact) {
+            (EarlierScript::Keeps, _) | (EarlierScript::NoScript, Existence::Pending) => {}
+            (EarlierScript::Binds, Existence::MayBound) => break,
+            (EarlierScript::Unknown | EarlierScript::NoScript, Existence::MayBound) => {
+                entered = Existence::Pending;
+            }
+            _ => return fact,
+        }
+    }
+    entered
 }

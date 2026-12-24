@@ -1,0 +1,1212 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! W210 in tcltest scripts and around them: each program's unset reads as the
+//! pinned tclshs find them, beside what `tcl diag` reports.
+
+mod common;
+
+use common::{RELEASES, run_tcl, run_tclsh_file, tclshs_from};
+
+/// A program, the variables it fails to read, and those W210 reports.
+struct Case {
+    script: &'static str,
+    unset: &'static [&'static str],
+    reported: &'static [&'static str],
+}
+
+/// A program W210 reads as Tcl does.
+const fn right(script: &'static str, unset: &'static [&'static str]) -> Case {
+    Case {
+        script,
+        unset,
+        reported: unset,
+    }
+}
+
+/// A failing read W210 leaves out: a limit of the analysis, by design.
+const fn missed(script: &'static str, unset: &'static [&'static str]) -> Case {
+    Case {
+        script,
+        unset,
+        reported: &[],
+    }
+}
+
+/// The variables named between `before` and `after` in `text`, once each.
+fn names(text: &str, before: &str, after: char) -> Vec<String> {
+    let mut found: Vec<String> = text
+        .split(before)
+        .skip(1)
+        .filter_map(|rest| rest.split(after).next())
+        .map(|name| name.trim_start_matches("::").to_owned())
+        .collect();
+    found.sort();
+    found.dedup();
+    found
+}
+
+fn check(cases: &[Case]) {
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        let mut args = vec!["diag", "--json", "--fail-on", "none", "--enable", "W210"];
+        args.extend(["--dialect", &dialect]);
+        for case in cases {
+            args.extend(["--source", case.script]);
+        }
+        let reports: Vec<serde_json::Value> =
+            serde_json::from_str(&run_tcl(&args)).expect("diag JSON");
+        assert_eq!(reports.len(), cases.len(), "{dialect}");
+        for (case, report) in cases.iter().zip(&reports) {
+            let messages: String = report["diagnostics"]
+                .as_array()
+                .expect("diagnostics")
+                .iter()
+                .filter(|diagnostic| diagnostic["code"] == "W210")
+                .filter_map(|diagnostic| diagnostic["message"].as_str())
+                .collect();
+            let found = names(&messages, "Variable '", '\'');
+            assert_eq!(found, case.reported, "{dialect}: {}", case.script);
+        }
+    }
+    for (series, tclsh) in tclshs_from("8.4") {
+        for case in cases {
+            let run =
+                run_tclsh_file(std::path::Path::new(&tclsh), case.script).expect("run the control");
+            let printed = [&run.stdout[..], &run.stderr[..]].concat();
+            let failed = names(&String::from_utf8_lossy(&printed), "can't read \"", '"');
+            assert_eq!(failed, case.unset, "tclsh{series}: {}", case.script);
+        }
+    }
+}
+
+const CASES_3106: &[Case] = &[
+    right(
+        r"proc test {args} {puts hi}
+test t1 {d} -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+namespace import ::tcltest::*
+proc test {args} {puts hi}
+test t1 {d} -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+namespace import ::tcltest::*
+namespace eval q {
+proc test {args} {puts hi}
+test t1 {d} -body {puts $x}
+}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+catch {test t1 {d} -body {puts $x}}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -body {puts $x}
+proc test {args} {puts hi}
+test t2 {d} -body {puts $y}",
+        &["x"],
+    ),
+    Case {
+        script: r"catch {::tcltest::test t1 {d} -body {puts $x}}",
+        unset: &[],
+        reported: &["x"],
+    },
+    right(
+        r"package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test t d -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+namespace import ::tcltest::*
+proc other {} {}
+test t1 {d} -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"proc w {s} {uplevel 1 $s}
+proc foo {s} {w $s}
+foo {puts $x}",
+        &["x"],
+    ),
+    missed(
+        r"proc foo {args} {uplevel 1 [lindex [info level 0] 1]}
+foo {puts $x}",
+        &["x"],
+    ),
+    missed(
+        r"proc foo {a b} {uplevel 1 $b}
+foo {puts $y} {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"proc foo {args} {puts hi}
+foo {puts $x} $x",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+namespace eval ns {
+    proc test {args} {puts hi}
+    proc run {} {
+        test t1 {d} -body {puts $x}
+    }
+}
+ns::run",
+        &[],
+    ),
+    right(
+        r"proc foo {a b} {puts $b}
+foo {puts $x} 1",
+        &[],
+    ),
+    Case {
+        script: r"proc foo {a} {puts hi}
+catch {foo {puts $x} 1}",
+        unset: &[],
+        reported: &["x"],
+    },
+    right(
+        r"package require tcltest
+namespace import ::tcltest::*
+proc test {args} {uplevel 1 {eval [lindex [info level 0] 1]}}
+proc g {} {test {puts $x}}",
+        &[],
+    ),
+    missed(
+        r"package require tcltest
+namespace import ::tcltest::*
+proc test {args} {uplevel 1 [lindex [info level 0] 1]}
+test {puts $x}",
+        &["x"],
+    ),
+];
+
+/// A braced word is no script where the procedure it is given to never looks at it.
+#[test]
+fn a_braced_word_a_procedure_never_looks_at_3106() {
+    check(CASES_3106);
+}
+
+const CASES_3250: &[Case] = &[
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x] == 0}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x] || 1}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [catch {expr {[info exists ::x] + [error e]}}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    missed(
+        r"package require tcltest
+::tcltest::testConstraint c [subst {[return 1][info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x] == 1}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x] && 1}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x] || 0}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x] != 0}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {0 == ![info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [subst {[info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    missed(
+        r"package require tcltest
+::tcltest::testConstraint c [catch {expr {1/[info exists ::x]}}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x] || [info exists ::y]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x] || $argc}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x] == 0 || [info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {([info exists ::x] || 1) && [info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x] != 1}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r#"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x] eq "0"}]
+::tcltest::test t d -constraints c -body {puts $x}"#,
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [catch {expr {[info exists ::x] + $argc}}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [catch {return [info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [catch {set ::x 1; error e}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+];
+
+/// A constant operand, a comparison or a discarded value decides what a constraint says of the variable it asks about.
+#[test]
+fn a_constraint_a_constant_decides_3250() {
+    check(CASES_3250);
+}
+
+const CASES_3251: &[Case] = &[
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+::tcltest::testConstraint [format c] 1
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+proc r {} {::tcltest::testConstraint c 1}; r
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+::tcltest::test s d -body {::tcltest::testConstraint c 1; list} -result {}
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    missed(
+        r#"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+expr "\[::tcltest::testConstraint c \"1\"\]"
+::tcltest::test t d -constraints c -body {puts $x}"#,
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+::tcltest::testConstraint c 1
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+proc r {} {::tcltest::testConstraint c 1}
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+::tcltest::testConstraint [format d] 1
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+if {$argc} {::tcltest::testConstraint c 1}
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+proc r {} {if {$::argc} {::tcltest::testConstraint c 1}}; r
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+::tcltest::test s d -constraints nope -body {::tcltest::testConstraint c 1}
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+proc r {} {return; ::tcltest::testConstraint c 1}; r
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+proc r {} {if {$::argc} {::tcltest::testConstraint c 1}}; r
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c 1
+proc r {} {::tcltest::testConstraint c 1; ::tcltest::testConstraint c [info exists ::x]}; r
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+proc r {} {::tcltest::testConstraint c 1; if {$::argc < 9} {::tcltest::testConstraint c [info exists ::x]}}; r
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+proc r {} {::tcltest::testConstraint c 1}
+::tcltest::test t d -constraints c -body {puts $x}
+r
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+proc r {} {::tcltest::testConstraint c 1}; if {$argc} r
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+proc r {} {::tcltest::testConstraint c 1}; r
+::tcltest::testConstraint c [info exists ::x]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+proc r {} {::tcltest::testConstraint c 1}; proc r {} {}; r
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+::tcltest::testConstraint [format d] 1
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+::tcltest::testConstraint k 0
+::tcltest::test s d -constraints k -body {::tcltest::testConstraint c 1; list} -result {}
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c 1
+::tcltest::test s d -body {::tcltest::testConstraint c [info exists ::x]; list} -result {}
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+::tcltest::test s d -setup {error e} -body {::tcltest::testConstraint c 1}
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+::tcltest::test s d -body {list} -result {} -cleanup {::tcltest::testConstraint c 1}
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+::tcltest::test s d -body {error e; ::tcltest::testConstraint c 1}
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+];
+
+/// A later registration replaces an earlier one where it is certain to be made.
+#[test]
+fn a_constraint_registered_again_3251() {
+    check(CASES_3251);
+}
+
+/// A command name in quotes is the name it spells.
+#[test]
+fn a_command_name_in_quotes_3252() {
+    check(&[
+        right(
+            r#"package require tcltest
+"unset" -nocomplain zz
+::tcltest::test t d -body {puts $x}"#,
+            &["x"],
+        ),
+        right(
+            r#"package require tcltest
+"::tcltest::testConstraint" c 1
+::tcltest::test t d -constraints c -body {puts $x}"#,
+            &["x"],
+        ),
+        right(
+            r"package require tcltest
+unset -nocomplain zz
+::tcltest::test t d -body {puts $x}",
+            &["x"],
+        ),
+        right(
+            r"package require tcltest
+{unset} -nocomplain zz
+::tcltest::test t d -body {puts $x}",
+            &["x"],
+        ),
+        right(
+            r#"package require tcltest
+"::tcltest::testConstraint" c [info exists x]
+::tcltest::test t d -constraints c -body {puts $x}"#,
+            &[],
+        ),
+        right(
+            r#"package require tcltest
+"set" x 1
+::tcltest::test t d -body {puts $x}"#,
+            &[],
+        ),
+    ]);
+}
+
+const CASES_3253: &[Case] = &[
+    right(
+        r"package require tcltest
+set i z
+::tcltest::test s d -body {set $i 1}
+::tcltest::test t d -body {puts $z}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+set s {set z 1}
+::tcltest::test s d -body {eval $s}
+::tcltest::test t d -body {puts $z}",
+        &[],
+    ),
+    missed(
+        r"package require tcltest
+::tcltest::test s d -body {source /dev/null}
+::tcltest::test t d -body {puts $z}",
+        &["z"],
+    ),
+    missed(
+        r"package require tcltest
+::tcltest::test t d -body {if {$argc} {set ::x 1}; puts $::y}",
+        &["y"],
+    ),
+    right(
+        r"package require tcltest
+proc w {} {set ::x 1}
+namespace eval q {::w}
+::tcltest::test t d -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+proc v {} {set ::x 1}
+proc w {} {v}
+namespace eval q {::w}
+::tcltest::test t d -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+proc w {} {info exists ::x}
+namespace eval q {::w}
+::tcltest::test t d -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+namespace eval q {info exists ::x}
+::tcltest::test t d -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+set i z
+::tcltest::test s d -body {set a($i) 1}
+::tcltest::test t d -body {puts $a(z)}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {set a(k) 1}
+unset ::a
+::tcltest::test t d -body {puts $a(k)}",
+        &["a(k)"],
+    ),
+    right(
+        r"package require tcltest
+puts [info exists x]
+namespace eval q {}
+::tcltest::test t d -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+namespace eval q {}
+puts [info exists x]
+::tcltest::test t d -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+namespace eval q {}
+::tcltest::test t d -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+puts [info exists x]
+namespace eval q {set ::x 1}
+::tcltest::test t d -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+puts [info exists x]
+uplevel #0 {set x 1}
+::tcltest::test t d -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {set x 1}
+puts $x",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+puts [info exists x]
+namespace eval :: {set x 1}
+::tcltest::test t d -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"namespace eval :: {set x 1}
+puts $x",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+puts [info exists x]
+namespace eval q {source a.tcl}
+::tcltest::test t d -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"namespace eval q {source a.tcl}
+puts $x",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+puts [info exists x]
+namespace inscope :: {set x 1}
+::tcltest::test t d -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"namespace inscope :: {set x 1}
+puts $x",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+puts [info exists x]
+namespace eval q {}
+::tcltest::test t d -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"namespace eval q {}
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+puts [info exists x]
+namespace eval q {variable x 1}
+::tcltest::test t d -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"namespace eval q {variable x 1}
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+puts [info exists x]
+namespace eval q {proc g {} {return 1}; g}
+::tcltest::test t d -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"namespace eval q {proc g {} {return 1}; g}
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+puts [info exists x]
+namespace eval q {set ::x 1}; unset x
+::tcltest::test t d -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"namespace eval q {set ::x 1}; unset x
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+puts [info exists x]
+set n x; set $n 1
+::tcltest::test t d -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"set n x; set $n 1
+puts $x",
+        &[],
+    ),
+];
+
+/// A namespace's script and an existence query leave the variable as they found it, unless the script may set it.
+#[test]
+fn a_script_run_in_another_frame_3253() {
+    check(CASES_3253);
+}
+
+const CASES_3265: &[Case] = &[
+    right(
+        r"package require tcltest
+::tcltest::test t d -body {upvar 0 x z; set z 1; puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test t d -body {upvar #0 x z; set z 1; puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 x z; set z 1}
+::tcltest::test t d -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+upvar 0 x z
+set z 1
+::tcltest::test t d -body {puts $x}",
+        &[],
+    ),
+    right(r"upvar 0 x z; set z 1; puts $x", &[]),
+    right(
+        r"package require tcltest
+::tcltest::test t d -body {upvar 0 x z; puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test t d -body {upvar 0 y z; set z 1; puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test t d -body {upvar 0 x z; puts $x; set z 1}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test t d -body {upvar 0 x z; set z 1; unset z; puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 x z; set x 1; puts $z}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 x z; puts $z}",
+        &["z"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 x z; set z 1; unset x; puts $z}",
+        &["z"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 x z}
+::tcltest::test t d -body {set z 1; puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 x z}
+::tcltest::test t d -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 x z}
+set z 1
+puts $x",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 x z; set z 1}
+puts $z
+puts $x",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 x z}
+set z 1
+::tcltest::test t d -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+upvar 0 x z
+::tcltest::test s d -body {set z 1}
+::tcltest::test t d -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+upvar 0 x z
+::tcltest::test s d -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+set n x
+::tcltest::test s d -body {upvar 0 $n z; set z 1; puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 a(1) z; set z 1; puts $a(1)}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 a z; set z(1) 1; puts $a(1)}",
+        &[],
+    ),
+    missed(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 a z; set z(1) 1; puts $a(2)}",
+        &["a(2)"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 x y; upvar 0 y z; set z 1; puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+set c [clock seconds]
+::tcltest::test s d -body {if {$c} {upvar 0 x z}; set z 1; if {$c} {puts $x}}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 x z; append z a; puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 x z; foreach z {1 2} {}; puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 x z; if {[info exists z]} {puts $x}}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+proc p {} {
+::tcltest::test s d -body {upvar #0 x z; set z 1; puts $::x}
+}
+p",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+proc p {} {
+::tcltest::test s d -body {global x; set x 1; puts $::x}
+}
+p",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+proc p {} {
+::tcltest::test s d -body {upvar 0 x z; set z 1; puts $x}
+}
+p",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::test s d -body {upvar 0 x z; upvar 0 y z; set z 1; puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+namespace eval q {
+::tcltest::test s d -body {upvar 0 x z; set z 1; puts $x}
+}",
+        &[],
+    ),
+];
+
+/// A test script's `upvar 0` reaches the variable it links.
+#[test]
+fn a_variable_link_in_a_test_3265() {
+    check(CASES_3265);
+}
+
+const CASES_3266: &[Case] = &[
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+    ::tcltest::test t$i d -body {
+        if {$i == 2} {puts $x}
+        set x 1
+    }
+}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+    ::tcltest::test t$i d -body {
+        puts $x
+        set x 1
+    }
+}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+    ::tcltest::test t$i d -body {
+        if {$i == 1} {puts $x}
+        set x 1
+    }
+}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+    ::tcltest::test t$i d -body {
+        if {$i == 2} {puts $x}
+    }
+}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+foreach i {2} {
+    ::tcltest::test t$i d -body {
+        if {$i == 2} {puts $x}
+        set x 1
+    }
+}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+::tcltest::test t$i d -body {if {$i == 1} {set y 1} else {puts $x}; set x 1}
+}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+::tcltest::test t$i d -body {if {$i == 2} {set y 1} else {puts $x}; set x 1}
+}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+::tcltest::test t$i d -body {if {$i == 2 && $x} {puts a}; set x 1}
+}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+::tcltest::test t$i d -body {if {$i == 1} {set x 1; return}; puts $x}
+}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+::tcltest::test a$i d -body {if {$i == 2} {puts $x}}
+::tcltest::test b$i d -body {set x 1}
+}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+::tcltest::test a$i d -body {if {$i == 2} {puts $x}}
+set x 1
+}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+::tcltest::test a$i d -body {if {$i == 2} {puts $x}}
+set x 1
+unset x
+}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+::tcltest::test a$i d -body {if {$i == 2} {puts $x}; set x 1; unset x}
+}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+::tcltest::test a$i d -body {switch $i {2 {puts $x}}; set x 1}
+}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+foreach i [list 1 2] {
+::tcltest::test a$i d -body {if {$i == 2} {puts $x}; set x 1}
+}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+set l {1 2}
+foreach i $l {
+::tcltest::test a$i d -body {if {$i == 2} {puts $x}; set x 1}
+}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+set i 0
+while {$i < 2} {
+incr i
+::tcltest::test a$i d -body {if {$i == 2} {puts $x}; set x 1}
+}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+::tcltest::test t$i d -body {set x 1} -cleanup {puts $x; unset x}
+}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+::tcltest::test t$i d -body {if {$i == 2} {set x 1}} -cleanup {puts $x}
+}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+foreach {i j} {1 2 3 4} {
+::tcltest::test t$i d -body {if {$j == 2} {puts $x}; set x 1}
+}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+foreach {i j} {1 2 3 4} {
+::tcltest::test t$i d -body {if {$j == 4} {puts $x}; set x 1}
+}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+::tcltest::test t$i d -body {if {$i == 2} {puts $x}; puts $x; set x 1}
+}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+::tcltest::test t$i d -body {if {$i == 2} {puts $x} else {upvar 0 x z}; set z 1}
+}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+set argv0cmd {set x 1}
+foreach i {1 2} {
+::tcltest::test a$i d -body {if {$i == 2} {puts $x}; eval $argv0cmd}
+}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+foreach i {1 2} {
+::tcltest::test a$i d -body {if {$argc} {puts $x} else {puts $x}}
+}",
+        &["x"],
+    ),
+];
+
+/// A test in a loop sees what its earlier passes bound.
+#[test]
+fn a_test_in_a_loop_3266() {
+    check(CASES_3266);
+}
+
+/// A condition reads a root variable under any of its spellings.
+#[test]
+fn a_condition_on_a_qualified_name_3291() {
+    check(&[
+        right(
+            r"package require tcltest
+::tcltest::test t d -body {set :::go 0; while {$:::go} {set z 1}; puts $z}",
+            &["z"],
+        ),
+        right(
+            r"package require tcltest
+::tcltest::test t d -body {set ::go 0; while {$::go} {set z 1}; puts $z}",
+            &["z"],
+        ),
+        right(
+            r"package require tcltest
+::tcltest::test t d -body {set :::go 1; while {$:::go} {set z 1; set :::go 0}; puts $z}",
+            &[],
+        ),
+    ]);
+}

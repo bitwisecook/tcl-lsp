@@ -52,7 +52,7 @@
 use tcl_lexer::Token;
 
 use super::state::{Analyser, PendingInstanceCreation};
-use super::types::AnalysisResult;
+use super::types::{AnalysisResult, EnsembleRecord, EnsembleSubcommandTarget, EnsembleTable};
 
 /// Largest proc / method body (in bytes of body text) the per-item
 /// decomposition will take on.  Above this the document falls back to a whole-
@@ -626,9 +626,13 @@ impl Analyser {
             )> = all
                 .iter()
                 .filter(|(k, _)| {
-                    self.ensemble_record_offsets
-                        .get(*k)
-                        .is_some_and(|&off| off < body_start)
+                    self.result
+                        .ensembles
+                        .iter()
+                        .filter(|r| r.ensemble == **k)
+                        .map(|r| r.at)
+                        .max()
+                        .is_some_and(|at| at < body_start)
                         && db.body_text.contains(crate::naming::key_tail(k))
                 })
                 .map(|(k, subs)| {
@@ -645,6 +649,23 @@ impl Analyser {
                 .collect();
             db.ensemble_targets = visible;
         }
+    }
+
+    /// Whether a body may call a script- or expression-taking command whose
+    /// name the load level gave to something else (`proc ::a::if …`). An
+    /// isolated body does not see that, and would read its words as code.
+    fn bodies_call_a_rebound_keyword(&self, deferred: &[DeferredBody]) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        self.head_identities.rebound_heads().any(|head| {
+            let tail = crate::naming::key_tail(head);
+            let words = ["x"; 4];
+            [tcl_registry::ArgRole::Expr, tcl_registry::ArgRole::Body]
+                .into_iter()
+                .any(|role| !registry.arg_indices_for_role(tail, &words, role).is_empty())
+                && deferred.iter().any(|db| db.body_text.contains(tail))
+        })
     }
 
     fn fill_deferred_bodies(
@@ -688,10 +709,10 @@ impl Analyser {
         // leaks into whole-file state exactly as it does from a proc body
         // (caught by the `per_item_matches_analyse_under_edits` fuzzer).
         let enclosing_fallback = !self.probe_skip_enclosing_fallback
-            && deferred.iter().any(|db| {
+            && (deferred.iter().any(|db| {
                 body_needs_enclosing_context(&db.body_text)
                     || body_sources_dynamic_path(&db.body_text)
-            });
+            }) || self.bodies_call_a_rebound_keyword(&deferred));
         if duplicate_method || enclosing_fallback {
             self.per_item_fallback = Some(if duplicate_method {
                 PerItemFallback::DuplicateMethod
@@ -728,6 +749,7 @@ impl Analyser {
                 }
             }
         }
+        self.file_export_tables();
         self.attach_ensemble_facts(&mut deferred);
         let deferred = deferred;
         // **Proc duplicates take the fast path.**  A whole-file walk's
@@ -979,6 +1001,31 @@ impl Analyser {
             }));
     }
 
+    /// Merge the ensembles one grafted body creates or configures.
+    ///
+    /// The subcommand tables are a union per ensemble, because a flat extend
+    /// would replace a whole table. The `-prefixes 0` set travels with them, or
+    /// an ensemble configured in a body would accept abbreviations again.
+    fn merge_ensembles(
+        result: &mut AnalysisResult,
+        records: Vec<EnsembleRecord>,
+        targets: std::collections::HashMap<
+            String,
+            std::collections::HashMap<String, EnsembleSubcommandTarget>,
+        >,
+        prefixless: std::collections::HashSet<String>,
+    ) {
+        result.ensembles.extend(records);
+        for (ensemble, subs) in targets {
+            result
+                .ensemble_subcommand_targets
+                .entry(ensemble)
+                .or_default()
+                .extend(subs);
+        }
+        result.prefixless_ensembles.extend(prefixless);
+    }
+
     /// The [`Self::graft_proc_body`] half that merges a rebased fragment's
     /// `AnalysisResult` collections into the shell's.  Split out only to
     /// keep each function within the line budget.
@@ -1015,23 +1062,12 @@ impl Analyser {
                 .extend(offsets);
         }
         self.result.object_copies.extend(r.object_copies);
-        // Per-ensemble union, not a flat `.extend()` — the outer key is the
-        // ensemble's own name, and a flat extend would replace one grafted
-        // body's whole inner subcommand map instead of merging into it.
-        for (ensemble, subs) in r.ensemble_subcommand_targets {
-            self.result
-                .ensemble_subcommand_targets
-                .entry(ensemble)
-                .or_default()
-                .extend(subs);
-        }
-        // A body may *create* an ensemble as well as call one, so the
-        // `-prefixes 0` opt-out merges back on the same seam its subcommand
-        // map does — otherwise an ensemble configured inside a body would
-        // come back abbreviation-matching for every later reader.
-        self.result
-            .prefixless_ensembles
-            .extend(r.prefixless_ensembles);
+        Self::merge_ensembles(
+            &mut self.result,
+            r.ensembles,
+            r.ensemble_subcommand_targets,
+            r.prefixless_ensembles,
+        );
         Self::merge_per_object_records(&mut self.result, r.object_methods, r.object_member_state);
         self.result.instance_classes.extend(r.instance_classes);
         // `object_handle_facts` is deliberately **not** merged here.  It has
@@ -1173,11 +1209,6 @@ impl Analyser {
             .extend(frag.instance_class_sites);
         self.pending_var_literal_checks
             .extend(frag.var_literal_checks);
-        // Ensembles declared *inside* this body: the shell needs their
-        // absolute recording offsets to apply the whole-file DFS visibility
-        // rule when it replays the call sites it deferred.
-        // `rebase_fragment_pending` has already shifted them.
-        self.ensemble_record_offsets.extend(frag.ensemble_offsets);
         self.deferred_diagnostics.append(frag.deferred_diagnostics);
         // Replay the body's qualified global reads against the shell's real
         // global scope (rebased to the body's position): a `$::g` read lands as
@@ -1413,13 +1444,6 @@ pub struct BodyFragment {
     /// The body used a dynamic interp path ([`super::state::Analyser::dynamic_interp_ops`]).
     dynamic_interp_ops: bool,
     creates_named_interpreter: bool,
-    /// Where inside this body each ensemble the body declares was recorded
-    /// (`super::state::Analyser::ensemble_record_offsets`), body-relative.
-    /// The graft rebases these to absolute and merges them into the shell so
-    /// the tail's `flush_pending_ensemble_subcommand_invocations` can apply
-    /// the whole-file DFS's "declaration precedes the call site" visibility
-    /// rule to an ensemble created inside a proc body.
-    ensemble_offsets: std::collections::HashMap<String, u32>,
     /// Deferred diagnostic sites, body-relative until the graft rebases them.
     deferred_diagnostics: super::state::DeferredDiagnostics,
     /// Every offset-keyed synthetic identity the isolated pass minted
@@ -1607,7 +1631,6 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         var_literal_checks: a.pending_var_literal_checks,
         dynamic_interp_ops: a.dynamic_interp_ops,
         creates_named_interpreter: !a.possible_interp_creates.is_empty(),
-        ensemble_offsets: a.ensemble_record_offsets,
         deferred_diagnostics: a.deferred_diagnostics,
         minted_synthetics: a.minted_synthetic_names,
     }
@@ -1838,6 +1861,7 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     }
     for inv in &mut r.command_invocations {
         inv.range = shift(inv.range, d);
+        inv.subcommand_word = inv.subcommand_word.map(|word| shift(word, d));
     }
     r.detached_braced_body_candidates = std::mem::take(&mut r.detached_braced_body_candidates)
         .into_iter()
@@ -1930,6 +1954,9 @@ fn rebase_load_sites(r: &mut AnalysisResult, d: u32) {
     }
     for x in &mut r.namespace_exports {
         x.range = shift(x.range, d);
+    }
+    for x in &mut r.ensembles {
+        x.at += d;
     }
 }
 
@@ -2110,6 +2137,17 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
             fix(&mut entry.target);
         }
     }
+    for record in &mut r.ensembles {
+        fix(&mut record.ensemble);
+        match &mut record.table {
+            EnsembleTable::Exports(ns) => fix(ns),
+            EnsembleTable::Explicit(entries) => {
+                for (_, entry) in entries {
+                    fix(&mut entry.target);
+                }
+            }
+        }
+    }
     for imp in &mut r.namespace_imports {
         fix(&mut imp.ns);
         fix(&mut imp.pattern);
@@ -2198,7 +2236,6 @@ fn rebase_pending_names(frag: &mut BodyFragment, fix: &impl Fn(&mut String)) {
     for site in &mut frag.const_dispatches {
         fix(&mut site.ns);
     }
-    fix_string_keys(&mut frag.ensemble_offsets, fix);
     fix_string_keys(&mut frag.walk_aliases, fix);
     for (target, _) in frag.walk_aliases.values_mut() {
         fix(target);
@@ -2280,9 +2317,6 @@ fn rebase_fragment_pending(frag: &mut BodyFragment, d: u32) {
     for (_, tok, span) in &mut frag.global_defs {
         tok.span = shift(tok.span, d);
         *span = shift(*span, d);
-    }
-    for off in frag.ensemble_offsets.values_mut() {
-        *off += d;
     }
     let deferred = &mut frag.deferred_diagnostics;
     for candidate in &mut deferred.loop_candidates {

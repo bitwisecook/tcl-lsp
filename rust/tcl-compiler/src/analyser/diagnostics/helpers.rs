@@ -1127,6 +1127,35 @@ fn add_arm_may_defs(
     }
 }
 
+/// Record the phis of block `bn`, each without the values a caught failure
+/// rules out, and beside it the one a completed `try` … `finally` leaves.
+fn index_phis(
+    fu: &crate::compilation_unit::FunctionUnit,
+    (bn, sblock): (BlockId, &crate::ssa::SsaBlock),
+    caught_failures: &FxHashMap<(BlockId, crate::ssa::Symbol), FxHashSet<BlockId>>,
+    phi_def: &mut PhiDefMap,
+    phi_block: &mut PhiBlockMap,
+) {
+    for phi in &sblock.phis {
+        let phi_name = fu.ssa.var_name(phi.name).to_owned();
+        let phi = drop_failures(phi, caught_failures.get(&(bn, phi.name)));
+        phi_block.insert((phi_name.clone(), phi.version), bn);
+        for exit in &fu.cfg.finally_exits {
+            if exit.entry == bn {
+                let mut completed = phi.clone();
+                completed.version |= COMPLETED;
+                completed
+                    .incoming
+                    .retain(|pred, _| exit.completing.contains(pred));
+                let key = (phi_name.clone(), completed.version);
+                phi_block.insert(key.clone(), bn);
+                phi_def.insert(key, completed);
+            }
+        }
+        phi_def.insert((phi_name, phi.version), phi);
+    }
+}
+
 /// Build the `(name, version) → Phi` index, the `(name, version) → block`
 /// index, and the set of `unset`-killed versions for [`phi_can_undef`],
 /// restricted to `considered` (executable) blocks.
@@ -1156,24 +1185,13 @@ pub(super) fn build_phi_undef_index(
         let Some(sblock) = ssa.blocks.get(&bn) else {
             continue;
         };
-        for phi in &sblock.phis {
-            let phi_name = ssa.var_name(phi.name).to_owned();
-            let phi = drop_failures(phi, caught_failures.get(&(bn, phi.name)));
-            phi_block.insert((phi_name.clone(), phi.version), bn);
-            for exit in &fu.cfg.finally_exits {
-                if exit.entry == bn {
-                    let mut completed = phi.clone();
-                    completed.version |= COMPLETED;
-                    completed
-                        .incoming
-                        .retain(|pred, _| exit.completing.contains(pred));
-                    let key = (phi_name.clone(), completed.version);
-                    phi_block.insert(key.clone(), bn);
-                    phi_def.insert(key, completed);
-                }
-            }
-            phi_def.insert((phi_name, phi.version), phi);
-        }
+        index_phis(
+            fu,
+            (bn, sblock),
+            &caught_failures,
+            &mut phi_def,
+            &mut phi_block,
+        );
         for (index, s) in sblock.statements.iter().enumerate() {
             // A definition the existence rung holds unbound where it is
             // established — the variable of a `foreach` or `lmap` over a list
@@ -1880,31 +1898,39 @@ pub(super) fn build_undef_suppression(
         harvest_dict_with_suppression(fu, considered, &mut s, registry);
     }
 
-    // Names with a concrete (version > 0) statement or phi definition — a
-    // dict-with scope never suppresses these (they are genuinely set).
     if s.has_dict_with {
-        for &bn in considered {
-            let Some(sb) = fu.ssa.blocks.get(&bn) else {
-                continue;
-            };
-            for st in &sb.statements {
-                for (&n, v) in &st.defs {
-                    if *v > 0 {
-                        s.explicitly_defined.insert(fu.ssa.var_name(n).to_owned());
-                    }
-                }
-            }
-            for phi in &sb.phis {
-                if phi.version > 0 {
-                    s.explicitly_defined
-                        .insert(fu.ssa.var_name(phi.name).to_owned());
-                }
-            }
-        }
+        s.explicitly_defined = explicitly_defined(fu, considered);
     }
 
     s.alias_tails = collect_qualified_variable_alias_tails(fu, considered, commands);
     s
+}
+
+/// Names with a concrete (version > 0) statement or phi definition — a
+/// dict-with scope never suppresses these (they are genuinely set).
+fn explicitly_defined(
+    fu: &crate::compilation_unit::FunctionUnit,
+    considered: &HashSet<BlockId>,
+) -> HashSet<String> {
+    let mut names = HashSet::<String>::default();
+    for &bn in considered {
+        let Some(sb) = fu.ssa.blocks.get(&bn) else {
+            continue;
+        };
+        for st in &sb.statements {
+            for (&n, v) in &st.defs {
+                if *v > 0 {
+                    names.insert(fu.ssa.var_name(n).to_owned());
+                }
+            }
+        }
+        for phi in &sb.phis {
+            if phi.version > 0 {
+                names.insert(fu.ssa.var_name(phi.name).to_owned());
+            }
+        }
+    }
+    names
 }
 
 /// Build the [`UndefSuppression::loop_entry_only_undef`] map: loop-header phi

@@ -46,6 +46,7 @@ use crate::expr_ast::ExprNode;
 use crate::unseen_effects::Policy;
 
 mod ordered_guards;
+mod ordered_links;
 mod ordered_scripts;
 mod read_verdict;
 mod same_frame_links;
@@ -381,8 +382,14 @@ impl Analyser {
                 if binding.binding_at(block_id, idx, command).kind != BindingKind::Opaque {
                     continue;
                 }
-                if !rebound.contains(&nqn(command)) {
+                let qualified = nqn(command);
+                if !rebound.contains(&qualified) {
                     continue; // never bound here → an ordinary external command
+                }
+                if !self.result.retired_commands.contains_key(&qualified)
+                    && self.object_overrides_teardown(&qualified)
+                {
+                    continue;
                 }
                 self.result
                     .diagnostics
@@ -1329,7 +1336,15 @@ file; this call falls through to the 'unknown' handler."
                     Verdict::ReadBeforeSet(_) => {
                         let at = (read.block, read.index);
                         if replays.projected.contains(&at)
-                            || replays.may_have_bound(fu, at, (read.name, read.version))
+                            || self.registry.as_deref().is_some_and(|registry| {
+                                replays.may_have_bound(
+                                    fu,
+                                    registry,
+                                    &frame.supp.killed,
+                                    at,
+                                    (read.name, read.version),
+                                )
+                            })
                         {
                             continue;
                         }
