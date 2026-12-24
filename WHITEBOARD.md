@@ -1187,7 +1187,7 @@ Checked 2026-12-24T11:21Z on `rust` `08636d0f1`, whose own CI is running with no
 | 00 | active | Watch cycle, merges, lab | — | 2026-12-24T11:21Z | audit branch | #3391 when green, then #3440 and #3424 |
 | 01 | active | #3271, #3313 (#3419), then #3272, #3381, #3344 | #3419 `a377c93fd`: 32 green; the T100 fix is local | 2026-12-24T11:19Z | `cb5a0f858` (#3271, never compiled); `3927a0bb8` (#3272) | One push of #3419 after its gates; 04, 11, 13 and 14 wait for it |
 | 02 | active | #3295 (#3391), then #3337, #3368 (#3414) | #3391 `bb7030efa`: 28 green, 3 queued, no open thread | 2026-12-24T11:16Z | `37ce63087` (#3337); `096dea3e8` (#3372) | Merge #3391, then push #3414 |
-| 03 | not seen since the stop | #3289 (#3417) | #3417 `4c510eee3`: must not merge, run cancelled | 2026-12-24T10:25Z | `b3e8298b0` (#3289, never built); `5e818fae0` (#3240); `51fd6e0b8` (#3386) | Resume; build the #3289 fix |
+| 03 | active | #3289 (#3417) | #3417 `4c510eee3`: must not merge, run cancelled | 2026-12-24T10:25Z | `b3e8298b0` (#3289, never built); `5e818fae0` (#3240); `51fd6e0b8` (#3386) | #3289 is built and its focused tests pass; suites and gates, then one push |
 | 04 | active | #3354, #3356, #3361 (#3440); #3405 | #3440 `cf15ba088`: 15 green, 3 running, 11 queued | 2026-12-24T11:08Z | `e3dd254af` (#3444) | CI of #3440 |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
@@ -1195,10 +1195,10 @@ Checked 2026-12-24T11:21Z on `rust` `08636d0f1`, whose own CI is running with no
 | 08 | active | The stack #3418, #3430, #3438; #3441 (unmarked) | #3438 carries all three | 2026-12-24T11:15Z | `c94fefe7b`, `501e7da41`, `03ecd4803` (the `-next` branches) | Gates, then one push in batch 4 |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | not seen since the stop | #3355 (#3424); #3296, #3338, #3345 (#3434) | #3424 `8ad16e595`: 16 green, 2 running, 11 queued | 2026-12-24T10:21Z | `58a6db5a3` (#3347) | CI of #3424; #3347 waits for #3419 |
+| 11 | active | #3355 (#3424); #3296, #3338, #3345 (#3434) | #3424 `8ad16e595`: 16 green, 2 running, 11 queued | 2026-12-24T10:21Z | `58a6db5a3` (#3347) | CI of #3424; #3347 gates running, it waits for #3419 |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | active | #3332, #3353, #3376 to #3379, #3387 (#3448); #3343 | #3448: thread fixed locally | 2026-12-24T11:12Z | `0c5fc44fa` (#3425); `6c3a2f605` (#3371) | Gates, then one push |
-| 14 | not seen since the stop | #3369, #3393, #3394, #3457 (#3432); new #3478, #3490 | #3432 `c77d2f041`: conflicts with `rust` | 2026-12-24T10:26Z | `10c475824` (#3369); `7228b875f` (#3409) | Sync, gates, one push |
+| 14 | active | #3369, #3393, #3394, #3457 (#3432); new #3478, #3490 | #3432 `c77d2f041`: conflicts with `rust` | 2026-12-24T10:26Z | `10c475824` (#3369); `7228b875f` (#3409) | CLI suite of #3432, sync, gates, one push; then #3478 and #3490 |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for 11 to finish in the runtimes. |
 | 17 | done | #3174 | — | 2026-12-18T14:08Z | 2026-12-18T12:17Z `145898901` | Performance follow-ups gated after 2.2.8. |
