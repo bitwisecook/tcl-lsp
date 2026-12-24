@@ -2335,6 +2335,16 @@ pub fn when_event_name(qualified_name: &str) -> &str {
     }
 }
 
+/// The place of a `when` handler among those of its event in the file: `1` for
+/// `::when::HTTP_REQUEST#1`, `0` for the first.
+#[must_use]
+pub fn when_event_index(qualified_name: &str) -> usize {
+    qualified_name
+        .rsplit_once('#')
+        .and_then(|(_, index)| index.parse().ok())
+        .unwrap_or(0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
