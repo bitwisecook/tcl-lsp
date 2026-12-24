@@ -21,10 +21,17 @@
 use super::super::Backend;
 use super::super::documents::DocumentSourceResult;
 use super::{ConsumerScan, ConsumerTarget};
+use std::collections::HashSet;
 use std::str::FromStr;
 use std::sync::Arc;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_ide_names::receiver_identity::{
+    ConstructedReceiver, WorkspaceCommands, constructed_receiver, constructor_call_at,
+    workspace_method_words,
+};
 use tcl_ide_nav::references as core_references;
-use tower_lsp_server::ls_types::{Location, Position, Range, Uri};
+use tcl_ide_workspace::workspace_index::WorkspaceIndex;
+use tower_lsp_server::ls_types::{Position, Range, Uri};
 
 /// How wide a document set a pure-consumer method scan covers.
 ///
@@ -62,7 +69,98 @@ struct ConsumerDoc {
     pub(in super::super) line_index: tcl_lexer::LineIndex,
 }
 
+/// What the documents of a method scan say about the method's name.
+#[derive(Default)]
+pub(in super::super) struct ConsumerSites {
+    /// Call sites of the method, per document.
+    pub(in super::super) calls: Vec<(Uri, Vec<Range>)>,
+    /// Words that spell the name and reach another command or class. A scan
+    /// that knows only its own document may list them.
+    pub(in super::super) foreign: Vec<(Uri, Vec<Range>)>,
+}
+
+impl ConsumerSites {
+    pub(in super::super) fn is_foreign(&self, uri: &Uri, range: &Range) -> bool {
+        self.foreign
+            .iter()
+            .any(|(owner, ranges)| owner == uri && ranges.contains(range))
+    }
+}
+
+fn lift_spans(doc: &ConsumerDoc, spans: Vec<tcl_lexer::Span>) -> Vec<Range> {
+    let position = |offset: u32| {
+        let at = doc.line_index.position_at_utf16(offset, &doc.text);
+        Position {
+            line: at.line,
+            character: at.character.get(),
+        }
+    };
+    let mut ranges: Vec<Range> = spans
+        .into_iter()
+        .map(|span| Range {
+            start: position(span.start()),
+            end: position(span.end()),
+        })
+        .collect();
+    // Stable order regardless of which family class matched a site first,
+    // so a rename's edit list and the reference peek's location list are
+    // reproducible across runs.
+    ranges.sort_by_key(|r| (r.start.line, r.start.character, r.end.line, r.end.character));
+    ranges.dedup();
+    ranges
+}
+
+/// The commands the workspace's files create, as a request about the classes
+/// `family` needs them.
+fn workspace_commands(
+    index: &WorkspaceIndex,
+    registry: &tcl_registry::CommandRegistry,
+    family: &HashSet<&str>,
+) -> WorkspaceCommands {
+    let replaced = index.replaced_manufacturers(|word| registry.is_manufacturer_method(word));
+    WorkspaceCommands {
+        classes: index.all_class_qnames(),
+        procedures: index
+            .live_procs()
+            .map(|procedure| procedure.qualified_name.clone())
+            .collect(),
+        methods: index
+            .classes()
+            .flat_map(|class| {
+                let members = class.methods.iter().map(|method| &method.name);
+                members.chain(&class.object_methods).cloned()
+            })
+            .collect(),
+        unrelated: index.commands_unrelated_to(family, &replaced, |word| {
+            registry.method_dispatch_keyword(word).is_some()
+        }),
+        replaced,
+    }
+}
+
 impl Backend {
+    /// The method and the receiver of a `[CLS new] m` call at `pos`, resolved
+    /// against the commands of the whole workspace.
+    pub(in super::super) async fn constructed_receiver_at(
+        &self,
+        doc: (&str, &'static tcl_dialect::DialectProfile),
+        analysis: &AnalysisResult,
+        pos: Position,
+    ) -> Option<(String, ConstructedReceiver)> {
+        let (source, dialect) = doc;
+        let cursor =
+            tcl_lsp_session::positions::line_col_to_byte_offset(source, pos.line, pos.character)
+                .and_then(|offset| u32::try_from(offset).ok())?;
+        let view = analysis.for_name_advice();
+        let call = constructor_call_at(&view, source, cursor)?;
+        let registry = crate::registry_for_dialect(&self.session.packs, dialect.name).await;
+        let index = self.session.workspace.workspace_index.read().await;
+        let commands = workspace_commands(&index, &registry, &HashSet::new());
+        drop(index);
+        let receiver = constructed_receiver(&view, source, &call, &commands);
+        Some((call.texts.get(1)?.clone(), receiver))
+    }
+
     /// Cross-file references from **pure-consumer** documents: `$obj method`
     /// sites where `$obj` is an instance of a class in `(seed_class, method)`'s
     /// override family / inheritor set, in a document that only *uses* the class
@@ -83,28 +181,19 @@ impl Backend {
         seed_class: &str,
         method: &str,
         is_classmethod: bool,
-    ) -> DocumentSourceResult<Vec<Location>> {
-        Ok(self
-            .consumer_method_site_ranges(
-                current_uri,
-                current_source,
-                current_dialect,
-                ConsumerTarget {
-                    seed_class,
-                    method,
-                    is_classmethod,
-                    coverage: ConsumerCoverage::ConstructorSites,
-                },
-            )
-            .await?
-            .into_iter()
-            .flat_map(|(uri, ranges)| {
-                ranges.into_iter().map(move |range| Location {
-                    uri: uri.clone(),
-                    range,
-                })
-            })
-            .collect())
+    ) -> DocumentSourceResult<ConsumerSites> {
+        self.consumer_method_site_ranges(
+            current_uri,
+            current_source,
+            current_dialect,
+            ConsumerTarget {
+                seed_class,
+                method,
+                is_classmethod,
+                coverage: ConsumerCoverage::ConstructorSites,
+            },
+        )
+        .await
     }
 
     /// The pure-consumer `$obj method` / bare classmethod-dispatch sites of
@@ -122,18 +211,21 @@ impl Backend {
         current_source: &str,
         current_dialect: &'static tcl_dialect::DialectProfile,
         target: ConsumerTarget<'_>,
-    ) -> DocumentSourceResult<Vec<(Uri, Vec<Range>)>> {
+    ) -> DocumentSourceResult<ConsumerSites> {
         let (method, is_classmethod) = (target.method, target.is_classmethod);
         let Some(plan) = self.consumer_scan_plan(current_dialect, target).await else {
-            return Ok(Vec::new());
+            return Ok(ConsumerSites::default());
         };
-        let mut out: Vec<(Uri, Vec<Range>)> = Vec::new();
-        let mut scanned: std::collections::HashSet<String> = std::collections::HashSet::new();
+        let mut out = ConsumerSites::default();
+        let mut scanned: HashSet<String> = HashSet::new();
+        let current = current_uri.as_str().to_owned();
+        let callers: HashSet<&String> = plan.consumer_uris.iter().chain([&current]).collect();
         for u in plan
             .consumer_uris
             .iter()
+            .chain([&current])
+            .chain(&plan.family_uris)
             .cloned()
-            .chain(std::iter::once(current_uri.as_str().to_owned()))
         {
             if !scanned.insert(u.clone()) {
                 continue;
@@ -161,14 +253,29 @@ impl Backend {
                     line_index: state.line_index.clone(),
                 }
             };
-            let ranges = self
+            let (calls, foreign) = self
                 .consumer_ranges_in_document(&doc, &plan, method, is_classmethod)
                 .await?;
-            if !ranges.is_empty() {
-                out.push((doc.uri, ranges));
+            if !foreign.is_empty() {
+                out.foreign.push((doc.uri.clone(), foreign));
+            }
+            if !calls.is_empty() && callers.contains(&u) {
+                out.calls.push((doc.uri, calls));
             }
         }
         Ok(out)
+    }
+
+    /// The classes whose instances reach `target`'s method, and the commands of
+    /// the workspace.
+    pub(in super::super) async fn method_family_classes(
+        &self,
+        dialect: &'static tcl_dialect::DialectProfile,
+        target: ConsumerTarget<'_>,
+    ) -> Option<(Vec<String>, Arc<WorkspaceCommands>)> {
+        self.consumer_scan_plan(dialect, target)
+            .await
+            .map(|plan| (plan.family, plan.commands))
     }
 
     /// The family classes, candidate consumer documents, and classmethod
@@ -193,6 +300,7 @@ impl Backend {
             is_classmethod,
             coverage,
         } = target;
+        let dialect_registry = crate::registry_for_dialect(&self.session.packs, dialect.name).await;
         let index = self.session.workspace.workspace_index.read().await;
         let definers = index.method_override_family(seed_class, method);
         let inheritors = index.method_inheritor_classes(seed_class, method);
@@ -220,7 +328,7 @@ impl Backend {
             .collect();
         family_uris.sort();
         family_uris.dedup();
-        let family_norm: std::collections::HashSet<&str> = family
+        let family_norm: HashSet<&str> = family
             .iter()
             .map(|s| tcl_syntax::naming::unroot_rooted_key(s).unwrap_or(s))
             .collect();
@@ -239,16 +347,19 @@ impl Backend {
         };
         consumer_uris.sort();
         consumer_uris.dedup();
+        let commands = Arc::new(workspace_commands(&index, &dialect_registry, &family_norm));
         drop(index);
         Some(ConsumerScan {
             family,
             family_uris,
             consumer_uris,
             classmethod_cmd_names,
+            commands,
         })
     }
 
-    /// The consumer call-site ranges of `method` within one document, scanned
+    /// The call-site ranges of `method` within one document, and those of its
+    /// name that reach something else, scanned
     /// against an analysis carrying the workspace class oracle so a
     /// constructor whose class lives in another file still types `$obj`.
     async fn consumer_ranges_in_document(
@@ -257,7 +368,7 @@ impl Backend {
         plan: &ConsumerScan,
         method: &str,
         is_classmethod: bool,
-    ) -> DocumentSourceResult<Vec<Range>> {
+    ) -> DocumentSourceResult<(Vec<Range>, Vec<Range>)> {
         let analysis = self
             .analyse_with_workspace_classes(
                 &doc.uri,
@@ -269,9 +380,10 @@ impl Backend {
         let source = doc.text.clone();
         let dialect = doc.dialect.clone();
         let family = plan.family.clone();
+        let commands = Arc::clone(&plan.commands);
         let method_owned = method.to_owned();
         let classmethod_cmd_names = plan.classmethod_cmd_names.clone();
-        let spans: Vec<tcl_lexer::Span> = crate::rt::spawn_blocking(move || {
+        let (calls, foreign) = crate::rt::spawn_blocking(move || {
             // Resolved once for the whole closure rather than per class in the
             // family — the profile is a pure function of `dialect`.
             let profile = tcl_registry::model::ingress::profile_for_dialect(&dialect);
@@ -287,32 +399,29 @@ impl Backend {
                     &classmethod_cmd_names,
                 ));
             }
-            all
+            let mut foreign = Vec::new();
+            if !is_classmethod {
+                let words = workspace_method_words(&analysis, &source, &method_owned, &commands);
+                let (ours, others): (Vec<_>, Vec<_>) = words
+                    .named
+                    .into_iter()
+                    .partition(|word| family.contains(&word.class));
+                foreign = words.elsewhere;
+                foreign.extend(
+                    others
+                        .iter()
+                        .map(tcl_ide_names::receiver_identity::WorkspaceMethodWord::span),
+                );
+                all.retain(|site| !foreign.contains(site));
+                all.extend(
+                    ours.iter()
+                        .map(tcl_ide_names::receiver_identity::WorkspaceMethodWord::span),
+                );
+            }
+            (all, foreign)
         })
         .await
         .unwrap_or_default();
-        let mut ranges: Vec<Range> = spans
-            .into_iter()
-            .map(|span| {
-                let start = doc.line_index.position_at_utf16(span.start(), &doc.text);
-                let end = doc.line_index.position_at_utf16(span.end(), &doc.text);
-                Range {
-                    start: Position {
-                        line: start.line,
-                        character: start.character.get(),
-                    },
-                    end: Position {
-                        line: end.line,
-                        character: end.character.get(),
-                    },
-                }
-            })
-            .collect();
-        // Stable order regardless of which family class matched a site first,
-        // so a rename's edit list and the reference peek's location list are
-        // reproducible across runs.
-        ranges.sort_by_key(|r| (r.start.line, r.start.character, r.end.line, r.end.character));
-        ranges.dedup();
-        Ok(ranges)
+        Ok((lift_spans(doc, calls), lift_spans(doc, foreign)))
     }
 }

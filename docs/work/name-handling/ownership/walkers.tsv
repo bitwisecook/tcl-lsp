@@ -19,6 +19,7 @@ rust/tcl-diagnostics/src/analyser/class_hierarchy.rs	name-resolution	resolve_wri
 rust/tcl-diagnostics/src/analyser/class_hierarchy.rs	name-resolution	resolve_written_class_name_in_scope:resolve_written_class_name_in_scope	-	1
 rust/tcl-diagnostics/src/analyser/commands/body_arguments.rs	source-reader	original_bare_body_command:native_script_words_in_with_purpose	-	1
 rust/tcl-diagnostics/src/analyser/commands/body_walk.rs	source-reader	analyse_list_quoted_body_reading_in:segment_commands_image_with_offset_and_config	-	1
+rust/tcl-diagnostics/src/analyser/commands/built_callbacks.rs	source-reader	substituted_commands:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/commands/dispatch_sites.rs	name-resolution	resolve_dynamic_command_head:resolve_dynamic_command_head	-	1
 rust/tcl-diagnostics/src/analyser/commands/dispatch_sites.rs	source-reader	record_var_or_cmd_command_site:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/commands/nested_diagnostics.rs	source-reader	collect_index_segments:segment_commands_with_offset_and_config	-	1
@@ -69,9 +70,13 @@ rust/tcl-ide-edit/src/named_variable_rename.rs	source-reader	name_passed_or_comp
 rust/tcl-ide-model/src/original_invocation.rs	source-reader	registry_commands_in_source:visit_analysis_executable_commands	-	1
 rust/tcl-ide-names/src/named_variables.rs	source-reader	variable_operands:visit_analysis_executable_commands	-	1
 rust/tcl-ide-names/src/receiver_identity/by_name.rs	source-reader	sole_substitution:segment_commands_with_offset_and_config	-	1
-rust/tcl-ide-names/src/receiver_identity/by_name/object_methods.rs	source-reader	definition_words:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-names/src/receiver_identity/by_name.rs	source-reader	stored_substitutions:segment_commands_with_offset_and_config	-	1
+rust/tcl-ide-names/src/receiver_identity/by_name/object_methods.rs	source-reader	defined_member_words:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-names/src/receiver_identity/by_name/object_methods.rs	source-reader	visit_object_calls:visit_analysis_executable_commands	-	1
 rust/tcl-ide-names/src/receiver_identity/by_name/object_methods.rs	source-walk	visit_object_calls:visit_object_calls	-	1
+rust/tcl-ide-names/src/receiver_identity/by_name/workspace_methods.rs	source-reader	constructor_call_at:visit_analysis_executable_commands	-	1
+rust/tcl-ide-names/src/receiver_identity/by_name/workspace_methods.rs	source-reader	created_objects:visit_analysis_executable_commands	-	1
+rust/tcl-ide-names/src/receiver_identity/by_name/workspace_methods.rs	source-reader	workspace_method_words:visit_analysis_executable_commands	-	1
 rust/tcl-irules/src/irules_event_checks.rs	source-reader	collect_debug_flag_names:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/logical_variable_alpha.rs	source-reader	inspect_conditional_variable_source:native_script_words_in	-	1
 rust/tcl-diagnostics/src/analyser/logical_variable_alpha.rs	source-reader	inspect_conditional_variable_source:segment_commands_image_with_offset_and_config	-	1
@@ -109,6 +114,7 @@ rust/tcl-diagnostics/src/analyser/state/segmented_analysis.rs	source-reader	anal
 rust/tcl-diagnostics/src/analyser/state/syntax_recovery.rs	source-reader	MAX_GHOST_RECOVERY_PASSES:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/types/definition_queries.rs	name-resolution	resolve_ensemble_subcommand:resolve_ensemble_subcommand	-	1
 rust/tcl-diagnostics/src/analyser/types/definition_queries.rs	source-reader	definition_tokens:segment_commands_with_offset_and_config	-	1
+rust/tcl-diagnostics/src/analyser/types/original_declarations.rs	source-reader	retired_commands:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/types/original_linked_member.rs	source-reader	original_body_commands:native_script_words_in_with_purpose	-	1
 rust/tcl-binding/src/declarations/original_member_context.rs	source-reader	from_source:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/types/original_receiver_body.rs	source-reader	owns_invocation:native_script_words_in	-	1

@@ -309,11 +309,20 @@ impl NamedScan<'_, '_> {
             found.is_some()
         });
         let (name, bindings) = found?;
-        self.object_records()
-            .any(|(key, record)| {
+        // One declaration in a loop installs the method on several objects.
+        let declarations: Vec<Span> = self
+            .object_records()
+            .filter(|(key, record)| {
                 record.def.name == name && bindings.contains(&self.record_binding(key, record))
             })
-            .then_some((name, bindings))
+            .map(|(_, record)| record.def.name_span)
+            .collect();
+        let owners: Vec<_> = self
+            .object_records()
+            .filter(|(_, record)| declarations.contains(&record.def.name_span))
+            .map(|(key, record)| self.record_binding(key, record))
+            .collect();
+        (!owners.is_empty()).then_some((name, owners))
     }
 
     fn object_method_sites(&self, name: &str, bindings: &[ObjectBinding]) -> ObjectMethodSites {
@@ -395,18 +404,7 @@ impl NamedScan<'_, '_> {
                 .registry
                 .object_definition_grammar(command.texts.first()?)?;
             let binding = self.receiver_binding(sole_token(command, 1)?)?;
-            let mut words = Vec::new();
-            if grammar.is_member(command.texts.get(2)?) {
-                self.member_method_words(grammar, command, 2, &mut words);
-            } else if let Some(body) = sole_token(command, 2)
-                && let Some((start, text)) = self.braced_text(body, command.texts.get(2)?)
-            {
-                for member in
-                    segment_commands_with_offset_and_config(text, start, self.config.nested())
-                {
-                    self.member_method_words(grammar, &member, 0, &mut words);
-                }
-            }
+            let words = self.defined_member_words(grammar, command)?;
             Some((binding, words))
         };
         let Some((binding, words)) = words() else {
@@ -416,6 +414,27 @@ impl NamedScan<'_, '_> {
             .into_iter()
             .map(|(name, span)| (name, span, vec![binding.clone()]))
             .collect()
+    }
+
+    /// The method words of a definition command, in its one-member form or in
+    /// a body.
+    pub(super) fn defined_member_words(
+        &self,
+        grammar: &DefinitionBodyGrammar,
+        command: &SegmentedCommand,
+    ) -> Option<Vec<(String, Span)>> {
+        let mut words = Vec::new();
+        if grammar.is_member(command.texts.get(2)?) {
+            self.member_method_words(grammar, command, 2, &mut words);
+        } else if let Some(body) = sole_token(command, 2)
+            && let Some((start, text)) = self.braced_text(body, command.texts.get(2)?)
+        {
+            for member in segment_commands_with_offset_and_config(text, start, self.config.nested())
+            {
+                self.member_method_words(grammar, &member, 0, &mut words);
+            }
+        }
+        Some(words)
     }
 
     fn member_method_words(

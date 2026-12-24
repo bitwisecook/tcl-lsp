@@ -13,9 +13,13 @@ Does seeing a class and method in the outline guarantee a method jump or rename?
 
 ## Answer
 
-The outline lists written declarations. A method jump also needs the receiving
-object and the method selected at that call. Rename needs enough information
-to identify and update every affected occurrence safely.
+The outline lists written declarations. A method jump also needs the class of
+the receiving object. When the call itself cannot be proved, the server follows
+the written names: `set o [A new]` and then `$o draw` still reaches `A`'s
+`draw`, and the hover card says "Possible source declaration".
+
+Rename needs more. It must identify and update every affected occurrence, so it
+refuses when a mention of the name has no explanation.
 
 Use the outline to open the written declaration when that call remains unknown.
 Loading a library in another shell does not establish the editor's call context.

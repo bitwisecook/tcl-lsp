@@ -1196,9 +1196,29 @@ pub fn optimise_source_multipass_admitting_with_analysis_input<F>(
 where
     F: FnMut(&str, Vec<Optimisation>) -> Vec<Optimisation>,
 {
+    optimise_source_multipass_admitting_at(source, None, (registry, input), max_iterations, admit)
+}
+
+/// [`optimise_source_multipass_admitting_with_analysis_input`] for the file
+/// at `file_path`, whose stub sidecar declares commands as the diagnostics
+/// read them (#2366).
+#[must_use]
+pub fn optimise_source_multipass_admitting_at<F>(
+    source: &str,
+    file_path: Option<&str>,
+    (registry, input): (
+        FactView<'_>,
+        Option<&tcl_model::input::ResolvedAnalysisInput>,
+    ),
+    max_iterations: usize,
+    admit: F,
+) -> (String, Vec<Optimisation>, usize)
+where
+    F: FnMut(&str, Vec<Optimisation>) -> Vec<Optimisation>,
+{
     optimise_source_multipass_with_input(
         source,
-        (registry, input, None),
+        (registry, input, file_path),
         max_iterations,
         OptimisationSourcePurpose::Supplied,
         admit,

@@ -767,3 +767,42 @@ fn workspace_symbol_waits_out_a_slow_start_to_the_scan() {
 
     std::fs::remove_dir_all(&root).ok();
 }
+
+#[test]
+fn clay_define_respects_document_command_bindings() {
+    let mut lsp = Lsp::tcl();
+    for (expected, source) in [
+        (
+            "Real",
+            "# tcl-dialect: tcl9.0\n\
+             package require clay\n\
+             namespace eval ::audit {\n\
+                 namespace eval clay {proc define args {return local}}\n\
+                 set shadow [clay::define Ghost {method ping {} {return impossible}}]\n\
+                 ::clay::define Real {method ping {} {return real}}\n\
+                 puts [list $shadow [info object isa class Ghost] [[Real new] ping]]\n\
+             }\n",
+        ),
+        (
+            "Existing",
+            "# tcl-dialect: tcl9.0\n\
+             package require clay\n\
+             ::clay::define Existing {method ping {} {return real}}\n\
+             proc ::clay::define args {return replacement}\n\
+             set shadow [::clay::define Ghost {method ping {} {return impossible}}]\n\
+             puts [list $shadow [info object isa class Ghost] [[Existing new] ping]]\n",
+        ),
+    ] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, source);
+        let mut symbols = top(&mut lsp, &uri);
+        let mut classes = Vec::new();
+        while let Some(symbol) = symbols.pop() {
+            if kind(&symbol) == CLASS {
+                classes.push(name(&symbol).to_owned());
+            }
+            symbols.extend(children(&symbol));
+        }
+        assert_eq!(classes, [expected], "class symbols for {source}");
+    }
+}

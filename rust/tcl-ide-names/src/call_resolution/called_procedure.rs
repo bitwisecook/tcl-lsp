@@ -26,7 +26,7 @@ use super::namespace_imports::{
     forced_import_shadows, proc_visible_via_wildcard_import, wildcard_import_source_namespace,
 };
 use super::{CallResolution, namespace_context_at};
-use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::{AnalysisResult, indirection};
 use tcl_ide_model::expr_context::mathfunc_call_at;
 use tcl_ide_model::original_context::CurrentSourceContext;
 
@@ -46,6 +46,7 @@ fn proc_visible_from_namespace<'a>(
     namespace: &str,
     word: &str,
     call_off: u32,
+    ctx: CallResolution<'_>,
 ) -> Option<&'a tcl_binding::declarations::ProcDef> {
     if let Some(input) = invocation_head_at(analysis, call_off)
         .and_then(|invocation| invocation.original_name_input.as_ref())
@@ -54,13 +55,17 @@ fn proc_visible_from_namespace<'a>(
         // This is declaration assistance. The positioned implementation
         // receipt is selected first by resolve_called_proc.
         let candidates = analysis.procedures_for_original_name(input, scope);
-        return match candidates.as_slice() {
-            [candidate] => Some(*candidate),
-            _ => None,
-        };
+        match candidates.as_slice() {
+            [candidate] => return Some(*candidate),
+            [] if analysis.is_name_advice() => {}
+            _ => return None,
+        }
     }
     if !analysis.allows_lexical_declaration_advice() {
         return None;
+    }
+    if let Some((_, moved)) = renamed_procedure_called(analysis, namespace, word, call_off, ctx) {
+        return Some(moved);
     }
     let path = analysis
         .namespace_paths
@@ -69,6 +74,67 @@ fn proc_visible_from_namespace<'a>(
     tcl_syntax::naming::command_resolution_candidates_from_namespace_keys(namespace, path, word)
         .into_iter()
         .find_map(|qname| analysis.all_procs.get(&qname))
+}
+
+/// The procedure that a call reaches under the name a `rename` gave it, with
+/// that name. A command of the document that Tcl finds first is the answer
+/// instead (#3070).
+#[must_use]
+pub fn renamed_procedure_called<'a>(
+    analysis: &'a AnalysisResult,
+    namespace: &str,
+    word: &str,
+    call_off: u32,
+    ctx: CallResolution<'_>,
+) -> Option<(String, &'a tcl_binding::declarations::ProcDef)> {
+    if analysis.renamed_commands.is_empty() {
+        return None;
+    }
+    let path = analysis
+        .namespace_paths
+        .get(namespace)
+        .map_or(&[][..], Vec::as_slice);
+    let candidates = tcl_syntax::naming::command_resolution_candidates_from_namespace_keys(
+        namespace, path, word,
+    );
+    for (position, qualified) in candidates.into_iter().enumerate() {
+        if let Some(moved) = procedure_moved_to(analysis, &qualified, call_off) {
+            let imported = position > 0
+                && wildcard_import_source_namespace(analysis, ctx, namespace, word, call_off)
+                    .is_some();
+            return (!imported).then_some((qualified, moved));
+        }
+        let deleted = analysis
+            .destroyed_commands
+            .get(&qualified)
+            .is_some_and(|&at| indirection::in_effect(analysis, at, call_off));
+        if !deleted
+            && (analysis.all_procs.contains_key(&qualified)
+                || analysis.all_classes.contains_key(&qualified))
+        {
+            return None;
+        }
+    }
+    None
+}
+
+/// The procedure that a `rename` moved to the qualified name `qualified`
+/// before `call_off`, unless the script declared another there since (#3070).
+fn procedure_moved_to<'a>(
+    analysis: &'a AnalysisResult,
+    qualified: &str,
+    call_off: u32,
+) -> Option<&'a tcl_binding::declarations::ProcDef> {
+    let moved_at = *analysis.rename_offsets.get(qualified)?;
+    let hop = indirection::walk(analysis, qualified, call_off, &str::to_owned)?;
+    let declared_since = analysis
+        .proc_declarations(qualified)
+        .map(|declared| declared.name_span.start())
+        .any(|at| moved_at < at && at < call_off);
+    if declared_since {
+        return None;
+    }
+    analysis.proc_def_in_effect_at(&hop.target, hop.resolve_at)
 }
 
 /// The qualified name C Tcl's command resolution **commits to** when the
@@ -197,7 +263,8 @@ pub fn resolve_called_proc<'a>(
     // the one that can answer.
     let forced_shadow = forced_import_shadows(analysis, ctx, namespace, word, call_off);
     if !forced_shadow
-        && let Some(proc_def) = proc_visible_from_namespace(analysis, namespace, word, call_off)
+        && let Some(proc_def) =
+            proc_visible_from_namespace(analysis, namespace, word, call_off, ctx)
     {
         let nested_shadow = has_builtin
             && analysis.offset_is_inside_any_definition_body(proc_def.name_span.start());
@@ -502,9 +569,10 @@ pub fn resolve_class_target_at<'a>(
     // rationale; classes never consult `namespace path`,
     // matching `bareword_resolution_candidates` above.
     let source_ns = wildcard_import_source_namespace(analysis, ctx, &ns, word, cursor_off)?;
+    let (_, tail) = tcl_syntax::naming::key_holder_and_tail(word);
     analysis
         .all_classes
-        .get_key_value(&tcl_syntax::naming::qualify(&source_ns, word))
+        .get_key_value(&tcl_syntax::naming::qualify(&source_ns, tail))
 }
 
 /// Simple-name reporting assistance, separate from actual source call targets.
