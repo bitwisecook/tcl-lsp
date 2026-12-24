@@ -192,7 +192,7 @@ fn w210_counts_a_helper_called_on_every_path_of_a_caught_script() {
         format!("{helper}catch {{if {{[clock seconds]}} {{{call}}} else {{{call}}}}}\nputs $a\n")
     };
     check_against_tclsh(
-        "8.4",
+        "8.6",
         &[(caught("h a"), vec![]), (caught("same a"), vec![(4, 6)])],
     );
 }
