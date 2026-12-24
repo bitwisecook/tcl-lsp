@@ -10,15 +10,15 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | Lane | fails | check | unproven | passes | total |
 | --- | --- | --- | --- | --- | --- |
 | A | 3 | 2 | 0 | 165 | 170 |
-| B | 17 | 18 | 31 | 45 | 111 |
+| B | 17 | 17 | 29 | 48 | 111 |
 | C | 5 | 3 | 9 | 2 | 19 |
 | D | 12 | 1 | 52 | 59 | 124 |
-| E | 46 | 3 | 14 | 20 | 83 |
+| E | 46 | 3 | 14 | 17 | 83 |
 | F | 0 | 2 | 44 | 130 | 176 |
 | G | 0 | 0 | 18 | 0 | 18 |
 | H | 0 | 1 | 14 | 1 | 16 |
 | J | 1 | 0 | 0 | 0 | 1 |
-| all | 84 | 30 | 182 | 422 | 718 |
+| all | 84 | 29 | 180 | 422 | 718 |
 
 ## Lane A
 
@@ -219,7 +219,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#3084](https://github.com/bitwisecook/tcl-lsp/issues/3084) W210 false positive after a caller-binding `upvar` helper called inside `catch` (#3075 regression) | closed | check | W210 still reported |
 | [#2663](https://github.com/bitwisecook/tcl-lsp/issues/2663) W210 diagnoses code after an escaping namespace return | closed | check | same diagnostics as `rust` |
 | [#2660](https://github.com/bitwisecook/tcl-lsp/issues/2660) I230 and W210 treat a rebound if as control flow | closed | check | same diagnostics as `rust` |
-| [#2658](https://github.com/bitwisecook/tcl-lsp/issues/2658) W210 and W213 lose a same-frame upvar binding | closed | check | same diagnostics as `rust` |
+| [#2658](https://github.com/bitwisecook/tcl-lsp/issues/2658) W210 and W213 lose a same-frame upvar binding | closed | passes | covered by `tcl-cli/tests/value_transfers_cli`, PR [3449](https://github.com/bitwisecook/tcl-lsp/pull/3449) |
 | [#2655](https://github.com/bitwisecook/tcl-lsp/issues/2655) W230 predicts lreplace append on releases that raise | closed | check | same diagnostics as `rust` |
 | [#2653](https://github.com/bitwisecook/tcl-lsp/issues/2653) W232 counts Unicode scalars instead of interpreter index units | closed | check | same diagnostics as `rust` |
 | [#2652](https://github.com/bitwisecook/tcl-lsp/issues/2652) W232 describes negative string insert as empty or a no-op | closed | check | same diagnostics as `rust` |
@@ -242,9 +242,9 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#3125](https://github.com/bitwisecook/tcl-lsp/issues/3125) W210: rebound builtin setters are not resolved inside procs | open | unproven | not judged |
 | [#3124](https://github.com/bitwisecook/tcl-lsp/issues/3124) W210: the #3096 same-command alias recovery covers only the exact proc-first shape | open | unproven | not judged |
 | [#3106](https://github.com/bitwisecook/tcl-lsp/issues/3106) W210 treats a user-defined or unimported `test` command as tcltest | open | unproven | not judged |
-| [#3105](https://github.com/bitwisecook/tcl-lsp/issues/3105) W210 missed: a top-level write after a tcltest `test` hides an undefined read in its script (#3066 regression) | closed | unproven | not judged |
+| [#3105](https://github.com/bitwisecook/tcl-lsp/issues/3105) W210 missed: a top-level write after a tcltest `test` hides an undefined read in its script (#3066 regression) | closed | passes | covered by `tcl-cli/tests/value_transfers_cli`, PR [3449](https://github.com/bitwisecook/tcl-lsp/pull/3449) |
 | [#2959](https://github.com/bitwisecook/tcl-lsp/issues/2959) [audit C16] Preserve ordered variable reads in both tcltest command spellings | closed | unproven | no Tcl example |
-| [#2954](https://github.com/bitwisecook/tcl-lsp/issues/2954) [audit C213/C220/C222] Use ordered variable reads and resolved command roles for W210 | closed | unproven | no Tcl example |
+| [#2954](https://github.com/bitwisecook/tcl-lsp/issues/2954) [audit C213/C220/C222] Use ordered variable reads and resolved command roles for W210 | closed | passes | covered by `tcl-cli/tests/value_transfers_cli`, PR [3449](https://github.com/bitwisecook/tcl-lsp/pull/3449); role tests still to port |
 | [#2915](https://github.com/bitwisecook/tcl-lsp/issues/2915) W210 never checks scripts of a qualified `::tcltest::test` | closed | unproven | not judged |
 | [#2914](https://github.com/bitwisecook/tcl-lsp/issues/2914) A proc defined after `namespace import` is an unseen call, masking W210 | closed | unproven | not judged |
 | [#2913](https://github.com/bitwisecook/tcl-lsp/issues/2913) W210 only checks the first imported tcltest `test` in a file | closed | unproven | not judged |
@@ -277,7 +277,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#3221](https://github.com/bitwisecook/tcl-lsp/issues/3221) W220 reports a namespace variable write as unread when a caller reads it | open | passes | W220 not reported |
 | [#3173](https://github.com/bitwisecook/tcl-lsp/issues/3173) W230 false positive when an earlier word writes the index through eval, if, uplevel, subst, upvar or foreach | open | passes | W230 not reported |
 | [#3172](https://github.com/bitwisecook/tcl-lsp/issues/3172) W230 false positive on a braced return or tailcall argument | open | passes | W230 not reported |
-| [#3154](https://github.com/bitwisecook/tcl-lsp/issues/3154) W210 false positive: foreach ... break binders after regexp -indices in a while condition (new with #3092) | closed | passes | W210 not reported |
+| [#3154](https://github.com/bitwisecook/tcl-lsp/issues/3154) W210 false positive: foreach ... break binders after regexp -indices in a while condition (new with #3092) | closed | passes | covered by `tcl-cli/tests/value_transfers_cli`, PR [3449](https://github.com/bitwisecook/tcl-lsp/pull/3449) |
 | [#3153](https://github.com/bitwisecook/tcl-lsp/issues/3153) W210 false positive: regexp-bound while variable when the file has interp alias, trace or ensemble create (#3092/#3130) | closed | passes | W210 not reported |
 | [#3152](https://github.com/bitwisecook/tcl-lsp/issues/3152) W210 false negative: reads next to an array-element by-name writer (lost since #3092/#3130) | open | passes | W210 reported |
 | [#3148](https://github.com/bitwisecook/tcl-lsp/issues/3148) W210 false positive: #3098 setters called inside catch/if/foreach/switch or via apply | open | passes | W210 not reported |
@@ -288,7 +288,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#3126](https://github.com/bitwisecook/tcl-lsp/issues/3126) W210 false negative: read-before-write missed for some writers and inside expressions | open | passes | W210 reported |
 | [#3123](https://github.com/bitwisecook/tcl-lsp/issues/3123) W210 false positive: channel variable after chan event with a substituted script (#3092 regression) | closed | passes | W210 not reported |
 | [#3122](https://github.com/bitwisecook/tcl-lsp/issues/3122) W210 false positive: foreach/scan/regexp-bound variable next to a nested writer (#3092 regression) | closed | passes | W210 not reported |
-| [#3121](https://github.com/bitwisecook/tcl-lsp/issues/3121) W210 false positive: array-element index variable in a nested by-name writer (#3092 regression) | closed | passes | W210 not reported |
+| [#3121](https://github.com/bitwisecook/tcl-lsp/issues/3121) W210 false positive: array-element index variable in a nested by-name writer (#3092 regression) | closed | passes | covered by `tcl-cli/tests/value_transfers_cli`, PR [3449](https://github.com/bitwisecook/tcl-lsp/pull/3449) |
 | [#3118](https://github.com/bitwisecook/tcl-lsp/issues/3118) W210 false positive when a previous tcltest script binds a variable in a different CFG block | open | passes | W210 not reported |
 | [#3104](https://github.com/bitwisecook/tcl-lsp/issues/3104) W210 false positive: regexp, scan, binary scan and dict for output variables inside tcltest scripts (#3066) | closed | passes | W210 not reported |
 | [#3103](https://github.com/bitwisecook/tcl-lsp/issues/3103) W210 false positive: a variable set in an earlier tcltest `test` script is unset in a later one (#3066) | closed | passes | W210 not reported |
