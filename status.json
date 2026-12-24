@@ -2499,9 +2499,9 @@
     "note": "Filed by the steward from the independent validation of #3129 (#3059). C303. Predates #3129."
   },
   "3138": {
-    "status": "reproduced",
-    "owner": "unassigned",
-    "note": "Filed or triaged by the steward. C304. New with #3127 (false negatives); maintainer asked."
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 09",
+    "note": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-09-3544/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3138#issuecomment-8047427993). Confirmed by the steward. Issue closed."
   },
   "3139": {
     "status": "verified complete",
@@ -2509,9 +2509,9 @@
     "note": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-06/merged-ea9518b66/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3139#issuecomment-8047245114). Confirmed by the steward. Issue closed."
   },
   "3140": {
-    "status": "reproduced",
-    "owner": "unassigned",
-    "note": "Filed or triaged by the steward. C306. Predates #3127."
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 09",
+    "note": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-09-3544/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3140#issuecomment-8047428250). Confirmed by the steward. Issue closed."
   },
   "3137": {
     "status": "reproduced",
