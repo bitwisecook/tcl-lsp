@@ -187,7 +187,7 @@ fn detect_multi_set_packing(ctx: &mut PassContext<'_>, script: &Script, last: La
                 break;
             };
             if ctx.cross_event_vars.contains(&var_key)
-                || splits_integers && looks_like_integer(&value)
+                || splits_integers && is_84_integer(&value)
                 || !seen.insert(var_key)
             {
                 break;
@@ -202,14 +202,14 @@ fn detect_multi_set_packing(ctx: &mut PassContext<'_>, script: &Script, last: La
     }
 }
 
-/// Whether Tcl may read `value` as an integer. Admits a few words it does not
-/// (`1e5`).
-fn looks_like_integer(value: &str) -> bool {
-    let digits = value.trim().trim_start_matches(['+', '-']);
-    digits.starts_with(|c: char| c.is_ascii_digit())
-        && digits
-            .chars()
-            .all(|c| c.is_ascii_hexdigit() || matches!(c, 'x' | 'X'))
+/// Whether Tcl 8.4 reads `value` as an integer.
+fn is_84_integer(value: &str) -> bool {
+    use tcl_syntax::number::{Number, ParseFlags, parse_whole_with};
+    let flags = ParseFlags::for_syntax(tcl_dialect::NumberSyntax::Tcl84);
+    matches!(
+        parse_whole_with(value, flags),
+        Some(Number::Int(_) | Number::Big { .. })
+    )
 }
 
 /// Extract a packable static `set var literal` as `(var_key, var_word,
@@ -699,13 +699,23 @@ mod tests {
         ] {
             assert_eq!(packs(&source, "tcl8.6"), expected, "{source}");
         }
-        for value in ["1", "-1", "0x1f", "010", "9223372036854775807"] {
+        for value in [
+            "1",
+            "-1",
+            "0x1f",
+            "010",
+            "9223372036854775807",
+            "9223372036854775808",
+        ] {
             let source = format!("set a {value}; set b y; set c z; puts $c");
             assert!(!packs(&source, "tcl8.4"), "{source}");
             assert!(!packs(&source, "tcl"), "{source}");
             assert!(packs(&source, "tcl8.6"), "{source}");
         }
-        assert!(packs("set a 1.5; set b y; set c z; puts $c", "tcl8.4"));
+        for value in ["1.5", "1e5", "08", "0b1"] {
+            let source = format!("set a {value}; set b y; set c z; puts $c");
+            assert!(packs(&source, "tcl8.4"), "{source}");
+        }
     }
 
     #[test]
