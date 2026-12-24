@@ -289,7 +289,7 @@ pub(crate) fn boolean(obj: *mut TclObj) -> Result<bool, TypedError> {
                 .or_else(|| {
                     let release = tcl_syntax::number::runtime_release();
                     (release == Some(tcl_dialect::TclVersion::V8_4))
-                        .then(|| tcl_syntax::number::reads::NumberRead::for_runtime())
+                        .then(tcl_syntax::number::reads::NumberRead::for_runtime)
                         .and_then(|reader| reader.double_word(&text).ok())
                 })
                 .map(|value| value != 0.0)

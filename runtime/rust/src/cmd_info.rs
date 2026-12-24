@@ -448,7 +448,7 @@ fn info_frame(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             let release = interp.runtime_version();
             let n = match tcl_cmd_core::index::read_c_int(interp, &argv[2], release) {
                 Ok(n) => i64::from(n),
-                Err(error) => return interp.report_cmd_error(error.into()),
+                Err(error) => return interp.report_cmd_error(error),
             };
             match interp.cmd_frame_info(n) {
                 Some(pairs) => {
