@@ -1469,6 +1469,7 @@ encoding dirs 10: wrong # args: should be "encoding dirs ?dirList?"
 encoding names 10: wrong # args: should be "encoding names"
 encoding system 10: wrong # args: should be "encoding system ?encoding?"
 encoding profiles 10: wrong # args: should be "encoding profiles"
+encoding user 10: wrong # args: should be "encoding user "
 binary decode 0: wrong # args: should be "binary decode subcommand ?arg ...?"
 binary encode 0: wrong # args: should be "binary encode subcommand ?arg ...?"
 binary format 0: wrong # args: should be "binary format formatString ?arg ...?"
@@ -1575,7 +1576,9 @@ bad option "-x": must be -strict
 {file x} {unknown or ambiguous subcommand "x": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, home, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempdir, tempfile, tildeexpand, type, volumes, or writable} {TCL LOOKUP SUBCOMMAND x}
 {file e} {unknown or ambiguous subcommand "e": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, home, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempdir, tempfile, tildeexpand, type, volumes, or writable} {TCL LOOKUP SUBCOMMAND e}
 {binary x} {unknown or ambiguous subcommand "x": must be decode, encode, format, or scan} {TCL LOOKUP SUBCOMMAND x}
+{encoding c} {unknown or ambiguous subcommand "c": must be convertfrom, convertto, dirs, names, profiles, system, or user} {TCL LOOKUP SUBCOMMAND c}
 {namespace x} {unknown or ambiguous subcommand "x": must be children, code, current, delete, ensemble, eval, exists, export, forget, import, inscope, origin, parent, path, qualifiers, tail, unknown, upvar, or which} {TCL LOOKUP SUBCOMMAND x}
+{clock s} {unknown or ambiguous subcommand "s": must be add, clicks, format, microseconds, milliseconds, scan, or seconds} {TCL LOOKUP SUBCOMMAND s}
 {string x} {unknown or ambiguous subcommand "x": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} {TCL LOOKUP SUBCOMMAND x}
 {array x y} {unknown or ambiguous subcommand "x": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND x}
 {interp x} {bad option "x": must be alias, aliases, bgerror, cancel, children, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, share, target, or transfer} {TCL LOOKUP INDEX option x}
@@ -1704,6 +1707,7 @@ encoding dirs 10: wrong # args: should be "encoding dirs ?dirList?"
 encoding names 10: wrong # args: should be "encoding names"
 encoding system 10: wrong # args: should be "encoding system ?encoding?"
 encoding profiles 10: wrong # args: should be "encoding profiles"
+encoding user 10: wrong # args: should be "encoding user "
 binary decode 0: wrong # args: should be "binary decode subcommand ?arg ...?"
 binary encode 0: wrong # args: should be "binary encode subcommand ?arg ...?"
 binary format 0: wrong # args: should be "binary format formatString ?arg ...?"
@@ -1810,7 +1814,9 @@ bad option "-x": must be -strict
 {file x} {unknown or ambiguous subcommand "x": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, home, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempdir, tempfile, tildeexpand, type, volumes, or writable} {TCL LOOKUP SUBCOMMAND x}
 {file e} {unknown or ambiguous subcommand "e": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, home, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempdir, tempfile, tildeexpand, type, volumes, or writable} {TCL LOOKUP SUBCOMMAND e}
 {binary x} {unknown or ambiguous subcommand "x": must be decode, encode, format, or scan} {TCL LOOKUP SUBCOMMAND x}
+{encoding c} {unknown or ambiguous subcommand "c": must be convertfrom, convertto, dirs, names, profiles, system, or user} {TCL LOOKUP SUBCOMMAND c}
 {namespace x} {unknown or ambiguous subcommand "x": must be children, code, current, delete, ensemble, eval, exists, export, forget, import, inscope, origin, parent, path, qualifiers, tail, unknown, upvar, or which} {TCL LOOKUP SUBCOMMAND x}
+{clock s} {unknown or ambiguous subcommand "s": must be add, clicks, format, microseconds, milliseconds, scan, or seconds} {TCL LOOKUP SUBCOMMAND s}
 {string x} {unknown or ambiguous subcommand "x": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} {TCL LOOKUP SUBCOMMAND x}
 {array x y} {unknown or ambiguous subcommand "x": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND x}
 {interp x} {bad option "x": must be alias, aliases, bgerror, cancel, children, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, share, target, or transfer} {TCL LOOKUP INDEX option x}
@@ -1939,6 +1945,7 @@ encoding dirs 10: wrong # args: should be "encoding dirs ?dirList?"
 encoding names 10: wrong # args: should be "encoding names"
 encoding system 10: wrong # args: should be "encoding system ?encoding?"
 encoding profiles 10: wrong # args: should be "encoding profiles"
+encoding user 10: wrong # args: should be "encoding user "
 binary decode 0: wrong # args: should be "binary decode subcommand ?arg ...?"
 binary encode 0: wrong # args: should be "binary encode subcommand ?arg ...?"
 binary format 0: wrong # args: should be "binary format formatString ?arg ...?"
@@ -2045,6 +2052,7 @@ bad option "-x": must be -strict
 {file x} {unknown or ambiguous subcommand "x": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, home, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempdir, tempfile, tildeexpand, type, volumes, or writable} {TCL LOOKUP SUBCOMMAND x}
 {file e} {unknown or ambiguous subcommand "e": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, home, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempdir, tempfile, tildeexpand, type, volumes, or writable} {TCL LOOKUP SUBCOMMAND e}
 {binary x} {unknown or ambiguous subcommand "x": must be decode, encode, format, or scan} {TCL LOOKUP SUBCOMMAND x}
+{encoding c} {unknown or ambiguous subcommand "c": must be convertfrom, convertto, dirs, names, profiles, system, or user} {TCL LOOKUP SUBCOMMAND c}
 {namespace x} {unknown or ambiguous subcommand "x": must be children, code, current, delete, ensemble, eval, exists, export, forget, import, inscope, origin, parent, path, qualifiers, tail, unknown, upvar, or which} {TCL LOOKUP SUBCOMMAND x}
 {string x} {unknown or ambiguous subcommand "x": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} {TCL LOOKUP SUBCOMMAND x}
 {array x y} {unknown or ambiguous subcommand "x": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND x}
@@ -2174,6 +2182,7 @@ encoding dirs 10: wrong # args: should be "encoding dirs ?dirList?"
 encoding names 10: wrong # args: should be "encoding names"
 encoding system 10: wrong # args: should be "encoding system ?encoding?"
 encoding profiles 10: wrong # args: should be "encoding profiles"
+encoding user 10: wrong # args: should be "encoding user "
 binary decode 0: wrong # args: should be "binary decode subcommand ?arg ...?"
 binary encode 0: wrong # args: should be "binary encode subcommand ?arg ...?"
 binary format 0: wrong # args: should be "binary format formatString ?arg ...?"
@@ -2280,6 +2289,7 @@ bad option "-x": must be -strict
 {file x} {unknown or ambiguous subcommand "x": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, home, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempdir, tempfile, tildeexpand, type, volumes, or writable} {TCL LOOKUP SUBCOMMAND x}
 {file e} {unknown or ambiguous subcommand "e": must be atime, attributes, channels, copy, delete, dirname, executable, exists, extension, home, isdirectory, isfile, join, link, lstat, mkdir, mtime, nativename, normalize, owned, pathtype, readable, readlink, rename, rootname, separator, size, split, stat, system, tail, tempdir, tempfile, tildeexpand, type, volumes, or writable} {TCL LOOKUP SUBCOMMAND e}
 {binary x} {unknown or ambiguous subcommand "x": must be decode, encode, format, or scan} {TCL LOOKUP SUBCOMMAND x}
+{encoding c} {unknown or ambiguous subcommand "c": must be convertfrom, convertto, dirs, names, profiles, system, or user} {TCL LOOKUP SUBCOMMAND c}
 {namespace x} {unknown or ambiguous subcommand "x": must be children, code, current, delete, ensemble, eval, exists, export, forget, import, inscope, origin, parent, path, qualifiers, tail, unknown, upvar, or which} {TCL LOOKUP SUBCOMMAND x}
 {string x} {unknown or ambiguous subcommand "x": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart} {TCL LOOKUP SUBCOMMAND x}
 {array x y} {unknown or ambiguous subcommand "x": must be anymore, default, donesearch, exists, for, get, names, nextelement, set, size, startsearch, statistics, or unset} {TCL LOOKUP SUBCOMMAND x}

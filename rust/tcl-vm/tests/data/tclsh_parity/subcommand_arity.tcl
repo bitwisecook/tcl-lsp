@@ -6,7 +6,7 @@ foreach {z::c z::subs} {
     info {args body class cmdcount cmdtype commands complete coroutine default exists functions globals hostname level library loaded locals nameofexecutable object patchlevel procs script sharedlibextension tclversion vars}
     dict {append create exists get getdef getwithdefault incr info keys lappend map merge remove set size unset values}
     namespace {children code current delete eval exists export forget import inscope origin parent path qualifiers tail upvar which}
-    encoding {convertfrom convertto dirs names system profiles}
+    encoding {convertfrom convertto dirs names system profiles user}
     binary {decode encode format scan}
     clock {clicks format microseconds milliseconds scan seconds}
     interp {alias aliases bgerror cancel children debug delete exists expose hidden hide invokehidden issafe limit marktrusted recursionlimit share target transfer}
@@ -40,8 +40,8 @@ foreach script {
     {info x} {file x} {file e} {binary x} {encoding c} {namespace x} {clock s}
     {string x} {array x y} {interp x} {package x} {binary encode x y}
 } {
-    # Neither runtime has `encoding user` or 9.1's `clock monotonic`.
-    if {[info tclversion] >= 9.0 && [regexp {encoding|clock} $script]} continue
+    # Neither runtime has 9.1's `clock monotonic`.
+    if {[info tclversion] >= 9.1 && [regexp clock $script]} continue
     set errorCode {}
     catch $script message
     puts [list $script $message $errorCode]
