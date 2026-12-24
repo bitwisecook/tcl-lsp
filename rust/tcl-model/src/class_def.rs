@@ -76,14 +76,14 @@ impl SourceNameAmbiguity {
     }
 }
 
-/// Whether a class's `mixin` slot still holds only what its metaclass put
-/// there when it created the class.
+/// Whether a class's `mixin` slot still holds what its metaclass put there
+/// when it created the class.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum MixinSlot {
-    /// No `mixin` member or `oo::define … mixin` has run on the class.
+    /// Every `mixin` member or `oo::define … mixin` so far only added classes.
     #[default]
     AsCreated,
-    /// A slot operation ran, so a metaclass-installed mixin may be gone.
+    /// An operation that can take a metaclass-installed mixin away has run.
     Written,
 }
 

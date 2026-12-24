@@ -236,3 +236,24 @@ fn a_written_configure_behind_the_support_mixin_is_still_judged() {
         ],
     );
 }
+
+#[test]
+fn an_added_mixin_keeps_the_support_mixin_issue_2993() {
+    // tclsh 9.0.4 / 9.1.0: `-append`, `-appendifnew` and `-prepend` keep the
+    // support mixin, so `configure -zz 1` still fails with bad property
+    // "-zz": must be -a. A mixin put in front that has its own `configure`
+    // answers instead.
+    for add in ["-append", "-appendifnew", "-prepend"] {
+        let src = format!(
+            "oo::class create N {{ method other {{}} {{}} }}\n\
+             oo::class create M {{ method configure args {{ return m }} }}\n\
+             oo::configurable create K {{ property a; mixin {add} N; method configure args {{ return k }} }}\n\
+             set k [K new]\n\
+             $k configure -zz 1\n\
+             oo::configurable create Front {{ property a; mixin -prepend M }}\n\
+             set f [Front new]\n\
+             $f configure -zz 1\n"
+        );
+        assert_on(&TCL9, &src, &[("W127", 5, 14, "must be -a")]);
+    }
+}

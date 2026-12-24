@@ -32,7 +32,7 @@ use tcl_model::class_members::{
 };
 use tcl_registry::arg_role::ArgRole;
 use tcl_registry::definer::{
-    DefinitionBodyGrammar, MemberEffect, MemberSpec, MemberVisibility, RelationSlot,
+    DefinitionBodyGrammar, MemberEffect, MemberSpec, MemberVisibility, RelationSlot, SlotOp,
 };
 
 /// Apply a *retracting* member word (`deletemethod m`, `self renamemethod old
@@ -301,7 +301,16 @@ fn apply_relation_member(
     let list = match (slot, side) {
         (RelationSlot::Superclass, MemberSide::Instance) => &mut class_def.superclasses,
         (RelationSlot::Mixin, MemberSide::Instance) => {
-            class_def.mixin_slot = tcl_model::class_def::MixinSlot::Written;
+            // Adding a mixin leaves the ones the metaclass put there.
+            let adds = member
+                .slot
+                .and_then(|slot| slot.split_call(args))
+                .is_some_and(|(op, _)| {
+                    matches!(op, SlotOp::Append | SlotOp::AppendIfNew | SlotOp::Prepend)
+                });
+            if !adds {
+                class_def.mixin_slot = tcl_model::class_def::MixinSlot::Written;
+            }
             &mut class_def.mixins
         }
         (RelationSlot::Filter, side) => side.filter_list(class_def),
