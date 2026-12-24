@@ -129,6 +129,10 @@ pub fn build_connection_scope<S: std::hash::BuildHasher>(
         // A timer's script finds the last value any event stored.
         cross_defs.extend(scripts.timers);
         handler.uses_before_def.extend(scripts.entry);
+        if reads_unlisted_names(fu) {
+            let connection = written.iter().filter(|name| !name.starts_with("static::"));
+            handler.uses_before_def.extend(connection.cloned());
+        }
     }
 
     let mut cross_imports: HashSet<String> = HashSet::new();
@@ -306,6 +310,14 @@ fn entry_reads(fu: &FunctionUnit) -> HashSet<String> {
     names
 }
 
+/// Whether the event may read a variable no list of its reads names: through a
+/// computed name, a script in a callee, or code the module cannot see.
+fn reads_unlisted_names(fu: &FunctionUnit) -> bool {
+    fu.dynamic_names.reads
+        || fu.cfg.alias_observations.has_opaque_scope_alias
+        || !fu.unseen_effects.sites().is_empty()
+}
+
 fn returns_braced_word(fu: &FunctionUnit, block: &str) -> bool {
     fu.cfg
         .block_id(block)
@@ -429,6 +441,8 @@ fn extract_event_summary(event: &str, fu: &FunctionUnit) -> EventVarSummary {
     }
 
     uses_v0.extend(entry_reads(fu));
+    // A callee's `upvar` may read these (`call show v`, #3393).
+    uses_v0.extend(fu.cfg.alias_observations.names.iter().cloned());
 
     EventVarSummary {
         event: event.to_string(),

@@ -352,6 +352,7 @@ because the salsa interning layer imports it by that path):
 | `caller_frame_opaque_writes` / `caller_frame_opaque_reads` | `uplevel 1 $body`, `upvar 2 …`, `upvar $lvl …` | not resolvable — widen |
 | `unnameable_local_aliases` | `upvar 1 x $dst` — the alias has no local name to file it under | structural only: it is what `reaches_caller_frame` counts |
 | `frame_reach` / `plain_calls` | how far past this frame the effects land, and the ordinary callees to compose one hop through | bookkeeping for `detect_upvar_procs` |
+| `selected_frame_calls` | `uplevel 1 {callee …}` — the callees a script in another frame runs, whose own selections start from that frame | bookkeeping for `detect_upvar_procs` |
 
 **Complexity.**  One walk per procedure to build the summary; one hash
 lookup plus work proportional to the *bound arguments* at each call site.

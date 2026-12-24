@@ -571,13 +571,12 @@ pub fn lens_qname_exists(analysis: &AnalysisResult, qname: &str) -> bool {
                 .constructors
                 .last()
                 .is_some_and(|c| !c.name_span.is_empty())
-        } else if rest == "::destructor" {
-            class_def
-                .destructor
-                .as_ref()
-                .is_some_and(|d| !d.name_span.is_empty())
         } else {
-            false
+            rest == "::destructor"
+                && class_def
+                    .destructor
+                    .as_ref()
+                    .is_some_and(|d| !d.name_span.is_empty())
         };
         if found {
             return true;
