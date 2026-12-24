@@ -457,7 +457,8 @@ pub enum SyntheticMarker {
     /// A callee that may write any global: it writes a name the source does
     /// not show (`set $target 1`) or runs an unreadable script at the global
     /// frame. The site widens as it does for [`Self::CallerFrameOpaque`], but
-    /// the callee reads no local of its caller.
+    /// the callee reads no local of its caller. A caught script that may write
+    /// any name (`catch {return {*}$opts}`) has the same marker.
     GlobalFrameOpaque,
     /// A call to code the module cannot see — a head the module cannot name
     /// (a literal it neither defines nor the registry ships, an alias to the

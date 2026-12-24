@@ -1368,7 +1368,8 @@ impl<'a> CfgBuilder<'a> {
     /// callee that aliases a computed name), unless the command leaves the
     /// procedure and `leaves_the_procedure` says that leaving is no resumption
     /// after the statement (an error inside a `catch` or a `try` resumes
-    /// there); and a marker where code the module cannot see runs.
+    /// there), which counts as a read of any name only where the command has a
+    /// callee that may read one; and a marker where code the module cannot see runs.
     fn opaque_script_effects(
         &mut self,
         span: Span,
@@ -1377,7 +1378,7 @@ impl<'a> CfgBuilder<'a> {
         leaves_the_procedure: bool,
         barrier_reason: &str,
     ) -> Vec<Statement> {
-        let (mut barrier, mut unseen) = (false, false);
+        let (mut barrier, mut reads, mut unseen) = (false, false, false);
         for script in scripts {
             crate::ir::for_each_statement(script, &mut |inner| {
                 let own: &[String] = match inner {
@@ -1394,6 +1395,7 @@ impl<'a> CfgBuilder<'a> {
                         _ if crate::ssa::is_unseen_call_marker(&produced) => unseen = true,
                         Statement::Barrier { .. } | Statement::UpFrame { .. } => {
                             barrier |= !exits;
+                            reads |= !exits && crate::ssa::may_read_any_name(&produced);
                         }
                         Statement::Call { defs, .. } => {
                             written.extend(defs.iter().filter(|name| !own.contains(name)).cloned());
@@ -1411,7 +1413,11 @@ impl<'a> CfgBuilder<'a> {
             effects.push(Self::opaque_frame_barrier(
                 span,
                 barrier_reason.to_owned(),
-                crate::ir::SyntheticMarker::CallerFrameOpaque,
+                if reads {
+                    crate::ir::SyntheticMarker::CallerFrameOpaque
+                } else {
+                    crate::ir::SyntheticMarker::GlobalFrameOpaque
+                },
             ));
         }
         if unseen {

@@ -3056,10 +3056,14 @@ fn a_store_after_an_unseen_call_is_unused_3516() {
         "proc p {r} {if {$r} {other $r; set q 1}; return $r}\n",
         "proc ::m::rf {a b} {return [list $a $b]}\n\
          proc ::m::p {r} {if {$r} {set q [::m::rf $r 1]}; return $r}\n",
+        "proc p {a} {set q 1; catch {return x {*}$a}}\n",
+        "proc p {a} {if {$a} {set q 1}; catch {return -options $a x}}\n",
     ];
     let read = [
         "proc p {r} {if {$r} {set q 1} else {set q 2}; other $r; return $r}\n",
         "proc p {r} {foreach i $r {other $i; if {$i} {set q 1} else {set q 2}}; return $r}\n",
+        "proc p {r} {if {$r} {set q 1} else {set q 2}; catch {other $r}; return $r}\n",
+        "proc p {r} {if {$r} {set q 1} else {set q 2}; catch {eval $r}; return $r}\n",
     ];
     for (sources, reported) in [(&unused[..], true), (&read[..], false)] {
         for source in sources {
