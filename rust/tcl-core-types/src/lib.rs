@@ -23,7 +23,8 @@
 //! value representation or execution model: the completion [`Code`], the generic
 //! [`Completion`] container, and the opaque arena handles
 //! ([`NsId`]/[`FrameId`]/[`CommandId`]/[`OoId`]/[`CommandSlot`]/[`VarId`]). It
-//! also holds the editor vocabulary the analysis and LSP layers share — the
+//! also holds each Tcl release's character tables ([`Characters`]) and the
+//! editor vocabulary the analysis and LSP layers share — the
 //! diagnostic [`Severity`] — so the analyser, compiler-checks, CLI, and server
 //! name one type rather than each maintaining its own copy.
 //!
@@ -34,6 +35,9 @@
 //! `docs/design/rust/current-architecture.md` (the crate graph).
 
 #![no_std]
+
+mod characters;
+pub use characters::{CharacterClass, Characters};
 
 mod diag_code;
 pub use diag_code::{

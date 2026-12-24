@@ -37,8 +37,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::atomic::AtomicBool;
 
-pub use tcl_dialect::RegexEscapes;
 use tcl_dialect::{ByteStringEncoding, StringCharacterModel, TclVersion};
+pub use tcl_dialect::{Characters, RegexEscapes};
 use tcl_syntax::text::TclText;
 use tcl_syntax::value::ValueOps;
 
@@ -216,6 +216,8 @@ pub struct RegexFlags {
     pub z_anchor: bool,
     /// How numeric escapes read ([`TclVersion::regex_escapes`]).
     pub escapes: RegexEscapes,
+    /// The character classes and case folds ([`TclVersion::characters`]).
+    pub characters: Characters,
 }
 
 impl RegexFlags {
@@ -229,6 +231,7 @@ impl RegexFlags {
             lineanchor: false,
             z_anchor: version.regex_z_anchor(),
             escapes: version.regex_escapes(),
+            characters: version.characters(),
         }
     }
 }
@@ -420,15 +423,16 @@ pub struct RegsubResult {
 
 impl RegexFlags {
     /// The flags packed, for the pattern cache's key: nocase, expanded,
-    /// linestop, lineanchor, `\z` as an anchor, then the escape grammar.
+    /// linestop, lineanchor, `\z` as an anchor, the escape grammar, then the characters.
     #[must_use]
-    pub const fn packed(self) -> u8 {
-        (self.nocase as u8)
-            | ((self.expanded as u8) << 1)
-            | ((self.linestop as u8) << 2)
-            | ((self.lineanchor as u8) << 3)
-            | ((self.z_anchor as u8) << 4)
-            | ((self.escapes as u8) << 5)
+    pub const fn packed(self) -> u16 {
+        (self.nocase as u16)
+            | ((self.expanded as u16) << 1)
+            | ((self.linestop as u16) << 2)
+            | ((self.lineanchor as u16) << 3)
+            | ((self.z_anchor as u16) << 4)
+            | ((self.escapes as u16) << 5)
+            | ((self.characters as u16) << 7)
     }
 }
 
@@ -440,7 +444,7 @@ pub struct PatternCacheKey {
     /// The pattern's exact bytes, never a normalised or trimmed form.
     pub pattern: Rc<[u8]>,
     /// [`RegexFlags`], packed ([`RegexFlags::packed`]).
-    pub flags: u8,
+    pub flags: u16,
     /// The engine's identity and revision, so a change to the engine cannot
     /// serve a stale compilation.
     pub engine: EngineIdentity,

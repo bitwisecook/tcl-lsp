@@ -31,6 +31,9 @@
 
 use tcl_cmd_core::index::IndexCompiler;
 use tcl_cmd_core::prefix::Resolution;
+use tcl_cmd_core::string::{
+    fold_prefix_len, runtime_trim_set, simple_lower, simple_title, simple_title_rest, simple_upper,
+};
 use tcl_registry::hooks::InlineCodegenHookId;
 
 use crate::interp::{new_string, obj_bytes, Code, Interp};
@@ -816,7 +819,7 @@ fn str_case(interp: &mut Interp, argv: &[*mut TclObj], mode: CaseMode) -> Code {
             CaseMode::Lower => simple_lower(c),
             // `totitle`: first char of the range title-cased, the rest lowered.
             CaseMode::Title if k == 0 => simple_title(c),
-            CaseMode::Title => simple_lower(c),
+            CaseMode::Title => simple_title_rest(c),
         };
         out.push(cm);
     }
@@ -838,50 +841,12 @@ fn map_case(s: &str, mode: CaseMode) -> String {
                 if i == 0 {
                     simple_title(c)
                 } else {
-                    simple_lower(c)
+                    simple_title_rest(c)
                 }
             })
             .collect(),
     }
 }
-
-/// Simple (1:1) Unicode case mapping helpers, matching `Tcl_UniCharTo*`: when the
-/// full Unicode mapping is not a single code point, the character is unchanged.
-fn simple_upper(c: char) -> char {
-    let mut it = c.to_uppercase();
-    match (it.next(), it.next()) {
-        (Some(u), None) => u,
-        _ => c,
-    }
-}
-fn simple_lower(c: char) -> char {
-    let mut it = c.to_lowercase();
-    match (it.next(), it.next()) {
-        (Some(l), None) => l,
-        _ => c,
-    }
-}
-/// Title-case equals upper-case except for the four Latin digraphs, whose
-/// title form is the mixed-case middle code point (`Tcl_UniCharToTitle`).
-/// (`char::to_titlecase` is still unstable, so these are hard-coded.)
-fn simple_title(c: char) -> char {
-    match c {
-        '\u{01C4}' | '\u{01C5}' | '\u{01C6}' => '\u{01C5}',
-        '\u{01C7}' | '\u{01C8}' | '\u{01C9}' => '\u{01C8}',
-        '\u{01CA}' | '\u{01CB}' | '\u{01CC}' => '\u{01CB}',
-        '\u{01F1}' | '\u{01F2}' | '\u{01F3}' => '\u{01F2}',
-        _ => simple_upper(c),
-    }
-}
-
-/// Tcl's default trim set (`tclDefaultTrimSet`): ASCII whitespace plus the full
-/// Unicode whitespace/zero-width set, including NUL.
-const DEFAULT_TRIM: &[char] = &[
-    '\u{09}', '\u{0A}', '\u{0B}', '\u{0C}', '\u{0D}', ' ', '\u{0000}', '\u{0085}', '\u{00A0}',
-    '\u{1680}', '\u{180E}', '\u{2000}', '\u{2001}', '\u{2002}', '\u{2003}', '\u{2004}', '\u{2005}',
-    '\u{2006}', '\u{2007}', '\u{2008}', '\u{2009}', '\u{200A}', '\u{200B}', '\u{2028}', '\u{2029}',
-    '\u{202F}', '\u{205F}', '\u{2060}', '\u{3000}', '\u{FEFF}',
-];
 
 /// `string trim|trimleft|trimright string ?chars?` — strip leading/trailing
 /// characters that appear in `chars` (Tcl's default whitespace set otherwise).
@@ -902,7 +867,7 @@ fn str_trim(interp: &mut Interp, argv: &[*mut TclObj], left: bool, right: bool) 
             .chars()
             .collect()
     } else {
-        DEFAULT_TRIM.to_vec()
+        runtime_trim_set().chars().collect()
     };
     let mut lo = 0;
     let mut hi = chars.len();
@@ -981,18 +946,17 @@ fn str_map(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let mut k = 0;
         while k < pairs.len() {
             let key = &pairs[k];
-            if !key.is_empty() && i + key.len() <= s.len() {
-                let region = &s[i..i + key.len()];
-                let hit = if nocase {
-                    region.eq_ignore_ascii_case(key)
-                } else {
-                    region == key.as_slice()
-                };
-                if hit {
-                    out.extend_from_slice(&pairs[k + 1]);
-                    i += key.len();
-                    continue 'scan;
-                }
+            let hit = if key.is_empty() {
+                None
+            } else if nocase {
+                fold_prefix_len(&s[i..], key)
+            } else {
+                s[i..].starts_with(key).then_some(key.len())
+            };
+            if let Some(len) = hit {
+                out.extend_from_slice(&pairs[k + 1]);
+                i += len;
+                continue 'scan;
             }
             k += 2;
         }

@@ -39,6 +39,8 @@
 //! ([`tcl_syntax::scan::parse_conversion`]); this module is the matcher and the
 //! cross-specifier validator that build on it.
 
+use tcl_dialect::CharacterClass;
+use tcl_syntax::backslash::runtime_characters;
 use tcl_syntax::scan::{CharSet, ScanConversion, parse_conversion};
 use tcl_syntax::text::TclText;
 
@@ -211,8 +213,8 @@ fn match_input(input: &[char], exact: Option<(&[u32], &[usize])>, fmt: &[char]) 
 
     while fi < fmt.len() {
         let fc = fmt[fi];
-        if fc.is_whitespace() {
-            while ii < input.len() && input[ii].is_whitespace() {
+        if is_space(fc) {
+            while ii < input.len() && is_space(input[ii]) {
                 ii += 1;
             }
             fi += 1;
@@ -265,7 +267,7 @@ fn match_input(input: &[char], exact: Option<(&[u32], &[usize])>, fmt: &[char]) 
 
         // Most conversions skip leading whitespace; `%c` and `%[` do not.
         if !matches!(conv.verb, 'c' | '[') {
-            while ii < input.len() && input[ii].is_whitespace() {
+            while ii < input.len() && is_space(input[ii]) {
                 ii += 1;
             }
         }
@@ -329,7 +331,7 @@ fn scan_one(
         's' => {
             let start = *ii;
             let mut n = 0;
-            while *ii < input.len() && !input[*ii].is_whitespace() && n < width {
+            while *ii < input.len() && !is_space(input[*ii]) && n < width {
                 *ii += 1;
                 n += 1;
             }
@@ -520,6 +522,11 @@ fn scanned_text(input: &[char], points: Option<&[u32]>, range: std::ops::Range<u
         Some(points) => TclText::from_codepoints(points[range].iter().copied()),
         None => TclText::utf8(input[range].iter().collect::<String>()),
     })
+}
+
+/// `Tcl_UniCharIsSpace` of the running release.
+fn is_space(c: char) -> bool {
+    runtime_characters().is(CharacterClass::Space, u32::from(c))
 }
 
 #[cfg(test)]

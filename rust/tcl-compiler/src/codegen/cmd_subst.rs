@@ -2709,7 +2709,7 @@ impl CodegenCtx<'_> {
         self.emit_cmd_subst_arg(&string.0, string.1);
         match chars {
             Some((chars, braced)) => self.emit_cmd_subst_arg(chars, *braced),
-            None => self.push_lit_exact(&tcl_cmd_core::string::default_trim_set()),
+            None => self.push_lit_exact(tcl_cmd_core::string::default_trim_set(self.vm_release())),
         }
         self.emit(op, vec![]);
         true

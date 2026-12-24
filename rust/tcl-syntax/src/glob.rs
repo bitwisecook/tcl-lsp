@@ -312,12 +312,14 @@ pub fn utf_case_match_in(
     string_case_match_in(pattern, text, nocase, model)
 }
 
-/// Single-code-point case fold (mirrors `Tcl_UniCharToLower`'s 1:1 mapping).
+/// The case fold of one character (`Tcl_UniCharToLower`).
 fn fold(c: char, nocase: bool) -> char {
-    if nocase {
-        c.to_lowercase().next().unwrap_or(c)
-    } else {
+    if !nocase {
         c
+    } else if c.is_ascii() {
+        c.to_ascii_lowercase()
+    } else {
+        crate::backslash::runtime_characters().to_lower(c)
     }
 }
 
