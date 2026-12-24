@@ -4630,8 +4630,8 @@ impl Vm {
                 if f.stack.len() < n {
                     return Tick::Return(err("foreach: stack underflow"));
                 }
-                let lists = f.stack.split_off(f.stack.len() - n);
-                match ForeachState::new(groups, &lists, body_idx, instr.foreach_collect) {
+                let value_lists = f.stack.split_off(f.stack.len() - n);
+                match ForeachState::new(groups, &value_lists, body_idx, instr.foreach_collect) {
                     Ok(state) => f.foreach_stack.push(state),
                     Err(e) => return Tick::Return(err(e.message)),
                 }
@@ -4657,11 +4657,11 @@ impl Vm {
             Op::FOREACH_START4 => {
                 f.last_options = Value::empty();
                 let groups = instr.foreach_vars.clone().unwrap_or_default();
-                let mut lists = Vec::with_capacity(groups.len());
+                let mut value_lists = Vec::with_capacity(groups.len());
                 for name in &instr.foreach_lists {
-                    lists.push(self.get_var(name).unwrap_or_else(Value::empty));
+                    value_lists.push(self.get_var(name).unwrap_or_else(Value::empty));
                 }
-                match ForeachState::new(groups, &lists, f.pc, false) {
+                match ForeachState::new(groups, &value_lists, f.pc, false) {
                     Ok(state) => f.foreach_locals.insert(imm0(instr), state),
                     Err(e) => return Tick::Return(err(e.message)),
                 };

@@ -847,34 +847,7 @@ fn emit_block(
         return;
     }
 
-    // `catch` region inline compilation at the catch_body block. The body's
-    // statements are emitted with the scaffolding, not by the ordinary walk,
-    // which pops every statement's value — `catch` needs the last one kept
-    // for its result variable. The end block is *not* skipped: it carries the
-    // continuation.
-    if let Some(info) = state.catch_region_info.get(bname).cloned() {
-        ctx.set_command_boundary_site(
-            cfg.block_id(bname)
-                .and_then(|id| cfg.command_boundary_sites.get(&id)),
-        );
-        let end_label = ctx.past_entry().then(|| ctx.fresh_label("cmd_end"));
-        if let Some(label) = &end_label {
-            ctx.emit(
-                Op::START_CMD,
-                vec![Operand::Label(label.clone()), Operand::Imm(1)],
-            );
-        }
-        ctx.emit_catch_region_inline(
-            cfg,
-            bname,
-            info.result_var.as_deref(),
-            info.options_var.as_deref(),
-        );
-        if let Some(label) = end_label {
-            // The return code's `pop` belongs to the script, not to `catch`.
-            let result_pop = ctx.instructions.len() - 1;
-            ctx.label_positions.insert(label, result_pop);
-        }
+    if emit_catch_region(ctx, cfg, state, bname) {
         return;
     }
 
@@ -974,6 +947,46 @@ fn emit_block(
 
     open_branch_command(ctx, cfg, state, bname, blk);
     emit_block_terminator(ctx, cfg, state, bname, blk, block_order, i);
+}
+
+/// Emit a `catch` region at its `catch_body` block; `false` at any other block.
+///
+/// The body's statements are emitted with the scaffolding, not by the ordinary
+/// walk, which pops every statement's value: `catch` needs the last one kept
+/// for its result variable. The end block is *not* skipped: it carries the
+/// continuation.
+fn emit_catch_region(
+    ctx: &mut CodegenCtx,
+    cfg: &CfgFunction,
+    state: &GenerateState,
+    bname: &str,
+) -> bool {
+    let Some(info) = state.catch_region_info.get(bname) else {
+        return false;
+    };
+    ctx.set_command_boundary_site(
+        cfg.block_id(bname)
+            .and_then(|id| cfg.command_boundary_sites.get(&id)),
+    );
+    let end_label = ctx.past_entry().then(|| ctx.fresh_label("cmd_end"));
+    if let Some(label) = &end_label {
+        ctx.emit(
+            Op::START_CMD,
+            vec![Operand::Label(label.clone()), Operand::Imm(1)],
+        );
+    }
+    ctx.emit_catch_region_inline(
+        cfg,
+        bname,
+        info.result_var.as_deref(),
+        info.options_var.as_deref(),
+    );
+    if let Some(label) = end_label {
+        // The return code's `pop` belongs to the script, not to `catch`.
+        let result_pop = ctx.instructions.len() - 1;
+        ctx.label_positions.insert(label, result_pop);
+    }
+    true
 }
 
 /// End a block whose last command is a `break` or `continue`, as C compiles
