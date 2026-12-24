@@ -38,6 +38,16 @@ when RULE_INIT {
 The analyser reports **`IRULE1001`** on `HTTP::respond`: `RULE_INIT` runs once
 at rule load, with no connection and no HTTP profile.
 
+## Calls measured to fail on BIG-IP 21.1.0.1
+
+BIG-IP loads some calls that fail when the event runs. With the target release
+set to 21.1.0.1, the message gives the measured build and says that the rule
+loads. This covers only the calls that were measured, with these arguments:
+
+- `HTTP::uri`, `HTTP::status`, `HTTP::respond 200 content {lab}`,
+  `HTTP::collect 4`, `TCP::collect 4` and `TCP::payload` in `RULE_INIT`;
+- `DNS::question name` in `LB_SELECTED`, in a GTM rule.
+
 ## Fix
 
 Move the command to an event that carries the connection it needs:

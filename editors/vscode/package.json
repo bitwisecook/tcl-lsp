@@ -6542,7 +6542,7 @@
             "scope": "resource",
             "type": "boolean",
             "default": true,
-            "markdownDescription": "**W316:** Wildcard separator or bracket expression in an address regex.",
+            "markdownDescription": "**W316:** Wildcard separator or bracket expression in an address or hostname regex.",
             "order": 62
           },
           "tclLsp.diagnosticSeverity.W316": {
@@ -6563,7 +6563,7 @@
               "Report as information",
               "Report as a hint (faded)"
             ],
-            "markdownDescription": "Display severity for **W316:** Wildcard separator or bracket expression in an address regex.",
+            "markdownDescription": "Display severity for **W316:** Wildcard separator or bracket expression in an address or hostname regex.",
             "order": 62
           },
           "tclLsp.diagnostics.W317": {

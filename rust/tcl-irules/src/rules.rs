@@ -18,10 +18,13 @@
 
 use std::sync::{Arc, OnceLock};
 use tcl_core_types::{DiagCode, Severity};
-use tcl_diagnostics::rules::{DeprecatedCommand, PatternSite, ProcedureCall, Revision};
+use tcl_diagnostics::rules::{
+    DeprecatedCommand, MathFunctionCall, PatternSite, ProcedureCall, Revision,
+};
 use tcl_diagnostics::rules::{RuleSet, RuleSetId, SiteContext, SiteRule, UnitRule, UnitSource};
 use tcl_model::diagnostic::{CodeFix, Diagnostic, Producer};
 use tcl_model::input::ResolvedAnalysisInput;
+use tcl_registry::f5::IruleModule;
 use tcl_registry::facts::FactView;
 use tcl_unit::api::CompilationUnit;
 
@@ -43,6 +46,10 @@ impl SiteRule for Irules {
 
     fn check_pattern(&self, pattern: &PatternSite<'_>, out: &mut Vec<Diagnostic>) {
         out.extend(super::pattern_advice::check(pattern));
+    }
+
+    fn check_math_function(&self, call: &MathFunctionCall<'_>) -> Option<Diagnostic> {
+        super::measured_failure::check_math_function(call)
     }
 
     fn check_procedure_call(&self, call: &ProcedureCall<'_>) -> Option<Diagnostic> {
@@ -150,6 +157,8 @@ impl UnitRule for Irules {
             let source = UnitSource {
                 generation: input.borrowed_context_registry(),
                 disabled: &std::collections::HashSet::new(),
+                library_versions: &tcl_dialect::LibraryVersionOverrides::default(),
+                irule_module: None,
                 assigned_name_span: &|_| None,
             };
             self.check_with_source(unit, registry, &source, out);
@@ -174,12 +183,14 @@ impl UnitRule for Irules {
         out: &mut Vec<Diagnostic>,
     ) {
         super::irules_cells::check(unit, registry, source, out);
+        super::hostname_patterns::check(unit, registry, source, out);
     }
 
     fn revisions(
         &self,
         unit: &CompilationUnit,
         registry: FactView<'_>,
+        source: &UnitSource<'_>,
         reported: &dyn Fn(DiagCode) -> bool,
     ) -> Vec<Revision> {
         if !reported(DiagCode::Irule3102) {
@@ -188,8 +199,11 @@ impl UnitRule for Irules {
         let logged = super::irules_checks::logged_getters(unit, registry)
             .into_iter()
             .map(|span| (span, None));
-        let decoded = super::irules_checks::decoded_path_advice(unit, registry)
+        // Only an LTM rule was measured.
+        let decoded = (source.irule_module != Some(IruleModule::Gtm))
+            .then(|| super::irules_checks::decoded_path_advice(unit, registry))
             .into_iter()
+            .flatten()
             .map(|(span, message)| (span, Some(message)));
         logged
             .chain(decoded)

@@ -273,6 +273,8 @@ pub struct Analyser {
     /// oldest-supported default; feeds
     /// [`tcl_dialect::DialectProfile::library_floor`].
     pub library_versions: tcl_dialect::LibraryVersionOverrides,
+    /// The BIG-IP module that owns the iRule, when the caller knows it.
+    pub irule_module: Option<tcl_registry::f5::IruleModule>,
     /// §5.4 range targeting — configuration-declared version targets
     /// (`tclLsp.targets`) as `(provider, range clauses)` pairs, e.g.
     /// `("tcl", "8.5-9.0")` / `("Tk", "8.5-8.6")`. Merged at each walk

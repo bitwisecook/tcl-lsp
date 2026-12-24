@@ -127,17 +127,54 @@ pub fn standalone_findings(
     doc: &StandaloneDocument<'_>,
     skip: &BTreeSet<DiagCode>,
 ) -> StandaloneFindings {
-    analyse_document(doc, skip, None)
+    analyse_document(doc, skip, IruleTarget::default())
+}
+
+/// Where an iRule runs, as far as the caller knows it.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct IruleTarget<'a> {
+    /// The BIG-IP release, such as `21.1.0.1`.
+    pub bigip_version: Option<&'a str>,
+    /// The module that owns the rule.
+    pub module: Option<tcl_registry::f5::IruleModule>,
 }
 
 /// The findings of one iRule under the caller's policy, in the rule's own
 /// coordinates. `show_suppressed` keeps the findings that a directive hides, so
 /// that the caller can list them with their reason.
+///
+/// This has no check that needs the owning module; see
+/// [`irule_source_report_for`].
 #[must_use]
 pub fn irule_source_report(
     source: &str,
     file_path: Option<&str>,
     bigip_version: Option<&str>,
+    policy: &Policy,
+    show_suppressed: bool,
+    ignore_source_suppressions: bool,
+) -> Report {
+    let target = IruleTarget {
+        bigip_version,
+        module: None,
+    };
+    irule_source_report_for(
+        source,
+        file_path,
+        target,
+        policy,
+        show_suppressed,
+        ignore_source_suppressions,
+    )
+}
+
+/// [`irule_source_report`] with the checks that depend on the module that owns
+/// the rule.
+#[must_use]
+pub fn irule_source_report_for(
+    source: &str,
+    file_path: Option<&str>,
+    target: IruleTarget<'_>,
     policy: &Policy,
     show_suppressed: bool,
     ignore_source_suppressions: bool,
@@ -156,7 +193,7 @@ pub fn irule_source_report(
     };
     let StandaloneFindings {
         analysis, produced, ..
-    } = analyse_document(&document, &BTreeSet::new(), bigip_version);
+    } = analyse_document(&document, &BTreeSet::new(), target);
     let directives = if ignore_source_suppressions {
         Directives::none()
     } else {
@@ -174,7 +211,7 @@ pub fn irule_source_report(
 fn analyse_document(
     doc: &StandaloneDocument<'_>,
     skip: &BTreeSet<DiagCode>,
-    bigip_version: Option<&str>,
+    target: IruleTarget<'_>,
 ) -> StandaloneFindings {
     let environment = tcl_registry::model::resolve_environment(doc.dialect.name);
     let context = match environment.context_registry(
@@ -205,7 +242,8 @@ fn analyse_document(
         Analyser::with_disabled_diagnostics(skip.iter().map(ToString::to_string).collect())
             .with_rules(tcl_irules::rules())
             .with_file_path(doc.file_path.map(str::to_owned))
-            .with_bigip_version(bigip_version.map(str::to_owned))
+            .with_bigip_version(target.bigip_version.map(str::to_owned))
+            .with_irule_module(target.module)
             .with_pack_overlay(doc.pack_overlay)
             .with_script_encoding(doc.script_encoding)
             .with_deferred_file_suppressions(doc.defer_file_suppressions)

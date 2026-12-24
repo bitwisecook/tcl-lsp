@@ -1375,6 +1375,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "trim",
+        traits: Traits::DEFAULT_WHITESPACE_TRIM,
         native_result: Some(tcl_registry::native_result::NativeResultContract::StockResult),
         native_compilation: Some(tcl_registry::native_compilation::NativeCompilationSpec {
             grammar: tcl_registry::native_compilation::NativeCompilationGrammar::StringTrim {
@@ -1431,6 +1432,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "trimleft",
+        traits: Traits::DEFAULT_WHITESPACE_TRIM,
         native_result: Some(tcl_registry::native_result::NativeResultContract::StockResult),
         native_compilation: Some(tcl_registry::native_compilation::NativeCompilationSpec {
             grammar: tcl_registry::native_compilation::NativeCompilationGrammar::StringTrim {
@@ -1480,6 +1482,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "trimright",
+        traits: Traits::DEFAULT_WHITESPACE_TRIM,
         native_result: Some(tcl_registry::native_result::NativeResultContract::StockResult),
         native_compilation: Some(tcl_registry::native_compilation::NativeCompilationSpec {
             grammar: tcl_registry::native_compilation::NativeCompilationGrammar::StringTrim {

@@ -161,7 +161,9 @@ pub(super) fn check(site: &SiteContext<'_>, out: &mut Vec<Diagnostic>) {
     let event = site
         .enclosing
         .map(tcl_model::host_event::HostEventContext::event);
-    if let Some(event) = event {
+    if let Some(event) = event
+        && !crate::measured_failure::check(site, event, check.out)
+    {
         check.emit_irule1001_command_event_validity(command, args, command_token, event);
     }
     check.emit_irules_handler_diagnostics(command, args, tokens, site.single, command_token);
