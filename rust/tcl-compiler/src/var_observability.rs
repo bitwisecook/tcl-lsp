@@ -210,6 +210,50 @@ pub(crate) fn same_frame_alias_targets(
         .filter_map(|(name, flag)| flag.contains(EscapeFlag::SAME_FRAME_TARGET).then_some(name))
 }
 
+/// The global names the links of a root-frame body reach, however a link
+/// spells them: `upvar #0 g z`, `upvar 0 ::g z` and `namespace upvar :: g z`
+/// all link `z` to the `g` the body names plainly.
+pub(crate) fn root_link_targets(cfg: &CfgFunction, registry: &CommandRegistry) -> Vec<String> {
+    let mut targets = Vec::new();
+    let mut visit = |stmt: &Statement| {
+        let Some(facts) = invocation_facts(stmt, registry) else {
+            return;
+        };
+        let Some(transitions) = facts.state_transitions.declared() else {
+            return;
+        };
+        for alias in transitions.variable_aliases() {
+            let target = match &alias.target {
+                VariableAliasTarget::Global { variable } => variable.literal().map(str::to_owned),
+                VariableAliasTarget::CallerSelectedFrame { frame, variable } => variable
+                    .literal()
+                    .filter(|_| {
+                        frame.frame_level(registry).is_some_and(|level| {
+                            level.is_current_frame() || level.is_global_frame()
+                        })
+                    })
+                    .map(str::to_owned),
+                VariableAliasTarget::Namespace {
+                    namespace,
+                    variable,
+                } => namespace
+                    .literal()
+                    .zip(variable.literal())
+                    .map(|(namespace, variable)| format!("{namespace}::{variable}")),
+                VariableAliasTarget::CurrentNamespace { .. } => None,
+            };
+            targets.extend(target);
+        }
+    };
+    for stmt in cfg.blocks.values().flat_map(|block| &block.statements) {
+        visit(stmt);
+        for script in crate::ir_helpers::nested_bodies(stmt) {
+            crate::ir::for_each_statement(script, &mut visit);
+        }
+    }
+    targets
+}
+
 /// [`stmt_gen`] for one statement's own words.
 fn stmt_gen_direct(stmt: &Statement, state: &mut State, registry: &CommandRegistry) {
     let (Statement::Call { args, .. } | Statement::Barrier { args, .. }) = stmt else {
@@ -536,7 +580,7 @@ pub fn analyse_var_observability<'a>(
         ordered_blocks: order,
         cfg,
         registry,
-        root_frame_peers: crate::optimiser::store_observers::root_frame_peers(cfg, ssa),
+        root_frame_peers: crate::optimiser::store_observers::root_frame_peers(cfg, ssa, registry),
     }
 }
 
