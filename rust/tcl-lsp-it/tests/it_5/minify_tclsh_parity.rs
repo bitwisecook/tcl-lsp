@@ -41,6 +41,7 @@ enum Tier {
     Compact,
     Isolated,
     Aggressive,
+    AggressiveIsolated,
 }
 
 const EVERY: &[Tier] = &[
@@ -48,6 +49,7 @@ const EVERY: &[Tier] = &[
     Tier::Compact,
     Tier::Isolated,
     Tier::Aggressive,
+    Tier::AggressiveIsolated,
 ];
 const RENAMES: &[Tier] = &[Tier::Compact, Tier::Isolated];
 const AGGRESSIVE: &[Tier] = &[Tier::Aggressive];
@@ -71,6 +73,9 @@ fn assert_same_behaviour(tiers: &[Tier], programs: &[Program]) {
                     Tier::Isolated => minify_tcl_compact(source, dialect, true, registry).0,
                     Tier::Aggressive => {
                         minify_tcl_aggressive(source, dialect, false, registry).source
+                    }
+                    Tier::AggressiveIsolated => {
+                        minify_tcl_aggressive(source, dialect, true, registry).source
                     }
                 };
                 let rewritten = run(&minified);
@@ -965,4 +970,111 @@ fn a_conditional_test_keeps_its_parentheses() {
             ),
         ],
     );
+}
+
+/// #3491: a constant that is not ASCII, before an escaped brace.
+#[test]
+fn a_non_ascii_constant_keeps_the_word_it_is_put_into() {
+    use TclVersion::V8_4;
+    assert_same_behaviour(
+        EVERY,
+        &[
+            (
+                V8_4,
+                "proc p {} {set k \"日本\"; puts \"é$k\\}\"; puts z}\np\n",
+            ),
+            (
+                V8_4,
+                "proc p {} {set k \"é b\"; puts \"x$k\\}\"; puts \"a b\"}\np\n",
+            ),
+            (
+                V8_4,
+                "proc p {} {set k \"日本\"; puts \"$k\\{ a\"; puts \"b c\"}\np\n",
+            ),
+        ],
+    );
+}
+
+/// #3492: a value put after a short escape would become part of it.
+#[test]
+fn a_constant_does_not_join_a_short_escape() {
+    use TclVersion::V8_4;
+    assert_same_behaviour(
+        EVERY,
+        &[
+            (V8_4, "set l 1\nputs \"\\x4$l\"\n"),
+            (V8_4, "set l 1\nputs \"\\u4$l\"\n"),
+            (V8_4, "set l 1\nputs \"\\6$l\"\n"),
+            (V8_4, "proc p {} {set l 1; puts \"\\x4$l\"}\np\n"),
+        ],
+    );
+}
+
+/// #3493: one name spelt two ways.
+#[test]
+fn a_rename_reaches_a_name_spelt_another_way() {
+    use TclVersion::V8_4;
+    assert_same_behaviour(
+        EVERY,
+        &[
+            (V8_4, "proc f {} {set {a\\\nb} 1; puts [set {a b}]}\nf\n"),
+            (
+                V8_4,
+                "proc f {} {set \"a{b\" 1; append \"a{b\" 2; puts [set \"a{b\"]; puts \"}}}\"}\nf\n",
+            ),
+            (V8_4, "proc hid {} {return 1}\nputs [hi\\x64]\n"),
+        ],
+    );
+}
+
+/// #3455: files minified apart and loaded together keep their own constants.
+#[test]
+fn files_minified_apart_do_not_share_alias_variables() {
+    let file = |name: &str, word: &str| {
+        let puts = format!("    puts {word}_a_long_repeated_word\n").repeat(3);
+        format!("proc {name} {{}} {{\n{puts}}}\n")
+    };
+    let files = [file("one", "alpha"), file("two", "omega")];
+    for version in RELEASES {
+        let Some(tclsh) = witness_tclsh(version) else {
+            continue;
+        };
+        let name = format!("tcl{}", version.version_string());
+        let dialect = DialectProfile::find(&name).expect("release dialect");
+        let registry = static_context_for(&name).commands().facts();
+        let run = |files: [String; 2]| {
+            let script = format!("{}\n{}\none\ntwo\n", files[0], files[1]);
+            run_script(&tclsh.path, script.as_bytes()).expect("run program")
+        };
+        let original = run(files.clone());
+        let minified = run(files
+            .clone()
+            .map(|file| minify_tcl_aggressive(&file, dialect, false, registry).source));
+        assert_eq!(minified.stdout, original.stdout, "{name}");
+    }
+}
+
+/// #3409: `$(…)` is Jim's `[expr {…}]`, and reads the same locals.
+#[test]
+fn jim_expression_sugar_reads_the_names_the_body_sets() {
+    let dialect = tcl_registry::model::ingress::resolve_environment("jim").analyser_profile();
+    let registry = static_context_for("jim").commands().facts();
+    for source in [
+        "proc p {n} {set total 0; for {set index 0} {$index < $n} {incr index} \
+         {set total $($total + $index)}; return $total}\nputs [p 4]\n",
+        "proc p {} {set total 1; set index 2; puts $($total+$index); puts \"v=$($total+1)\"}\np\n",
+    ] {
+        for minified in [
+            minify_tcl_compact(source, dialect, false, registry).0,
+            minify_tcl_aggressive(source, dialect, false, registry).source,
+        ] {
+            for name in ["total", "index"] {
+                assert_eq!(
+                    minified.contains(&format!("set {name} ")),
+                    minified.contains(&format!("${name}")),
+                    "{minified}"
+                );
+            }
+        }
+    }
 }

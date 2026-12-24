@@ -20,6 +20,7 @@
 //!
 //! Drive Tcl formatting and minification for native CLI inputs.
 
+use std::borrow::Cow;
 use std::path::Path;
 
 use anyhow::Context;
@@ -115,6 +116,17 @@ pub fn run_format(
     Ok(0)
 }
 
+/// `text` with a backslash that ends it doubled. There it stands for itself,
+/// but it would continue the line once a newline follows (#3494).
+fn close_final_backslash(text: &str) -> Cow<'_, str> {
+    let backslashes = text.len() - text.trim_end_matches('\\').len();
+    if backslashes % 2 == 1 {
+        Cow::Owned(format!("{text}\\"))
+    } else {
+        Cow::Borrowed(text)
+    }
+}
+
 /// Write rewritten Tcl: highlighted for a terminal, otherwise as bytes in the
 /// declared script encoding, so text the rewrite left alone keeps its bytes.
 fn write_source_output(
@@ -124,6 +136,14 @@ fn write_source_output(
     dialect: &'static tcl_dialect::DialectProfile,
     input: &InputArgs,
 ) -> anyhow::Result<()> {
+    // A newline follows the text on stdout.
+    let closed;
+    let text = if target.is_stdout() {
+        closed = close_final_backslash(text);
+        &*closed
+    } else {
+        text
+    };
     let encoding = input.script_encoding();
     let declared_bytes = matches!(
         encoding,
@@ -243,7 +263,7 @@ pub fn run_opt(
                 .map(|o| format!("# {}  {}", o.code, o.message))
                 .collect(),
         ));
-        sections.push(out.text);
+        sections.push(close_final_backslash(&out.text).into_owned());
     }
 
     // Preserve a single input's trailing newlines without joining.

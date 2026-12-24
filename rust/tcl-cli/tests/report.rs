@@ -370,7 +370,7 @@ fn outside_definitions_and_references_are_named_by_fingerprint() {
     scratch.assert_replays();
 }
 
-/// A `source` of an absolute path outside the workspace names the same file
+/// #3136: a `source` of an absolute path outside the workspace names the same file
 /// from any replay root.
 #[test]
 fn replay_keeps_the_identity_of_an_absolute_outside_source() {

@@ -598,3 +598,73 @@ fn issue_3012_a_glob_import_binds_every_tcltest_command() {
         assert_reported(dialect, &bare, "W123", "testConstraint");
     }
 }
+
+/// C compiles a `catch` body and a `list` the same way whether or not their
+/// value is used.
+#[test]
+fn issue_2958_catch_and_list_compile_in_every_position() {
+    let source = "proc p {x} {\nif {[catch {set q $x}]} {return 1}\n\
+                  set r [catch {set q $x}]\nlist [info exists pub]\nreturn $q\n}\n";
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let output = tcl()
+            .args(["dis", "--dialect", dialect, "--source", source])
+            .reused_output()
+            .expect("failed to spawn tcl binary");
+        let listing = String::from_utf8(output.stdout).expect("listing");
+        let (_, body) = listing.split_once("ByteCode ::p,").expect("procedure p");
+        assert!(!body.contains("invokeStk"), "{dialect}: {body}");
+        assert_eq!(
+            body.matches("storeScalar1 %v1").count(),
+            2,
+            "{dialect}: {body}"
+        );
+        assert!(body.contains(" list 1"), "{dialect}: {body}");
+    }
+}
+
+/// A backslash that ends a script stands for itself, and the newline the
+/// verbs write after it must not turn it into a continuation.
+#[test]
+fn issue_3494_a_final_backslash_is_not_continued() {
+    let scratch = Scratch::new("issue-3494");
+    let path = scratch.write("doc.tcl", "puts \"a b\"; puts a\\");
+    let path = path.to_str().expect("utf-8 path");
+    for verb in [
+        &["minify"][..],
+        &["minify", "--compact"],
+        &["minify", "--aggressive"],
+        &["opt"],
+        &["format"],
+    ] {
+        let output = run_tcl_allow_failure(&[verb, &["--dialect", "tcl8.6", path]].concat());
+        let output = String::from_utf8(output).expect("utf-8 output");
+        assert!(output.contains("puts a\\\\\n"), "{verb:?}: {output}");
+    }
+}
+
+/// `interp create NAME` and `coroutine NAME` replace a builtin called NAME.
+#[test]
+fn issue_3421_a_replaced_builtin_is_not_checked_for_its_argument_count() {
+    for source in [
+        "interp create llength\nputs [llength eval {set x 1}]\n",
+        "proc gen2 {args} {while 1 {yield ok}}\ncoroutine llength gen2\nputs [llength]\n",
+    ] {
+        assert_silent("tcl8.6", source, &["E002", "E003"]);
+    }
+}
+
+/// BIG-IP refuses a shortened `class` subcommand, so it is an unknown one.
+#[test]
+fn issue_3490_a_shortened_irule_subcommand_is_unknown() {
+    let source = |word: &str| {
+        format!(
+            "when HTTP_REQUEST {{\n    if {{[class {word} -- a equals my_dg]}} {{ pool a }}\n}}\n"
+        )
+    };
+    assert_silent("f5-irules", &source("match"), &["W001"]);
+    let messages = diagnose("f5-irules", &source("m"));
+    assert!(
+        messages.iter().any(|message| message.starts_with("W001")),
+        "{messages:?}"
+    );
+}
