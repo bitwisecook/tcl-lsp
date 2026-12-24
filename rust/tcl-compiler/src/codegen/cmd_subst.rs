@@ -557,17 +557,24 @@ pub(super) fn lone_spelled_expression(args: &[(String, bool)]) -> bool {
         if *braced || !(tcl_syntax::naming::word_is_dynamic(word, false) || word.contains('\\')))
 }
 
+/// The script of `text`, a whole `[…]` or the script itself, without the blanks
+/// around it.
+fn substitution_script(text: &str) -> &str {
+    let word = text.trim();
+    let script = if is_pure_cmd_subst(word) {
+        &word[1..word.len() - 1]
+    } else {
+        text
+    };
+    tcl_syntax::backslash::trim_blanks(script)
+}
+
 /// Parse a command-substitution body into `(text, braced)` parts.
 /// `braced=true` means the text was a `{...}` literal — the caller
 /// should not interpolate it.  Strips the outer `[...]` if present.
 #[must_use]
 pub fn parse_cmd_parts(text: &str, config: LexerConfig) -> Vec<(String, bool)> {
-    let text = text.trim();
-    let text = if is_pure_cmd_subst(text) {
-        text[1..text.len() - 1].trim()
-    } else {
-        text
-    };
+    let text = substitution_script(text);
     let bytes = text.as_bytes();
     let n = bytes.len();
     let mut parts = Vec::new();
@@ -651,12 +658,7 @@ pub(super) fn names_builtin(cmd: &str, name: &str) -> bool {
 /// expansion — matching Tcl's `{*}` rule.
 #[must_use]
 pub fn parse_cmd_parts_expand(text: &str, config: LexerConfig) -> Vec<(String, bool, bool)> {
-    let text = text.trim();
-    let text = if is_pure_cmd_subst(text) {
-        text[1..text.len() - 1].trim()
-    } else {
-        text
-    };
+    let text = substitution_script(text);
     let bytes = text.as_bytes();
     let n = bytes.len();
     let mut parts = Vec::new();
