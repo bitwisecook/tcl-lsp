@@ -366,8 +366,13 @@ fn a_statements_own_words_are_judged_beside_its_scripts() {
             "list $a [if 1 {set x(2) 1; list 1}]\neval $x(1)",
             vec![],
         ),
-        // Each element is a place of its own, in a script and outside one.
-        ("gets stdin x(2)", "set b $x(2)\neval $b", vec!["T100"]),
+        // An element has the taint of its array only where nothing wrote it.
+        ("global env", "set x $env(HOME)\nputs $x", vec!["T101"]),
+        (
+            "global env",
+            "puts [if 1 {set x $env(HOME); list 1}]\nputs $x",
+            vec!["T101"],
+        ),
         (
             "set x(1) 1; gets stdin x(2)",
             "set b $x(1)\neval $b",

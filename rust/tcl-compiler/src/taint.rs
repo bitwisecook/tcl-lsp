@@ -1015,7 +1015,7 @@ fn word_taint_at<S: std::hash::BuildHasher>(
 
     // Pure variable reference — inherit taint directly.
     if is_pure_var_ref(stripped, ctx.lexer_config()) {
-        return read_taint(stripped, uses, taints, ctx.ssa);
+        return read_taint(stripped, uses, taints, ctx);
     }
 
     // Bracketed command substitution.
@@ -1124,7 +1124,7 @@ fn word_taint_at<S: std::hash::BuildHasher>(
             }
             let raw_name = extent.name_in(stripped);
             if !raw_name.is_empty() {
-                t = t.join(read_taint(raw_name, uses, taints, ctx.ssa));
+                t = t.join(read_taint(raw_name, uses, taints, ctx));
             }
         }
         return interpolation_carve_out(word, t, ctx.lexer_config());
@@ -1302,24 +1302,27 @@ fn interproc_call_taints_global(command: &str, defined_name: &str, ctx: TaintCtx
         .is_some_and(|writes| writes.contains(defined_name))
 }
 
-/// The taint of the place a word spells: that of the element the statement
-/// reads (`$x(1)`), else that of the variable.
+/// The taint of the variable a word spells. In a nested script an element
+/// (`$x(1)`) has its own: the script enters with its array's taint too, which
+/// another element may have given it.
 fn read_taint<S: std::hash::BuildHasher>(
     spelled: &str,
     uses: &HashMap<Symbol, u32>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
-    ssa: &SsaFunction,
+    ctx: TaintCtx<'_>,
 ) -> TaintLattice {
     let element = element_var_name(spelled);
-    let recorded = ssa
-        .var_symbol(element)
-        .is_some_and(|symbol| uses.contains_key(&symbol));
+    let recorded = ctx.depth > 0
+        && ctx
+            .ssa
+            .var_symbol(element)
+            .is_some_and(|symbol| uses.contains_key(&symbol));
     let name = if recorded {
         element
     } else {
         normalise_var_name(spelled)
     };
-    var_taint(name, uses, taints, ssa)
+    var_taint(name, uses, taints, ctx.ssa)
 }
 
 /// Look up taint for a named variable at its current SSA version. A name not
@@ -1481,7 +1484,7 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
         Statement::AssignValue { value, .. } => word_taint(value, uses, taints, ctx),
 
         // incr propagates taint from the variable being incremented.
-        Statement::Incr { name, .. } => read_taint(name, uses, taints, ssa),
+        Statement::Incr { name, .. } => read_taint(name, uses, taints, ctx),
 
         // Generic call that defines variables.
         Statement::Call {

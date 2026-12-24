@@ -202,6 +202,8 @@ pub(super) struct Placed<'a> {
     before: Vec<&'a SsaStatement>,
     /// The writes through another spelling that may reach them there.
     cells: Vec<&'a CellRead>,
+    /// No script runs around these.
+    outermost: bool,
 }
 
 /// What the names a run of the scripts writes hold after each script that
@@ -331,6 +333,7 @@ impl<'a> Placed<'a> {
             part: if marker { Part::Effects } else { part },
             before,
             cells,
+            outermost: ctx.depth == 0,
         })
     }
 
@@ -369,6 +372,7 @@ impl<'a> Placed<'a> {
                 .iter()
                 .chain(host.ssa.cell_reads_at(id, index))
                 .collect(),
+            outermost: ctx.depth == 0,
         })
     }
 
@@ -459,19 +463,31 @@ impl<'a> Placed<'a> {
         ssa: &SsaFunction,
         taints: &HashMap<ValueKey, TaintLattice, S>,
     ) -> TaintLattice {
-        ssa.var_symbol(name)
-            .and_then(|var| {
-                let version = version_of(var, &self.before).unwrap_or(0);
-                let own = taints.get(&(var, version)).copied();
-                let Some(cell) = self.cells.iter().find(|read| read.symbol == var) else {
-                    return own;
-                };
-                // The writes that reach the place, its own among them.
-                let written = cell.sources.iter().filter_map(|key| taints.get(key));
-                let entry = own.filter(|_| version == 0);
-                written.copied().chain(entry).reduce(TaintLattice::join)
-            })
-            .unwrap_or(TaintLattice::clean())
+        let var = ssa.var_symbol(name);
+        let version = var
+            .and_then(|var| version_of(var, &self.before))
+            .unwrap_or(0);
+        // An element nothing here wrote has the taint its array came with
+        // (`$env(HOME)`).
+        let array = name
+            .split_once('(')
+            .filter(|_| self.outermost && version == 0)
+            .and_then(|(array, _)| taints.get(&(ssa.var_symbol(array)?, 0)))
+            .copied();
+        var.and_then(|var| {
+            let own = taints.get(&(var, version)).copied();
+            let Some(cell) = self.cells.iter().find(|read| read.symbol == var) else {
+                return own;
+            };
+            // The writes that reach the place, its own among them.
+            let written = cell.sources.iter().filter_map(|key| taints.get(key));
+            let entry = own.filter(|_| version == 0);
+            written.copied().chain(entry).reduce(TaintLattice::join)
+        })
+        .into_iter()
+        .chain(array)
+        .reduce(TaintLattice::join)
+        .unwrap_or(TaintLattice::clean())
     }
 
     /// Whether a value of `name` is tainted and its version here is not known.
