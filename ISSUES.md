@@ -9,16 +9,16 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Lane | fails | check | unproven | passes | total |
 | --- | --- | --- | --- | --- | --- |
-| A | 3 | 2 | 0 | 160 | 165 |
+| A | 3 | 2 | 0 | 165 | 170 |
 | B | 17 | 18 | 31 | 45 | 111 |
-| C | 3 | 3 | 9 | 2 | 17 |
-| D | 10 | 1 | 52 | 57 | 120 |
+| C | 5 | 3 | 9 | 2 | 19 |
+| D | 12 | 1 | 52 | 59 | 124 |
 | E | 46 | 3 | 14 | 20 | 83 |
-| F | 0 | 2 | 44 | 129 | 175 |
+| F | 0 | 2 | 44 | 130 | 176 |
 | G | 0 | 0 | 18 | 0 | 18 |
 | H | 0 | 1 | 14 | 1 | 16 |
 | J | 1 | 0 | 0 | 0 | 1 |
-| all | 80 | 30 | 182 | 414 | 706 |
+| all | 84 | 30 | 182 | 422 | 718 |
 
 ## Lane A
 
@@ -28,6 +28,11 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#3436](https://github.com/bitwisecook/tcl-lsp/issues/3436) Miscompile: a global written through `upvar 0 ::name`, or through `upvar #0` in `if {[catch {f}]}`, keeps its old value | open | fails | `upvar 0 ::n m` form prints 41 for 77 on 8.4 to 9.1 (O100); the `upvar #0` forms are right |
 | [#3400](https://github.com/bitwisecook/tcl-lsp/issues/3400) Miscompile: a variable name written with an escaped space or punctuation (`set a\ b 5`) is not seen as that variable | open | fails | `puts [incr a\ b]; puts ${a b}` becomes `puts 4}`: old value and a stray brace, so the file no longer parses |
 | [#3412](https://github.com/bitwisecook/tcl-lsp/issues/3412) A namespace with `namespace ensemble create` makes the optimiser distrust every builtin in it | open | check | O119 is not made here with or without the ensemble, so this is one more missing rewrite, not a wrong result |
+| [#3508](https://github.com/bitwisecook/tcl-lsp/issues/3508) `tcl opt` deletes or corrupts a `switch` whose clause list is computed (2.2.8) | open | passes | three forms print tclsh's output on 8.4, 8.6 and 9.0; needs a named test |
+| [#3507](https://github.com/bitwisecook/tcl-lsp/issues/3507) Miscompile: a call inside `[expr {[f] + 1}]` in a procedure hides the global that `f` changes (O102, O109) (2.2.8) | open | passes | five forms print tclsh's output on 8.4, 8.6 and 9.0; needs a named test |
+| [#3506](https://github.com/bitwisecook/tcl-lsp/issues/3506) Miscompile: a write in an escaped `[…]` of a quoted `subst` template is not seen (`subst "\[set i 7]"`) | open | passes | four forms print tclsh's output on 8.4, 8.6 and 9.0; needs a named test |
+| [#3496](https://github.com/bitwisecook/tcl-lsp/issues/3496) Miscompile: O125 moves a store past a condition whose procedure unsets, links or builds a script on it | open | passes | all eight forms print tclsh's output on 8.4, 8.6 and 9.0; needs a named test |
+| [#3495](https://github.com/bitwisecook/tcl-lsp/issues/3495) Miscompile: a store is deleted though a procedure reads it through a script held in a variable (`eval $s` with `upvar`) | open | passes | both examples keep the store and print tclsh's output on 8.4, 8.6 and 9.0; needs a named test |
 | [#3312](https://github.com/bitwisecook/tcl-lsp/issues/3312) Miscompile: O107 deletes an unbraced `break` or `continue` body and leaves `if {0}` with no body | open | passes | covered by `optimiser_programs`, PR [3431](https://github.com/bitwisecook/tcl-lsp/pull/3431) |
 | [#3262](https://github.com/bitwisecook/tcl-lsp/issues/3262) O129 folds a builtin that `coroutine NAME` or `interp create NAME` has replaced | open | passes | covered by `optimiser_programs`, PR [3431](https://github.com/bitwisecook/tcl-lsp/pull/3431) |
 | [#2398](https://github.com/bitwisecook/tcl-lsp/issues/2398) O103 folds a builtin's call through a same-named `proc` defined later in the file, where the earlier call ran the builtin (miscompile) | closed | passes | covered by `optimiser_programs`, PR [3431](https://github.com/bitwisecook/tcl-lsp/pull/3431) |
@@ -310,6 +315,8 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3499](https://github.com/bitwisecook/tcl-lsp/issues/3499) iRule test harness: `~`, unary `-` and `+` before a word comparison are grouped differently from BIG-IP | open | fails | by reading `rewrite_expr` in `rust/tcl-irule-test/tcl/expr_ops.tcl`: a prefix sign is not grouped with its operand, and `not` is still refused as unmeasured. The copy in bigip-irule-testing needs the same change |
+| [#3497](https://github.com/bitwisecook/tcl-lsp/issues/3497) Miscompile: in an iRule, `\x0a` before a hex letter is read with the Tcl 8.4 rule, but BIG-IP takes two digits (2.2.8) | open | fails | `tcl opt --dialect f5-irules` folds `"\x61b" eq "ab"` to 0 and deletes the branch BIG-IP runs. `EscapeSyntax::Tcl84` serves both Tcl 8.4 and iRules. The regular expression engine keeps the 8.4 rule |
 | [#3475](https://github.com/bitwisecook/tcl-lsp/issues/3475) T100 false positive: a value replaced later in the same nested loop body (PR #3419 only) | open | fails | false T100 on `work` too for the loop inside `[…]`; the loop as a statement is right |
 | [#3474](https://github.com/bitwisecook/tcl-lsp/issues/3474) T100 false negative: taint is lost through the variables of `regexp`, `regsub`, `scan` and `binary scan` | open | fails | `regsub` and `binary scan` give no T100; `regexp` and `scan` do |
 | [#3473](https://github.com/bitwisecook/tcl-lsp/issues/3473) T100 false negative: a variable written by a nested command in a condition or a `set` value (`while {[gets stdin a] >= 0} {eval $a}`) | open | fails | only `while` and `for` conditions are missed; `if`, `set` and `expr` give T100. Related false W210: `if {[catch {gets stdin a}]} return; eval $a` |
@@ -332,6 +339,8 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3504](https://github.com/bitwisecook/tcl-lsp/issues/3504) TclVM: `-errorline`, the procedure line of a stray `break`, and the order of the return options differ from Tcl | open | fails | one part left: `(procedure "outside" line N)` gives 3 where tclsh gives 1. The other four rows match on 8.6 and 9.0 |
+| [#3502](https://github.com/bitwisecook/tcl-lsp/issues/3502) Runtimes: three regular-expression error messages use the Tcl 9 wording under Tcl 8 | open | fails | `a**` gives `invalid quantifier operand` on 8.4 and 8.6. The other two messages were not run |
 | [#3485](https://github.com/bitwisecook/tcl-lsp/issues/3485) TclVM on Tcl 8.4: `NaN` is not read as a number in expressions | open | fails | `$x + 1`, `-$x` and `abs($x)` with NaN differ from 8.4; the two logical rows are right |
 | [#3480](https://github.com/bitwisecook/tcl-lsp/issues/3480) Miscompile on Tcl 8.4 and 8.5: `\x20b` in a list element is read as `\x20` and `b` | open | fails | only `regexp {^\x61b$} ab` on 8.4 and 8.5 is wrong; lists and `tcl opt` are right |
 | [#3461](https://github.com/bitwisecook/tcl-lsp/issues/3461) TclVM: under 8.4, `continue` in the step of a nested `for` continues the outer loop instead of failing | open | fails | `work` is the other way round: 8.4 is right, 8.5 to 9.1 raise `invoked "continue" outside of a loop` where tclsh prints `10 20` |
@@ -395,6 +404,8 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#2170](https://github.com/bitwisecook/tcl-lsp/issues/2170) `regsub -all {}` on a supplementary scalar counts positions by scalar, not by the release's character model | closed | unproven | no Tcl example |
 | [#2127](https://github.com/bitwisecook/tcl-lsp/issues/2127) `string::repeat` has no allocation bound; C Tcl refuses `string repeat ab 100000000000` before allocating | closed | unproven | no Tcl example |
 | [#2125](https://github.com/bitwisecook/tcl-lsp/issues/2125) `switch -nocase`, `lsearch -nocase` and `lsort -nocase` fold ASCII only in tcl-cmd-core; C Tcl folds the full range on every release | closed | unproven | no Tcl example |
+| [#3505](https://github.com/bitwisecook/tcl-lsp/issues/3505) TclVM miscompile: an escaped space at the end of a nested command is read as a backslash (`[split $line \ ]`) (2.2.8) | open | passes | `tclvm` matches tclsh on 8.4, 8.6 and 9.0; needs a named test. The standalone runtime was not run |
+| [#3500](https://github.com/bitwisecook/tcl-lsp/issues/3500) Miscompile on Tcl 8.4 to 8.6: `regexp -all {\Aa} aaa` is folded to 1, but Tcl counts 3 (`\A`, `\m`, `\y` after a resumed search) | open | passes | `tclvm` and `tcl opt` match tclsh on 8.4, 8.6 and 9.0; needs a named test. The standalone runtime was not run |
 | [#3387](https://github.com/bitwisecook/tcl-lsp/issues/3387) TclVM: an array index in an expression read at run time (`expr $e`) is not substituted | open | passes | tclvm matches tclsh 8.6 and 9.0 |
 | [#3379](https://github.com/bitwisecook/tcl-lsp/issues/3379) TclVM: `return -code break` in a substitution inside a word does not end the procedure | open | passes | tclvm matches tclsh 8.6 and 9.0 |
 | [#3378](https://github.com/bitwisecook/tcl-lsp/issues/3378) TclVM: `switch` on an unset element with a computed key runs `default` | open | passes | tclvm matches tclsh 8.6 and 9.0 |
@@ -545,6 +556,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3498](https://github.com/bitwisecook/tcl-lsp/issues/3498) `tcl minify` writes `proc p {n}{…}`, and BIG-IP refuses that iRule over REST (2.2.8) | open | passes | `tcl minify` keeps the space between the arguments and the body; needs a named test |
 | [#3494](https://github.com/bitwisecook/tcl-lsp/issues/3494) `tcl minify` loses the meaning of a backslash at the very end of a file | open | passes | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#3490](https://github.com/bitwisecook/tcl-lsp/issues/3490) Miscompile: `tcl minify` shortens iRule words that BIG-IP does not accept (`class m`, `HTTP::header e`, `lsearch -e`) (2.2.8) | open | passes | covered by `tcl-cli/tests/cli/issue_regressions.rs`, `tcl-registry-it/tests/it_4/keyword_abbreviations.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#3224](https://github.com/bitwisecook/tcl-lsp/issues/3224) W123 misses a TclOO receiver removed by the inherited destroy method | open | passes | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
