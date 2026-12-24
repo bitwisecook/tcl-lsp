@@ -201,7 +201,7 @@ fn switch_list_form(
     let pat_bytes: Vec<Vec<u8>> = (0..npairs)
         .map(|p| element_value(&list_str, &elems[p * 2]))
         .collect();
-    let loc = interp.arg_location(list_obj);
+    let loc = interp.literal_arg_loc(list_obj, compiled);
 
     // The list-form patterns are sub-strings of the literal (no `Tcl_Obj` of their
     // own), so mint temporary objects for the shared `select`, then free them — it

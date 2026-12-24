@@ -8575,7 +8575,7 @@ impl Interp {
     ) -> (Code, bool) {
         let depth = self.cmd_frames.borrow().len();
         let frame = (literal_if_compiled == Some(true)).then(|| {
-            let shares_frame = depth > 0 && self.in_proc() && self.arg_loc(body).is_some();
+            let shares_frame = depth > 0 && self.compiled_arg_line(body).is_some();
             depth + usize::from(!shares_frame)
         });
         let enclosing = self.cancellation_handler_frame.replace(frame);
@@ -8629,7 +8629,7 @@ impl Interp {
         }
         // A compiled literal can advance its enclosing frame even when it
         // has only a procedure-relative line, as on stdin.
-        if let Some((file, line)) = self.literal_arg_loc(body, compiled == Some(true)) {
+        if let Some((file, line)) = self.literal_arg_loc(body, inline) {
             // A command the release compiles inline (inside a proc where its
             // caller cannot say) runs its literal body in the **same** `info
             // frame` level — no new frame, the shared frame's line just
@@ -8698,6 +8698,15 @@ impl Interp {
     /// enclosing file + the list word's line, to derive its sub-bodies' lines.
     pub(crate) fn arg_location(&self, obj: *mut TclObj) -> Option<(Option<Rc<[u8]>>, u32)> {
         self.arg_loc(obj)
+    }
+
+    /// The line of a literal word a procedure compiles with its body, which it
+    /// has whether or not a file holds the procedure.
+    pub(crate) fn compiled_arg_line(&self, obj: *mut TclObj) -> Option<u32> {
+        if !self.in_proc() {
+            return None;
+        }
+        self.literal_arg_loc(obj, true).map(|(_, line)| line)
     }
 
     /// Locate a literal word by its index in the original call (or its last
@@ -9451,7 +9460,9 @@ impl Interp {
         self.literal_arg_loc(obj, false)
     }
 
-    fn literal_arg_loc(
+    /// [`arg_loc`](Self::arg_loc), which also answers for a word that no file
+    /// holds when `include_fileless` is set.
+    pub(crate) fn literal_arg_loc(
         &self,
         obj: *mut TclObj,
         include_fileless: bool,

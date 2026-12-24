@@ -52,9 +52,9 @@ pub struct PackageState {
     preference: PackagePrefer,
     /// `package unknown` — the handler command prefix.
     unknown: Vec<u8>,
-    /// Packages whose selected loaders are running, innermost last: the
-    /// package a file read by `source` is recorded for.
-    file_owners: Vec<Vec<u8>>,
+    /// Selected loaders that are running, innermost last. A file read by
+    /// `source` is recorded for the last one's package.
+    loading: Vec<LoadingPackage>,
     /// Files recorded for each package while its loader ran (`package files`).
     files: BTreeMap<Vec<u8>, Vec<Vec<u8>>>,
 }
@@ -65,6 +65,14 @@ pub struct PackageState {
 struct Loader {
     script: Vec<u8>,
     index: Option<Vec<u8>>,
+}
+
+/// One running `package ifneeded` loader.
+struct LoadingPackage {
+    name: Vec<u8>,
+    /// The version being loaded, which makes a nested `package require` a
+    /// circular dependency. `package forget` clears it, as C drops the record.
+    version: Option<Vec<u8>>,
 }
 
 impl PackageState {
@@ -134,14 +142,29 @@ impl PackageState {
         self.provided.remove(name);
         self.ifneeded.remove(name);
         self.files.remove(name);
+        for loading in &mut self.loading {
+            if loading.name == name {
+                loading.version = None;
+            }
+        }
+    }
+
+    /// The version of `name` whose loader is running.
+    fn loading_version(&self, name: &[u8]) -> Option<&[u8]> {
+        self.loading
+            .iter()
+            .rev()
+            .find(|loading| loading.name == name)?
+            .version
+            .as_deref()
     }
 
     /// Record a file read for the innermost running loader's package, as C's
     /// `TclPkgFileSeen` does. Outside a loader nothing is recorded.
     fn note_file(&mut self, path: &[u8]) {
-        if let Some(owner) = self.file_owners.last() {
+        if let Some(owner) = self.loading.last() {
             self.files
-                .entry(owner.clone())
+                .entry(owner.name.clone())
                 .or_default()
                 .push(path.to_vec());
         }
@@ -355,6 +378,9 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
         None if !load => {
             let mut message = b"package ".to_vec();
             message.extend_from_slice(&name);
+            if one_version {
+                append_requirements(&mut message, exact, &requirements, release);
+            }
             message.extend_from_slice(b" is not present");
             return match release.package_error_code(PackageDiagnostic::NotPresent) {
                 Some(words) => {
@@ -382,6 +408,21 @@ fn require_unprovided(
     requirements: &[Vec<u8>],
     release: TclVersion,
 ) -> Code {
+    let loading = interp
+        .packages
+        .borrow()
+        .loading_version(name)
+        .map(<[u8]>::to_vec);
+    if let Some(version) = loading {
+        let mut message = b"circular package dependency: attempt to provide ".to_vec();
+        message.extend_from_slice(name);
+        message.push(b' ');
+        message.extend_from_slice(&version);
+        message.extend_from_slice(b" requires ");
+        message.extend_from_slice(name);
+        append_requirements(&mut message, exact, requirements, release);
+        return package_error(interp, &message, PackageDiagnostic::Circularity);
+    }
     let initial = best_ifneeded(
         &interp.packages.borrow(),
         name,
@@ -460,13 +501,16 @@ fn run_loader(
 ) -> Code {
     {
         let mut packages = interp.packages.borrow_mut();
-        packages.file_owners.push(name.to_vec());
+        packages.loading.push(LoadingPackage {
+            name: name.to_vec(),
+            version: Some(version.to_vec()),
+        });
         if let Some(index) = &loader.index {
             packages.note_file(index);
         }
     }
     let code = interp.eval_uplevel(0, &loader.script);
-    interp.packages.borrow_mut().file_owners.pop();
+    interp.packages.borrow_mut().loading.pop();
     if code == Code::Ok {
         return finish_ifneeded(interp, name, version, exact, requirements);
     }

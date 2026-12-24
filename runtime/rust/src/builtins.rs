@@ -980,9 +980,8 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // A procedure compiles a literal expression with its body, whose lines a
     // `[cmd]` in it then counts.
     let line_base = cached_on
-        .filter(|_| ctx.interp.in_proc())
-        .and_then(|word| ctx.interp.arg_location(word))
-        .and_then(|(_, line)| ctx.interp.push_cond_line_base(line));
+        .and_then(|word| ctx.interp.compiled_arg_line(word))
+        .and_then(|line| ctx.interp.push_cond_line_base(line));
     let result = crate::expr::eval_expr(&node, &mut ctx);
     if let Some(old) = line_base {
         ctx.interp.restore_line_base(old);
@@ -1068,10 +1067,9 @@ pub(crate) fn eval_bool_expr(interp: &mut Interp, cond: *mut TclObj) -> Result<b
     let Ok(s) = core::str::from_utf8(&src) else {
         return Err(interp.set_error(b"expr operand is not valid UTF-8"));
     };
-    let saved = match interp.arg_location(cond) {
-        Some((_, line)) => interp.push_cond_line_base(line),
-        None => None,
-    };
+    let saved = interp
+        .literal_arg_loc(cond, interp.in_proc())
+        .and_then(|(_, line)| interp.push_cond_line_base(line));
     let node = match parse_runtime_expr_cached(interp, Some(cond), s) {
         Ok(node) => node,
         Err(e) => {

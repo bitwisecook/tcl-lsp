@@ -348,7 +348,12 @@ fn pkg_require(vm: &mut Vm, rest: &[Value], discover: bool) -> Completion<Value>
         return circular_dependency(vm, &name, version, &requested, exact);
     }
     if !discover {
-        let message = format!("package {name} is not present");
+        let version = if release.has_package_requirement_ranges() {
+            String::new()
+        } else {
+            requirements_suffix(&requested, exact, release)
+        };
+        let message = format!("package {name}{version} is not present");
         return match release.package_error_code(PackageDiagnostic::NotPresent) {
             Some(words) => err_with_code(
                 message,
