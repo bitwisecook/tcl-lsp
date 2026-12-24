@@ -41,6 +41,7 @@ wrong # args: should be "catch command ?varName?"
 7,late,-foo bar -code 7 -level 0
 0,x,-foo bar -code 0 -level 0
 0,1,-code 0 -level 0
+5,z,-foo bar -code 5 -level 0
 ==== 8.6 stdin ====
 0,,-code 1 -level 0 -errorcode NONE -errorinfo {late
     while executing
@@ -63,6 +64,11 @@ wrong # args: should be "catch command ?varName?"
 "c"} -errorline 1
 0,x,-foo bar -code 0 -level 0
 0,1,-code 0 -level 0
+1,command returned bad code: 5,-code 1 -level 0 -errorcode {TCL UNEXPECTED_RESULT_CODE 5} -errorinfo {command returned bad code: 5
+    while executing
+"odd"
+    invoked from within
+"c"} -errorline 1
 ==== 9.0 file ====
 0,,-code 1 -level 0 -errorcode NONE -errorinfo {late
     while executing
@@ -81,6 +87,7 @@ wrong # args: should be "catch command ?varName?"
 7,late,-foo bar -code 7 -level 0
 0,x,-foo bar -code 0 -level 0
 0,1,-code 0 -level 0
+5,z,-foo bar -code 5 -level 0
 ==== 9.0 stdin ====
 0,,-code 1 -level 0 -errorcode NONE -errorinfo {late
     while executing
@@ -103,6 +110,11 @@ wrong # args: should be "catch command ?varName?"
 "c"} -errorline 1
 0,x,-foo bar -code 0 -level 0
 0,1,-code 0 -level 0
+1,command returned bad code: 5,-code 1 -level 0 -errorcode {TCL UNEXPECTED_RESULT_CODE 5} -errorinfo {command returned bad code: 5
+    while executing
+"odd"
+    invoked from within
+"c"} -errorline 1
 ==== 9.1 file ====
 0,,-code 1 -level 0 -errorcode NONE -errorinfo {late
     while executing
@@ -121,6 +133,7 @@ wrong # args: should be "catch command ?varName?"
 7,late,-foo bar -code 7 -level 0
 0,x,-foo bar -code 0 -level 0
 0,1,-code 0 -level 0
+5,z,-foo bar -code 5 -level 0
 ==== 9.1 stdin ====
 0,,-code 1 -level 0 -errorcode NONE -errorinfo {late
     while executing
@@ -143,3 +156,8 @@ wrong # args: should be "catch command ?varName?"
 "c"} -errorline 1
 0,x,-foo bar -code 0 -level 0
 0,1,-code 0 -level 0
+1,command returned bad code: 5,-code 1 -level 0 -errorcode {TCL UNEXPECTED_RESULT_CODE 5} -errorinfo {command returned bad code: 5
+    while executing
+"odd"
+    invoked from within
+"c"} -errorline 1

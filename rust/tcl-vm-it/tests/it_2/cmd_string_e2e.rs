@@ -1341,10 +1341,7 @@ fn format_binary_verb_needs_tcl86_issue_2999() {
         &[TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1],
         &[
             ("format {% b} 5", "101"),
-            (
-                "format {%#.30llb} 5",
-                "0b000000000000000000000000000101",
-            ),
+            ("format {%#.30llb} 5", "0b000000000000000000000000000101"),
         ],
     );
 }

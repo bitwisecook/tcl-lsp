@@ -252,6 +252,7 @@ impl Vm {
             // A fresh error: its trace starts at the command that raised the
             // code (`while executing "break"`), or at its message alone.
             let _ = self.take_error_info();
+            self.native_errors.native_return_options = None;
             if command.is_none() {
                 let message = completion.result.string_bytes();
                 self.seed_error_info(message);

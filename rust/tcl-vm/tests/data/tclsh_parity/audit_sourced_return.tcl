@@ -28,5 +28,8 @@ if {[llength [info commands coroutine]]} {
     coroutine c extra
     show [catch c m o] $m $o
     show [catch {set a 1} m o] $m $o
+    proc odd {} {yield; return -code 5 -foo bar z}
+    coroutine c odd
+    show [catch c m o] $m $o
 }
 file delete $f

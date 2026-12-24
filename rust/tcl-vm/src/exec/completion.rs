@@ -846,6 +846,12 @@ impl Vm {
                 self.pending.top_level_command = (c.code != Code::Error
                     || !self.command_error_is_logged())
                 .then(|| {
+                    if act.settles_as_top_level
+                        && let Some(words) = act.coroutine_body_words()
+                    {
+                        let text = Value::list(words).string_bytes().to_vec();
+                        return Some((text, 0, Vec::new()));
+                    }
                     // A directly evaluated script names the outermost command
                     // it was running (C's `TclEvalEx` at `numLevels == 0`).
                     match act
@@ -1159,11 +1165,7 @@ impl Vm {
         // of the coroutine's own top level: C logs its words before the
         // resume or `coroutine` command that ran it.
         if c.code == Code::Error
-            && let Some(words) = acts.last().and_then(|parent| {
-                let original = parent.dispatched_invocation.as_ref()?;
-                let items = original.as_list().ok()?;
-                (items.len() > 1).then(|| items[1..].to_vec())
-            })
+            && let Some(words) = acts.last().and_then(Frame::coroutine_body_words)
         {
             self.log_tailcall_invocation(&words, c);
         }
