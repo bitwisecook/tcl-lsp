@@ -338,7 +338,7 @@ impl Analyser {
         // per-function lattices were memoised, consume it instead of
         // rebuilding the whole-file unit.  Equal by construction to the
         // freshly-built unit.
-        if let Some(cu) = self.cu_override.take() {
+        if let Some(cu) = self.cu_override.clone() {
             self.emit_cfg_ssa_diagnostics_with_cu(&cu, registry);
             return;
         }

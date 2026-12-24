@@ -2497,6 +2497,40 @@ mod tests {
         (a.per_item_fallback, got)
     }
 
+    /// A whole-file fallback reads what the host gave this analyser: the
+    /// pinned BIG-IP release and the file's path.
+    #[test]
+    fn a_fallback_keeps_the_hosts_inputs() {
+        const IMPORT: &str = "proc p {} { namespace import ::a::b }\n";
+        for (head, dialect, release, path) in [
+            (
+                "when RULE_INIT { HTTP::respond 200 content {lab} }\n",
+                "f5-irules",
+                Some("21.1.0.1"),
+                None,
+            ),
+            ("puts $dir\n", "tcl8.6", None, Some("/pkg/pkgIndex.tcl")),
+        ] {
+            let source = format!("{head}{IMPORT}");
+            let analyser = |release: Option<&str>, path: Option<&str>| {
+                Analyser::new()
+                    .with_bigip_version(release.map(str::to_owned))
+                    .with_file_path(path.map(str::to_owned))
+            };
+            let want = analyser(release, path).analyse(&source, dialect);
+            let without = analyser(None, None).analyse(&source, dialect);
+            assert_ne!(want.diagnostics, without.diagnostics, "{source}");
+
+            let mut per_item = analyser(release, path);
+            let got = per_item.analyse_per_item(&source, dialect);
+            assert_eq!(
+                per_item.per_item_fallback,
+                Some(PerItemFallback::EnclosingContext)
+            );
+            assert_eq!(got.diagnostics, want.diagnostics, "{source}");
+        }
+    }
+
     /// Assert that `src` reaches the incremental fast path — i.e. no gate
     /// fired.  Also asserts byte-identity with the whole-file walk, so a
     /// widened gate can never buy speed with a wrong answer.

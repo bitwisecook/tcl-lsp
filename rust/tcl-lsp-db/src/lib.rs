@@ -5478,6 +5478,30 @@ mod tests {
             document_compilation_unit(&db, lib)
         }
 
+        /// A file whose per-item analysis falls back to a whole-file one
+        /// still reads the project's callers.
+        #[test]
+        fn a_whole_file_fallback_reads_the_project_evidence() {
+            use salsa::Setter as _;
+            let folds = |tail: &str, call: &str| {
+                let mut db = TclDatabase::default();
+                let dialect = || "tcl8.6".to_owned();
+                let lib = SourceFile::new(&db, format!("{LIB}{tail}"), dialect(), None);
+                let main = SourceFile::new(&db, call.to_owned(), dialect(), None);
+                let project = Project::new(&db, vec![lib, main]);
+                let evidence = file_external_call_sites(&db, lib, project);
+                lib.set_external_call_sites(&mut db).to(Some(evidence));
+                file_analysis_incremental(&db, lib, cfg(&db))
+                    .diagnostics
+                    .iter()
+                    .any(|d| d.code == DiagCode::I230)
+            };
+            for tail in ["", "proc p {} { namespace import ::a::b }\n"] {
+                assert!(folds(tail, "helper prod\n"), "{tail:?}");
+                assert!(!folds(tail, "helper dev\n"), "{tail:?}");
+            }
+        }
+
         /// Build a project from `(path, source)` pairs and return the
         /// compilation unit of the first, with project evidence applied.
         fn unit_with_paths(files: &[(&str, &str)]) -> Arc<CompilationUnit> {

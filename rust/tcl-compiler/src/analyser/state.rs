@@ -3373,7 +3373,14 @@ impl Analyser {
             // put` E002) loses every cross-file class it was given.
             .with_workspace_class_factories(self.workspace_class_factories.clone())
             .with_workspace_subclass_methods(self.workspace_subclass_methods.clone())
-            .with_workspace_class_defs(self.workspace_class_defs.clone());
+            .with_workspace_class_defs(self.workspace_class_defs.clone())
+            .with_workspace_bare_word_classes(self.workspace_bare_word_classes.clone())
+            .with_bigip_version(self.library_versions.bigip_version.clone())
+            .with_declared_targets(self.declared_targets.clone())
+            .with_irule_module(self.irule_module)
+            .with_file_path(self.file_path.clone());
+        // The host's unit carries its cross-file call evidence.
+        fresh.cu_override.clone_from(&self.cu_override);
         fresh.capture_event_substitutions = self.capture_event_substitutions;
         fresh.analyse(new_text, dialect)
     }
