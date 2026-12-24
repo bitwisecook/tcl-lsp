@@ -144,12 +144,25 @@ impl Links {
     /// Adds the links `other` makes after these.
     pub fn follow(&mut self, other: &Self) {
         for (local, link) in &other.links {
+            let link = match link {
+                Link::Place(place) => Link::Place(self.place(place).unwrap_or(place.clone())),
+                Link::Unknown => Link::Unknown,
+            };
             let link = match self.links.get(local) {
-                Some(held) if held != link => Link::Unknown,
-                _ => link.clone(),
+                Some(held) if *held != link => Link::Unknown,
+                _ => link,
             };
             self.insert(local, link);
         }
+    }
+
+    /// The links whose place is in this frame.
+    pub fn within_frame(&self) -> Self {
+        let mut links = self.clone();
+        links
+            .links
+            .retain(|_, link| !matches!(link, Link::Place(place) if place.starts_with("::")));
+        links
     }
 
     /// Whether `fu` may write `place` through a link before statement `at`.

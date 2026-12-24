@@ -537,41 +537,57 @@ pub(super) fn drop_rewrites_outside_the_source(optimisations: &mut Vec<Optimisat
     drop_rewrites(optimisations, |opt| opt.span.end() as usize > len);
 }
 
-/// Whether a word has to quote `name` to spell it. The passes read and print a
-/// name as its word is written, so `a\ b` and `{a b}` are two variables to them
-/// and neither is printed as a word (#3400). A computed one (`[f $x]`) is not
-/// counted.
+/// Whether a word has to quote `name` to spell it. A computed one (`[f $x]`)
+/// is not counted.
 fn needs_quoting(name: &str) -> bool {
     let quoted = |c: char| c.is_ascii_whitespace() || "\"{}];".contains(c);
     name.contains('\\') || (!name.contains(['$', '[']) && name.contains(quoted))
 }
 
-/// Drop each rewrite in a body that uses a name [`needs_quoting`] picks. One
-/// used outside every procedure drops all that are in none.
+/// Whether `text` holds `name` other than right after an opening brace.
+fn prints_bare(text: &str, name: &str) -> bool {
+    text.match_indices(name)
+        .any(|(at, _)| !text[..at].ends_with('{'))
+}
+
+/// Drop each rewrite that a name [`needs_quoting`] picks may make wrong. The
+/// passes read and print a name as its word is written (#3400), so `a\ b` and
+/// `{a b}` are two variables to them: a body with a backslash in a name keeps
+/// all its text. Elsewhere a rewrite must not print the name as a bare word.
+/// Names used outside every procedure count for the code that is in none.
 fn drop_rewrites_beside_quoted_names(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
-    let quotes = |unit: &FunctionUnit| unit.ssa.var_names().iter().any(|name| needs_quoting(name));
-    let outside_quotes = std::iter::once(&cu.top_level)
+    fn quoted(unit: &FunctionUnit) -> impl Iterator<Item = &str> {
+        let names = unit.ssa.var_names().iter().map(AsRef::as_ref);
+        names.filter(|name: &&str| needs_quoting(name))
+    }
+    let outside: Vec<&str> = std::iter::once(&cu.top_level)
         .chain(cu.methods.values())
         .chain(cu.body_units.values())
-        .any(quotes);
-    let quoting: HashSet<&String> = cu
+        .flat_map(quoted)
+        .collect();
+    let inside: Vec<_> = cu
         .procedures
         .iter()
-        .filter_map(|(name, unit)| quotes(unit).then_some(name))
+        .map(|(name, unit)| (name, quoted(unit).collect::<Vec<_>>()))
+        .filter(|(_, names)| !names.is_empty())
         .collect();
-    if !outside_quotes && quoting.is_empty() {
+    if outside.is_empty() && inside.is_empty() {
         return;
     }
     let procedures = &cu.ir_module.procedures;
     drop_rewrites(&mut ctx.optimisations, |opt| {
+        let misprints = |names: &[&str]| {
+            (names.iter()).any(|name| name.contains('\\') || prints_bare(&opt.replacement, name))
+        };
         let mut around = procedures
             .iter()
             .filter(|(_, procedure)| {
                 procedure.span.start() <= opt.span.start() && opt.span.end() <= procedure.span.end()
             })
             .peekable();
-        (outside_quotes && around.peek().is_none())
-            || around.any(|(name, _)| quoting.contains(name))
+        (around.peek().is_none() && misprints(&outside))
+            || around
+                .any(|(name, _)| (inside.iter()).any(|(of, names)| *of == name && misprints(names)))
     });
 }
 

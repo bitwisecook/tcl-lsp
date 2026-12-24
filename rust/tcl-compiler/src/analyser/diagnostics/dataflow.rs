@@ -1328,7 +1328,7 @@ file; this call falls through to the 'unknown' handler."
         let mut state = self.read_state(fu, frame);
         let mut first: std::collections::HashMap<String, tcl_lexer::Span> =
             std::collections::HashMap::new();
-        let replays = ordered_scripts::collect(self, fu, frame, &mut first);
+        let replays = ordered_scripts::collect(self, fu, frame, &state.links, &mut first);
         for chain in fu.def_use.chains.values() {
             for site in &chain.uses {
                 let Some(read) = chain_read(fu, chain, site) else {
@@ -1339,6 +1339,7 @@ file; this call falls through to the 'unknown' handler."
                     Verdict::ReadBeforeSet(_) => {
                         let at = (read.block, read.index);
                         if replays.projected.contains(&at)
+                            || (read.index < 0 && replays.reported_return(fu, read.block))
                             || self.registry.as_deref().is_some_and(|registry| {
                                 replays.may_have_bound(
                                     fu,
@@ -1370,7 +1371,7 @@ file; this call falls through to the 'unknown' handler."
                 }
             }
         }
-        self.first_return_reads(fu, frame, &mut state, &mut first);
+        self.first_return_reads(fu, frame, &mut state, &replays, &mut first);
 
         let mut entries: Vec<(String, tcl_lexer::Span)> = first.into_iter().collect();
         entries.sort_by_key(|(_, span)| span.start());
@@ -1399,6 +1400,7 @@ file; this call falls through to the 'unknown' handler."
         fu: &crate::compilation_unit::FunctionUnit,
         frame: &ReadFrame<'_>,
         state: &mut read_verdict::ReadState<'_>,
+        replays: &ordered_scripts::Replays,
         first: &mut std::collections::HashMap<String, tcl_lexer::Span>,
     ) {
         use crate::var_refs::{VarReferenceScanner, VarScanOptions};
@@ -1417,6 +1419,7 @@ file; this call falls through to the 'unknown' handler."
         );
         let mut blocks: Vec<crate::cfg::BlockId> = frame.considered.iter().copied().collect();
         blocks.sort_unstable();
+        blocks.retain(|&block| !replays.reported_return(fu, block));
         for block in blocks {
             let Some(cfg_block) = fu.cfg.blocks.get(&block) else {
                 continue;

@@ -142,7 +142,7 @@ pub(in crate::analyser::diagnostics) enum Verdict {
 
 /// The per-function state the verdict fills as it goes.
 pub(in crate::analyser::diagnostics) struct ReadState<'a> {
-    links: same_frame_links::ReadFacts,
+    pub(super) links: same_frame_links::ReadFacts,
     array_defaults: ArrayDefaults<'a>,
     memo: PhiUndefMemo,
     names: FxHashMap<(String, Version, Version, bool), Option<NameFacts>>,

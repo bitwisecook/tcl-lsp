@@ -35,9 +35,10 @@ use tcl_registry::{
 use super::ordered_guards::Guards;
 use super::ordered_links::{Links, may_follow, statement_links};
 use super::read_verdict::{EarlierScript, OrderedEntry, ReadFrame, TraceEvidence};
+use super::same_frame_links::ReadFacts;
 use crate::analyser::bounds_checks::loop_termination_candidate;
 use crate::analyser::state::Analyser;
-use crate::cfg::BlockId;
+use crate::cfg::{BlockId, Terminator};
 use crate::compilation_unit::FunctionUnit;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::expr_ast::{ExprNode, UnaryOp};
@@ -105,6 +106,12 @@ impl Facts {
         self.values.clear();
         self.whole.clear();
         self.opaque = true;
+    }
+
+    /// Whether a write to an element these facts cannot name may be to `name`.
+    fn wrote_unknown_element(&self, name: &str) -> bool {
+        crate::naming::split_element_ref(&self.place(name))
+            .is_some_and(|(array, _)| self.places.get(array) == Some(&Existence::Pending))
     }
 
     fn unbind(&mut self, name: &str, fact: Existence) {
@@ -2728,16 +2735,23 @@ fn projection_calls<'a>(
     fu: &'a FunctionUnit,
     frame: &ReadFrame<'_>,
     base: u32,
+    made: &[((BlockId, i32), Links)],
 ) -> (Vec<ProjectionCall<'a>>, usize) {
     let mut calls = Vec::new();
     let mut host_count = 0;
+    // A spelling may refer to another cell. Unless each link is one to a place
+    // in this frame, the verdict on the statement has more evidence.
+    let knows_cells = frame.scope_aliases.iter().all(|alias| {
+        made.iter()
+            .any(|(_, links)| links.within_frame().contains(alias))
+    });
     for &block in frame.considered {
         let Some(cfg_block) = fu.cfg.blocks.get(&block) else {
             continue;
         };
         for (entry_index, statement) in cfg_block.statements.iter().enumerate() {
             if let Some(call) = effects_call(fu, block, entry_index, base)
-                && frame.scope_aliases.is_empty()
+                && knows_cells
             {
                 calls.push(call);
                 continue;
@@ -2767,9 +2781,7 @@ fn projection_calls<'a>(
             ) else {
                 continue;
             };
-            if matches!(projection, Projection::Invocation) && !frame.scope_aliases.is_empty() {
-                // A spelling may refer to another cell. The existing verdict
-                // has the link's identity; this projection tracks spellings.
+            if matches!(projection, Projection::Invocation) && !knows_cells {
                 continue;
             }
             let Ok(index) = i32::try_from(entry_index) else {
@@ -2811,7 +2823,6 @@ fn effects_call(
     index: usize,
     base: u32,
 ) -> Option<ProjectionCall<'_>> {
-    use crate::cfg::Terminator;
     use crate::ir::WordEffectsHost;
 
     let body = fu.cfg.blocks.get(&block)?;
@@ -2883,6 +2894,16 @@ pub(super) struct Replays {
 }
 
 impl Replays {
+    /// Whether a replay reported the reads of the `return` that ends `block`.
+    pub fn reported_return(&self, fu: &FunctionUnit, block: BlockId) -> bool {
+        fu.cfg.blocks.get(&block).is_some_and(|body| {
+            let returned = body.terminator.as_ref().and_then(Terminator::span);
+            (0..).zip(&body.statements).any(|(index, statement)| {
+                returned == Some(statement.span()) && self.projected.contains(&(block, index))
+            })
+        })
+    }
+
     /// Records what the scripts of the call at `at` leave.
     fn complete(&mut self, at: (BlockId, i32), facts: &Facts, guarded: bool) {
         let mut left = facts.links.clone();
@@ -2937,20 +2958,17 @@ impl Replays {
         {
             return false;
         }
-        let ends = |leaves: fn(EarlierScript, &Facts) -> bool| {
-            self.completed
-                .iter()
-                .filter(move |(_, facts)| leaves(facts.leave(name, false), facts))
-                .map(|(at, _)| *at)
+        // A script that may write any name, or any element of its array, may
+        // have bound this one.
+        let may_bind = |facts: &Facts| match facts.leave(name, false) {
+            EarlierScript::Binds => true,
+            EarlierScript::Unknown => facts.opaque || facts.wrote_unknown_element(name),
+            _ => false,
         };
-        // A script that may write any name may have bound this one.
-        let binds = |leaves, facts: &Facts| {
-            leaves == EarlierScript::Binds || (leaves == EarlierScript::Unknown && facts.opaque)
-        };
-        ends(|leaves, _| leaves == EarlierScript::Unbinds)
-            .next()
-            .is_none()
-            && ends(binds).any(|(from, at)| {
+        let unbinds = |facts: &Facts| facts.leave(name, false) == EarlierScript::Unbinds;
+        let mut ends = self.completed.iter().filter(|(_, facts)| may_bind(facts));
+        !self.completed.iter().any(|(_, facts)| unbinds(facts))
+            && ends.any(|&((from, at), _)| {
                 if from == block {
                     index < 0 || at < index
                 } else {
@@ -3024,6 +3042,7 @@ pub(super) fn collect(
     analyser: &Analyser,
     fu: &FunctionUnit,
     frame: &ReadFrame<'_>,
+    cells: &ReadFacts,
     first: &mut std::collections::HashMap<String, Span>,
 ) -> Replays {
     let projected = Replays::default();
@@ -3037,8 +3056,9 @@ pub(super) fn collect(
         return projected;
     };
     let declared_heads = declared_heads(analyser, registry);
+    let made = statement_links(fu, registry);
     let (mut calls, host_count) =
-        projection_calls(analyser, registry, &declared_heads, fu, frame, base);
+        projection_calls(analyser, registry, &declared_heads, fu, frame, base, &made);
     sort_in_execution_order(fu, &mut calls);
     // Other selected scripts may have installed a trace beyond this replay.
     let trace_possible = !frame.initial_global
@@ -3054,7 +3074,8 @@ pub(super) fn collect(
         calls: &calls,
         host_count,
         trace_possible,
-        made: statement_links(fu, registry),
+        cells,
+        made,
         loops: calls
             .iter()
             .filter(|call| matches!(call.projection, Projection::Phases(_)))
@@ -3228,6 +3249,8 @@ struct Hosts<'a> {
     calls: &'a [ProjectionCall<'a>],
     host_count: usize,
     trace_possible: bool,
+    /// What the straight-line start of the function proves of linked names.
+    cells: &'a ReadFacts,
     /// The links the function's own statements make.
     made: Vec<((BlockId, i32), Links)>,
     loops: FxHashMap<BlockId, HostLoop>,
@@ -3244,15 +3267,16 @@ fn rebinds_in(bound: &Rebound, block: BlockId, name: &str) -> bool {
 
 impl Hosts<'_> {
     /// The links in force at a host: those the scripts before it `left`, and
-    /// for a `selected` script those the function's own statements made.
+    /// those the function's own statements made. Only a `selected` script has
+    /// evidence of the global variables they reach.
     fn links_at(&self, left: &Links, at: (BlockId, i32), selected: bool) -> Links {
         let mut links = left.clone();
-        for (_, link) in self
-            .made
-            .iter()
-            .filter(|(made, _)| selected && may_follow(*made, at))
-        {
-            links.follow(link);
+        for (_, link) in self.made.iter().filter(|(made, _)| may_follow(*made, at)) {
+            if selected {
+                links.follow(link);
+            } else {
+                links.follow(&link.within_frame());
+            }
         }
         links
     }
@@ -3299,7 +3323,14 @@ impl Hosts<'_> {
                 });
             let at = (block, index);
             let links = self.links_at(&projected.links, at, selected_script);
+            let block_name = fu.cfg.block_name(block);
+            // The effects of the host's own words are no earlier write.
+            let start = i32::try_from(call.prelude.start).expect("projection index");
+            let before = (block, start);
             let entry = |name: &str| {
+                if let Some(fact) = self.cells.at(block_name, index, name) {
+                    return fact;
+                }
                 let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed);
                 let bound_elsewhere = || {
                     let version = version_before(fu, at, name);
@@ -3308,7 +3339,7 @@ impl Hosts<'_> {
                 };
                 if matches!(fact, Existence::Unbound | Existence::MayBound)
                     && (inherited.contains(name)
-                        || links.may_have_written(fu, registry, at, name)
+                        || links.may_have_written(fu, registry, before, name)
                         || (selected_script && bound_elsewhere()))
                 {
                     Existence::Pending

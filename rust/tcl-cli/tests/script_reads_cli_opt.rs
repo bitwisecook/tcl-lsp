@@ -486,7 +486,7 @@ fn a_name_that_needs_quoting_is_kept_as_written_3400() {
         r"set a\$b 4; puts [incr {a$b}]; puts [set {a$b}]",
         r"set {a(x y)} 4; puts [incr a(x\ y)]; puts $a(x y)",
         r"set a\{b [expr {1+2}]; puts [set a\{b]",
-        r"foreach a\ b {1 2} {incr {a b}}; puts ${a b}",
+        r"foreach {{a b}} {1 2} {incr {a b}}; puts ${a b}",
     ]
     .iter()
     .map(|body| format!("proc p {{}} {{{body}}}\np\n"))

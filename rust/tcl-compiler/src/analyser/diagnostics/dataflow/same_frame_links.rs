@@ -81,8 +81,13 @@ impl ReadFacts {
                 break;
             }
             let state = &cell_state;
-            for &symbol in statement.uses.keys() {
-                let name = unit.ssa.var_name(symbol);
+            // The effects of a host's words stand before it and name none of
+            // its reads.
+            let of_words = statement.statement.word_effects_host().is_some();
+            let named = (statement.uses.keys().chain(statement.defs.keys()))
+                .map(|&symbol| unit.ssa.var_name(symbol));
+            let observed = state.observed.iter().map(String::as_str);
+            for name in named.chain(observed.filter(|_| of_words)) {
                 if state.observed.contains(name) {
                     let fact = state.existence(name);
                     if split_element_ref(name).is_some() && fact == Existence::Unbound {

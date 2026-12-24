@@ -908,7 +908,7 @@ set n x
 ::tcltest::test s d -body {upvar 0 a z; set z(1) 1; puts $a(1)}",
         &[],
     ),
-    missed(
+    right(
         r"package require tcltest
 ::tcltest::test s d -body {upvar 0 a z; set z(1) 1; puts $a(2)}",
         &["a(2)"],

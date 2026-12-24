@@ -2622,7 +2622,8 @@ fn w210_guards_follow_the_order_words_run_in_3144() {
             true,
         ),
         (r#"TC c [info exists ::x]; expr "\[TC c 1\]""#, true),
-        (r#"TC c [info exists ::x]; subst "\[TC c 1\]""#, true),
+        // The escaped bracket of a template may run anything (#3506).
+        (r#"TC c [info exists ::x]; subst "\[TC c 1\]""#, false),
         (r#"TC c [info exists ::x]; catch "TC c 1""#, true),
         (r#"TC c 0; if 1 "TC c [info exists ::x]""#, false),
     ];
