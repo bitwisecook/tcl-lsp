@@ -1591,6 +1591,16 @@ fn nonlocal_names_and_defsites(
                 .filter(|name| !defined_before.contains(name)),
         );
     }
+    // Code the module cannot see may read any name, so a merge ahead of it is
+    // one it observes.
+    let runs_unseen = reachable
+        .iter()
+        .filter_map(|bn| func.blocks.get(bn))
+        .flat_map(|block| &block.statements)
+        .any(may_read_any_name);
+    if runs_unseen {
+        nonlocal_names.extend(defsites.keys().cloned());
+    }
     (nonlocal_names, defsites)
 }
 
@@ -3020,7 +3030,7 @@ struct RenameOutputs {
     entry_versions: HashMap<BlockId, HashMap<String, Version>>,
     exit_versions: HashMap<BlockId, HashMap<String, Version>>,
     stmt_infos: HashMap<BlockId, Vec<SsaStatement>>,
-    /// The versions live at each call to a command the module cannot see.
+    /// The versions live at each call that [`may_read_any_name`].
     unseen_call_versions: Vec<(String, Version)>,
 }
 
@@ -3567,7 +3577,7 @@ impl RenameWalk {
                 // The versions held where the call runs, before the fresh
                 // ones it leaves are pushed below: the code it reaches may
                 // read each of them.
-                if is_unseen_call_marker(stmt) {
+                if may_read_any_name(stmt) {
                     let live = self.visible_versions(bn);
                     self.out.unseen_call_versions.extend(live);
                 }
@@ -3733,6 +3743,35 @@ pub(crate) fn build_ssa_for_entry(
     result
 }
 
+/// `versions` and every version a phi among them merges: code that reads the
+/// merge reads whichever store ran.
+fn with_merged_versions(
+    mut versions: HashSet<ValueKey>,
+    blocks: &HashMap<BlockId, SsaBlock>,
+) -> HashSet<ValueKey> {
+    if versions.is_empty() {
+        return versions;
+    }
+    let phis: HashMap<ValueKey, &Phi> = blocks
+        .values()
+        .flat_map(|block| &block.phis)
+        .map(|phi| ((phi.name, phi.version), phi))
+        .collect();
+    let mut pending: Vec<ValueKey> = versions.iter().copied().collect();
+    while let Some(key) = pending.pop() {
+        for &version in phis
+            .get(&key)
+            .into_iter()
+            .flat_map(|phi| phi.incoming.values())
+        {
+            if versions.insert((key.0, version)) {
+                pending.push((key.0, version));
+            }
+        }
+    }
+    versions
+}
+
 fn unseen_call_clobbers(
     func: &cfg::Function,
     initial: &SsaFunction,
@@ -3881,6 +3920,7 @@ fn build_ssa_inner(
         .into_iter()
         .map(|(name, version)| (walk.interner.intern(&name), version))
         .collect();
+    let unseen_call_versions = with_merged_versions(unseen_call_versions, &ssa_blocks);
     SsaFunction {
         name: func.name.clone(),
         entry: func.entry,
@@ -3985,6 +4025,18 @@ pub(crate) fn is_unseen_call_marker(stmt: &Statement) -> bool {
         Statement::Call { tokens: Some(tokens), .. }
             if tokens.synthetic == Some(crate::ir::SyntheticMarker::UnseenCall)
     )
+}
+
+/// Whether `stmt` marks a call that may read any name of this frame: one to
+/// code the module cannot see, or to a procedure whose `upvar` alias the call
+/// does not place (`p $name`).
+fn may_read_any_name(stmt: &Statement) -> bool {
+    is_unseen_call_marker(stmt)
+        || matches!(
+            stmt,
+            Statement::Barrier { tokens: Some(tokens), .. }
+                if tokens.synthetic == Some(crate::ir::SyntheticMarker::CallerFrameOpaque)
+        )
 }
 
 /// Whether `stmt` is the marker the CFG builder puts beside an opaque
@@ -6202,6 +6254,29 @@ mod tests {
         ] {
             let ssa = ssa_of_function(source, "::top");
             assert!(ssa.name_is_observed_by_unseen_call("x", 1), "{source}");
+        }
+    }
+
+    /// A store in a branch is observed through the merge the call sees, also
+    /// where nothing reads the name afterwards (#3517).
+    #[test]
+    fn an_unseen_call_observes_the_stores_of_every_branch_3517() {
+        for branches in [
+            "if {$c} {set k 1} else {set k 2}",
+            "set k 1; if {$c} {set k 2}",
+            "set k 1; while {$c} {set k 2; incr c -1}",
+        ] {
+            let ssa = ssa_of_function(
+                &format!("proc p {{c}} {{{branches}; foo; return x}}"),
+                "::p",
+            );
+            for version in [1, 2] {
+                let k = ssa.var_symbol("k").expect("k");
+                assert!(
+                    ssa.is_observed_by_unseen_call(k, version),
+                    "{branches}: {version}"
+                );
+            }
         }
     }
 
