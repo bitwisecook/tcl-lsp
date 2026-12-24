@@ -3628,13 +3628,13 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 <!-- end 15: add lines above this marker -->
 
 ### 16 Performance: runtimes and tooling
-- Owner: unclaimed
-- State: unclaimed
-- Last check-in:
-- Synced to rust at:
-- Claimed:
-- Branches & PRs:
-- Touching:
+- Owner: Claude Code / Opus 5.6 / session_017u5g3JCbZvm43xSC3MMirn
+- State: active
+- Last check-in: 2026-12-24T11:55Z
+- Synced to rust at: `efd65ec11`
+- Claimed: #2948 #2949 #2951 #2973 #2974 #2978 #2980 #2983 (baselines first; James moved these before 2.2.8 at 11:54Z)
+- Branches & PRs: `claude/project-thread-04urmf` (nothing pushed yet)
+- Touching: nothing yet; baselines only
 - Merged & replayed:
 - Questions:
 - Answers:
