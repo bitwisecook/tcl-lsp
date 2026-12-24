@@ -101,10 +101,14 @@ step clause targets `for_end` too, and a `continue` there the loop around it.
 **Jumps a statement makes in its words (analysis builds only).**  A `break`
 or `continue` also ends the pass from inside a statement: in a substitution
 (`set r [break]`), a condition, a script the statement runs (`eval break`),
-under another name (`rename break br`), or in a procedure or method that does
-`return -code break` (`UpvarInfo::loop_jumps`).  Such a statement is given
-`jump_next` blocks (`CfgBuilder::fork_jumps`): one non-deterministic branch to
-the loop's target from the state before it and one from the state after it.  A
+a script it runs in another frame (`uplevel 1 {break}`, `namespace eval`,
+`apply`), under another name (`rename break br`), or in a procedure or method
+that does `return -code break` (`UpvarInfo::loop_jumps`).  Such a statement is
+given `jump_next` blocks (`CfgBuilder::fork_jumps`): a non-deterministic branch
+to the loop's target from the state after it and, where it may store, one from
+the state before it.  `Function::possible_jumps` records these edges: what they
+carry is live, but W210 does not report a read as unset for a path that takes
+one.  A
 script whose own command takes the jump (a nested loop body, a `catch`) gives
 none.  Code the module cannot see is taken to jump only where a loop whose
 condition always holds shows no other way out, so the code after it stays
