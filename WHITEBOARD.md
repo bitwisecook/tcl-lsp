@@ -2315,8 +2315,8 @@ Checked 2026-12-24T07:43Z on `rust` `87e5bca46`, board `c650c33a4` and audit `d1
 
 ### 04 Optimiser constant folding and release-aware values
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3Li2vrgK3Z9d8gh948 (takes over from Codex Cloud 6b28369f, last check-in 2026-12-22T09:51Z)
-- State: active (new (2.2.8) folding and expression miscompiles)
-- Last check-in: 2026-12-24T07:59Z
+- State: active: (2.2.8) closeout [PR #3440](https://github.com/bitwisecook/tcl-lsp/pull/3440) (#3354, #3356, #3361; also #2990, #3003, C208 of #3014): draft at `72fdbc4d9`, Codex clean, shorter gates running, waits for a batch (Q04.13). PR C #3410 merged and replayed.
+- Last check-in: 2026-12-24T08:03Z
 - Synced to rust at: `569b1f540`
 - Claimed: (2.2.8) PR A `claude/2.2.8-04-3301`: #3301, #3303, #3304, #3306, #3307, #3309, #3336. PR C `claude/2.2.8-04-3308`: #3308, #3310, #3312, #3334, #3302, #3339 and QSS.4. Then #3003, #3014 C208, #3018, #2990. Earlier: #3222, #2933 C231, C61 and C195, all verified
 - Branches & PRs:
