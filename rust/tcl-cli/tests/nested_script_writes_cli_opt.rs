@@ -30,6 +30,7 @@ mod rewrite;
 use common::{RELEASES, run_tclsh_file, tclshs_from};
 use reports::diagnostics_at;
 use rewrite::{opt_under, rewrite_behaves_alike, rewrite_behaves_alike_under};
+use std::fmt::Write as _;
 use std::path::Path;
 
 /// Run each program and its full rewrite under every release from `since`
@@ -583,6 +584,27 @@ fn assert_counts(body: &str, codes: &[(&str, usize)]) {
     }
 }
 
+/// Check whether the read of `a` that ends `host` is a W210 with each script
+/// in place of `@`, each in a procedure of its own.
+fn assert_reads_unset(host: &str, scripts: &[&str], warned: bool) {
+    let mut source = String::new();
+    let mut reads = Vec::new();
+    for (index, script) in scripts.iter().enumerate() {
+        let body = host.replace('@', script);
+        writeln!(source, "proc p{index} {{c}} {{\n{body}\n}}").unwrap();
+        reads.push(source.lines().count() as u64 - 1);
+    }
+    let expected = if warned { reads } else { Vec::new() };
+    for series in RELEASES {
+        let found: Vec<u64> = diagnostics_at(&source, &format!("tcl{series}"), &[])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W210")
+            .map(|(line, _, _)| line)
+            .collect();
+        assert_eq!(found, expected, "tcl{series}:\n{source}");
+    }
+}
+
 /// A nested write that may not happen leaves the name as it was; one on every
 /// path sets it.
 #[test]
@@ -627,12 +649,16 @@ fn a_nested_write_that_may_not_happen_leaves_a_name_unset() {
         "foreach v [@] {}\nputs $a",
         "return [@]$a",
     ] {
-        for (scripts, expected) in [(&skipped[..], 1), (&certain[..], 0)] {
-            for script in scripts {
-                assert_counts(&host.replace('@', script), &[("W210", expected)]);
-            }
+        for (scripts, warned) in [(&skipped[..], true), (&certain[..], false)] {
+            assert_reads_unset(host, scripts, warned);
         }
     }
+}
+
+/// The read of `b`'s source may fail before `a` is set.
+#[test]
+fn a_caught_script_that_may_stop_early_leaves_a_name_unset() {
+    assert_counts("puts [catch {set b $a; set a 1}]", &[("W210", 1)]);
 }
 
 /// `interp eval child {…}` runs nothing in this interpreter.
