@@ -2162,14 +2162,16 @@ fn uses_in_call(
     // `invocation_traits` rather than `get`, because `binary scan` carries the
     // trait on its *subcommand*.
     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-    let conditionally_writes = registry
-        .invocation_traits(
-            canonical_command.as_deref().unwrap_or(command),
-            &arg_strs,
-            registry.own_surface_query(),
-        )
-        .contains(tcl_registry::Traits::CONDITIONAL_VARIABLE_WRITE);
-    if conditionally_writes {
+    let traits = registry.invocation_traits(
+        canonical_command.as_deref().unwrap_or(command),
+        &arg_strs,
+        registry.own_surface_query(),
+    );
+    // `array set k …` fails where `k` is a scalar, so it observes the store
+    // that made it one (#3403).
+    if traits.contains(tcl_registry::Traits::CONDITIONAL_VARIABLE_WRITE)
+        || traits.contains(tcl_registry::Traits::WHOLE_ARRAY_ARG)
+    {
         for name in defs {
             found.by_name.insert(name.clone());
             reads_own_def.insert(name.clone());

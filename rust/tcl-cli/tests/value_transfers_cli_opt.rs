@@ -3889,3 +3889,18 @@ fn two_elements_of_an_array_are_not_one_operand() {
         }
     }
 }
+
+/// #3403: `array set` fails on a scalar, so it reads the store that made one.
+#[test]
+fn a_scalar_store_ahead_of_array_set_stays() {
+    let programs = [
+        "proc p {} {set k 1; puts [catch {array set k {}} m]; puts $m}\np",
+        "proc p {} {set k 1; array set k {a 1}; puts done}\nputs [catch p m]; puts $m",
+        "proc p {} {set k(b) 1; array set k {a 1}; puts [lsort [array names k]]}\np",
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for source in programs {
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+    }
+}
