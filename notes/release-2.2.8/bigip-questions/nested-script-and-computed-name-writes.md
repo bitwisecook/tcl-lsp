@@ -1,6 +1,6 @@
 # Which variable do a nested script, a computed `foreach` name and a computed `upvar` element write in a proc on TMM?
 
-- **Status:** open
+- **Status:** answered 2026-12-24
 - **Asked by:** chunk 01, LAB; #3271, #3272
 - **Waiting on it:** PR #3419; `claude/2.2.8-01-3272`
 - **Releases wanted:** 21.x only; one release is enough
@@ -33,11 +33,12 @@ when HTTP_REQUEST {
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | lab3, TMM, virtual server with `tcp` and `http`, SNAT automap | The body is `5 5 2 7`, with a loader warning on `$v` | Run by chunk 00; the lines are quoted here |
 
 ## What the answers mean
 
-Not answered yet. Another result means that iRules need their own case. Both changes only make the optimiser leave more code alone, so nothing wrong ships either way.
+As expected. #3271 and #3272 apply to iRules.
 
 ## Still open
 
-All of it.
+Nothing.

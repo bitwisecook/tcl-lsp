@@ -1,6 +1,6 @@
 # Does `CLIENTSSL_HANDSHAKE` fire again after `SSL::renegotiate` and see a variable from `HTTP_REQUEST`?
 
-- **Status:** open
+- **Status:** answered 2026-12-24
 - **Asked by:** chunk 02, LAB (6); #3390
 - **Waiting on it:** PR #3402, which keeps the store for this case
 - **Releases wanted:** 21.x only; one release is enough
@@ -29,11 +29,12 @@ when CLIENTSSL_HANDSHAKE { if {[info exists v]} { log local0. "LABSSL again"; HT
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | lab3, TMM, virtual server with `tcp` and `http`, SNAT automap | `LABSSL again`, status 200 (TLS 1.2) | Run by chunk 00; the lines are quoted here |
 
 ## What the answers mean
 
-Not answered yet. No line means only that a needless `set` stays. Lowest priority.
+As expected. This was only assumed in #3402; it is now measured.
 
 ## Still open
 
-All of it.
+Nothing.

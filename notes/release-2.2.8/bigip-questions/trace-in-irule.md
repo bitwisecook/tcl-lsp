@@ -1,6 +1,6 @@
 # Does `trace variable` load in an iRule, and does the trace run?
 
-- **Status:** open
+- **Status:** answered 2026-12-24
 - **Asked by:** chunk 08, LAB 4; #3294
 - **Waiting on it:** PR #3418; the registry row for `trace`
 - **Releases wanted:** 21.x only; one release is enough
@@ -36,11 +36,12 @@ when HTTP_REQUEST {
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | lab3, TMM, virtual server with `tcp` and `http`, SNAT automap | The rule loads. `LABTRACE 9` | Run by chunk 00; the lines are quoted here |
 
 ## What the answers mean
 
-Not answered yet. A refusal means that TMM has no `trace`: the registry should say so, and #3294 does not concern iRules. `LABTRACE 6` means that the trace is accepted and does not run.
+As expected. The trace runs, so #3294 applies to iRules.
 
 ## Still open
 
-All of it.
+Nothing.

@@ -1,6 +1,6 @@
 # Does `expr $s` in an iRule read a variable that is named in the text of `s`?
 
-- **Status:** open
+- **Status:** answered 2026-12-24
 - **Asked by:** chunk 11, LAB (c); #3296
 - **Waiting on it:** PR #3434
 - **Releases wanted:** 21.x only; one release is enough
@@ -28,11 +28,12 @@ when CLIENT_ACCEPTED { set x 4; set s {$x + 1}; log local0. "LABEXPR [expr $s]" 
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | lab3, TMM, virtual server with `tcp` and `http`, SNAT automap | `LABEXPR 5`, with the loader warning `[use curly braces to avoid double substitution][$s]` | Run by chunk 00; the lines are quoted here |
 
 ## What the answers mean
 
-Not answered yet. An error or other text would make the rule needlessly careful for iRules. No rewrite would be wrong.
+As expected. #3296 applies to iRules.
 
 ## Still open
 
-All of it.
+Nothing.

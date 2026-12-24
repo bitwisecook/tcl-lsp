@@ -1,6 +1,6 @@
 # Does `[call p]` run once in a `switch` subject, a `foreach` list, an array index and a quoted word?
 
-- **Status:** open
+- **Status:** answered 2026-12-24
 - **Asked by:** chunk 02, LAB (8); #3167
 - **Waiting on it:** merged in PR #3342; this confirms it
 - **Releases wanted:** 21.x only; one release is enough
@@ -35,11 +35,12 @@ when HTTP_REQUEST {
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | lab3, TMM, virtual server with `tcp` and `http`, SNAT automap | `called` four times, and `sw`, `fe`, `z` and `{1}` once each, in the expected order | Run by chunk 00; the lines are quoted here |
 
 ## What the answers mean
 
-Not answered yet. A form that the loader refuses needs no support.
+As expected.
 
 ## Still open
 
-All of it.
+Nothing.

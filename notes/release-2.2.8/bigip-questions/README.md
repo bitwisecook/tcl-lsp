@@ -1,16 +1,11 @@
 # Lab questions from the 2.2.8 work
 
-Fifteen questions are open: twelve here, and three that chunk 14 put on the register (`evidence/bigip/questions/` on `bigip-21-question-answers`) on 24 December. **Run those three first.** A refusal in the first or second means that minified iRules do not load, and that is a new (2.2.8) issue.
+**All fifteen questions were answered on 24 December 2026** on lab3 (BIG-IP VE 21.1.0.4 build 0.0.3), by chunk 00. The twelve files here hold their answers. The answers to the three questions on the register (`evidence/bigip/questions/` on `bigip-21-question-answers`) are in [register-answers-2026-12-24.md](register-answers-2026-12-24.md), until they may be copied there.
 
-| Run first | Question |
-|---|---|
-| 1 | [`rule-loader-minified-spelling`](https://github.com/bitwisecook/tcl-lsp/blob/bigip-21-question-answers/evidence/bigip/questions/rule-loader-minified-spelling.md): does the loader accept `{n}{` and `};when`, as `tcl minify` writes them? |
-| 2 | [`builtin-option-prefixes`](https://github.com/bitwisecook/tcl-lsp/blob/bigip-21-question-answers/evidence/bigip/questions/builtin-option-prefixes.md): does TMM accept the shortened words that `tcl minify` writes? |
-| 3 | [`proc-call-frame-in-later-event`](https://github.com/bitwisecook/tcl-lsp/blob/bigip-21-question-answers/evidence/bigip/questions/proc-call-frame-in-later-event.md): does a proc run by `call` in a later event read an earlier event's variable? |
+Two answers differ from what was expected:
 
-The twelve here follow, most useful first. Each file has the rules to load, the traffic, the expected log lines and what another result means. They use the template of `evidence/bigip/questions/` on `bigip-21-question-answers` and can be copied there unchanged. **None blocks a merge or the release**.
-
-Replace `VS`, `PORT` and `POOL`. The `bq` driver (`scripts/dev/bigip-probes/bq/`) creates and removes its own objects.
+- **The rule loader refuses every shortened `lsearch` option** (`-e`, `-ex`, `-g`, ...): `invalid switch: "-e"`. A minified iRule that has one does not load.
+- **`incr` in TMM adds in 64 bits.** The 32-bit wrap of stock Tcl 8.4 does not happen, so #3240 cannot occur in an iRule.
 
 | # | Question | Asked by | Rules |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 # Does `upvar 0 ::n m` in a `call`ed proc write the global?
 
-- **Status:** open
+- **Status:** answered 2026-12-24
 - **Asked by:** chunk 11, LAB (b); #3436
 - **Waiting on it:** `claude/2.2.8-11-3347`; the `upvar 0 ::name` row
 - **Releases wanted:** 21.x only; one release is enough
@@ -29,11 +29,12 @@ when CLIENT_ACCEPTED { set ::n 41; call bump; log local0. "LABGLOB $::n" }
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | lab3, TMM, virtual server with `tcp` and `http`, SNAT automap | `LABGLOB 77` | Run by chunk 00; the lines are quoted here |
 
 ## What the answers mean
 
-Not answered yet. `LABGLOB 41` would mean that the link reaches another cell, and the row must not apply to iRules.
+As expected. #3436 applies to iRules.
 
 ## Still open
 
-All of it.
+Nothing.

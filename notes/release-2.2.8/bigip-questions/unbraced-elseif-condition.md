@@ -1,6 +1,6 @@
 # When is an unbraced `elseif $x==1` condition substituted: before the first test, or when it is reached?
 
-- **Status:** open
+- **Status:** answered 2026-12-24
 - **Asked by:** chunk 08, LAB; #3340
 - **Waiting on it:** PR #3438; the design page for `if` lowering
 - **Releases wanted:** 21.x only; one release is enough
@@ -31,11 +31,12 @@ when HTTP_REQUEST {
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | lab3, TMM, virtual server with `tcp` and `http`, SNAT automap | `LABELIF no`, with the loader warning `[use curly braces to avoid double substitution][$x==1]` | Run by chunk 00; the lines are quoted here |
 
 ## What the answers mean
 
-Not answered yet. `LABELIF yes` means that TMM reads the word late. The fix stays safe, because it leaves such an `if` as written, but the design page needs a note for iRules.
+As expected. TMM substitutes the condition before the first test, as Tcl does: #3340 applies to iRules too.
 
 ## Still open
 
-All of it.
+Nothing.

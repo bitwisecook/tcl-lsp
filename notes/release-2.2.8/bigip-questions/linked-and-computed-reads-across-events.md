@@ -1,6 +1,6 @@
 # Do `upvar 0`, `set $n`, `info vars` and `array names` in `HTTP_REQUEST` see variables that `CLIENT_ACCEPTED` set?
 
-- **Status:** open
+- **Status:** answered 2026-12-24
 - **Asked by:** chunk 02, LAB (9); #3397
 - **Waiting on it:** issue #3397 (unmarked, not started); `connection_scope.rs`
 - **Releases wanted:** 21.x only; one release is enough
@@ -49,11 +49,12 @@ when HTTP_REQUEST { log local0. "LABLINK c [lsort [info vars]] / [array names w]
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | lab3, TMM, virtual server with `tcp` and `http`, SNAT automap | A: `LABLINK a 5`. B: `LABLINK b 5`, with the loader warning `[variable reference used where variable name expected][$n]`. C: `LABLINK c v w / k` | Run by chunk 00; the lines are quoted here |
 
 ## What the answers mean
 
-Not answered yet. A form that the loader refuses drops out of #3397.
+As expected. All three reach a variable of an earlier event, so the deletions in #3397 are real.
 
 ## Still open
 
-All of it.
+Nothing.

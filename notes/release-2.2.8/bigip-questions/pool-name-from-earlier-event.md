@@ -1,6 +1,6 @@
 # Does `[catch {pool $mode}]` in `HTTP_REQUEST` read a variable that `CLIENT_ACCEPTED` set, and what does the client see when the `set` is missing?
 
-- **Status:** open
+- **Status:** answered 2026-12-24
 - **Asked by:** chunk 02, LAB (7); #3358, #3166
 - **Waiting on it:** PR #3402; `connection_scope.rs`
 - **Releases wanted:** 21.x only; one release is enough
@@ -43,11 +43,12 @@ when HTTP_REQUEST {
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | lab3, TMM, virtual server with `tcp` and `http`, SNAT automap | A: status 200, no `LABPOOL` line. B: `can't read "mode": no such variable`, and the client is reset (curl exit 56) | Run by chunk 00; the lines are quoted here |
 
 ## What the answers mean
 
-Not answered yet. A and B as expected confirm that #3358 is a real miscompile. If B also answers 200, the issue text is wrong, but keeping the store is still right.
+As expected. Deleting the `set`, as v2.2.7 does, breaks the rule on a device: #3358 is a real miscompile.
 
 ## Still open
 
-All of it.
+Nothing.

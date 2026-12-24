@@ -1,6 +1,6 @@
 # Does `incr` overflow differently when `foreach`, not `set`, stored the number?
 
-- **Status:** open
+- **Status:** answered 2026-12-24
 - **Asked by:** chunk 03, LAB-03.1; #3240
 - **Waiting on it:** PR #3428
 - **Releases wanted:** 21.x only; one release is enough
@@ -34,11 +34,12 @@ when HTTP_REQUEST {
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | lab3, TMM, virtual server with `tcp` and `http`, SNAT automap | The body is `-9223372036854775808 -9223372036854775808 2147483648 2147483648`, both times | Run by chunk 00; the lines are quoted here |
 
 ## What the answers mean
 
-Not answered yet. If `one` equals `two` and `three` equals `four`, packing is safe there and #3428 could allow it for iRules. Any difference means that #3428 is right. If the rule does not load, O119 must not write this `foreach` form for iRules.
+**Not as expected.** TMM adds in 64 bits in all four procs, and it makes no difference whether `set` or `foreach` stored the number. Stock Tcl 8.4 gives `0 -8 -2147483648 2147483648`. So #3240 cannot happen in an iRule, and the 32-bit `incr` wrap of Tcl 8.4 must not be used for `f5-irules`.
 
 ## Still open
 
-All of it.
+Nothing.
