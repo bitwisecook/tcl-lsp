@@ -362,16 +362,49 @@ impl Analyser {
         })
     }
 
-    fn original_read_reference_was_killed(
+    /// Whether `read` is in scripts the host may repeat, which name the
+    /// variable after it and not ahead of it: only a second run can miss it.
+    fn missing_only_when_repeated(
+        &self,
         fu: &tcl_unit::api::FunctionUnit,
         ctx: &ReadBeforeSetCtx<'_>,
+        name: &str,
+        read: tcl_lexer::Span,
+    ) -> bool {
+        let base = tcl_syntax::naming::key_tail(super::constraint_guards::base(name));
+        let part = |c: char| c.is_alphanumeric() || c == '_';
+        let names = |start: u32, end: u32| {
+            let span = tcl_lexer::Span::new(start, end);
+            super::super::helpers::source_slice(&self.source, span).is_some_and(|text| {
+                text.match_indices(base).any(|(at, _)| {
+                    !text[..at].ends_with(|c| part(c) || c == '$')
+                        && !text[at + base.len()..].starts_with(part)
+                })
+            })
+        };
+        ctx.supp
+            .repeated_scripts
+            .iter()
+            .map(|&scripts| fu.abs_span(scripts))
+            .filter(|scripts| scripts.start() <= read.start() && read.end() <= scripts.end())
+            .any(|scripts| {
+                !names(scripts.start(), read.start()) && names(read.end(), scripts.end())
+            })
+    }
+
+    fn reference_is_among(
+        fu: &tcl_unit::api::FunctionUnit,
+        versions: &rustc_hash::FxHashSet<(
+            tcl_names::variable::VariableCellKey,
+            tcl_lowering::ssa::Version,
+        )>,
         read_reference: Option<tcl_lowering::ssa::SsaReadReference>,
     ) -> bool {
         read_reference.is_some_and(|read| {
             read.version.is_some_and(|version| {
                 fu.ssa
                     .cell_key(read.symbol)
-                    .is_some_and(|cell| ctx.supp.killed.contains(&(cell.clone(), version)))
+                    .is_some_and(|cell| versions.contains(&(cell.clone(), version)))
             })
         })
     }
@@ -379,9 +412,11 @@ impl Analyser {
     /// The existence rung has the last word: a place the solver proves bound
     /// at a read, or never reaches, is not missing, whatever the merged alternatives say (an
     /// `info exists` fold removes the edge the unbound alternative arrives
-    /// on). `index` is the statement, or `usize::MAX` for the terminator.
+    /// on). So is one that only a second run of captured scripts misses.
+    /// `index` is the statement, or `usize::MAX` for the terminator.
     fn read_is_proven_bound(
         fu: &tcl_unit::api::FunctionUnit,
+        ctx: &ReadBeforeSetCtx<'_>,
         read_reference: Option<tcl_lowering::ssa::SsaReadReference>,
         block: tcl_binding::command_binding::cfg::BlockId,
         index: usize,
@@ -391,6 +426,9 @@ impl Analyser {
         } else {
             ExistencePoint::Before(block, index)
         };
+        if Self::reference_is_among(fu, &ctx.supp.repeat_only_undef, read_reference) {
+            return true;
+        }
         read_reference.is_some_and(|read| match fu.existence(read.symbol, point) {
             FactView::Domain(DomainFact::Existence(Existence::Bound(_))) => true,
             // The run states a fact at each use the statement records. Without
@@ -478,14 +516,12 @@ impl Analyser {
                     }
                     let read_reference =
                         view.read_reference(&access.source, &access.original_spelling);
-                    let killed = Self::original_read_reference_was_killed(fu, ctx, read_reference);
-                    let name = tcl_syntax::naming::var_reference_for_style(
-                        &access.original_spelling,
-                        grammar,
-                    )
-                    .to_owned();
+                    let killed = Self::reference_is_among(fu, &ctx.supp.killed, read_reference);
+                    let spelled = &access.original_spelling;
+                    let name =
+                        tcl_syntax::naming::var_reference_for_style(spelled, grammar).to_owned();
                     if !killed
-                        && (Self::read_is_proven_bound(fu, read_reference, block, index)
+                        && (Self::read_is_proven_bound(fu, ctx, read_reference, block, index)
                             || computed_writes.may_precede(
                                 &fu.cfg,
                                 block,
@@ -523,7 +559,10 @@ impl Analyser {
                         continue;
                     }
                     let span = fu.abs_span(access.source.span);
-                    if ctx.constrained.may_bind(self, ctx.frame(), &name, span) {
+                    let once = !killed && presence.may_be_defined();
+                    if once && self.missing_only_when_repeated(fu, ctx, &name, span)
+                        || ctx.constrained.may_bind(self, ctx.frame(), &name, span)
+                    {
                         continue;
                     }
                     rbs_trace_read("physical_candidate", &name, span);

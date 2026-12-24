@@ -41,6 +41,8 @@ use crate::analyser::Analyser;
 pub(super) struct OpaqueLifecycle {
     block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
+    /// The whole call.
+    span: Span,
     pub(super) constraint: Option<Span>,
     pub(super) scripts: Vec<Span>,
 }
@@ -68,6 +70,7 @@ impl OpaqueLifecycle {
                         Some(Self {
                             block,
                             index,
+                            span: fu.abs_span(statement.span()),
                             constraint,
                             scripts,
                         })
@@ -224,7 +227,10 @@ impl Analyser {
         for name in names {
             let variable = base(&name);
             let plain = tcl_syntax::naming::without_leading_colons(variable);
-            if (!ctx.initial_global && (plain != variable || ctx.scope_aliases.contains(variable)))
+            // These calls load a package, which may set what a namespace holds.
+            if tcl_syntax::naming::is_qualified(plain.as_bytes())
+                || (!ctx.initial_global
+                    && (plain != variable || ctx.scope_aliases.contains(variable)))
                 || params.iter().any(|param| param == variable)
                 || [name.as_str(), variable, plain].iter().any(|name| {
                     ctx.extra_known_defined.contains(*name) || ctx.supp.suppresses(name)
@@ -234,8 +240,20 @@ impl Analyser {
             {
                 continue;
             }
-            let mut walk = SpelledReads::new(&name, registry, config, false);
+            let sets_by_name =
+                |head: &str, given: bool| self.may_set_in_caller(head, (!given).then_some(plain));
+            let mut walk =
+                SpelledReads::new(&name, registry, config, false).with_procedures(&sets_by_name);
+            let mut walked = 0;
             for call in &calls {
+                if ctx.initial_global && walked < call.span.start() {
+                    // The function's own form may define nothing here, where
+                    // the identity of a command is no longer known.
+                    if let Some(between) = text(Span::new(walked, call.span.start())) {
+                        walk.run(&between);
+                    }
+                    walked = call.span.end();
+                }
                 let known = exists_guards.iter().any(|(guarded, dominator)| {
                     tcl_syntax::naming::without_leading_colons(&guarded.compatibility_name())
                         == plain

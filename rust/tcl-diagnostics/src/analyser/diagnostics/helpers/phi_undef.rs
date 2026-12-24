@@ -57,6 +57,92 @@ pub(in super::super) struct PhiUndefCtx<'a> {
     /// Where the scripts of an unconstrained lifecycle end, with the block
     /// that enters them ([`unconstrained_lifecycles`]).
     pub lifecycles: &'a FxHashMap<BlockId, BlockId>,
+    /// The way through captured scripts to count, where not every way.
+    pub single_pass: Option<&'a SinglePass>,
+}
+
+/// Captured scripts as advice reads them: they run once, though an
+/// implementation may repeat them, and those a constraint governs are not
+/// counted on to run, so an `unset` in one leaves a later read alone.
+#[derive(Default)]
+pub(in super::super) struct SinglePass {
+    /// Each edge that repeats the scripts.
+    repeats: FxHashSet<(BlockId, BlockId)>,
+    /// From the first to the last command of the scripts each repeats.
+    pub(super) repeated: Vec<tcl_lexer::Span>,
+    /// The end of each constrained lifecycle, with the block that enters it.
+    constrained: FxHashMap<BlockId, BlockId>,
+}
+
+impl SinglePass {
+    pub(in super::super) fn of(cfg: &tcl_binding::command_binding::cfg::Function) -> Self {
+        use tcl_binding::command_binding::cfg::Terminator;
+        use tcl_binding::command_binding::ir::{Statement, SyntheticMarker};
+        use tcl_binding::command_binding::ir_facts::CommandTokensBinding as _;
+        let mut entries = FxHashMap::default();
+        let mut exits = Vec::new();
+        for (&id, block) in &cfg.blocks {
+            for statement in &block.statements {
+                let Some((tokens, region)) = statement
+                    .tokens()
+                    .and_then(|tokens| Some((tokens, tokens.evaluated_body()?)))
+                else {
+                    continue;
+                };
+                match tokens.synthetic {
+                    Some(SyntheticMarker::EvaluatedArguments) => {
+                        entries.insert(statement.span(), id);
+                    }
+                    Some(SyntheticMarker::EvaluatedWrapper) => {
+                        let scripts = region
+                            .phases
+                            .iter()
+                            .flat_map(|phase| &phase.script.statements)
+                            .map(Statement::span)
+                            .reduce(|all, span| {
+                                tcl_lexer::Span::new(
+                                    all.start().min(span.start()),
+                                    all.end().max(span.end()),
+                                )
+                            });
+                        exits.push((statement.span(), id, region.constraint.is_some(), scripts));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let mut passes = Self::default();
+        for (span, exit, constrained, scripts) in exits {
+            let Some(&entry) = entries.get(&span) else {
+                continue;
+            };
+            if constrained {
+                passes.constrained.insert(exit, entry);
+            }
+            if let Some(Terminator::Goto { target, .. }) = cfg
+                .blocks
+                .get(&entry)
+                .and_then(|block| block.terminator.as_ref())
+                && cfg.analysis_edges.contains(&(exit, *target))
+            {
+                passes.repeats.insert((exit, *target));
+                passes.repeated.extend(scripts);
+            }
+        }
+        passes
+    }
+
+    pub(in super::super) fn is_empty(&self) -> bool {
+        self.repeats.is_empty() && self.constrained.is_empty()
+    }
+
+    fn counts(&self, pred: BlockId, block: BlockId) -> bool {
+        !self.repeats.contains(&(pred, block))
+            && self
+                .constrained
+                .get(&block)
+                .is_none_or(|entry| *entry == pred)
+    }
 }
 
 /// The end of each captured lifecycle no constraint governs, with the block
@@ -360,7 +446,11 @@ impl PhiUndefIndex {
                 continue;
             }
             for (&pred, &incoming) in &phi.incoming {
-                if !ctx.considered.contains(&pred) {
+                if !ctx.considered.contains(&pred)
+                    || this_block
+                        .zip(ctx.single_pass)
+                        .is_some_and(|(block, passes)| !passes.counts(pred, block))
+                {
                     continue;
                 }
                 // A phi has one operand per predecessor *edge*; an operand

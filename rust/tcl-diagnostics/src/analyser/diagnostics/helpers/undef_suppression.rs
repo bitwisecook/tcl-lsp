@@ -23,8 +23,8 @@ use super::hidden_writes::{
     collect_expr_cmd_sub_writes, collect_script_concat_writes, collect_unseen_call_sites,
 };
 use super::phi_undef::{
-    CallStepMap, PhiUndefCtx, PhiUndefMemo, UndefIndexMaps, build_phi_undef_index, call_steps,
-    phi_can_undef,
+    CallStepMap, PhiUndefCtx, PhiUndefMemo, SinglePass, UndefIndexMaps, build_phi_undef_index,
+    call_steps, phi_can_undef,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
@@ -96,6 +96,14 @@ pub(in super::super) struct UndefSuppression {
         tcl_names::variable::VariableCellKey,
         tcl_lowering::ssa::Version,
     )>,
+    /// Versions undefined only where captured scripts repeat, or where ones a
+    /// constraint governs ran ([`SinglePass`]).
+    pub(in super::super) repeat_only_undef: FxHashSet<(
+        tcl_names::variable::VariableCellKey,
+        tcl_lowering::ssa::Version,
+    )>,
+    /// The extents of captured scripts an implementation may repeat.
+    pub(in super::super) repeated_scripts: Vec<tcl_lexer::Span>,
     /// Loop-header phi versions whose *only* undef source is the loop's entry
     /// (zero-trip) edge — the loop body assigns the variable on every back
     /// edge, so the value is defined whenever the loop ran ≥1 time. Maps each
@@ -528,6 +536,30 @@ fn entry_merges(
     entry_merges
 }
 
+/// Takes out of `can_undef` the versions one pass over each captured script
+/// leaves defined.
+fn take_repeat_only(
+    can_undef: &mut VersionSet,
+    passes: &SinglePass,
+    ctx: &PhiUndefCtx<'_>,
+) -> VersionSet {
+    if passes.is_empty() {
+        return VersionSet::default();
+    }
+    let ctx = PhiUndefCtx {
+        single_pass: Some(passes),
+        ..*ctx
+    };
+    let mut memo = PhiUndefMemo::default();
+    let taken: VersionSet = can_undef
+        .iter()
+        .filter(|(name, version)| !phi_can_undef(name, *version, &ctx, &mut memo))
+        .cloned()
+        .collect();
+    can_undef.retain(|key| !taken.contains(key));
+    taken
+}
+
 pub(in super::super) fn build_undef_suppression(
     fu: &tcl_unit::api::FunctionUnit,
     considered: &HashSet<BlockId>,
@@ -571,6 +603,7 @@ pub(in super::super) fn build_undef_suppression(
         ssa: &fu.ssa,
         preserved: &fu.sccp.preserved,
         lifecycles: &lifecycles,
+        single_pass: None,
     };
     let mut can_undef: FxHashSet<(
         tcl_names::variable::VariableCellKey,
@@ -618,6 +651,8 @@ pub(in super::super) fn build_undef_suppression(
             }
         }
     }
+    let passes = SinglePass::of(&fu.cfg);
+    let repeat_only_undef = take_repeat_only(&mut can_undef, &passes, &undef_ctx);
     let entry_merges = entry_merges(fu, &phi_def, &killed, &may_defs);
     let loop_entry_only_undef =
         build_loop_entry_only_undef(fu, &can_undef, &undef_ctx, rules, &mut memo);
@@ -630,6 +665,8 @@ pub(in super::super) fn build_undef_suppression(
         call_steps,
         can_undef,
         preserved_undef,
+        repeat_only_undef,
+        repeated_scripts: passes.repeated,
         loop_entry_only_undef,
         ..Default::default()
     };

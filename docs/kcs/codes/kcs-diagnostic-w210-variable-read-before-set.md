@@ -439,6 +439,17 @@ test a-1 {asks for net} -constraints net -body { puts $sock }   ;# not flagged
 test a-2 {asks for nothing} -body { puts $sock }                ;# flagged
 ```
 
+tcltest runs each script once, so `puts $i; unset i` in a `-body` draws
+nothing for a second run. An `unset` in a test that a constraint may skip is
+not counted on either.
+
+The same holds where the file imports tcltest under a condition, as Tcl's own
+tests do with `if {"::tcltest" ni [namespace children]} { ... }`. There a name
+in a namespace is never flagged, because the package may set it.
+
+`errorCode` and `errorInfo` are not flagged after a `catch` or a `try`, which
+record the errors they catch.
+
 ## A `return` value is read like any other word
 
 Every rule on this page applies to every read, wherever it sits: a word of a

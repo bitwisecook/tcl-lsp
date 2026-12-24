@@ -109,6 +109,33 @@ fn collect_unset_names(
     }
 }
 
+/// Whether a command `text` runs writes the global `name` by its rooted name.
+pub(super) fn writes_global(
+    text: &str,
+    name: &str,
+    registry: Registry<'_>,
+    config: LexerConfig,
+    depth: u32,
+) -> bool {
+    !MAX_BRACKET_TEXT_DEPTH.exceeded(depth)
+        && commands(text, config).iter().any(|command| {
+            let Some((head, args)) = command.texts.split_first() else {
+                return false;
+            };
+            let words: Vec<&str> = args.iter().map(String::as_str).collect();
+            let word = |role| {
+                let indices = registry.arg_indices_for_role(head, &words, role);
+                indices
+                    .into_iter()
+                    .filter_map(|index| words.get(index).copied())
+            };
+            word(ArgRole::VarWrite).any(|written| {
+                without_leading_colons(written) != written && variable_base(written) == name
+            }) || word(ArgRole::Body)
+                .any(|body| writes_global(body, name, registry, config, depth + 1))
+        })
+}
+
 /// The variables and elements `text` substitutes, as it spells them.
 pub(super) fn spelled_names(text: &str, config: LexerConfig) -> Vec<String> {
     text.match_indices('$')
@@ -159,6 +186,10 @@ struct Exit {
     after: Option<u32>,
 }
 
+/// Whether a call of the head it is given may set the variable, given whether
+/// the call names it.
+type SetsVariable<'a> = dyn Fn(&str, bool) -> bool + 'a;
+
 /// What one variable's text says of it so far.
 pub(super) struct SpelledReads<'a> {
     base: &'a str,
@@ -166,9 +197,12 @@ pub(super) struct SpelledReads<'a> {
     config: LexerConfig,
     bound: bool,
     exit: Exit,
-    /// Whether the procedure a call spells may set a variable it is given the
-    /// name of.
-    sets_by_name: Option<&'a dyn Fn(&str) -> bool>,
+    /// Whether the procedure a call spells may set the variable, given whether
+    /// the call names it.
+    sets_by_name: Option<&'a SetsVariable<'a>>,
+    /// Whether a shipped command given the name counts as a read of it, where
+    /// the walk only vouches for a read found otherwise.
+    vouches: bool,
     /// Where the walk first came to a read of the variable.
     seen_at: Option<u32>,
     /// Where it was first set, while it stays set.
@@ -189,13 +223,19 @@ impl<'a> SpelledReads<'a> {
             bound,
             exit: Exit::default(),
             sets_by_name: None,
+            vouches: false,
             seen_at: None,
             bound_at: None,
         }
     }
 
-    pub(super) const fn with_procedures(mut self, sets: &'a dyn Fn(&str) -> bool) -> Self {
+    pub(super) const fn with_procedures(mut self, sets: &'a SetsVariable<'a>) -> Self {
         self.sets_by_name = Some(sets);
+        self
+    }
+
+    pub(super) const fn vouching(mut self) -> Self {
+        self.vouches = true;
         self
     }
 
@@ -249,7 +289,7 @@ impl<'a> SpelledReads<'a> {
                     let words: Vec<&str> = args.iter().map(String::as_str).collect();
                     self.registry
                         .call_traits(head, &words)
-                        .contains(Traits::TERMINATES_BLOCK)
+                        .intersects(Traits::TERMINATES_BLOCK | Traits::TRANSFERS_CONTROL)
                 });
             if read.is_some() || self.exit.script {
                 if self.exit.script && depth == 0 {
@@ -461,7 +501,31 @@ impl<'a> SpelledReads<'a> {
         let named: Vec<usize> = (0..words.len())
             .filter(|index| variable_base(words[*index]) == self.base)
             .collect();
-        let first = *named.first()?;
+        // The words an expanded list supplies have no place the grammar knows.
+        if command.expand_word.as_ref().is_some_and(|expand| {
+            command.texts.iter().zip(expand).any(|(text, &expanded)| {
+                expanded
+                    && text
+                        .split(|c: char| !c.is_alphanumeric() && c != '_')
+                        .any(|word| word == self.base)
+            })
+        }) {
+            self.bound = true;
+            return None;
+        }
+        // A procedure defined here that names the global may be called to set it.
+        self.bound |= self
+            .registry
+            .get(head)
+            .is_some_and(|spec| spec.procedure_definition.is_some())
+            && words
+                .last()
+                .is_some_and(|body| writes_global(body, self.base, self.registry, self.config, 0));
+        let Some(&first) = named.first() else {
+            self.bound |= self.registry.get(without_leading_colons(head)).is_none()
+                && self.sets_by_name.is_some_and(|sets| sets(head, false));
+            return None;
+        };
         if traits.contains(Traits::DESTROYS_VARIABLE) {
             self.bound = false;
             return None;
@@ -469,7 +533,12 @@ impl<'a> SpelledReads<'a> {
         let read = [ArgRole::VarRead, ArgRole::VarCell]
             .into_iter()
             .flat_map(|role| self.registry.arg_indices_for_role(head, words, role))
-            .find(|index| named.contains(index));
+            .find(|index| named.contains(index))
+            // A call with the wrong number of words fails before it reads.
+            .filter(|_| {
+                let most = self.registry.get(head).map(|spec| spec.arity.max);
+                most.is_none_or(|most| words.len() <= usize::from(most))
+            });
         let source = script.get(
             command.argv.first()?.span.start() as usize..command.argv.last()?.span.end() as usize,
         )?;
@@ -488,8 +557,8 @@ impl<'a> SpelledReads<'a> {
         let shipped = self.registry.get(without_leading_colons(head)).is_some();
         self.bound |= writes
             || traits.contains(Traits::CREATES_SCOPE_ALIAS)
-            || !shipped && self.sets_by_name.is_some_and(|sets| sets(head));
-        let index = read.or_else(|| (shipped && !self.bound).then_some(first))?;
+            || !shipped && self.sets_by_name.is_some_and(|sets| sets(head, true));
+        let index = read.or_else(|| (self.vouches && shipped && !self.bound).then_some(first))?;
         (!bound && (!writes || read.is_some())).then(|| {
             let token = command.argv[index + 1];
             authored_span(at, token.span.start() as usize, words[index].len())

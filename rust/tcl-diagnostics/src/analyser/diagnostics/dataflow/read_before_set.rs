@@ -180,11 +180,8 @@ impl Analyser {
                 )
             });
             suppress_declared_read_warnings(fu, ctx, declared_flow.as_deref(), &mut w210_min);
-            let reported = w210_min.keys().cloned().collect();
             rbs_trace_count("map_dynamic", w210_min.len());
-            self.emit_w210_read_spans(w210_min, ctx);
-            self.emit_declaration_potential_reads(potential);
-            return reported;
+            return self.emit_single_pass_reads(fu, ctx, w210_min, potential);
         }
 
         // An authored declaration can delimit a diagnostic read without
@@ -239,11 +236,8 @@ impl Analyser {
             )
         });
         suppress_declared_read_warnings(fu, ctx, declared_flow.as_deref(), &mut w210_min);
-        let reported = w210_min.keys().cloned().collect();
         rbs_trace_count("map_chain", w210_min.len());
-        self.emit_w210_read_spans(w210_min, ctx);
-        self.emit_declaration_potential_reads(potential);
-        reported
+        self.emit_single_pass_reads(fu, ctx, w210_min, potential)
     }
 
     fn collect_declared_chain_read_spans<'a, 'b>(
@@ -433,6 +427,70 @@ impl Analyser {
         }
     }
 
+    /// Emits what `definite` and `potential` keep of the reads one run of each
+    /// captured script misses, and answers the names of the definite ones.
+    fn emit_single_pass_reads(
+        &mut self,
+        fu: &tcl_unit::api::FunctionUnit,
+        ctx: &ReadBeforeSetCtx<'_>,
+        mut definite: std::collections::HashMap<String, tcl_lexer::Span>,
+        mut potential: Option<std::collections::HashMap<String, tcl_lexer::Span>>,
+    ) -> HashSet<String> {
+        Self::retain_single_pass_reads(fu, ctx, &mut definite);
+        let reported = definite.keys().cloned().collect();
+        self.emit_w210_read_spans(definite, ctx);
+        if let Some(potential) = &mut potential {
+            Self::retain_single_pass_reads(fu, ctx, potential);
+        }
+        self.emit_declaration_potential_reads(potential);
+        reported
+    }
+
+    /// Leaves out the reads that miss their variable only in a second run of
+    /// captured scripts, or after ones a constraint governs.
+    fn retain_single_pass_reads(
+        fu: &tcl_unit::api::FunctionUnit,
+        ctx: &ReadBeforeSetCtx<'_>,
+        reads: &mut std::collections::HashMap<String, tcl_lexer::Span>,
+    ) {
+        if ctx.supp.repeat_only_undef.is_empty() {
+            return;
+        }
+        reads.retain(|_, span| {
+            super::super::helpers::original_read_occurrence_at_span(fu, *span)
+                .is_none_or(|value| !ctx.supp.repeat_only_undef.contains(&value))
+        });
+    }
+
+    /// Whether `name` is where the interpreter records an error, read after a
+    /// command that catches one.
+    fn may_hold_a_caught_error(
+        &self,
+        ctx: &ReadBeforeSetCtx<'_>,
+        name: &str,
+        read: tcl_lexer::Span,
+    ) -> bool {
+        use tcl_registry::clause_grammar::ClauseTiming;
+        let registry = self.profile_registry();
+        let plain = tcl_syntax::naming::without_leading_colons(name);
+        let Some(profile) = registry.facts().profile() else {
+            return false;
+        };
+        let dialect = tcl_native_model::InvocationDialect::of_profile(profile);
+        (ctx.initial_global || plain != name)
+            && tcl_registry::special_vars::native_error_storage(dialect)
+                .is_some_and(|names| names.iter().any(|it| it.simple_name() == plain))
+            && super::super::helpers::source_slice(
+                &self.source,
+                tcl_lexer::Span::new(0, read.start()),
+            )
+            .is_some_and(|text| {
+                text.split(|c: char| !c.is_alphanumeric() && c != '_')
+                    .filter_map(|word| registry.facts().get(word)?.clause_grammar)
+                    .any(|grammar| grammar.head.timing == ClauseTiming::Protected)
+            })
+    }
+
     pub(super) fn emit_w210_read_spans(
         &mut self,
         spans: std::collections::HashMap<String, tcl_lexer::Span>,
@@ -440,6 +498,7 @@ impl Analyser {
     ) {
         use std::fmt::Write as _;
         let mut entries: Vec<(String, tcl_lexer::Span)> = spans.into_iter().collect();
+        entries.retain(|(name, read)| !self.may_hold_a_caught_error(ctx, name, *read));
         entries.sort_by_key(|(_, s)| s.start());
         for (var, span) in entries {
             rbs_trace_read("emit_read_map", &var, span);
@@ -503,9 +562,11 @@ impl Analyser {
             None => return true,
         };
         let registry = self.profile_registry();
-        let sets_by_name = |head: &str| self.may_set_by_name(head);
+        let sets_by_name =
+            |head: &str, given: bool| self.may_set_in_caller(head, (!given).then_some(name));
         let mut spelled = SpelledReads::new(name, registry.facts(), self.lexer_config(), false)
-            .with_procedures(&sets_by_name);
+            .with_procedures(&sets_by_name)
+            .vouching();
         spelled
             .first_unset(text, fu.abs_span(tcl_lexer::Span::new(at, at)).start())
             .is_some()
@@ -519,11 +580,24 @@ impl Analyser {
 
     /// Whether a call spelled `head` may set a variable of its caller's: no
     /// procedure here answers to it, or one that does spells a command that
-    /// reaches another frame.
-    fn may_set_by_name(&self, head: &str) -> bool {
+    /// reaches another frame, itself or through the procedures it names. Where
+    /// the call does not name the variable, that body must spell it `unnamed`.
+    pub(super) fn may_set_in_caller(&self, head: &str, unnamed: Option<&str>) -> bool {
+        self.may_set_through(head, unnamed, &mut std::collections::HashSet::new())
+    }
+
+    fn may_set_through(
+        &self,
+        head: &str,
+        unnamed: Option<&str>,
+        seen: &mut std::collections::HashSet<String>,
+    ) -> bool {
         let tail = |name: &str| tcl_syntax::naming::key_holder_and_tail(name).1.to_owned();
         let registry = self.profile_registry();
         let head = tail(head);
+        if !seen.insert(head.clone()) {
+            return false;
+        }
         let mut bodies = self
             .result
             .all_procs
@@ -531,13 +605,30 @@ impl Analyser {
             .filter(|(name, _)| tail(name) == head)
             .map(|(_, procedure)| procedure.body_span)
             .peekable();
-        bodies.peek().is_none()
-            || bodies.any(|body| {
-                super::super::helpers::source_slice(&self.source, body).is_none_or(|text| {
-                    text.split(|c: char| !c.is_alphanumeric() && c != '_')
-                        .any(|word| registry.facts().frame_effect(word).is_some())
-                })
+        if bodies.peek().is_none() {
+            return unnamed.is_none();
+        }
+        bodies.any(|body| {
+            super::super::helpers::source_slice(&self.source, body).is_none_or(|text| {
+                let words = || text.split(|c: char| !c.is_alphanumeric() && c != '_');
+                let spelled = unnamed.is_none_or(|name| words().any(|word| word == name));
+                let global = unnamed.is_some_and(|name| {
+                    spelled_reads::writes_global(
+                        text.trim_matches(['{', '}']),
+                        name,
+                        registry.facts(),
+                        self.lexer_config().nested(),
+                        0,
+                    )
+                });
+                global
+                    || words().any(|word| {
+                        spelled && registry.facts().frame_effect(word).is_some()
+                            || self.result.all_procs.keys().any(|name| tail(name) == word)
+                                && self.may_set_through(word, unnamed, seen)
+                    })
             })
+        })
     }
 
     /// Whether the procedure declared at `span` lists `name` among its static

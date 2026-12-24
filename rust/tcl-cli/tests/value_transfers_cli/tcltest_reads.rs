@@ -184,3 +184,89 @@ fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
         .collect();
     check_w210(&cases);
 }
+
+#[test]
+fn w210_tcltest_counts_one_run_of_a_script() {
+    for body in [
+        "if {$i} {unset i}",
+        "if {$i} {puts x}; unset i",
+        "puts $i; unset i",
+    ] {
+        check_tcltest_reads(&format!("set i 1\ntest t1 {{d}} -body {{{body}}}"), &[]);
+    }
+    check_tcltest_reads("set i 1\ntest t1 {d} -body {unset i; puts $i}", &[(4, 34)]);
+}
+
+#[test]
+fn w210_tcltest_does_not_count_on_an_unset_a_constraint_governs() {
+    let skipped = "set i 1\ntest t1$i {d} -constraints none -body {unset i}";
+    check_tcltest_reads(&format!("{skipped}\nputs $i"), &[]);
+    check_tcltest_reads(&format!("{skipped}\ntest t2 {{d}} -body {{puts $i}}"), &[]);
+    check_tcltest_reads(
+        "set i 1\ntest t1 {d} -body {unset i}\ntest t2 {d} -body {puts $i}",
+        &[(5, 25)],
+    );
+}
+
+/// The header most of Tcl's own test files start with. After it, `test` may
+/// be a command the module cannot name, so no read below has an SSA form.
+const CONDITIONAL_TCLTEST: &str = "if {[lsearch [namespace children] ::tcltest] == -1} {\n\
+     package require tcltest 2\nnamespace import -force ::tcltest::*\n}\n";
+
+#[test]
+fn w210_reads_after_a_conditional_tcltest_import() {
+    let cases: Vec<_> = [
+        // A word that spells the name is no read of it.
+        (
+            "test a {d} -body {list one two}\ntest b {d} -body {list {one $two}}",
+            vec![],
+        ),
+        (
+            "test a {d} -body {catch {foreach i j k l} msg}\ntest b {d} -body {proc f {} {set l 1; return $l}}",
+            vec![],
+        ),
+        (
+            "test a {d} -body {catch {set x y z}}\ntest b {d} -body {set x 1; puts $x}",
+            vec![],
+        ),
+        // Nor is one the script never reaches.
+        ("test a {d} -body {while {$argc} {break; puts $i}}", vec![]),
+        ("test a {d} -body {while {$argc} {puts $i; break}}", vec![(5, 39)]),
+        // The errors `catch` records.
+        ("test a {d} -body {list [catch join msg] $msg $errorCode}", vec![]),
+        // Set outside the scripts, by a procedure, or by a package.
+        ("catch {set lib 1}\ntest a {d} -body {puts $lib}", vec![]),
+        ("catch {set ::lib 1}\ntest a {d} -body {puts $::lib}", vec![]),
+        ("test a {d} -body {proc f {} {append ::x 1}; list [f] $x}", vec![]),
+        (
+            "test a {d} -body {proc f {} {append x 1}; list [f] $x}",
+            vec![(5, 52)],
+        ),
+        (
+            "package require opt\ntest a {d} -body {puts $::tcl::OptDescN}",
+            vec![],
+        ),
+        // Set in a caller two frames up.
+        (
+            "proc a {} {b; puts $x}\nproc b {} {c}\nproc c {} {uplevel 2 set x 1}\na",
+            vec![],
+        ),
+        (
+            "proc a {} {b; puts $x}\nproc b {} {c}\nproc c {} {uplevel 2 set y 1}\na",
+            vec![(5, 20)],
+        ),
+        // Set by words an expanded list supplies.
+        (
+            "proc p {} {catch {*}{{info frame 0} res}; return $res}",
+            vec![],
+        ),
+    ]
+    .into_iter()
+    .map(|(text, at)| (format!("{CONDITIONAL_TCLTEST}{text}\n"), at))
+    .collect();
+    check_w210(&cases);
+    // Tcl 8.4 sets `errorCode` when it starts.
+    let source = format!("{CONDITIONAL_TCLTEST}test a {{d}} -body {{puts $errorCode}}\n");
+    assert_eq!(w210_positions(&source, "tcl8.4"), []);
+    assert_eq!(w210_positions(&source, "tcl8.5"), [(5, 24)]);
+}

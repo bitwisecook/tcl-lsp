@@ -248,6 +248,7 @@ impl Analyser {
             ssa: &fu.ssa,
             preserved: &fu.sccp.preserved,
             lifecycles: phi_idx.lifecycles,
+            single_pass: None,
         };
         let Some(cell_name) = fu.ssa.cell_key(symbol) else {
             return false;
