@@ -1,0 +1,80 @@
+   Compiling tcl-lsp-core v0.1.0 (/home/user/tcl-lsp-loop/rust/tcl-lsp-core)
+   Compiling tcl-version v0.1.0 (/home/user/tcl-lsp-loop/rust/tcl-version)
+   Compiling tcl-test-support v0.1.0 (/home/user/tcl-lsp-loop/rust/tcl-test-support)
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp-loop/rust/tcl-spectcl)
+   Compiling f5-xc v0.1.0 (/home/user/tcl-lsp-loop/rust/f5-xc)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/tcl-lsp-loop/rust/tcl-lsp-db)
+   Compiling tcl-spec-studio v0.1.0 (/home/user/tcl-lsp-loop/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/home/user/tcl-lsp-loop/rust/tcl-explorer)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/tcl-lsp-loop/rust/tcl-lsp-server)
+   Compiling tcl-cli-support v0.1.0 (/home/user/tcl-lsp-loop/rust/tcl-cli-support)
+   Compiling tcl-cli v0.1.0 (/home/user/tcl-lsp-loop/rust/tcl-cli)
+    Finished `test` profile [optimized] target(s) in 4m 18s
+     Running tests/cli.rs (target/opt1/debug/build/tcl-cli/bea15f8b4b068d0b/out/cli-bea15f8b4b068d0b)
+
+running 142 tests
+test diag_follows_taint_through_a_same_frame_alias has been running for over 60 seconds
+test diag_orders_reads_in_a_nested_body_of_an_opaque_switch_arm has been running for over 60 seconds
+test irules_cross_event_reads_in_every_condition_form_3166 has been running for over 60 seconds
+
+test result: ok. 142 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 410.67s
+
+     Running tests/miscompile_cli_opt.rs (target/opt1/debug/build/tcl-cli/abd11e2bdf7a834a/out/miscompile_cli_opt-abd11e2bdf7a834a)
+
+running 31 tests
+test a_call_that_breaks_leaves_the_loop has been running for over 60 seconds
+test a_jump_in_a_script_run_elsewhere_leaves_the_loop has been running for over 60 seconds
+test a_jump_in_a_word_leaves_the_loop has been running for over 60 seconds
+test a_link_in_a_word_links_the_frame has been running for over 60 seconds
+test a_jump_in_a_script_run_elsewhere_leaves_the_loop ... FAILED
+test an_operand_that_is_nan_keeps_its_error ... FAILED
+test a_renamed_jump_or_link_is_the_command_it_runs has been running for over 60 seconds
+
+failures:
+
+---- a_jump_in_a_script_run_elsewhere_leaves_the_loop stdout ----
+
+thread 'a_jump_in_a_script_run_elsewhere_leaves_the_loop' (25255) panicked at rust/tcl-cli/tests/miscompile_cli_opt.rs:50:13:
+assertion `left == right` failed: tclsh8.6:
+namespace eval N {proc stop {} {return -code break}}
+proc p {} {
+foreach i {1 2 3} {set n $i; apply {{} {tailcall stop} N}; set n 9}; puts $n
+}
+p
+
+=>
+namespace eval N {proc stop {} {return -code break}}
+proc p {} {
+foreach i {1 2 3} {; apply {{} {tailcall stop} N}; set n 9}; puts $n
+}
+p
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O109  Eliminate dead store
+
+  left: ScriptOutcome { exit_code: Some(1), stdout: [], stderr: [99, 97, 110, 39, 116, 32, 114, 101, 97, 100, 32, 34, 110, 34, 58, 32, 110, 111, 32, 115, 117, 99, 104, 32, 118, 97, 114, 105, 97, 98, 108, 101, 10, 32, 32, 32, 32, 119, 104, 105, 108, 101, 32, 101, 120, 101, 99, 117, 116, 105, 110, 103, 10, 34, 112, 117, 116, 115, 32, 36, 110, 34, 10, 32, 32, 32, 32, 40, 112, 114, 111, 99, 101, 100, 117, 114, 101, 32, 34, 112, 34, 32, 108, 105, 110, 101, 32, 50, 41, 10, 32, 32, 32, 32, 105, 110, 118, 111, 107, 101, 100, 32, 102, 114, 111, 109, 32, 119, 105, 116, 104, 105, 110, 10, 34, 112, 34, 10, 32, 32, 32, 32, 40, 102, 105, 108, 101, 32, 34, 47, 116, 109, 112, 47, 118, 97, 108, 117, 101, 45, 116, 114, 97, 110, 115, 102, 101, 114, 115, 45, 99, 108, 105, 45, 50, 52, 54, 51, 50, 45, 57, 49, 48, 46, 116, 99, 108, 34, 32, 108, 105, 110, 101, 32, 53, 41, 10] }
+ right: ScriptOutcome { exit_code: Some(0), stdout: [49, 10], stderr: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_operand_that_is_nan_keeps_its_error stdout ----
+
+thread 'an_operand_that_is_nan_keeps_its_error' (5715) panicked at rust/tcl-cli/tests/miscompile_cli_opt.rs:36:13:
+assertion `left == right` failed: tclsh8.4:
+puts [catch {if {"NaN" || 2} {puts y}}]
+
+  left: "y\n0\n"
+ right: "1\n"
+
+
+failures:
+    a_jump_in_a_script_run_elsewhere_leaves_the_loop
+    an_operand_that_is_nan_keeps_its_error
+
+test result: FAILED. 29 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 260.19s
+
+error: test failed, to rerun pass `-p tcl-cli --test miscompile_cli_opt`
+error: 1 target failed:
+    `-p tcl-cli --test miscompile_cli_opt`
+EXIT 101

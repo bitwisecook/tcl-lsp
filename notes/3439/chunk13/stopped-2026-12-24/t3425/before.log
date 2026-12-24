@@ -1,0 +1,6882 @@
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x $n} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x $n} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x $n} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x $n} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x $n} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x $n} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x $n} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x $n} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\ne\n4\n0z\n', 0) ('\ne\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x $n} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x $n} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\ne\n4\ne\n0z\n', 0) ('\ne\n\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x $n} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x $n} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x $n} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x $n} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x $n} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x $n} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x $n} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x 5} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x 5} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x 5} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x 5} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x 5} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x 5} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x 5} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x 5} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n5\n0z\n', 0) ('\ne\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x 5} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x 5} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n5\ne\n0z\n', 0) ('\ne\n\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x 5} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x 5} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x 5} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x 5} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x 5} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x 5} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x [f $n]} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x [f $n]} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x [f $n]} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x [f $n]} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x [f $n]} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x [f $n]} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x [f $n]} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x [f $n]} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\ne\n4\n0z\n', 0) ('\ne\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x [f $n]} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x [f $n]} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\ne\n4\ne\n0z\n', 0) ('\ne\n\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x [f $n]} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x [f $n]} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x [f $n]} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x [f $n]} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x [f $n]} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x [f $n]} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x [f $n]} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('4\n4\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n0z\n', 0) ('a\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n0z\n', 0) ('a\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n4\n0z\n', 0) ('a\n\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {puts a; set x $n} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {puts a; } on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n0z\n', 0) ('a\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {puts a; set x $n} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {puts a; } on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\na\n4\n0z\n', 0) ('a\n\na\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n0z\n', 0) ('a\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n4\n0z\n', 0) ('a\n\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {puts a; set x $n} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {puts a; } on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n0z\n', 0) ('a\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {puts a; set x $n} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {puts a; } on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\na\n4\n0z\n', 0) ('a\n\na\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n0z\n', 0) ('a\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n4\n0z\n', 0) ('a\n\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {puts a; set x $n} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {puts a; } on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n0z\n', 0) ('a\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {puts a; set x $n} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {puts a; } on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\na\n4\n0z\n', 0) ('a\n\na\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n0z\n', 0) ('a\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n4\n0z\n', 0) ('a\n\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {puts a; set x $n} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {puts a; } on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n0z\n', 0) ('a\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {puts a; set x $n} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {puts a; } on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\na\n4\n0z\n', 0) ('a\n\na\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\ne\n0z\n', 0) ('a\n\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\ne\n4\n0z\n', 0) ('a\n\ne\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {puts a; set x $n} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {puts a; } on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\ne\n0z\n', 0) ('a\n\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {puts a; set x $n} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {puts a; } on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\ne\na\n4\ne\n0z\n', 0) ('a\n\ne\na\n\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n0z\n', 0) ('a\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n4\n0z\n', 0) ('a\n\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {puts a; set x $n} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {puts a; } on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n0z\n', 0) ('a\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {puts a; set x $n} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {puts a; } on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\na\n4\n0z\n', 0) ('a\n\na\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n0z\n', 0) ('a\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n4\n0z\n', 0) ('a\n\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {puts a; set x $n} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {puts a; } on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n0z\n', 0) ('a\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {puts a; set x $n} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {puts a; } on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\na\n4\n0z\n', 0) ('a\n\na\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n0z\n', 0) ('a\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {puts a; set x $n} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {puts a; } trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n4\n0z\n', 0) ('a\n\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {puts a; set x $n} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {puts a; } trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\n0z\n', 0) ('a\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {puts a; set x $n} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {puts a; } trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('a\n4\na\n4\n0z\n', 0) ('a\n\na\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set w 1; set x $w} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O126  Remove unused variable assignment
+-- ('1\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set w 1; set x $w} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O126  Remove unused variable assignment
+-- ('1\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set w 1; set x $w} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O126  Remove unused variable assignment
+-- ('1\n1\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set w 1; set x $w} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O126  Remove unused variable assignment
+-- ('1\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set w 1; set x $w} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O126  Remove unused variable assignment
+-- ('1\n1\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set w 1; set x $w} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O126  Remove unused variable assignment
+-- ('1\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set w 1; set x $w} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O126  Remove unused variable assignment
+-- ('1\n1\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set w 1; set x $w} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O126  Remove unused variable assignment
+-- ('1\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set w 1; set x $w} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O126  Remove unused variable assignment
+-- ('1\n1\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {set x 5}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {set x 5}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {set x 5}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {set x 5}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {set x 5}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {set x 5}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {set x 5}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {set x 5}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n5\n0z\n', 0) ('\ne\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {set x 5}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {set x 5}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n5\ne\n0z\n', 0) ('\ne\n\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {set x 5}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {set x 5}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {set x 5}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {set x 5}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5}} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {}} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {set x 5}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {set x 5}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {set x 5} else {set x 6}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {} else {}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {set x 5} else {set x 6}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {} else {}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {set x 5} else {set x 6}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {} else {}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {set x 5} else {set x 6}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {} else {}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {set x 5} else {set x 6}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {} else {}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {set x 5} else {set x 6}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {} else {}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {set x 5} else {set x 6}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {} else {}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {set x 5} else {set x 6}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {} else {}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\ne\n5\n0z\n', 0) ('\ne\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {set x 5} else {set x 6}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {} else {}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {set x 5} else {set x 6}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {} else {}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\ne\n5\ne\n0z\n', 0) ('\ne\n\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {set x 5} else {set x 6}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {} else {}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {set x 5} else {set x 6}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {} else {}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {set x 5} else {set x 6}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {} else {}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {set x 5} else {set x 6}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {} else {}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {if {$n} {set x 5} else {set x 6}} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {if {$n} {} else {}} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {set x 5} else {set x 6}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {if {$n} {} else {}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {set x 5} else {set x 6}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {if {$n} {} else {}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n0z\n', 0) ('i\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n0z\n', 0) ('i\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n5\n0z\n', 0) ('i\n\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {try {set x 5} finally {puts i}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {try {} finally {puts i}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n0z\n', 0) ('i\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {set x 5} finally {puts i}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {} finally {puts i}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\ni\n5\n0z\n', 0) ('i\n\ni\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n0z\n', 0) ('i\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n5\n0z\n', 0) ('i\n\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {try {set x 5} finally {puts i}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {try {} finally {puts i}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n0z\n', 0) ('i\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {set x 5} finally {puts i}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {} finally {puts i}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\ni\n5\n0z\n', 0) ('i\n\ni\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n0z\n', 0) ('i\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n5\n0z\n', 0) ('i\n\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {try {set x 5} finally {puts i}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {try {} finally {puts i}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n0z\n', 0) ('i\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {set x 5} finally {puts i}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {} finally {puts i}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\ni\n5\n0z\n', 0) ('i\n\ni\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n0z\n', 0) ('i\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n5\n0z\n', 0) ('i\n\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {try {set x 5} finally {puts i}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {try {} finally {puts i}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n0z\n', 0) ('i\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {set x 5} finally {puts i}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {} finally {puts i}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\ni\n5\n0z\n', 0) ('i\n\ni\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\ne\n0z\n', 0) ('i\n\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\ne\n5\n0z\n', 0) ('i\n\ne\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {try {set x 5} finally {puts i}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {try {} finally {puts i}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\ne\n0z\n', 0) ('i\n\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {set x 5} finally {puts i}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {} finally {puts i}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\ne\ni\n5\ne\n0z\n', 0) ('i\n\ne\ni\n\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n0z\n', 0) ('i\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n5\n0z\n', 0) ('i\n\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {try {set x 5} finally {puts i}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {try {} finally {puts i}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n0z\n', 0) ('i\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {set x 5} finally {puts i}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {} finally {puts i}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\ni\n5\n0z\n', 0) ('i\n\ni\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n0z\n', 0) ('i\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n5\n0z\n', 0) ('i\n\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {try {set x 5} finally {puts i}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {try {} finally {puts i}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n0z\n', 0) ('i\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {set x 5} finally {puts i}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {} finally {puts i}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\ni\n5\n0z\n', 0) ('i\n\ni\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n0z\n', 0) ('i\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} finally {puts i}} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} finally {puts i}} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n5\n0z\n', 0) ('i\n\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {try {set x 5} finally {puts i}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {try {} finally {puts i}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\n0z\n', 0) ('i\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {set x 5} finally {puts i}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {} finally {puts i}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('i\n5\ni\n5\n0z\n', 0) ('i\n\ni\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {try {set x 5} on ok q {set v $q}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {try {} on ok q {set v $q}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {set x 5} on ok q {set v $q}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {} on ok q {set v $q}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {try {set x 5} on ok q {set v $q}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {try {} on ok q {set v $q}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {set x 5} on ok q {set v $q}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {} on ok q {set v $q}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {try {set x 5} on ok q {set v $q}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {try {} on ok q {set v $q}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {set x 5} on ok q {set v $q}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {} on ok q {set v $q}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {try {set x 5} on ok q {set v $q}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {try {} on ok q {set v $q}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {set x 5} on ok q {set v $q}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {} on ok q {set v $q}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n5\n0z\n', 0) ('\ne\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {try {set x 5} on ok q {set v $q}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {try {} on ok q {set v $q}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {set x 5} on ok q {set v $q}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {} on ok q {set v $q}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n5\ne\n0z\n', 0) ('\ne\n\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {try {set x 5} on ok q {set v $q}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {try {} on ok q {set v $q}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {set x 5} on ok q {set v $q}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {} on ok q {set v $q}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {try {set x 5} on ok q {set v $q}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {try {} on ok q {set v $q}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {set x 5} on ok q {set v $q}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {} on ok q {set v $q}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {try {set x 5} on ok q {set v $q}} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {try {} on ok q {set v $q}} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {try {set x 5} on ok q {set v $q}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {try {} on ok q {set v $q}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {set x 5} on ok q {set v $q}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {try {} on ok q {set v $q}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {eval {set x 5}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {eval {}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {eval {set x 5}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {eval {}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {eval {set x 5}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {eval {}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {eval {set x 5}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {eval {}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {eval {set x 5}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {eval {}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {eval {set x 5}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {eval {}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {eval {set x 5}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {eval {}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {eval {set x 5}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {eval {}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n5\n0z\n', 0) ('\ne\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {eval {set x 5}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {eval {}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {eval {set x 5}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {eval {}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n5\ne\n0z\n', 0) ('\ne\n\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {eval {set x 5}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {eval {}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {eval {set x 5}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {eval {}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {eval {set x 5}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {eval {}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {eval {set x 5}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {eval {}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {eval {set x 5}} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {eval {}} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {eval {set x 5}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {eval {}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {eval {set x 5}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {eval {}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set a(k) 5} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set a(k) 5} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set a(k) 5} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set a(k) 5} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n5\n0z\n', 0) ('\ne\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set a(k) 5} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set a(k) 5} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set a(k) 5} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set a(k) 5} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on ok r {set x $r}; puts $x
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {set x $r}; puts $x
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on ok r {set x $r}; puts $x
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {set x $r}; puts $x
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set a(k) 5} on ok r {set x $r}; puts $x}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {} on ok r {set x $r}; puts $x}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set a(k) 5} on ok r {set x $r}; puts $x}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {} on ok r {set x $r}; puts $x}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0\n', 0) ('\n0\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n6\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x 5; set x 6} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {; } on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x 5; set x 6} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {; } on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n6\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n6\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x 5; set x 6} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {; } on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x 5; set x 6} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {; } on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n6\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n6\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x 5; set x 6} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {; } on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x 5; set x 6} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {; } on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n6\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n6\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x 5; set x 6} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {; } on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x 5; set x 6} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {; } on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n6\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\ne\n6\n0z\n', 0) ('\ne\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x 5; set x 6} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {; } on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x 5; set x 6} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {; } on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\ne\n6\ne\n0z\n', 0) ('\ne\n\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n6\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x 5; set x 6} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {; } on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x 5; set x 6} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {; } on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n6\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n6\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x 5; set x 6} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {; } on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x 5; set x 6} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {; } on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n6\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 5; set x 6} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n6\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {set x 5; set x 6} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {; } trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {set x 5; set x 6} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {; } trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+-- ('6\n6\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 1; incr x} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O109  Eliminate dead store
+-- ('2\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 1; incr x} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O109  Eliminate dead store
+-- ('2\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 1; incr x} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O109  Eliminate dead store
+-- ('2\n2\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 1; incr x} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O109  Eliminate dead store
+-- ('2\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 1; incr x} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O109  Eliminate dead store
+-- ('2\n2\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 1; incr x} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O109  Eliminate dead store
+-- ('2\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 1; incr x} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O109  Eliminate dead store
+-- ('2\n2\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 1; incr x} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O109  Eliminate dead store
+-- ('2\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {set x 1; incr x} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {; } on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O108  Eliminate transitively dead code
+# O109  Eliminate dead store
+-- ('2\n2\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} on ok r {}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {uplevel 0 {set x 5}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {uplevel 0 {}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {uplevel 0 {set x 5}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {uplevel 0 {}} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} on ok {r o} {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} on ok {r o} {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {uplevel 0 {set x 5}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {uplevel 0 {}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {uplevel 0 {set x 5}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {uplevel 0 {}} on ok {r o} {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} on 0 r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} on 0 r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {uplevel 0 {set x 5}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {uplevel 0 {}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {uplevel 0 {set x 5}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {uplevel 0 {}} on 0 r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} on ok r {set y $r; puts $y}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} on ok r {set y $r; puts $y}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {uplevel 0 {set x 5}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {uplevel 0 {}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {uplevel 0 {set x 5}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {uplevel 0 {}} on ok r {set y $r; puts $y}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} on ok r {puts $r} finally {puts e}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} on ok r {puts $r} finally {puts e}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n5\n0z\n', 0) ('\ne\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {uplevel 0 {set x 5}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {uplevel 0 {}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n0z\n', 0) ('\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {uplevel 0 {set x 5}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {uplevel 0 {}} on ok r {puts $r} finally {puts e}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\ne\n5\ne\n0z\n', 0) ('\ne\n\ne\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} on error e {puts $e} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} on error e {puts $e} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {uplevel 0 {set x 5}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {uplevel 0 {}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {uplevel 0 {set x 5}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {uplevel 0 {}} on error e {puts $e} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} on ok r - on error r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} on ok r - on error r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {uplevel 0 {set x 5}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {uplevel 0 {}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {uplevel 0 {set x 5}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {uplevel 0 {}} on ok r - on error r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} trap NONE r {puts t} on ok r {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {try {uplevel 0 {set x 5}} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {try {uplevel 0 {}} trap NONE r {puts t} on ok r {puts $r}
+catch {puts $r}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {if {$n} {try {uplevel 0 {set x 5}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {if {$n} {try {uplevel 0 {}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n0z\n', 0) ('\n0z\n', 0)
+== 8.6
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {uplevel 0 {set x 5}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+--
+proc f x {return $x}
+proc p n {foreach j {1 2} {try {uplevel 0 {}} trap NONE r {puts t} on ok r {puts $r}}
+return z}
+puts [catch {p 4} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+-- ('5\n5\n0z\n', 0) ('\n\n0z\n', 0)
+
+2156 runs 410 wrong

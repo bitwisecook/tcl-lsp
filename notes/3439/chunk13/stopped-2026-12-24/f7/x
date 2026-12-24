@@ -1,0 +1,4 @@
+namespace eval N {proc stop {} {return -code break}}
+if {[info tclversion] < 8.6} {proc N::tailcall {c} {return -code break}}
+proc p {} {set n 0; foreach i {1 2 3} {set n $i; apply {{} {tailcall stop} N}; set n 9}; puts $n}
+p
