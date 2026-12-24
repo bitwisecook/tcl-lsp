@@ -1406,14 +1406,14 @@ impl CodegenCtx<'_> {
         // `*` and `$args`, changing the callee's argv (notably Tcltest's
         // `catch {Configure {*}$args}`).
         if self.recognises_expand_syntax() && body.contains("{*}") {
-            let expanded = parse_cmd_parts_expand(body);
+            let expanded = parse_cmd_parts_expand(body, self.word_config());
             if expanded.iter().any(|(_, _, expand)| *expand) {
                 self.emit_expanded_cmd_subst(&expanded);
                 self.seen_generic_invoke = true;
                 return;
             }
         }
-        let body_parts = parse_cmd_parts(body);
+        let body_parts = parse_cmd_parts(body, self.word_config());
         if body_parts.is_empty() {
             self.push_lit("");
             return;
@@ -1853,7 +1853,7 @@ impl CodegenCtx<'_> {
 
     /// Compile one command of a try/on handler body.
     fn emit_try_handler_command(&mut self, body_text: &str) {
-        let parts = parse_cmd_parts(body_text);
+        let parts = parse_cmd_parts(body_text, self.word_config());
         if parts.is_empty() {
             self.push_lit("");
             return;
