@@ -439,9 +439,10 @@ impl ResolvedCall<'_> {
         let (operation, dictionary) = match self.sub {
             Some(sub) => (sub.name, 1),
             None => (
-                tcl_syntax::naming::without_leading_colons(self.spec.name)
-                    .strip_prefix(tcl_syntax::naming::without_leading_colons(namespace))?
-                    .strip_prefix("::")?,
+                tcl_syntax::naming::authored_namespace_hint_tail(
+                    tcl_syntax::naming::without_leading_colons(self.spec.name),
+                    tcl_syntax::naming::without_leading_colons(namespace),
+                )?,
                 0,
             ),
         };

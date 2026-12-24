@@ -225,6 +225,11 @@ pub(super) const NAME_DELIMITER_OTHER_TEXT: &[(&str, usize, &str)] = &[
         1,
         "hash input of a seed and an address range",
     ),
+    (
+        "rust/tcl-registry/src/native_ids.rs",
+        4,
+        "hook id of a command, a member and a hook family",
+    ),
 ];
 
 /// String methods that split, find or strip a qualified name by its separator.

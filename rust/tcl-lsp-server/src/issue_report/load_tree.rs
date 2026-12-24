@@ -40,6 +40,10 @@ use tcl_diagnostics::auto_path_eval::{
 };
 use tcl_ide_workspace::package_index::{PackageInfo, PackageOrigin};
 use tcl_ide_workspace::package_resolver::PackagePrefer;
+use tcl_syntax::naming::{
+    authored_namespace_hint_tail, is_absolute, key_holder_and_tail, qualifier_segments,
+    root_unrooted_key,
+};
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::Uri;
 
@@ -276,11 +280,7 @@ impl<'a> Walker<'a> {
             .analysis
             .all_procs
             .keys()
-            .filter_map(|name| {
-                absolute(name)
-                    .rsplit_once("::")
-                    .map(|(ns, _)| ns.to_owned())
-            })
+            .map(|name| key_holder_and_tail(&absolute(name)).0.to_owned())
             .collect();
         self.namespaces.push((node, defined));
         let sites = self.sites(&file).await;
@@ -394,8 +394,9 @@ impl<'a> Walker<'a> {
             let namespace = call
                 .resolution_candidates
                 .first()
-                .and_then(|candidate| candidate.rsplit_once("::"))
-                .map_or("::", |(ns, _)| if ns.is_empty() { "::" } else { ns });
+                .map(|candidate| key_holder_and_tail(candidate).0)
+                .filter(|holder| !holder.is_empty())
+                .unwrap_or("::");
             let files = resolver.resolve_auto_command(&call.name, namespace);
             // A command the interpreter defines itself is never auto-loaded.
             let builtin = registry
@@ -711,9 +712,7 @@ impl<'a> Walker<'a> {
             }
             return;
         }
-        let wanted = absolute(pattern)
-            .rsplit_once("::")
-            .map_or_default(|(ns, _)| ns.to_owned());
+        let wanted = key_holder_and_tail(&absolute(pattern)).0.to_owned();
         if let Some((node, _)) = self
             .namespaces
             .iter()
@@ -723,11 +722,13 @@ impl<'a> Walker<'a> {
             self.already_loaded(&edge, node, reach.repeat(node));
             return;
         }
-        let prefix = format!("{wanted}::");
         let defined = self
             .workspace_procs
             .iter()
-            .filter(|(name, _)| name.starts_with(&prefix))
+            .filter(|(name, _)| {
+                key_holder_and_tail(name).0 == wanted
+                    || authored_namespace_hint_tail(name, &wanted).is_some()
+            })
             .map(|(_, uri)| uri.clone())
             .min();
         match defined {
@@ -786,7 +787,7 @@ impl<'a> Walker<'a> {
             return None;
         }
         let levels = match info.origin() {
-            PackageOrigin::Module => 1 + info.name.matches("::").count(),
+            PackageOrigin::Module => qualifier_segments(info.name.as_bytes()).len(),
             PackageOrigin::PkgIndex => 2,
         };
         info.pkg_index_path
@@ -1074,10 +1075,10 @@ fn with(base: &Value, extra: Value) -> Value {
 }
 
 fn absolute(name: &str) -> String {
-    if name.starts_with("::") {
+    if is_absolute(name) {
         name.to_owned()
     } else {
-        format!("::{name}")
+        root_unrooted_key(name)
     }
 }
 

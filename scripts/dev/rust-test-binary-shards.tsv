@@ -407,6 +407,7 @@
 4	tcl-cli-support-it::it_4	test	tcl-cli-support-it	it_4
 4	tcl-cli::bin/tcl	bin	tcl-cli	tcl
 4	tcl-cli::cli	test	tcl-cli	cli
+4	tcl-cli::report	test	tcl-cli	report
 4	tcl-codegen-it::codegen_depth	test	tcl-codegen-it	codegen_depth
 4	tcl-codegen-it::wasm_tiers	test	tcl-codegen-it	wasm_tiers
 4	tcl-compiler-it	lib	tcl-compiler-it	tcl_compiler_it

@@ -9,7 +9,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | Axis | Waived sites |
 |---|---|
 | command | 6 |
-| subcommands | 12 |
+| subcommands | 13 |
 | clause_grammar | 2 |
 | definition_body | 11 |
 | options | 12 |
@@ -67,6 +67,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | options | the substitution option table offers the hardening edit | `rust/tcl-ide-edit/src/code_actions/context_diagnostics.rs` | 2 | site | the hardening edit rewrites subst's own option word |
 | special_vars | the snit definition grammar declares its implicit variables | `rust/tcl-diagnostics/src/analyser/oo/snit.rs` | 1 | site | snit's implicit type variable in a typemethod body |
 | special_vars | the special-variable table marks the package search path | `rust/tcl-diagnostics/src/analyser/handlers/code_loading.rs` | 1 | site | the auto_path special variable |
+| subcommands | that table names its rows | `rust/tcl-diagnostics/src/analyser/handlers/load_time_ensembles.rs` | 1 | site | namespace ensemble configure, already resolved by the shared subcommand table |
 | subcommands | the native compilation descriptor selects them | `rust/tcl-codegen/src/codegen/control_flow/release_compiles.rs` | 3 | site | dict's scoping subcommands in codegen |
 | subcommands | the resolved invocation's selected subcommand is read | `rust/tcl-diagnostics/src/analyser/handlers/ensembles.rs` | 1 | site | a dict merge value shape |
 | subcommands | the resolved invocation's selected subcommand is read | `rust/tcl-diagnostics/src/analyser/handlers/ensembles.rs` | 2 | site | namespace ensemble create and configure |

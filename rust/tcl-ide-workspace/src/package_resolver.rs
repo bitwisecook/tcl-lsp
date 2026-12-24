@@ -1068,15 +1068,15 @@ impl<Host: LoaderIndexAnalysis> PackageResolver<Host> {
     /// `auto_index` keys that share its qualifiers. Sorted by command name.
     #[must_use]
     pub fn resolve_auto_import(&self, pattern: &str, namespace: &str) -> Vec<(&str, &[PathBuf])> {
-        if !pattern.contains("::") {
+        use tcl_syntax::naming::key_holder_and_tail;
+        if !tcl_syntax::naming::is_qualified(pattern.as_bytes()) {
             return Vec::new();
         }
-        let qualifiers = |name: &str| name.rsplit_once("::").map_or("", |(ns, _)| ns).to_owned();
         let mut hits: Vec<(&str, &[PathBuf])> = Vec::new();
         for candidate in auto_qualify(pattern, namespace) {
-            let wanted = qualifiers(&candidate);
+            let (wanted, _) = key_holder_and_tail(&candidate);
             for (name, files) in &self.auto_index {
-                if qualifiers(name) == wanted
+                if key_holder_and_tail(name).0 == wanted
                     && tcl_syntax::glob::string_match(&candidate, name)
                     && !hits.iter().any(|(seen, _)| *seen == name.as_str())
                 {
