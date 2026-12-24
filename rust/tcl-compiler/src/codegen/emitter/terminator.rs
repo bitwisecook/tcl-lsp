@@ -421,18 +421,21 @@ impl CodegenCtx<'_> {
                 break;
             }
             // A jump table keys on *literal* strings, so only a pattern that
-            // is one qualifies: a braced arm list's decoded element, or the
-            // `Literal` shape. A substituting pattern
+            // is one qualifies: a braced arm list's decoded element, a word
+            // with nothing to substitute, or the `Literal` shape. A
+            // substituting pattern
             // (the multi-word `switch $s $pat …` form) has no key until run
             // time and keeps the branch chain.
             let (ExprNode::Literal { text: pattern, .. }
-            | ExprNode::CompiledWord {
-                text: pattern,
-                braced: true,
-            }) = right.as_ref()
+            | ExprNode::CompiledWord { text: pattern, .. }) = right.as_ref()
             else {
                 break;
             };
+            if matches!(right.as_ref(), ExprNode::CompiledWord { braced: false, .. })
+                && (tcl_syntax::naming::word_is_dynamic(pattern, false) || pattern.contains('\\'))
+            {
+                break;
+            }
 
             let this_subject = render_expr(left);
             match &subject {

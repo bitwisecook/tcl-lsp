@@ -341,27 +341,18 @@ pub enum ExprNode {
         end: ExprOffset,
     },
 
-    /// A word already reduced to its **value**, carrying the compiled-word
-    /// substitution convention rather than expression-source semantics.
+    /// A word of a command as an operand, substituted as any word is and never
+    /// read as expression source: the subject or a pattern of a `switch`,
+    /// which `TclCompileSwitchCmd` pushes through `TclCompileTokens`. The
+    /// expression parser never produces it.
     ///
-    /// The expression parser never produces this: it is an IR-level operand for
-    /// a construct whose operand is a *word*, not an expression — today only a
-    /// `switch` subject, which `TclCompileSwitchCmd` pushes through
-    /// `TclCompileTokens`. [`Self::String`] cannot carry it, because that
-    /// variant's text is *source including delimiters* and a value that merely
-    /// looks like a braced word (`switch -- "{abc}"`, whose value is the
-    /// five-character `{abc}`) is then read back as one and stripped.
-    ///
-    /// The two conventions really do differ, which is why re-encoding the
-    /// value as a `String` operand is not an option either: under the
-    /// compiled-word rule a surviving bare `$` is data and only `${…}`
-    /// substitutes, while an expression's quoted operand substitutes `$var`
-    /// too.
+    /// [`Self::String`] cannot carry one: that text is source including its
+    /// delimiters, so `switch -- "{abc}"`, whose value is the five characters
+    /// `{abc}`, would lose its braces.
     CompiledWord {
-        /// The word's value.
+        /// The word without its delimiters.
         text: String,
-        /// Whether the word was braced, so its value suppresses substitution
-        /// outright.
+        /// Whether the word was braced, so that its text is its value.
         braced: bool,
     },
 
