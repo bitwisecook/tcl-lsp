@@ -218,6 +218,8 @@ pub fn spec() -> CommandSpec {
             return_value: "An empty string.",
         }),
         forms: FORMS,
+        // The library procedure switches on the full spellings.
+        prefix_matching: PrefixMatching::Strict,
         options: OPTIONS,
         ..CommandSpec::DEFAULT
     }

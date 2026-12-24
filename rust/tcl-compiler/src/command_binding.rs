@@ -4556,7 +4556,7 @@ fn apply_may_binding_transition(
                     bindings.replace(key, BTreeSet::from([binding]));
                 }
             } else {
-                bindings.mark_opaque_binding_mutation();
+                bindings.mark_unnameable_rebinding_subject();
             }
         }
         CommandBindingTransition::Unknown { .. } => bindings.mark_unnameable_rebinding_subject(),
@@ -5718,6 +5718,17 @@ impl ModuleCommandMutations {
         !self.import_shadowed(proc_name) && !self.rebound.contains(&nqn(proc_name))
     }
 
+    /// Whether no rebinding the module writes can give `proc_name` to another
+    /// command, so a call the procedure makes to itself runs its own body
+    /// again. A computed subject (`proc [namespace current]::f …`) may be this
+    /// name; a `package require` or a computed head is not one.
+    #[must_use]
+    pub(crate) fn keeps_proc_binding(&self, proc_name: &str) -> bool {
+        self.observed_proc_binding(proc_name)
+            && !self.several_targets.contains(&nqn(proc_name))
+            && !self.has_unnameable_rebinding_subject()
+    }
+
     /// Whether a `rename` or `interp alias` in the module names a command
     /// whose last component is `tail` in a namespace other than the global
     /// one — a candidate for shadowing the relative head `tail` in whichever
@@ -5925,60 +5936,14 @@ fn collect_proc_rebindings(
     {
         for fact in transitions.facts() {
             match &fact.transition {
-                StateTransition::CommandBinding(CommandBindingTransition::Move { from, to }) => {
-                    let (Some(from), Some(to)) = (literal_subject(from), literal_subject(to))
-                    else {
+                StateTransition::CommandBinding(transition) => {
+                    let Some(names) = rebound_names(transition) else {
                         mark_unknown_subject(rebind);
                         return;
                     };
-                    insert_rebound_candidates(from, namespace, rebound);
-                    if !to.is_empty() {
-                        insert_rebound_candidates(to, namespace, rebound);
-                    }
-                }
-                StateTransition::CommandBinding(CommandBindingTransition::Delete {
-                    interpreter,
-                    name,
-                }) => {
-                    let affects_current = match interpreter {
-                        None => true,
-                        Some(subject) => match literal_subject(subject) {
-                            Some("") => true,
-                            Some(_) => false,
-                            None => {
-                                mark_unknown_subject(rebind);
-                                return;
-                            }
-                        },
-                    };
-                    if affects_current {
-                        let Some(name) = literal_subject(name) else {
-                            mark_unknown_subject(rebind);
-                            return;
-                        };
+                    for name in names {
                         insert_rebound_candidates(name, namespace, rebound);
                     }
-                }
-                StateTransition::CommandBinding(CommandBindingTransition::Alias {
-                    source_interpreter,
-                    alias,
-                    ..
-                }) => {
-                    let Some(source_interpreter) = literal_subject(source_interpreter) else {
-                        mark_unknown_subject(rebind);
-                        return;
-                    };
-                    if source_interpreter.is_empty() {
-                        let Some(alias) = literal_subject(alias) else {
-                            mark_unknown_subject(rebind);
-                            return;
-                        };
-                        insert_rebound_candidates(alias, namespace, rebound);
-                    }
-                }
-                StateTransition::CommandBinding(CommandBindingTransition::Unknown { .. }) => {
-                    mark_unknown_subject(rebind);
-                    return;
                 }
                 StateTransition::Widen(widening)
                     if widening
@@ -6009,21 +5974,7 @@ fn collect_proc_rebindings(
                         return;
                     }
                 }
-                // A coroutine or a child interpreter takes the name from any
-                // procedure that had it.
-                StateTransition::CommandBinding(CommandBindingTransition::Define {
-                    name,
-                    kind: CommandBindingDefinitionKind::Command,
-                }) => {
-                    if let Some(name) = literal_subject(name) {
-                        insert_rebound_candidates(name, namespace, rebound);
-                    } else {
-                        mark_unknown_subject(rebind);
-                        return;
-                    }
-                }
-                StateTransition::CommandBinding(CommandBindingTransition::Define { .. })
-                | StateTransition::Interpreter(_)
+                StateTransition::Interpreter(_)
                 | StateTransition::VariableCellAlias(_)
                 | StateTransition::Trace(_)
                 | StateTransition::ObjectDispatch(_)
@@ -6031,6 +5982,47 @@ fn collect_proc_rebindings(
             }
         }
     }
+}
+
+/// The names in this interpreter that `transition` takes from the procedures
+/// that had them, or `None` when it does not spell one of them.
+fn rebound_names(transition: &CommandBindingTransition) -> Option<Vec<&str>> {
+    let names = match transition {
+        CommandBindingTransition::Move { from, to } => {
+            let (from, to) = (literal_subject(from)?, literal_subject(to)?);
+            if to.is_empty() {
+                vec![from]
+            } else {
+                vec![from, to]
+            }
+        }
+        CommandBindingTransition::Delete { interpreter, name } => {
+            match interpreter.as_ref().map(literal_subject) {
+                None | Some(Some("")) => vec![literal_subject(name)?],
+                Some(Some(_)) => Vec::new(),
+                Some(None) => return None,
+            }
+        }
+        CommandBindingTransition::Alias {
+            source_interpreter,
+            alias,
+            ..
+        } => {
+            if literal_subject(source_interpreter)?.is_empty() {
+                vec![literal_subject(alias)?]
+            } else {
+                Vec::new()
+            }
+        }
+        // A coroutine or a child interpreter replaces a procedure.
+        CommandBindingTransition::Define {
+            name,
+            kind: CommandBindingDefinitionKind::Command,
+        } => vec![literal_subject(name)?],
+        CommandBindingTransition::Define { .. } => Vec::new(),
+        CommandBindingTransition::Unknown { .. } => return None,
+    };
+    Some(names)
 }
 
 /// Record every name a bare `rename` / `interp alias` argument could

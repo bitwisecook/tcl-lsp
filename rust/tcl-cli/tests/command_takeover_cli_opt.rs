@@ -18,7 +18,8 @@
 
 //! `tcl opt` does not evaluate a call as the builtin or procedure its name
 //! had before `coroutine NAME` or `interp create NAME` took it (#3262), nor as
-//! the last of the commands an alias has named (#3282).
+//! the last of the commands an alias has named (#3282). Nor does it make a loop
+//! of a procedure that another takes the name of while it runs (#3385).
 
 mod common;
 
@@ -29,7 +30,7 @@ mod reports;
 mod rewrite;
 
 use common::tclshs_from;
-use reports::run_tclsh;
+use reports::{diagnostics_at, run_tclsh};
 use rewrite::{opt_under, rewrite_behaves_alike};
 
 /// Each program succeeds, and its rewrite behaves alike, on every release from
@@ -150,4 +151,89 @@ fn an_alias_of_one_command_is_still_evaluated() {
         let report = opt_under(source, "8.6");
         assert!(!report.contains("puts $n"), "{source}\n{report}");
     }
+}
+
+/// Not turned into a loop: the second call of each reaches another command.
+#[test]
+fn a_procedure_that_is_replaced_while_it_runs_keeps_its_self_call_3385() {
+    assert_rewrites_behave_alike(&[
+        (
+            "8.4",
+            "proc ::f {n} {\n proc [namespace current]::f {n} {return new$n}\n return [f $n]\n}\nputs [f 1]\n",
+        ),
+        (
+            "8.4",
+            "proc g {} {proc [namespace current]::f {n} {return new$n}}\nproc f {n} {\n g\n return [f $n]\n}\nputs [f 1]\n",
+        ),
+        (
+            "8.4",
+            "proc f {n} {\n rename f old\n proc h {n} {return h$n}\n rename h f\n return [f $n]\n}\nputs [f 1]\n",
+        ),
+        (
+            "8.4",
+            "proc f {n} {\n set me f\n rename $me \"\"\n interp alias {} $me {} append x\n return [f $n]\n}\nputs [f 1]\n",
+        ),
+        (
+            "8.4",
+            "proc f {n} {\n if {$n > 2} {return done$n}\n if {$n == 2} {proc [namespace current]::f n {return new$n}}\n return [f [expr {$n+1}]]\n}\nputs [f 1]\n",
+        ),
+        (
+            "8.4",
+            "proc f {n} {\n proc [namespace current]::f {n} {return new$n}\n f $n\n}\nputs [f 1]\n",
+        ),
+        (
+            "8.4",
+            "proc f {n} {\n set x [proc f {n} {return new$n}]\n return [f $n]\n}\nputs [f 1]\n",
+        ),
+        (
+            "8.4",
+            "proc f {n} {\n if {[catch {proc [namespace current]::f {n} {return new$n}}]} {return bad}\n return [f $n]\n}\nputs [f 1]\n",
+        ),
+        (
+            "8.4",
+            "proc f {n} {\n interp alias {} f {} string length\n return [f $n]\n}\nputs [f abc]\n",
+        ),
+        (
+            "8.6",
+            "proc f {n} {\n coroutine f eval {yield 1; expr {40+2}}\n return [f $n]\n}\nputs [f 1]\n",
+        ),
+        (
+            "8.5",
+            "proc f {n m} {\n proc [namespace current]::f {n m} {return new$n$m}\n return [f $m $n]\n}\nputs [f 1 2]\n",
+        ),
+    ]);
+}
+
+#[test]
+fn a_procedure_no_one_replaces_still_becomes_a_loop() {
+    for source in [
+        "proc f {n} {\n if {$n > 5} {return $n}\n return [f [expr {$n+1}]]\n}\nputs [f 1]\n",
+        "package require Tcl\nproc f {n} {\n if {$n > 5} {return $n}\n return [f [expr {$n+1}]]\n}\nputs [f 1]\n",
+        "proc other {} {proc third {} {return 3}; third}\nproc f {n} {\n if {$n > 5} {return $n}\n return [f [expr {$n+1}]]\n}\nputs [f 1][other]\n",
+    ] {
+        let report = opt_under(source, "8.6");
+        assert!(report.contains("while {1}"), "{source}\n{report}");
+    }
+}
+
+#[test]
+fn a_computed_definition_in_a_substitution_may_replace_a_builtin() {
+    assert_rewrites_behave_alike(&[(
+        "8.4",
+        "set n llength\nif {[catch {proc $n {n} {return new}}]} {puts bad}\nset y [llength {a b}]\nputs $y\n",
+    )]);
+}
+
+#[test]
+fn a_condition_after_a_call_of_several_commands_is_not_constant_3282() {
+    let body = "interp alias {} add {} incr\nproc p {} {\n\tset n 1\n\tadd n\n\tif {$n == 2} {puts a} else {puts b}\n}\np\n";
+    let constant = |source: &str| {
+        diagnostics_at(source, "tcl8.6", &["I230"])
+            .iter()
+            .any(|(_, _, code)| code == "I230")
+    };
+    assert!(constant(body));
+    assert!(!constant(&format!(
+        "interp alias {{}} add {{}} append\n{body}"
+    )));
 }

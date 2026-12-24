@@ -242,3 +242,38 @@ fn a_quoted_script_with_an_escape_is_read_as_written() {
     );
     assert!(!report.contains("set loc"), "{report}");
 }
+
+/// The name a trace takes is read as a word, or counts as any name.
+#[test]
+fn a_trace_on_a_quoted_or_later_added_name_is_seen_3294() {
+    assert_rewrites_behave_alike(&[
+        (
+            "8.4",
+            "proc onw args {set {::a b} 5}\nproc inst {} {uplevel #0 [list trace add variable {a b} write onw]}\nset {a b} 1\ninst\nset {a b} 9\nputs ${a b}\n",
+        ),
+        (
+            "8.4",
+            "proc onw args {set {::a b} 5}\nproc inst {} {uplevel #0 [list trace add variable a\\ b write onw]}\nset {a b} 1\ninst\nset {a b} 9\nputs ${a b}\n",
+        ),
+        (
+            "8.4",
+            "proc onw args {set {::a b} 5}\nproc inst {} {uplevel #0 {trace add variable \"a b\" write onw}}\nset {a b} 1\ninst\nset {a b} 9\nputs ${a b}\n",
+        ),
+        (
+            "8.4",
+            "proc onw args {set {::a;b} 5}\nproc inst {} {uplevel #0 [list trace add variable a\\;b write onw]}\nset {a;b} 1\ninst\nset {a;b} 9\nputs ${a;b}\n",
+        ),
+        (
+            "8.4",
+            "proc onw args {set ::g 5}\nproc inst {} {set s {trace add variable}; uplevel #0 $s g write onw}\nset g 1\ninst\nset g 9\nputs $g\n",
+        ),
+        (
+            "8.4",
+            "proc onw args {set ::g 5}\nproc inst {} {uplevel #0 [list trace \\\n add \\\n variable \\\n g write onw]}\nset g 1\ninst\nset g 9\nputs $g\n",
+        ),
+        (
+            "8.4",
+            "proc onw args {set ::g 5}\nproc inst {} {if {1 && [string equal [uplevel #0 [list trace add variable g write onw]] {}]} {return}}\nset g 1\ninst\nset g 9\nputs $g\n",
+        ),
+    ]);
+}
