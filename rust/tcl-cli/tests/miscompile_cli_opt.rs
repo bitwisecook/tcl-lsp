@@ -853,14 +853,29 @@ fn a_jump_in_a_script_run_elsewhere_leaves_the_loop() {
         .map(|(body, set_up)| (body.as_str(), "1", *set_up))
         .collect();
     assert_bodies("8.5", &bodies);
-    assert_bodies(
-        "8.6",
-        &[(
-            &looped("apply {{} {tailcall stop} N}"),
-            "1",
-            "namespace eval N {proc stop {} {return -code break}}",
-        )],
-    );
+    let set_up = "namespace eval N {proc stop {} {return -code break}}\n\
+                  namespace eval N {proc go {} {return -code continue}}\n\
+                  namespace eval N {proc run {s} {uplevel 1 $s}}\n\
+                  proc lam {} {tailcall apply {{} {return -code break}}}\n\
+                  proc lam2 {} {tailcall apply {{} {tailcall stop} N}}";
+    let cases = [
+        ("apply {{} {tailcall stop} N}", "1"),
+        ("apply {{} {tailcall N::go}}", "3"),
+        ("apply {{} {if 1 {tailcall go}} N}", "3"),
+        ("set z [apply {{} {tailcall stop} N}]", "1"),
+        ("apply {{} {tailcall break}}", "1"),
+        ("apply {{} {tailcall eval {break}}}", "1"),
+        ("apply {{} {tailcall apply {{} {return -code break}}}}", "1"),
+        ("apply {{} {tailcall run {return -code break}} N}", "1"),
+        ("lam", "1"),
+        ("lam2", "1"),
+    ]
+    .map(|(jump, printed)| (looped(jump), printed));
+    let bodies: Vec<(&str, &str, &str)> = cases
+        .iter()
+        .map(|(body, printed)| (body.as_str(), *printed, set_up))
+        .collect();
+    assert_bodies("8.6", &bodies);
     assert_bodies(
         "8.4",
         &[(

@@ -114,6 +114,15 @@ impl CfgCommandClasses {
         }
     }
 
+    /// How many calls are around the command that `command`, run inside
+    /// `calls` calls, leaves the innermost of them for: `None` unless it is a
+    /// `tailcall` in one of those calls.
+    fn tailcall_depth(&self, command: &str, calls: u32) -> Option<u32> {
+        self.is_tailcall_command(command)
+            .then(|| calls.checked_sub(1))
+            .flatten()
+    }
+
     /// The jumps a `return` makes further out than `level` calls.
     fn outer_completion_jumps(
         &self,
@@ -212,6 +221,31 @@ fn other_frame_scripts(
     scripts
 }
 
+/// The scripts `target` runs in the frame it stands in (`eval`, `if`), where
+/// their text is known and a jump leaves them.
+fn own_frame_scripts(
+    target: &crate::command_binding::ResolvedCommandTarget,
+    args: InvocationArguments<'_>,
+    registry: &CommandRegistry,
+) -> Vec<String> {
+    let command = target.command.trim_start_matches(':');
+    let takes_jumps = registry.get(command).is_none_or(|spec| {
+        spec.traits.contains(Traits::HAS_LOOP_BODY)
+            || spec.lowering_hook == Some(LoweringHookId::Catch)
+    });
+    if !target.registry_backed || takes_jumps {
+        return Vec::new();
+    }
+    let texts: Vec<&str> = (0..args.len())
+        .map(|at| args.literal_at(at).unwrap_or_default())
+        .collect();
+    registry
+        .plain_body_arg_indices(command, &texts)
+        .into_iter()
+        .filter_map(|at| args.literal_at(at).map(str::to_owned))
+        .collect()
+}
+
 /// The namespace a script runs in: the one its command names, looked up from
 /// `around`, or else `around` itself.
 fn script_namespace(named: Option<&str>, around: Option<&str>) -> Option<String> {
@@ -286,6 +320,10 @@ impl BodyJumps<'_> {
         depth: u32,
     ) {
         if !target.registry_backed {
+            // Reached with no call left only as what a `tailcall` leaves for.
+            if calls == 0 {
+                self.jumps.tail_calls.insert(target.command.clone());
+            }
             return;
         }
         let command = target.command.as_str();
@@ -295,23 +333,15 @@ impl BodyJumps<'_> {
         self.jumps
             .beyond
             .add(self.classes.outer_completion_jumps(command, args, calls));
-        if self.classes.is_tailcall_command(command)
-            && let Some(tcl_registry::InvocationWord::Literal(callee)) = args.get(0)
-        {
-            for callee in self.bindings.targets(callee, self.namespace) {
-                if callee.registry_backed {
-                    let none = InvocationArguments::structured(&[]);
-                    self.jumps
-                        .own
-                        .add(self.classes.completion_jumps(&callee.command, none, 0));
-                } else {
-                    self.jumps.tail_calls.insert(callee.command);
-                }
-            }
-        }
         if depth > MAX_SCRIPT_DEPTH {
             self.jumps.own = LoopJumps::EITHER;
             return;
+        }
+        if let Some(calls) = self.classes.tailcall_depth(command, calls) {
+            let (bindings, namespace) = (self.bindings, within.unwrap_or(self.namespace));
+            bindings.for_each_resolved_command_in_arguments(args, namespace, |target, words| {
+                self.run_tail_call(target, words.arguments(), within, calls, depth + 1);
+            });
         }
         for script in other_frame_scripts(command, args, self.registry) {
             let Some(text) = script.text else {
@@ -322,6 +352,25 @@ impl BodyJumps<'_> {
             let inner = script_namespace(script.namespace.as_deref(), around);
             for words in commands.all_commands() {
                 self.run_words(words, inner.as_deref(), calls + script.calls, depth + 1);
+            }
+        }
+    }
+
+    /// [`Self::run`] of the command a `tailcall` leaves for, whose scripts no
+    /// walk of the body has seen.
+    fn run_tail_call(
+        &mut self,
+        target: &crate::command_binding::ResolvedCommandTarget,
+        args: InvocationArguments<'_>,
+        within: Option<&str>,
+        calls: u32,
+        depth: u32,
+    ) {
+        self.run(target, args, within, calls, depth);
+        for script in own_frame_scripts(target, args, self.registry) {
+            let commands = crate::ir_helpers::commands_of_script(&script, self.registry, None);
+            for words in commands.jumping_commands() {
+                self.run_words(words, within, calls, depth);
             }
         }
     }
@@ -389,6 +438,18 @@ impl CfgBuilder<'_> {
             return LoopJumps::EITHER;
         }
         let mut jumps = self.command_classes.completion_jumps(command, args, calls);
+        if let Some(calls) = self.command_classes.tailcall_depth(command, calls)
+            && let Some(namespace) = within.or_else(|| self.invocation_namespace.for_head(""))
+        {
+            self.command_bindings
+                .for_each_resolved_command_in_arguments(args, namespace, |target, words| {
+                    let args = words.arguments();
+                    jumps.add(self.target_jumps(target, args, within, calls, depth + 1));
+                    for script in own_frame_scripts(target, args, self.registry) {
+                        jumps.add(self.script_text_jumps(&script, within, calls, depth + 1));
+                    }
+                });
+        }
         for script in other_frame_scripts(command, args, self.registry) {
             let Some(text) = script.text else {
                 return LoopJumps::EITHER;
