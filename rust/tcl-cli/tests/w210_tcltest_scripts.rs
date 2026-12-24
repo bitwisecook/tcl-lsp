@@ -1210,3 +1210,40 @@ fn a_condition_on_a_qualified_name_3291() {
         ),
     ]);
 }
+
+/// A procedure a test calls may bind its caller's variable.
+#[test]
+fn a_procedure_that_binds_its_callers_variable_3093() {
+    check(&[
+        right(
+            r"package require tcltest
+proc fill {n} {upvar 1 $n v; set v 1}
+::tcltest::test t d -body {fill x; puts $x}",
+            &[],
+        ),
+        right(
+            r"package require tcltest
+proc fill {n} {upvar 1 $n v; set v 1}
+::tcltest::test t d -setup {fill x} -body {puts $x}",
+            &[],
+        ),
+        right(
+            r"package require tcltest
+proc fill {} {uplevel 1 {set x 1}}
+::tcltest::test t d -body {fill; puts $x}",
+            &[],
+        ),
+        right(
+            r"package require tcltest
+proc fill {n} {upvar 1 $n v; set v 1}
+::tcltest::test t d -body {puts $x; fill x}",
+            &["x"],
+        ),
+        right(
+            r"package require tcltest
+proc plain {} {return 1}
+::tcltest::test t d -body {plain; puts $x}",
+            &["x"],
+        ),
+    ]);
+}

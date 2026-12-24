@@ -1045,6 +1045,12 @@ impl Reads<'_> {
             .resolve_structured_invocation(invocation_words, self.registry.own_surface_query());
         let Some(call) = resolution.resolved() else {
             self.unknown_command(flow);
+            if self
+                .guards
+                .procedure_reaches_caller(&lookup, head.source().span.start() + base)
+            {
+                self.unknown_script(flow);
+            }
             return;
         };
         let writes = self.registry.variable_write_projection(call.words);

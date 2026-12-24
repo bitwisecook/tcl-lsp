@@ -143,6 +143,10 @@ name because it sources a file, evaluates computed text or names a variable by
 a computed word. One that writes `a(k)` says nothing of `a(z)`. A later `unset`
 of the name, in either spelling, or of its array ends that.
 
+A test that calls a procedure of the document which may use its caller's frame
+(`upvar`, `uplevel`) may have any variable bound after the call
+(`Guards::procedure_reaches_caller`). Any other procedure leaves them alone.
+
 A write through one spelling answers for the other only where every path makes
 it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
 
