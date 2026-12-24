@@ -29,7 +29,7 @@ mod rewrite;
 
 use common::tclshs_from;
 use reports::{diagnostics_at, run_tclsh};
-use rewrite::rewrite_behaves_alike;
+use rewrite::{opt_under, rewrite_behaves_alike};
 
 fn assert_rewrites_behave_alike(programs: &[(&str, &str)]) {
     for (first, source) in programs {
@@ -135,4 +135,14 @@ fn a_condition_that_only_reads_keeps_the_clauses() {
     assert_eq!(braced.len(), 1, "{braced:?}");
     assert_eq!(lines("$b==1"), braced);
     assert_eq!(lines("[string equal $a $b]"), braced);
+}
+
+#[test]
+fn a_store_moves_into_a_branch_past_a_condition_that_only_reads() {
+    let program = |condition: &str| {
+        "proc p {b} {\n\tset i 7\n\tif {$b == 3} {\n\t\tputs a\n\t} elseif CONDITION {\n\t\tputs $i\n\t}\n}\np 1\n"
+            .replace("CONDITION", condition)
+    };
+    assert!(opt_under(&program("$b==1"), "8.6").contains("set i 7; puts $i"));
+    assert!(!opt_under(&program("[incr i]"), "8.6").contains("set i 7; puts $i"));
 }
