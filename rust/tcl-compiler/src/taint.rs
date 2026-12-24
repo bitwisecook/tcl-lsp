@@ -694,49 +694,44 @@ pub(crate) fn local_instance_classes_with_initial(
     initial: &InstanceClassState,
 ) -> LocalInstanceClasses {
     let predecessors = cfg.predecessors();
-    let mut outputs: HashMap<crate::cfg::BlockId, InstanceClassState> = HashMap::new();
-    let mut changed = true;
-    while changed {
-        changed = false;
-        for (&block_id, block) in &cfg.blocks {
-            let mut state = if block_id == cfg.entry {
-                initial.clone()
-            } else {
-                let Some(joined) = join_instance_predecessors(
-                    predecessors
-                        .get(&block_id)
-                        .into_iter()
-                        .flatten()
-                        .filter_map(|pred| outputs.get(pred)),
-                ) else {
-                    continue;
-                };
-                joined
+    let entry_state = |block: BlockId, outputs: &HashMap<BlockId, InstanceClassState>| {
+        if block == cfg.entry {
+            return Some(initial.clone());
+        }
+        join_instance_predecessors(
+            predecessors
+                .get(&block)
+                .into_iter()
+                .flatten()
+                .filter_map(|pred| outputs.get(pred)),
+        )
+    };
+    let mut outputs: HashMap<BlockId, InstanceClassState> = HashMap::new();
+    let order = cfg.reverse_postorder();
+    let mut pending: HashSet<BlockId> = order.iter().copied().collect();
+    while !pending.is_empty() {
+        for &block_id in &order {
+            if !pending.remove(&block_id) {
+                continue;
+            }
+            let (Some(block), Some(mut state)) =
+                (cfg.blocks.get(&block_id), entry_state(block_id, &outputs))
+            else {
+                continue;
             };
             for statement in &block.statements {
                 transfer_instance_statement(&mut state, statement, registry);
             }
             if outputs.get(&block_id) != Some(&state) {
                 outputs.insert(block_id, state);
-                changed = true;
+                pending.extend(cfg.block_successors(block_id));
             }
         }
     }
 
     let mut classes = LocalInstanceClasses::default();
     for (&block_id, block) in &cfg.blocks {
-        let mut state = if block_id == cfg.entry {
-            initial.clone()
-        } else {
-            join_instance_predecessors(
-                predecessors
-                    .get(&block_id)
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|pred| outputs.get(pred)),
-            )
-            .unwrap_or_default()
-        };
+        let mut state = entry_state(block_id, &outputs).unwrap_or_default();
         for statement in &block.statements {
             classes.at.insert(statement.span().start(), state.clone());
             transfer_instance_statement(&mut state, statement, registry);
