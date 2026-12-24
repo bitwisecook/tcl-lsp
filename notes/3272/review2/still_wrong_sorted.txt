@@ -1,0 +1,774 @@
+8725 m6 or k10 wrong 637 k10 wrong 66
+##### 9.1 m6 X v227 X
+namespace eval ::ns {variable n 60}
+proc ::ns::p {} {
+
+set n 41
+set v n
+set a2(x) 50; set a2(y) 51
+array for "q [set v]" a2 {}
+puts [info exists q]
+}
+puts [::ns::p]
+puts $::ns::n
+
+want (b'1\n\n60\n', b'', 0) got (b'', b'"a2" isn\'t an array', 1)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable n 60}
+proc ::ns::p {} {
+
+set n 41
+set v n
+set c2 X
+set c n
+set k x
+catch {if {"x[foreach {$v} {} {}]" eq "x"} {}} r; puts $r
+puts $k
+unset -nocomplain n; set n 2; puts $n
+puts $c$c2
+}
+puts [::ns::p]
+puts $::ns::n
+
+want (b'\nx\n2\nnX\n\n60\n', b'', 0) got (b'\nx\n2\n', b'can\'t read "c": no such variable', 1)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable n 60}
+proc ::ns::p {} {
+
+set n 41
+set v v
+set u 30
+puts [try {error a} on error n {set u 3}]
+puts "$n $n"
+}
+puts [::ns::p]
+puts $::ns::n
+
+want (b'3\na a\n\n60\n', b'', 0) got (b'3\n41 41\n\n60\n', b'', 0)
+##### 9.0 m6 X v227 X
+namespace eval ::ns {variable n 60}
+proc ::ns::p {} {
+global n
+set n 41
+set v q
+set a2(x) 50; set a2(y) 51
+array for "$v q" a2 {break}
+
+}
+puts [::ns::p]
+puts $::ns::n
+
+want (b'\n60\n', b'', 0) got (b'', b'"a2" isn\'t an array', 1)
+##### 9.0 m6 X v227 X
+namespace eval ::ns {variable n 60}
+proc ::ns::p {} {
+upvar 0 ::ns::n n
+set n 41
+set v n
+set c2 X
+set c n
+set a2(x) 50; set a2(y) 51
+array for "n $v" a2 {}
+puts $c$c2
+}
+puts [::ns::p]
+puts $::ns::n
+
+want (b'nX\n\n51\n', b'', 0) got (b'', b'"a2" isn\'t an array', 1)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable n 60}
+proc ::ns::p {} {
+upvar 0 ::ns::n n
+set n 41
+set v q
+set k x
+set cnt 0
+catch {try {error a b {X Y}} on error n {set k y}} r; puts $r
+puts $cnt
+puts $v$n
+set m 3; puts $m
+}
+puts [::ns::p]
+puts $::ns::n
+
+want (b'y\n0\nqa\n3\n\na\n', b'', 0) got (b'y\n0\n', b'can\'t read "v": no such variable', 1)
+##### 9.0 m6 X v227 X
+namespace eval ::ns {variable n 60}
+proc ::ns::p {} {
+variable n
+set v q
+set u 30
+set a2(x) 50; set a2(y) 51
+array for [list q $v] a2 {error E}
+puts $u
+puts $q
+}
+puts [::ns::p]
+puts $::ns::n
+
+want (b'', b'E', 1) got (b'', b'"a2" isn\'t an array', 1)
+##### 9.0 m6 X v227 X
+namespace eval ::ns {variable n 60}
+proc h {v} {
+set n 41
+set c2 X
+set c n
+set a2(x) 50; set a2(y) 51
+array for "[set v] q" a2 {continue}
+}
+proc p {} {
+set n 41; set v l
+h $v
+
+}
+p
+
+want (b'', b'', 0) got (b'', b'"a2" isn\'t an array', 1)
+##### 9.0 m6 X v227 X
+namespace eval ::ns {variable n 60}
+proc p {v} {
+set n 41
+set names {u n}
+set u 30
+set a2(x) 50; set a2(y) 51
+array for $names a2 {set u 3}
+set n 8; puts $n
+puts $v
+}
+puts [p v]
+
+want (b'8\nv\n\n', b'', 0) got (b'', b'"a2" isn\'t an array', 1)
+##### 9.0 m6 X v227 X
+namespace eval ::ns {variable n 60}
+proc p {} {
+set n 41
+set v n
+set names {n}
+set a2(x) 50; set a2(y) 51
+array for "${v} q" a2 {puts $n}
+unset n
+puts $names
+}
+puts [p]
+
+want (b'x\ny\nn\n\n', b'', 0) got (b'', b'"a2" isn\'t an array', 1)
+##### 8.4 m6 X v227 X
+namespace eval ::ns {variable n 60}
+proc p {} {
+set n 41
+set v n
+set u 30
+catch {set n} r; puts $r
+puts $u
+unset v
+}
+puts [p]
+
+want (b'41\n30\n\n', b'', 0) got (b'41\n30\n', b'can\'t unset "v": no such variable', 1)
+##### 9.0 m6 X v227 X
+namespace eval ::ns {variable n 60}
+proc p {} {
+set v n
+set names {u n}
+set a2(x) 50; set a2(y) 51
+set cnt 0
+array for $names a2 {incr cnt}
+puts $v$n
+}
+puts [p]
+
+want (b'n51\n\n', b'', 0) got (b'', b'"a2" isn\'t an array', 1)
+##### 9.1 m6 X v227 X
+namespace eval ::ns {variable n 60}
+set F [info script]
+proc h {v} {
+set n 41
+set file $::F
+catch {foreachLine n $file {puts $n}} r; puts $r
+}
+proc p {} {
+set n 41; set v cnt
+h $v
+puts $n
+}
+p
+
+want (b'namespace eval ::ns {variable n 60}\nset F [info script]\nproc h {v} {\nset n 41\nset file $::F\ncatch {foreachLine n $file {puts $n}} r; puts $r\n}\nproc p {} {\nset n 41; set v cnt\nh $v\nputs $n\n}\np\n\n41\n', b'', 0) got (b'namespace eval ::ns {variable n 60}\nset F [info script]\nproc h {v} {\nset n 41\nset file $::F\ncatch {foreachLine n $file {puts $n}} r; puts $r\n}\nproc p {} {\n; \nh cnt\nputs 41\n}\np\n\n41\n', b'', 0)
+##### 9.1 m6 X v227 X
+namespace eval ::ns {variable n 60}
+set F [info script]
+proc p {} {
+set n 41
+set v n
+set k x
+set arr(k) n
+set cnt 0
+set file $::F
+foreachLine $arr(k) $file {puts $v}
+unset -nocomplain n; set n 2; puts $n
+puts $cnt
+}
+puts [p]
+
+want (b'n\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\n2\n0\n\n', b'', 0) got (b'n\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\n2\n0\n\n', b'', 0)
+##### 9.0 m6 X v227 X
+namespace eval ::ns {variable n 60}
+set F [info script]
+proc p {} {
+set n 41
+set v q
+set w v
+set w2 n
+set u 30
+set k x
+set arr(k) n
+set file $::F
+foreachLine [set v u] $file {puts $n}
+puts $w$w2
+puts $arr(k)
+}
+puts [p]
+
+want (b'41\n41\n41\n41\n41\n41\n41\n41\n41\n41\n41\n41\n41\n41\n41\n41\nvn\nn\n\n', b'', 0) got (b'41\n41\n41\n41\n41\n41\n41\n41\n41\n41\n41\n41\n41\nvn\nn\n\n', b'', 0)
+##### 9.0 m6 ok v227 X
+namespace eval ::ns {variable n 60}
+set F [info script]
+proc q {} {
+set n 1
+set r [p]
+puts $n$r
+}
+proc p {} {
+set n 41
+set v n
+set u 30
+set file $::F
+foreachLine [set u 9; set v] $file {puts $v}
+incr n; puts $n
+puts [expr {$n+1}]
+unset v
+}
+q
+q
+
+want (b'n\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\n', b'expected integer but got ""', 1) got (b'n\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\nn\n', b'expected integer but got ""', 1)
+##### 9.0 m6 X v227 X
+namespace eval ::ns {variable n 60}
+set n 41
+set v l
+set w v
+set w2 n
+set u 30
+try {set v u; error a} on error {n q} - on ok {} {puts ft}
+puts $v
+unset n
+puts $w$w2
+puts end
+
+want (b'ft\nu\nvn\nend\n', b'', 0) got (b'ft\nu\n', b'can\'t unset "n": no such variable', 1)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+foreach q [upvar 0 ::ns::x m] {}
+if {[info exists m]} {puts yes} else {puts no}
+}
+p x
+
+want (b'yes\n', b'', 0) got (b'no\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+foreach q [upvar 0 ::ns::x m] {}
+set m 5; set ::ns::x 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+if {![catch {upvar 0 ::ns::x m}]} {incr m; puts $m}
+set m 5; set ::ns::x 7; puts $m
+}
+p x
+
+want (b'42\n7\n', b'', 0) got (b'42\n5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+if {[catch {upvar 0 ::ns::x m} e]} {puts $e}
+set m 5; set ::ns::x 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+if {[catch {upvar 0 ::ns::x m}]} return
+set m 5; set ::ns::x 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+if {[upvar 0 ::ns::x m] ne {}} {}
+set m 5; set ::ns::x 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+incr z [catch {upvar 0 ::ns::x m}]
+if {[info exists m]} {puts yes} else {puts no}
+}
+p x
+
+want (b'yes\n', b'', 0) got (b'no\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+incr z [catch {upvar 0 ::ns::x m}]
+set m 5; set ::ns::x 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+lappend z [if 1 {upvar 0 ::ns::x m}]
+set m 5; set ::ns::x 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+puts [catch {upvar 0 ::ns::x m}]
+set m 5; set ::ns::x 7; puts $m
+}
+p x
+
+want (b'0\n7\n', b'', 0) got (b'0\n5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+puts [upvar 0 ::ns::x m]
+if {[info exists m]} {puts yes} else {puts no}
+}
+p x
+
+want (b'\nyes\n', b'', 0) got (b'\nno\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+puts [upvar 0 ::ns::x m]
+set m 5; set ::ns::x 7; puts $m
+}
+p x
+
+want (b'\n7\n', b'', 0) got (b'\n5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+set r [try {upvar 0 ::ns::x m} on error {} {}]
+set m 5; set ::ns::x 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+set r [upvar 0 ::ns::x m]
+if {[info exists m]} {puts yes} else {puts no}
+}
+p x
+
+want (b'yes\n', b'', 0) got (b'no\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+set r [upvar 0 ::ns::x m]
+set m 5; set ::ns::x 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+set z [expr {[catch {upvar 0 ::ns::x m}]}]
+set m 5; set ::ns::x 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+time {upvar 0 ::ns::x m}
+incr m; puts $::ns::x
+}
+p x
+
+want (b'42\n', b'', 0) got (b'41\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+time {upvar 0 ::ns::x m}
+set m 5; puts $::ns::x
+}
+p x
+
+want (b'5\n', b'', 0) got (b'41\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+time {upvar 0 ::ns::x m}
+set m 5; set ::ns::x 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set ::ns::x 41
+while {[catch {upvar 0 ::ns::x m}]} {break}
+set m 5; set ::ns::x 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+foreach q [upvar 0 a(x) m] {}
+if {[info exists m]} {puts yes} else {puts no}
+}
+p x
+
+want (b'yes\n', b'', 0) got (b'no\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+foreach q [upvar 0 a(x) m] {}
+set m 5; set a(x) 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+if {![catch {upvar 0 a(x) m}]} {incr m; puts $m}
+set m 5; set a(x) 7; puts $m
+}
+p x
+
+want (b'42\n7\n', b'', 0) got (b'42\n5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+if {[catch {upvar 0 a(x) m} e]} {puts $e}
+set m 5; set a(x) 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+if {[catch {upvar 0 a(x) m}]} return
+set m 5; set a(x) 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+if {[upvar 0 a(x) m] ne {}} {}
+set m 5; set a(x) 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+incr z [catch {upvar 0 a(x) m}]
+if {[info exists m]} {puts yes} else {puts no}
+}
+p x
+
+want (b'yes\n', b'', 0) got (b'no\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+incr z [catch {upvar 0 a(x) m}]
+set m 5; set a(x) 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+lappend z [if 1 {upvar 0 a(x) m}]
+set m 5; set a(x) 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+puts [catch {upvar 0 a(x) m}]
+set m 5; set a(x) 7; puts $m
+}
+p x
+
+want (b'0\n7\n', b'', 0) got (b'0\n5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+puts [upvar 0 a(x) m]
+if {[info exists m]} {puts yes} else {puts no}
+}
+p x
+
+want (b'\nyes\n', b'', 0) got (b'\nno\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+puts [upvar 0 a(x) m]
+set m 5; set a(x) 7; puts $m
+}
+p x
+
+want (b'\n7\n', b'', 0) got (b'\n5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+set r [try {upvar 0 a(x) m} on error {} {}]
+set m 5; set a(x) 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+set r [upvar 0 a(x) m]
+if {[info exists m]} {puts yes} else {puts no}
+}
+p x
+
+want (b'yes\n', b'', 0) got (b'no\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+set r [upvar 0 a(x) m]
+set m 5; set a(x) 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+set z [expr {[catch {upvar 0 a(x) m}]}]
+set m 5; set a(x) 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+time {upvar 0 a(x) m}
+incr m; puts $a(x)
+}
+p x
+
+want (b'42\n', b'', 0) got (b'41\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+time {upvar 0 a(x) m}
+set m 5; puts $a(x)
+}
+p x
+
+want (b'5\n', b'', 0) got (b'41\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+time {upvar 0 a(x) m}
+set m 5; set a(x) 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 8.6 m6 X v227 X
+namespace eval ::ns {variable x 1}
+proc p {i} {
+set z 1
+set a(x) 41
+while {[catch {upvar 0 a(x) m}]} {break}
+set m 5; set a(x) 7; puts $m
+}
+p x
+
+want (b'7\n', b'', 0) got (b'5\n', b'', 0)
+##### 9.0 m6 X v227 X
+proc p {} {set a2(x) 50; array for {k q} a2 {error E}}
+p
+
+want (b'', b'E', 1) got (b'', b'"a2" isn\'t an array', 1)
+##### 9.0 m6 X v227 X
+proc p {} {set a2(x) 50; array for {k q} a2 {puts $k$q}}
+p
+
+want (b'x50\n', b'', 0) got (b'', b'"a2" isn\'t an array', 1)
+##### 9.0 m6 X v227 X
+proc p {} {set v k; set a2(x) 50; array for "$v q" a2 {error E}}
+p
+
+want (b'', b'E', 1) got (b'', b'"a2" isn\'t an array', 1)
+##### 9.0 m6 X v227 X
+proc p {} {set v k; set a2(x) 50; array for "$v q" a2 {puts $k$q}}
+p
+
+want (b'x50\n', b'', 0) got (b'', b'"a2" isn\'t an array', 1)
+##### 9.0 m6 X v227 X
+proc p {} {set v k; set a2(x) 50; array for [list $v q] a2 {puts $k$q}}
+p
+
+want (b'x50\n', b'', 0) got (b'', b'"a2" isn\'t an array', 1)
+##### 8.6 m6 X v227 X
+proc vv {x} {upvar 1 $x y; append y Q; return 5}
+proc cb args {puts CB}
+namespace eval ::ns {variable x 1}
+proc p {v} {
+set t 0
+set n 41
+if 1 "trace add variable $v read cb"
+puts [info exists n]; set n 8; puts $n
+}
+puts [catch {p n} r]$r
+
+want (b'CB\n1\nCB\n8\n0\n', b'', 0) got (b'CB\n1\n8\n0\n', b'', 0)
+##### 8.6 m6 X v227 X
+proc vv {x} {upvar 1 $x y; append y Q; return 5}
+proc cb args {puts CB}
+namespace eval ::ns {variable x 1}
+set v n
+set t 0
+set n 41
+incr t [expr {[string length "[regexp b abc $v]"]}]
+set v 5; puts $v$t
+puts $t
+
+want (b'51\n1\n', b'', 0) got (b'', b'can\'t read "v": no such variable', 1)
+##### 8.6 m6 X v227 X
+set n 1
+proc h {v} {foreach $v {1 2} {}; return $v}
+proc p {} {set n 41; h {::n}; puts $n}
+puts [catch p]
+puts $n
+
+want (b'41\n0\n2\n', b'', 0) got (b'41\n0\n1\n', b'', 0)
+##### 8.6 m6 X v227 X
+set n 1
+proc h {v} {try {error a} on error $v {}; return $v}
+proc p {} {set n 41; puts [h {::n}]; puts $n}
+puts [catch p]
+puts $n
+
+want (b'::n\n41\n0\na\n', b'', 0) got (b'::n\n41\n0\n1\n', b'', 0)
