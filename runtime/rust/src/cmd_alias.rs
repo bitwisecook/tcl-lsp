@@ -448,7 +448,7 @@ fn interp_create(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         a.create_child(Some(leaf.clone()));
         match a.start_child(&leaf, safe) {
-            Code::Error => Err(Some(a.error_transfer())),
+            Code::Error => Err(Some(Box::new(a.error_transfer()))),
             _ => Ok(()),
         }
     });
@@ -458,7 +458,7 @@ fn interp_create(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Code::Ok
         }
         Some(Err(Some(error))) => {
-            interp.adopt_error(error);
+            interp.adopt_error(*error);
             Code::Error
         }
         Some(Err(None)) => {

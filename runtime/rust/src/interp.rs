@@ -8362,8 +8362,7 @@ impl Interp {
     /// The message and error code C's `ProcessUnexpectedResult` gives a
     /// completion code no context takes.
     fn unexpected_result(&self, code: Code) -> (Vec<u8>, Vec<u8>) {
-        let message =
-            tcl_cmd_core::error::unexpected_result_message(code.as_int().into()).into_bytes();
+        let message = tcl_cmd_core::error::unexpected_result_message(code.as_int()).into_bytes();
         let error_code = if self.runtime_version().has_unexpected_result_error_codes() {
             format!("TCL UNEXPECTED_RESULT_CODE {}", code.as_int()).into_bytes()
         } else {
