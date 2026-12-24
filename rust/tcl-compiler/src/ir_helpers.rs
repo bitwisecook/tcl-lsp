@@ -366,7 +366,8 @@ fn collect_defs_from_script(script: &Script, defs: &mut Vec<String>, depth: u32)
 #[must_use]
 pub fn defs_from_expr(expr: &ExprNode, registry: &CommandRegistry) -> Vec<String> {
     let mut commands = Vec::new();
-    collect_expr_commands(expr, &mut commands);
+    let config = LexerConfig::for_profile(registry.profile());
+    collect_expr_commands(expr, config, &mut commands);
 
     let mut defs = Vec::new();
     for cmd_text in &commands {
@@ -667,10 +668,9 @@ fn expr_has_command_at(expr: &ExprNode, depth: u32) -> bool {
         // `set y [expr {"[incr x]"}]` as an unused store, losing the `incr`
         // tclsh 8.6.18 performs (#2227, found in review).
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text).is_some(),
-        ExprNode::Literal { .. }
-        | ExprNode::CompiledWord { .. }
-        | ExprNode::Var { .. }
-        | ExprNode::Raw { .. } => false,
+        // `$d([incr k])` runs its index's command (#3405).
+        ExprNode::Var { text, .. } => crate::word_subst::element_index_commands(text).is_some(),
+        ExprNode::Literal { .. } | ExprNode::CompiledWord { .. } | ExprNode::Raw { .. } => false,
     }
 }
 
@@ -679,10 +679,10 @@ fn expr_has_command_at(expr: &ExprNode, depth: u32) -> bool {
 /// Respects short-circuit evaluation: for `&&`/`||`, the RHS is
 /// always included (conservative — we do not attempt compile-time
 /// constant evaluation).
-pub(crate) fn collect_expr_commands(expr: &ExprNode, out: &mut Vec<String>) {
+pub(crate) fn collect_expr_commands(expr: &ExprNode, config: LexerConfig, out: &mut Vec<String>) {
     // Entry point: the top of an expression tree is nesting depth 0; the
     // recursion cap lives in [`collect_expr_commands_at`].
-    collect_expr_commands_at(expr, out, 0);
+    collect_expr_commands_at(expr, config, out, 0);
 }
 
 enum CommandSurface<'a> {
@@ -771,6 +771,9 @@ fn expression_substitution_text(operand: &ExprNode) -> Option<&str> {
             braced: false,
         } => text.contains('[').then_some(text),
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text),
+        ExprNode::Var { text, .. } => {
+            crate::word_subst::element_index_commands(text).map(|(_, index)| index)
+        }
         _ => None,
     }
 }
@@ -974,7 +977,12 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
     }
 }
 
-fn collect_expr_commands_at(expr: &ExprNode, out: &mut Vec<String>, depth: u32) {
+fn collect_expr_commands_at(
+    expr: &ExprNode,
+    config: LexerConfig,
+    out: &mut Vec<String>,
+    depth: u32,
+) {
     // Native-stack safety net: walks the `ExprNode` tree, one
     // native frame per level. Past the cap, stop descending — a collector
     // that returns the command texts gathered so far is the safe fallback
@@ -988,24 +996,33 @@ fn collect_expr_commands_at(expr: &ExprNode, out: &mut Vec<String>, depth: u32) 
             out.push(text.clone());
         }
         ExprNode::Binary { left, right, .. } => {
-            collect_expr_commands_at(left, out, depth + 1);
-            collect_expr_commands_at(right, out, depth + 1);
+            collect_expr_commands_at(left, config, out, depth + 1);
+            collect_expr_commands_at(right, config, out, depth + 1);
         }
         ExprNode::Unary { operand, .. } => {
-            collect_expr_commands_at(operand, out, depth + 1);
+            collect_expr_commands_at(operand, config, out, depth + 1);
         }
         ExprNode::Ternary {
             condition,
             true_branch,
             false_branch,
         } => {
-            collect_expr_commands_at(condition, out, depth + 1);
-            collect_expr_commands_at(true_branch, out, depth + 1);
-            collect_expr_commands_at(false_branch, out, depth + 1);
+            collect_expr_commands_at(condition, config, out, depth + 1);
+            collect_expr_commands_at(true_branch, config, out, depth + 1);
+            collect_expr_commands_at(false_branch, config, out, depth + 1);
         }
         ExprNode::Call { args, .. } => {
             for arg in args {
-                collect_expr_commands_at(arg, out, depth + 1);
+                collect_expr_commands_at(arg, config, out, depth + 1);
+            }
+        }
+        ExprNode::Var { text, .. } => {
+            if let Some((_, index)) = crate::word_subst::element_index_commands(text) {
+                out.extend(
+                    crate::var_refs::command_subst_texts_with_config(index, config)
+                        .into_iter()
+                        .map(|script| format!("[{script}]")),
+                );
             }
         }
         _ => {}
@@ -1652,7 +1669,18 @@ fn walk_text(
         out.opaque = true;
         return;
     };
-    for token in tokens.iter().filter(|token| token.kind == TokenType::Cmd) {
+    for token in &tokens {
+        if token.kind == TokenType::Var
+            && let Some((offset, index)) =
+                crate::word_subst::element_index_commands(source_map.text(token.span))
+        {
+            let base =
+                base.and_then(|base| base.checked_add(token.span.start())?.checked_add(offset));
+            walk_text(index, context, depth + 1, reach, base, out);
+        }
+        if token.kind != TokenType::Cmd {
+            continue;
+        }
         let inner = source_map.token_text(*token);
         let origin = base.filter(|_| !context.conditional && reach == Reach::Statement);
         let observed = context
@@ -2666,7 +2694,7 @@ mod tests {
         }
         let _ = expr_has_command(&node);
         let mut cmds = Vec::new();
-        collect_expr_commands(&node, &mut cmds);
+        collect_expr_commands(&node, LexerConfig::default(), &mut cmds);
     }
 
     #[test]
@@ -2912,9 +2940,25 @@ mod tests {
             end: 9,
         };
         let mut cmds = Vec::new();
-        collect_expr_commands(&expr, &mut cmds);
+        collect_expr_commands(&expr, LexerConfig::default(), &mut cmds);
         assert_eq!(cmds.len(), 1);
         assert_eq!(cmds[0], "[set x 1]");
+
+        let element = |text: &str| {
+            let expr = ExprNode::Var {
+                text: text.into(),
+                name: "d".into(),
+                start: 0,
+                end: u32::try_from(text.len()).unwrap(),
+            };
+            let mut cmds = Vec::new();
+            collect_expr_commands(&expr, LexerConfig::default(), &mut cmds);
+            assert_eq!(expr_has_command(&expr), !cmds.is_empty(), "{text}");
+            cmds
+        };
+        assert_eq!(element("$d([incr i],[incr j])"), ["[incr i]", "[incr j]"]);
+        assert!(element("$d($i)").is_empty());
+        assert!(element("${d([incr i])}").is_empty());
     }
 
     #[test]

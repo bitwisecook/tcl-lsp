@@ -3136,14 +3136,14 @@ fn query_only_places(
         for statement in &block.statements {
             match statement {
                 Statement::AssignExpr { expr, .. } => {
-                    crate::ir_helpers::collect_expr_commands(expr, &mut texts);
+                    crate::ir_helpers::collect_expr_commands(expr, config, &mut texts);
                 }
                 Statement::AssignValue { value, .. } => texts.push(value.clone()),
                 _ => {}
             }
         }
         if let Some(Terminator::Branch { condition, .. }) = &block.terminator {
-            crate::ir_helpers::collect_expr_commands(condition, &mut texts);
+            crate::ir_helpers::collect_expr_commands(condition, config, &mut texts);
         }
     }
     let mut places: Vec<String> = texts
@@ -3446,7 +3446,7 @@ impl BodyTouch {
         depth: u32,
     ) {
         let mut commands = Vec::new();
-        crate::ir_helpers::collect_expr_commands(expr, &mut commands);
+        crate::ir_helpers::collect_expr_commands(expr, config, &mut commands);
         for text in &commands {
             let trimmed = text.trim();
             let inner = trimmed

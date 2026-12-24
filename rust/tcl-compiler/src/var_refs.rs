@@ -1170,13 +1170,18 @@ pub fn scan_var_ref_forms_braced_with_config(
 #[must_use]
 pub fn command_subst_texts_with_config(text: &str, config: LexerConfig) -> Vec<String> {
     let mut out = Vec::new();
-    if !text.contains('[') {
-        return out;
+    collect_command_subst_texts(text, config, 0, &mut out);
+    out
+}
+
+fn collect_command_subst_texts(text: &str, config: LexerConfig, depth: u32, out: &mut Vec<String>) {
+    if !text.contains('[') || crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        return;
     }
     let config = config.nested().normalized();
     let source_map = SourceMap::new(text);
     let Ok(tokens) = Lexer::with_config(text, config).tokenise_all() else {
-        return out;
+        return;
     };
     for tok in &tokens {
         if tok.kind == TokenType::Cmd {
@@ -1184,9 +1189,13 @@ pub fn command_subst_texts_with_config(text: &str, config: LexerConfig) -> Vec<S
             if !inner.is_empty() {
                 out.push(inner.to_owned());
             }
+        } else if tok.kind == TokenType::Var
+            && let Some((_, index)) =
+                crate::word_subst::element_index_commands(source_map.text(tok.span))
+        {
+            collect_command_subst_texts(index, config, depth + 1, out);
         }
     }
-    out
 }
 
 #[cfg(test)]

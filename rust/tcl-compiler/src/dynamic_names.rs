@@ -689,7 +689,7 @@ fn scan_expr(
     config: LexerConfig,
 ) {
     let mut cmds = Vec::new();
-    crate::ir_helpers::collect_expr_commands(expr, &mut cmds);
+    crate::ir_helpers::collect_expr_commands(expr, config, &mut cmds);
     for cmd_text in &cmds {
         let trimmed = cmd_text.trim();
         let inner = trimmed

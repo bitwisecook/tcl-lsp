@@ -262,11 +262,21 @@ fn collect_surface_text(
         Provenance::Opaque
     };
     let base = base.unwrap_or(0);
-    for token in tokens
-        .iter()
-        .filter(|token| token.kind == tcl_lexer::TokenType::Cmd)
-    {
+    for token in &tokens {
         let start = token.span.start() as usize;
+        if token.kind == tcl_lexer::TokenType::Var {
+            let reference = text.get(start..token.span.end() as usize);
+            if let Some((offset, index)) = reference.and_then(element_index_commands) {
+                let index_base = matches!(provenance, Provenance::Source).then(|| {
+                    base.saturating_add(token.span.start())
+                        .saturating_add(offset)
+                });
+                collect_surface_text(index, index_base, config, surface, depth + 1, out);
+            }
+        }
+        if token.kind != tcl_lexer::TokenType::Cmd {
+            continue;
+        }
         // A `Cmd` token's span runs to the last byte *inside* the brackets;
         // `push_substitution` parses a whole `[…]`, so the closing bracket is
         // taken back. Without one the `[` never closed, which is a parse error
@@ -385,7 +395,14 @@ fn collect_expr_node(
                 collect_surface_text(inner, base, config, Some(surface), depth + 1, out);
             }
         }
-        ExprNode::Literal { .. } | ExprNode::Var { .. } => {}
+        // Tcl substitutes the index of `$d([incr k])` before it reads the element.
+        ExprNode::Var { text, start, .. } => {
+            if let Some((offset, index)) = element_index_commands(text) {
+                let base = expr_base.map(|base| base.saturating_add(*start).saturating_add(offset));
+                collect_surface_text(index, base, config, Some(surface), depth + 1, out);
+            }
+        }
+        ExprNode::Literal { .. } => {}
     }
 }
 
@@ -398,6 +415,19 @@ fn collect_expr_node(
 /// braced `{[incr x]}`.
 pub(crate) fn quoted_operand_body(text: &str) -> Option<&str> {
     tcl_syntax::expr::quoted_string_body(text).filter(|inner| inner.contains('['))
+}
+
+/// The index of an array element reference that may run a command
+/// (`$d([incr k])`), with its offset in `text`. `${d([incr k])}` names its
+/// variable literally and runs nothing.
+pub(crate) fn element_index_commands(text: &str) -> Option<(u32, &str)> {
+    if text.starts_with("${") {
+        return None;
+    }
+    let (array, index) = tcl_syntax::naming::split_element_ref(text)?;
+    index
+        .contains('[')
+        .then_some((u32::try_from(array.len() + 1).ok()?, index))
 }
 
 /// Walk one word, pushing every substitution it evaluates.
@@ -420,8 +450,14 @@ fn collect_word(
         // parts evaluate left to right.
         WordExpr::Template { parts, .. } => {
             for part in parts {
-                if let WordPart::CommandSubstitution { spelling, source } = part {
-                    push_substitution(spelling, source, config, surface, depth, out);
+                match part {
+                    WordPart::CommandSubstitution { spelling, source } => {
+                        push_substitution(spelling, source, config, surface, depth, out);
+                    }
+                    WordPart::Variable { spelling, source } => {
+                        collect_element_index(spelling, source, config, surface, depth, out);
+                    }
+                    WordPart::Text { .. } | WordPart::Opaque { .. } => {}
                 }
             }
         }
@@ -431,11 +467,27 @@ fn collect_word(
         // `word_exprs` rather than the argument text is the whole point of
         // knowing that. Whether the command it is an argument *to* re-parses
         // it as an expression is `collect_command_words`' question, not this
-        // one. `Literal`, `Variable` and `Opaque` carry no substitution.
-        WordExpr::Literal { .. }
-        | WordExpr::BracedLiteral { .. }
-        | WordExpr::Variable { .. }
-        | WordExpr::Opaque { .. } => {}
+        // one. `Literal` and `Opaque` carry no substitution.
+        WordExpr::Variable { spelling, source } => {
+            collect_element_index(spelling, source, config, surface, depth, out);
+        }
+        WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. } | WordExpr::Opaque { .. } => {}
+    }
+}
+
+/// Push the commands that the index of an element reference runs.
+fn collect_element_index(
+    spelling: &str,
+    source: &SourceSite,
+    config: tcl_lexer::LexerConfig,
+    surface: Option<&DocumentCommandSurface<'_>>,
+    depth: u32,
+    out: &mut Vec<LiftedCall>,
+) {
+    if let Some((offset, index)) = element_index_commands(spelling) {
+        let base = matches!(source.provenance, Provenance::Source)
+            .then(|| source.span.start().saturating_add(offset));
+        collect_surface_text(index, base, config, surface, depth + 1, out);
     }
 }
 
