@@ -56,15 +56,7 @@ pub fn compiled_find<O: NativeIndexOps>(
         require_protocol(ops, version)?;
         let haystack = ops.index_c_unicode_units(subject)?;
         let needle = ops.index_c_unicode_units(needle)?;
-        if needle.is_empty() || needle.len() > haystack.len() {
-            return Ok(-1);
-        }
-        let mut windows = haystack.windows(needle.len());
-        let found = if reverse {
-            windows.rposition(|window| window == needle.as_ref())
-        } else {
-            windows.position(|window| window == needle.as_ref())
-        };
+        let found = super::unit_search::find(&haystack, &needle, reverse);
         found.map_or(Ok(-1), |index| {
             i64::try_from(index).map_err(|_| {
                 ValueError::CommandProtocolUnavailable("compiled string coordinate width").into()

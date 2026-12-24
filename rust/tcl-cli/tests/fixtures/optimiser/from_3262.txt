@@ -365,3 +365,105 @@ p
 === #3309
 proc p {} {append l "a\n"}
 puts [p]
+=== #3295
+array set a {1 x 2 y}; proc p {} {global a; set i 0; puts $a([incr i]); puts $i }; p
+=== #3295
+proc p {} {array set a {1 x 2 y}; set i 0; puts $a([incr i]); puts $i }; p
+=== #3295
+proc p {} {array set a {1 x 2 y}; set i 0; puts "v$a([incr i])"; puts $i }; p
+=== #3295
+proc p {} {array set a {1 x 2 y}; set i 0; set z $a([incr i]); puts $i$z }; p
+=== #3295
+proc p {} {global a; set i 0; set z $a([incr i]); puts $i$z }; set a(1) 4; p
+=== #3295
+proc p {} {global a; set i 0; if {$a([incr i]) eq 4} {puts y}; puts $i }; set a(1) 4; p
+=== #3295
+proc p {} {global a; set i 0; puts [string length $a([incr i])]; puts $i }; set a(1) 4; p
+=== #3295
+proc p {} {global a; set i 0; puts $a([incr i])$a([incr i]); puts $i }; set a(1) 4; set a(2) 5; p
+=== #3295
+proc p {} {global a; set i 0; puts $a(x[incr i]); puts $i }; set a(x1) 4; p
+=== #3295
+proc p {} {global a; set i 0; puts $::a([incr i]); puts $i }; set a(1) 4; p
+=== #3295
+proc p {} {global a; set i 0; return $a([incr i])$i }; set a(1) 4; puts [p]
+=== #3295
+set a(1) 4; set i 0; puts $a([incr i]); puts $i
+=== #3295
+set a(1) 4; set i 0; append r $a([incr i]); puts $i$r
+=== #3295
+set a(1) 4; set i 0; foreach z $a([incr i]) {puts $z}; puts $i
+=== #3295
+set a(1) 4; set i 0; switch $a([incr i]) {4 {puts q}}; puts $i
+=== #3295
+set a(1) 4; set i 0; set a($a([incr i])) 5; puts $i
+=== #3295
+set a(1) 4; set i 0; puts [set a([incr i])]; puts $i
+=== #3295
+set a(1) 4; set i 0; set a([incr i]) 6; puts $i; puts $a(1)
+=== #3295
+set a(1) 4; proc f {} {incr ::i}; set i 0; puts $a([f]); puts $i
+=== #3295
+proc p {} {global a; set i 0; puts $a([set i 1]); puts $i }; set a(1) 4; p
+=== #3295
+proc p {} {global a; set i 0; puts $a([append i ""]1)$i; puts $i }; set a(01) 4; p
+=== #3295
+set a(1) 4; set i 0; puts ${a([incr i])}; puts $i
+=== #3295
+set {a([incr i])} 4; set i 0; puts ${a([incr i])}; puts $i
+=== #3295
+set a(#1) 4; set i 0; puts $a(#[incr i]); puts $i
+=== #3295
+set {a(x y1)} 4; set i 0; puts "$a(x y[incr i])"; puts $i
+=== #3295
+set a(1) 1; set b(1) 7; set i 0; puts $b($a([incr i])); puts $i
+=== #3295
+set a(1) 4; set i 0; if {"$a([incr i])" eq 4} {puts y}; puts $i
+=== #3295
+set a(1) 4; set i 0; puts [expr {$a([incr i])}]; puts $i
+=== #3295
+set a(1) 4; set i 0; while {$a([incr i]) != 4} {}; puts $i
+=== #3295
+set i 1; puts "#[incr i]"; puts $i
+=== #3295
+set i 1; puts #[incr i]; puts $i
+=== #3295
+set i 1; puts "{x [incr i]}"; puts $i
+=== #3295
+set i 1; puts "a {[incr i]}"; puts $i
+=== #3295
+set i 1; puts "{[incr i]}"; puts $i
+=== #3295
+set i 1; puts "a; #[incr i]"; puts $i
+=== #3295
+array set a {{{2}} x}; set i 1; puts $a({[incr i]}); puts $i
+=== #3295
+set a(#2) 1; set i 1; if {$a(#[incr i])} {puts $i}; puts $i
+=== #3295
+set a(2) 1; set i 1; if {1 && $a([incr i])} {puts $i}; puts $i
+=== #3295
+set a(2) 1; set i 1; set y [expr {$a([incr i]) + 1}]; puts $y$i
+=== #3295
+set a(2) 1; set i 1; expr {$a([incr i])}; puts $i
+=== #3295
+proc f {n} {return $n}; array set a {1 x 2 y}; puts [f 1]; puts $a([f 2])
+=== #3295
+proc f {n} {return $n}; array set a {1 x 2 y}; puts [f 1]; if {$a([f 2]) eq "y"} {puts y}
+=== #3295
+proc f {n} {return $n}; array set a {1 7 2 8}; puts [f 1]; set q [expr {$a([f 2]) + 1}]; puts $q
+=== #3295
+proc g {} {set x 2; set a(2) y; if {$a([lindex $x 0]) eq "y"} {return 1}; return 0}; puts [g]
+=== #3295
+proc g {} {set x 2; set a(2) y; return $a([lindex $x 0])}; puts [g]
+=== #3295
+proc g {} {set x 2; set a(2) 5; return [expr {$a([lindex $x 0]) + 1}]}; puts [g]
+=== #3295
+proc g {} {set i 1; set a(2) 5; if {$a([incr i]) == 5} {return $i}; return n}; puts [g]
+=== #3295
+proc g {} {set i 1; set a(2) 5; set b(5) 7; if {$b($a([incr i])) == 7} {return $i}; return n}; puts [g]
+=== #3295
+set i 1; set a(2) 5; set b(5) 7; puts $b($a([incr i])); puts $i
+=== #3295
+proc g {} {global k; incr k; return 2}; set k 1; set a(2) 5; while {$a([g]) != 5} {}; puts $k
+=== #3295
+proc g {} {global k; incr k; return 2}; set k 1; set a(2) 5; for {set j 0} {$j < $a([g])-4} {incr j} {}; puts $k

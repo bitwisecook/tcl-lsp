@@ -134,6 +134,39 @@ impl Analyser {
         if args[1].is_empty() {
             return false;
         }
+        let (key, resolved) = self.check_interp_eval_target(args, arg_tokens, head);
+        // Multiple script words concatenate at run time (`Tcl_ConcatObj`),
+        // so commands can span word boundaries — no per-word walk is sound.
+        // Consume the command *without* walking, keeping the parent domain
+        // clean (a fall-through would analyse the words in the parent
+        // scope); W312 separately flags the shape.
+        if args.len() > 3 {
+            return true;
+        }
+        let Some(body_tok) = arg_tokens.get(2).copied() else {
+            return true;
+        };
+        // A path we could not resolve still gets its own domain (two
+        // `interp eval $a {…}` / `interp eval $b {…}` bodies must not
+        // merge), but it is flagged unresolved so per-interpreter state
+        // widens rather than asserting this is a *different* interpreter
+        // from every other — `$path` could hold any name, including one
+        // already used literally elsewhere in the file.
+        let visibility = head.and_then(|head| {
+            self.original_interp_visibility_body(&key, body_tok, head, arg_tokens)
+        });
+        self.isolate_interp_eval_body(&key, resolved, &args[2], body_tok, scope_path, visibility);
+        true
+    }
+
+    /// The state key of the interpreter `interp eval PATH …` names and
+    /// whether that path is known, reporting a child nothing creates (W140).
+    pub(in super::super) fn check_interp_eval_target(
+        &mut self,
+        args: &[String],
+        arg_tokens: &[Token],
+        head: Option<Token>,
+    ) -> (String, bool) {
         // The interpreter path is a *list* relative to the current
         // interpreter — inside a child's eval body it is relative to that
         // child — so qualify against the walk's interpreter-path stack. A
@@ -183,29 +216,7 @@ impl Analyser {
                     ));
             }
         }
-        // Multiple script words concatenate at run time (`Tcl_ConcatObj`),
-        // so commands can span word boundaries — no per-word walk is sound.
-        // Consume the command *without* walking, keeping the parent domain
-        // clean (a fall-through would analyse the words in the parent
-        // scope); W312 separately flags the shape.
-        if args.len() > 3 {
-            return true;
-        }
-        let Some(body_tok) = arg_tokens.get(2).copied() else {
-            return true;
-        };
-        // A path we could not resolve still gets its own domain (two
-        // `interp eval $a {…}` / `interp eval $b {…}` bodies must not
-        // merge), but it is flagged unresolved so per-interpreter state
-        // widens rather than asserting this is a *different* interpreter
-        // from every other — `$path` could hold any name, including one
-        // already used literally elsewhere in the file.
-        let resolved = literal_path || resolved_dynamic.is_some();
-        let visibility = head.and_then(|head| {
-            self.original_interp_visibility_body(&key, body_tok, head, arg_tokens)
-        });
-        self.isolate_interp_eval_body(&key, resolved, &args[2], body_tok, scope_path, visibility);
-        true
+        (key, literal_path || resolved_dynamic.is_some())
     }
 
     /// Isolate `body_text` — already known to belong to interpreter `key` —
@@ -517,14 +528,26 @@ impl Analyser {
     ///
     /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::InterpDelete`].
     pub fn handle_interp_delete_command(&mut self, args: &[String]) {
-        for word in &args[1..] {
-            if tcl_syntax::naming::is_dynamic_word(word) {
-                self.dynamic_interp_ops = true;
-                continue;
-            }
-            let key = self.qualified_interp_key(word);
+        let (computed, written): (Vec<&String>, Vec<&String>) = args[1..]
+            .iter()
+            .partition(|word| tcl_syntax::naming::is_dynamic_word(word));
+        self.dynamic_interp_ops |= !computed.is_empty();
+        let keys = written
+            .into_iter()
+            .map(|word| self.qualified_interp_key(word))
+            .collect::<Vec<_>>();
+        self.delete_interpreters_in_order(keys);
+    }
+
+    /// Forget the interpreters one `interp delete` names. It deletes them in
+    /// order and fails at the first path that names none, which leaves the
+    /// rest alive.
+    pub(in super::super) fn delete_interpreters_in_order(&mut self, keys: Vec<String>) {
+        for key in keys {
             if self.interpreters.remove(&key).is_some() {
                 *self.interp_epochs.entry(key).or_insert(0) += 1;
+            } else if !self.dynamic_interp_ops && !self.possible_interp_creates.contains(&key) {
+                break;
             }
         }
     }

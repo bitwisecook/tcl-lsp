@@ -28,9 +28,9 @@ use super::body_rows::{
 };
 use super::command::{
     StatedKnowledge, arg_role_capabilities, completion_value, effects_knowledge, effects_row,
-    hook_path, hook_source, load_refinement, native_count_role_resolver, native_fold, native_id,
-    native_layout_role_resolver, option_relation_row, repeat_row, side_effect_row,
-    state_transitions_knowledge, taint_row, validate_arg_role_capabilities,
+    hook_path, hook_source, install_native, load_refinement, native_count_role_resolver,
+    native_fold, native_id, native_layout_role_resolver, option_relation_row, repeat_row,
+    side_effect_row, state_transitions_knowledge, taint_row, validate_arg_role_capabilities,
     validate_role_resolver_inputs, variable_receivers_value, world_effects_value,
 };
 use super::statement_reader::{Stmt, Word, block};
@@ -58,6 +58,7 @@ use tcl_registry::forms::CommandForm;
 use tcl_registry::hooks::{CodegenHookId, InlineCodegenHookId};
 use tcl_registry::hover::{CallbackTaintInput, OptionSpec};
 use tcl_registry::lifecycle::Lifecycle;
+use tcl_registry::native_ids::NativeHook;
 use tcl_registry::option_effect::OptionEffectFamily;
 use tcl_registry::pack_hooks::HookFamily;
 use tcl_registry::patterns::PatternType;
@@ -451,7 +452,8 @@ pub(super) fn apply_subcommand_stmt(
         }
         "option" => {
             let (row, evaluation) = semantics::option_flags(stmt, log);
-            let (option, hook) = option_row(&row, tables, log);
+            let scope = hook_path(&log.command, owner);
+            let (option, hook) = option_row(&row, Some(&scope), tables, log);
             if let Some(evaluation) = evaluation {
                 acc.declarations
                     .decline_option(&option, evaluation, stmt.line, log);
@@ -617,21 +619,36 @@ pub(super) fn apply_subcommand_stmt(
                 log.say(stmt.line, format!("unreadable `{key}` hook dropped"));
                 return;
             };
+            let scope = hook_path(&log.command, owner);
+            let native = |family: HookFamily, log: &mut Log| match &source {
+                HookSource::Native { id } => install_native(&scope, family, id, stmt.line, log),
+                _ => None,
+            };
             let (field, family) = match key.as_str() {
                 "arg_role_resolver" => {
-                    sub.arg_role_resolver = Some(abstain_arg_roles);
+                    sub.arg_role_resolver = Some(match native(HookFamily::ArgRoleResolver, log) {
+                        Some(NativeHook::ArgRoleResolver(hook)) => hook,
+                        _ => abstain_arg_roles,
+                    });
                     ("arg_role_resolver", HookFamily::ArgRoleResolver)
                 }
                 "command_prefix_resolver" => {
-                    sub.command_prefix_resolver = Some(abstain_command_prefixes);
+                    sub.command_prefix_resolver =
+                        Some(match native(HookFamily::CommandPrefixResolver, log) {
+                            Some(NativeHook::CommandPrefixResolver(hook)) => hook,
+                            _ => abstain_command_prefixes,
+                        });
                     ("command_prefix_resolver", HookFamily::CommandPrefixResolver)
                 }
                 "script_timing_resolver" => {
-                    sub.script_timing_resolver = Some(abstain_script_timings);
+                    sub.script_timing_resolver =
+                        Some(match native(HookFamily::ScriptTimingResolver, log) {
+                            Some(NativeHook::ScriptTimingResolver(hook)) => hook,
+                            _ => abstain_script_timings,
+                        });
                     ("script_timing_resolver", HookFamily::ScriptTimingResolver)
                 }
                 "const_fold" => {
-                    let scope = hook_path(&log.command, owner);
                     sub.const_fold = Some(match &source {
                         HookSource::Native { id } => native_fold(
                             &scope,
@@ -647,7 +664,6 @@ pub(super) fn apply_subcommand_stmt(
                     ("const_fold", HookFamily::ConstFold)
                 }
                 "const_fold_versioned" => {
-                    let scope = hook_path(&log.command, owner);
                     sub.const_fold_versioned = Some(match &source {
                         HookSource::Native { id } => native_fold(
                             &scope,
@@ -663,11 +679,18 @@ pub(super) fn apply_subcommand_stmt(
                     ("const_fold_versioned", HookFamily::ConstFoldVersioned)
                 }
                 "constraints" => {
-                    sub.constraints = Some(no_constraint_reports);
+                    sub.constraints = Some(match native(HookFamily::Constraints, log) {
+                        Some(NativeHook::Constraints(hook)) => hook,
+                        _ => no_constraint_reports,
+                    });
                     ("constraints", HookFamily::Constraints)
                 }
                 _ => {
-                    sub.literal_argument_validator = Some(literals_valid);
+                    sub.literal_argument_validator =
+                        Some(match native(HookFamily::LiteralArgumentValidator, log) {
+                            Some(NativeHook::LiteralArgumentValidator(hook)) => hook,
+                            _ => literals_valid,
+                        });
                     (
                         "literal_argument_validator",
                         HookFamily::LiteralArgumentValidator,
@@ -813,7 +836,7 @@ fn sub_subcommand_options(
             );
             continue;
         }
-        let (option, hook) = option_row(&stmt, tables, log);
+        let (option, hook) = option_row(&stmt, None, tables, log);
         if hook.is_some() {
             log.say(
                 stmt.line,

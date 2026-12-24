@@ -283,7 +283,11 @@ impl Namespaces {
             .ok()?;
         let mut namespace = self.command_projection_base(current, &selected);
         for part in selected.qualifiers() {
-            namespace = self.ensure_child(namespace, part.as_bytes());
+            // A namespace being deleted still answers to its name, so the
+            // command goes with it instead of reviving the name.
+            namespace = self
+                .dying_namespace_at_components(namespace, std::slice::from_ref(part))
+                .unwrap_or_else(|| self.ensure_child(namespace, part.as_bytes()));
         }
         Some((namespace, selected.slot().simple.as_bytes().to_vec()))
     }

@@ -24,6 +24,7 @@ use tcl_model::class_def::MetaclassProvenance;
 mod computed_names;
 mod cross_file;
 mod deferred_creations;
+mod defined_by_then;
 mod load_time_paths;
 mod reflective_members;
 mod unknown_dispatch;
@@ -65,3 +66,25 @@ const COMPUTED_METACLASS: &str = concat!(
     "}\n",
     "::T::mkdialect ::T::D\n",
 );
+
+/// A command substitution that fails stops the script before the factory call,
+/// or the factory before the creation (#3108); tclsh 8.6.18 to 9.1.0 stop with
+/// `stop` and make no `::T::D::class`.
+#[test]
+fn a_failing_substitution_stops_a_computed_creation_issue_3108() {
+    crate::install_surfaces();
+    let made = |source: &str| {
+        analysis(source, "tcl9.0")
+            .all_classes
+            .contains_key("::T::D::class")
+    };
+    assert!(made(COMPUTED_METACLASS));
+    let before_the_call =
+        COMPUTED_METACLASS.replace("\n::T::mkdialect", "\nset x [error stop]\n::T::mkdialect");
+    assert!(!made(&before_the_call));
+    let in_the_factory = COMPUTED_METACLASS.replace(
+        "    ::T::Mother create",
+        "    set y [error stop]\n    ::T::Mother create",
+    );
+    assert!(!made(&in_the_factory));
+}

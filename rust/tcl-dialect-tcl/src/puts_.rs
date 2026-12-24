@@ -140,6 +140,8 @@ pub fn spec() -> CommandSpec {
         }]),
         // `-nonewline` is documented identically — name, shape, and
         // behaviour — in every fetched version, 8.4 through 9.1.
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: const {
             &[OptionSpec {
                 name: "-nonewline",

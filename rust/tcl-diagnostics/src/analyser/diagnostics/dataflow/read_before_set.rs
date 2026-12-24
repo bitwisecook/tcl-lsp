@@ -296,7 +296,7 @@ impl Analyser {
             let Some(cell_name) = fu.ssa.cell_key(symbol) else {
                 continue;
             };
-            let var = fu.ssa.var_name(symbol);
+            let var = &*fu.ssa.written_name(symbol);
             if params.contains(var) {
                 continue;
             }
@@ -459,7 +459,7 @@ impl Analyser {
         let Some(cell_name) = fu.ssa.cell_key(symbol) else {
             return;
         };
-        let var = fu.ssa.var_name(symbol);
+        let var = &*fu.ssa.written_name(symbol);
         for use_site in &chain.uses {
             if matches!(use_site.kind, UseKind::PhiIncoming) {
                 continue;

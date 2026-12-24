@@ -1639,18 +1639,21 @@ fn own_write_targets(
     // What the callees write in this frame through their caller-frame
     // summaries is this statement's write, resolved below as a direct one:
     // `bump ::g`, `upvar #0 g x; bump x` and `global g; bump g` all write the
-    // global `g` (#2410). A computed name a callee writes is no outer write
-    // this summary can name; the caller-frame summary keeps it opaque there.
+    // global `g` (#2410). A computed name, as in `bump $n`, may be a global's.
     if let Some(tokens) = script.retained_source_tokens_for_statement(stmt) {
         if stmt.is_executable_invocation() {
-            out.extend(semantics.callee_caller_frame_writes(tokens).0);
+            let (names, computed) = semantics.callee_caller_frame_writes(tokens);
+            out.extend(names);
+            opaque |= computed;
         }
         if let Some(owners) = semantics.caller_frames.map(|frames| frames.owners) {
             for child in owners
                 .children(tokens, semantics.registry)
                 .unwrap_or_default()
             {
-                out.extend(semantics.callee_caller_frame_writes(&child).0);
+                let (names, computed) = semantics.callee_caller_frame_writes(&child);
+                out.extend(names);
+                opaque |= computed;
             }
         }
     }

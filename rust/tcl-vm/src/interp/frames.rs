@@ -408,7 +408,15 @@ impl Vm {
     /// crosses the coroutine boundary like a proc boundary: the resume command
     /// then logs its own `invoked from within` frame.
     pub(crate) fn adopt_flow_error_trace(&mut self, code: Code, p: &mut ParkedFlow) {
-        if code != Code::Error || self.uses_jim_error_stack() {
+        if self.uses_jim_error_stack() {
+            return;
+        }
+        // The interpreter owns the options a `return` merged, and the
+        // completion only borrows them, so they outlive the coroutine's flow.
+        if let Some(options) = p.native_return_options.take() {
+            self.native_errors.native_return_options = Some(options);
+        }
+        if code != Code::Error {
             return;
         }
         self.native_errors.error_info = p.error_info.take();
@@ -542,6 +550,14 @@ impl Vm {
         self.script_stack.pop();
     }
 
+    pub(crate) fn script_paths(&self) -> Vec<String> {
+        self.script_stack.clone()
+    }
+
+    pub(crate) fn restore_script_paths(&mut self, paths: Vec<String>) {
+        self.script_stack = paths;
+    }
+
     /// The path of the file currently being `source`d (`info script`); empty
     /// when evaluation is not inside a `source`.
     pub(crate) fn current_script(&self) -> &str {
@@ -668,7 +684,6 @@ impl Vm {
             &mut self.native_invocation.builtin_identity,
             &mut p.invoked_builtin_identity,
         );
-        std::mem::swap(&mut self.script_stack, &mut p.script_stack);
         self.oo.swap_exec(&mut p.oo);
     }
 

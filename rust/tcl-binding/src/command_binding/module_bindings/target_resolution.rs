@@ -131,6 +131,41 @@ impl ModuleCommandBindings {
             .then_some(pure)
     }
 
+    /// The command names a call to a receiver's alias binder (`link`) makes in
+    /// the receiver's private namespace, when every operand is written out.
+    pub(in super::super) fn receiver_alias_names(
+        &self,
+        registry: FactView<'_>,
+        effective: &[crate::registry_invocation::EffectiveInvocationWord],
+    ) -> Option<Vec<String>> {
+        use crate::registry_invocation::EffectiveInvocationWord;
+        if !matches!(
+            self.variable_frame,
+            tcl_names::variable::VariableExecutionFrame::ReceiverMethod { .. }
+        ) || !registry_head(registry, effective)?
+            .traits
+            .contains(tcl_registry::Traits::TCLOO_BINDS_METHOD_ALIAS)
+        {
+            return None;
+        }
+        let rules = tcl_syntax::word_rules::WordValueRules::from_config(
+            &tcl_lexer::LexerConfig::for_profile(registry.profile()),
+        );
+        effective
+            .iter()
+            .skip(1)
+            .map(|word| {
+                let EffectiveInvocationWord::Literal(word) = word else {
+                    return None;
+                };
+                match tcl_values::expr::split_tcl_list(word, rules).as_slice() {
+                    [name] | [name, _] if !name.is_empty() => Some(name.clone()),
+                    _ => None,
+                }
+            })
+            .collect()
+    }
+
     /// The frame effect a declared command states when an authored call
     /// names it literally and nothing in this world defines it.
     pub(in super::super) fn declared_command_frame_effect(

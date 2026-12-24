@@ -51,7 +51,11 @@ fn optional_named_factory_source_requires_its_present_original_operand() {
                 at(&source, &format!("{head} {method}")),
             )
             .expect(&source);
-            assert_eq!(words.instance().name_input().bytes(), expected, "{source}");
+            assert_eq!(
+                words.instance().name_input().unwrap().bytes(),
+                expected,
+                "{source}"
+            );
             assert_eq!(words.instance().factory().command(), package);
             assert!(words.obligations().contains(
                 &tcl_binding::command_binding::SourceCommandTransitionObligation::RegisteredFactoryApplicability
@@ -157,7 +161,7 @@ fn original_registered_instance_unknown_mutation_retains_only_conditional_factor
     let words = source_registered_instance_words_at(source, &analysis, at(source, ".t bogus"))
         .expect("conditional original factory survives unknown source widening");
     assert_eq!(words.instance().factory().command(), "ttk::treeview");
-    assert_eq!(words.instance().name_input().bytes(), b".t");
+    assert_eq!(words.instance().name_input().unwrap().bytes(), b".t");
     assert_eq!(words.original_words().len(), 2);
     assert!(words.handle_binding().is_none());
     assert!(words.obligations().contains(
@@ -184,8 +188,11 @@ fn original_registered_instance_keeps_factory_argv_alias_move_and_method_prefix(
         .expect("selected actual source factory");
     let context = analysis.resolved_input.as_ref().unwrap().context_registry();
     assert_eq!(words.instance().factory().command(), "ttk::treeview");
-    assert_eq!(words.instance().name_input().bytes(), b".t");
-    assert_eq!(words.instance().source_slot().simple.as_bytes(), b".held");
+    assert_eq!(words.instance().name_input().unwrap().bytes(), b".t");
+    assert_eq!(
+        words.instance().source_slot().unwrap().simple.as_bytes(),
+        b".held"
+    );
     assert_eq!(words.instance().lineage().len(), 2);
     assert_eq!(words.original_words().len(), 3);
     assert_eq!(words.argument_bytes(0), Some(&b"mov"[..]));

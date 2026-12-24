@@ -124,6 +124,14 @@ fn write_source_output(
     dialect: &'static tcl_dialect::DialectProfile,
     input: &InputArgs,
 ) -> anyhow::Result<()> {
+    // A newline follows the text on stdout.
+    let closed;
+    let text = if target.is_stdout() {
+        closed = tcl_ide_format::formatting::close_final_backslash(text);
+        &*closed
+    } else {
+        text
+    };
     let encoding = input.script_encoding();
     let declared_bytes = matches!(
         encoding,
@@ -243,7 +251,7 @@ pub fn run_opt(
                 .map(|o| format!("# {}  {}", o.code, o.message))
                 .collect(),
         ));
-        sections.push(out.text);
+        sections.push(tcl_ide_format::formatting::close_final_backslash(&out.text).into_owned());
     }
 
     // Preserve a single input's trailing newlines without joining.
@@ -380,7 +388,11 @@ pub fn run_minify(
     for refusal in &result.refusals {
         tcl_cli_support::errln!("minify: {}", refusal.reason());
     }
-    let rendered = result.source;
+    let rendered = if target.is_stdout() {
+        tcl_ide_format::formatting::close_final_backslash(&result.source).into_owned()
+    } else {
+        result.source
+    };
     let map = result.symbol_map;
 
     write_highlighted_output(&target, &rendered, use_colour, DEFAULT_TAB_WIDTH, dialect)?;

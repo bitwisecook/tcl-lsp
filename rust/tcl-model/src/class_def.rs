@@ -76,6 +76,17 @@ impl SourceNameAmbiguity {
     }
 }
 
+/// Whether a class's `mixin` slot still holds what its metaclass put there
+/// when it created the class.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum MixinSlot {
+    /// Every `mixin` member or `oo::define … mixin` so far only added classes.
+    #[default]
+    AsCreated,
+    /// An operation that can take a metaclass-installed mixin away has run.
+    Written,
+}
+
 /// Class definition record.
 ///
 /// The structural fields (`superclasses`, `mixins`, `methods`,
@@ -141,6 +152,15 @@ pub struct ClassDef<R: ClassReceipts> {
     /// Class-level mixins in declaration order, each as written, like
     /// `superclasses`.
     pub mixins: Vec<String>,
+    /// Whether a `mixin` member (or `oo::define … mixin`) was applied to the
+    /// class. A metaclass can install a mixin of its own at creation (Tcl 9's
+    /// `oo::configurable` adds the one that supplies `configure`), and a
+    /// written slot operation may have replaced it; `mixins` alone cannot
+    /// show that, since `mixin -clear` also leaves it empty.
+    pub mixin_slot: MixinSlot,
+    /// Superclasses and mixins written for the **class object** (`self mixin
+    /// M`). No instance inherits them, so they never join `mixins`.
+    pub class_object_relations: Vec<String>,
     /// Instance methods keyed by simple name.
     pub methods: HashMap<String, MethodDef<R>>,
     /// Class methods keyed by simple name.
@@ -483,6 +503,8 @@ impl<R: ClassReceipts> ClassDef<R> {
             metaclass_provenance: _,
             superclasses: _,
             mixins,
+            mixin_slot,
+            class_object_relations,
             methods,
             class_methods,
             constructors,
@@ -540,7 +562,11 @@ impl<R: ClassReceipts> ClassDef<R> {
         if other_ran_second && !mixins.is_empty() || self.mixins.is_empty() {
             self.mixins.clone_from(mixins);
         }
+        if *mixin_slot == MixinSlot::Written {
+            self.mixin_slot = MixinSlot::Written;
+        }
         for (into, from) in [
+            (&mut self.class_object_relations, class_object_relations),
             (&mut self.variables, variables),
             (&mut self.filters, filters),
             (&mut self.class_filters, class_filters),
@@ -717,6 +743,8 @@ impl<R: ClassReceipts> Default for ClassDef<R> {
             metaclass_provenance: MetaclassProvenance::StandIn,
             superclasses: Vec::new(),
             mixins: Vec::new(),
+            mixin_slot: MixinSlot::AsCreated,
+            class_object_relations: Vec::new(),
             methods: HashMap::new(),
             class_methods: HashMap::new(),
             constructors: Vec::new(),

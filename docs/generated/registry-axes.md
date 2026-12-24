@@ -9,12 +9,12 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | Axis | Waived sites |
 |---|---|
 | command | 6 |
-| subcommands | 13 |
+| subcommands | 14 |
 | clause_grammar | 2 |
 | definition_body | 11 |
 | options | 12 |
 | special_vars | 2 |
-| irreducible | 43 |
+| irreducible | 46 |
 
 | Axis | Until | File | Sites | Waiver | Reason |
 |---|---|---|---|---|---|
@@ -51,6 +51,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs` | 1 | site | `set` and `return` are recognised as Tcl's own primitive syntax for this one-command-body shape, not as a pack-authorable command |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs` | 1 | site | same primitive-syntax reason |
 | irreducible | never | `rust/tcl-mcp/src/tools.rs` | 1 | site | help's explicit no-filter option |
+| irreducible | never | `rust/tcl-mcp/src/tools/output_schema.rs` | 3 | file | MCP tool names, not Tcl words |
 | irreducible | never | `rust/tcl-source-store/src/file_uri.rs` | 4 | file | a URI scheme and a home-directory marker, not Tcl words |
 | irreducible | never | `rust/tcl-source/src/spectcl.rs` | 1 | site | the SpecTcl DSL's own include row, which the loader defines |
 | irreducible | never | `rust/tcl-syntax/src/execution_conformance.rs` | 1 | file | a conformance table's empty-cell marker, not a Tcl word |
@@ -61,6 +62,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | options | the substitution option table offers the hardening edit | `rust/tcl-ide-edit/src/code_actions/context_diagnostics.rs` | 2 | site | the hardening edit rewrites subst's own option word |
 | special_vars | the snit definition grammar declares its implicit variables | `rust/tcl-diagnostics/src/analyser/oo/snit.rs` | 1 | site | snit's implicit type variable in a typemethod body |
 | special_vars | the special-variable table marks the package search path | `rust/tcl-diagnostics/src/analyser/handlers/code_loading.rs` | 1 | site | the auto_path special variable |
+| subcommands | that table names its rows | `rust/tcl-diagnostics/src/analyser/handlers/load_time_ensembles.rs` | 1 | site | namespace ensemble configure, already resolved by the shared subcommand table |
 | subcommands | the native compilation descriptor selects them | `rust/tcl-codegen/src/codegen/control_flow/release_compiles.rs` | 3 | site | dict's scoping subcommands in codegen |
 | subcommands | the resolved invocation's selected subcommand is read | `rust/tcl-diagnostics/src/analyser/handlers/ensembles.rs` | 1 | site | a dict merge value shape |
 | subcommands | the resolved invocation's selected subcommand is read | `rust/tcl-diagnostics/src/analyser/handlers/ensembles.rs` | 2 | site | namespace ensemble create and configure |

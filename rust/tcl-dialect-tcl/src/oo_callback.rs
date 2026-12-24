@@ -111,7 +111,8 @@ const MYMETHOD_SYNOPSIS: &[&str] = &["mymethod methodName ?arg ...?"];
 /// See the module docs for the tclsh evidence behind each one.
 const TRAITS: Traits = Traits::LANGUAGE_KEYWORD
     .union(Traits::TCLOO_METHOD_CONTEXT)
-    .union(Traits::TCLOO_REQUIRES_METHOD_FRAME);
+    .union(Traits::TCLOO_REQUIRES_METHOD_FRAME)
+    .union(Traits::BUILDS_SELF_METHOD_PREFIX);
 
 /// The core Tcl 9.0+ `oo::Helpers::callback`.
 #[must_use]

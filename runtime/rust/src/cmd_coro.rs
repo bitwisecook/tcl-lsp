@@ -300,6 +300,13 @@ mod imp {
                 Err(error) => ip.report_cmd_error(error.into()),
             };
             let result = OriginalHandoff(obj::Owned::retain(ip.result_obj()));
+            if code == Code::Error {
+                // The body runs as a command of the coroutine's own top level.
+                let command = ip.eval_object_bytes(original_command.0.as_ptr());
+                if let Ok(command) = command {
+                    ip.log_evaluated_command_bytes(1, &command);
+                }
+            }
             (code, result)
         }));
         // Restore the caller's context, then acknowledge (Done on normal
@@ -544,6 +551,7 @@ mod imp {
                 interp.invoke_original_namespace_list(original.0.as_ptr())
             }
             Ok(FromCoro::Done(code, result)) => {
+                interp.adopt_coro_completion(name, code);
                 finish(interp, name);
                 interp.set_result(result.0.as_ptr());
                 code

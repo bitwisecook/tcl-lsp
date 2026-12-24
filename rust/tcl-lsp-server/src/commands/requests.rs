@@ -81,6 +81,9 @@ impl Backend {
             CommandRoute::CurrentDiagnostics => self.current_diagnostics_command(arguments).await,
             CommandRoute::ProposalDiagnostics => self.proposal_diagnostics_command(arguments).await,
             CommandRoute::GetEffectiveConfig => self.get_effective_config_command(arguments).await,
+            CommandRoute::GenerateIssueReport => {
+                self.generate_issue_report_command(arguments).await
+            }
             CommandRoute::FixAllSafeIssues => self.fix_all_safe_issues_command(arguments).await,
             CommandRoute::ListSubcommands => {
                 let dialect = self.session_dialect().await;

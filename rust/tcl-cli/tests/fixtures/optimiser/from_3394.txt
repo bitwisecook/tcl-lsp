@@ -498,3 +498,106 @@ puts [catch {f 1}]
 puts a
 proc p {} {set l "\}"; puts "{$l"; puts "{}$l"}
 puts b
+=== #3495
+proc bump {nm} {set s [list upvar 1 $nm v]; eval $s; incr v}
+proc p {} {set x 9; set y [bump x]; puts $y}
+p
+=== #3495
+proc run {s} {eval $s}
+proc q {} {set x 9; run {upvar 1 x v; puts $v}}
+q
+=== #3496
+proc w {nm} {unset ::$nm; return 0}
+set g 3
+if {[w g]} {puts $g} else {puts [info exists g]; set g 5; puts $g}
+=== #3496
+proc w {nm} {upvar #0 ::$nm k; puts $k; return 1}
+set g 1
+if {[w g]} {puts $g} else {puts a$g}
+=== #3496
+proc bump {nm} {subst "\[upvar 1 $nm v\]"; incr v}
+proc p {} {set x 9; if {[bump x]} {puts $x}}
+p
+=== #3496
+proc w {nm} {expr "\[set ::$nm 7\]"; return 1}
+set g 1
+if {[w g]} {puts $g}
+=== #3496
+proc w {nm} {set z ::$nm; unset $z; return 0}
+set g 3
+if {[w g]} {puts $g} else {puts [info exists g]; set g 5; puts $g}
+=== #3496
+proc bump {nm} {switch a [list a [list upvar 1 $nm v]]; incr v}
+proc p {} {set x 9; if {[bump x]} {puts $x}}
+p
+=== #3496
+proc bump {nm} {expr "\[upvar 1 $nm v\] eq {}"; incr v}
+proc p {} {set x 9; if {[bump x]} {puts $x}}
+p
+=== #3506
+proc p {} {
+    set i 0
+    subst "\[set i 7]"
+    puts $i
+}
+p
+=== #3506
+proc p {} {
+    set i 0
+    subst "x \[set i 7]"
+    puts $i
+}
+p
+=== #3506
+proc p {} {
+    set i 0
+    subst "x {\[set i 7]}"
+    puts $i
+}
+p
+=== #3506
+proc p {} {
+    set i 0
+    subst "\x5bset i 7]"
+    puts $i
+}
+p
+=== #3506
+proc p {} {
+    set i 0
+    subst \[set\ i\ 7]
+    puts $i
+}
+p
+=== #3507
+proc next_id {} {incr ::id; return $::id}
+proc report {} {puts [expr {[next_id] * 10}]}
+set id 1
+report
+puts $id
+=== #3507
+proc next_id {} {incr ::id; return $::id}
+proc report {} {puts [subst {[next_id]}]}
+set id 1
+report
+puts $id
+=== #3507
+proc f {} {set n 1; puts [expr {[global n; incr n]+1}]}
+set n 4
+catch f
+puts $n
+=== #3507
+proc show {} {return $::id}
+proc report {} {puts [expr {[show] + 1}]}
+set id 1
+report
+=== #3508
+set c {a {puts hi}}
+switch a [concat $c]
+=== #3508
+switch a [list a {puts hi} b]
+=== #3508
+set x 1
+switch a "a {puts \$x}"
+=== #3508
+switch a [list a {puts hi} b {puts no}]

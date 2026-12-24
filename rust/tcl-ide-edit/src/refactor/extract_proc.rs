@@ -1079,6 +1079,12 @@ fn reject_frame_sensitive_selection(
                     command.name()
                 ));
             }
+            if let Some(reach) = walk.frame_reach_in_opened_frame(source, command) {
+                return Err(format!(
+                    "the selection uses '{}' in a frame of its own, whose depth on the call stack would change",
+                    reach.name()
+                ));
+            }
         }
     }
     Ok(())

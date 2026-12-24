@@ -283,6 +283,29 @@ pub(in super::super) async fn compute_deep_diagnostic_report(
     .await
 }
 
+/// The provider sources a refinement reads, once the document's own
+/// `auto_path` is known where the refinement looks commands up on it.
+async fn capture_provider_sources(
+    uri: &Uri,
+    analysis: &AnalysisResult,
+    inputs: &AnalyserPathInputs<'_>,
+    needs_inheritance: bool,
+) -> Arc<provider_source::ConfiguredProviderSources> {
+    if needs_inheritance {
+        tcl_lsp_workspace::package_database::fold_document_auto_paths(
+            inputs.provider_capture.store.as_ref(),
+            inputs.package_resolver,
+            uri,
+            analysis,
+        )
+        .await;
+    }
+    inputs
+        .provider_capture
+        .capture(inputs.package_resolver, needs_inheritance)
+        .await
+}
+
 pub(in super::super) async fn compute_deep_diagnostic_report_with_read_cancellations(
     uri: &Uri,
     documents: &Arc<DocumentStore>,
@@ -385,10 +408,8 @@ pub(in super::super) async fn compute_deep_diagnostic_report_with_read_cancellat
             ControlFlow::Break(reason) => return ControlFlow::Break(reason),
         };
     let command_queries = project_command_queries.join(settled_calls.command_queries());
-    let provider_sources = inputs
-        .provider_capture
-        .capture(inputs.package_resolver, needs_inheritance)
-        .await;
+    let provider_sources =
+        capture_provider_sources(uri, &analysis, inputs, needs_inheritance).await;
     let provider_access = provider_source::ProviderSourceAccess::Supplied(&provider_sources);
     let result = refine_and_lift_diagnostics(
         &analysis,

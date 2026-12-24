@@ -607,7 +607,7 @@ deny = [
     ] },
     { name = "tcl-lsp-navigation", wrappers = ["tcl-lsp-server"] },
     { name = "tcl-lsp-server", wrappers = [
-        "tcl-lsp-server-it", "tcl-lsp-server-wasi", "tcl-lsp-server-wasm"
+        "tcl-cli", "tcl-lsp-server-it", "tcl-lsp-server-wasi", "tcl-lsp-server-wasm"
     ] },
     { name = "tcl-lsp-session", wrappers = [
         "tcl-db-it", "tcl-lsp-diagnostics", "tcl-lsp-documents", "tcl-lsp-navigation",

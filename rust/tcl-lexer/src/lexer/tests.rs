@@ -761,6 +761,19 @@ fn bare_dollar_is_an_str_token() {
     assert_eq!(rows[0], (TokenType::Str, "$".into()));
 }
 
+/// A quote or brace after a lone `$` is in the middle of its word (#3332).
+#[test]
+fn delimiter_after_bare_dollar_is_literal() {
+    for source in [r#"lb x"$" y"#, r#"lb $"a" y"#, "lb $} y"] {
+        let tokens: Vec<_> = Lexer::new(source).collect();
+        assert!(tokens.iter().all(Result::is_ok), "{source}: {tokens:?}");
+        assert!(
+            tokens.iter().flatten().all(|token| !token.in_quote),
+            "{source}: {tokens:?}"
+        );
+    }
+}
+
 #[test]
 fn bare_dollar_followed_by_space() {
     let (rows, _) = var_token_text("$ foo");

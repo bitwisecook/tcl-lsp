@@ -258,14 +258,16 @@ impl<'a> KeywordTable<'a> {
     ///
     /// This is what an emitter (the minifier) asks for. It respects
     /// `min_abbrev` and never returns a prefix that another keyword also
-    /// matches.
+    /// matches, nor the bare `-` of an option, which a command may read as an
+    /// operand.
     #[must_use]
     pub fn minimal_unique_prefix(&self, keyword: &str) -> Option<&'a str> {
         if !self.prefix_matching.accepts_prefixes() {
             return None;
         }
         let entry = self.keywords.iter().find(|k| k.name == keyword)?;
-        let floor = entry.min_abbrev.map_or(1, usize::from).max(1);
+        let shortest = if entry.name.starts_with('-') { 2 } else { 1 };
+        let floor = entry.min_abbrev.map_or(shortest, usize::from).max(shortest);
         // Character boundaries only: a keyword is ASCII in practice, but a
         // byte slice of a multi-byte name would not be a legal prefix.
         for (end, _) in entry

@@ -160,7 +160,7 @@ impl Interp {
         )
     }
 
-    pub(in super::super) fn eval_object_bytes(
+    pub(crate) fn eval_object_bytes(
         &mut self,
         original: *mut TclObj,
     ) -> Result<Vec<u8>, tcl_syntax::value::ValueError> {

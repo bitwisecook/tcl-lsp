@@ -137,3 +137,55 @@ fn diag_range(d: &Value) -> ((i64, i64), (i64, i64)) {
 
 // End-to-end coverage for three W210 soundness hazards, checked against
 // real tclsh 9.0.3 as ground truth.
+
+#[test]
+fn w140_marks_interpreter_paths_inside_command_substitutions_2911() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let source = "interp eval missingA {set x 1}\n\
+                  set v [interp eval missingB {set x 1}]\n\
+                  puts [interp eval missingC {set x 1}]\n";
+    let diagnostics = lsp.open_ready(&uri, source);
+    let mut ranges: Vec<_> = with_code(&diagnostics, "W140")
+        .iter()
+        .map(diag_range)
+        .collect();
+    ranges.sort_unstable();
+    assert_eq!(
+        ranges,
+        [((0, 12), (0, 20)), ((1, 19), (1, 27)), ((2, 18), (2, 26))]
+    );
+
+    let uri = unique_uri("tcl");
+    let valid = "puts [interp create child; interp eval child {set x 1}]\n";
+    assert!(!has_code(&lsp.open_ready(&uri, valid), "W140"));
+}
+
+#[test]
+fn w140_preserves_child_interpreters_after_protected_substitutions_2911() {
+    let mut lsp = Lsp::tcl();
+    for (source, expected) in [
+        (
+            "set arr(child) ok; puts [list $arr([interp create child])]; \
+             puts [interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "interp create child; set code [catch {interp delete missing child}]; \
+             puts [interp eval child {set x 1}]",
+            &[],
+        ),
+        (
+            "interp create child; set code [catch {interp delete child missing}]; \
+             puts [interp eval child {set x 1}]",
+            &[((0, 87), (0, 92))],
+        ),
+    ] {
+        let diagnostics = lsp.open_ready(&unique_uri("tcl"), source);
+        let ranges: Vec<_> = with_code(&diagnostics, "W140")
+            .iter()
+            .map(diag_range)
+            .collect();
+        assert_eq!(ranges, expected, "{source}");
+    }
+}

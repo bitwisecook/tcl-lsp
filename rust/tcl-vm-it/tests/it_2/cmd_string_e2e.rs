@@ -1318,6 +1318,34 @@ fn format_pointer_conversion_keeps_the_lp64_width_issue_2163() {
     );
 }
 
+/// #2999: `%b` arrives in Tcl 8.6. Vectors from tclsh 8.4.20, 8.5.19, 8.6.18,
+/// 9.0.4 and 9.1.0.
+#[test]
+fn format_binary_verb_needs_tcl86_issue_2999() {
+    use tcl_dialect::TclVersion;
+    crate::install_surfaces();
+    errors_for_versions(
+        &[TclVersion::V8_4, TclVersion::V8_5],
+        &[
+            ("format {% b} 5", "bad field specifier \"b\""),
+            ("format {%-5b} 5", "bad field specifier \"b\""),
+            ("format {%lb} 5", "bad field specifier \"b\""),
+            ("set n 5; format {%b} $n", "bad field specifier \"b\""),
+        ],
+    );
+    errors_for_versions(
+        &[TclVersion::V8_5],
+        &[("format {%#.30llb} 5", "bad field specifier \"b\"")],
+    );
+    results_for_versions(
+        &[TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1],
+        &[
+            ("format {% b} 5", "101"),
+            ("format {%#.30llb} 5", "0b000000000000000000000000000101"),
+        ],
+    );
+}
+
 /// #2163: before Tcl 9 an unmodified integer conversion is C `long` — 64 bits
 /// on LP64, the ABI modelled — and `z`/`t`/`j`/`q`/`L` are not modifiers, so
 /// their first byte is the bad verb. Vectors from tclsh 8.4.20, 8.5.19 and

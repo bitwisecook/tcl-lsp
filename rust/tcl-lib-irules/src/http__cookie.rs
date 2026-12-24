@@ -368,6 +368,7 @@ pub const fn spec() -> CommandSpec {
         name: "HTTP::cookie",
         traits: Traits::CSE_CANDIDATE.union(Traits::DIAGRAM_ACTION),
         surface: Some(SpecSurface::IRULES),
+        prefix_matching: PrefixMatching::Strict,
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {
             summary: "Queries for or manipulates cookies in HTTP requests and responses.",

@@ -108,10 +108,9 @@ pub(super) fn option_row(out: &mut Out, ctx: &mut Ctx<'_>, option: &Value) {
             "Hook" => {
                 row.push("-arity-hook".to_owned());
                 row.push("-native".to_owned());
-                row.push(format!(
-                    "{}::{}::arity",
-                    ctx.scope,
-                    name.trim_start_matches('-')
+                row.push(tcl_registry::native_ids::native_id(
+                    &tcl_spectcl::loader::hook_path(&ctx.scope, name),
+                    tcl_registry::pack_hooks::HookFamily::OptionArity,
                 ));
             }
             _ => {}

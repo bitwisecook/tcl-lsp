@@ -309,6 +309,9 @@ pub(crate) struct Frame {
     /// Set on a package discovery activation: the `package require` that
     /// resumes once it completes.
     package: Option<Box<crate::cmd_package::SuspendedRequire>>,
+    /// Set on a sourced file's activation: the `source` that settles when the
+    /// script completes.
+    source_file: Option<Box<crate::command::SuspendedSource>>,
     /// The words of a tailcall replacement this activation dispatched in place
     /// of a procedure it called: an error leaving the replacement logs them
     /// (`invoked from within "r {x y} z"`) before this activation's command.
@@ -463,6 +466,8 @@ pub(crate) struct EvalReq {
     /// The parse error to raise once the body's clean prefix has run, for a
     /// body whose later commands do not parse (see [`Frame::fatal_tail`]).
     pub(crate) fatal_tail: Option<FatalTail>,
+    /// The `source` that settles once this file's script completes.
+    pub(crate) source_file: Option<Box<crate::command::SuspendedSource>>,
     /// Physical caller frames to restore when this body activation completes.
     pub(crate) selected_frame_restore: Option<crate::interp::SelectedFrameRestore>,
     /// A `package require` this discovery script belongs to, resumed when
@@ -990,13 +995,25 @@ impl Vm {
         module: &ModuleAsm,
         location: Option<tcl_runtime_api::script_source_location::ScriptSourceLocation>,
     ) -> Completion<Value> {
+        match self.current_module_unit(module, location) {
+            Ok(unit) => self.run_compiled_unit(unit),
+            Err(completion) => completion,
+        }
+    }
+
+    /// The top level of `module` as a unit to run in the current namespace.
+    pub(crate) fn current_module_unit(
+        &mut self,
+        module: &ModuleAsm,
+        location: Option<tcl_runtime_api::script_source_location::ScriptSourceLocation>,
+    ) -> Result<crate::compiled::CompiledUnit, Completion<Value>> {
         if let Err(error) = self.validate_module_profile(module) {
-            return crate::command::completion_from_tcl_error(self, error);
+            return Err(crate::command::completion_from_tcl_error(self, error));
         }
         if let Err(error) =
             Self::validate_module_namespace_bytes(module, &self.source_namespace_path())
         {
-            return crate::command::completion_from_tcl_error(self, error);
+            return Err(crate::command::completion_from_tcl_error(self, error));
         }
         self.claim_number_grammar();
         self.merge_procs(module);
@@ -1006,12 +1023,11 @@ impl Vm {
                 module.source_namespace.clone(),
             )
             .with_manifest(module.manifest.clone());
-        let unit = if location.is_some() {
+        Ok(if location.is_some() {
             unit.with_source_location(location)
         } else {
             unit
-        };
-        self.run_compiled_unit(unit)
+        })
     }
 
     /// Run one profile-less bytecode function to completion via the NRE

@@ -200,11 +200,7 @@ impl Analyser {
                     })
                     .collect::<Vec<_>>()
         });
-        for key in keys {
-            if self.interpreters.remove(&key).is_some() {
-                *self.interp_epochs.entry(key).or_insert(0) += 1;
-            }
-        }
+        self.delete_interpreters_in_order(keys);
         self.handle_interp_delete_command(args);
     }
 

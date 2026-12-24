@@ -60,6 +60,29 @@ fn destructor_error_goes_to_bgerror() {
     });
 }
 
+/// #3029: the default handler reads back as `::tcl::Bgerror`, and a handler set
+/// with `interp bgerror` takes the next error with its options.
+#[test]
+fn issue_3029_default_and_custom_background_error_handlers() {
+    leak_free(|i| {
+        ok(
+            i,
+            b"proc bgerror message {lappend ::events [list default $message]}",
+        );
+        ok(
+            i,
+            b"proc record {message options} {lappend ::events [list custom $message [dict get $options -code]]}",
+        );
+        assert_eq!(ok(i, b"interp bgerror {}"), b"::tcl::Bgerror");
+        ok(i, b"after 0 {error first}; update");
+        assert_eq!(ok(i, b"set ::events"), b"{default first}");
+        assert_eq!(ok(i, b"interp bgerror {} record"), b"record");
+        ok(i, b"after 0 {error second}; update");
+        assert_eq!(ok(i, b"set ::events"), b"{default first} {custom second 1}");
+        ok(i, b"interp bgerror {} noop");
+    });
+}
+
 #[test]
 fn destructors_fire_on_rename_destroy_and_namespace_delete() {
     leak_free(|i| {

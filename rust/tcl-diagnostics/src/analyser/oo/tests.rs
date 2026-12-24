@@ -20,24 +20,7 @@ use super::*;
 use tcl_model::class_members::MemberRetractionRecord;
 
 mod definition_aborts;
-mod member_effects;
 mod unknown_proc;
-
-/// The test definition-body grammar the `apply_oo_subcommand` /
-/// `extract_method_def` helpers read their member argument layout from.
-fn tcloo() -> &'static DefinitionBodyGrammar {
-    &crate::test_oo_grammar::DEFINITION
-}
-
-fn class() -> ClassDef {
-    ClassDef {
-        name: "C".to_string(),
-        qualified_name: "::C".to_string(),
-        name_span: tcl_lexer::Span::new(0, 0),
-        body_span: tcl_lexer::Span::new(0, 0),
-        ..Default::default()
-    }
-}
 
 /// The `W315` messages an analysis produced, in emission order — the
 /// "this class definition cannot run" reports.
@@ -51,17 +34,4 @@ fn w315_messages(r: &super::super::types::AnalysisResult) -> Vec<String> {
 
 fn has_w315(r: &super::super::types::AnalysisResult) -> bool {
     !w315_messages(r).is_empty()
-}
-
-fn tok(span: (u32, u32)) -> Token {
-    Token::new(TokenType::Esc, tcl_lexer::Span::new(span.0, span.1))
-}
-
-fn str_tok(span: (u32, u32)) -> Token {
-    Token {
-        kind: TokenType::Str,
-        span: tcl_lexer::Span::new(span.0, span.1),
-        content_offset: 1,
-        in_quote: false,
-    }
 }

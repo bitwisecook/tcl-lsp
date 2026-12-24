@@ -22,6 +22,7 @@ rust/tcl-cli/src/commands/help.rs	scripts	run_help:trim	-	1
 rust/tcl-cli/src/commands/minimize.rs	scripts	dedent:trim	-	2
 rust/tcl-cli/src/commands/minimize.rs	scripts	dedent:trim_start	-	1
 rust/tcl-cli/src/commands/pkg.rs	scripts	run_audit:trim	-	1
+rust/tcl-cli/src/commands/report.rs	scripts	replay:trim	-	1
 rust/tcl-cli/src/commands/spec.rs	scripts	probe_package:trim	-	1
 rust/tcl-cli/src/commands/spec.rs	scripts	report_test:trim	-	1
 rust/tcl-cli/src/commands/spec.rs	scripts	version_label:trim	-	1
@@ -137,6 +138,14 @@ rust/tcl-analysis/src/dispatch_proof.rs	scripts	scope_may_be_current:trim	-	1
 rust/tcl-analysis/src/dispatch_proof/block_transfer.rs	scripts	definitely_current:trim	-	1
 rust/tcl-binding/src/dynamic_names.rs	scripts	scan_expr:trim	-	1
 rust/tcl-optimiser/src/code_sinking.rs	elements	sink_reads_variable:contains	-	1
+rust/tcl-lsp-server/src/issue_report.rs	scripts	report_dialect:trim	-	1
+rust/tcl-lsp-server/src/issue_report/load_tree.rs	encodings	line_column:chars	-	1
+rust/tcl-lsp-server/src/issue_report/markdown.rs	scripts	bundle_from_markdown:trim	-	1
+rust/tcl-lsp-server/src/issue_report/markdown.rs	scripts	bundle_from_markdown:trim_end	-	2
+rust/tcl-lsp-server/src/issue_report/markdown.rs	scripts	bundle_from_markdown:trim_start	-	1
+rust/tcl-lsp-server/src/issue_report/redact.rs	scripts	ini:trim	-	1
+rust/tcl-lsp-server/src/issue_report/redact.rs	scripts	ini:trim_end	-	1
+rust/tcl-lsp-server/src/issue_report/redact.rs	scripts	ini:trim_start	-	1
 rust/tcl-unit/src/interprocedural/call_by_name.rs	lists	scan_value_cmd_subst:split_whitespace	-	1
 rust/tcl-unit/src/interprocedural/call_by_name.rs	scripts	scan_value_cmd_subst:trim	-	1
 rust/tcl-analysis/src/interval_bounds.rs	scripts	const_bool:trim	-	1

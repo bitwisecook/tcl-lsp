@@ -18,10 +18,11 @@
 
 //! Native Rust MCP server for the tcl-lsp analysis engine.
 //!
-//! Built on the official [`rmcp`] SDK (`JSON-RPC` 2.0 over `stdio`). Every tool
+//! Built on the official [`rmcp`] SDK (`JSON-RPC` 2.0 over stdio or Streamable HTTP). Every tool
 //! handler calls the Rust analysis crates (`tcl-lsp-core`, `tcl-unit`,
 //! `tcl-registry`) **directly**. Tool results carry JSON payloads in the MCP
-//! text content blocks.
+//! text content blocks; the diagnostics tools also return them as structured
+//! content under an advertised output schema.
 
 use std::sync::Arc;
 
@@ -29,8 +30,10 @@ use rmcp::ServiceExt;
 use rmcp::handler::server::ServerHandler;
 use rmcp::model::{
     CacheScope, CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ErrorData,
-    ListToolsResult, MetaObject, PaginatedRequestParams, ProtocolVersion, ServerCapabilities,
-    ServerConfig, Tool,
+    GetSkillRequestParams, GetSkillResult, ListResourcesResult, ListSkillsResult, ListToolsResult,
+    MetaObject, PaginatedRequestParams, ProtocolVersion, ReadResourceRequestParams,
+    ReadResourceResponse, ReadResourceResult, Resource, ResourceContents, ServerCapabilities,
+    ServerConfig, Skill, SkillFrontmatter, SkillResource, SkillResources, Tool,
 };
 use rmcp::service::{RequestContext, RoleServer};
 use rmcp::transport::stdio;
@@ -41,6 +44,7 @@ mod datagroup;
 mod diag_meta;
 mod environment;
 mod fakecmp;
+mod http;
 mod irule_gen;
 mod irule_test;
 mod spec_import;
@@ -50,17 +54,111 @@ mod tools;
 mod xc;
 
 #[derive(Clone)]
-struct TclMcp;
+struct TclMcp {
+    dialect: Arc<std::sync::Mutex<String>>,
+}
+
+impl Default for TclMcp {
+    fn default() -> Self {
+        Self {
+            dialect: tools::new_session_dialect(),
+        }
+    }
+}
+
+const GUIDANCE_URI: &str = "skill://tcl-analysis/SKILL.md";
+const GUIDANCE: &str = include_str!("../../../ai/mcp/tcl-analysis/SKILL.md");
+const GUIDANCE_NAME: &str = "tcl-analysis";
+const GUIDANCE_DESCRIPTION: &str = "Analyse Tcl and BIG-IP iRules with tcl-LSP diagnostics.";
+
+fn analysis_skill() -> Skill {
+    Skill::new(
+        GUIDANCE_URI,
+        SkillFrontmatter::new(GUIDANCE_NAME, GUIDANCE_DESCRIPTION),
+        SkillResources::Files(vec![SkillResource::from_bytes(
+            GUIDANCE_URI,
+            GUIDANCE.as_bytes(),
+        )]),
+    )
+}
 
 impl ServerHandler for TclMcp {
     fn get_info(&self) -> ServerConfig {
-        let mut info = ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_instructions(instructions());
+        let mut info = ServerConfig::new(
+            ServerCapabilities::builder()
+                .enable_tools()
+                .enable_resources()
+                .enable_skills()
+                .build(),
+        )
+        .with_instructions(instructions());
         // Keep a stable server identity so existing MCP clients see no change.
         "tcl-lsp".clone_into(&mut info.server_info.name);
         // The release version from the tag, not the manifest's 0.1.0.
         tcl_version::VERSION.clone_into(&mut info.server_info.version);
         info
+    }
+
+    fn list_resources(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        context: RequestContext<RoleServer>,
+    ) -> impl Future<Output = Result<ListResourcesResult, ErrorData>> {
+        let mut result = ListResourcesResult::with_all_items(vec![
+            Resource::new(GUIDANCE_URI, GUIDANCE_NAME)
+                .with_description(GUIDANCE_DESCRIPTION)
+                .with_mime_type("text/markdown"),
+        ]);
+        if supports_cache_hints(&context) {
+            result.ttl_ms = Some(0);
+            result.cache_scope = Some(CacheScope::Public);
+        }
+        std::future::ready(Ok(result))
+    }
+
+    fn read_resource(
+        &self,
+        request: ReadResourceRequestParams,
+        _context: RequestContext<RoleServer>,
+    ) -> impl Future<Output = Result<ReadResourceResponse, ErrorData>> {
+        std::future::ready(if request.uri == GUIDANCE_URI {
+            Ok(ReadResourceResult::new(vec![
+                ResourceContents::text(GUIDANCE, GUIDANCE_URI).with_mime_type("text/markdown"),
+            ])
+            .into())
+        } else {
+            Err(ErrorData::resource_not_found("Unknown resource", None))
+        })
+    }
+
+    fn list_skills(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        context: RequestContext<RoleServer>,
+    ) -> impl Future<Output = Result<ListSkillsResult, ErrorData>> {
+        let mut result = ListSkillsResult::with_all_items(vec![analysis_skill()]);
+        if supports_cache_hints(&context) {
+            result.ttl_ms = Some(0);
+            result.cache_scope = Some(CacheScope::Public);
+        }
+        std::future::ready(Ok(result))
+    }
+
+    fn get_skill(
+        &self,
+        request: GetSkillRequestParams,
+        context: RequestContext<RoleServer>,
+    ) -> impl Future<Output = Result<GetSkillResult, ErrorData>> {
+        std::future::ready(if request.uri == GUIDANCE_URI {
+            let mut result = GetSkillResult::new(analysis_skill());
+            if supports_cache_hints(&context) {
+                result.ttl_ms = Some(0);
+                result.cache_scope = Some(CacheScope::Public);
+            }
+            Ok(result)
+        } else {
+            Err(ErrorData::invalid_params("Unknown skill", None))
+        })
     }
 
     fn list_tools(
@@ -75,15 +173,14 @@ impl ServerHandler for TclMcp {
                     Value::Object(map) => map,
                     _ => serde_json::Map::new(),
                 };
-                Tool::new(name, description, Arc::new(object))
+                let tool = Tool::new(name, description, Arc::new(object));
+                match tools::diagnostic_output_schema(name) {
+                    Some(schema) => tool.with_raw_output_schema(Arc::new(schema)),
+                    None => tool,
+                }
             })
             .collect();
-        std::future::ready(Ok(tool_list_result(
-            tools,
-            context
-                .protocol_version()
-                .is_some_and(|version| version >= ProtocolVersion::V_2026_07_28),
-        )))
+        std::future::ready(Ok(tool_list_result(tools, supports_cache_hints(&context))))
     }
 
     fn call_tool(
@@ -97,12 +194,18 @@ impl ServerHandler for TclMcp {
         // synchronously, so they all take the `Complete` arm — which is what
         // `From<CallToolResult>` gives.
         let args = request.arguments.map_or_else(|| json!({}), Value::Object);
-        std::future::ready(Ok(tool_result(&request.name, &args).into()))
+        let result = tools::with_session_dialect(Arc::clone(&self.dialect), || {
+            tool_result(&request.name, &args)
+        });
+        std::future::ready(Ok(result.into()))
     }
 }
 
 fn tool_result(name: &str, args: &Value) -> CallToolResult {
     let mut result = match tools::run_tool(name, args) {
+        Ok(payload) if tools::has_structured_diagnostics(name) => {
+            CallToolResult::structured(payload)
+        }
         Ok(payload) => CallToolResult::success(vec![ContentBlock::text(payload.to_string())]),
         Err(payload) => CallToolResult::error(vec![ContentBlock::text(payload.to_string())]),
     };
@@ -152,6 +255,12 @@ fn tool_list_result(tools: Vec<Tool>, supports_cache_hints: bool) -> ListToolsRe
     result
 }
 
+fn supports_cache_hints(context: &RequestContext<RoleServer>) -> bool {
+    context
+        .protocol_version()
+        .is_some_and(|version| version >= ProtocolVersion::V_2026_07_28)
+}
+
 /// Every Tokio worker thread's stack budget — see the matching constant
 /// and doc comment in `tcl-lsp-server/src/main.rs` for why this must be
 /// generous: the analyser's and CFG builder's depth-capped recursions
@@ -161,17 +270,24 @@ fn tool_list_result(tools: Vec<Tool>, supports_cache_hints: bool) -> ListToolsRe
 const WORKER_STACK_SIZE: usize = 64 * 1024 * 1024;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let options = <http::Options as clap::Parser>::parse();
+    let config = options.validate()?;
     tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
         .expect("the shipped list with Jim's surface installs");
     tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .thread_stack_size(WORKER_STACK_SIZE)
         .build()?
-        .block_on(serve())
+        .block_on(async move {
+            match config {
+                Some(config) => http::serve(config).await,
+                None => serve_stdio().await,
+            }
+        })
 }
 
-async fn serve() -> Result<(), Box<dyn std::error::Error>> {
-    let service = TclMcp.serve(stdio()).await?;
+async fn serve_stdio() -> Result<(), Box<dyn std::error::Error>> {
+    let service = TclMcp::default().serve(stdio()).await?;
     service.waiting().await?;
     Ok(())
 }

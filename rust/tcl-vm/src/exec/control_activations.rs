@@ -85,25 +85,11 @@ impl Vm {
                 self.push_frame(acts, next);
                 return Err(());
             }
-            // The `package require` command is logged as its error leaves it.
-            if c.code == Code::Error
-                && let Some((cmd, line, enclosing)) = acts.last().and_then(|parent| {
-                    parent
-                        .asm
-                        .instructions
-                        .get(parent.pc.saturating_sub(1))
-                        .map(logged_command)
-                })
-            {
-                let message = c.result.string_bytes();
-                self.log_command_with_enclosing(
-                    &cmd,
-                    Value::from_native_string_bytes(cmd.clone()),
-                    &enclosing,
-                    &message,
-                    line,
-                );
-            }
+            self.log_settled_command(acts, &c);
+        }
+        if let Some(suspended) = act.source_file.take() {
+            c = suspended.settle(self, c);
+            self.log_settled_command(acts, &c);
         }
         // A try-phase activation (body/handler/`finally`) just completed:
         // `advance_try` decides whether another phase follows (pushed here,

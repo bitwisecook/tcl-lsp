@@ -430,6 +430,27 @@ struct InvocationSelection<'r> {
 }
 
 impl ResolvedCall<'_> {
+    /// Where the key and value words of a dictionary replacement start, counted
+    /// from the word after the head. `argc` is the number of those words. The
+    /// result holds these pairs whatever the dictionary before them holds.
+    #[must_use]
+    pub fn replaced_dictionary_pairs(&self, argc: usize) -> Option<usize> {
+        let namespace = self.spec.implementation_namespace?;
+        let (operation, dictionary) = match self.sub {
+            Some(sub) => (sub.name, 1),
+            None => (
+                tcl_syntax::naming::authored_namespace_hint_tail(
+                    tcl_syntax::naming::without_leading_colons(self.spec.name),
+                    tcl_syntax::naming::without_leading_colons(namespace),
+                )?,
+                0,
+            ),
+        };
+        let words = argc.checked_sub(dictionary)?;
+        // registry-axis-ok: subcommands — the dictionary replacement operation; until the dictionary transfer names its surviving operands
+        (operation == "replace" && words >= 3 && words % 2 == 1).then_some(dictionary + 1)
+    }
+
     /// Effective arity for this resolved call: the form arity if a
     /// form matched, otherwise the subcommand arity, otherwise the
     /// top-level [`CommandSpec`] arity.

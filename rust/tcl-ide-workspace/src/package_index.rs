@@ -118,7 +118,41 @@ pub struct PackageInfo {
     pub conditions: reachability::Conditions,
 }
 
+/// How a package was declared.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PackageOrigin {
+    /// A `package ifneeded` in a `pkgIndex.tcl`.
+    PkgIndex,
+    /// A Tcl module, `NAME-VERSION.tm`, which is its own implementation.
+    Module,
+}
+
+impl PackageOrigin {
+    /// The origin's name as the issue-report bundle spells it.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::PkgIndex => "pkgIndex",
+            Self::Module => "module",
+        }
+    }
+}
+
 impl PackageInfo {
+    /// How the package was declared: a module advertises itself.
+    #[must_use]
+    pub fn origin(&self) -> PackageOrigin {
+        if self
+            .pkg_index_path
+            .extension()
+            .is_some_and(|ext| ext == "tm")
+        {
+            PackageOrigin::Module
+        } else {
+            PackageOrigin::PkgIndex
+        }
+    }
+
     /// Whether a Tcl release running this index registers the declaration.
     ///
     /// `target` is the release the workspace targets; `None` (an unversioned

@@ -416,6 +416,8 @@ pub fn spec() -> CommandSpec {
         // Native return scans option/value pairs while preserving the last
         // word as a possible result, including an unknown singleton value.
         reserved_trailing_words: 1,
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: OPTIONS,
         ..CommandSpec::DEFAULT
     }

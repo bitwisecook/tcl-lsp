@@ -190,6 +190,8 @@ pub fn spec() -> CommandSpec {
         // side-effect classifier, modelling `unset x` as a *write* to `x` and
         // `unset -nocomplain x` as a write to `-nocomplain`.
         return_type: Some(TclType::String),
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: const {
             &[
                 OptionSpec {

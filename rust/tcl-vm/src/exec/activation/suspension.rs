@@ -172,6 +172,9 @@ impl Vm {
             {
                 self.end_abandoned_package_loading(name, version);
             }
+            if let Some(suspended) = activation.source_file.take() {
+                suspended.restore(self);
+            }
             let original = activation.original_target.take();
             if let Some(original) = original {
                 let retired = original.in_original(self, |vm| {
@@ -335,10 +338,14 @@ impl Vm {
     /// has nowhere to park. Its call frames are destroyed, firing their
     /// locals' `unset` traces (coroutine-4.3), and its lambda registrations
     /// retire with it.
-    /// A require suspended in its loader inside a coroutine that is going
-    /// away retires that loader's marker (upstream's `abandon_require`).
-    pub(crate) fn abandon_parked_requires(&mut self, acts: &[Frame]) {
-        for frame in acts {
+    /// A coroutine that is going away gives up the commands it is suspended
+    /// in: a require retires its loader's marker (upstream's
+    /// `abandon_require`), and a `source` puts back the file named before it.
+    pub(crate) fn abandon_parked_commands(&mut self, acts: &mut [Frame]) {
+        for frame in acts.iter_mut().rev() {
+            if let Some(suspended) = frame.source_file.take() {
+                suspended.restore(self);
+            }
             if let Some((name, version)) = frame
                 .package
                 .as_ref()
@@ -356,7 +363,7 @@ impl Vm {
     ) {
         let _ = self.fire_parked_unset_traces(parked, acts);
         self.retire_parked_lambda_registrations(acts);
-        self.abandon_parked_requires(acts);
+        self.abandon_parked_commands(acts);
         acts.clear();
     }
 }

@@ -19,9 +19,10 @@
 //! W308 on `my`, `[self]` and the other receivers that name the object whose method is running.
 
 use super::W308DiagnosticSite;
-use crate::analyser::state::Analyser;
+use crate::analyser::state::{Analyser, ReceiverKind};
 use crate::analyser::types::Severity;
 use tcl_core_types::DiagCode;
+use tcl_registry::MethodDispatchKind;
 
 impl Analyser {
     /// The `ClassDef` whose body contains `offset` — the enclosing `TclOO`
@@ -31,7 +32,7 @@ impl Analyser {
     /// and the `[self]`/`[self object]` self-receiver W308 check, so the two
     /// "what class is this dispatch inside" answers
     /// cannot drift apart.
-    fn enclosing_class_at_offset(
+    pub(super) fn enclosing_class_at_offset(
         &self,
         offset: u32,
     ) -> Option<&tcl_binding::declarations::ClassDef> {
@@ -57,13 +58,27 @@ impl Analyser {
         site: &crate::analyser::state::CmdCommandSite,
         hierarchy: Option<&super::super::class_hierarchy::ClassHierarchy>,
     ) -> Option<super::super::types::Diagnostic> {
-        self.w308_for_enclosing_receiver(
-            site.method_name.as_deref()?,
-            site.method_span,
-            site.cmd_span,
-            tcl_registry::definer::MethodReach::ObjectCommand,
-            hierarchy,
-        )
+        let method = site.method_name.as_deref()?;
+        let reach = tcl_registry::definer::MethodReach::ObjectCommand;
+        self.w308_for_enclosing_receiver(method, site.method_span, site.cmd_span, reach, hierarchy)
+            .or_else(|| {
+                let (call, _) = self
+                    .head_identities
+                    .invocation_at_source("", site.cmd_span.start())
+                    .original_recorded_command()?;
+                let receiver = format!("[{}]", site.cmd_text);
+                self.self_dispatch_arity_diagnostic(
+                    super::MethodCall {
+                        receiver: &receiver,
+                        argc: call.texts.len().saturating_sub(1),
+                        has_expand: call.expand_word.iter().flatten().any(|expand| *expand),
+                        cmd_span: site.cmd_span,
+                    },
+                    method,
+                    reach,
+                    hierarchy?,
+                )
+            })
     }
 
     /// W308 for a bareword **self-dispatch keyword** head — `my <method>`,
@@ -91,64 +106,14 @@ impl Analyser {
             tcl_registry::definer::MethodReach::SelfDispatch,
             hierarchy,
         )
-        .or_else(|| self.self_dispatch_arity_diagnostic(site, method, hierarchy?))
-    }
-
-    /// Hold `my m …` to the formals of the method the enclosing class
-    /// resolves `m` to, as `$obj m …` is.
-    ///
-    /// `my` late-binds on the running object, which may be an instance of a
-    /// subclass or of a class this one is mixed into, so the check abstains
-    /// whenever such a receiver could resolve `m` elsewhere: a known
-    /// subclass with another provider, any use of the class as a mixin, an
-    /// unprovable method set, or a `my` in a class-object (`self method`)
-    /// body, where it names the class object instead.
-    fn self_dispatch_arity_diagnostic(
-        &self,
-        site: &crate::analyser::state::VarCommandSite,
-        method: &str,
-        hierarchy: &super::super::class_hierarchy::ClassHierarchy,
-    ) -> Option<super::super::types::Diagnostic> {
-        let offset = site.cmd_span.start();
-        if !Self::method_word_is_literal(method) || self.site_in_child_interp(offset) {
-            return None;
-        }
-        let class_def = self.enclosing_class_at_offset(offset)?;
-        let encloses = |member: &tcl_binding::declarations::MethodDef| {
-            member.body_span.start() <= offset && offset <= member.body_span.end()
-        };
-        if !class_def
-            .methods
-            .values()
-            .chain(&class_def.constructors)
-            .chain(&class_def.destructor)
-            .any(encloses)
-            || self.method_set_unknowable(class_def)
-        {
-            return None;
-        }
-        let cls = class_def.qualified_name.as_str();
-        let provider = hierarchy.method_target(cls, method)?;
-        let mixed_in = hierarchy
-            .mixin_map
-            .values()
-            .any(|mixins| mixins.iter().any(|mixin| mixin == cls));
-        let overridden = hierarchy
-            .transitive_subtypes
-            .get(cls)
-            .is_some_and(|subtypes| {
-                subtypes
-                    .iter()
-                    .any(|sub| hierarchy.method_target(sub, method) != Some(provider))
-            })
-            || self.workspace_subclass_methods.as_ref().is_some_and(|all| {
-                all.get(cls)
-                    .is_some_and(|provided| provided.contains(method))
-            });
-        if mixed_in || overridden {
-            return None;
-        }
-        self.method_arity_diagnostic(site, method, cls, hierarchy)
+        .or_else(|| {
+            self.self_dispatch_arity_diagnostic(
+                super::MethodCall::of_site(site),
+                method,
+                tcl_registry::definer::MethodReach::SelfDispatch,
+                hierarchy?,
+            )
+        })
     }
 
     /// Whether this document renames, aliases, deletes or shadows the
@@ -173,34 +138,40 @@ impl Analyser {
     /// Both spellings are checked, since each table keys bare or
     /// `::`-qualified depending on how the disturbing command was written.
     pub(super) fn self_dispatch_keyword_disturbed(&self, head: &str) -> bool {
-        let Ok(generation) = self.try_analysis_context() else {
-            return true;
-        };
-        let Some(spec) = generation
+        self.undisturbed_method_context_keyword(head) != Some(MethodDispatchKind::SelfDispatch)
+    }
+
+    /// The registry's method-dispatch kind of `head`, unless this document
+    /// disturbs the word ([`Self::self_dispatch_keyword_disturbed`]).
+    ///
+    /// Inside a method body `my` and `self` resolve through the object's own
+    /// namespace, which no static lookup names, so the word itself is the
+    /// evidence there.
+    pub(super) fn undisturbed_method_context_keyword(
+        &self,
+        head: &str,
+    ) -> Option<MethodDispatchKind> {
+        let generation = self.try_analysis_context().ok()?;
+        let spec = generation
             .context()
-            .resolve_spec(generation.commands().facts(), head)
-        else {
-            return true;
-        };
-        if !spec
-            .traits
-            .contains(tcl_registry::Traits::TCLOO_SELF_DISPATCH)
-        {
-            return true;
-        }
-        let Some(probe) = crate::source_command_observation::SelfDispatchSourceTableProbe::for_selected_descriptor(
+            .resolve_spec(generation.commands().facts(), head)?;
+        let kind = self
+            .registry
+            .as_deref()?
+            .facts()
+            .method_dispatch_keyword(head)?;
+        let probe = crate::source_command_observation::SelfDispatchSourceTableProbe::for_selected_descriptor(
             spec.descriptor_key(),
-        ) else {
-            return true;
-        };
-        probe.any_reported_key(|name| {
+        )?;
+        let disturbed = probe.any_reported_key(|name| {
             self.command_aliases.contains_key(name)
                 || self.renamed_commands.contains_key(name)
                 || self.renamed_commands.values().any(|old| old == name)
                 || self.deleted_commands.contains_key(name)
                 || self.result.all_procs.contains_key(name)
                 || self.result.all_classes.contains_key(name)
-        })
+        });
+        (!disturbed).then_some(kind)
     }
 
     /// The shared body of the two "the receiver is the object whose method
@@ -274,7 +245,13 @@ impl Analyser {
         }
         let class_def = self.enclosing_class_at_offset(cmd_span.start())?;
         let cls_qn = class_def.qualified_name.as_str();
-        if self.validate_method_on_class(cls_qn, method, Some(class_def), hierarchy, reach) {
+        if self.validate_method_on_class(
+            cls_qn,
+            method,
+            Some(class_def),
+            hierarchy,
+            (reach, ReceiverKind::Either),
+        ) {
             return None;
         }
         // Template-method pattern: a base-class body calling
@@ -302,6 +279,7 @@ impl Analyser {
             hierarchy,
             W308DiagnosticSite {
                 reach,
+                receiver: ReceiverKind::Either,
                 method_span,
                 cmd_span,
             },
@@ -375,6 +353,7 @@ impl Analyser {
             if let Some((span, new_text)) = self.w308_configured_method_proposal(
                 W308DiagnosticSite {
                     reach,
+                    receiver: ReceiverKind::Either,
                     method_span,
                     cmd_span,
                 },

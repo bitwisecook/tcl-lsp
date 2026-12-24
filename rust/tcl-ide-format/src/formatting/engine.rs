@@ -27,6 +27,8 @@
 //! The entry point is [`format_tcl`]; everything else is the
 //! private machinery [`format_tcl`] drives.
 
+use std::borrow::Cow;
+
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{Lexer, SourceMap, Token};
 use tcl_model::input::ResolvedAnalysisInput;
@@ -495,6 +497,18 @@ pub(crate) fn trim_trailing_ws_preserving_literals(text: &str, config: &Formatte
     super::source_layout::trim_trailing_whitespace(text, config.lexer_config())
 }
 
+/// `text` with a backslash that ends it doubled. There it stands for itself,
+/// but it would continue the line once a newline follows (#3494).
+#[must_use]
+pub fn close_final_backslash(text: &str) -> Cow<'_, str> {
+    let backslashes = text.len() - text.trim_end_matches('\\').len();
+    if backslashes % 2 == 1 {
+        Cow::Owned(format!("{text}\\"))
+    } else {
+        Cow::Borrowed(text)
+    }
+}
+
 /// Format a Tcl source string with fresh whole-document analysis from the host.
 ///
 /// The host must analyse the LF-normalised source with the supplied resolved
@@ -572,6 +586,7 @@ fn format_tcl_impl(
         result = trim_trailing_ws_preserving_literals(&result, config);
     }
     if config.ensure_final_newline && !result.ends_with('\n') {
+        result = close_final_backslash(&result).into_owned();
         result.push('\n');
     }
     if line_ending != "\n" {

@@ -42,6 +42,7 @@ use tcl_session::config_ini;
 mod diagnostics;
 mod docstrings;
 mod editor_queries;
+mod output_schema;
 mod refactorings;
 mod source_structure;
 mod tool_table;
@@ -56,6 +57,7 @@ use diagnostics::{
 };
 #[cfg(test)]
 use docstrings::{generate_docstring, read_proc_docs, update_docstrings};
+pub use output_schema::{diagnostic_output_schema, has_structured_diagnostics};
 #[cfg(test)]
 use refactorings::datagroup_advice;
 #[cfg(test)]
@@ -74,11 +76,25 @@ const IRULES_DIALECT: &str = "f5-irules";
 /// the language server (owner decision, 4 December 2026).
 const DEFAULT_DIALECT: &str = tcl_dialect::model::DEFAULT_ENVIRONMENT_ID;
 
-/// Process-wide session dialect — the detection default set by `set_dialect`,
-/// held in a `_session_dialect` module global.
-fn session_dialect() -> &'static std::sync::Mutex<String> {
-    static SESSION: std::sync::OnceLock<std::sync::Mutex<String>> = std::sync::OnceLock::new();
-    SESSION.get_or_init(|| std::sync::Mutex::new(DEFAULT_DIALECT.to_owned()))
+type SessionDialect = std::sync::Arc<std::sync::Mutex<String>>;
+
+tokio::task_local! {
+    static SESSION_DIALECT: SessionDialect;
+}
+
+pub(crate) fn new_session_dialect() -> SessionDialect {
+    SessionDialect::new(std::sync::Mutex::new(DEFAULT_DIALECT.to_owned()))
+}
+
+pub(crate) fn with_session_dialect<R>(dialect: SessionDialect, dispatch: impl FnOnce() -> R) -> R {
+    SESSION_DIALECT.sync_scope(dialect, dispatch)
+}
+
+fn session_dialect() -> SessionDialect {
+    SESSION_DIALECT.try_with(Clone::clone).unwrap_or_else(|_| {
+        static DEFAULT: std::sync::OnceLock<SessionDialect> = std::sync::OnceLock::new();
+        DEFAULT.get_or_init(new_session_dialect).clone()
+    })
 }
 
 /// The dialect to use: an explicit non-empty `dialect` argument, else detected
@@ -138,7 +154,8 @@ fn set_dialect(args: &Value) -> ToolResult {
         return Err(unknown_dialect(requested));
     };
     let resolved = profile.name.to_owned();
-    let mut guard = session_dialect().lock().expect("session dialect lock");
+    let session = session_dialect();
+    let mut guard = session.lock().expect("session dialect lock");
     let previous = std::mem::replace(&mut *guard, resolved.clone());
     let changed = previous != resolved;
     Ok(json!({

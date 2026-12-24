@@ -228,6 +228,22 @@ impl SsaFunction {
         &self.var_names[sym.0 as usize]
     }
 
+    /// The name of `sym` as the script spells it, without the storage identity
+    /// [`Self::var_name`] carries for an activation local. An alias keeps the
+    /// name its own frame gives it.
+    ///
+    /// # Panics
+    /// Panics if `sym` was not produced by this function's variable interner.
+    #[must_use]
+    pub fn written_name(&self, sym: Symbol) -> String {
+        self.cell_key(sym)
+            .filter(|cell| self.var_name(sym) == cell.compatibility_name())
+            .map_or_else(
+                || self.var_name(sym).to_owned(),
+                VariableCellKey::written_name,
+            )
+    }
+
     /// Display label of this symbol's location, without currentness or Native permission.
     #[must_use]
     pub fn cell_name(&self, symbol: Symbol) -> Option<&str> {

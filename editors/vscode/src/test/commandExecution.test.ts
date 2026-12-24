@@ -427,6 +427,42 @@ suite("LSP Command Execution", () => {
     assert.ok(typeof result === "object", "result should be an object");
   });
 
+  // -- generateIssueReport ----------------------------------------------------
+
+  test("tcl-lsp.generateIssueReport returns the report and its bundle", async function () {
+    this.timeout(scaledTimeout(60_000));
+    const result = (await execLspCommand("tcl-lsp.generateIssueReport", {
+      uri: docUri.toString(),
+      position: { line: 1, character: 5 },
+    })) as {
+      markdown: string;
+      bundle: {
+        schema: number;
+        request: { file: string; position: { line: number; character: number } };
+        environment: {
+          dialect: { tier: string; checked: Array<{ tier: string; chose: boolean }> };
+        };
+        loadTree: { nodes: Array<{ path: string; text?: string }> };
+        outputs: Record<string, unknown>;
+      };
+      notice: string;
+    } | null;
+    assert.ok(result, "generateIssueReport should return a result");
+    assert.ok(result.markdown.startsWith("# tcl-lsp issue report"), result.markdown.slice(0, 80));
+    assert.strictEqual(result.bundle.schema, 1);
+    assert.strictEqual(result.bundle.request.file, "simple.tcl");
+    assert.deepStrictEqual(result.bundle.request.position, { line: 1, character: 5 });
+    const checked = result.bundle.environment.dialect.checked;
+    assert.strictEqual(checked[checked.length - 1].tier, result.bundle.environment.dialect.tier);
+    assert.ok(checked[checked.length - 1].chose, "the last tier checked is the one that chose");
+    assert.strictEqual(result.bundle.loadTree.nodes[0].path, "simple.tcl");
+    assert.ok(result.bundle.loadTree.nodes[0].text?.includes("Hello, World!"));
+    assert.ok("hover" in result.bundle.outputs, "a position adds hover");
+    const root = vscode.workspace.workspaceFolders![0].uri.fsPath;
+    assert.ok(!result.markdown.includes(root), "no absolute workspace path in the report");
+    assert.ok(result.notice.includes("Review it before posting"), result.notice);
+  });
+
   // -- setDialect -------------------------------------------------------------
 
   test("tcl-lsp.setDialect returns success status", async () => {

@@ -20,6 +20,27 @@
 use tcl_dialect::model::SpecSurface;
 use tcl_registry::prelude::*;
 
+/// Argument roles after the `theme` word. `theme settings name script` and
+/// `theme create name ?-parent base? ?-settings script?` run their script
+/// before they return; the other forms take none.
+fn theme_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
+    let script = match args {
+        ["settings", _, _] => Some(2),
+        ["create", _, options @ ..] => options
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .position(|pair| pair[0] == "-settings")
+            .map(|pair| 2 * pair + 3),
+        _ => None,
+    };
+    script
+        .and_then(|index| u8::try_from(index).ok())
+        .map(|index| (index, ArgRole::Body))
+        .into_iter()
+        .collect()
+}
+
 /// The command's subcommands.
 const SUBCOMMANDS: &[SubCommand] = &[
     SubCommand {
@@ -107,6 +128,8 @@ const SUBCOMMANDS: &[SubCommand] = &[
                 },
             ],
         )],
+        arg_role_resolver: Some(theme_arg_roles),
+        arg_role_resolver_roles: &[ArgRole::Body],
         ..SubCommand::DEFAULT
     },
 ];

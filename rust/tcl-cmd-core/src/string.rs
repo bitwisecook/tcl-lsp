@@ -46,6 +46,7 @@ pub use native_compiled::{
 mod native_range;
 pub use native_range::{NativeCompiledRangeResult, compiled_immediate_range};
 mod native_trim;
+mod unit_search;
 pub use native_trim::compiled_trim;
 
 use crate::index::NativeIndexOps;
@@ -1295,19 +1296,10 @@ pub fn first<O: NativeIndexOps>(
                     .unwrap_or(0)
             }
         };
-        if needle.is_empty() {
-            return Ok(ops.new_int(-1));
-        }
-        let mut idx: i64 = -1;
-        if needle.len() <= hay.len() {
-            for i in start..=hay.len() - needle.len() {
-                if hay[i..i + needle.len()] == needle[..] {
-                    idx = i64::try_from(i).unwrap_or(i64::MAX);
-                    break;
-                }
-            }
-        }
-        Ok(ops.new_int(idx))
+        let found = hay
+            .get(start..)
+            .and_then(|rest| unit_search::find(rest, &needle, false));
+        Ok(ops.new_int(found.map_or(-1, |at| i64::try_from(start + at).unwrap_or(i64::MAX))))
     })
 }
 
@@ -1344,31 +1336,10 @@ pub fn last<O: NativeIndexOps>(
             None => i64::try_from(hay.len()).unwrap_or(i64::MAX) - 1,
             Some(s) => index::resolve_value_with(ops, s, hay.len(), numbers)?,
         };
-        // An empty haystack can hold no non-empty needle — return -1 before the
-        // clamp below, whose `saturating_sub(1)` would otherwise yield index 0 and
-        // panic when the search slices `hay[0..needle.len()]` (e.g.
-        // `string last a {} 0`).
-        if needle.is_empty() || last < 0 || hay.is_empty() {
-            return Ok(ops.new_int(-1));
-        }
-        let last = usize::try_from(last)
-            .unwrap_or(0)
-            .min(hay.len().saturating_sub(1));
-        let mut idx: i64 = -1;
-        // `needle.len() <= hay.len()` guards the `hay[i..i + needle.len()]` slice:
-        // without it, an empty (or too-short) haystack with an explicit index
-        // (`string last a "" 0`) drives `last` to 0, passes `last + 1 >= needle`,
-        // and slices past the end. `string first` has the same guard.
-        if needle.len() <= hay.len() && last + 1 >= needle.len() {
-            let hi = last + 1 - needle.len();
-            for i in (0..=hi).rev() {
-                if hay[i..i + needle.len()] == needle[..] {
-                    idx = i64::try_from(i).unwrap_or(i64::MAX);
-                    break;
-                }
-            }
-        }
-        Ok(ops.new_int(idx))
+        // A match ends at or before `last`.
+        let end = usize::try_from(last.saturating_add(1)).unwrap_or(0);
+        let found = unit_search::find(&hay[..end.min(hay.len())], &needle, true);
+        Ok(ops.new_int(found.map_or(-1, |at| i64::try_from(at).unwrap_or(i64::MAX))))
     })
 }
 

@@ -405,6 +405,16 @@ mod printed {
             self.native.env()
         }
 
+        fn numeric_environment(&self) -> Option<&dyn tcl_platform::NumericEnvironment> {
+            self.native.numeric_environment()
+        }
+
+        fn native_list_sorting_environment(
+            &self,
+        ) -> Option<&dyn tcl_platform::NativeListSortingEnvironment> {
+            self.native.native_list_sorting_environment()
+        }
+
         fn filesystem(&self) -> Option<&dyn Filesystem> {
             self.native.filesystem()
         }

@@ -98,6 +98,18 @@ impl TclOoPropertyKind {
     pub const fn name(self) -> &'static str {
         TCL_OO_PROPERTY_KINDS[self as usize].value
     }
+
+    /// Whether a property of this kind can be read.
+    #[must_use]
+    pub const fn is_readable(self) -> bool {
+        !matches!(self, Self::Writable)
+    }
+
+    /// Whether a property of this kind can be written.
+    #[must_use]
+    pub const fn is_writable(self) -> bool {
+        !matches!(self, Self::Readable)
+    }
 }
 
 /// Resolve a configurable-property option from its registry metadata.

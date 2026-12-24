@@ -287,6 +287,7 @@ impl Analyser {
                         method_span,
                         cmd_span: tcl_lexer::word_span(&sm, cmd_tok),
                         in_method,
+                        head_expanded,
                     });
             }
             TokenType::Esc => self.record_bareword_dispatch_site(BarewordDispatch {

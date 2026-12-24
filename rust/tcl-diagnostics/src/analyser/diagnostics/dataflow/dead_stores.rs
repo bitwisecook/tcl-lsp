@@ -384,7 +384,7 @@ impl Analyser {
             ) {
                 continue;
             }
-            let var = fu.ssa.var_name(symbol);
+            let var = &*fu.ssa.written_name(symbol);
             if original_unrepresented_use_advice(
                 fu,
                 &chain.definition,
@@ -414,7 +414,7 @@ impl Analyser {
             // condition the version-precise `used` set can't see keeps every
             // write of it alive (`set i 0` before `[incr i $j]`). Suppress at
             // name level.
-            if fu.ssa.name_is_observed_by_unseen_call(var, *version) {
+            if fu.ssa.is_observed_by_unseen_call(symbol, *version) {
                 continue;
             }
             if (hidden_reads.contains(var) || (fu.dynamic_names.reads && !conditional_unread))
@@ -745,7 +745,7 @@ pub(super) fn original_unrepresented_use_advice(
             .filter(|chain| {
                 fu.def_use
                     .symbol(&fu.ssa, chain.key.0)
-                    .is_some_and(|symbol| fu.ssa.var_name(symbol) == variable)
+                    .is_some_and(|symbol| fu.ssa.written_name(symbol) == variable)
             })
             .flat_map(|chain| &chain.uses)
             .any(|usage| {

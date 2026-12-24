@@ -661,8 +661,38 @@ fn collect_expr_node(
                 collect_surface_text(inner, base, config, surface, depth + 1, out);
             }
         }
-        ExprNode::Literal { .. } | ExprNode::Var { .. } => {}
+        ExprNode::Var { text, start, .. } => {
+            if let Some(index) = operand_index(text) {
+                let before = text.len() - index.len() - 1;
+                let base = expr_base.map(|base| {
+                    base.saturating_add(*start)
+                        .saturating_add(u32::try_from(before).unwrap_or(u32::MAX))
+                });
+                collect_surface_text(index, base, config, surface, depth + 1, out);
+            }
+        }
+        ExprNode::Literal { .. } => {}
     }
+}
+
+/// The index of the array element `name` when reading it may run a command:
+/// `[incr i]` in `a([incr i])`.
+#[must_use]
+pub fn evaluated_index(name: &str) -> Option<&str> {
+    tcl_syntax::naming::split_element_ref(name)
+        .map(|(_, index)| index)
+        .filter(|index| index.contains('['))
+}
+
+/// [`evaluated_index`] of a `$name` expression operand. `${a([incr i])}` is a
+/// name and runs nothing.
+#[must_use]
+pub fn operand_index(text: &str) -> Option<&str> {
+    let name = text.strip_prefix('$')?;
+    if name.starts_with('{') {
+        return None;
+    }
+    evaluated_index(name)
 }
 
 /// The body of a `"…"` expression operand that may run a command, or `None`

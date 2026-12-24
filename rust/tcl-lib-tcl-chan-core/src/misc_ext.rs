@@ -16,57 +16,102 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_registry::definer::{ManufacturerMethod, MemberVisibility};
 use tcl_registry::prelude::*;
 
-/// Output formatters, each provided by its own package.
-const BENCH__OUT_CMDS: &[Row] = &[];
+/// The class declares no constructor, so `create` and `new` accept and ignore
+/// further arguments.
+const CLASS_METHODS: &[SubCommand] = &[
+    SubCommand {
+        name: "create",
+        arity: Arity::at_least(1),
+        detail: "Create an instance with the given command name.",
+        synopsis: "create objectName ?arg ...?",
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "new",
+        arity: Arity::at_least(0),
+        detail: "Create an instance with a generated command name.",
+        synopsis: "new ?arg ...?",
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "destroy",
+        arity: Arity::exact(0),
+        detail: "Destroy the class and its instances.",
+        synopsis: "destroy",
+        ..SubCommand::DEFAULT
+    },
+];
 
-/// (package, command-table) pairs.
-const GROUPS: &[(&str, &[Row])] = &[];
+const MANUFACTURERS: &[ManufacturerMethod] = &[
+    ManufacturerMethod {
+        keyword: "create",
+        visibility: MemberVisibility::Exported,
+        names_instance_at: Some(1),
+        definition_body_at: None,
+        constructor_args_from: 2,
+    },
+    ManufacturerMethod {
+        keyword: "new",
+        visibility: MemberVisibility::Exported,
+        names_instance_at: None,
+        definition_body_at: None,
+        constructor_args_from: 1,
+    },
+];
 
-/// Normalisers, each provided by its own package.
-const PAGE__UTIL__NORM_CMDS: &[Row] = &[];
+const INSTANCE_METHODS: &[SubCommand] = &[
+    SubCommand {
+        name: "initialize",
+        arity: Arity::exact(2),
+        detail: "Return the handler methods the instance supports.",
+        synopsis: "initialize thechannel mode",
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "finalize",
+        arity: Arity::exact(1),
+        detail: "Destroy the instance.",
+        synopsis: "finalize thechannel",
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "destroy",
+        arity: Arity::exact(0),
+        detail: "Destroy the instance and close its channel.",
+        synopsis: "destroy",
+        ..SubCommand::DEFAULT
+    },
+];
 
-/// Reflected channel support packages, each named after its command.
-const TCL__CHAN_CMDS: &[Row] = &[(
-    "tcl::chan::core",
-    Arity::exact(1),
-    &["tcl::chan::core objectName"],
-    "This command creates a new channel core object with an associated global Tcl command whose name is objectName.",
-)];
+static CLASS: ObjectClassSpec = ObjectClassSpec {
+    class_name: "tcl::chan::core",
+    instance_methods: INSTANCE_METHODS,
+    superclasses: &[],
+    allow_unknown_methods: false,
+    method_prefix_matching: PrefixMatching::Strict,
+};
 
-/// Build command specs for a package from its table.
-fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
-    table
-        .iter()
-        .map(|&(name, arity, synopsis, summary)| CommandSpec {
-            name,
-            arity,
-            hover: Some(HoverSnippet::brief(summary, synopsis, "tcllib package")),
-            tcllib_package: Some(pkg),
-            required_package: Some(pkg),
-            ..CommandSpec::DEFAULT
-        })
-        .collect()
-}
-
-/// A row in a package command table: name, arity, synopsis, and summary.
-type Row = (&'static str, Arity, &'static [&'static str], &'static str);
-
+/// `tcl::chan::core` is a `TclOO` class that a handler instantiates or inherits from.
 pub fn specs() -> Vec<CommandSpec> {
-    let specs: Vec<CommandSpec> = GROUPS
-        .iter()
-        .flat_map(|&(pkg, table)| rows(pkg, table))
-        .chain(
-            [BENCH__OUT_CMDS, PAGE__UTIL__NORM_CMDS, TCL__CHAN_CMDS]
-                .into_iter()
-                .flat_map(|table| table.iter())
-                .flat_map(|row| rows(row.0, std::slice::from_ref(row))),
-        )
-        // The `html` package uses the richer [`HtmlRow`] table (per-command
-        // return type, purity, and introducing release) rather than the shared
-        // 4-tuple [`Row`], so it is appended separately.
-        .collect();
-
-    specs
+    vec![CommandSpec {
+        name: CLASS.class_name,
+        arity: Arity::at_least(1),
+        subcommands: CLASS_METHODS,
+        manufacturer_methods: MANUFACTURERS,
+        object_class: Some(&CLASS),
+        hover: Some(HoverSnippet::brief(
+            "TclOO base class for channel handlers.",
+            &[
+                "tcl::chan::core create objectName ?arg ...?",
+                "tcl::chan::core new ?arg ...?",
+            ],
+            "tcllib package",
+        )),
+        tcllib_package: Some(CLASS.class_name),
+        required_package: Some(CLASS.class_name),
+        ..CommandSpec::DEFAULT
+    }]
 }

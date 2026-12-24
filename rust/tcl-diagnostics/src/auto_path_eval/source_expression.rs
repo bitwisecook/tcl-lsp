@@ -426,6 +426,16 @@ fn original_path_word(
     Some((image.try_text().ok()?, word, head))
 }
 
+/// Capture the file word of a `load` as the same path expression.
+#[must_use]
+pub fn capture_load_target_path_expression(
+    analysis: &AnalysisResult,
+    target: &crate::analyser::types::LoadTarget,
+) -> Option<OriginalSourcePathExpression> {
+    let (source, word, _head) = original_path_word(analysis, target.range)?;
+    capture_source_path_expression(source, analysis, &word)
+}
+
 /// Capture one selected possible source-file edge without reparsing its
 /// reporting path or manufacturing an analysis from an indexed dialect label.
 /// A child declaration keeps its separate original source-load lineage.

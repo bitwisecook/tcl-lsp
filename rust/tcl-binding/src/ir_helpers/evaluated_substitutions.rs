@@ -308,12 +308,24 @@ fn walk_text(
         text,
         tcl_lexer::SourceSegmentationPurpose::NestedScript.config(context.config),
     )
+    // A word is not a script: a `#`, `;` or `{` in it is text.
+    .as_quoted_body()
     .tokenise_all() else {
         out.opaque = true;
         return;
     };
-    for token in tokens.iter().filter(|token| token.kind == TokenType::Cmd) {
+    for token in &tokens {
         let inner = source_map.token_text(*token);
+        // `$a([incr i])` runs its index; `${a([incr i])}` names it.
+        if token.kind == TokenType::Var
+            && token.content_offset == 1
+            && let Some(index) = crate::word_subst::evaluated_index(inner)
+        {
+            walk_text(index, context, depth + 1, reach, out);
+        }
+        if token.kind != TokenType::Cmd {
+            continue;
+        }
         let recovered = tokenise_command_words(inner, context.config);
         let protected = reach == Reach::Protected;
         for words in recovered {

@@ -299,7 +299,7 @@ impl Backend {
 
     /// The deliberate per-document dialect in force for `uri`, if a host
     /// installed one with `tcl-lsp.setDocumentDialectOverride`.
-    async fn document_dialect_override(&self, uri: &Uri) -> Option<String> {
+    pub(super) async fn document_dialect_override(&self, uri: &Uri) -> Option<String> {
         self.session
             .dialects
             .document_dialect_overrides
@@ -376,7 +376,28 @@ impl Backend {
         folder_dialects: &[(Uri, String)],
         default_dialect: &str,
     ) -> String {
-        dialects::resolve_dialect(
+        Self::dialect_choice_for_open_sync(
+            uri,
+            language_id,
+            text,
+            document_override,
+            folder_dialects,
+            default_dialect,
+        )
+        .dialect
+        .to_owned()
+    }
+
+    /// [`Self::dialect_for_open_sync`] with how the dialect was picked.
+    pub(super) fn dialect_choice_for_open_sync<'a>(
+        uri: &'a Uri,
+        language_id: &'a str,
+        text: &'a str,
+        document_override: Option<&'a str>,
+        folder_dialects: &'a [(Uri, String)],
+        default_dialect: &'a str,
+    ) -> tcl_session::dialect_choice::DialectChoice<'a> {
+        dialects::choose_dialect(
             DialectInputs {
                 document_override,
                 editor_language_id: Some(language_id),
@@ -387,7 +408,6 @@ impl Backend {
             || core_bigip::is_bigip_conf_uri(uri.as_str()).then_some("f5-bigip"),
             folder_dialect_rows(folder_dialects),
         )
-        .to_owned()
     }
 
     /// Whether `dialect` denotes an F5 BIG-IP config document — the

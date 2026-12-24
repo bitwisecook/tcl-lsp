@@ -36,6 +36,8 @@ tcl-kcs-help = { path = "../tcl-kcs-help" }
 tcl-irules = { path = "../tcl-irules" }
 tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }
+# `tcl report` hosts the language server in-process.
+tcl-lsp-server = { path = "../tcl-lsp-server" }
 tcl-db = { path = "../tcl-db" }
 tcl-session = { path = "../tcl-session" }
 tcl-ide-edit = { path = "../tcl-ide-edit" }

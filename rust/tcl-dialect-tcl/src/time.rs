@@ -45,6 +45,24 @@ const FORMS: &[FormSpec] = &[FormSpec {
     ..FormSpec::DEFAULT
 }];
 
+/// A count of zero or less leaves the script unevaluated.
+fn time_script_timing(args: tcl_registry::InvocationArguments<'_>) -> Vec<(u8, ScriptTiming)> {
+    use tcl_syntax::number::Numbers;
+
+    let never_runs = args.literal_at(1).is_some_and(|count| {
+        Numbers::Unknown.resolve(|syntax| {
+            Numbers::Target(syntax)
+                .parse_wide(count)
+                .and_then(|count| i32::try_from(count).ok())
+                .map(|count| count <= 0)
+        }) == Some(Some(true))
+    });
+    never_runs
+        .then_some((0, ScriptTiming::ReferenceOnly))
+        .into_iter()
+        .collect()
+}
+
 /// Command spec for `time`.
 ///
 /// `time script ?count?` and its argument handling are unchanged across
@@ -124,6 +142,7 @@ pub fn spec() -> CommandSpec {
             return_value: "A string of the form \"N microseconds per iteration\" — really a well-formed four-element Tcl list. N is a plain integer (0 when count is 0 or negative, since script is then never evaluated) for a count of 1 or less, and a floating-point average — total elapsed time divided by count — for a count of 2 or more. If script does not complete normally on some iteration, time returns that exceptional completion instead: its own error, or whatever break/continue/return/custom code script raised.",
         }),
         forms: FORMS,
+        script_timing_resolver: Some(time_script_timing),
         arg_types: &[(
             1,
             ArgTypeHint {

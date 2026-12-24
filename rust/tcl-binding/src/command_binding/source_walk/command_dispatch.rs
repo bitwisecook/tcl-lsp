@@ -21,12 +21,14 @@
 use super::super::binding_projection::{source_binding, source_binding_from_original_input_boxed};
 use super::super::named_invocation::SourceNamedInvocationProof;
 use super::super::{
-    DeferredSourceBody, ModuleCommandBindings, SourceCommandBindings, SourceCommandInput,
-    SourceCommandTarget, SourceExecutionContext, SourceInvocationBinding, SourceOutcomes,
-    compiled_invocation, logical_definition, named_arguments, original_name_value, receiver_self,
+    DeferredSourceBody, MayBinding, ModuleCommandBindings, SourceCommandBindings,
+    SourceCommandInput, SourceCommandTarget, SourceExecutionContext, SourceInvocationBinding,
+    SourceOutcomes, compiled_invocation, logical_definition, named_arguments, original_name_value,
+    receiver_self,
 };
 use super::execution_context::source_selected_context_boxed;
 use super::outcomes::{boxed_source_branch, boxed_source_outcomes, opaque_source_invocation};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
@@ -435,6 +437,15 @@ impl SourceCommandBindings {
             // whose bodies are walked in their own right.
             if !pure {
                 Arc::make_mut(&mut residual.source_variables).widen_keeping_observers();
+            }
+        } else if let Some(names) = incoming.receiver_alias_names(context.registry, effective) {
+            // The aliases dispatch to the receiver's own methods, and only
+            // their names become uncertain.
+            let namespace = context.namespace_identity();
+            for name in &names {
+                if let Some(key) = residual.source_keys(name, &namespace).into_iter().next() {
+                    residual.replace(key, BTreeSet::from([MayBinding::Unknown]));
+                }
             }
         } else if let Some(crate::registry_invocation::EffectiveInvocationWord::Literal(head)) =
             effective.first()
