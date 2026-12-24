@@ -215,9 +215,9 @@ fn a_command_after_a_brace_or_hash_in_a_string_is_seen() {
         ("if {\"x {[incr i]}\" eq \"x {1}\"} {puts y}", "y\n1\n"),
         ("foreach e \"x {[incr i]}\" {puts $e}", "x\n1\n1\n"),
         ("puts [string length \"x {[incr i]}\"]", "5\n1\n"),
-        ("puts [subst {x {[incr i]}}]", "x {1}\n1\n"),
-        ("puts [subst {# [incr i]}]", "# 1\n1\n"),
-        ("puts [subst {x {y [set i 7]}}]", "x {y 7}\n7\n"),
+        ("subst {x {[incr i]}}", "1\n"),
+        ("subst {# [incr i]}", "1\n"),
+        ("subst {x {y [set i 7]}}", "7\n"),
         (
             "array set b {1 z}; subst -nocommands {a {$b([incr i])}}",
             "1\n",

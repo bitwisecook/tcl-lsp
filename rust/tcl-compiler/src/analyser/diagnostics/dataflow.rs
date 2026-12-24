@@ -3089,7 +3089,8 @@ fn absent_read_policy(
         invocation
             .semantics
             .traits
-            .contains(Traits::TOLERATES_ABSENT_VAR_READ),
+            .contains(Traits::TOLERATES_ABSENT_VAR_READ)
+            || crate::existence_query::kind_of(invocation.semantics.operation).is_some(),
     )
 }
 

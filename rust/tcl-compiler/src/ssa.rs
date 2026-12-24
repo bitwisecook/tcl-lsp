@@ -2393,14 +2393,6 @@ fn scan_nested_substitution_words(
     for (_, expr) in nested_word_expressions(tokens, registry, scanner.lexer_config()) {
         substituted.extend(scanner.scan_expression(&expr, registry));
     }
-    // `lifted_calls` takes no call from a variable's index (#3464).
-    for word in tokens.into_iter().flat_map(|tokens| &tokens.word_exprs) {
-        word.for_each_variable(&mut |spelling| {
-            if crate::word_subst::indexed_operand(spelling).is_some() {
-                substituted.extend(scanner.scan_nested_expressions(spelling, registry, 0));
-            }
-        });
-    }
 }
 
 /// Expressions reached by ordinary command-level substitutions in a word.
