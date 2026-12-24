@@ -1134,6 +1134,8 @@ fn tell_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 #[cfg(test)]
 mod tests {
+    use tcl_dialect::TclVersion;
+
     use crate::interp::{Code, Interp};
 
     fn ok(i: &mut Interp, src: &[u8]) -> Vec<u8> {

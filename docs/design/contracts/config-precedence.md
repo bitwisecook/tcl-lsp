@@ -159,6 +159,18 @@ workspace-folder echo of the schema-default `tcl8.6` would otherwise block the
 iRules / iApps file-extension auto-switch. The deviation is scoped to one key
 and one direction, and is deliberately not generalised.
 
+The VS Code client also keeps that echo off the wire for `dialect`: its
+`workspace/configuration` middleware asks VS Code's own `inspect` whether any
+settings layer sets the key, and leaves it out when none does
+(`dialectConfigured` in `editors/vscode/src/clientCore.ts`). The client can
+tell, where the server cannot. Without it the schema default sits in the
+editor layer, above the user's `config.ini`, and shadows a `[global] dialect`
+there; and an issue report credits the editor with a choice nobody made.
+Because an absent key no longer means "unchanged", a full pull in which no
+layer names a dialect returns a session dialect that came from configuration
+to the built-in default (`forget_configured_session_dialect`); one set by
+`tcl-lsp.setDialect` stays.
+
 ## Silence, and its one scoped exception
 
 An ignored or overridden setting is never announced: a project value that beats

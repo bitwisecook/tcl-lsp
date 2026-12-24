@@ -19,8 +19,8 @@
 //! Original encoding-name and source stages under the actual Name operation.
 
 use super::{Value, Vm, completion_from_cmd_error, completion_from_tcl_error, native_wrong_args};
-use crate::interp::LogicalSourceFileEntry;
 use crate::interp::native_name_consumers::OriginalNameConsumerScope;
+use crate::interp::{LogicalSourceFileEntry, PreparedSourceImage};
 use std::rc::Rc;
 use tcl_cmd_core::{
     CmdError,
@@ -318,13 +318,30 @@ fn source_in(vm: &mut Vm, args: &[Value], names: &OriginalNameConsumerScope) -> 
         }
         return completion_from_cmd_error(vm, error.into());
     }
+    run_source_script(vm, names, prepared, package_scope)
+}
+
+/// Run the file as an activation of its own, so a coroutine can yield inside
+/// it.
+fn run_source_script(
+    vm: &mut Vm,
+    names: &OriginalNameConsumerScope,
+    prepared: tcl_cmd_core::encoding::PreparedSourceFile,
+    package_scope: Option<Vec<tcl_core_types::NameBytes>>,
+) -> Completion<Value> {
+    let path = prepared.path.as_slice();
+    let suspended = SuspendedSource {
+        path: path.to_vec(),
+        script_paths: vm.script_paths(),
+        package_source_paths: vm.package_source_paths(),
+        package_scope,
+    };
     vm.enter_package_source_path(path);
-    let label = std::str::from_utf8(path).ok();
-    if let Some(label) = label {
+    if let Ok(label) = std::str::from_utf8(path) {
         vm.push_script(label.to_owned());
     }
     let image = tcl_lexer::SourceImage::native(std::sync::Arc::<[u8]>::from(prepared.script));
-    let evaluation = match dialect.native_source_file_protocol() {
+    let evaluation = match vm.native_invocation_dialect().native_source_file_protocol() {
         Some(tcl_cmd_core::encoding::NativeSourceFileProtocol::CSystem(version))
             if tcl_registry::release_compilation::evaluates_script_directly(
                 version, "source", 1,
@@ -334,22 +351,57 @@ fn source_in(vm: &mut Vm, args: &[Value], names: &OriginalNameConsumerScope) -> 
         }
         _ => tcl_runtime_api::CommandEvaluation::Compiled,
     };
-    let completion = match vm.eval_source_image_as_internal(&image, None, evaluation) {
-        Ok(completion) => completion,
+    let completion = match vm.prepare_source_image(&image, None, evaluation) {
+        Ok(PreparedSourceImage::Unit { unit, fatal_tail }) => {
+            vm.pending.eval = Some(crate::exec::EvalReq {
+                script: *unit,
+                label: None,
+                cleanup_proc: None,
+                fatal_tail,
+                selected_frame_restore: None,
+                package: None,
+                source_file: Some(Box::new(suspended)),
+            });
+            return super::ok(Value::empty());
+        }
+        Ok(PreparedSourceImage::Completed(completion)) => completion,
         Err(error) => completion_from_tcl_error(vm, error),
     };
-    annotate_source_file_error(vm, path, &completion);
-    if label.is_some() {
-        vm.pop_script();
-    }
-    vm.leave_package_source_path();
-    if let Some(scope) = package_scope {
-        vm.restore_package_file_scope(scope);
-    }
     if let Err(error) = names.check(vm) {
+        suspended.restore(vm);
         return completion_from_cmd_error(vm, error);
     }
-    vm.settle_package_source_completion(completion)
+    suspended.settle(vm, completion)
+}
+
+/// A `source` whose file is running: what the interpreter named before it.
+/// C keeps these in the command's own frame and puts them back when the file
+/// ends, so a coroutine suspended in the file leaves `info script` on it.
+pub(crate) struct SuspendedSource {
+    path: Vec<u8>,
+    script_paths: Vec<String>,
+    package_source_paths: Vec<Vec<u8>>,
+    package_scope: Option<Vec<tcl_core_types::NameBytes>>,
+}
+
+impl SuspendedSource {
+    pub(crate) fn restore(self, vm: &mut Vm) {
+        vm.restore_script_paths(self.script_paths);
+        vm.restore_package_source_paths(self.package_source_paths);
+        if let Some(scope) = self.package_scope {
+            vm.restore_package_file_scope(scope);
+        }
+    }
+
+    /// Complete the `source` command with its script's completion.
+    pub(crate) fn settle(self, vm: &mut Vm, completion: Completion<Value>) -> Completion<Value> {
+        if completion.code == tcl_core_types::Code::Error {
+            vm.clear_error_logged();
+        }
+        annotate_source_file_error(vm, &self.path, &completion);
+        self.restore(vm);
+        vm.settle_package_source_completion(completion)
+    }
 }
 
 fn annotate_source_file_error(vm: &mut Vm, path: &[u8], completion: &Completion<Value>) {

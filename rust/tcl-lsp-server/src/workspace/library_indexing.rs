@@ -24,7 +24,7 @@ use std::sync::Arc;
 use crate::LibraryPublicationSource;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
-use tcl_lsp_workspace::package_database::{document_auto_path_dirs, document_module_paths};
+use tcl_lsp_workspace::package_database::{document_module_paths, fold_document_auto_paths};
 use tower_lsp_server::ls_types::{Position, Uri};
 
 use crate::documents::{DocumentSourceResult, canonical_file_uri};
@@ -64,6 +64,7 @@ impl Backend {
         };
 
         drop(self.session.workspace.workspace_scan_gate.lock().await);
+        self.fold_open_document_auto_paths(uri, analysis).await;
         let (mut files, mut resolver_revision) =
             self.logical_library_files_for_headers(coordinates).await;
         if files.is_empty() {
@@ -136,6 +137,16 @@ impl Backend {
         )))
     }
 
+    pub(crate) async fn fold_open_document_auto_paths(&self, uri: &Uri, analysis: &AnalysisResult) {
+        fold_document_auto_paths(
+            self.session.store.as_ref(),
+            &self.session.workspace.package_resolver,
+            uri,
+            analysis,
+        )
+        .await;
+    }
+
     async fn logical_library_files_for_headers(
         &self,
         coordinates: &[tcl_core_types::ByteCommandSlot],
@@ -193,22 +204,18 @@ impl Backend {
         // scanned costs nothing, so this stays a miss-path lookup rather than
         // a rescan.
         {
-            let dirs = document_auto_path_dirs(uri, analysis);
-            let modules = document_module_paths(uri, source, analysis);
-            if !dirs.is_empty() || modules.as_ref().is_some_and(|(_, roots)| !roots.is_empty()) {
+            self.fold_open_document_auto_paths(uri, analysis).await;
+            if let Some((release, roots)) = document_module_paths(uri, source, analysis)
+                && !roots.is_empty()
+            {
                 let mut resolver = self.session.workspace.package_resolver.write().await;
-                for dir in &dirs {
-                    resolver.scan_path_in(self.session.store.as_ref(), dir);
-                }
-                if let Some((release, roots)) = modules {
-                    for root in roots {
-                        resolver.prepend_module_path_in(
-                            self.session.store.as_ref(),
-                            &root,
-                            release,
-                            256,
-                        );
-                    }
+                for root in roots {
+                    resolver.prepend_module_path_in(
+                        self.session.store.as_ref(),
+                        &root,
+                        release,
+                        256,
+                    );
                 }
             }
         }
@@ -376,6 +383,7 @@ impl Backend {
         };
         let epoch = self.diag_inputs_epoch();
         drop(self.session.workspace.workspace_scan_gate.lock().await);
+        self.fold_open_document_auto_paths(uri, analysis).await;
         let mut files = request.files(&*self.session.workspace.package_resolver.read().await);
         let (required, _) = self
             .required_library_files(uri, source, analysis, request.head_offset())

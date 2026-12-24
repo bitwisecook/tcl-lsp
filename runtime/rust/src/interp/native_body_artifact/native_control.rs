@@ -244,6 +244,10 @@ impl Builder<'_> {
                 .is_some_and(|recipe| recipe.syntax_options_share_message())
         });
         let mut words = vec![
+            b"-code".to_vec(),
+            b"1".to_vec(),
+            b"-level".to_vec(),
+            b"0".to_vec(),
             b"-errorcode".to_vec(),
             error_code.unwrap_or_else(|| b"NONE".to_vec()),
         ];

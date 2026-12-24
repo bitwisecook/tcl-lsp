@@ -65,36 +65,38 @@ pub fn format_cmd_with_syntax<O: ValueOps>(
     args: &[O::Value],
     syntax: tcl_dialect::NumberSyntax,
 ) -> Result<O::Value, CmdError> {
-    format_cmd_rendering(ops, args, syntax, Quirks::default())
+    format_cmd_rendering(
+        ops,
+        args,
+        FormatRules {
+            syntax,
+            garbles_wide_min: false,
+            misplaces_hex_prefix: false,
+            has_binary_verb: true,
+        },
+    )
 }
 
-/// How a release's `format` departs from the others.
-#[derive(Clone, Copy, Default)]
-struct Quirks {
+/// What one release's `format` accepts and how it renders it.
+#[derive(Clone, Copy)]
+struct FormatRules {
+    syntax: tcl_dialect::NumberSyntax,
     garbles_wide_min: bool,
     misplaces_hex_prefix: bool,
-}
-
-impl Quirks {
-    const fn of(release: tcl_dialect::TclVersion) -> Self {
-        Self {
-            garbles_wide_min: release.format_garbles_wide_min(),
-            misplaces_hex_prefix: release.format_misplaces_hex_prefix(),
-        }
-    }
+    /// `%b`, from Tcl 8.6.
+    has_binary_verb: bool,
 }
 
 fn format_cmd_rendering<O: ValueOps>(
     ops: &mut O,
     args: &[O::Value],
-    syntax: tcl_dialect::NumberSyntax,
-    quirks: Quirks,
+    rules: FormatRules,
 ) -> Result<O::Value, CmdError> {
     let Some((fmt, rest)) = args.split_first() else {
         return Err(CmdError::wrong_args("format formatString ?arg ...?"));
     };
     let fmt = ops.native_string_bytes(fmt)?;
-    let rendered = render(ops, &fmt, rest, syntax, quirks)?;
+    let rendered = render(ops, &fmt, rest, rules)?;
     if rendered.is_ascii() {
         return Ok(ops.new_bytes(&rendered));
     }
@@ -120,7 +122,17 @@ pub fn format_cmd_for_release<O: ValueOps>(
     args: &[O::Value],
     release: tcl_dialect::TclVersion,
 ) -> Result<O::Value, CmdError> {
-    format_cmd_rendering(ops, args, release.number_syntax(), Quirks::of(release)).map_err(|error| {
+    format_cmd_rendering(
+        ops,
+        args,
+        FormatRules {
+            syntax: release.number_syntax(),
+            garbles_wide_min: release.format_garbles_wide_min(),
+            misplaces_hex_prefix: release.format_misplaces_hex_prefix(),
+            has_binary_verb: release >= tcl_dialect::TclVersion::V8_6,
+        },
+    )
+    .map_err(|error| {
         if release < tcl_dialect::TclVersion::V8_6
             && error
                 .error_code_bytes()
@@ -144,8 +156,7 @@ fn render<O: ValueOps>(
     ops: &mut O,
     bytes: &[u8],
     args: &[O::Value],
-    syntax: tcl_dialect::NumberSyntax,
-    quirks: Quirks,
+    rules: FormatRules,
 ) -> Result<Vec<u8>, CmdError> {
     let mut out = Vec::new();
     let mut i = 0;
@@ -187,7 +198,7 @@ fn render<O: ValueOps>(
                 let mut fields = ConversionFields::from(partial);
                 let _ = consume_conversion_args(ops, &mut fields, args, &mut arg_state)?;
                 if let Some(size) = partial.size {
-                    reject_unknown_modifier(size, syntax)?;
+                    reject_unknown_modifier(size, rules.syntax)?;
                 }
                 return Err(format_error(
                     "format string ended in middle of field specifier",
@@ -230,9 +241,9 @@ fn render<O: ValueOps>(
             (out.len() as u64).saturating_add(field)
         })?;
         match spec.verb {
-            b's' | b'c' => out.extend(render_text(ops, &spec, arg, syntax)?),
+            b's' | b'c' => out.extend(render_text(ops, &spec, arg, rules.syntax)?),
             _ => {
-                let number = render_spec(ops, &spec, arg, syntax, quirks)?;
+                let number = render_spec(ops, &spec, arg, rules)?;
                 out.extend_from_slice(number.as_bytes());
             }
         }
@@ -438,9 +449,14 @@ fn render_spec<O: ValueOps>(
     ops: &mut O,
     spec: &Spec,
     arg: &O::Value,
-    syntax: tcl_dialect::NumberSyntax,
-    quirks: Quirks,
+    rules: FormatRules,
 ) -> Result<String, CmdError> {
+    let FormatRules {
+        syntax,
+        garbles_wide_min,
+        misplaces_hex_prefix,
+        has_binary_verb,
+    } = rules;
     let verb = spec.verb;
     if let Some(size) = spec.size {
         reject_unknown_modifier(size, syntax)?;
@@ -450,6 +466,9 @@ fn render_spec<O: ValueOps>(
             format!("bad field specifier \"{}\"", char::from(verb)),
             "BADTYPE",
         ));
+    }
+    if verb == b'b' && !has_binary_verb {
+        return Err(format_error("bad field specifier \"b\"", "BADTYPE"));
     }
     if spec.size.is_some_and(SizeModifier::is_big)
         && verb == b'u'
@@ -463,7 +482,7 @@ fn render_spec<O: ValueOps>(
     if spec.size.is_some_and(SizeModifier::is_big)
         && matches!(verb, b'd' | b'i' | b'u' | b'x' | b'X' | b'o' | b'b')
     {
-        return render_bignum_spec(ops, spec, arg, syntax, quirks);
+        return render_bignum_spec(ops, spec, arg, rules);
     }
     match verb {
         b'd' | b'i' => {
@@ -473,7 +492,7 @@ fn render_spec<O: ValueOps>(
                 .signed(fixed_integer_value(ops, arg, syntax)?);
             // The release's integer updater spells INT64_MIN `-8`
             // ([`tcl_dialect::TclVersion::format_garbles_wide_min`]).
-            let mut digits = if quirks.garbles_wide_min && n == i64::MIN {
+            let mut digits = if garbles_wide_min && n == i64::MIN {
                 apply_precision("8".to_owned(), spec, syntax)
             } else {
                 int_digits(n, spec, syntax)
@@ -516,7 +535,7 @@ fn render_spec<O: ValueOps>(
                 return Err(value_too_large());
             }
             let field = pad_number(&float_digits(x, spec), x.is_sign_negative(), spec);
-            Ok(if verb == b'A' && quirks.misplaces_hex_prefix {
+            Ok(if verb == b'A' && misplaces_hex_prefix {
                 misplaced_hex_prefix(&field)
             } else {
                 field
@@ -582,9 +601,9 @@ fn render_bignum_spec<O: ValueOps>(
     ops: &mut O,
     spec: &Spec,
     arg: &O::Value,
-    syntax: tcl_dialect::NumberSyntax,
-    quirks: Quirks,
+    rules: FormatRules,
 ) -> Result<String, CmdError> {
+    let syntax = rules.syntax;
     let radix = match spec.verb {
         b'd' | b'i' | b'u' => Radix::Dec,
         b'o' => Radix::Oct,
@@ -606,7 +625,7 @@ fn render_bignum_spec<O: ValueOps>(
         digits.make_ascii_uppercase();
     }
     // An integer of -2^63 is a wide value, spelled by the release's updater.
-    if quirks.garbles_wide_min
+    if rules.garbles_wide_min
         && negative
         && radix == Radix::Dec
         && digits == i64::MIN.unsigned_abs().to_string()

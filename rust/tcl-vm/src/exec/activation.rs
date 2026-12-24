@@ -181,6 +181,7 @@ impl Frame {
             error_log: ActivationErrorLog::Own,
             body_invocation: None,
             package: None,
+            source_file: None,
             tailcall_invocation: None,
             catch: None,
             subst: None,
@@ -282,6 +283,14 @@ impl Frame {
         self.settles_as_top_level = true;
     }
 
+    /// The words of the command a coroutine runs as its body (`boom x` for
+    /// `coroutine c boom x`), on the activation that dispatched it.
+    pub(super) fn coroutine_body_words(&self) -> Option<Vec<Value>> {
+        let original = self.dispatched_invocation.as_ref()?;
+        let items = original.as_list().ok()?;
+        (items.len() > 1).then(|| items[1..].to_vec())
+    }
+
     /// A transparent script activation (see [`Frame::is_script`]) for a body run
     /// yieldably on the explicit stack (`EVAL_STK`, and the `eval`/`uplevel`
     /// builtins routed through it). `label` is the `errorInfo` body-frame label
@@ -303,6 +312,7 @@ impl Frame {
         frame.cleanup_proc = req.cleanup_proc;
         frame.selected_frame_restore = req.selected_frame_restore;
         frame.package = req.package;
+        frame.source_file = req.source_file;
         frame
     }
 

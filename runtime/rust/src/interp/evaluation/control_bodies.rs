@@ -737,6 +737,8 @@ impl Interp {
                 frame.line_base = 0;
             }
         }
+        // The script is its own code, so its errors count lines from its start.
+        frame.proc_line_base = frame.line_base;
         let code = self.eval_original_body_framed(
             tcl_native_model::native_eval_object::EvalObjectPurpose::UpLevel,
             obj,

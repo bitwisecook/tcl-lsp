@@ -621,7 +621,7 @@ fn apply_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Err(error) => {
             let code = interp.report_cmd_error(error);
             if let Some(frame) = diagnostics.parameter_error_frame(&lambda) {
-                interp.append_lambda_parse_frame(&frame);
+                interp.append_raw_error_frame(&frame);
             }
             return code;
         }
@@ -789,7 +789,7 @@ fn apply_native_c(
                     Err(error) => {
                         let code = interp.report_cmd_error(error);
                         if let Some(frame) = diagnostics.parameter_error_frame(&lambda) {
-                            interp.append_lambda_parse_frame(&frame);
+                            interp.append_raw_error_frame(&frame);
                         }
                         return code;
                     }

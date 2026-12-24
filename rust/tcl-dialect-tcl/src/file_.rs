@@ -186,6 +186,8 @@ static SUBCOMMANDS: &[SubCommand] = &[
         synopsis: "file copy ?-force? ?--? source target\nfile copy ?-force? ?--? source ?source ...? targetDir",
         return_type: Some(TclType::String),
         mutator: true,
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: const {
             &[
                 OptionSpec {
@@ -248,6 +250,8 @@ static SUBCOMMANDS: &[SubCommand] = &[
         synopsis: "file delete ?-force? ?--? ?pathname ...?",
         return_type: Some(TclType::String),
         mutator: true,
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: const {
             &[
                 OptionSpec {
@@ -706,6 +710,8 @@ static SUBCOMMANDS: &[SubCommand] = &[
         synopsis: "file rename ?-force? ?--? source target\nfile rename ?-force? ?--? source ?source ...? targetDir",
         return_type: Some(TclType::String),
         mutator: true,
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: const {
             &[
                 OptionSpec {

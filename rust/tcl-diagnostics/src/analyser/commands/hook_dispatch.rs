@@ -270,6 +270,32 @@ impl Analyser {
         Some((transitions, values, tokens))
     }
 
+    /// Record the child interpreter one `interp create` makes.
+    pub(super) fn note_interp_creation(&mut self, site: &DispatchSite<'_>) {
+        let transitions = self
+            .original_diagnostic_invocation(site)
+            .and_then(|original| {
+                original.with_schema(
+                    tcl_binding::registry_invocation::source_schema_queries::state_transitions,
+                )
+            });
+        let Some(transitions) = transitions else {
+            // The binding owner refused this creation (an open glob import
+            // may rebind the head), so which children exist is unknowable
+            // and W140 must abstain rather than treat the child as never
+            // created.
+            self.dynamic_interp_ops = true;
+            return;
+        };
+        if let Some(path) = self.handle_interp_create_command(&transitions) {
+            if self.scope_path_in_proc_body(site.scope_path) {
+                let key = self.qualified_interp_key(&path);
+                self.possible_interp_creates.insert(key);
+            }
+            self.retain_interp_visibility_declaration(&path, site.cmd_tok, site.arg_tokens);
+        }
+    }
+
     fn apply_invocation_transitions(
         &mut self,
         cmd_name: &str,
@@ -466,23 +492,16 @@ impl Analyser {
             // Void families: run the handler(s), then fall through to
             // the shared tail.
             Hook::InterpCreate => {
-                if let Some((transitions, _, _)) = self.original_registry_state_transitions(
-                    cmd_name, args, arg_tokens, words, cmd_tok, scope_path,
-                ) {
-                    if let Some(path) = self.handle_interp_create_command(&transitions) {
-                        if self.scope_path_in_proc_body(scope_path) {
-                            let key = self.qualified_interp_key(&path);
-                            self.possible_interp_creates.insert(key);
-                        }
-                        self.retain_interp_visibility_declaration(&path, cmd_tok, arg_tokens);
-                    }
-                } else {
-                    // The binding owner refused this creation (an open glob
-                    // import may rebind the head), so which children exist
-                    // is unknowable and W140 must abstain rather than treat
-                    // the child as never created.
-                    self.dynamic_interp_ops = true;
-                }
+                self.note_interp_creation(&DispatchSite {
+                    cmd_name,
+                    args,
+                    arg_tokens,
+                    arg_single,
+                    arg_expand_in: &[],
+                    cmd_tok,
+                    scope_path,
+                    presubstituted_args: false,
+                });
                 false
             }
             Hook::InterpDelete => {
@@ -573,6 +592,7 @@ impl Analyser {
             // at runtime, which static W123 unknown-command analysis can
             // never predict.
             Hook::Load => {
+                self.handle_load_command(args, arg_tokens);
                 self.result.record_unresolved_provider_effect();
                 false
             }

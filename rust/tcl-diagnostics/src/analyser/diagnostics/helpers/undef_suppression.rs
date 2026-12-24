@@ -434,14 +434,13 @@ fn collect_explicit_definitions(
             for st in &sb.statements {
                 for (&n, v) in &st.defs {
                     if *v > 0 {
-                        s.explicitly_defined.insert(fu.ssa.var_name(n).to_owned());
+                        s.explicitly_defined.insert(fu.ssa.written_name(n));
                     }
                 }
             }
             for phi in &sb.phis {
                 if phi.version > 0 {
-                    s.explicitly_defined
-                        .insert(fu.ssa.var_name(phi.name).to_owned());
+                    s.explicitly_defined.insert(fu.ssa.written_name(phi.name));
                 }
             }
         }

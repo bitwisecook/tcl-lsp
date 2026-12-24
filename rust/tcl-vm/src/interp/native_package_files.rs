@@ -93,8 +93,12 @@ impl Vm {
             .push(tcl_core_types::c_string_extent(path).to_vec());
     }
 
-    pub(crate) fn leave_package_source_path(&mut self) {
-        self.selected_package_state_mut().package_source_paths.pop();
+    pub(crate) fn package_source_paths(&self) -> Vec<Vec<u8>> {
+        self.selected_package_state().package_source_paths.clone()
+    }
+
+    pub(crate) fn restore_package_source_paths(&mut self, paths: Vec<Vec<u8>>) {
+        self.selected_package_state_mut().package_source_paths = paths;
     }
 
     pub(crate) fn record_package_loader_origin(
@@ -179,7 +183,9 @@ impl Vm {
             eventual_code: CompletionCode::from_int(code),
             remaining_level: u64::try_from(level.max(0)).expect("nonnegative pending return level"),
         });
-        match tcl_registry::source_file::completion_route(self.native_invocation_dialect(), route) {
+        let route =
+            tcl_registry::source_file::completion_route(self.native_invocation_dialect(), route);
+        match route {
             Route::Return(pending) => {
                 let level = i64::try_from(pending.remaining_level)
                     .expect("source route preserves initial signed level");
@@ -217,6 +223,20 @@ impl Vm {
             _ => {
                 return self
                     .refuse_host_command("source completion protocol is unavailable".into());
+            }
+        }
+        // The options a `return` merged count its levels down as the result does.
+        if let tcl_core_types::CompletionOptionOrigin::MergedReturnOptions { code, level } =
+            &mut completion.option_origin
+        {
+            match route {
+                Route::Return(pending) => {
+                    *code =
+                        tcl_syntax::number::native_int32_low_bits(pending.eventual_code.as_int());
+                    *level = i64::try_from(pending.remaining_level)
+                        .expect("source route preserves initial signed level");
+                }
+                _ => *level = 0,
             }
         }
         completion
