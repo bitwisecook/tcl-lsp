@@ -112,7 +112,7 @@ use tcl_registry::{ArgRole, CommandRegistry, TaintColourAtom, Traits};
 mod nested;
 
 pub(crate) use nested::NestedCache;
-use nested::NestedScripts;
+use nested::Placed;
 
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::depth_guard::{MAX_BRACKET_TEXT_DEPTH, MAX_EXPR_NODE_DEPTH};
@@ -1422,6 +1422,18 @@ fn expr_yields_boolean(expr: &ExprNode) -> bool {
     }
 }
 
+/// Whether the call keeps what the variable `name` held in the value it
+/// stores there (`append`, `lappend`, `dict set`).
+fn adds_to(registry: &CommandRegistry, command: &str, args: &[&str], name: &str) -> bool {
+    registry
+        .call_traits(command, args)
+        .contains(Traits::READS_BEFORE_WRITE)
+        && registry
+            .arg_indices_for_role(command, args, ArgRole::VarWrite)
+            .iter()
+            .any(|&index| args.get(index) == Some(&name))
+}
+
 /// Determine the taint produced by a statement's definition(s).
 fn evaluate_taint_def<S: std::hash::BuildHasher>(
     stmt: &Statement,
@@ -1482,9 +1494,14 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
             if interproc_call_taints_global(command, defined_name, ctx) {
                 return TaintLattice::tainted();
             }
-            *shared.get_or_insert_with(|| {
+            let stored = *shared.get_or_insert_with(|| {
                 call_result_taint((command, args, &arg_refs), uses, taints, ctx)
-            })
+            });
+            if adds_to(ctx.registry, command, &arg_refs, defined_name) {
+                stored.join(var_taint(defined_name, uses, taints, ssa))
+            } else {
+                stored
+            }
         }
 
         // Barrier has unknown semantics — propagate taint conservatively
@@ -1726,8 +1743,18 @@ impl TaintIndex {
                     std::iter::once((read.symbol, read.version)).chain(read.sources.iter().copied())
                 });
                 let used = stmt.uses.iter().map(|(&var, &version)| (var, version));
+                // A definition point for a statement's scripts and the statement
+                // itself each read what the other does.
+                let paired = crate::ssa::word_effects_host(&ssa_block.statements, index);
+                let paired = paired.or_else(|| {
+                    let at = index.checked_sub(1)?;
+                    let command = crate::ssa::word_effects_host(&ssa_block.statements, at);
+                    (command == Some(index)).then_some(at)
+                });
                 for key in used.chain(cells) {
-                    readers.entry(key).or_default().push((block, index));
+                    let places = readers.entry(key).or_default();
+                    places.push((block, index));
+                    places.extend(paired.map(|at| (block, at)));
                 }
             }
         }
@@ -1772,6 +1799,14 @@ impl<'a> TaintSolve<'a> {
             .get_mut(&block)
             .and_then(|stale| stale.get_mut(index))
             .is_some_and(std::mem::take)
+    }
+
+    /// Read statement `index` of `block` in every round: a value it depends on
+    /// is not among its recorded uses.
+    fn keep_stale(&mut self, block: BlockId, index: usize) {
+        if let Some(stale) = self.stale.get_mut(&block) {
+            stale[index] = true;
+        }
     }
 
     /// Join `taint` into the value of `key`.
@@ -2087,49 +2122,40 @@ fn propagate_statement_taints(
         let stmt = &ssa_stmt.statement;
         // A statement may write thousands of places; its words are read once.
         let mut shared = None;
-        let host = crate::ssa::word_effects_host(&ssa_block.statements, index);
-        let at = host.unwrap_or(index);
-        let place = nested::Host {
+        let host = nested::Host {
+            cfg,
             ssa,
-            uses: &ssa_stmt.uses,
-            at: (bn, at),
-            from: index,
-            solve: Some((sccp, cfg)),
+            sccp: Some(sccp),
         };
-        let scripts = NestedScripts::of(&ssa_block.statements[at].statement, place, ctx);
-        let left = scripts.as_ref().map(|scripts| {
-            let ctx = ctx.at(stmt.span().start());
-            scripts.leave(&ssa_stmt.uses, solve.taints, ctx)
-        });
-        for (&var, &ver) in &ssa_stmt.defs {
-            let mut own = || {
-                evaluate_taint_def(
-                    stmt,
-                    var,
-                    &ssa_stmt.uses,
-                    solve.taints,
-                    ctx,
-                    ssa,
-                    &mut shared,
-                )
-            };
-            let name = ssa.var_name(var);
-            let written = scripts.as_ref().zip(left.as_ref());
-            let mut inferred =
-                match written.and_then(|(scripts, left)| Some((scripts, *left.get(name)?))) {
-                    Some((scripts, left)) => scripts.after(name, left, own),
-                    None => own(),
-                };
-            // A body in a control statement's words may not run either.
-            if host.is_none()
-                && stmt.synthetic_marker().is_some()
-                && cfg
-                    .condition_body_writes
-                    .get(&stmt.span())
-                    .is_some_and(|names| names.contains(name))
-            {
-                inferred = inferred.join(var_taint(name, &ssa_stmt.uses, solve.taints, ssa));
+        let placed = Placed::of(host, (bn, ssa_block), index, ctx);
+        let run = placed.as_ref().map(|placed| {
+            if placed.reads_unrecorded(ssa) || placed.is_apart(index, ssa_block) {
+                solve.keep_stale(bn, index);
             }
+            placed.run(ssa, solve.taints, ctx.at(stmt.span().start()))
+        });
+        let placed = placed.as_ref().zip(run.as_ref());
+        // `incr` adds to what its scripts leave in the name.
+        let view = placed
+            .filter(|_| !matches!(stmt, Statement::Incr { .. }))
+            .map(|(placed, run)| placed.view(run, &ssa_stmt.uses, (ssa, solve.taints), true));
+        let seen = view.as_ref().unwrap_or(solve.taints);
+        let mut inferences = Vec::with_capacity(ssa_stmt.defs.len());
+        for (&var, &ver) in &ssa_stmt.defs {
+            let mut own =
+                || evaluate_taint_def(stmt, var, &ssa_stmt.uses, seen, ctx, ssa, &mut shared);
+            let left = placed
+                .filter(|(placed, _)| placed.states(var))
+                .and_then(|(placed, run)| {
+                    Some((
+                        placed,
+                        placed.left(run, ssa.var_name(var), (ssa, solve.taints))?,
+                    ))
+                });
+            let mut inferred = match left {
+                Some((placed, left)) => placed.scripts.after(ssa.var_name(var), left, own),
+                None => own(),
+            };
             // A name an opaque `switch`'s arms may write keeps the taint it had
             // when no arm runs.
             if crate::ssa::has_arm_may_defs(stmt)
@@ -2148,7 +2174,10 @@ fn propagate_statement_taints(
             {
                 inferred = colour_from_rendered(inferred, *p);
             }
-            solve.join((var, ver), inferred);
+            inferences.push(((var, ver), inferred));
+        }
+        for (key, inferred) in inferences {
+            solve.join(key, inferred);
         }
     }
 }
@@ -3962,6 +3991,23 @@ impl<H> SinkWarningContext<'_, H> {
     }
 }
 
+/// The context a sink's words are read in, which has no summaries.
+fn sink_ctx<'a, H>(ssa: &'a SsaFunction, context: &SinkWarningContext<'a, H>) -> TaintCtx<'a> {
+    TaintCtx {
+        registry: context.registry,
+        ssa,
+        interproc: None,
+        known_procs: None,
+        caller_qname: None,
+        dialect: context.dialect,
+        taint_summaries: None,
+        instance_classes: None,
+        source_position: None,
+        depth: 0,
+        pass: nested::next_pass(),
+    }
+}
+
 fn find_taint_warnings_impl<
     S: std::hash::BuildHasher,
     E: std::hash::BuildHasher,
@@ -3985,14 +4031,21 @@ fn find_taint_warnings_impl<
         };
 
         for (index, ssa_stmt) in ssa_block.statements.iter().enumerate() {
-            emit_statement_warnings(
-                (&ssa.cell_view(bn, index, ssa_stmt), (bn, index)),
-                taints,
-                &mut warnings,
+            let ssa_stmt = &*ssa.cell_view(bn, index, ssa_stmt);
+            let host = nested::Host {
+                cfg,
                 ssa,
-                context,
-                command_head_ctx,
-            );
+                sccp: None,
+            };
+            let ctx = sink_ctx(ssa, context);
+            let out = &mut warnings;
+            if let Some(placed) = Placed::of(host, (bn, ssa_block), index, ctx) {
+                let run = placed.run(ssa, taints, ctx);
+                let view = placed.view(&run, &ssa_stmt.uses, (ssa, taints), false);
+                emit_statement_warnings(ssa_stmt, &view, out, ssa, context, command_head_ctx);
+            } else {
+                emit_statement_warnings(ssa_stmt, taints, out, ssa, context, command_head_ctx);
+            }
         }
         let branch_ctx = BranchTaintCtx {
             ssa_block,
@@ -4015,7 +4068,7 @@ fn find_taint_warnings_impl<
 ///   sink via the registry and emit T100/T101 per tainted use.
 /// - `Call`: additionally emits T102 option-injection warnings.
 fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>(
-    (ssa_stmt, at): (&SsaStatement, (BlockId, usize)),
+    ssa_stmt: &SsaStatement,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     warnings: &mut Vec<TaintWarning>,
     ssa: &SsaFunction,
@@ -4119,7 +4172,7 @@ fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>
                 &head.command,
                 resolved_args.as_deref().unwrap_or(call_args),
                 (!head.affects_args()).then_some(sink_tokens).flatten(),
-                (ssa_stmt, at),
+                ssa_stmt,
                 &ssa_stmt.uses,
                 taints,
                 context,
@@ -4143,7 +4196,7 @@ fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>
             &head.command,
             resolved_args.as_deref().unwrap_or(call_args),
             (!head.affects_args()).then_some(sink_tokens).flatten(),
-            (ssa_stmt, at),
+            ssa_stmt,
             &ssa_stmt.uses,
             taints,
             context,
@@ -4911,7 +4964,7 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
     command: &str,
     call_args: &[String],
     tokens: Option<&CommandTokens>,
-    (ssa_stmt, at): (&SsaStatement, (BlockId, usize)),
+    ssa_stmt: &SsaStatement,
     uses: &HashMap<Symbol, Version>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     context: &SinkWarningContext<'_, H>,
@@ -4941,34 +4994,12 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
     // The document's grammar, carried into every name scan below so they
     // read the same references the lexer did.
     let lexer = tcl_lexer::LexerConfig::for_profile(dialect);
-    let nested_ctx = TaintCtx {
-        registry,
-        ssa,
-        interproc: None,
-        known_procs: None,
-        caller_qname: None,
-        dialect,
-        taint_summaries: None,
-        instance_classes: None,
-        source_position: None,
-        depth: 0,
-        pass: 0,
-    };
-    let host = nested::Host {
-        ssa,
-        uses,
-        at,
-        from: at.1,
-        solve: None,
-    };
-    let scripts = NestedScripts::of(stmt, host, nested_ctx);
     let env = TaintScan {
         uses,
         taints,
         ssa,
         lexer,
         quoted_uses: Some(&ssa_stmt.quoted_uses),
-        nested: scripts.as_deref().map(|scripts| (scripts, nested_ctx)),
     };
 
     // T103: tainted data in a regexp/regsub pattern position.
@@ -5053,8 +5084,6 @@ struct TaintScan<'a, S> {
     lexer: tcl_lexer::LexerConfig,
     /// Uses mentioned only in brace-quoted words at this statement.
     quoted_uses: Option<&'a HashSet<Symbol>>,
-    /// The scripts in the statement's substitutions.
-    nested: Option<(&'a NestedScripts, TaintCtx<'a>)>,
 }
 
 /// Emit `T103` (regex injection / `ReDoS`) for a tainted variable sitting in
@@ -5550,7 +5579,6 @@ fn emit_branch_condition_nested_command_warnings<S: std::hash::BuildHasher>(
             ssa: ctx.ssa,
             lexer,
             quoted_uses: None,
-            nested: None,
         };
         let sink_call = SinkCall {
             command: &command,
@@ -5995,14 +6023,6 @@ fn emit_sink_warnings<S: std::hash::BuildHasher>(
         }
         if env.quoted_uses.is_some_and(|quoted| quoted.contains(&sym))
             && !quoted_sink_use_is_evaluated(call, name)
-        {
-            continue;
-        }
-        // A script in a substitution may replace what the name held before
-        // anything reads it.
-        if env
-            .nested
-            .is_some_and(|(scripts, ctx)| !scripts.reads_entry(name, call.args.iter(), ctx))
         {
             continue;
         }

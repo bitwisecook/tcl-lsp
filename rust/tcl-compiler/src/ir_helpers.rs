@@ -974,75 +974,189 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
     }
 }
 
-/// The scripts in the outermost `[…]` substitutions of `stmt`, in evaluation
-/// order, each with whether its expression may skip it. Empty where a word
-/// cannot be read.
+/// A read or a script among the words Tcl substitutes for a statement.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum WordStep {
+    /// A variable, as `$` spells it: `x`, or `x(key)`.
+    Read(String),
+    /// The script of a `[…]`, which the expression around it may skip.
+    Script { text: String, may_skip: bool },
+}
+
+/// The [`WordStep`]s of `stmt`'s own words, in evaluation order. Empty where
+/// a word cannot be read.
 #[must_use]
-pub(crate) fn bracket_scripts(stmt: &Statement, registry: &CommandRegistry) -> Vec<(String, bool)> {
-    let mut words: Vec<(&str, bool)> = Vec::new();
+pub(crate) fn statement_word_steps(stmt: &Statement, registry: &CommandRegistry) -> Vec<WordStep> {
+    let mut steps = StepWalk::new(registry);
     match stmt {
         Statement::AssignExpr { expr, .. }
         | Statement::ExprEval { expr, .. }
         | Statement::Return {
             expr: Some(expr), ..
         } => {
-            words.extend(substituted_target_word(stmt).map(|word| (word, false)));
-            let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(registry);
-            crate::var_refs::visit_expression_steps(expr, policy, &mut |step| {
-                if let crate::var_refs::ExpressionStep::Operand {
-                    node, conditional, ..
-                } = step
-                    && let Some(text) = expression_substitution_text(node)
+            if let Some(target) = substituted_target_word(stmt) {
+                steps.word(target, false, 0);
+            }
+            steps.expression(expr, registry);
+        }
+        Statement::AssignValue { value, .. } => {
+            if let Some(target) = substituted_target_word(stmt) {
+                steps.word(target, false, 0);
+            }
+            steps.word(value, false, 0);
+        }
+        Statement::Call {
+            command,
+            canonical_command,
+            args,
+            tokens,
+            ..
+        }
+        | Statement::Barrier {
+            command,
+            canonical_command,
+            args,
+            tokens,
+            ..
+        } => {
+            let head = canonical_command.as_deref().unwrap_or(command.as_str());
+            steps.word(command, false, 0);
+            let evaluated: Vec<&str> =
+                invoked_word_surfaces(head, args, tokens.as_ref(), registry).collect();
+            for (index, word) in args.iter().enumerate() {
+                let braced = tokens
+                    .as_ref()
+                    .is_some_and(|tokens| tokens.arg_is_braced_literal(index));
+                if !braced
+                    || evaluated
+                        .iter()
+                        .any(|text| std::ptr::eq(*text, word.as_str()))
                 {
-                    let unread = matches!(node, ExprNode::Raw { .. });
-                    words.push((text, conditional || unread));
+                    steps.word(word, false, 0);
                 }
-            });
+            }
         }
         _ => {
             let surfaces = evaluated_command_substitution_surfaces(stmt, registry);
-            words.extend(surfaces.words().map(|word| (word, surfaces.conditional)));
+            for word in surfaces.words() {
+                steps.word(word, surfaces.conditional, 0);
+            }
         }
     }
-    let config = LexerConfig::for_profile(registry.profile());
-    let mut scripts = Vec::new();
-    for (word, may_skip) in words {
-        if !collect_bracket_scripts(word, may_skip, config, 0, &mut scripts) {
-            return Vec::new();
-        }
-    }
-    scripts
+    steps.finish()
 }
 
-/// Add the scripts `text` runs, those in an array index before the word that
-/// holds it; `false` where the text cannot be read.
-fn collect_bracket_scripts(
-    text: &str,
-    may_skip: bool,
-    config: LexerConfig,
-    depth: u32,
-    out: &mut Vec<(String, bool)>,
-) -> bool {
-    if !text.contains('[') {
-        return true;
-    }
-    if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
-        return false;
-    }
-    let Ok(tokens) = crate::word_subst::substituted_text_lexer(text, config).tokenise_all() else {
-        return false;
-    };
-    let source_map = SourceMap::new(text);
-    tokens.iter().all(|token| match token.kind {
-        TokenType::Var => crate::word_subst::var_index(text, *token, config).is_none_or(|index| {
-            collect_bracket_scripts(&text[index], may_skip, config, depth + 1, out)
-        }),
-        TokenType::Cmd => {
-            out.push((source_map.token_text(*token).to_owned(), may_skip));
-            true
+/// The [`WordStep`]s of a branch condition.
+#[must_use]
+pub(crate) fn expression_word_steps(expr: &ExprNode, registry: &CommandRegistry) -> Vec<WordStep> {
+    let mut steps = StepWalk::new(registry);
+    steps.expression(expr, registry);
+    steps.finish()
+}
+
+/// The [`WordStep`]s of the words of every command of `script`, bar those of
+/// a script or a literal in braces.
+#[must_use]
+pub(crate) fn script_word_steps(script: &str, registry: &CommandRegistry) -> Vec<WordStep> {
+    let mut steps = StepWalk::new(registry);
+    for words in tokenise_command_words(script, steps.config) {
+        let args: Vec<&str> = words
+            .iter()
+            .skip(1)
+            .map(|word| word.text.as_str())
+            .collect();
+        let expressions = words.first().map_or_else(Vec::new, |head| {
+            registry.arg_indices_for_role(&head.text, &args, tcl_registry::ArgRole::Expr)
+        });
+        for (index, word) in words.iter().enumerate() {
+            if !word.braced_literal || expressions.iter().any(|&at| at + 1 == index) {
+                steps.word(&word.text, false, 0);
+            }
         }
-        _ => true,
-    })
+    }
+    steps.finish()
+}
+
+struct StepWalk {
+    config: LexerConfig,
+    steps: Vec<WordStep>,
+    unreadable: bool,
+}
+
+impl StepWalk {
+    fn new(registry: &CommandRegistry) -> Self {
+        Self {
+            config: LexerConfig::for_profile(registry.profile()),
+            steps: Vec::new(),
+            unreadable: false,
+        }
+    }
+
+    fn finish(self) -> Vec<WordStep> {
+        if self.unreadable {
+            Vec::new()
+        } else {
+            self.steps
+        }
+    }
+
+    fn expression(&mut self, expr: &ExprNode, registry: &CommandRegistry) {
+        let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(registry);
+        crate::var_refs::visit_expression_steps(expr, policy, &mut |step| {
+            let crate::var_refs::ExpressionStep::Operand {
+                node, conditional, ..
+            } = step
+            else {
+                return;
+            };
+            match node {
+                ExprNode::Var { text, .. } => self.word(text, conditional, 0),
+                ExprNode::Raw { text } => self.word(text, true, 0),
+                ExprNode::Command { text, .. } => self.word(text, conditional, 0),
+                ExprNode::CompiledWord {
+                    text,
+                    braced: false,
+                } => self.word(text, conditional, 0),
+                ExprNode::String { text, .. } => {
+                    if let Some(body) = crate::word_subst::quoted_operand_body(text) {
+                        self.word(body, conditional, 0);
+                    }
+                }
+                _ => {}
+            }
+        });
+    }
+
+    /// Add what substituting `text` reads and runs, an array index before the
+    /// element it names.
+    fn word(&mut self, text: &str, may_skip: bool, depth: u32) {
+        if self.unreadable || !text.contains(['[', '$']) {
+            return;
+        }
+        let config = self.config;
+        let tokens = crate::word_subst::substituted_text_lexer(text, config).tokenise_all();
+        let (Ok(tokens), false) = (tokens, MAX_BRACKET_TEXT_DEPTH.exceeded(depth)) else {
+            self.unreadable = true;
+            return;
+        };
+        let source_map = SourceMap::new(text);
+        for token in &tokens {
+            match token.kind {
+                TokenType::Var => {
+                    if let Some(index) = crate::word_subst::var_index(text, *token, config) {
+                        self.word(&text[index], may_skip, depth + 1);
+                    }
+                    self.steps
+                        .push(WordStep::Read(source_map.token_text(*token).to_owned()));
+                }
+                TokenType::Cmd => self.steps.push(WordStep::Script {
+                    text: source_map.token_text(*token).to_owned(),
+                    may_skip,
+                }),
+                _ => {}
+            }
+        }
+    }
 }
 
 fn collect_expr_commands_at(expr: &ExprNode, out: &mut Vec<String>, depth: u32) {
@@ -1567,6 +1681,17 @@ impl EvaluatedCommandSubstitutions {
     /// body.
     pub(crate) fn is_in_body(&self, position: usize) -> bool {
         self.in_body.contains(&position)
+    }
+
+    /// Whether a command inside a body writes a name.
+    pub(crate) fn writes_in_body(&self, registry: &CommandRegistry) -> bool {
+        let commands = self.all_commands().enumerate();
+        !variable_write_effects_from_commands(
+            commands.filter_map(|(at, words)| self.is_in_body(at).then_some(words)),
+            registry,
+        )
+        .names
+        .is_empty()
     }
 
     /// [`Self::all_commands`], each flagged when it is reached only through a

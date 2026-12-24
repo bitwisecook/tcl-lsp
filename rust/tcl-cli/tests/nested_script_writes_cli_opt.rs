@@ -283,7 +283,9 @@ fn a_nested_script_is_tainted_as_its_plain_form() {
 fn a_nested_script_that_replaces_a_value_first_reads_no_taint() {
     for (line, expected) in [
         ("puts [if 1 {set a 1; set b $a}]", 0),
-        ("puts [if 1 {set b $a; set a 1}]", 1),
+        ("puts [if 1 {set b $a; set a 1}]", 0),
+        ("puts $a[if 1 {set a 1}]", 1),
+        ("puts [if 1 {set a 1; list 1}]$a", 0),
         ("puts \"$a [if 1 {set a 1}]\"", 1),
     ] {
         let source = format!("proc p {{c}} {{\ngets stdin a\n{line}\n}}\n");
@@ -291,6 +293,131 @@ fn a_nested_script_that_replaces_a_value_first_reads_no_taint() {
             .iter()
             .filter(|(_, _, code)| code == "T101")
             .count();
+        assert_eq!(found, expected, "{source}");
+    }
+}
+
+/// Each word of a statement is judged by what its place holds when the word is
+/// read, before or after the statement's scripts, and a name keeps what the
+/// scripts and the statement's own command leave in it.
+#[test]
+fn a_statements_own_words_are_judged_beside_its_scripts() {
+    let cases = [
+        // The read is ahead of the script, or behind it.
+        (
+            "gets stdin a",
+            "eval $a [if 1 {set a 1; list 1}]",
+            vec!["T100"],
+        ),
+        (
+            "gets stdin a",
+            "eval [if 1 {set a 1; list list}] $a",
+            vec![],
+        ),
+        (
+            "set a list",
+            "eval $a [if 1 {gets stdin a; list 1}]",
+            vec![],
+        ),
+        (
+            "gets stdin a",
+            "set b $a[if 1 {set a 1}]\neval $b",
+            vec!["T100"],
+        ),
+        ("gets stdin a", "set b [if 1 {set a 1}]$a\neval $b", vec![]),
+        // The command adds to what a script left.
+        (
+            "gets stdin a",
+            "set b [if 1 {lappend a 1}]\neval $a",
+            vec!["T100"],
+        ),
+        (
+            "set b 1; gets stdin a",
+            "read [lindex [if 1 {set b $a; list 1}] 0]\neval $b",
+            vec!["T100"],
+        ),
+        (
+            "set b 1",
+            "dict set b k [if 1 {gets stdin a; set b $a; list 1}]\neval $b",
+            vec!["T100"],
+        ),
+        // An element, and its array.
+        (
+            "gets stdin a(x)",
+            "puts [if 1 {set a(x) 1; list 1}]$a(x)",
+            vec![],
+        ),
+        (
+            "gets stdin x(2)",
+            "puts $x(2)[if 1 {set x(2) 1}]",
+            vec!["T101"],
+        ),
+        (
+            "set x(1) 1; gets stdin a",
+            "list $a [if 1 {set x(2) 1; list 1}]\neval $x(1)",
+            vec![],
+        ),
+        // A script in a script.
+        (
+            "gets stdin a; gets stdin b",
+            "puts [string length [if 1 {set a $b}]]\neval $a",
+            vec!["T100"],
+        ),
+        // The words of a condition, a loop and a `switch`.
+        ("gets stdin a", "if {[if 1 {set a 1}]} {eval $a}", vec![]),
+        (
+            "set a 1",
+            "if {[if 1 {gets stdin a}]} {eval $a}",
+            vec!["T100"],
+        ),
+        (
+            "gets stdin a",
+            "foreach i [if 1 {set a 1; foo}] {eval $a}",
+            vec![],
+        ),
+        (
+            "set a 1",
+            "foreach q [if 1 {string length $a; gets stdin a; list 1}] {}\neval $q",
+            vec![],
+        ),
+        (
+            "gets stdin a",
+            "switch [if 1 {set a 1; foo}] {x {eval $a}}",
+            vec![],
+        ),
+        // Another spelling of the place.
+        (
+            "upvar 0 a al; gets stdin a; set al 1",
+            "puts [if 1 {if {$c} {set a 1}; list 1}]\neval $al",
+            vec![],
+        ),
+        (
+            "upvar 0 a al; set a 1; gets stdin al",
+            "set n [string length $a[if 1 {if {$c} {set al 1}; list 1}]]\neval $a",
+            vec!["T100"],
+        ),
+        // A script that never ends, and a command that reads in one.
+        (
+            "gets stdin b",
+            "puts [if 1 {return 1; set b 1}]\neval $b",
+            vec![],
+        ),
+        (
+            "gets stdin a",
+            "puts [if 1 {string length $a; set d 1; set d}]\neval $d",
+            vec![],
+        ),
+        ("gets stdin a", "puts \"x [time {append a 1}] y\"", vec![]),
+        // A name only a quoted word can spell.
+        (r"gets stdin {b\c}", r"puts [if 1 {set {b\c} 1}]", vec![]),
+    ];
+    for (held, line, expected) in cases {
+        let source = format!("proc p {{c}} {{\n{held}\n{line}\n}}\n");
+        let found: Vec<_> = diagnostics_at(&source, "tcl8.6", &[])
+            .into_iter()
+            .map(|(_, _, code)| code)
+            .filter(|code| code.starts_with("T10"))
+            .collect();
         assert_eq!(found, expected, "{source}");
     }
 }
