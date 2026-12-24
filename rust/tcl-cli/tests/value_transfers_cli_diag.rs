@@ -2912,6 +2912,8 @@ fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
     let silent = [
         tests("set ::x 1"),
         tests("incr ::x"),
+        tests("if {$argc} {set ::x 1} else {set ::x 2}"),
+        tests("set x 1; if {$argc} {set ::x 2}"),
         tests("if {![info exists ::x]} return"),
         tests("::tcltest::test s d -setup {set ::x 1} -body {}"),
         tests("namespace import ::tcltest::*\ntest s d {set ::x 1} 1"),
@@ -2927,6 +2929,7 @@ fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
         tests("set ::q::x 1"),
         tests("if {$argc} {set ::x 1}"),
         tests("set ::x 1; unset ::x"),
+        tests("set ::x 1; if {$argc} {unset ::x}"),
         earlier("set ::y 1"),
         earlier("set ::x 1; unset ::x"),
         earlier("set ::x 1; unset x"),

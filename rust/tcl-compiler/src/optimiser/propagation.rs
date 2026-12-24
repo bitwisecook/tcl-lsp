@@ -346,6 +346,14 @@ fn run_load_forwarding(
             if use_site.kind != UseKind::Operand {
                 continue;
             }
+            // A loop header that keeps the value names no word to rewrite.
+            if fu
+                .ssa
+                .var_symbol(var_name)
+                .is_some_and(|symbol| fu.ssa.keeping_header(use_site, symbol).is_some())
+            {
+                continue;
+            }
             let Ok(use_idx) = usize::try_from(use_site.statement_index) else {
                 continue;
             };
