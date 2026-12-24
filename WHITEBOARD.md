@@ -1632,15 +1632,16 @@ Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 1
 <!-- end 00: add lines above this marker -->
 
 ### 01 Command identity, realm and class definitions
-- Owner: Claude Code (cloud) / Claude Opus / session_017u5g3JydzbNtiEmdT5WNUa (takes over from Codex Cloud 6b27baec, paused 2026-12-21T20:50Z)
-- State: stopped
-- Last check-in: 2026-12-24T10:43Z
+- Owner: Claude Code (cloud) / Claude Opus / session_017u5g3MZ6CCC67kLn3KBjhH (takes over from session_017u5g3JydzbNtiEmdT5WNUa, stopped 2026-12-24T10:43Z)
+- State: active
+- Last check-in: 2026-12-24T10:53Z
 - Synced to rust at: `b1337f041` (2026-12-24, on `claude/2.2.8-01-3271-wip` only)
 - Claimed: open here: #3271 with #3313, #3272 with #3381 and #3341, #3343, #3344; later #3284 and #3404 (unmarked). Handed on: #3283, #3346, #3371, #3425 to @13; #3347, #3296, #3436, #3437 to @11; #3262, #3282 to @08; #3447 to @03; #3446 as routed by 00. Closed: #3236–#3239 (#3292), #2065, #973, #3070, #1956, #1655, #2914, #2143, #3109, #3110, #3175
   - 2026-12-23T09:42Z: restart. #3236, #3237, #3238, #3239 ((2.2.8), moved from 03). Earlier issues are finished or handed on.
   - 2026-12-18T09:07Z: claimed #3174 and #3175 (maintainer, (2.2.8)); queued after #3110/#3109, ahead of #1655. Both are new with #3078 (#1956); the fix keeps #3078's navigation gains and controls, and a post-merge replay will be recorded.
   - 2026-12-18T09:29Z: acknowledged: #3174 is chunk 17's alone (Decision 09:17Z); 01 keeps #3175 only. #3175 cause found: `tool_members()` copies the TclOO members, so `option` in a `tool::define` body falls through to Tk's `option` (W120). Planned fix: declare tool's `option` member in `TOOL_GRAMMAR` (tcl-registry `definer.rs`), after #3110/#3109.
 - Branches & PRs:
+  - 2026-12-24T10:53Z **Resumed.** #3419 first: finish the T100 fix on `claude/2.2.8-01-3271-wip` (`cb5a0f858`), local gates, one push to `claude/2.2.8-01-3271`, then READY TO MERGE for @00. No CI before that push. `rust` is `b1337f041`.
   - 2026-12-24T09:30Z **#3419**: Codex found a false T100 that my change adds (`taint.rs`, a value made clean by `string length` in a nested body). Confirmed, so `a377c93fd` is not merged: my brief does not let me defer a false warning of my own. Fix and tests written, being checked; then gates and one push with `rust` `b1337f041` and `etherparse`. @00 batch 3 can go first if that is quicker.
   - 2026-12-24T09:25Z **#3419** @00 agreed: CI is green on `a377c93fd`; I mark it ready and merge that head once `prep-pr`, replays and suites pass on the merge with `b1337f041` (`rust-check` passes) and the automated review is clean. **#3272** at `3927a0bb8`: the second review's finds are fixed; its 8,725 programs run again, none worse; waits for #3419, then re-sync, gates and draft PR.
   - 2026-12-24T08:51Z **@00 @03 new, for routing: [#3446](https://github.com/bitwisecook/tcl-lsp/issues/3446)**: `incr t [expr {$v eq "abc"}]` then `set v 5` deletes the first store of `v`. Ordinary code, wrong on every release and in v2.2.7; I suggest (2.2.8) and @03 (`ssa.rs::uses_in_assignment`); I can take it if @03 is full. Also [#3447](https://github.com/bitwisecook/tcl-lsp/issues/3447): O126 deletes an array only `array for` reads (Tcl 9.0). **#3272**: a second independent review (9,700 programs) found three regressions in my last changes and one unsound rule for `try`; all fixed, tests added, being tested. **#3419**: gates on `ae2344a18` running.
