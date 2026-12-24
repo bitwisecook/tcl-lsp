@@ -297,7 +297,7 @@ jobs:
                   web_frontends_changed=true ;;
               esac
               case "$f" in
-                .github/workflows/ci.yml | .github/dependabot.yml | scripts/dev/changed-paths.sh | scripts/dev/rust-tests-path.sh | scripts/dev/rust-tests-input-paths.txt | scripts/dev/rust-tests-package-paths.txt | scripts/dev/rust-test-binary-shard.sh | scripts/dev/rust-test-binary-shards.tsv | scripts/dev/verify-nextest-binary-shards.py | scripts/dev/test-nextest-binary-shards.sh | scripts/dev/select-rust-tests-runner.sh | scripts/dev/persistent-cargo-target.sh | scripts/dev/test-rust-tests-paths.sh | scripts/dev/test-rust-tests-runner.sh | scripts/dev/test-persistent-cargo-target.sh)
+                .github/workflows/ci.yml | .github/dependabot.yml | scripts/dev/changed-paths.sh | scripts/dev/rust-tests-path.sh | scripts/dev/rust-tests-input-paths.txt | scripts/dev/rust-tests-package-paths.txt | scripts/dev/rust-test-binary-shard.sh | scripts/dev/rust-test-binary-shards.tsv | scripts/dev/verify-nextest-binary-shards.py | scripts/dev/test-nextest-binary-shards.sh | scripts/dev/select-rust-tests-runner.sh | scripts/dev/persistent-cargo-target.sh | scripts/dev/enable-tank-mbx.sh | scripts/dev/test-rust-tests-paths.sh | scripts/dev/test-rust-tests-runner.sh | scripts/dev/test-persistent-cargo-target.sh)
                   runner_policy_changed=true ;;
               esac
               if "$rust_tests_path" "$f"; then
@@ -1359,7 +1359,7 @@ jobs:
       # that registrations with different absolute workspace paths share them.
       - name: Set up sccache
         id: sccache
-        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')
+        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank') && env.RUNNER_MODE != 'tank'
         continue-on-error: true
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
@@ -1371,7 +1371,7 @@ jobs:
       # A version check only exercises the client. Probe Cargo's compiler
       # metadata invocation before opting into the wrapper.
       - name: Enable sccache when available
-        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')
+        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank') && env.RUNNER_MODE != 'tank'
         shell: bash
         env:
           SCCACHE_SETUP_OUTCOME: ${{ steps.sccache.outcome }}
@@ -1383,6 +1383,29 @@ jobs:
           else
             echo '::warning::sccache is unavailable; continuing with uncached compilation'
           fi
+
+      # Tank uses mr boxington (mbx) instead of sccache: it keeps rustc's
+      # incremental state and one compiler pool on the host's own cache disk.
+      # `backend: local` never touches a remote or the Actions cache. To build
+      # without it, set the repository variable MBX_DISABLE to 1 and rerun the
+      # job; tags always build without it.
+      - name: Set up mbx on Tank
+        id: mbx
+        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank') && env.RUNNER_MODE == 'tank' && !startsWith(github.ref, 'refs/tags/') && vars.MBX_DISABLE != '1'
+        continue-on-error: true
+        uses: jdx/mr-boxington-action@fa2438baea736deb5fc7c78eb80d1d1625f34bed # v1.10.2
+        with:
+          backend: local
+          version: 2.5.1
+          empty-volume-fallback: "false"
+
+      - name: Enable mbx on Tank when available
+        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank') && env.RUNNER_MODE == 'tank'
+        shell: bash
+        env:
+          MBX_OFF: ${{ vars.MBX_DISABLE }}
+          MBX_SETUP_OUTCOME: ${{ steps.mbx.outcome }}
+        run: bash scripts/dev/enable-tank-mbx.sh
 
       # Tank is serialised by the job-level concurrency group, so this target
       # is safe to retain per runner registration.  Hosted overflow never
@@ -1397,7 +1420,7 @@ jobs:
         if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank') && env.RUNNER_MODE == 'tank'
         shell: bash
         run: |
-          registration="${TCL_LSP_TANK_REGISTRATION_ID:-${RUNNER_NAME:-}}"
+          registration="${TCL_LSP_TANK_REGISTRATION_ID:-${RUNNER_NAME:-}}${TCL_LSP_TANK_TARGET_SUFFIX:-}"
           target=$(bash scripts/dev/persistent-cargo-target.sh prepare tank "$GITHUB_REPOSITORY" "$GITHUB_WORKSPACE" "$registration")
           printf 'CARGO_TARGET_DIR=%s\n' "$target" >> "$GITHUB_ENV"
           echo "Tank parallelism: nproc=$(nproc) cpu.max=$(cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo n/a) affinity=$(taskset -cp $$ 2>/dev/null | sed 's/.*: //') NEXTEST_TEST_THREADS=${NEXTEST_TEST_THREADS:-unset}"
@@ -1501,7 +1524,7 @@ jobs:
       # Setup is intentionally skipped when the root Rust-test closure is
       # unaffected, so sccache is unavailable on those required no-op runs.
       - name: Report sccache statistics
-        if: always() && needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')
+        if: always() && needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank') && env.RUNNER_MODE != 'tank'
         shell: bash
         run: |
           if ! command -v sccache >/dev/null 2>&1; then
