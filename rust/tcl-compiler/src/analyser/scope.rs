@@ -853,14 +853,12 @@ impl Analyser {
         self.record_arg_var_reads_with_event_capture(cmd, scope_path, None, None);
     }
 
-    pub(super) fn record_arg_var_reads_with_event_capture(
+    /// Record the variables the words of `cmd` read outside substitutions.
+    fn record_written_var_reads(
         &mut self,
         cmd: &crate::segmenter::SegmentedCommand,
         scope_path: &[usize],
-        event_region_end: Option<usize>,
-        control_body_owners: Option<&Arc<[Span]>>,
     ) {
-        use tcl_lexer::TokenType;
         // Collect (name, span) tuples in a first pass so the
         // source borrow releases before we mutate `self` via
         // `record_var_read`.  Token spans that exceed the
@@ -875,7 +873,7 @@ impl Analyser {
         // not `n`.
         let mut reads: Vec<(String, tcl_lexer::Span, bool)> = Vec::new();
         for tok in &cmd.all_tokens {
-            if tok.kind != TokenType::Var {
+            if tok.kind != tcl_lexer::TokenType::Var {
                 continue;
             }
             if head_span.is_some_and(|hs| tok.span == hs) {
@@ -896,6 +894,17 @@ impl Analyser {
         for (name, span, braced) in reads {
             self.record_var_read_braced(&name, span, scope_path, braced);
         }
+    }
+
+    pub(super) fn record_arg_var_reads_with_event_capture(
+        &mut self,
+        cmd: &crate::segmenter::SegmentedCommand,
+        scope_path: &[usize],
+        event_region_end: Option<usize>,
+        control_body_owners: Option<&Arc<[Span]>>,
+    ) {
+        use tcl_lexer::TokenType;
+        self.record_written_var_reads(cmd, scope_path);
 
         // `$var` reads also occur inside command substitutions
         // (`[…]`) and braced `expr` / condition arguments, which the

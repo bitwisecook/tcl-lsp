@@ -4253,16 +4253,8 @@ fn accumulate_event_substitutions(
                 return false;
             }
             if span.is_none()
-                || !*unchanged_oo_definition_namespaces.get_or_init(|| {
-                    use tcl_registry::definer::TclOoDefinitionSide;
-                    [TclOoDefinitionSide::Class, TclOoDefinitionSide::Object]
-                        .into_iter()
-                        .all(|side| {
-                            !unit
-                                .command_mutations
-                                .rebinds_under(&format!("{}::", side.namespace()))
-                        })
-                })
+                || !*unchanged_oo_definition_namespaces
+                    .get_or_init(|| keeps_oo_definition_namespaces(unit))
             {
                 return false;
             }
@@ -4311,6 +4303,19 @@ fn accumulate_event_substitutions(
         sites.dedup_by_key(|site| site.head);
         EventSubstitutionSites(registry.generation(), sites.into()).accumulate(db);
     }
+}
+
+/// Whether `unit` rebinds nothing in the namespaces that resolve the commands
+/// of a class or object definition.
+fn keeps_oo_definition_namespaces(unit: &CompilationUnit) -> bool {
+    use tcl_registry::definer::TclOoDefinitionSide;
+    [TclOoDefinitionSide::Class, TclOoDefinitionSide::Object]
+        .into_iter()
+        .all(|side| {
+            !unit
+                .command_mutations
+                .rebinds_under(&format!("{}::", side.namespace()))
+        })
 }
 
 /// Whether the scope tree holds the namespace script written at `from` or
