@@ -23,7 +23,9 @@
 //! own policy (`docs/design/compiler/diagnostic-policy.md` § Adapters): the
 //! rows are the report's shown findings, and this verb decides nothing.
 
-use std::collections::HashSet;
+use std::borrow::Cow;
+use std::collections::{BTreeSet, HashSet};
+use std::sync::Arc;
 
 use serde::Serialize;
 use tcl_cli_support::sarif::{self, Location, Region, ResultEntry, ResultFix, Suppression};
@@ -31,16 +33,19 @@ use tcl_cli_support::{
     InputDocument, OutputTarget, read_diagnostic_documents, registry_for_dialect, write_text_output,
 };
 use tcl_compiler::analyser::Severity;
+use tcl_compiler::compiler_checks::DiagCode;
 use tcl_compiler::unit_scope::CallSiteEvidence;
+
 use tcl_lexer::LineIndex;
 use tcl_lsp_core::bigip::is_bigip_dialect;
 use tcl_lsp_core::cross_file_calls::WorkspaceView;
 use tcl_lsp_core::diagnostic_policy::{Directives, Policy, PolicyBuilder, Reason, Report};
 use tcl_lsp_core::diagnostic_report::{
-    DocumentSource, SourcePass, StandaloneDocument, bigip_configuration_report, document_report,
-    standalone_findings,
+    DocumentSource, SourcePass, StandaloneAnalysis, StandaloneDocument, bigip_configuration_report,
+    document_report, standalone_analysis,
 };
 use tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH;
+use tcl_registry::registry::CommandRegistry;
 
 use crate::cli::{DiagArgs, InputArgs, LintFailureThreshold, ReportArgs};
 use crate::commands::diag_workspace::DiagWorkspace;
@@ -318,6 +323,95 @@ fn document_proc_names(
     .collect()
 }
 
+/// What `diag` analyses a Tcl document with: everything but the facts the
+/// rest of the command line contributes.
+struct AnalysisInputs<'a> {
+    source: Cow<'a, str>,
+    file_path: Option<String>,
+    dialect: &'static tcl_dialect::DialectProfile,
+    registry: Arc<CommandRegistry>,
+    /// The analyser's production-time skip: the codes the policy hides by a
+    /// configuration layer or the default-off seed, which it need not compute
+    /// (`docs/design/compiler/diagnostic-policy.md` § What the producers
+    /// leave to the policy) — the same seeded set the editor's
+    /// `file_analysis` passes. Declared to the report with the codes the
+    /// analyser's own file-directive fold skips, so a gap is explained rather
+    /// than read as clean.
+    skip: BTreeSet<DiagCode>,
+    defer_file_suppressions: bool,
+}
+
+impl<'a> AnalysisInputs<'a> {
+    fn new(
+        document: &'a InputDocument,
+        dialect: &'static tcl_dialect::DialectProfile,
+        layers: &ConfigLayers,
+        options: RowOptions,
+    ) -> Self {
+        let skip = if options.include_suppressed_findings {
+            BTreeSet::new()
+        } else {
+            let base = layers
+                .builder_for(document.path.as_deref())
+                .decode(Some(&document.decode))
+                .dialect(dialect);
+            diag_policy(base).production_skip()
+        };
+        Self {
+            source: document.analysis_source(),
+            file_path: document.path.as_deref().map(|p| p.display().to_string()),
+            dialect,
+            registry: registry_for_dialect(dialect.name),
+            skip,
+            defer_file_suppressions: options.ignore_source_suppressions
+                || options.include_suppressed_findings,
+        }
+    }
+
+    /// The document the MCP diagnostics tools' producer run takes too: the
+    /// analyser and the compiler checks — the same `run_all_checks` set the
+    /// server lifts via `compiler_check_diagnostics` — over one unit built
+    /// with the cross-file evidence the caller gathered.
+    fn document<'s>(
+        &'s self,
+        external_call_sites: Option<&'s CallSiteEvidence>,
+        workspace: Option<WorkspaceView<'s>>,
+    ) -> StandaloneDocument<'s> {
+        StandaloneDocument {
+            source: &self.source,
+            file_path: self.file_path.as_deref(),
+            dialect: self.dialect,
+            registry: &self.registry,
+            bigip_version: None,
+            pack_overlay: tcl_cli_support::spec_pack_key(self.dialect.name),
+            defer_file_suppressions: self.defer_file_suppressions,
+            external_call_sites,
+            workspace,
+        }
+    }
+}
+
+/// The report's own analysis of a command line's only input. It says which
+/// files that input sources, and stands as the report's when there are none.
+fn sole_analysis(
+    documents: &[InputDocument],
+    dialects: &[&'static tcl_dialect::DialectProfile],
+    layers: &ConfigLayers,
+    options: RowOptions,
+) -> Option<StandaloneAnalysis> {
+    let ([document], [dialect]) = (documents, dialects) else {
+        return None;
+    };
+    if document.abstains_on_encoding() || is_bigip_dialect(dialect.name) {
+        return None;
+    }
+    let inputs = AnalysisInputs::new(document, dialect, layers, options);
+    Some(standalone_analysis(
+        &inputs.document(None, None),
+        &inputs.skip,
+    ))
+}
+
 /// Every diagnostic the editor surfaces for one document, as rows: the
 /// analyser's syntactic / semantic checks, the compiler-checks pass (shimmer
 /// `S1xx`, taint `T1xx` / `W2xx`, iRules data-flow) and — the report's own —
@@ -336,12 +430,13 @@ fn collect_rows(
     layers: &ConfigLayers,
     external_call_sites: Option<&CallSiteEvidence>,
     workspace: Option<WorkspaceView<'_>>,
+    analysed: Option<StandaloneAnalysis>,
     options: RowOptions,
 ) -> DocumentRows {
     let RowOptions {
         ignore_source_suppressions,
-        include_suppressed_findings,
         include_fixes,
+        ..
     } = options;
     // The *analysis* form of the document, not the bytes on disk — see
     // `InputDocument::analysis_source`. `LineIndex` is built over it too:
@@ -391,40 +486,11 @@ fn collect_rows(
         return document_rows_of(&report, source, &line_index, include_fixes);
     }
 
-    // The analyser's production-time skip: the codes the policy hides by a
-    // configuration layer or the default-off seed, which it need not compute
-    // (`docs/design/compiler/diagnostic-policy.md` § What the producers
-    // leave to the policy)
-    // — the same seeded set the editor's `file_analysis` passes. Declared to
-    // the report below with the codes the analyser's own file-directive fold
-    // skips, so a gap is explained rather than read as clean.
-    let skip = if include_suppressed_findings {
-        std::collections::BTreeSet::new()
-    } else {
-        diag_policy(base.clone()).production_skip()
-    };
-
-    // The analyser and the compiler checks — the same `run_all_checks` set
-    // the server lifts via `compiler_check_diagnostics` — over one unit built
-    // with the cross-file evidence the caller gathered: the producer run the
-    // MCP diagnostics tools share. Built once per document; `diag` is a batch
-    // verb, not latency-sensitive.
-    let registry = registry_for_dialect(dialect.name);
-    let file_path = document.path.as_deref().map(|p| p.display().to_string());
-    let standalone = standalone_findings(
-        &StandaloneDocument {
-            source,
-            file_path: file_path.as_deref(),
-            dialect,
-            registry: &registry,
-            bigip_version: None,
-            pack_overlay: tcl_cli_support::spec_pack_key(dialect.name),
-            defer_file_suppressions: ignore_source_suppressions || include_suppressed_findings,
-            external_call_sites,
-            workspace,
-        },
-        &skip,
-    );
+    let inputs = AnalysisInputs::new(document, dialect, layers, options);
+    let doc_inputs = inputs.document(external_call_sites, workspace);
+    let standalone = analysed
+        .unwrap_or_else(|| standalone_analysis(&doc_inputs, &inputs.skip))
+        .into_findings(&doc_inputs, &inputs.skip);
     let directives = if ignore_source_suppressions {
         Directives::none()
     } else {
@@ -819,7 +885,16 @@ pub fn run_diag(input: &InputArgs, diag: &DiagArgs, report: &ReportArgs) -> anyh
 
     let dialects = diagnostic_dialects(&documents, explicit_dialect);
     let evidence = cross_file_call_site_evidence(&documents, &dialects);
-    let workspace = DiagWorkspace::build(&documents, &dialects);
+    let options = RowOptions::for_report(report, sarif_cwd.is_some());
+    let mut sole = sole_analysis(&documents, &dialects, &layers, options);
+    let workspace = DiagWorkspace::build(
+        &documents,
+        &dialects,
+        sole.as_ref().map(|sole| &sole.analysis),
+    );
+    if workspace.is_some() {
+        sole = None;
+    }
     for (i, (document, dialect)) in documents.iter().zip(dialects).enumerate() {
         let declared = document_proc_names(document, dialect);
         let slice = evidence
@@ -832,7 +907,8 @@ pub fn run_diag(input: &InputArgs, diag: &DiagArgs, report: &ReportArgs) -> anyh
             &layers,
             slice.as_ref(),
             view,
-            RowOptions::for_report(report, sarif_cwd.is_some()),
+            sole.take(),
+            options,
         );
         diagnostic_count += rows.shown.len();
         failed |= rows
@@ -959,7 +1035,16 @@ pub fn run_validate(input: &InputArgs, diag: &DiagArgs) -> anyhow::Result<u8> {
     let mut errors: Vec<ValidateError> = Vec::new();
     let dialects = diagnostic_dialects(&documents, explicit_dialect);
     let evidence = cross_file_call_site_evidence(&documents, &dialects);
-    let workspace = DiagWorkspace::build(&documents, &dialects);
+    let options = RowOptions::default();
+    let mut sole = sole_analysis(&documents, &dialects, &layers, options);
+    let workspace = DiagWorkspace::build(
+        &documents,
+        &dialects,
+        sole.as_ref().map(|sole| &sole.analysis),
+    );
+    if workspace.is_some() {
+        sole = None;
+    }
     for (i, (document, dialect)) in documents.iter().zip(dialects).enumerate() {
         let declared = document_proc_names(document, dialect);
         let slice = evidence
@@ -972,7 +1057,8 @@ pub fn run_validate(input: &InputArgs, diag: &DiagArgs) -> anyhow::Result<u8> {
             &layers,
             slice.as_ref(),
             view,
-            RowOptions::default(),
+            sole.take(),
+            options,
         )
         .shown
         {

@@ -213,11 +213,30 @@ pub fn standalone_findings(
     standalone_findings_for_module(doc, skip, None)
 }
 
-fn standalone_findings_for_module(
+/// The first half of [`standalone_findings`]: one document's compilation unit
+/// and the analysis over it, before the compiler checks. A surface that has to
+/// read the analysis to find out what the document's workspace is, as `tcl
+/// diag` does, keeps it when the workspace turns out to be the document alone.
+pub struct StandaloneAnalysis {
+    /// The analysis, with the facts a workspace index reads.
+    pub analysis: AnalysisResult,
+    unit: Arc<CompilationUnit>,
+}
+
+/// Analyse `doc` for [`StandaloneAnalysis::into_findings`].
+#[must_use]
+pub fn standalone_analysis(
+    doc: &StandaloneDocument<'_>,
+    skip: &BTreeSet<DiagCode>,
+) -> StandaloneAnalysis {
+    standalone_analysis_for_module(doc, skip, None)
+}
+
+fn standalone_analysis_for_module(
     doc: &StandaloneDocument<'_>,
     skip: &BTreeSet<DiagCode>,
     module: Option<IruleModule>,
-) -> StandaloneFindings {
+) -> StandaloneAnalysis {
     let declared = tcl_compiler::analyser::utils::document_declared_surface(
         doc.source,
         doc.file_path,
@@ -245,30 +264,52 @@ fn standalone_findings_for_module(
             .with_workspace_class_defs(doc.workspace.and_then(|ws| ws.class_defs()));
     analyser.set_cu_override(Arc::clone(&unit));
     let analysis = analyser.analyse(doc.source, doc.dialect.name);
-    let diagnostics = match doc.workspace {
-        Some(ws) => ws.refine_diagnostics(
-            analysis.diagnostics.clone(),
-            &analysis,
-            doc.registry,
-            |code| skip.iter().any(|skipped| skipped.as_str() == code),
-        ),
-        None => analysis.diagnostics.clone(),
-    };
-    let mut produced: Vec<Finding> = diagnostics.into_iter().map(Finding::from).collect();
-    let hints = brace_expr_hints(&produced);
-    produced.extend(hints);
-    produced.extend(
-        run_all_checks_with_options(
-            unit.as_ref(),
-            doc.registry,
-            Some(doc.dialect),
-            None,
-            doc.bigip_version,
-        )
-        .into_iter()
-        .map(Finding::from),
-    );
-    StandaloneFindings { analysis, produced }
+    StandaloneAnalysis { analysis, unit }
+}
+
+impl StandaloneAnalysis {
+    /// Every producer's findings. `doc` and `skip` are the ones the analysis
+    /// was made with.
+    #[must_use]
+    pub fn into_findings(
+        self,
+        doc: &StandaloneDocument<'_>,
+        skip: &BTreeSet<DiagCode>,
+    ) -> StandaloneFindings {
+        let Self { analysis, unit } = self;
+        let diagnostics = match doc.workspace {
+            Some(ws) => ws.refine_diagnostics(
+                analysis.diagnostics.clone(),
+                &analysis,
+                doc.registry,
+                |code| skip.iter().any(|skipped| skipped.as_str() == code),
+            ),
+            None => analysis.diagnostics.clone(),
+        };
+        let mut produced: Vec<Finding> = diagnostics.into_iter().map(Finding::from).collect();
+        let hints = brace_expr_hints(&produced);
+        produced.extend(hints);
+        produced.extend(
+            run_all_checks_with_options(
+                unit.as_ref(),
+                doc.registry,
+                Some(doc.dialect),
+                None,
+                doc.bigip_version,
+            )
+            .into_iter()
+            .map(Finding::from),
+        );
+        StandaloneFindings { analysis, produced }
+    }
+}
+
+fn standalone_findings_for_module(
+    doc: &StandaloneDocument<'_>,
+    skip: &BTreeSet<DiagCode>,
+    module: Option<IruleModule>,
+) -> StandaloneFindings {
+    standalone_analysis_for_module(doc, skip, module).into_findings(doc, skip)
 }
 
 /// Source findings from one iRule, with its directives applied in its own

@@ -53,11 +53,14 @@ pub struct DiagWorkspace {
 
 impl DiagWorkspace {
     /// The workspace over the inputs and their statically resolved source
-    /// targets, or `None` when there is only one document.
+    /// targets, or `None` when there is only one document. `sole` is the
+    /// analysis of the only input when the caller already has it.
     pub fn build(
         documents: &[InputDocument],
         profiles: &[&'static DialectProfile],
+        sole: Option<&AnalysisResult>,
     ) -> Option<Self> {
+        debug_assert!(sole.is_none() || documents.len() == 1);
         let mut index = WorkspaceIndex::new();
         index.set_source_resolver(resolve_source_edge, fold_document_constants);
         index.set_source_entry_path(source_entry_path);
@@ -70,8 +73,12 @@ impl DiagWorkspace {
             }
             let key = document_key(document, i);
             let file_path = document.path.as_deref().and_then(Path::to_str);
-            let analysis = analyse(&document.analysis_source(), file_path, dialect);
-            index.add_document(&key, &analysis);
+            if let Some(analysis) = sole {
+                index.add_document(&key, analysis);
+            } else {
+                let analysis = analyse(&document.analysis_source(), file_path, dialect);
+                index.add_document(&key, &analysis);
+            }
             dialects.insert(key.clone(), dialect);
             keys.push(Some(key));
         }
@@ -242,6 +249,30 @@ fn fold_document_constants(
 mod tests {
     use super::*;
 
+    /// A lone input is indexed from the caller's analysis, not analysed again
+    /// (#2961): the file it names comes from the analysis handed in, which
+    /// here is of a different text.
+    #[test]
+    fn a_sole_input_is_read_from_the_analysis_the_caller_has() {
+        let dir = std::env::temp_dir().join(format!("tcl-diag-sole-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temporary directory");
+        let library = dir.join("lib.tcl");
+        std::fs::write(&library, "proc helper {} {}\n").expect("library");
+        let main = dir.join("main.tcl");
+        let document = InputDocument {
+            label: "main.tcl".to_owned(),
+            source: "set x 1\n".to_owned(),
+            path: Some(main.clone()),
+            decode: tcl_lsp_core::source_decode::DecodeReport::default(),
+        };
+        let profile = tcl_cli_support::environment::profile_for_dialect("tcl8.6");
+        let sourcing = analyse("source lib.tcl\n", main.to_str(), profile);
+        let documents = std::slice::from_ref(&document);
+        assert!(DiagWorkspace::build(documents, &[profile], None).is_none());
+        assert!(DiagWorkspace::build(documents, &[profile], Some(&sourcing)).is_some());
+        std::fs::remove_dir_all(&dir).expect("temporary directory");
+    }
+
     #[test]
     fn pathless_inputs_have_no_source_edges() {
         let documents = [
@@ -259,7 +290,8 @@ mod tests {
             },
         ];
         let profile = tcl_cli_support::environment::profile_for_dialect("tcl8.6");
-        let workspace = DiagWorkspace::build(&documents, &[profile, profile]).expect("two inputs");
+        let workspace =
+            DiagWorkspace::build(&documents, &[profile, profile], None).expect("two inputs");
         assert!(
             resolve_source_edge(
                 workspace.keys[1].as_deref().unwrap(),
