@@ -51,6 +51,7 @@ use crate::ir::{Module, Procedure, Script, Statement};
 use crate::ir_helpers::{evaluated_command_substitutions_with_replay, nested_bodies};
 use crate::naming::is_dynamic_word;
 use crate::naming::normalise_qualified_name as nqn;
+use crate::sharded::{ShardedMap, ShardedSet};
 use crate::var_escape::helpers::invocation_facts;
 use tcl_registry::{
     CommandBindingDefinitionKind, CommandBindingTransition, CommandRegistry,
@@ -244,8 +245,8 @@ impl Hash for BindingBaseline {
 struct NamespaceResolutionProjection {
     changed: bool,
     dynamic: bool,
-    rebound_names: BTreeSet<String>,
-    opaque_namespaces: BTreeSet<String>,
+    rebound_names: ShardedSet,
+    opaque_namespaces: ShardedSet,
 }
 
 /// Compact identity for every mutable observation axis other than the live
@@ -304,14 +305,8 @@ impl NamespaceResolutionProjection {
             self.dynamic = true;
             joined = true;
         }
-        let rebound_count = self.rebound_names.len();
-        self.rebound_names
-            .extend(other.rebound_names.iter().cloned());
-        joined |= self.rebound_names.len() != rebound_count;
-        let opaque_count = self.opaque_namespaces.len();
-        self.opaque_namespaces
-            .extend(other.opaque_namespaces.iter().cloned());
-        joined |= self.opaque_namespaces.len() != opaque_count;
+        joined |= self.rebound_names.union(&other.rebound_names);
+        joined |= self.opaque_namespaces.union(&other.opaque_namespaces);
         joined
     }
 }
@@ -330,14 +325,14 @@ pub struct ModuleCommandBindings {
     /// every executable root, while most roots leave the command table
     /// unchanged. Copy-on-write keeps those forks allocation-cheap and
     /// detaches only at the centralised replacement/join seams below.
-    bindings: Arc<HashMap<String, BTreeSet<MayBinding>>>,
+    bindings: ShardedMap<BTreeSet<MayBinding>>,
     /// Binding state reachable between executable roots. Unlike `bindings`,
     /// this excludes transient pre/post states within a top-level or body
     /// execution and is therefore safe to replay as another root's entry. It
     /// is published once after the fixpoint and then cloned into each
     /// per-script analysis, so allocation sharing is the natural ownership
     /// model.
-    root_boundary_bindings: Arc<HashMap<String, BTreeSet<MayBinding>>>,
+    root_boundary_bindings: ShardedMap<BTreeSet<MayBinding>>,
     /// Immutable registry facts. Kept separate from `bindings` so the sparse
     /// may-state only publishes names that a module transition actually
     /// affects.
@@ -390,11 +385,11 @@ pub struct ModuleCommandBindings {
     /// move/delete/alias transition. Unlike `bindings`, this is historical:
     /// restoring the final binding does not restore trust in the intervening
     /// procedure identity.
-    rebound_names: BTreeSet<String>,
+    rebound_names: ShardedSet,
     /// Flow-insensitive, namespace-candidate rebound names for procedure
     /// call-site trust: a conservative local-or-global interpretation, kept
     /// separate so it cannot weaken the exact binding resolver above.
-    proc_rebound_names: BTreeSet<String>,
+    proc_rebound_names: ShardedSet,
     /// `Module` records a duplicate procedure declaration even when each
     /// source body was readable and could be replayed. The optimiser's trust
     /// contract deliberately treats that metadata as a whole-domain mutation.
@@ -523,8 +518,8 @@ impl ModuleCommandBindings {
                 || self
                     .namespace_resolution
                     .opaque_namespaces
-                    .contains(lookup_namespace)
-                || self.namespace_resolution.rebound_names.contains(&key));
+                    .contains_key(lookup_namespace)
+                || self.namespace_resolution.rebound_names.contains_key(&key));
         let rebound = |key: String| HeadVerdict::Rebound {
             key,
             resolvable: true,
@@ -653,8 +648,8 @@ impl ModuleCommandBindings {
         // slots without claiming a procedure summary or local-variable effects.
         for definition in definitions {
             let key = definition.name;
-            self.rebound_names.insert(key.clone());
-            self.proc_rebound_names.insert(key.clone());
+            self.rebound_names.insert(key.clone(), ());
+            self.proc_rebound_names.insert(key.clone(), ());
             self.replace(key, BTreeSet::from([MayBinding::Unknown]));
         }
         self.mark_opaque_binding_mutation();
@@ -743,9 +738,8 @@ impl ModuleCommandBindings {
     /// owns one baseline [`Arc`], so its allocation identity is sufficient.
     fn same_state(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.baseline, &other.baseline)
-            && (Arc::ptr_eq(&self.bindings, &other.bindings) || self.bindings == other.bindings)
-            && (Arc::ptr_eq(&self.root_boundary_bindings, &other.root_boundary_bindings)
-                || self.root_boundary_bindings == other.root_boundary_bindings)
+            && self.bindings == other.bindings
+            && self.root_boundary_bindings == other.root_boundary_bindings
             && self.opaque_domain == other.opaque_domain
             && self.opaque_binding_mutation == other.opaque_binding_mutation
             && self.opaque_except_computed_heads == other.opaque_except_computed_heads
@@ -784,12 +778,8 @@ impl ModuleCommandBindings {
 
 impl std::hash::Hash for ModuleCommandBindings {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        let mut entries: Vec<_> = self.bindings.iter().collect();
-        entries.sort_unstable_by(|a, b| a.0.cmp(b.0));
-        entries.hash(state);
-        let mut boundary_entries: Vec<_> = self.root_boundary_bindings.iter().collect();
-        boundary_entries.sort_unstable_by(|a, b| a.0.cmp(b.0));
-        boundary_entries.hash(state);
+        self.bindings.hash(state);
+        self.root_boundary_bindings.hash(state);
         self.baseline.hash(state);
         self.opaque_domain.hash(state);
         self.opaque_binding_mutation.hash(state);
@@ -1023,7 +1013,7 @@ impl ModuleCommandBindings {
             return Arc::default();
         }
         let survives = |namespace: &String| {
-            !resolution.opaque_namespaces.iter().any(|gone| {
+            !resolution.opaque_namespaces.keys().any(|gone| {
                 gone == "::"
                     || namespace.ends_with(gone.as_str())
                     || namespace.contains(&format!("{gone}::"))
@@ -1161,7 +1151,7 @@ impl ModuleCommandBindings {
             opaque_except_computed_heads: opaque_binding_mutation,
             dynamic_proc_binding,
             procedure_bodies: Arc::new(procedure_bodies),
-            rebound_names: discarded.rebound_names,
+            rebound_names: discarded.rebound_names.into_iter().collect(),
             has_redefined_procedures: !module.redefined_procedures.is_empty(),
             ..Self::default()
         };
@@ -1275,8 +1265,8 @@ impl ModuleCommandBindings {
             initial.source_order_user_call_effects = Some(self.source_order_call_boundary());
         }
         if top_level_root {
-            initial.bindings = Arc::new(HashMap::new());
-            initial.root_boundary_bindings = Arc::new(HashMap::new());
+            initial.bindings = ShardedMap::default();
+            initial.root_boundary_bindings = ShardedMap::default();
             initial.opaque_domain = false;
             initial.opaque_binding_mutation = false;
             initial.opaque_except_computed_heads = false;
@@ -1284,8 +1274,8 @@ impl ModuleCommandBindings {
             initial.unnameable_rebinding_subject = false;
             initial.external_file_may_rebind = false;
             initial.namespace_resolution = NamespaceResolutionProjection::default();
-            initial.rebound_names.clear();
-            initial.proc_rebound_names.clear();
+            initial.rebound_names = ShardedSet::default();
+            initial.proc_rebound_names = ShardedSet::default();
             initial.existing_namespaces = initial.baseline.interpreter_namespaces();
         }
         Self::source_binding_timeline_from_initial(
@@ -1676,8 +1666,8 @@ impl ModuleCommandBindings {
             names,
             rebound: self
                 .rebound_names
-                .iter()
-                .chain(self.namespace_resolution.rebound_names.iter())
+                .keys()
+                .chain(self.namespace_resolution.rebound_names.keys())
                 .cloned()
                 .collect(),
             dynamic: self.opaque_binding_mutation
@@ -1710,7 +1700,7 @@ impl ModuleCommandBindings {
             opaque_namespaces: self
                 .namespace_resolution
                 .opaque_namespaces
-                .iter()
+                .keys()
                 .cloned()
                 .collect(),
             // A variable fact, which the source scan owns.
@@ -1728,7 +1718,7 @@ impl ModuleCommandBindings {
     #[must_use]
     pub(crate) fn proc_binding_trust_projection(&self) -> ProcBindingTrustProjection {
         ProcBindingTrustProjection {
-            rebound: self.proc_rebound_names.iter().cloned().collect(),
+            rebound: self.proc_rebound_names.keys().cloned().collect(),
             dynamic: self.dynamic_proc_binding || self.has_redefined_procedures,
         }
     }
@@ -1770,7 +1760,7 @@ impl ModuleCommandBindings {
 
     #[cfg(test)]
     fn rebound_names(&self) -> impl Iterator<Item = &String> {
-        self.rebound_names.iter()
+        self.rebound_names.keys()
     }
 
     /// Resolve every terminal target a source spelling may invoke in
@@ -1926,7 +1916,7 @@ impl ModuleCommandBindings {
         // is left to the handler.
         let mut named = false;
         let mut unresolved = false;
-        for binding in &self.bindings[&key] {
+        for binding in self.bindings.get(&key).into_iter().flatten() {
             match binding {
                 MayBinding::Unknown => unresolved = true,
                 MayBinding::Missing => {}
@@ -2015,30 +2005,37 @@ impl ModuleCommandBindings {
         if !visiting.insert(key.clone()) {
             return true;
         }
-        let unknown = self.bindings[&key].iter().any(|binding| match binding {
-            MayBinding::Unknown => true,
-            MayBinding::Missing
-                if !name.starts_with("::")
-                    && namespace != "::"
-                    && key == tcl_syntax::naming::qualify(namespace, name) =>
-            {
-                self.resolve_target_may_be_unknown(name, "::", visiting)
-            }
-            MayBinding::Missing => {
-                self.unresolved_target_may_be_unknown(name, visiting, UnresolvedDispatch::Missing)
-            }
-            MayBinding::Target(target) if target.terminal => {
-                self.library_binding_may_autoload(&key, target)
-                    && self.unresolved_target_may_be_unknown(
-                        name,
-                        visiting,
-                        UnresolvedDispatch::Autoloadable,
-                    )
-            }
-            MayBinding::Target(target) => {
-                self.resolve_target_may_be_unknown(&target.command, "::", visiting)
-            }
-        });
+        let unknown = self
+            .bindings
+            .get(&key)
+            .into_iter()
+            .flatten()
+            .any(|binding| match binding {
+                MayBinding::Unknown => true,
+                MayBinding::Missing
+                    if !name.starts_with("::")
+                        && namespace != "::"
+                        && key == tcl_syntax::naming::qualify(namespace, name) =>
+                {
+                    self.resolve_target_may_be_unknown(name, "::", visiting)
+                }
+                MayBinding::Missing => self.unresolved_target_may_be_unknown(
+                    name,
+                    visiting,
+                    UnresolvedDispatch::Missing,
+                ),
+                MayBinding::Target(target) if target.terminal => {
+                    self.library_binding_may_autoload(&key, target)
+                        && self.unresolved_target_may_be_unknown(
+                            name,
+                            visiting,
+                            UnresolvedDispatch::Autoloadable,
+                        )
+                }
+                MayBinding::Target(target) => {
+                    self.resolve_target_may_be_unknown(&target.command, "::", visiting)
+                }
+            });
         visiting.remove(&key);
         unknown
     }
@@ -2067,7 +2064,7 @@ impl ModuleCommandBindings {
             .filter(move |handler| {
                 **handler != missing_key
                     && (dispatch == UnresolvedDispatch::Missing
-                        || self.bindings.contains_key(*handler))
+                        || self.bindings.contains_key(handler))
             })
             .map(String::as_str)
     }
@@ -2142,7 +2139,7 @@ impl ModuleCommandBindings {
             return BTreeSet::new();
         }
         let mut resolved = BTreeSet::new();
-        for binding in &self.bindings[&key] {
+        for binding in self.bindings.get(&key).into_iter().flatten() {
             match binding {
                 MayBinding::Missing
                     if !name.starts_with("::")
@@ -2189,15 +2186,11 @@ impl ModuleCommandBindings {
         &mut self,
         bindings: impl IntoIterator<Item = (String, BTreeSet<MayBinding>)>,
     ) -> bool {
-        let replacements: Vec<_> = bindings
-            .into_iter()
-            .filter(|(key, value)| self.bindings.get(key) != Some(value))
-            .collect();
-        if replacements.is_empty() {
-            return false;
+        let mut changed = false;
+        for (key, value) in bindings {
+            changed |= self.bindings.insert(key, value);
         }
-        Arc::make_mut(&mut self.bindings).extend(replacements);
-        true
+        changed
     }
 
     fn replace(&mut self, key: String, bindings: BTreeSet<MayBinding>) {
@@ -2209,19 +2202,16 @@ impl ModuleCommandBindings {
     /// registry transition already identifies its exact key and should not
     /// rescan every unchanged binding merely to publish that one delta.
     fn join_binding_from(&mut self, other: &Self, key: &str) -> bool {
-        let mut joined = self
-            .bindings
+        let mut joined = self.bindings_or_unmodified(key);
+        joined.extend(other.bindings_or_unmodified(key));
+        self.replace_bindings([(key.to_owned(), joined)])
+    }
+
+    fn bindings_or_unmodified(&self, key: &str) -> BTreeSet<MayBinding> {
+        self.bindings
             .get(key)
             .cloned()
-            .unwrap_or_else(|| Self::unmodified_bindings(key, &self.baseline));
-        joined.extend(
-            other
-                .bindings
-                .get(key)
-                .cloned()
-                .unwrap_or_else(|| Self::unmodified_bindings(key, &self.baseline)),
-        );
-        self.replace_bindings([(key.to_owned(), joined)])
+            .unwrap_or_else(|| Self::unmodified_bindings(key, &self.baseline))
     }
 
     fn remove(&mut self, key: String) {
@@ -2286,14 +2276,8 @@ impl ModuleCommandBindings {
         {
             changed |= self.extend_procedure_bodies(other.procedure_bodies.iter().cloned());
         }
-        let rebound_count = self.rebound_names.len();
-        self.rebound_names
-            .extend(other.rebound_names.iter().cloned());
-        changed |= self.rebound_names.len() != rebound_count;
-        let proc_rebound_count = self.proc_rebound_names.len();
-        self.proc_rebound_names
-            .extend(other.proc_rebound_names.iter().cloned());
-        changed |= self.proc_rebound_names.len() != proc_rebound_count;
+        changed |= self.rebound_names.union(&other.rebound_names);
+        changed |= self.proc_rebound_names.union(&other.proc_rebound_names);
         if other.has_redefined_procedures && !self.has_redefined_procedures {
             self.has_redefined_procedures = true;
             changed = true;
@@ -2311,30 +2295,16 @@ impl ModuleCommandBindings {
                 changed = true;
             }
         }
-        if !Arc::ptr_eq(&self.bindings, &other.bindings) && self.bindings != other.bindings {
-            let keys: BTreeSet<String> = self
-                .bindings
-                .keys()
-                .chain(other.bindings.keys())
-                .cloned()
-                .collect();
-            let joined = keys.into_iter().map(|key| {
-                let mut bindings = self
-                    .bindings
-                    .get(&key)
-                    .cloned()
-                    .unwrap_or_else(|| Self::unmodified_bindings(&key, &self.baseline));
-                bindings.extend(
-                    other
-                        .bindings
-                        .get(&key)
-                        .cloned()
-                        .unwrap_or_else(|| Self::unmodified_bindings(&key, &self.baseline)),
-                );
-                (key, bindings)
-            });
-            changed |= self.replace_bindings(joined.collect::<Vec<_>>());
-        }
+        let joined: Vec<_> = self
+            .bindings
+            .differing_keys(&other.bindings)
+            .map(|key| {
+                let mut bindings = self.bindings_or_unmodified(key);
+                bindings.extend(other.bindings_or_unmodified(key));
+                (key.clone(), bindings)
+            })
+            .collect();
+        changed |= self.replace_bindings(joined);
         changed
     }
 }
@@ -2672,7 +2642,7 @@ impl SourceBindingTimeline {
         let next = suffixes.partition_point(|(start, _)| *start <= after);
         let mut entry = suffixes.get(next).map_or(post, |(_, state)| state).clone();
         let mut boundary = module.clone();
-        boundary.bindings = Arc::clone(&module.root_boundary_bindings);
+        boundary.bindings.clone_from(&module.root_boundary_bindings);
         if !entry.same_state(&boundary) {
             entry.join(&boundary);
         }
@@ -4396,7 +4366,7 @@ fn apply_may_binding_transition(
             };
             bindings.record_proc_rebound_candidates(alias, namespace);
             let key = nqn(alias);
-            bindings.rebound_names.insert(key.clone());
+            bindings.rebound_names.insert(key.clone(), ());
             let binding = if is_current_interpreter(target_interpreter) {
                 target.literal().and_then(|target| {
                     arguments
@@ -4445,7 +4415,7 @@ fn apply_may_binding_transition(
             }
             let mut moved = BTreeSet::new();
             for from_key in from_keys {
-                bindings.rebound_names.insert(from_key.clone());
+                bindings.rebound_names.insert(from_key.clone(), ());
                 moved.extend(
                     bindings
                         .bindings
@@ -4460,7 +4430,7 @@ fn apply_may_binding_transition(
                 );
                 bindings.remove(from_key);
             }
-            bindings.rebound_names.insert(to_key.clone());
+            bindings.rebound_names.insert(to_key.clone(), ());
             bindings.replace(to_key, moved);
         }
         CommandBindingTransition::Delete { interpreter, name } => {
@@ -4497,7 +4467,7 @@ fn apply_may_binding_transition(
                 bindings.mark_unnameable_rebinding_subject();
             }
             for key in keys {
-                bindings.rebound_names.insert(key.clone());
+                bindings.rebound_names.insert(key.clone(), ());
                 bindings.remove(key);
             }
         }
@@ -6773,11 +6743,12 @@ mod tests {
         let first = ModuleCommandBindings::analyse(&cu.ir_module, &reg);
         let second = ModuleCommandBindings::analyse(&cu.ir_module, &reg);
 
-        assert!(!Arc::ptr_eq(&first.bindings, &second.bindings));
-        assert!(!Arc::ptr_eq(
-            &first.root_boundary_bindings,
-            &second.root_boundary_bindings
-        ));
+        assert!(!first.bindings.shares_all_with(&second.bindings));
+        assert!(
+            !first
+                .root_boundary_bindings
+                .shares_all_with(&second.root_boundary_bindings)
+        );
         assert_eq!(first, second);
         assert!(
             !first.same_state(&second),
@@ -6819,14 +6790,15 @@ mod tests {
         let original = ModuleCommandBindings::analyse(&cu.ir_module, &reg);
         let mut unchanged = original.clone();
 
-        assert!(Arc::ptr_eq(&original.bindings, &unchanged.bindings));
-        assert!(Arc::ptr_eq(
-            &original.root_boundary_bindings,
-            &unchanged.root_boundary_bindings
-        ));
+        assert!(original.bindings.shares_all_with(&unchanged.bindings));
+        assert!(
+            original
+                .root_boundary_bindings
+                .shares_all_with(&unchanged.root_boundary_bindings)
+        );
         assert!(!unchanged.join(&original));
         assert!(
-            Arc::ptr_eq(&original.bindings, &unchanged.bindings),
+            original.bindings.shares_all_with(&unchanged.bindings),
             "joining an identical fork must not detach the shared map"
         );
 
@@ -6837,7 +6809,7 @@ mod tests {
             .expect("procedure analysis publishes at least one binding");
         unchanged.replace(existing_name.clone(), existing_bindings.clone());
         assert!(
-            Arc::ptr_eq(&original.bindings, &unchanged.bindings),
+            original.bindings.shares_all_with(&unchanged.bindings),
             "replacing an entry with its current value must not detach the shared map"
         );
 
@@ -6846,17 +6818,16 @@ mod tests {
             "::recovered".to_owned(),
             BTreeSet::from([MayBinding::Unknown]),
         );
-        assert!(!Arc::ptr_eq(&original.bindings, &changed.bindings));
+        assert!(!original.bindings.shares_all_with(&changed.bindings));
         assert!(!original.bindings.contains_key("::recovered"));
         assert_eq!(
             changed.bindings.get("::recovered"),
             Some(&BTreeSet::from([MayBinding::Unknown]))
         );
         assert!(
-            Arc::ptr_eq(
-                &original.root_boundary_bindings,
-                &changed.root_boundary_bindings
-            ),
+            original
+                .root_boundary_bindings
+                .shares_all_with(&changed.root_boundary_bindings),
             "a flow-state mutation must not copy the immutable boundary map"
         );
         assert!(Arc::ptr_eq(
