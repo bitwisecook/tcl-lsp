@@ -166,9 +166,8 @@ pub struct WorkspaceClass {
     /// each entry carries its receiver kind and its
     /// **effective export state** at the end of this record's body, so
     /// cross-file dispatch can honour `TclOO` visibility instead of treating
-    /// every name as callable.  Spans aren't stored — the server
-    /// re-analyses each family member's document to collect the precise
-    /// decl / call sites.
+    /// every name as callable.  The server re-analyses each family member's
+    /// document to collect the precise decl / call sites.
     pub methods: Vec<WorkspaceMethod>,
     /// Methods this record explicitly `export`s **on the instance side** (an
     /// `oo::define` extension stub can flip visibility on a class defined
@@ -2429,10 +2428,20 @@ fn class_side_intercepts(class: &WorkspaceClass) -> bool {
     !class.record.class_filters.is_empty() || !class.record.class_object_relations.is_empty()
 }
 
+/// Each class's declarations of one method, as `(uri, kind, name span)`.
+type DeclarationSites<'a> = std::collections::HashMap<&'a str, Vec<(&'a str, &'a str, Span)>>;
+
+fn share_a_site(sites: &DeclarationSites<'_>, a: &str, b: &str) -> bool {
+    let (Some(here), Some(there)) = (sites.get(a), sites.get(b)) else {
+        return false;
+    };
+    here.iter().any(|site| there.contains(site))
+}
+
 /// The sorted names of the `oo::objdefine` methods `analysis` files under
 /// `class_q` or one of its relative spellings, for
 /// [`WorkspaceClass::object_methods`].
-fn class_object_method_names(analysis: &AnalysisResult, class_q: &str) -> Vec<String> {
+pub(crate) fn class_object_method_names(analysis: &AnalysisResult, class_q: &str) -> Vec<String> {
     let spellings = std::iter::once(class_q).chain(
         class_q
             .match_indices("::")
@@ -4687,6 +4696,31 @@ impl WorkspaceIndex {
             .collect()
     }
 
+    /// Whether one source declaration gives both classes their `method` — a
+    /// class created once per `foreach` element repeats each of its methods.
+    #[must_use]
+    pub fn shares_method_declaration(&self, a: &str, b: &str, method: &str) -> bool {
+        share_a_site(&self.method_declaration_sites(method), a, b)
+    }
+
+    /// Where each class declares `method`, by qualified name.
+    fn method_declaration_sites(&self, method: &str) -> DeclarationSites<'_> {
+        let mut sites = DeclarationSites::new();
+        for class in self.classes() {
+            for m in class
+                .methods
+                .iter()
+                .filter(|m| m.name == method && !m.name_span.is_empty())
+            {
+                sites
+                    .entry(class.qualified_name.as_str())
+                    .or_default()
+                    .push((class.uri.as_str(), m.kind.as_str(), m.name_span));
+            }
+        }
+        sites
+    }
+
     /// The qualified names of the override family of `(seed_class, method)`:
     /// every indexed class that directly defines `method` and sits in the
     /// same subtype-connected component as `seed_class` (or the ancestor that
@@ -4714,7 +4748,10 @@ impl WorkspaceIndex {
             }
             false
         };
-        let connected = |a: &str, b: &str| a == b || is_ancestor(a, b) || is_ancestor(b, a);
+        let declared_at = self.method_declaration_sites(method);
+        let connected = |a: &str, b: &str| {
+            a == b || is_ancestor(a, b) || is_ancestor(b, a) || share_a_site(&declared_at, a, b)
+        };
         // A member that *arrived* through a cross-file `renamemethod` counts
         // as defined for family purposes: the class really has it, the
         // declaring record just spells it under the source name.

@@ -196,10 +196,77 @@ pub fn method_rename_hazard(
     target: MethodRenameTarget<'_>,
     line_index: &LineIndex,
 ) -> Option<RenameRefusal> {
-    unlocatable_member_reference(source, dialect, analysis, target, line_index)
+    computed_member_declaration(source, analysis, target, line_index)
+        .or_else(|| replaces_object_method(source, analysis, target, line_index))
+        .or_else(|| unlocatable_member_reference(source, dialect, analysis, target, line_index))
         .or_else(|| renamed_member_would_abort(source, analysis, target, line_index))
         .or_else(|| dispatch_hazard(source, dialect, analysis, target, line_index))
         .or_else(|| ambiguous_object_command(source, analysis, target, line_index))
+}
+
+/// A declaration whose name word is computed (`method $m …` in a loop over
+/// `{start stop}`): rewriting that word would rename every method it declares.
+fn computed_member_declaration(
+    source: &str,
+    analysis: &AnalysisResult,
+    target: MethodRenameTarget<'_>,
+    line_index: &LineIndex,
+) -> Option<RenameRefusal> {
+    let span = target.family.iter().find_map(|class_q| {
+        let class = analysis.all_classes.get(class_q)?;
+        let table = if target.is_classmethod {
+            &class.class_methods
+        } else {
+            &class.methods
+        };
+        table
+            .get(target.method)
+            .map(|m| m.name_span)
+            .filter(|span| crate::loop_names::is_computed_word(source, *span))
+    })?;
+    Some(RenameRefusal::new(
+        format!(
+            "cannot rename `{method}`: its declaration takes the name from a value computed at \
+             run time, so there is no written name to change.",
+            method = target.method,
+        ),
+        source,
+        line_index,
+        Some(span),
+    ))
+}
+
+/// The new name is already a method installed on the class's own object by
+/// `oo::objdefine C method …`; both live in one table, so one replaces the other.
+fn replaces_object_method(
+    source: &str,
+    analysis: &AnalysisResult,
+    target: MethodRenameTarget<'_>,
+    line_index: &LineIndex,
+) -> Option<RenameRefusal> {
+    if !target.is_classmethod {
+        return None;
+    }
+    let class_q = target.family.iter().find(|class_q| {
+        crate::workspace_index::class_object_method_names(analysis, class_q)
+            .iter()
+            .any(|name| name == target.new_name)
+    })?;
+    Some(RenameRefusal::new(
+        format!(
+            "`{new}` is already a method of the object `{class_q}`; renaming `{method}` to it \
+             would replace that method",
+            new = target.new_name,
+            method = target.method,
+        ),
+        source,
+        line_index,
+        analysis
+            .all_classes
+            .get(class_q)
+            .and_then(|class| class.class_methods.get(target.method))
+            .map(|m| m.name_span),
+    ))
 }
 
 /// The requested new name would turn a `renamemethod` in this document into one

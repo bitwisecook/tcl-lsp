@@ -2728,6 +2728,17 @@ impl CommandRegistry {
         matches.next().is_none().then_some(method)
     }
 
+    /// The methods of the universal object-command surface that delete their
+    /// receiver.
+    pub fn object_command_destructors(&self) -> impl Iterator<Item = &SubCommand> {
+        self.by_name
+            .values()
+            .filter_map(|specs| specs.last())
+            .filter(|spec| spec.traits.contains(Traits::OBJECT_COMMAND_SURFACE))
+            .flat_map(|spec| spec.subcommands.iter())
+            .filter(|method| method.destructive)
+    }
+
     /// Whether `word` is a destructive operation on the universal object
     /// command surface.
     #[must_use]

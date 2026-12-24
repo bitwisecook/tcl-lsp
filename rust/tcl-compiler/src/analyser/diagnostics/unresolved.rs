@@ -497,7 +497,9 @@ impl Analyser {
         let Some(&del_off) = self.deleted_commands.get(qualified) else {
             return true;
         };
-        if !self.offset_is_inside_definition_body(call_off) {
+        if !self.offset_is_inside_definition_body(call_off)
+            || self.runs_with_class_definition(call_off)
+        {
             return self.load_level_fact_live_at(qualified, fact_off, call_off);
         }
         if del_off <= fact_off {
@@ -510,6 +512,18 @@ impl Analyser {
             .enclosing_definition_qualified_name(call_off)
             .and_then(|qn| self.reachable_call_offsets.get(qn))
             .is_some_and(|&t| t < del_off)
+    }
+
+    /// Whether `off` is a word of a load-level class definition script itself
+    /// (`superclass K`), which runs as the class is created, rather than of a
+    /// method or procedure body in it.
+    fn runs_with_class_definition(&self, off: u32) -> bool {
+        !self
+            .result
+            .all_procs
+            .values()
+            .any(|p| p.body_span.start() <= off && off < p.body_span.end())
+            && !crate::analyser::scope::innermost_scope_is_callable(&self.result.global_scope, off)
     }
 
     /// [`Self::fact_live_for_call`] for a call at load level: the latest
@@ -1019,6 +1033,41 @@ impl Analyser {
         }
     }
 
+    /// Whether every definition in `knowledge` is a user-written helper of the
+    /// namespace only an object's member bodies search (`proc
+    /// ::oo::Helpers::callback`), and the call at `call_off` is not in one.
+    fn reaches_only_member_helpers(
+        &self,
+        knowledge: &BindingKnowledge,
+        call_off: u32,
+        candidates: &[String],
+    ) -> bool {
+        let targets = match knowledge {
+            BindingKnowledge::Must(target) => std::slice::from_ref(target),
+            BindingKnowledge::May(targets) => targets,
+            _ => return false,
+        };
+        // A lambda may name the object's namespace as its own.
+        let in_lambda = self
+            .result
+            .namespace_overrides
+            .iter()
+            .any(|(body, _)| body.start() <= call_off && call_off < body.end());
+        !in_lambda
+            && targets.iter().all(|target| {
+                let BindingTarget::Document(qualified) = target else {
+                    return false;
+                };
+                let (holder, _) = tcl_syntax::naming::key_holder_and_tail(qualified);
+                tcl_registry::definer::TCLOO_MEMBER_BODY_NAMESPACE_PATH.contains(&holder)
+                    && !candidates.iter().any(|name| name.as_str() == &**qualified)
+            })
+            && !crate::analyser::scope::runs_in_unknown_namespace(
+                &self.result.global_scope,
+                call_off,
+            )
+    }
+
     fn math_function_document_binding(
         &self,
         known: &KnownNameTiers,
@@ -1199,6 +1248,7 @@ impl Analyser {
         }
         if let Some(knowledge) =
             self.live_user_definition_knowledge(known, name, range.start(), None)
+            && !self.reaches_only_member_helpers(&knowledge, range.start(), resolution_candidates)
         {
             return knowledge;
         }
@@ -1267,8 +1317,38 @@ impl Analyser {
     }
 
     fn instance_command_exists(&self, name: &str, at: u32) -> bool {
-        self.result.created_instance_commands.contains(name)
+        (self.result.created_instance_commands.contains(name)
+            && self.created_command_may_survive(name, at))
             || instance_command_is_established(&self.result, &self.head_identities, name, at)
+    }
+
+    /// Whether the instance command written `created` can still exist for a
+    /// load-level call at `at`: false once every binding of that name has
+    /// been retired (`obj destroy`, `rename obj {}`) or lost its class.
+    fn created_command_may_survive(&self, created: &str, at: u32) -> bool {
+        if self.offset_is_inside_definition_body(at) {
+            return true;
+        }
+        let tail = tcl_syntax::naming::key_tail(created);
+        let mut bindings = self
+            .result
+            .instance_command_bindings
+            .iter()
+            .filter(|binding| tcl_syntax::naming::key_tail(&binding.qualified_name) == tail)
+            .peekable();
+        bindings.peek().is_none()
+            || bindings.any(|binding| {
+                self.load_level_fact_live_at(&binding.qualified_name, binding.creation_offset, at)
+                    && !self
+                        .result
+                        .destroyed_commands
+                        .get(&binding.class_q)
+                        .is_some_and(|&gone| {
+                            binding.creation_offset < gone
+                                && gone < at
+                                && !self.offset_is_inside_definition_body(gone)
+                        })
+            })
     }
 
     /// An absolute head `::ns::name` called at load level after an
@@ -1305,11 +1385,10 @@ impl Analyser {
                 .iter()
                 .any(|ns| crate::naming::normalise_qualified_name(ns) == name)
             || self.extra_commands.contains(name)
-            || self
-                .result
-                .created_instance_commands
-                .iter()
-                .any(|created| tcl_syntax::naming::key_tail(created) == tail)
+            || self.result.created_instance_commands.iter().any(|created| {
+                tcl_syntax::naming::key_tail(created) == tail
+                    && self.created_command_may_survive(created, call_off)
+            })
             || self
                 .result
                 .unknown_proc_info

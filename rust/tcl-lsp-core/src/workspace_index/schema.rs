@@ -297,7 +297,7 @@ variants!(StoredMetaclassProvenance for MetaclassProvenance {
     Observed,
 });
 
-variants!(StoredMixinSlot for MixinSlot { AsCreated, Written });
+variants!(StoredMixinSlot for MixinSlot { AsCreated, Prepended, Written });
 
 variants!(StoredAutoPathForm for AutoPathForm {
     Append,

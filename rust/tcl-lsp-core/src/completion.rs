@@ -1520,6 +1520,25 @@ fn method_items(
     )
 }
 
+/// The methods an instance inherits from `base`, a class only the registry
+/// knows, less those its own `oo::objdefine` unexported.
+fn inherited_registry_items<'a>(
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    base: &'a str,
+    object_state: Option<&'a tcl_compiler::analyser::ObjectMemberState>,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> impl Iterator<Item = CompletionItem> + use<'a> {
+    registry_method_items(analysis, registry, base, profile)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(move |item| object_state.is_none_or(|st| !st.unexports.contains(&item.label)))
+        .map(move |item| CompletionItem {
+            detail: Some(format!("method — inherited from {base}")),
+            ..item
+        })
+}
+
 /// [`method_items`] for a dispatch that reaches the object by `reach`: an
 /// [`ObjectCommand`](tcl_registry::definer::MethodReach::ObjectCommand) call
 /// (`$obj m`, `[self] m`) sees exported members only, while
@@ -1540,8 +1559,8 @@ fn method_items_reaching(
     if !analysis.all_classes.contains_key(class_q) {
         return registry_method_items(analysis, registry?, class_q, profile);
     }
-    let hierarchy = analysis.class_hierarchy();
-    let mro = hierarchy
+    let mro = analysis
+        .class_hierarchy()
         .mro_map
         .get(class_q)
         .cloned()
@@ -1558,6 +1577,15 @@ fn method_items_reaching(
     }
     for cls in &mro {
         let Some(cd) = analysis.all_classes.get(cls) else {
+            // A base class only the registry knows.
+            if bucket == MethodBucket::Instance
+                && let Some(registry) = registry
+            {
+                items.extend(
+                    inherited_registry_items(analysis, registry, cls, object_state, profile)
+                        .filter(|item| seen.insert(item.label.clone())),
+                );
+            }
             continue;
         };
         let bucketed: Vec<(&String, &tcl_compiler::analyser::MethodDef)> = match bucket {
@@ -1624,7 +1652,10 @@ fn method_items_reaching(
     // whole point of sharing the predicate.  Instance-only — the accessor
     // is an instance method on the configurable class, not a class-side one.
     if bucket == MethodBucket::Instance {
-        for name in hierarchy.property_accessor_methods(registry, class_q) {
+        for name in analysis
+            .class_hierarchy()
+            .property_accessor_methods(registry, class_q)
+        {
             if seen.insert(name.to_string()) {
                 items.push(CompletionItem {
                     label: name.to_string(),

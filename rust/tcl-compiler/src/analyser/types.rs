@@ -1365,13 +1365,44 @@ pub enum MetaclassProvenance {
 
 /// Whether a class's `mixin` slot still holds only what its metaclass put
 /// there when it created the class.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
 pub enum MixinSlot {
-    /// No `mixin` member or `oo::define … mixin` has run on the class.
+    /// The metaclass's own mixin still comes first: the slot was never
+    /// written, or was only appended to.
     #[default]
     AsCreated,
-    /// A slot operation ran, so a metaclass-installed mixin may be gone.
+    /// Another mixin was put ahead of it (`mixin -prepend`).
+    Prepended,
+    /// A slot operation may have replaced or removed it.
     Written,
+}
+
+impl MixinSlot {
+    /// The state after `mixin args…` ran on a slot that recorded `mixins`.
+    ///
+    /// tclsh 9.0.5 and 9.1.0, on an `oo::configurable` class: `-append` and
+    /// `-appendifnew` leave the support mixin first in `info class mixins`,
+    /// `-prepend` puts the new one ahead of it, `-remove` takes away only
+    /// what it names, and `-set`, a bare list and `-clear` drop it.
+    #[must_use]
+    pub fn after(
+        self,
+        slot: tcl_registry::definer::SlotSpec,
+        args: &[String],
+        mixins: &[String],
+    ) -> Self {
+        use tcl_registry::definer::SlotOp;
+        let Some((op, values)) = slot.split_call(args) else {
+            return self;
+        };
+        let written = match op {
+            SlotOp::Append | SlotOp::AppendIfNew => Self::AsCreated,
+            SlotOp::Prepend => Self::Prepended,
+            SlotOp::Remove if values.iter().all(|value| mixins.contains(value)) => Self::AsCreated,
+            SlotOp::Remove | SlotOp::Set | SlotOp::Clear => Self::Written,
+        };
+        self.max(written)
+    }
 }
 
 /// Class definition record.
@@ -1423,11 +1454,11 @@ pub struct ClassDef {
     /// Class-level mixins in declaration order.  Same naming
     /// convention as `superclasses`.
     pub mixins: Vec<String>,
-    /// Whether a `mixin` member (or `oo::define … mixin`) was ever applied
-    /// to the class. A metaclass can install a mixin of its own when it
-    /// creates the class — Tcl 9's `oo::configurable` adds the mixin that
-    /// supplies `configure` — and any written slot operation may have
-    /// replaced or cleared it, which [`Self::mixins`] alone cannot show
+    /// What the `mixin` members (or `oo::define … mixin`) applied to the class
+    /// left of the slot its metaclass filled. A metaclass can install a mixin
+    /// of its own when it creates the class — Tcl 9's `oo::configurable` adds
+    /// the mixin that supplies `configure` — and a written slot operation may
+    /// have replaced or cleared it, which [`Self::mixins`] alone cannot show
     /// (`mixin -clear` and a never-written slot both leave it empty).
     pub mixin_slot: MixinSlot,
     /// Instance methods keyed by simple name.
@@ -1836,9 +1867,7 @@ impl ClassDef {
         if other_ran_second && !mixins.is_empty() || self.mixins.is_empty() {
             self.mixins.clone_from(mixins);
         }
-        if *mixin_slot == MixinSlot::Written {
-            self.mixin_slot = MixinSlot::Written;
-        }
+        self.mixin_slot = self.mixin_slot.max(*mixin_slot);
         for (into, from) in [
             (&mut self.variables, variables),
             (&mut self.filters, filters),
@@ -2916,6 +2945,45 @@ impl AnalysisResult {
                 })
     }
 
+    /// The classes whose own object may answer one of their family's
+    /// constructor words, so a `[C new]` typed by the class name alone proves
+    /// nothing about its result.
+    #[must_use]
+    pub fn classes_answering_construction(
+        &self,
+        registry: &tcl_registry::CommandRegistry,
+    ) -> HashSet<String> {
+        // Reading a class's chain costs a walk over every class, so look for
+        // anything that could answer first.
+        let construction = |word: &str| registry.is_manufacturer_method(word);
+        let possible = self.all_classes.values().any(|class| {
+            !class.class_filters.is_empty()
+                || !class.class_object_relations.is_empty()
+                || class.class_methods.keys().any(|word| construction(word))
+                || registry.get(&class.metaclass).is_none()
+        }) || self
+            .object_methods
+            .values()
+            .flatten()
+            .any(|method| construction(&method.def.name));
+        if !possible {
+            return HashSet::new();
+        }
+        self.all_classes
+            .iter()
+            .filter(|(name, class)| {
+                self.class_definer_grammar(registry, name)
+                    .is_some_and(|grammar| {
+                        grammar
+                            .manufacturers
+                            .iter()
+                            .any(|method| self.class_object_may_answer(class, method.keyword))
+                    })
+            })
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
+
     /// Whether `method` is declared as an instance method anywhere in
     /// `meta`'s own superclass chain — the members a **class command**
     /// dispatch really finds, because a class is an instance of its
@@ -2928,7 +2996,11 @@ impl AnalysisResult {
     /// Whether `test` holds for `start` (with `true`) or any class in its
     /// recorded superclass chain (with `false`). Bounded by the recorded
     /// class count: every class is visited once.
-    fn class_chain_any(&self, start: &ClassDef, test: impl Fn(&ClassDef, bool) -> bool) -> bool {
+    pub(super) fn class_chain_any(
+        &self,
+        start: &ClassDef,
+        test: impl Fn(&ClassDef, bool) -> bool,
+    ) -> bool {
         let tail_index = super::class_hierarchy::build_tail_index(self.all_classes.keys());
         let mut visited: HashSet<&str> = HashSet::new();
         let mut queue: Vec<&ClassDef> = vec![start];
