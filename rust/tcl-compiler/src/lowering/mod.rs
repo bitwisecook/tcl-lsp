@@ -1406,14 +1406,19 @@ impl<'r> Lowerer<'r> {
     }
 
     /// [`Self::lower_into_script`] for a literal that starts at `offset` of the
-    /// module's source, so its statements keep their place there.
+    /// module's source, so its statements keep their place there. The carried
+    /// scripts it holds go from `carried` up; the next free position is
+    /// returned with it.
     pub(crate) fn lower_into_script_at(
         &mut self,
         source: &str,
         offset: u32,
+        carried: u32,
         namespace: &str,
-    ) -> Script {
-        self.lower_body(source, offset, namespace)
+    ) -> (Script, u32) {
+        self.next_carried = carried;
+        let script = self.lower_body(source, offset, namespace);
+        (script, self.next_carried)
     }
 
     /// Lower a source string to an IR script.

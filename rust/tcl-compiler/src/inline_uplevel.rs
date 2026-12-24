@@ -131,7 +131,11 @@ fn static_passthrough_body(proc: &Procedure, registry: &CommandRegistry) -> Opti
             body,
             ..
         } if !*absolute && *frame_shift == 1 => {
-            if body_has_frame_reach(body, registry) || body_has_completion_escape(body) {
+            // A copy would share the positions of a carried script in it.
+            if crate::carried::contains_carried(body)
+                || body_has_frame_reach(body, registry)
+                || body_has_completion_escape(body)
+            {
                 None
             } else {
                 Some(body.clone())
@@ -634,7 +638,7 @@ fn try_inline_callsite(
             let literal = &args[0];
             // The literal's text follows its opening brace.
             let offset = tk.argv[1].start() + 1;
-            let inlined = lower_literal_script(literal, offset, namespace, registry);
+            let inlined = lower_literal_script(literal, offset, namespace, registry, next);
             if body_has_frame_reach(&inlined, registry) || body_has_completion_escape(&inlined) {
                 return None;
             }
@@ -722,30 +726,29 @@ where
 
 /// Lower a brace-literal script into a [`Script`] for the inline
 /// rewriter. Used by the `ParamBody` rewrite path to materialise
-/// the callsite's brace-literal body before splicing.
+/// the callsite's brace-literal body before splicing. A carried script inside
+/// it goes at `next`.
 fn lower_literal_script(
     literal: &str,
     offset: u32,
     namespace: &str,
     registry: &CommandRegistry,
+    next: &mut u32,
 ) -> Script {
     let mut lowerer = Lowerer::with_config(
         registry,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
     );
-    lowerer.lower_into_script_at(literal, offset, namespace)
+    let (script, free) = lowerer.lower_into_script_at(literal, offset, *next, namespace);
+    *next = free;
+    script
 }
 
 /// A copy of a passthrough procedure's body at positions of its own: one
 /// caller's facts must not edit text every caller runs (#3289).
 fn carried_copy(body: &Script, next: &mut u32) -> Script {
     let mut copy = body.clone();
-    let spans = || {
-        body.statements
-            .iter()
-            .map(Statement::span)
-            .filter(|span| !crate::carried::is_carried(*span))
-    };
+    let spans = || body.statements.iter().map(Statement::span);
     let (Some(start), Some(end)) = (
         spans().map(tcl_lexer::Span::start).min(),
         spans().map(tcl_lexer::Span::end).max(),

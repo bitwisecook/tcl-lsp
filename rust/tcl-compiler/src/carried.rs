@@ -186,6 +186,27 @@ mod tests {
         assert_eq!(spans.len(), 6);
     }
 
+    /// A script written in the call may hold a carried one, which needs
+    /// positions apart from those of every other call.
+    #[test]
+    fn carried_scripts_in_two_calls_do_not_share_a_span() {
+        for inner in ["eval [list set u 5]", "uplevel 0 [list set u 5]"] {
+            let call = format!("h {{{inner}}}");
+            let source = format!(
+                "proc h {{b}} {{uplevel 1 $b}}\nproc p {{}} {{{call}; return 1}}\n\
+                 proc q {{}} {{{inner}; {call}; return 2}}"
+            );
+            let sites = written_sites(&module(&source));
+            let mut places: Vec<Span> = sites.iter().map(|(carried, _)| *carried).collect();
+            places.sort_by_key(|span| (span.start(), span.end()));
+            places.dedup();
+            assert_eq!(places.len(), 3, "{source}: {sites:?}");
+            for (carried, site) in &sites {
+                assert_eq!(written_span(*carried, &sites), *site, "{source}: {sites:?}");
+            }
+        }
+    }
+
     /// A procedure a factory makes comes after the top level's own scripts.
     #[test]
     fn a_factory_does_not_reuse_the_top_levels_positions() {
