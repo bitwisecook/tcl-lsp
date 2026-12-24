@@ -91,6 +91,9 @@ struct ScriptValue {
 struct SelectedValues {
     deferred: Vec<ScriptValue>,
     immediate: Vec<String>,
+    /// Whether it runs a script the scan cannot read, which may store any
+    /// callback (`if 1 $script`).
+    computed_script: bool,
     lambdas: Vec<Option<String>>,
 }
 
@@ -304,6 +307,7 @@ impl SourceScan<'_> {
             self.out.any = true;
             return;
         };
+        self.out.any |= selected.computed_script;
         let global = footprint.deferred_namespace(Some(ScriptLookupScope::GlobalFrame));
         for value in selected.deferred {
             let Some(namespace) = footprint.deferred_namespace(value.scope) else {
@@ -450,6 +454,7 @@ impl SourceScan<'_> {
         });
         self.out.any |= unknown || selected.is_empty();
         for values in selected {
+            self.out.any |= values.computed_script;
             for text in values.immediate {
                 self.value_script(&text, state, context, false, depth + 1);
             }
@@ -582,6 +587,7 @@ fn selected_values(
         return Some(SelectedValues {
             deferred: Vec::new(),
             immediate: Vec::new(),
+            computed_script: false,
             lambdas: Vec::new(),
         });
     }
@@ -591,6 +597,7 @@ fn selected_values(
     let mut values = SelectedValues {
         deferred: Vec::new(),
         immediate: Vec::new(),
+        computed_script: false,
         lambdas: Vec::new(),
     };
     for ordinal in scripts {
@@ -640,8 +647,9 @@ fn selected_values(
                     && schema.semantics.body_interpreter.resolve(arguments)
                         == tcl_registry::InterpreterScope::Current =>
             {
-                if let Some(value) = value {
-                    values.immediate.push(value);
+                match value {
+                    Some(value) => values.immediate.push(value),
+                    None => values.computed_script = true,
                 }
             }
             Some(

@@ -303,3 +303,53 @@ set name q; set kind(q) 0
 switch -exact -- $kind($name) {0 {puts b}}
 === tcl8.6
 switch -exact -- {$x} {$x {puts b} default {puts c}}
+=== tcl8.6
+set b foo; set cb {set b bar}; set k {x {after 0 $cb}}; switch x $k; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {set b bar}; switch x x {after 0 $cb}; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; switch x x $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; switch [lindex {x y} 0] x $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; switch -- [lindex {x y} 0] y - x $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; switch -- [lindex {x y} 0] {x {eval $cb}}; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {set b bar}; set l [list x $cb]; switch [lindex {x y} 0] $l; puts $b
+=== tcl8.6
+set b foo; set cb {set b bar}; switch [lindex {x y} 0] x $cb; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; if 1 $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; eval $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; catch $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; foreach x 1 $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; for {set i 0} {$i<1} {incr i} $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; set i 0; while {[incr i]<2} $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; proc r {x} {uplevel 1 $x}; r $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; if {[llength $b]} {eval $cb}; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; if {[llength $b]} $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; if 1 "after 0 {set b bar}"; set b foo; update; puts $b
+=== tcl8.6
+set b foo; switch x "x {after 0 {set b bar}}"; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; try $cb finally {}; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; time $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; proc p {} {global cb; if 1 $cb}; p; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; puts [string length [if 1 $cb]]x; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; namespace eval n $cb; set b foo; update; puts $b
+=== tcl8.6
+set b foo; set cb {after 0 {set b bar}}; subst {[eval $cb]}; set b foo; update; puts $b
