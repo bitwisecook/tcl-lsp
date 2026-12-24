@@ -858,15 +858,15 @@ fn complex_foreach_body_emits_step_at_end() {
         ops.contains(&Op::FOREACH_END),
         "expected FOREACH_END, got {ops:?}"
     );
-    // The foreach_continue_N and foreach_break_N labels should be
+    // The foreach_continue.N and foreach_break.N labels should be
     // present in the label table, indicating we emitted them.
     let has_continue_label = asm
         .labels
         .keys()
-        .any(|k| k.starts_with("foreach_continue_"));
-    let has_break_label = asm.labels.keys().any(|k| k.starts_with("foreach_break_"));
-    assert!(has_continue_label, "expected foreach_continue_N label");
-    assert!(has_break_label, "expected foreach_break_N label");
+        .any(|k| k.starts_with("foreach_continue."));
+    let has_break_label = asm.labels.keys().any(|k| k.starts_with("foreach_break."));
+    assert!(has_continue_label, "expected foreach_continue.N label");
+    assert!(has_break_label, "expected foreach_break.N label");
 }
 
 #[test]
