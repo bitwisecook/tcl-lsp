@@ -3256,5 +3256,33 @@
     "status": "reproduced",
     "title": "O109 deletes a store read only in a braced word of a multi-word `expr` (`expr {$k} + 1`)",
     "evidence": "Unmarked, agreed by the steward (A00.140, A00.144); same in v2.2.7. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3423)"
+  },
+  {
+    "key": "C404",
+    "github_issue": 3316,
+    "status": "verified complete",
+    "title": "TclVM miscompile: `catch {break}` and `catch {continue}` in a loop leave the loop",
+    "evidence": "PR #3392 merged at `rust` `78331b6bda3f6b316a95fbd27edd4950d099c779`. Clean merge build: 10 of 10 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on them. [Receipts](notes/3316/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3316#issuecomment-8025741392). Issue closed."
+  },
+  {
+    "key": "C405",
+    "github_issue": 3317,
+    "status": "verified complete",
+    "title": "TclVM miscompile: `[catch {return $x} e]` stores the text `$x`",
+    "evidence": "PR #3392 merged at `rust` `78331b6bda3f6b316a95fbd27edd4950d099c779`. Clean merge build: 10 of 10 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on them. [Receipts](notes/3316/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3317#issuecomment-8025742141). Issue closed."
+  },
+  {
+    "key": "C406",
+    "github_issue": 3331,
+    "status": "verified complete",
+    "title": "TclVM miscompile: `dict with` and `dict update` lose the write-back when the body stops early",
+    "evidence": "PR #3392 merged at `rust` `78331b6bda3f6b316a95fbd27edd4950d099c779`. Clean merge build: 10 of 10 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on them. [Receipts](notes/3316/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3331#issuecomment-8025742908). Issue closed."
+  },
+  {
+    "key": "C407",
+    "github_issue": 3362,
+    "status": "verified complete",
+    "title": "Miscompile: TclVM `break` in the step of a `for` ends the wrong loop",
+    "evidence": "PR #3392 merged at `rust` `78331b6bda3f6b316a95fbd27edd4950d099c779`. Clean merge build: 5 of 5 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on them. [Receipts](notes/3316/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3362#issuecomment-8025743653). Issue closed."
   }
 ]

@@ -2963,5 +2963,25 @@
     "status": "verified complete",
     "note": "PR #3384, merged as 87e5bca46.",
     "owner": "11"
+  },
+  "3316": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 13",
+    "note": "PR #3392 merged at `rust` `78331b6bda3f6b316a95fbd27edd4950d099c779`. Clean merge build: 10 of 10 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on them. [Receipts](notes/3316/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3316#issuecomment-8025741392). Issue closed."
+  },
+  "3317": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 13",
+    "note": "PR #3392 merged at `rust` `78331b6bda3f6b316a95fbd27edd4950d099c779`. Clean merge build: 10 of 10 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on them. [Receipts](notes/3316/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3317#issuecomment-8025742141). Issue closed."
+  },
+  "3331": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 13",
+    "note": "PR #3392 merged at `rust` `78331b6bda3f6b316a95fbd27edd4950d099c779`. Clean merge build: 10 of 10 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on them. [Receipts](notes/3316/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3331#issuecomment-8025742908). Issue closed."
+  },
+  "3362": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 13",
+    "note": "PR #3392 merged at `rust` `78331b6bda3f6b316a95fbd27edd4950d099c779`. Clean merge build: 5 of 5 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on them. [Receipts](notes/3316/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3362#issuecomment-8025743653). Issue closed."
   }
 }

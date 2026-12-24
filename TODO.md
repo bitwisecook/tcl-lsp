@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**440 of 519 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 465 findings.
+**440 of 519 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 469 findings.
 
 0 issues have no individual review yet. 76 issues assigned here were open at the latest GitHub check.
 
@@ -503,6 +503,10 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] C401 W210 false negative: an iRule handler that reads before any store is silent when a later handler reads after it. [Issue #3413](https://github.com/bitwisecook/tcl-lsp/issues/3413). Unmarked, agreed by the steward (A00.140, A00.144); same in v2.2.7. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3413)
 - [reproduced] C402 A store is deleted (O108) while the store that reads it is kept, because of a rewrite in another procedure. [Issue #3422](https://github.com/bitwisecook/tcl-lsp/issues/3422). Unmarked, agreed by the steward (A00.140, A00.144); same in v2.2.7. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3422)
 - [reproduced] C403 O109 deletes a store read only in a braced word of a multi-word `expr` (`expr {$k} + 1`). [Issue #3423](https://github.com/bitwisecook/tcl-lsp/issues/3423). Unmarked, agreed by the steward (A00.140, A00.144); same in v2.2.7. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3423)
+- [verified complete] C404 TclVM miscompile: `catch {break}` and `catch {continue}` in a loop leave the loop. [Issue #3316](https://github.com/bitwisecook/tcl-lsp/issues/3316). PR #3392 merged at `rust` `78331b6bda3f6b316a95fbd27edd4950d099c779`. Clean merge build: 10 of 10 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on them. [Receipts](notes/3316/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3316#issuecomment-8025741392). Issue closed.
+- [verified complete] C405 TclVM miscompile: `[catch {return $x} e]` stores the text `$x`. [Issue #3317](https://github.com/bitwisecook/tcl-lsp/issues/3317). PR #3392 merged at `rust` `78331b6bda3f6b316a95fbd27edd4950d099c779`. Clean merge build: 10 of 10 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on them. [Receipts](notes/3316/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3317#issuecomment-8025742141). Issue closed.
+- [verified complete] C406 TclVM miscompile: `dict with` and `dict update` lose the write-back when the body stops early. [Issue #3331](https://github.com/bitwisecook/tcl-lsp/issues/3331). PR #3392 merged at `rust` `78331b6bda3f6b316a95fbd27edd4950d099c779`. Clean merge build: 10 of 10 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on them. [Receipts](notes/3316/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3331#issuecomment-8025742908). Issue closed.
+- [verified complete] C407 Miscompile: TclVM `break` in the step of a `for` ends the wrong loop. [Issue #3362](https://github.com/bitwisecook/tcl-lsp/issues/3362). PR #3392 merged at `rust` `78331b6bda3f6b316a95fbd27edd4950d099c779`. Clean merge build: 5 of 5 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on them. [Receipts](notes/3316/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3362#issuecomment-8025743653). Issue closed.
 
 ## Added since the initial inventory (148)
 
