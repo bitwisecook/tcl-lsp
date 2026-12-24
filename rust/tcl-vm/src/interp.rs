@@ -870,6 +870,8 @@ pub(crate) struct PendingControl {
     pub(crate) release_compiled: Option<tcl_bytecode::ReleaseCompiled>,
     /// Source words for an `INVOKE_REPLACE` command's arity message.
     pub(crate) ensemble_usage: Option<crate::exec::EnsembleUsage>,
+    /// The usage of a procedure call that is dispatched but not yet entered.
+    pub(crate) call_usage: Option<crate::exec::EnsembleUsage>,
     /// Words an unknown-command handler's invocation adds before the words
     /// that missed, for the procedure activation it is about to start.
     pub(crate) handler_words: usize,
@@ -881,6 +883,8 @@ pub(crate) struct PendingControl {
     pub(crate) script_line_base: u32,
     /// Next `package unknown` or `package ifneeded` script of a require.
     pub(crate) package: Option<crate::cmd_package::PackageReq>,
+    /// Body of a `dict with` or `dict update`.
+    pub(crate) dict_body: Option<crate::cmd_dict::DictBodyReq>,
     /// The procedure body unwinding now failed to compile
     /// ([`FatalTail::compile_info`]), so its frame reads `compiling body`.
     pub(crate) body_compile_failed: bool,
@@ -1291,7 +1295,7 @@ pub struct InterpState {
     /// A traced dispatch that deferred its body to a pushed frame parks its
     /// leave context here for `drive_loop` to move onto that frame — set and
     /// drained within one trampoline step.
-    pub(crate) pending_exec_leave: Option<crate::exec::ExecLeaveCtx>,
+    pub(crate) pending_exec_leave: Vec<crate::exec::ExecLeaveCtx>,
     /// M16.4 — the command-resolution memo: `(epoch, cxt‹U+1›name → key)`.
     /// C caches a resolution on the name object and invalidates by interp
     /// epoch (`cmdRefEpoch`); the VM has no per-object intreps, so the memo
@@ -1895,6 +1899,17 @@ impl CmdTraceEntry {
     }
 }
 
+/// The command an ensemble invocation runs ([`Vm::resolve_ensemble`]).
+pub(crate) struct EnsembleCall {
+    /// The member's command and its arguments.
+    pub(crate) words: Vec<Value>,
+    /// The words the member's usage message starts with, for a shipped
+    /// ensemble.
+    pub(crate) usage: Option<Vec<Value>>,
+    /// The member's name where the ensemble's namespace has no such command.
+    pub(crate) missing: Option<String>,
+}
+
 impl Vm {
     /// A VM writing `puts` output to stdout.
     #[must_use]
@@ -2440,7 +2455,7 @@ impl InterpState {
             command_semantics: std::cell::Cell::new(CommandSemantics::Bootstrapping),
             trace_in_progress: std::cell::Cell::new(false),
             firing_cmd_traces: Vec::new(),
-            pending_exec_leave: None,
+            pending_exec_leave: Vec::new(),
             cmd_resolve_cache: std::cell::RefCell::new((0, HashMap::new())),
             cmd_epoch: std::cell::Cell::new(0),
             guards: std::cell::RefCell::new(Self::fail_closed_guards()),
@@ -5900,53 +5915,47 @@ impl Vm {
         completion
     }
 
+    /// Run the target of a same-interpreter alias invoked as `name` with
+    /// `argv`, on the native stack. The target's command is looked up in the
+    /// global namespace and runs in the caller's namespace and frame
+    /// (`dispatch_alias` is the yieldable form).
+    pub(crate) fn invoke_alias(
+        &mut self,
+        name: &str,
+        target: &[Value],
+        argv: &[Value],
+    ) -> Completion<Value> {
+        let mut words = target.to_vec();
+        words.extend_from_slice(argv);
+        let found = self.qualify_alias_target(&mut words[0]);
+        let head = words[0].to_str();
+        let args = &words[1..];
+        let completion = if found && !self.runtime_version().alias_usage_names_alias() {
+            self.invoke_command(&head, args)
+        } else if found {
+            let source = vec![Value::string(name)];
+            self.with_ensemble_usage(args, argv, source, target.len(), |vm| {
+                vm.invoke_command(&head, args)
+            })
+        } else {
+            self.push_ns(String::new());
+            let completion = self.invoke_command(&head, args);
+            self.pop_ns();
+            completion
+        };
+        settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED)
+    }
+
     /// Evaluate assembled alias-target words (`target prefix… args…`) as one
-    /// command in the target interpreter `target_interp`, at its **global**
-    /// frame and namespace (C's `TCL_EVAL_INVOKE` — the tclsh-pinned alias
-    /// rule).  When the target is the current interp the caller's frame is kept
-    /// (a same-interp alias to `set` writes the caller's locals); when it is a
-    /// different interp the engine switches into it first.  A `yield` inside
-    /// still cannot cross this native re-entry (the same boundary every
-    /// `invoke_command` re-entry has — tclsh reports `cannot yield: C stack
-    /// busy`), but a cross-interp alias call now *can*, because the target's
-    /// interpreter is reached by switching state rather than by suspending.
+    /// command in the interpreter `target_interp`, at its **global** frame and
+    /// namespace (C's `TCL_EVAL_INVOKE`), by switching the engine into it.
     /// The alias wrapper begins a fresh option scope and forwards only options
     /// produced by the target completion.
-    pub(crate) fn invoke_alias_words(
+    pub(crate) fn invoke_cross_alias_words(
         &mut self,
         target_interp: InterpId,
         argv: &[Value],
     ) -> Completion<Value> {
-        if target_interp == self.cur {
-            self.push_ns(String::new());
-            // Alias words are recompiled as a script so aliases to control
-            // commands retain Tcl's syntax.  Validate the fixed head through
-            // normal resolution first, though: otherwise a compiler-special
-            // form (for example `lassign`) can run after its target was
-            // renamed away or gated out by the selected release.
-            if let Some((head, tail)) = argv.split_first()
-                && self.lookup_command(&head.to_str()).is_none()
-            {
-                let completion = self.invoke_command(&head.to_str(), tail);
-                self.pop_ns();
-                return settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED);
-            }
-            let script = crate::exec::alias_invoke_script(argv);
-            // The assembled target words belong to the alias's command frame.
-            let evaled = self.eval_source_in_role(
-                &script,
-                CommandEvaluation::Compiled,
-                crate::exec::ActivationRole::Plain,
-                None,
-                crate::cmd_frames::ScriptFrame::Transparent,
-            );
-            self.pop_ns();
-            let completion = match evaled {
-                Ok(c) => c,
-                Err(e) => err(e.message),
-            };
-            return settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED);
-        }
         if !self.interp_alive(target_interp) {
             return err("could not find interpreter");
         }
@@ -6099,6 +6108,52 @@ impl Vm {
         token: &tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, String>,
         argv: &[Value],
     ) -> Completion<Value> {
+        match self.resolve_ensemble(ens_name, token, argv) {
+            Ok(call) => self.run_ensemble_call(call, argv),
+            Err(completion) => completion,
+        }
+    }
+
+    /// Run an ensemble's member, invoked with `argv`, to its completion.
+    pub(crate) fn run_ensemble_call(
+        &mut self,
+        call: EnsembleCall,
+        argv: &[Value],
+    ) -> Completion<Value> {
+        let EnsembleCall {
+            words,
+            usage,
+            missing,
+        } = call;
+        let target = words[0].to_str();
+        let args = &words[1..];
+        let mut completion = match usage {
+            Some(source) => self
+                .with_ensemble_usage(args, argv, source, 1, |vm| vm.invoke_command(&target, args)),
+            None => self.invoke_command(&target, args),
+        };
+        if let Some(member) = missing
+            && completion.code == Code::Error
+        {
+            // The default target's fully-qualified spelling is an
+            // ensemble implementation detail. C rewrites only the
+            // result seen by the caller; the `unknown` command owns
+            // the completion options (including a custom errorCode).
+            // Do not classify the error by matching user-controlled
+            // message text.
+            completion.result = Value::string(format!("invalid command name \"{member}\""));
+        }
+        completion
+    }
+
+    /// The command an invocation of the ensemble `token` with `argv` runs, or
+    /// the completion of one that names no member.
+    pub(crate) fn resolve_ensemble(
+        &mut self,
+        ens_name: &str,
+        token: &tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, String>,
+        argv: &[Value],
+    ) -> Result<EnsembleCall, Completion<Value>> {
         let mut current = token.config_for(self.runtime_version());
         let mut reparsed = false;
         loop {
@@ -6110,7 +6165,7 @@ impl Vm {
             let Some(layout) =
                 tcl_cmd_core::ensemble::invocation_layout(argv.len(), 0, e.parameters.len())
             else {
-                return Self::ensemble_wrong_args(ens_name, &e.parameters);
+                return Err(Self::ensemble_wrong_args(ens_name, &e.parameters));
             };
             let params = &argv[layout.parameters];
             let sub = argv[layout.subcommand].to_str().to_string();
@@ -6135,42 +6190,23 @@ impl Vm {
                 full.extend_from_slice(params);
                 full.extend_from_slice(rest);
                 let target = full[0].to_str();
-                let target = if mapped.is_some()
-                    && token.shipped_name().is_some()
-                    && !target.starts_with("::")
-                {
-                    format!("::{target}")
-                } else {
-                    target.to_string()
-                };
-                let target_was_missing = mapped.is_none()
+                if mapped.is_some() && token.shipped_name().is_some() && !target.starts_with("::") {
+                    full[0] = Value::string(format!("::{target}"));
+                }
+                let missing = (mapped.is_none()
                     && self
-                        .resolve_command_fqn(self.current_ns(), &target)
-                        .is_none();
-                let target_args = &full[1..];
+                        .resolve_command_fqn(self.current_ns(), &full[0].to_str())
+                        .is_none())
+                .then(|| resolved.clone());
                 // The member's usage replaces only its command name. A map
                 // prefix or ensemble parameters may insert additional words.
-                let mut completion = if token.shipped_name().is_some()
-                    && full.len() == rest.len() + 1
-                {
-                    let source = vec![Value::string(ens_name), Value::string(resolved.as_str())];
-                    self.with_ensemble_usage(target_args, source, 2, |vm| {
-                        vm.invoke_command(&target, target_args)
-                    })
-                } else {
-                    self.invoke_command(&target, target_args)
-                };
-                if target_was_missing && completion.code == Code::Error {
-                    // The default target's fully-qualified spelling is an
-                    // ensemble implementation detail. C rewrites only the
-                    // result seen by the caller; the `unknown` command owns
-                    // the completion options (including a custom errorCode).
-                    // Do not classify the error by matching user-controlled
-                    // message text.
-                    completion.result =
-                        Value::string(format!("invalid command name \"{resolved}\""));
-                }
-                return completion;
+                let usage = (token.shipped_name().is_some() && full.len() == rest.len() + 1)
+                    .then(|| vec![Value::string(ens_name), Value::string(resolved.as_str())]);
+                return Ok(EnsembleCall {
+                    words: full,
+                    usage,
+                    missing,
+                });
             }
             if let Some(handler) = &e.unknown
                 && !reparsed
@@ -6182,7 +6218,7 @@ impl Vm {
                         current = token.config_for(self.runtime_version());
                         continue;
                     }
-                    Err(completion) => return completion,
+                    Err(completion) => return Err(completion),
                 };
                 // Tcl splices the replacement prefix with the parameter and
                 // argument ranges from the live post-callback configuration.
@@ -6195,12 +6231,15 @@ impl Vm {
                     0,
                     current.parameters.len(),
                 ) else {
-                    return Self::ensemble_wrong_args(ens_name, &current.parameters);
+                    return Err(Self::ensemble_wrong_args(ens_name, &current.parameters));
                 };
                 replacement.extend_from_slice(&argv[live_layout.parameters]);
                 replacement.extend_from_slice(&argv[live_layout.arguments..]);
-                let target = replacement[0].to_str().to_string();
-                return self.invoke_command(&target, &replacement[1..]);
+                return Ok(EnsembleCall {
+                    words: replacement,
+                    usage: None,
+                    missing: None,
+                });
             }
             let message =
                 String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
@@ -6210,7 +6249,7 @@ impl Vm {
                     Namespaces::name(self, e.namespace).as_bytes(),
                 ))
                 .into_owned();
-            return lookup_error(message, "SUBCOMMAND", &sub);
+            return Err(lookup_error(message, "SUBCOMMAND", &sub));
         }
     }
 

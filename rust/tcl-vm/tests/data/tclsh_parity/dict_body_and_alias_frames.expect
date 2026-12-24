@@ -1,0 +1,2660 @@
+==== 8.4 file ====
+no coroutines
+:: {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict for {k v} {a 1 b 2} {return $k}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict for {k v} {a 1 b 2} {return $k}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {return -code break $k}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict for {k v} {a 1 b 2} {return -code break $k}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {return -code break $k}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict for {k v} {a 1 b 2} {return -code break $k}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict with d {set k 5; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict with d {set k 5; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 1 j 2} {}
+::N {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 1 j 2} {}
+:: {set d {k 1 j 2}; $dict with d {set d x}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict with d {set d x}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set d x}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict with d {set d x}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict with d {set d x; error boo}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict with d {set d x; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict with d {set d x; error boo}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict with d {set d x; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict with d {incr k; continue}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict with d {incr k; continue}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict update d k v {incr v; error boo}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict update d k v {incr v; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict update d k v {incr v; error boo}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict update d k v {incr v; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict update d k v {unset v}; set d} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict update d k v {unset v}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict update d k v {unset v}; set d} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict update d k v {unset v}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"dict with d {
+        if 1 {error boo}}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"dict with d {
+        if 1 {error boo}}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"dict update d k v {if 1 {error boo}}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"dict update d k v {if 1 {error boo}}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {se loc 5; set loc} 0 5 {}
+::N {se loc 5; set loc} 0 5 {}
+:: nc 0 :: {}
+::N nc 0 ::N {}
+:: er 1 boo {boo
+    while executing
+"er"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N er 1 boo {boo
+    while executing
+"er"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {ev {er}} 1 {invalid command name "ev"} {invalid command name "ev"
+    while executing
+"ev {er}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {ev {er}} 1 {invalid command name "ev"} {invalid command name "ev"
+    while executing
+"ev {er}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av c} 0 {a c :: {pr a c}} {}
+::N {av c} 0 {a c ::N {pr a c}} {}
+:: {av2 c} 0 {a c :: {pr a c}} {}
+::N {av2 c} 0 {a c ::N {pr a c}} {}
+:: av 1 {wrong # args: should be "pr a b"} {wrong # args: should be "pr a b"
+    while executing
+"av"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av 1 {wrong # args: should be "pr a b"} {wrong # args: should be "pr a b"
+    while executing
+"av"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: av2 1 {wrong # args: should be "pr a b"} {wrong # args: should be "pr a b"
+    while executing
+"av2"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av2 1 {wrong # args: should be "pr a b"} {wrong # args: should be "pr a b"
+    while executing
+"av2"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av b c} 1 {wrong # args: should be "pr a b"} {wrong # args: should be "pr a b"
+    while executing
+"av b c"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {av b c} 1 {wrong # args: should be "pr a b"} {wrong # args: should be "pr a b"
+    while executing
+"av b c"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {while 1 br; list out} 0 out {}
+::N {while 1 br; list out} 0 out {}
+:: gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {:: foo} {}
+::N {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {::N foo} {}
+:: {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+::N {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+:: {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+::N {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+trace {tgt 1 2} enter
+trace {tgt 1 2} 0 {{1 2} ::} leave
+trace {t 4} enter
+trace {tgt 1 4} enter
+trace {tgt 1 4} 0 {{1 4} ::} leave
+trace {t 4} 0 {{1 4} ::} leave
+==== 8.4 stdin ====
+no coroutines
+:: {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict for {k v} {a 1 b 2} {return $k}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict for {k v} {a 1 b 2} {return $k}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {return -code break $k}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict for {k v} {a 1 b 2} {return -code break $k}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {return -code break $k}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict for {k v} {a 1 b 2} {return -code break $k}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict with d {set k 5; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict with d {set k 5; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 1 j 2} {}
+::N {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 1 j 2} {}
+:: {set d {k 1 j 2}; $dict with d {set d x}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict with d {set d x}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set d x}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict with d {set d x}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict with d {set d x; error boo}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict with d {set d x; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict with d {set d x; error boo}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict with d {set d x; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict with d {incr k; continue}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict with d {incr k; continue}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict update d k v {incr v; error boo}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict update d k v {incr v; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict update d k v {incr v; error boo}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict update d k v {incr v; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict update d k v {unset v}; set d} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict update d k v {unset v}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict update d k v {unset v}; set d} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"$dict update d k v {unset v}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"dict with d {
+        if 1 {error boo}}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"dict with d {
+        if 1 {error boo}}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"dict update d k v {if 1 {error boo}}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 {invalid command name "dict"} {invalid command name "dict"
+    while executing
+"dict update d k v {if 1 {error boo}}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {se loc 5; set loc} 0 5 {}
+::N {se loc 5; set loc} 0 5 {}
+:: nc 0 :: {}
+::N nc 0 ::N {}
+:: er 1 boo {boo
+    while executing
+"er"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N er 1 boo {boo
+    while executing
+"er"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {ev {er}} 1 {invalid command name "ev"} {invalid command name "ev"
+    while executing
+"ev {er}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {ev {er}} 1 {invalid command name "ev"} {invalid command name "ev"
+    while executing
+"ev {er}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av c} 0 {a c :: {pr a c}} {}
+::N {av c} 0 {a c ::N {pr a c}} {}
+:: {av2 c} 0 {a c :: {pr a c}} {}
+::N {av2 c} 0 {a c ::N {pr a c}} {}
+:: av 1 {wrong # args: should be "pr a b"} {wrong # args: should be "pr a b"
+    while executing
+"av"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av 1 {wrong # args: should be "pr a b"} {wrong # args: should be "pr a b"
+    while executing
+"av"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: av2 1 {wrong # args: should be "pr a b"} {wrong # args: should be "pr a b"
+    while executing
+"av2"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av2 1 {wrong # args: should be "pr a b"} {wrong # args: should be "pr a b"
+    while executing
+"av2"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av b c} 1 {wrong # args: should be "pr a b"} {wrong # args: should be "pr a b"
+    while executing
+"av b c"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {av b c} 1 {wrong # args: should be "pr a b"} {wrong # args: should be "pr a b"
+    while executing
+"av b c"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {while 1 br; list out} 0 out {}
+::N {while 1 br; list out} 0 out {}
+:: gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {:: foo} {}
+::N {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {::N foo} {}
+:: {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+::N {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+:: {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+::N {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+trace {tgt 1 2} enter
+trace {tgt 1 2} 0 {{1 2} ::} leave
+trace {t 4} enter
+trace {tgt 1 4} enter
+trace {tgt 1 4} 0 {{1 4} ::} leave
+trace {t 4} 0 {{1 4} ::} leave
+==== 8.5 file ====
+no coroutines
+:: {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {missing close-bracket} {missing close-bracket
+    while executing
+"set x [list $k $v"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {missing close-bracket} {missing close-bracket
+    while executing
+"set x [list $k $v"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 0 a {}
+::N {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 0 a {}
+:: {$dict for {k v} {a 1 b 2} {return -code break $k}} 3 a {}
+::N {$dict for {k v} {a 1 b 2} {return -code break $k}} 3 a {}
+:: {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set k 5; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set k 5; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 5 j 2} {}
+::N {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 5 j 2} {}
+:: {set d {k 1 j 2}; $dict with d {set d x}} 1 {missing value to go with key} {missing value to go with key
+    while executing
+"$dict with d {set d x}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set d x}} 1 {missing value to go with key} {missing value to go with key
+    while executing
+"$dict with d {set d x}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict with d {set d x; error boo}} 1 {missing value to go with key} {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set d x; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict with d {set d x; error boo}} 1 {missing value to go with key} {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set d x; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 0 {k 3} {}
+::N {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 0 {k 3} {}
+:: {set d {k 1}; $dict update d k v {incr v; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict update")
+    invoked from within
+"$dict update d k v {incr v; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict update d k v {incr v; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict update")
+    invoked from within
+"$dict update d k v {incr v; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict update d k v {unset v}; set d} 0 {} {}
+::N {set d {k 1}; $dict update d k v {unset v}; set d} 0 {} {}
+:: {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+        if 1 {error boo}}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+        if 1 {error boo}}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {se loc 5; set loc} 0 5 {}
+::N {se loc 5; set loc} 0 5 {}
+:: nc 0 :: {}
+::N nc 0 ::N {}
+:: er 1 boo {boo
+    while executing
+"er"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N er 1 boo {boo
+    while executing
+"er"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {ev {er}} 1 {invalid command name "ev"} {invalid command name "ev"
+    while executing
+"ev {er}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {ev {er}} 1 {invalid command name "ev"} {invalid command name "ev"
+    while executing
+"ev {er}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av c} 0 {a c :: {pr a c}} {}
+::N {av c} 0 {a c ::N {pr a c}} {}
+:: {av2 c} 0 {a c :: {pr a c}} {}
+::N {av2 c} 0 {a c ::N {pr a c}} {}
+:: av 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: av2 1 {wrong # args: should be "av2 b"} {wrong # args: should be "av2 b"
+    while executing
+"av2"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av2 1 {wrong # args: should be "av2 b"} {wrong # args: should be "av2 b"
+    while executing
+"av2"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av b c} 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av b c"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {av b c} 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av b c"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {while 1 br; list out} 0 out {}
+::N {while 1 br; list out} 0 out {}
+:: gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {:: foo} {}
+::N {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {::N foo} {}
+:: {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+::N {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+:: {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+::N {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+trace {tgt 1 2} enter
+trace {tgt 1 2} 0 {{1 2} ::} leave
+trace {t 4} enter
+trace {tgt 1 4} enter
+trace {tgt 1 4} 0 {{1 4} ::} leave
+trace {t 4} 0 {{1 4} ::} leave
+==== 8.5 stdin ====
+no coroutines
+:: {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {missing close-bracket} {missing close-bracket
+    while executing
+"set x [list $k $v"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {missing close-bracket} {missing close-bracket
+    while executing
+"set x [list $k $v"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 0 a {}
+::N {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 0 a {}
+:: {$dict for {k v} {a 1 b 2} {return -code break $k}} 3 a {}
+::N {$dict for {k v} {a 1 b 2} {return -code break $k}} 3 a {}
+:: {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set k 5; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set k 5; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 5 j 2} {}
+::N {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 5 j 2} {}
+:: {set d {k 1 j 2}; $dict with d {set d x}} 1 {missing value to go with key} {missing value to go with key
+    while executing
+"$dict with d {set d x}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set d x}} 1 {missing value to go with key} {missing value to go with key
+    while executing
+"$dict with d {set d x}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict with d {set d x; error boo}} 1 {missing value to go with key} {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set d x; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict with d {set d x; error boo}} 1 {missing value to go with key} {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set d x; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 0 {k 3} {}
+::N {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 0 {k 3} {}
+:: {set d {k 1}; $dict update d k v {incr v; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict update")
+    invoked from within
+"$dict update d k v {incr v; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict update d k v {incr v; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict update")
+    invoked from within
+"$dict update d k v {incr v; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict update d k v {unset v}; set d} 0 {} {}
+::N {set d {k 1}; $dict update d k v {unset v}; set d} 0 {} {}
+:: {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+        if 1 {error boo}}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"dict with d {
+        if 1 {error boo}}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {se loc 5; set loc} 0 5 {}
+::N {se loc 5; set loc} 0 5 {}
+:: nc 0 :: {}
+::N nc 0 ::N {}
+:: er 1 boo {boo
+    while executing
+"er"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N er 1 boo {boo
+    while executing
+"er"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {ev {er}} 1 {invalid command name "ev"} {invalid command name "ev"
+    while executing
+"ev {er}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {ev {er}} 1 {invalid command name "ev"} {invalid command name "ev"
+    while executing
+"ev {er}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av c} 0 {a c :: {pr a c}} {}
+::N {av c} 0 {a c ::N {pr a c}} {}
+:: {av2 c} 0 {a c :: {pr a c}} {}
+::N {av2 c} 0 {a c ::N {pr a c}} {}
+:: av 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: av2 1 {wrong # args: should be "av2 b"} {wrong # args: should be "av2 b"
+    while executing
+"av2"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av2 1 {wrong # args: should be "av2 b"} {wrong # args: should be "av2 b"
+    while executing
+"av2"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av b c} 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av b c"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {av b c} 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av b c"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {while 1 br; list out} 0 out {}
+::N {while 1 br; list out} 0 out {}
+:: gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {:: foo} {}
+::N {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {::N foo} {}
+:: {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+::N {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+:: {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+::N {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+trace {tgt 1 2} enter
+trace {tgt 1 2} 0 {{1 2} ::} leave
+trace {t 4} enter
+trace {tgt 1 4} enter
+trace {tgt 1 4} 0 {{1 4} ::} leave
+trace {t 4} 0 {{1 4} ::} leave
+==== 8.6 file ====
+{dict for {k v} {a 1 b 2 c 3} {if {$v} {yield $k$v}}; return done} {a1 b2 c3 done}
+{dict for {k v} {a 1 b 2 c 3} {if {$v==2} break; yield $v}; return done} {1 done}
+{dict for {k v} {a 1 b 2 c 3} {if {$v==2} continue; yield $v}; return done} {1 3 done}
+{set r [dict for {k v} {a 1} {if 1 {yield $k}}]; return <$r>} {a <>}
+{set r [dict map {k v} {a 1 b 2} {if 1 {yield $k}}]; return <$r>} {a b {<a r1 b r2>}}
+{dict map {k v} {a 1 b 2 c 3} {if {$v==2} continue; if {$v==3} {set k z}; yield $k}} {a z {a r1 z r2}}
+{dict map {k v} {a 1 b 2} {if {$v==2} break; yield $k}} {a {a r1}}
+{dict filter {a 1 b 2 c 3} script {k v} {if 1 {string equal [yield $k] r2}}} {first: cannot yield: C stack busy}
+{dict filter {a 1 b 2} script {k v} {if 1 {yield $k}}} {first: cannot yield: C stack busy}
+{set d {k 1 j 2}; dict with d {if 1 {set k [yield $k]}}; return $d} {1 {k r1 j 2}}
+{set d {k 1 j 2}; dict with d {if 1 {set k 5; yield x; unset j}; list $k}; return $d} {x {k 5}}
+{set d {x {k 1}}; dict with d x {set k [yield $k]}; return $d} {1 {x {k r1}}}
+{set d {k 1}; dict update d k v {if 1 {set v [yield $v]}}; return $d} {1 {k r1}}
+{set d {k 1}; set c [catch {dict update d k v {if 1 {set v [yield $v]; error boo}}} m]; return $c$m$d} {1 {1book r1}}
+{set d {k 1}; set c [catch {dict with d {if 1 {set k [yield $k]; error boo}}} m]; return $c$m$d} {1 {1book r1}}
+{set d {k 1}; foreach i {1 2} {dict with d {if {$i==1} {yield $i; continue}; yield b}}; return $d} {1 b {k 1}}
+{dict for {k v} {a 1} {dict for {x y} {b 2 c 3} {if 1 {yield $k$x}}}; return z} {ab ac z}
+{dict for {k v} {a 1} {if 1 {return R$k}}; return z} Ra
+{catch {dict for {k v} {a 1 b} {yield $k}} m; return $m} {{missing value to go with key}}
+{catch {dict for {k v} {a 1} {if 1 {yield 1; error e}}} m; return $m|$::errorInfo} {1 {e|e
+    while executing
+"error e"}}
+{set d {k 1}; catch {dict with d {if 1 {yield 1; error e}}} m; return $m|$::errorInfo} {1 {e|e
+    while executing
+"error e"}}
+{set d {k 1}; catch {dict update d k v {if 1 {yield 1; error e}}} m; return $m|$::errorInfo} {1 {e|e
+    while executing
+"error e"}}
+{catch {dict map {k v} {a 1} {if 1 {yield 1; error e}}} m; return $m|$::errorInfo} {1 {e|e
+    while executing
+"error e"}}
+{catch {dict filter {a 1} script {k v} {if 1 {yield 1; error e}}} m; return $m|$::errorInfo} {{cannot yield: C stack busy|cannot yield: C stack busy
+    while executing
+"yield 1"
+    ("dict filter" script line 1)
+    invoked from within
+"dict filter {a 1} script {k v} {if 1 {yield 1; error e}}"}}
+{set c {dict for}; {*}$c {k v} {a 1} {if 1 {yield $k}}; return z} {a z}
+{eval {dict for {k v} {a 1} {if 1 {yield $k}}}; return z} {a z}
+{pause a; return done} {a done}
+{set x [pause a]; return $x} {a r1}
+{ev {yield q; yield r}; return z} {q r z}
+{pause2 b; return done} {b done}
+{al {if 1 {yield e}}; return z} {e z}
+{e y 2; set z [e y 3]; return $z} {2 3 got3}
+{e ev {yield 4}; return z} {4 z}
+{set d {k 1}; e w d {set k [yield $k]}; return $d} {1 {k r1}}
+{e t 5; return z} z
+{set c [list e y]; {*}$c 6; return z} {6 z}
+t1 0:a
+t2 0:b 1
+t3 0:c 1
+t4 0:d
+t5 0:e
+t6 0:a 1
+t7 0:f
+t8 0:g
+:: {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {missing close-bracket} {missing close-bracket
+    while executing
+"set x ["
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {missing close-bracket} {missing close-bracket
+    while executing
+"set x ["
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 0 a {}
+::N {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 0 a {}
+:: {$dict for {k v} {a 1 b 2} {return -code break $k}} 3 a {}
+::N {$dict for {k v} {a 1 b 2} {return -code break $k}} 3 a {}
+:: {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set k 5; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set k 5; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 5 j 2} {}
+::N {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 5 j 2} {}
+:: {set d {k 1 j 2}; $dict with d {set d x}} 1 {missing value to go with key} {missing value to go with key
+    while executing
+"$dict with d {set d x}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set d x}} 1 {missing value to go with key} {missing value to go with key
+    while executing
+"$dict with d {set d x}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict with d {set d x; error boo}} 1 {missing value to go with key} {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set d x; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict with d {set d x; error boo}} 1 {missing value to go with key} {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set d x; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 0 {k 3} {}
+::N {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 0 {k 3} {}
+:: {set d {k 1}; $dict update d k v {incr v; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict update")
+    invoked from within
+"$dict update d k v {incr v; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict update d k v {incr v; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict update")
+    invoked from within
+"$dict update d k v {incr v; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict update d k v {unset v}; set d} 0 {} {}
+::N {set d {k 1}; $dict update d k v {unset v}; set d} 0 {} {}
+:: {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::::p" line 3)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::N::p" line 3)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {se loc 5; set loc} 0 5 {}
+::N {se loc 5; set loc} 0 5 {}
+:: nc 0 :: {}
+::N nc 0 ::N {}
+:: er 1 boo {boo
+    while executing
+"er"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N er 1 boo {boo
+    while executing
+"er"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {ev {er}} 1 boo {boo
+    while executing
+"er"
+    ("eval" body line 1)
+    invoked from within
+"ev {er}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {ev {er}} 1 boo {boo
+    while executing
+"er"
+    ("eval" body line 1)
+    invoked from within
+"ev {er}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av c} 0 {a c :: {pr a c}} {}
+::N {av c} 0 {a c ::N {pr a c}} {}
+:: {av2 c} 0 {a c :: {pr a c}} {}
+::N {av2 c} 0 {a c ::N {pr a c}} {}
+:: av 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: av2 1 {wrong # args: should be "av2 b"} {wrong # args: should be "av2 b"
+    while executing
+"av2"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av2 1 {wrong # args: should be "av2 b"} {wrong # args: should be "av2 b"
+    while executing
+"av2"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av b c} 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av b c"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {av b c} 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av b c"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {while 1 br; list out} 0 out {}
+::N {while 1 br; list out} 0 out {}
+:: gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {:: foo} {}
+::N {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {::N foo} {}
+:: {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+::N {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+:: {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+::N {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+{$dict map {k v} {a 1 b 2} {append k x; incr v}} 0 {ax 2 bx 3} {}
+{$dict map {k v} {a 1 b 2} {unset k; set v}} 1 {can't read "k": no such variable} {can't read "k": no such variable
+    while executing
+"$dict map {k v} {a 1 b 2} {unset k; set v}"
+    (procedure "p" line 2)
+    invoked from within
+"p"}
+{$dict map {k v} {a 1 b 2 c 3} {if {$v == 2} break; set v}} 0 {} {}
+{dict map {k v} {a 1 b 2 c 3} {if {$v == 2} break; set v}} 0 {a 1} {}
+{dict filter {a 1} script {k v} {error boo}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict filter" script line 1)
+    invoked from within
+"dict filter {a 1} script {k v} {error boo}"
+    (procedure "p" line 2)
+    invoked from within
+"p"}
+trace {tgt 1 2} enter
+trace {tgt 1 2} 0 {{1 2} ::} leave
+trace {t 4} enter
+trace {tgt 1 4} enter
+trace {tgt 1 4} 0 {{1 4} ::} leave
+trace {t 4} 0 {{1 4} ::} leave
+==== 8.6 stdin ====
+{dict for {k v} {a 1 b 2 c 3} {if {$v} {yield $k$v}}; return done} {a1 b2 c3 done}
+{dict for {k v} {a 1 b 2 c 3} {if {$v==2} break; yield $v}; return done} {1 done}
+{dict for {k v} {a 1 b 2 c 3} {if {$v==2} continue; yield $v}; return done} {1 3 done}
+{set r [dict for {k v} {a 1} {if 1 {yield $k}}]; return <$r>} {a <>}
+{set r [dict map {k v} {a 1 b 2} {if 1 {yield $k}}]; return <$r>} {a b {<a r1 b r2>}}
+{dict map {k v} {a 1 b 2 c 3} {if {$v==2} continue; if {$v==3} {set k z}; yield $k}} {a z {a r1 z r2}}
+{dict map {k v} {a 1 b 2} {if {$v==2} break; yield $k}} {a {a r1}}
+{dict filter {a 1 b 2 c 3} script {k v} {if 1 {string equal [yield $k] r2}}} {first: cannot yield: C stack busy}
+{dict filter {a 1 b 2} script {k v} {if 1 {yield $k}}} {first: cannot yield: C stack busy}
+{set d {k 1 j 2}; dict with d {if 1 {set k [yield $k]}}; return $d} {1 {k r1 j 2}}
+{set d {k 1 j 2}; dict with d {if 1 {set k 5; yield x; unset j}; list $k}; return $d} {x {k 5}}
+{set d {x {k 1}}; dict with d x {set k [yield $k]}; return $d} {1 {x {k r1}}}
+{set d {k 1}; dict update d k v {if 1 {set v [yield $v]}}; return $d} {1 {k r1}}
+{set d {k 1}; set c [catch {dict update d k v {if 1 {set v [yield $v]; error boo}}} m]; return $c$m$d} {1 {1book r1}}
+{set d {k 1}; set c [catch {dict with d {if 1 {set k [yield $k]; error boo}}} m]; return $c$m$d} {1 {1book r1}}
+{set d {k 1}; foreach i {1 2} {dict with d {if {$i==1} {yield $i; continue}; yield b}}; return $d} {1 b {k 1}}
+{dict for {k v} {a 1} {dict for {x y} {b 2 c 3} {if 1 {yield $k$x}}}; return z} {ab ac z}
+{dict for {k v} {a 1} {if 1 {return R$k}}; return z} Ra
+{catch {dict for {k v} {a 1 b} {yield $k}} m; return $m} {{missing value to go with key}}
+{catch {dict for {k v} {a 1} {if 1 {yield 1; error e}}} m; return $m|$::errorInfo} {1 {e|e
+    while executing
+"error e"}}
+{set d {k 1}; catch {dict with d {if 1 {yield 1; error e}}} m; return $m|$::errorInfo} {1 {e|e
+    while executing
+"error e"}}
+{set d {k 1}; catch {dict update d k v {if 1 {yield 1; error e}}} m; return $m|$::errorInfo} {1 {e|e
+    while executing
+"error e"}}
+{catch {dict map {k v} {a 1} {if 1 {yield 1; error e}}} m; return $m|$::errorInfo} {1 {e|e
+    while executing
+"error e"}}
+{catch {dict filter {a 1} script {k v} {if 1 {yield 1; error e}}} m; return $m|$::errorInfo} {{cannot yield: C stack busy|cannot yield: C stack busy
+    while executing
+"yield 1"
+    ("dict filter" script line 1)
+    invoked from within
+"dict filter {a 1} script {k v} {if 1 {yield 1; error e}}"}}
+{set c {dict for}; {*}$c {k v} {a 1} {if 1 {yield $k}}; return z} {a z}
+{eval {dict for {k v} {a 1} {if 1 {yield $k}}}; return z} {a z}
+{pause a; return done} {a done}
+{set x [pause a]; return $x} {a r1}
+{ev {yield q; yield r}; return z} {q r z}
+{pause2 b; return done} {b done}
+{al {if 1 {yield e}}; return z} {e z}
+{e y 2; set z [e y 3]; return $z} {2 3 got3}
+{e ev {yield 4}; return z} {4 z}
+{set d {k 1}; e w d {set k [yield $k]}; return $d} {1 {k r1}}
+{e t 5; return z} z
+{set c [list e y]; {*}$c 6; return z} {6 z}
+t1 0:a
+t2 0:b 1
+t3 0:c 1
+t4 0:d
+t5 0:e
+t6 0:a 1
+t7 0:f
+t8 0:g
+:: {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {missing close-bracket} {missing close-bracket
+    while executing
+"set x ["
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {missing close-bracket} {missing close-bracket
+    while executing
+"set x ["
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 0 a {}
+::N {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 0 a {}
+:: {$dict for {k v} {a 1 b 2} {return -code break $k}} 3 a {}
+::N {$dict for {k v} {a 1 b 2} {return -code break $k}} 3 a {}
+:: {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set k 5; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set k 5; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 5 j 2} {}
+::N {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 5 j 2} {}
+:: {set d {k 1 j 2}; $dict with d {set d x}} 1 {missing value to go with key} {missing value to go with key
+    while executing
+"$dict with d {set d x}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set d x}} 1 {missing value to go with key} {missing value to go with key
+    while executing
+"$dict with d {set d x}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict with d {set d x; error boo}} 1 {missing value to go with key} {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set d x; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict with d {set d x; error boo}} 1 {missing value to go with key} {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set d x; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 0 {k 3} {}
+::N {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 0 {k 3} {}
+:: {set d {k 1}; $dict update d k v {incr v; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict update")
+    invoked from within
+"$dict update d k v {incr v; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict update d k v {incr v; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict update")
+    invoked from within
+"$dict update d k v {incr v; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict update d k v {unset v}; set d} 0 {} {}
+::N {set d {k 1}; $dict update d k v {unset v}; set d} 0 {} {}
+:: {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::::p" line 3)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::N::p" line 3)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {se loc 5; set loc} 0 5 {}
+::N {se loc 5; set loc} 0 5 {}
+:: nc 0 :: {}
+::N nc 0 ::N {}
+:: er 1 boo {boo
+    while executing
+"er"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N er 1 boo {boo
+    while executing
+"er"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {ev {er}} 1 boo {boo
+    while executing
+"er"
+    ("eval" body line 1)
+    invoked from within
+"ev {er}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {ev {er}} 1 boo {boo
+    while executing
+"er"
+    ("eval" body line 1)
+    invoked from within
+"ev {er}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av c} 0 {a c :: {pr a c}} {}
+::N {av c} 0 {a c ::N {pr a c}} {}
+:: {av2 c} 0 {a c :: {pr a c}} {}
+::N {av2 c} 0 {a c ::N {pr a c}} {}
+:: av 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: av2 1 {wrong # args: should be "av2 b"} {wrong # args: should be "av2 b"
+    while executing
+"av2"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av2 1 {wrong # args: should be "av2 b"} {wrong # args: should be "av2 b"
+    while executing
+"av2"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av b c} 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av b c"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {av b c} 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av b c"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {while 1 br; list out} 0 out {}
+::N {while 1 br; list out} 0 out {}
+:: gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {:: foo} {}
+::N {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {::N foo} {}
+:: {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+::N {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+:: {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+::N {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+{$dict map {k v} {a 1 b 2} {append k x; incr v}} 0 {ax 2 bx 3} {}
+{$dict map {k v} {a 1 b 2} {unset k; set v}} 1 {can't read "k": no such variable} {can't read "k": no such variable
+    while executing
+"$dict map {k v} {a 1 b 2} {unset k; set v}"
+    (procedure "p" line 2)
+    invoked from within
+"p"}
+{$dict map {k v} {a 1 b 2 c 3} {if {$v == 2} break; set v}} 0 {} {}
+{dict map {k v} {a 1 b 2 c 3} {if {$v == 2} break; set v}} 0 {a 1} {}
+{dict filter {a 1} script {k v} {error boo}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict filter" script line 1)
+    invoked from within
+"dict filter {a 1} script {k v} {error boo}"
+    (procedure "p" line 2)
+    invoked from within
+"p"}
+trace {tgt 1 2} enter
+trace {tgt 1 2} 0 {{1 2} ::} leave
+trace {t 4} enter
+trace {tgt 1 4} enter
+trace {tgt 1 4} 0 {{1 4} ::} leave
+trace {t 4} 0 {{1 4} ::} leave
+==== 9.0 file ====
+no coroutines
+:: {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {missing close-bracket} {missing close-bracket
+    while executing
+"set x ["
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {missing close-bracket} {missing close-bracket
+    while executing
+"set x ["
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 0 a {}
+::N {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 0 a {}
+:: {$dict for {k v} {a 1 b 2} {return -code break $k}} 3 a {}
+::N {$dict for {k v} {a 1 b 2} {return -code break $k}} 3 a {}
+:: {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set k 5; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set k 5; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 5 j 2} {}
+::N {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 5 j 2} {}
+:: {set d {k 1 j 2}; $dict with d {set d x}} 1 {missing value to go with key} {missing value to go with key
+    while executing
+"$dict with d {set d x}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set d x}} 1 {missing value to go with key} {missing value to go with key
+    while executing
+"$dict with d {set d x}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict with d {set d x; error boo}} 1 {missing value to go with key} {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set d x; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict with d {set d x; error boo}} 1 {missing value to go with key} {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set d x; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 0 {k 3} {}
+::N {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 0 {k 3} {}
+:: {set d {k 1}; $dict update d k v {incr v; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict update")
+    invoked from within
+"$dict update d k v {incr v; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict update d k v {incr v; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict update")
+    invoked from within
+"$dict update d k v {incr v; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict update d k v {unset v}; set d} 0 {} {}
+::N {set d {k 1}; $dict update d k v {unset v}; set d} 0 {} {}
+:: {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::::p" line 3)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::N::p" line 3)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {se loc 5; set loc} 0 5 {}
+::N {se loc 5; set loc} 0 5 {}
+:: nc 0 :: {}
+::N nc 0 ::N {}
+:: er 1 boo {boo
+    while executing
+"er"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N er 1 boo {boo
+    while executing
+"er"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {ev {er}} 1 {invalid command name "ev"} {invalid command name "ev"
+    while executing
+"ev {er}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {ev {er}} 1 {invalid command name "ev"} {invalid command name "ev"
+    while executing
+"ev {er}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av c} 0 {a c :: {pr a c}} {}
+::N {av c} 0 {a c ::N {pr a c}} {}
+:: {av2 c} 0 {a c :: {pr a c}} {}
+::N {av2 c} 0 {a c ::N {pr a c}} {}
+:: av 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: av2 1 {wrong # args: should be "av2 b"} {wrong # args: should be "av2 b"
+    while executing
+"av2"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av2 1 {wrong # args: should be "av2 b"} {wrong # args: should be "av2 b"
+    while executing
+"av2"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av b c} 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av b c"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {av b c} 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av b c"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {while 1 br; list out} 0 out {}
+::N {while 1 br; list out} 0 out {}
+:: gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {:: foo} {}
+::N {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {::N foo} {}
+:: {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+::N {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+:: {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+::N {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+trace {tgt 1 2} enter
+trace {tgt 1 2} 0 {{1 2} ::} leave
+trace {t 4} enter
+trace {tgt 1 4} enter
+trace {tgt 1 4} 0 {{1 4} ::} leave
+trace {t 4} 0 {{1 4} ::} leave
+==== 9.0 stdin ====
+no coroutines
+:: {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {missing close-bracket} {missing close-bracket
+    while executing
+"set x ["
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {missing close-bracket} {missing close-bracket
+    while executing
+"set x ["
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 0 a {}
+::N {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 0 a {}
+:: {$dict for {k v} {a 1 b 2} {return -code break $k}} 3 a {}
+::N {$dict for {k v} {a 1 b 2} {return -code break $k}} 3 a {}
+:: {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set k 5; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set k 5; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 5 j 2} {}
+::N {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 5 j 2} {}
+:: {set d {k 1 j 2}; $dict with d {set d x}} 1 {missing value to go with key} {missing value to go with key
+    while executing
+"$dict with d {set d x}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set d x}} 1 {missing value to go with key} {missing value to go with key
+    while executing
+"$dict with d {set d x}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict with d {set d x; error boo}} 1 {missing value to go with key} {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set d x; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict with d {set d x; error boo}} 1 {missing value to go with key} {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set d x; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 0 {k 3} {}
+::N {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 0 {k 3} {}
+:: {set d {k 1}; $dict update d k v {incr v; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict update")
+    invoked from within
+"$dict update d k v {incr v; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict update d k v {incr v; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict update")
+    invoked from within
+"$dict update d k v {incr v; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict update d k v {unset v}; set d} 0 {} {}
+::N {set d {k 1}; $dict update d k v {unset v}; set d} 0 {} {}
+:: {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::::p" line 3)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::N::p" line 3)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {se loc 5; set loc} 0 5 {}
+::N {se loc 5; set loc} 0 5 {}
+:: nc 0 :: {}
+::N nc 0 ::N {}
+:: er 1 boo {boo
+    while executing
+"er"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N er 1 boo {boo
+    while executing
+"er"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {ev {er}} 1 {invalid command name "ev"} {invalid command name "ev"
+    while executing
+"ev {er}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {ev {er}} 1 {invalid command name "ev"} {invalid command name "ev"
+    while executing
+"ev {er}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av c} 0 {a c :: {pr a c}} {}
+::N {av c} 0 {a c ::N {pr a c}} {}
+:: {av2 c} 0 {a c :: {pr a c}} {}
+::N {av2 c} 0 {a c ::N {pr a c}} {}
+:: av 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: av2 1 {wrong # args: should be "av2 b"} {wrong # args: should be "av2 b"
+    while executing
+"av2"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av2 1 {wrong # args: should be "av2 b"} {wrong # args: should be "av2 b"
+    while executing
+"av2"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av b c} 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av b c"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {av b c} 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av b c"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {while 1 br; list out} 0 out {}
+::N {while 1 br; list out} 0 out {}
+:: gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {:: foo} {}
+::N {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {::N foo} {}
+:: {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+::N {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+:: {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+::N {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+trace {tgt 1 2} enter
+trace {tgt 1 2} 0 {{1 2} ::} leave
+trace {t 4} enter
+trace {tgt 1 4} enter
+trace {tgt 1 4} 0 {{1 4} ::} leave
+trace {t 4} 0 {{1 4} ::} leave
+==== 9.1 file ====
+no coroutines
+:: {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {missing close-bracket} {missing close-bracket
+    while executing
+"set x ["
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {missing close-bracket} {missing close-bracket
+    while executing
+"set x ["
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 0 a {}
+::N {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 0 a {}
+:: {$dict for {k v} {a 1 b 2} {return -code break $k}} 3 a {}
+::N {$dict for {k v} {a 1 b 2} {return -code break $k}} 3 a {}
+:: {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set k 5; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set k 5; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 5 j 2} {}
+::N {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 5 j 2} {}
+:: {set d {k 1 j 2}; $dict with d {set d x}} 1 {missing value to go with key} {missing value to go with key
+    while executing
+"$dict with d {set d x}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set d x}} 1 {missing value to go with key} {missing value to go with key
+    while executing
+"$dict with d {set d x}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict with d {set d x; error boo}} 1 {missing value to go with key} {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set d x; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict with d {set d x; error boo}} 1 {missing value to go with key} {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set d x; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 0 {k 3} {}
+::N {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 0 {k 3} {}
+:: {set d {k 1}; $dict update d k v {incr v; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict update")
+    invoked from within
+"$dict update d k v {incr v; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict update d k v {incr v; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict update")
+    invoked from within
+"$dict update d k v {incr v; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict update d k v {unset v}; set d} 0 {} {}
+::N {set d {k 1}; $dict update d k v {unset v}; set d} 0 {} {}
+:: {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::::p" line 3)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::N::p" line 3)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {se loc 5; set loc} 0 5 {}
+::N {se loc 5; set loc} 0 5 {}
+:: nc 0 :: {}
+::N nc 0 ::N {}
+:: er 1 boo {boo
+    while executing
+"er"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N er 1 boo {boo
+    while executing
+"er"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {ev {er}} 1 {invalid command name "ev"} {invalid command name "ev"
+    while executing
+"ev {er}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {ev {er}} 1 {invalid command name "ev"} {invalid command name "ev"
+    while executing
+"ev {er}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av c} 0 {a c :: {pr a c}} {}
+::N {av c} 0 {a c ::N {pr a c}} {}
+:: {av2 c} 0 {a c :: {pr a c}} {}
+::N {av2 c} 0 {a c ::N {pr a c}} {}
+:: av 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: av2 1 {wrong # args: should be "av2 b"} {wrong # args: should be "av2 b"
+    while executing
+"av2"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av2 1 {wrong # args: should be "av2 b"} {wrong # args: should be "av2 b"
+    while executing
+"av2"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av b c} 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av b c"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {av b c} 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av b c"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {while 1 br; list out} 0 out {}
+::N {while 1 br; list out} 0 out {}
+:: gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {:: foo} {}
+::N {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {::N foo} {}
+:: {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+::N {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+:: {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+::N {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+trace {tgt 1 2} enter
+trace {tgt 1 2} 0 {{1 2} ::} leave
+trace {t 4} enter
+trace {tgt 1 4} enter
+trace {tgt 1 4} 0 {{1 4} ::} leave
+trace {t 4} 0 {{1 4} ::} leave
+==== 9.1 stdin ====
+no coroutines
+:: {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {if {$v == 2} {error boo}}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {missing close-bracket} {missing close-bracket
+    while executing
+"set x ["
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}; set z} 1 {missing close-bracket} {missing close-bracket
+    while executing
+"set x ["
+    ("dict for" body line 1)
+    invoked from within
+"$dict for {k v} {a 1 b 2} {set z 1; set x [list $k $v}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 0 a {}
+::N {$dict for {k v} {a 1 b 2} {return $k}; set z 1} 0 a {}
+:: {$dict for {k v} {a 1 b 2} {return -code break $k}} 3 a {}
+::N {$dict for {k v} {a 1 b 2} {return -code break $k}} 3 a {}
+:: {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set k 5; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set k 5; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set k 5; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 5 j 2} {}
+::N {set d {k 1 j 2}; catch {$dict with d {set k 5; error boo}}; set d} 0 {k 5 j 2} {}
+:: {set d {k 1 j 2}; $dict with d {set d x}} 1 {missing value to go with key} {missing value to go with key
+    while executing
+"$dict with d {set d x}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1 j 2}; $dict with d {set d x}} 1 {missing value to go with key} {missing value to go with key
+    while executing
+"$dict with d {set d x}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict with d {set d x; error boo}} 1 {missing value to go with key} {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set d x; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict with d {set d x; error boo}} 1 {missing value to go with key} {boo
+    while executing
+"error boo"
+    (body of "dict with")
+    invoked from within
+"$dict with d {set d x; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 0 {k 3} {}
+::N {set d {k 1}; foreach i {1 2} {$dict with d {incr k; continue}}; set d} 0 {k 3} {}
+:: {set d {k 1}; $dict update d k v {incr v; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict update")
+    invoked from within
+"$dict update d k v {incr v; error boo}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; $dict update d k v {incr v; error boo}} 1 boo {boo
+    while executing
+"error boo"
+    (body of "dict update")
+    invoked from within
+"$dict update d k v {incr v; error boo}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; $dict update d k v {unset v}; set d} 0 {} {}
+::N {set d {k 1}; $dict update d k v {unset v}; set d} 0 {} {}
+:: {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::::p" line 3)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict with d {
+        if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::N::p" line 3)
+    invoked from within
+"${ns}::p"}
+:: {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {set d {k 1}; dict update d k v {if 1 {error boo}}} 1 boo {boo
+    while executing
+"error boo"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {se loc 5; set loc} 0 5 {}
+::N {se loc 5; set loc} 0 5 {}
+:: nc 0 :: {}
+::N nc 0 ::N {}
+:: er 1 boo {boo
+    while executing
+"er"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N er 1 boo {boo
+    while executing
+"er"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {ev {er}} 1 {invalid command name "ev"} {invalid command name "ev"
+    while executing
+"ev {er}"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {ev {er}} 1 {invalid command name "ev"} {invalid command name "ev"
+    while executing
+"ev {er}"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av c} 0 {a c :: {pr a c}} {}
+::N {av c} 0 {a c ::N {pr a c}} {}
+:: {av2 c} 0 {a c :: {pr a c}} {}
+::N {av2 c} 0 {a c ::N {pr a c}} {}
+:: av 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: av2 1 {wrong # args: should be "av2 b"} {wrong # args: should be "av2 b"
+    while executing
+"av2"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N av2 1 {wrong # args: should be "av2 b"} {wrong # args: should be "av2 b"
+    while executing
+"av2"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {av b c} 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av b c"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {av b c} 1 {wrong # args: should be "av b"} {wrong # args: should be "av b"
+    while executing
+"av b c"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N {up {set loc 7}; set loc} 1 {can't read "loc": no such variable} {can't read "loc": no such variable
+    while executing
+"set loc"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {while 1 br; list out} 0 out {}
+::N {while 1 br; list out} 0 out {}
+:: gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::::p" line 2)
+    invoked from within
+"${ns}::p"}
+::N gone 1 {invalid command name "nosuch"} {invalid command name "nosuch"
+    while executing
+"gone"
+    (procedure "::N::p" line 2)
+    invoked from within
+"${ns}::p"}
+:: {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {:: foo} {}
+::N {pro foo {} {namespace current}; list [foo] [info commands foo]} 0 {::N foo} {}
+:: {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+::N {interp alias {} t {} tgt 1; t 2} 0 {{1 2} ::} {}
+:: {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+::N {interp alias {} t {} N::tgt 1; t 2} 0 wrong {}
+trace {tgt 1 2} enter
+trace {tgt 1 2} 0 {{1 2} ::} leave
+trace {t 4} enter
+trace {tgt 1 4} enter
+trace {tgt 1 4} 0 {{1 4} ::} leave
+trace {t 4} 0 {{1 4} ::} leave
