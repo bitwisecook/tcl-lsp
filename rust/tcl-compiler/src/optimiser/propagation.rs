@@ -3344,7 +3344,7 @@ pub(super) fn simple_var_ref(text: &str) -> Option<&str> {
 /// decimal-integer-shaped or matches the safe-word grammar.
 /// Rejects anything containing Tcl metacharacters that would
 /// introduce new substitutions.
-fn is_value_safe_bare_word(value: &str) -> bool {
+pub(super) fn is_value_safe_bare_word(value: &str) -> bool {
     if value.is_empty() {
         return false;
     }

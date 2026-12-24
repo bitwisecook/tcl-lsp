@@ -28,6 +28,10 @@ use std::path::Path;
 /// rewrite does all that `source` does. The rewrite holds `rewritten` (empty
 /// where nothing need fire).
 fn assert_rewrites(since: &str, cases: &[(&str, &str, &str)]) {
+    assert_profile_rewrites("full", since, cases);
+}
+
+fn assert_profile_rewrites(profile: &str, since: &str, cases: &[(&str, &str, &str)]) {
     for (series, tclsh) in tclshs_from(since) {
         let tclsh = Path::new(&tclsh);
         for (source, expected, rewritten) in cases {
@@ -43,7 +47,7 @@ fn assert_rewrites(since: &str, cases: &[(&str, &str, &str)]) {
                 "--source",
                 source,
                 "--profile",
-                "full",
+                profile,
                 "--dialect",
                 &format!("tcl{series}"),
             ]);
@@ -623,6 +627,35 @@ fn a_folded_chain_quotes_its_name() {
             ),
         ],
     );
+}
+
+/// #3354: `aggressive` runs the passes again on the folded chain.
+#[test]
+fn a_folded_chain_is_found_by_its_name_again() {
+    for name in [
+        "a\"b", "a]b", "\"a", "a\"b]c", "a b", "a;b", "a$b", "a[b", "{*}a",
+    ] {
+        assert_profile_rewrites(
+            "aggressive",
+            "8.4",
+            &[
+                (
+                    &format!(
+                        "proc f {{}} {{set {{{name}}} 1; append {{{name}}} 2; puts ${{{name}}}}}\nf\n"
+                    ),
+                    "12\n",
+                    "",
+                ),
+                (
+                    &format!(
+                        "proc f {{}} {{set {{{name}}} 1; lappend {{{name}}} 2; puts ${{{name}}}}}\nf\n"
+                    ),
+                    "1 2\n",
+                    "",
+                ),
+            ],
+        );
+    }
 }
 
 /// #3357: a quoted `expr` that calls a function is not its own text.

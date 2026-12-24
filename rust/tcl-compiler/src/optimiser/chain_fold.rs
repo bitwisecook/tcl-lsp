@@ -81,7 +81,7 @@ use crate::ssa::SsaStatement;
 
 use super::helpers::literals::render_static_string_word;
 use super::helpers::spans::{full_rewrite_span, statement_delete_rewrite_range};
-use super::propagation::render_propagation_word;
+use super::propagation::is_value_safe_bare_word;
 use super::{Optimisation, PassContext};
 
 /// Run the chain-fold pass over the whole compilation unit.
@@ -660,6 +660,14 @@ fn try_fold_chain_at(
         )
     };
 
+    // Braces, not escapes: a later pass finds the variable by the spelling of
+    // its name. `classify_write` declines a name that braces cannot hold.
+    let target = if is_value_safe_bare_word(&var_word) {
+        var_word
+    } else {
+        format!("{{{var_word}}}")
+    };
+
     let source = ctx.source;
     let group = ctx.alloc_group();
 
@@ -669,7 +677,7 @@ fn try_fold_chain_at(
         code,
         fold_msg,
         last_span,
-        format!("set {} {rendered}", render_propagation_word(&var_word)),
+        format!("set {target} {rendered}"),
     );
     fold.group = Some(group);
     ctx.report(fold);
