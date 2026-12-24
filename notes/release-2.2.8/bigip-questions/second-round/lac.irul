@@ -1,0 +1,17 @@
+proc r { n } { upvar 1 $n x; log local0. "LC1 r reads $x" }
+proc w { n } { upvar 1 $n x; set x two }
+proc h {} { return [uplevel 1 {set k}] }
+proc bump { nm } { set s [list upvar 1 $nm v]; eval $s; incr v }
+when HTTP_REQUEST {
+  set d 0
+  set q r
+  call $q d
+  set hits one; call w hits; log local0. "LC2 $hits"
+  set k 7; log local0. "LC3 [catch {call h} m] $m"
+  set x9 9; log local0. "LC4 [catch {call bump x9} m] $m"
+  array set t {1 a 2 b}; set i 1; log local0. "LC5 $t([incr i]) $i"
+  set n 1; log local0. "LC6 [catch {if {$t([incr n]) eq "b"} {set z ok}} m] $m $n"
+  log local0. "LC7 [catch {set neverset} m] $m"
+  set errorCode none; catch {error boo {} {A B}}; log local0. "LC8 [info exists ::errorCode] $errorCode"
+  HTTP::respond 200 -version 1.1 content ok Connection close
+}

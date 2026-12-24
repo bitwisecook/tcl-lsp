@@ -1,0 +1,6 @@
+proc shorten {value} { return [string range $value 0 3] }
+when HTTP_REQUEST {
+    set h [HTTP::host]
+    if { $h eq "a" } { log local0. [call shorten $h] } elseif { $h eq "b" } { log local0. b } else { log local0. c }
+    foreach x {1 2} { log local0. $x }
+}

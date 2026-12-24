@@ -1,0 +1,11 @@
+cli script /Common/tl228_cs {
+proc script::run {} {
+  set م prefix
+  set a [list $متغير]; binary scan $a H* h; puts "CS1 [string length $a] $h"
+  set b [list $é]; binary scan $b H* h; puts "CS2 [string length $b] $h"
+  set c [subst {$متغير}]; binary scan $c H* h; puts "CS3 [string length $c] $h"
+  set م 2
+  puts "CS4 [catch {expr {$م*3}} r]/$r"
+  puts "CS5 [string length م] [info patchlevel] [encoding system]"
+}
+}

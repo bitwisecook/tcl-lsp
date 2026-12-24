@@ -4,6 +4,8 @@
 
 The later test of 154 shortened command forms is in [irule-abbreviations/](irule-abbreviations/README.md) (#3490).
 
+The [second round](second-round/README.md) of the same day covers every open issue and the chunks' later questions.
+
 Two answers differ from what was expected:
 
 - **The rule loader refuses every shortened `lsearch` option** (`-e`, `-ex`, `-g`, ...): `invalid switch: "-e"`. A minified iRule that has one does not load.
@@ -43,6 +45,6 @@ These were on the chunks' lists. The answers are in `evidence/bigip/questions/` 
 
 ## Older questions still open there
 
-- `expr-other-prefix-operators-before-word-comparison.md` (#2165): complete, needs only `RULE_INIT`.
-- `bare-variable-name-high-bytes.md` (#2667, C23).
+- `expr-other-prefix-operators-before-word-comparison.md` (#2165): answered in the second round.
+- `bare-variable-name-high-bytes.md` (#2667, C23): answered in the second round.
 - Partly answered: `21-1-shipped-base-objects.md`, `21-1-shipped-profile-defaults.md`, `21-1-reference-edge-evidence.md`, `corpus-f5-rule-procedures.md`.
