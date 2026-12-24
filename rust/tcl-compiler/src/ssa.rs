@@ -1517,6 +1517,9 @@ fn nonlocal_names_and_defsites(
     // Each script the CFG does not lower, with the names its block defines
     // before it.
     let mut scripts: Vec<(ScriptMentions, FxHashSet<String>)> = Vec::new();
+    // The arrays that a statement only checks, which count as read where a
+    // definition reaches the block.
+    let mut checked: Vec<(String, BlockId)> = Vec::new();
 
     for bn in reachable {
         let Some(block) = func.blocks.get(bn) else {
@@ -1537,7 +1540,12 @@ fn nonlocal_names_and_defsites(
                 .chain(expand_uses(&direct_uses, &all_defs, elems))
                 .chain(may_defs.iter().cloned())
             {
-                if !defined_here.contains(&u) {
+                if defined_here.contains(&u) {
+                    continue;
+                }
+                if only_checks_its_array(stmt, array_of(&u), registry) {
+                    checked.push((u, *bn));
+                } else {
                     nonlocal_names.insert(u);
                 }
             }
@@ -1591,7 +1599,42 @@ fn nonlocal_names_and_defsites(
                 .filter(|name| !defined_before.contains(name)),
         );
     }
+    for (name, block) in checked {
+        if !nonlocal_names.contains(&name)
+            && defsites
+                .get(&name)
+                .is_some_and(|sites| a_successor_path_reaches(func, sites, block))
+        {
+            nonlocal_names.insert(name);
+        }
+    }
     (nonlocal_names, defsites)
+}
+
+/// Whether control can pass from the end of one of `from` to `target`.
+fn a_successor_path_reaches(
+    func: &cfg::Function,
+    from: &FxHashSet<BlockId>,
+    target: BlockId,
+) -> bool {
+    let mut seen: FxHashSet<BlockId> = FxHashSet::default();
+    let mut work: Vec<BlockId> = from.iter().copied().collect();
+    while let Some(id) = work.pop() {
+        for next in func.block_successors(id) {
+            if next == target {
+                return true;
+            }
+            if seen.insert(next) {
+                work.push(next);
+            }
+        }
+    }
+    false
+}
+
+/// The array of an element's name, or the name itself.
+fn array_of(name: &str) -> &str {
+    name.split_once('(').map_or(name, |(array, _)| array)
 }
 
 // Variable-use extraction
@@ -3448,6 +3491,17 @@ impl RenameWalk {
                 Some(UseClass::Quoted) if v == 0 && may_keep_its_names(stmt) => {
                     uses_map.remove(&sym);
                 }
+                // Nor does one make the scalar that `array set` fails on.
+                Some(UseClass::Name)
+                    if v == 0
+                        && only_checks_its_array(
+                            stmt,
+                            var.split('(').next().unwrap_or(var),
+                            registry,
+                        ) =>
+                {
+                    uses_map.remove(&sym);
+                }
                 Some(UseClass::Quoted) => {
                     quoted_uses.insert(sym);
                 }
@@ -4041,6 +4095,34 @@ fn may_keep_its_names(stmt: &Statement) -> bool {
         } if args.is_empty()
     );
     is_foreach_header(stmt) || is_handler_binding
+}
+
+/// Whether `stmt` writes the whole array `name` and names it nowhere else, so
+/// its read of `name` is only the check that no scalar has that name (#3403).
+fn only_checks_its_array(stmt: &Statement, name: &str, registry: &CommandRegistry) -> bool {
+    let Statement::Call {
+        command,
+        canonical_command,
+        args,
+        defs,
+        reads,
+        reads_own_defs: false,
+        ..
+    } = stmt
+    else {
+        return false;
+    };
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let is_name = |read: &String| read == name;
+    defs.iter().any(is_name)
+        && !reads.iter().any(is_name)
+        && registry
+            .invocation_traits(
+                canonical_command.as_deref().unwrap_or(command),
+                &args,
+                registry.own_surface_query(),
+            )
+            .contains(tcl_registry::Traits::WHOLE_ARRAY_ARG)
 }
 
 /// Whether `stmt` is a statement the CFG builder synthesised to carry an
