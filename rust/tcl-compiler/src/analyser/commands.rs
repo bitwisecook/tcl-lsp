@@ -7303,6 +7303,9 @@ fn record_command_invocations(
     for tok in &seg.all_tokens {
         if tok.kind == TokenType::Cmd {
             collect_substitution_heads(sm, registry, *tok, config, collected, region);
+        } else if tok.kind == TokenType::ExprSugar {
+            collected.expr_tokens.push(*tok);
+            collect_expr_substitutions(sm, registry, *tok, config, collected);
         }
     }
     // Registry-resolved body arguments (`if` / `foreach` / `eval` / …
@@ -7410,7 +7413,7 @@ fn record_nested_command_prefixes(
 }
 
 /// Find the ``[…]`` command substitutions inside an expression argument
-/// (`if` / `while` / `expr` conditions) and descend each.
+/// (`if` / `while` / `expr` conditions) or Jim's `$(…)` and descend each.
 ///
 /// An expression's own operands (`$x`, `+`, literals) are not commands,
 /// so the braced expr is re-lexed as a script (which still tokenises a
@@ -7423,7 +7426,9 @@ fn collect_expr_substitutions(
     config: LexerConfig,
     collected: &mut NestedHeads<'_>,
 ) {
-    if expr_tok.kind != TokenType::Str || sm.token_text(expr_tok).is_empty() {
+    if !matches!(expr_tok.kind, TokenType::Str | TokenType::ExprSugar)
+        || sm.token_text(expr_tok).is_empty()
+    {
         return;
     }
     for seg in collected.syntax.segments(sm, expr_tok, config).iter() {
@@ -7437,6 +7442,9 @@ fn collect_expr_substitutions(
                     collected,
                     NestedCommandRegion::Expression,
                 );
+            } else if tok.kind == TokenType::ExprSugar {
+                collected.expr_tokens.push(*tok);
+                collect_expr_substitutions(sm, registry, *tok, config, collected);
             }
         }
     }
@@ -7483,6 +7491,10 @@ fn collect_nested_word_token(
     match token.kind {
         TokenType::Cmd => {
             collect_substitution_segments_at(walk, token, out, depth, region, execution);
+            execution.after_predecessor()
+        }
+        TokenType::ExprSugar => {
+            collect_nested_expression_segments(walk, token, out, depth, execution);
             execution.after_predecessor()
         }
         TokenType::Var => collect_array_index_commands(walk, token, out, depth, region, execution)
@@ -7795,7 +7807,7 @@ fn collect_nested_expression_segments(
     depth: u32,
     execution: InterpreterExecution,
 ) {
-    if expr.kind != TokenType::Str {
+    if !matches!(expr.kind, TokenType::Str | TokenType::ExprSugar) {
         return;
     }
     let source = walk.sm.token_text(expr);
@@ -8990,6 +9002,29 @@ mod tests {
             "settled candidates should include the mathfunc command: {:?}",
             inv.resolution_candidates,
         );
+    }
+
+    /// Jim's `$(…)` holds reads, calls and math functions, nested or not; C
+    /// Tcl reads the same text as an element of the array with no name.
+    #[test]
+    fn expression_substitution_records_its_reads_and_calls() {
+        let src = "proc h {} {return 1}\nproc p {} {set long 2; puts [list $([h] + abs($long))]; \
+                   return $([h] + $long)}\n";
+        let mut a = Analyser::new();
+        let r = a.analyse(src, "jim");
+        let reads: Vec<&str> = r.global_scope.children[1].variables["long"]
+            .references
+            .iter()
+            .map(|span| &src[span.start() as usize..span.end() as usize])
+            .collect();
+        assert_eq!(reads, ["$long", "$long"]);
+        let calls = |name: &str| {
+            r.command_invocations
+                .iter()
+                .filter(|inv| inv.name == name)
+                .count()
+        };
+        assert_eq!((calls("h"), calls("abs")), (2, 1));
     }
 
     /// A math function used before its introducing release is W002 (the

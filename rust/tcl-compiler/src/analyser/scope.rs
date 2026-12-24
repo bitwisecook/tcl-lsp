@@ -951,18 +951,21 @@ impl Analyser {
                     );
                 }
             }
-            // Braced expr arguments.
-            for (i, arg) in cmd.argv.iter().enumerate().skip(1) {
-                if arg.kind == tcl_lexer::TokenType::Str && expr_idx.contains(&(i - 1)) {
-                    collect_expr_reads(
-                        &self.source,
-                        *arg,
-                        registry,
-                        lexer_config,
-                        &mut extra,
-                        &mut runtime_eval,
-                    );
-                }
+            // Braced expr arguments, and Jim's `$(…)`.
+            let braced = cmd.argv.iter().enumerate().skip(1);
+            let braced = braced
+                .filter(|(i, arg)| arg.kind == TokenType::Str && expr_idx.contains(&(i - 1)))
+                .map(|(_, arg)| arg);
+            let sugar = cmd.all_tokens.iter();
+            for arg in braced.chain(sugar.filter(|tok| tok.kind == TokenType::ExprSugar)) {
+                collect_expr_reads(
+                    &self.source,
+                    *arg,
+                    registry,
+                    lexer_config,
+                    &mut extra,
+                    &mut runtime_eval,
+                );
             }
             // Registry `VarRead`-role name words of this command itself
             // (`info exists m`, `array get m`) — a use site of `m` exactly as
@@ -2652,6 +2655,8 @@ fn collect_script_command_reads(
                 event_sites.as_mut().map(EventSubstitutionCapture::reborrow),
                 runtime_eval,
             );
+        } else if tok.kind == tcl_lexer::TokenType::ExprSugar {
+            collect_expr_reads(source, *tok, registry, lexer_config, out, runtime_eval);
         }
     }
     // The substituted command's own `VarRead`-role name words — `puts [set
@@ -2707,8 +2712,8 @@ fn collect_script_command_reads(
     }
 }
 
-/// Collect `$var` reads inside a braced `expr` argument: every
-/// `Var` token plus any command substitution nested in the
+/// Collect `$var` reads inside a braced `expr` argument or Jim's `$(…)`:
+/// every `Var` token plus any command substitution nested in the
 /// expression.
 fn collect_expr_reads(
     source: &str,
@@ -2742,6 +2747,10 @@ fn collect_expr_reads(
                     None,
                     runtime_eval,
                 );
+            }
+            tcl_lexer::TokenType::ExprSugar => {
+                let nested = Token { span: abs, ..tok };
+                collect_expr_reads(source, nested, registry, lexer_config, out, runtime_eval);
             }
             _ => {}
         }

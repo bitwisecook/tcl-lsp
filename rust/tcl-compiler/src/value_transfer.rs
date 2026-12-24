@@ -4352,6 +4352,14 @@ impl<'a> LatticeDriver<'a> {
         })
     }
 
+    /// Whether the target runs its own versions of the commands the registry's
+    /// evaluators model.
+    fn computes_other_results(&self) -> bool {
+        self.policy
+            .dialect
+            .is_some_and(tcl_dialect::DialectProfile::reimplements_its_ancestor)
+    }
+
     /// The answer of `semantics`'s declared route over `inputs`, lifted
     /// over one finite input: a registry-owned evaluator, the expression
     /// engine over the analysis services, or a declared implementation.
@@ -4364,6 +4372,9 @@ impl<'a> LatticeDriver<'a> {
         (binding, nested): (&BindingIdentity, NestedPolicy),
     ) -> LiftedAnswer {
         match semantics.route() {
+            EvalRoute::Direct { .. } if self.computes_other_results() => LiftedAnswer::Declined(
+                DeclineReason::NoRoute(tcl_registry::value_transfer::NoRouteReason::Unauthored),
+            ),
             EvalRoute::Direct { id } => {
                 self.enter_direct();
                 match id.owner() {

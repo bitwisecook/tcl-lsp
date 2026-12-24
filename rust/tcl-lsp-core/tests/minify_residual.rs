@@ -1111,3 +1111,44 @@ fn isolated_compact_preserves_root_qualification_and_avoids_existing_proc_names(
         "{output}"
     );
 }
+
+/// #3409: Jim's `$(…)` is an expression, so a rename reaches the names and the
+/// scripts in it. Jim 0.82 prints the same for each source and its output.
+#[test]
+fn jim_compact_renames_inside_an_expression_substitution() {
+    let jim = tcl_registry::model::ingress::resolve_environment("jim").analyser_profile();
+    let commands = static_context_for("jim").commands();
+    for (source, expected) in [
+        (
+            "proc p {n} {set total 0; for {set index 0} {$index < $n} {incr index} {set total $($total + $index)}; return $total}\nputs [p 4]",
+            "proc p {n} {set b 0;for {set a 0} {$a<$n} {incr a} {set b $($b + $a)};return $b};puts [p 4]",
+        ),
+        (
+            "proc p {} {set long 3; puts \"v=$(${long}+1)\"}\np",
+            "proc p {} {set a 3;puts v=$(${a}+1)};p",
+        ),
+        (
+            "proc p {} {set long 5; return [string length $($long*1000)]}\nputs [p]",
+            "proc p {} {set a 5;return [string length $($a*1000)]};puts [p]",
+        ),
+        (
+            "proc p {} {set long 5; return $([set long 7] + 1),$long}\nputs [p]",
+            "proc p {} {set a 5;return $([set a 7] + 1),$a};puts [p]",
+        ),
+        // The callee reads the caller's `long` by name.
+        (
+            "proc h {} {upvar 1 long v;return $v};proc p {} {set long 5;return $([h] + 1)};puts [p]",
+            "proc h {} {upvar 1 long v;return $v};proc p {} {set long 5;return $([h] + 1)};puts [p]",
+        ),
+    ] {
+        let (output, _) = minify_tcl_compact(source, jim, false, commands);
+        assert_eq!(output, expected);
+    }
+
+    let helper = "proc helper {} {return 4}\nputs [string length $([helper]*1000)]";
+    let (output, _) = minify_tcl_compact(helper, jim, true, commands);
+    assert_eq!(
+        output,
+        "proc a {} {return 4};puts [string length $([a]*1000)]"
+    );
+}

@@ -2315,6 +2315,14 @@ fn nested_scripts(
         .filter(|tok| tok.kind == TokenType::Cmd)
         .map(|&tok| (inner_range(sm, tok), true));
     out.extend(substitutions);
+    for arg in command {
+        for &tok in &arg.tokens {
+            if tok.kind == TokenType::ExprSugar {
+                let start = inner_range(sm, tok).start;
+                out.extend(expr_scripts(sm.token_text(tok), start, env));
+            }
+        }
+    }
     let roles = WordRoles::of(sm, command, env);
     for (i, arg) in command.iter().enumerate() {
         if !(arg.is_braced && arg.tokens.len() == 1) {
@@ -2337,21 +2345,28 @@ fn nested_scripts(
                     out.push((body.start() as usize..body.end() as usize, false));
                 }
             }
-            Some(WordRole::Expr) => {
-                for token in tcl_lexer::tokenise_expr_for_profile(text, env.dialect) {
-                    let start = inner.start + token.start as usize;
-                    if token.kind == tcl_lexer::ExprTokenType::Command
-                        && token.text.len() >= 2
-                        && token.text.ends_with(']')
-                    {
-                        out.push((start + 1..start + token.text.len() - 1, true));
-                    }
-                }
-            }
+            Some(WordRole::Expr) => out.extend(expr_scripts(text, inner.start, env)),
             None => {}
         }
     }
     out
+}
+
+/// The scripts in the `[…]` of the expression `text`, written at `at`. Each
+/// runs in the frame of the command that holds it.
+fn expr_scripts(text: &str, at: usize, env: MinifyEnv<'_>) -> Vec<(std::ops::Range<usize>, bool)> {
+    tcl_lexer::tokenise_expr_for_profile(text, env.dialect)
+        .into_iter()
+        .filter(|token| {
+            token.kind == tcl_lexer::ExprTokenType::Command
+                && token.text.len() >= 2
+                && token.text.ends_with(']')
+        })
+        .map(|token| {
+            let start = at + token.start as usize;
+            (start + 1..start + token.text.len() - 1, true)
+        })
+        .collect()
 }
 
 /// The byte range of a delimited token's content.

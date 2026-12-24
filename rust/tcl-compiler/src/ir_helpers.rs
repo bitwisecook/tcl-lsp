@@ -1652,8 +1652,27 @@ fn walk_text(
         out.opaque = true;
         return;
     };
-    for token in tokens.iter().filter(|token| token.kind == TokenType::Cmd) {
+    for token in &tokens {
         let inner = source_map.token_text(*token);
+        if token.kind == TokenType::ExprSugar {
+            if let Some(observe) = context.observe_source {
+                observe(SourceSubstitutionEvent::Incomplete);
+            }
+            let reach = match reach {
+                Reach::Protected => Reach::Protected,
+                Reach::Statement | Reach::InFrame => Reach::InFrame,
+            };
+            FrameExpressionWalk {
+                context,
+                depth,
+                reach,
+            }
+            .walk(inner, out);
+            continue;
+        }
+        if token.kind != TokenType::Cmd {
+            continue;
+        }
         let origin = base.filter(|_| !context.conditional && reach == Reach::Statement);
         let observed = context
             .observe_source

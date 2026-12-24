@@ -48,7 +48,8 @@ use tcl_lexer::Span;
 /// `"`) whose matching openers lie within the covered text.
 ///
 /// The algorithm walks the covered bytes tracking `[`/`]` and
-/// `{`/`}` depth and `"…"` state (with `\` escapes skipped). If
+/// `{`/`}` depth, the parentheses of Jim's `$(…)` and `"…"` state (with
+/// `\` escapes skipped). C Tcl's `$(…)` span holds its own `)`. If
 /// any opener is unmatched at the end of the span, the span end
 /// advances past the matching closer(s) immediately following.
 /// Stops at the first non-matching byte so unrelated source
@@ -68,6 +69,7 @@ pub fn full_rewrite_span(source: &str, span: Span) -> Span {
 
     // Count imbalance within the covered text.
     let (mut bracket_depth, mut brace_depth, mut in_quote) = (0i32, 0i32, false);
+    let mut paren_depth = 0i32;
     let mut i = start;
     while i < end {
         let b = bytes[i];
@@ -76,6 +78,8 @@ pub fn full_rewrite_span(source: &str, span: Span) -> Span {
             continue;
         }
         match b {
+            b'(' if paren_depth > 0 || (i > start && bytes[i - 1] == b'$') => paren_depth += 1,
+            b')' if paren_depth > 0 => paren_depth -= 1,
             b'[' if !in_quote => bracket_depth += 1,
             b']' if !in_quote && bracket_depth > 0 => bracket_depth -= 1,
             b'{' if !in_quote => brace_depth += 1,
@@ -87,9 +91,14 @@ pub fn full_rewrite_span(source: &str, span: Span) -> Span {
     }
 
     // Advance through matching closers immediately following.
-    while (bracket_depth > 0 || brace_depth > 0 || in_quote) && end < bytes.len() {
+    while (bracket_depth > 0 || brace_depth > 0 || paren_depth > 0 || in_quote) && end < bytes.len()
+    {
         let b = bytes[end];
         match b {
+            b')' if paren_depth > 0 => {
+                paren_depth -= 1;
+                end += 1;
+            }
             b']' if !in_quote && bracket_depth > 0 => {
                 bracket_depth -= 1;
                 end += 1;
@@ -299,6 +308,28 @@ mod tests {
         assert_eq!(
             &source[extended.start() as usize..extended.end() as usize],
             "return [gcd $b [expr {$a % $b}]]",
+        );
+    }
+
+    #[test]
+    fn full_rewrite_span_closes_an_expression_substitution() {
+        for (source, end) in [
+            ("set c $($a*$b)", 13),
+            ("set c $(($a+1)*2)", 16),
+            ("set c $(($a+1))", 14),
+            ("set c \"x$($a*2)\"", 15),
+            ("set c $(a)", 10),
+        ] {
+            let whole = Span::new(0, u32::try_from(source.len()).unwrap());
+            assert_eq!(
+                full_rewrite_span(source, Span::new(0, end)),
+                whole,
+                "{source}"
+            );
+        }
+        assert_eq!(
+            full_rewrite_span("puts ($(a))", Span::new(6, 10)),
+            Span::new(6, 10)
         );
     }
 
