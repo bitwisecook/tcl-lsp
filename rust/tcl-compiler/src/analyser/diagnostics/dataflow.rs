@@ -522,7 +522,7 @@ file; this call falls through to the 'unknown' handler."
     /// 3. **Cross-event vars** — for `pkgIndex.tcl` `$dir` and
     ///    iRules `::when::*` cross-event defs/imports, a write
     ///    in one event may be read in another at runtime.
-    /// 4. **Globals (`::`-prefixed)** — externally consumed.
+    /// 4. **Qualified names** — namespace variables, which other bodies read.
     /// 5. **Side-effecting stores** — only `AssignConst`,
     ///    `AssignValue` without `[`, and `AssignExpr` without a
     ///    command call are considered.  `Call.defs`, `Incr`, and
@@ -562,8 +562,9 @@ file; this call falls through to the 'unknown' handler."
             if hidden_reads.contains(var) {
                 continue;
             }
-            // Globals (``::``-prefixed) are externally consumed.
-            if var.starts_with("::") {
+            // A qualified name is a namespace variable, which any other body
+            // may read.
+            if crate::naming::normalise_var_name(var).contains("::") {
                 continue;
             }
             // Interpreter-provided special variables (``auto_path``, ``env``,
