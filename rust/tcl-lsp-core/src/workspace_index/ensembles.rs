@@ -37,7 +37,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::analyser::ensemble_dispatch::DispatchTable;
+use tcl_compiler::analyser::ensemble_dispatch::{DispatchTable, ObjectCommands};
 use tcl_compiler::analyser::namespace_exports::{self, ExportSet, ExportTimeline};
 use tcl_compiler::analyser::types::{EnsembleSubcommandTarget, EnsembleTable};
 use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
@@ -64,6 +64,16 @@ pub struct WorkspaceEnsemble {
     pub table: EnsembleTable,
     /// Its document sets `-prefixes 0` on it.
     pub prefixless: bool,
+}
+
+/// One object command a document creates, spelled as [`ObjectCommands`] keeps
+/// it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkspaceObjectCommand {
+    /// Document that creates it.
+    pub uri: String,
+    /// Its name.
+    pub name: String,
 }
 
 /// An ensemble call that a rename would break: see
@@ -108,6 +118,10 @@ pub(super) struct EnsembleIndex<'a> {
     procs: HashMap<&'a str, Vec<(&'a str, &'a str)>>,
     order: Arc<RunOrder>,
     named: Arc<HashSet<String>>,
+    objects: ObjectCommands<'a>,
+    /// By document, the first argument of each call of a command nothing in
+    /// the workspace defines: `sqlite3 db x` makes a command `db`.
+    handles: HashSet<(&'a str, &'a str)>,
 }
 
 impl<'a> EnsembleIndex<'a> {
@@ -118,6 +132,13 @@ impl<'a> EnsembleIndex<'a> {
             procs: HashMap::new(),
             order: index.run_order(),
             named: index.defined_command_names(true),
+            objects: index
+                .docs
+                .iter()
+                .flat_map(|doc| &doc.object_commands)
+                .map(|object| object.name.as_str())
+                .collect(),
+            handles: HashSet::new(),
         };
         for row in index.ensembles() {
             out.ensembles
@@ -128,6 +149,20 @@ impl<'a> EnsembleIndex<'a> {
                 out.exports.entry(key(ns)).or_default();
             }
         }
+        if out.ensembles.is_empty() {
+            return out;
+        }
+        out.handles =
+            index
+                .invocations()
+                .filter(|inv| {
+                    !inv.dispatch_heads.is_empty()
+                        && !inv.dispatch_heads.iter().map(|head| key(head)).any(|head| {
+                            out.named.contains(head) || out.ensembles.contains_key(head)
+                        })
+                })
+                .map(|inv| (inv.uri.as_str(), inv.name.as_str()))
+                .collect();
         if out.exports.is_empty() {
             return out;
         }
@@ -169,8 +204,11 @@ impl<'a> EnsembleIndex<'a> {
     ) -> Option<EnsembleSubcommandTarget> {
         let records = heads
             .iter()
-            .map(|head| key(head))
             .find_map(|head| {
+                if self.objects.may_include(head) || self.handles.contains(&(call.uri, key(head))) {
+                    return Some(None);
+                }
+                let head = key(head);
                 self.ensembles
                     .get(head)
                     .map(Some)
@@ -242,6 +280,13 @@ impl DocumentRecords {
                 prefixless: analysis.ensemble_refuses_prefixes(&record.ensemble),
             });
         }
+        let mut objects: Vec<&str> = ObjectCommands::of(analysis).iter().collect();
+        objects.sort_unstable();
+        self.object_commands
+            .extend(objects.into_iter().map(|name| WorkspaceObjectCommand {
+                uri: uri.to_owned(),
+                name: name.to_owned(),
+            }));
         let sites: Vec<u32> = analysis
             .open_ensemble_dispatches
             .iter()

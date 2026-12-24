@@ -12045,7 +12045,7 @@ impl Analyser {
                 crate::signature_scan::types::SignatureNamespaceExport {
                     ns: exporting_ns.clone(),
                     pattern,
-                    range: arg_tokens[idx].span,
+                    range: super::diagnostics::subcommand_content_span(arg_tokens[idx]),
                     clears: false,
                 },
             );

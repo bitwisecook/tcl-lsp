@@ -21,9 +21,10 @@ use super::{
     DiskIndexSeed, DocumentRecords, WorkspaceClass, WorkspaceCommandDeletion, WorkspaceCommandLink,
     WorkspaceCommandRetirement, WorkspaceDefinedSymbol, WorkspaceEnsemble, WorkspaceGlobImport,
     WorkspaceImportGate, WorkspaceInvocation, WorkspaceMethod, WorkspaceNamespaceExport,
-    WorkspaceNamespaceForget, WorkspaceNamespaceRef, WorkspacePackageIfneeded,
-    WorkspacePackagePrefer, WorkspacePackageProvide, WorkspacePackageRequire, WorkspaceProc,
-    WorkspaceSource, WorkspaceVariable, WorkspaceVariableAlias, WorkspaceVariableRef,
+    WorkspaceNamespaceForget, WorkspaceNamespaceRef, WorkspaceObjectCommand,
+    WorkspacePackageIfneeded, WorkspacePackagePrefer, WorkspacePackageProvide,
+    WorkspacePackageRequire, WorkspaceProc, WorkspaceSource, WorkspaceVariable,
+    WorkspaceVariableAlias, WorkspaceVariableRef,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -873,6 +874,10 @@ row!(StoredEnsemble for WorkspaceEnsemble {
     prefixless: bool,
 } uri = (),);
 
+row!(StoredObjectCommand for WorkspaceObjectCommand {
+    name: String,
+} uri = (),);
+
 row!(DocumentFacts for DocumentRecords {
     dialect: String,
     procs: Vec<WorkspaceProc>,
@@ -892,6 +897,7 @@ row!(DocumentFacts for DocumentRecords {
     glob_imports: Vec<WorkspaceGlobImport>,
     namespace_exports: Vec<WorkspaceNamespaceExport>,
     ensembles: Vec<WorkspaceEnsemble>,
+    object_commands: Vec<WorkspaceObjectCommand>,
     namespace_forgets: Vec<WorkspaceNamespaceForget>,
     command_deletions: Vec<WorkspaceCommandDeletion>,
     command_retirements: Vec<WorkspaceCommandRetirement>,
@@ -1131,6 +1137,7 @@ fact_tables! {
     GlobImport: glob_imports => StoredGlobImport,
     NamespaceExport: namespace_exports => StoredNamespaceExport,
     Ensemble: ensembles => StoredEnsemble,
+    ObjectCommand: object_commands => StoredObjectCommand,
     NamespaceForget: namespace_forgets => StoredNamespaceForget,
     CommandDeletion: command_deletions => StoredCommandDeletion,
     CommandRetirement: command_retirements => StoredCommandRetirement,

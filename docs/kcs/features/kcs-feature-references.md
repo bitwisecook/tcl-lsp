@@ -65,6 +65,11 @@ ensemble, and a `namespace export -clear` in a proc nothing calls hides
 nothing. Rename rewrites `work` in those calls, unless the ensemble has a
 `-map`: a `-map` key is a name of its own and stays as it is.
 
+A call belongs to an object and not to the ensemble when the workspace creates
+an object command of that name, as `Conn create tool` does, or when the same
+file passes the name first to a command nothing defines, as `sqlite3 tool x`
+does.
+
 The reverse is true as well: a proc whose own name an alias has **taken
 over** loses those call sites. After `interp alias {} ::ttk::spinbox {}
 ::tk::spinbox`, a later `::ttk::spinbox` call runs `::tk::spinbox`'s body, so
