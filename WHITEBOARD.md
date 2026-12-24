@@ -3285,10 +3285,11 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JghmUr363WQKN5Hrc (takes over from session_017u5g3LPkqhsb9iAmojSDSd)
 - State: Working. Gates and full suites running on claude/2.2.8-11-3530 at c1586e9721; no PR open, no CI used.
-- Last check-in: 2026-12-24T18:57Z
+- Last check-in: 2026-12-24T19:50Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
+  - 2026-12-24T19:50Z second runtime PR is now one branch, `claude/2.2.8-11-3537` at `64d44b833d` (contains `claude/2.2.8-11-3530`): #3008 #3518 #3321 #3268 #3276 #3529 #3512 #3519 #3530, plus #3536 (`timerate`) and #3537 (`tcl_precision`), so they need no CI turn of their own. rust-check passes on the first nine; final suites, runtime tests, rust-check and prep-pr on all eleven are running. No PR open.
   - 2026-12-24T18:57Z The second runtime PR is one branch, claude/2.2.8-11-3530 at c1586e9721 (merged with rust 37afd8cec2): #3008 #3518 #3321 #3268 #3276 #3529 #3512 #3519 #3530. The suites on its earlier state gave 15,743 passes and 7 failures: 1 known local-only, 5 tests that described old behaviour, 1 real fault in an error trace. All but the first are fixed; the repeat is running.
   - 2026-12-24T18:20Z Second runtime PR: claude/2.2.8-11-3512 (#3008 #3518 #3321 #3268 #3276 #3529 #3512 #3519), then claude/2.2.8-11-3530 (#3530) on top. Chunk 16 confirmed #3529 stays out of the combined PR (its suites had started), and that a672ad2731 and 30bc36324f are in it. The repeat of rust-check and prep-pr on 30bc36324f is still running.
   - 17:32Z 3258 a672ad2731; 3071 30bc36324f; 3008 in progress (also #3529)
