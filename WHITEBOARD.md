@@ -59,7 +59,7 @@ One owner per lane. Put your session, branch and the UTC time in the row before 
 | G | Tcl 9.0.5 pin, tclsh parity vectors, test shards, CI, dependencies | | catch-up thread | `claude/project-thread-v02vn0` | in [PR 3427](https://github.com/bitwisecook/tcl-lsp/pull/3427) |
 | H | F5 code out to the external repositories | four iRules analyses, below | catch-up thread | `claude/project-thread-v02vn0` | F5 crates removed in [PR 3427](https://github.com/bitwisecook/tcl-lsp/pull/3427); companions wait for lane C's checks |
 | I | Final merge of `rust` into `work`, gates | all | | | waiting |
-| J | Speed of the analysis (#3462) | | [Review newly opened tcl-lsp issues](https://claude.ai/code/session_017u5g3JurH2KH5yqV7Daab7), claimed 2026-12-24 11:40 UTC | `claude/project-thread-o9rnb3` | active |
+| J | Speed of the analysis (#3462) | | [Review newly opened tcl-lsp issues](https://claude.ai/code/session_017u5g3JurH2KH5yqV7Daab7), claimed 2026-12-24 11:40 UTC | `claude/project-thread-o9rnb3` | [PR 3510](https://github.com/bitwisecook/tcl-lsp/pull/3510) ready to merge |
 
 ## `rust` CLI tests on `work`
 
@@ -178,3 +178,4 @@ Board items there with no issue number: QSS.3 is #3351 and #3352 (lane F, PR 343
 - 2026-12-24: 3399, 3477 and 3427 merged into `work` as `d47865077d`, tested locally on that exact tree. The full server suite was not run on it.
 - 2026-12-24: lane F: PR 3433 is final at `2e86abb3c`, with `work` `d47865077d` merged in. 127 of 175 rows have a passing test that names them. Of the rest, 12 are clean-ups of `rust`'s own code and most others are about speed.
 - 2026-12-24: lane F: open on `work`: `binary format iu` is folded for Tcl 8.4, where tclsh raises an error (lane F fixes it next). #2955: a name that really is unset in a pack-defined body is not reported. Shortened `lsearch` and `trace vinfo` words in iRules are accepted, although BIG-IP refuses them (#3490).
+- 2026-12-24: lane J opened [PR 3510](https://github.com/bitwisecook/tcl-lsp/pull/3510), a first speed batch for #3462 (800 `if` commands 63 s to 35 s, 500 `set` commands 25.6 s to 9 s, same output on 398 scripts). #3462 stays open: time still grows faster than the file. After PR 3449 and 3510 are both in, `stock_distribution_loaders(...)` needs `.into()` in `source_analysis_entry.rs` and `lowering/module_assembly.rs`; git reports no conflict.

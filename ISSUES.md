@@ -771,4 +771,4 @@ Speed of the analysis. Owner: the "Review newly opened tcl-lsp issues" thread.
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
-| [#3462](https://github.com/bitwisecook/tcl-lsp/issues/3462) Analysis time grows quadratically with the number of `if` commands in one procedure (tcllib `filetypes.tcl` does not finish) | open | fails | linear on `work`, but about 0.3 s for each `if` in a debug build (200 take 59 s; `rust` does 250 in 1.1 s). Samples show no single hot spot |
+| [#3462](https://github.com/bitwisecook/tcl-lsp/issues/3462) Analysis time grows quadratically with the number of `if` commands in one procedure (tcllib `filetypes.tcl` does not finish) | open | fails | first batch in PR 3510. With it a release build takes 12.6 s for 400 `if` commands, 35 s for 800 and about 90 s for 1,600, still far slower than `rust`. Copying the variable table still grows with the square of the number of stores; the rest has no single hot spot |
