@@ -129,7 +129,7 @@ impl<V: Clone + PartialEq> ShardedMap<V> {
         }
         let shards = Arc::make_mut(&mut self.shards);
         if shards.is_empty() {
-            shards.resize_with(SHARDS, Arc::default);
+            shards.resize(SHARDS, Arc::default());
         }
         let added = Arc::make_mut(&mut shards[at]).insert(key, value).is_none();
         self.len += usize::from(added);
