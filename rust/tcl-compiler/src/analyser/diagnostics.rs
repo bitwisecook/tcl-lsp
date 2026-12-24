@@ -440,7 +440,11 @@ impl Analyser {
         cu: &crate::compilation_unit::CompilationUnit,
         registry: &tcl_registry::CommandRegistry,
     ) {
-        let mut facts = crate::object_types::object_handle_facts(cu, registry);
+        let mut facts = crate::object_types::object_handle_facts_without(
+            cu,
+            registry,
+            &self.result.classes_answering_construction(registry),
+        );
         facts.add_body_constructors(
             cu,
             std::mem::take(&mut self.positioned_variable_constructors),

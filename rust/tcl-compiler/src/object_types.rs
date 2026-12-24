@@ -246,7 +246,7 @@ pub fn object_handle_classes_full_walk(
     cu: &CompilationUnit,
     registry: &CommandRegistry,
 ) -> HashMap<String, HashSet<String>> {
-    build_facts_gated(cu, registry, FactMode::AnyScopeOnly, false)
+    build_facts_gated(cu, registry, FactMode::AnyScopeOnly, false, &HashSet::new())
         .0
         .any_scope
 }
@@ -298,7 +298,7 @@ pub fn object_handle_facts_instrumented(
     cu: &CompilationUnit,
     registry: &CommandRegistry,
 ) -> (ObjectHandleFacts, LatticeStats) {
-    build_facts_gated(cu, registry, FactMode::Full, true)
+    build_facts_gated(cu, registry, FactMode::Full, true, &HashSet::new())
 }
 
 /// The full owner-attributed object-handle fact set for `cu` — the carrier
@@ -312,6 +312,19 @@ pub fn object_handle_facts_instrumented(
 #[must_use]
 pub fn object_handle_facts(cu: &CompilationUnit, registry: &CommandRegistry) -> ObjectHandleFacts {
     build_facts(cu, registry, FactMode::Full).0
+}
+
+/// [`object_handle_facts`] without the classes in `unproved`, whose
+/// constructor call does not prove its result is an instance. The type lattice
+/// reads only a class's name, so the caller supplies the classes whose own
+/// object may answer the constructor word.
+#[must_use]
+pub(crate) fn object_handle_facts_without(
+    cu: &CompilationUnit,
+    registry: &CommandRegistry,
+    unproved: &HashSet<String>,
+) -> ObjectHandleFacts {
+    build_facts_gated(cu, registry, FactMode::Full, true, unproved).0
 }
 
 /// How much of [`ObjectHandleFacts`] a build populates.
@@ -333,7 +346,7 @@ fn build_facts(
     registry: &CommandRegistry,
     mode: FactMode,
 ) -> (ObjectHandleFacts, LatticeStats) {
-    build_facts_gated(cu, registry, mode, true)
+    build_facts_gated(cu, registry, mode, true, &HashSet::new())
 }
 
 /// The one implementation behind both public entry points.
@@ -347,6 +360,7 @@ fn build_facts_gated(
     registry: &CommandRegistry,
     mode: FactMode,
     empty_seed_fast_path: bool,
+    unproved: &HashSet<String>,
 ) -> (ObjectHandleFacts, LatticeStats) {
     let owners = OwnerIndex::build(cu, mode);
     let mut sink = FactSink {
@@ -354,6 +368,7 @@ fn build_facts_gated(
         owners: &owners,
         mode,
         saw_constructor_arg: false,
+        unproved,
         stats: LatticeStats::default(),
     };
     let units = std::iter::once(&cu.top_level)
@@ -373,7 +388,8 @@ fn build_facts_gated(
         }
     }
     sink.stats.seeds = sink.facts.any_scope.len();
-    let returns = returning_procs(cu);
+    let mut returns = returning_procs(cu);
+    returns.retain(|_, class| !unproved.contains(*class));
     // Fast path.  The early-out inside `propagate_object_flow`
     // checks the *callee-side* maps (returns / proc params / ctor params),
     // which are non-empty for any file that merely defines a proc — so every
@@ -420,6 +436,9 @@ fn build_facts_gated(
             .map(|(k, v)| (k.to_owned(), v.to_owned()))
             .collect();
         facts.collections = object_collection_classes(cu);
+        facts
+            .collections
+            .retain(|_, classes| classes.is_disjoint(unproved));
         facts.global_object_cells = facts
             .any_scope
             .iter()
@@ -576,6 +595,8 @@ struct FactSink<'a> {
     /// seeded handle.  Over-approximate on purpose; see
     /// [`may_be_constructor_word`].
     saw_constructor_arg: bool,
+    /// The classes no binding may name, from [`object_handle_facts_without`].
+    unproved: &'a HashSet<String>,
     /// Cost/shape counters for the measurement gate.
     stats: LatticeStats,
 }
@@ -583,6 +604,9 @@ struct FactSink<'a> {
 impl FactSink<'_> {
     /// Record that `name`, written in `unit`, can hold `class`.
     fn bind(&mut self, unit: &str, name: &str, class: &str) {
+        if self.unproved.contains(class) {
+            return;
+        }
         self.facts
             .any_scope
             .entry(name.to_owned())
@@ -594,6 +618,9 @@ impl FactSink<'_> {
     }
 
     fn bind_scoped(&mut self, unit: &str, name: &str, class: &str) {
+        if self.unproved.contains(class) {
+            return;
+        }
         let owner = self.owners.owner_for(unit, name).to_owned();
         self.facts
             .by_scope

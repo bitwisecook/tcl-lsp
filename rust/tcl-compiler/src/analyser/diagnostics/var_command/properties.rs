@@ -176,10 +176,12 @@ impl Analyser {
     /// superclass or a plain subclass never runs. tclsh 9.0.5 and 9.1.0:
     /// `info object call $o configure` lists
     /// `::oo::configuresupport::configurable` first, and `$o configure -zz 1`
-    /// still fails with `bad property "-zz"`. A provider reached through a
-    /// mixin can run first, and so can any provider once a generating class's
-    /// mixin slot was written (`mixin N` replaces the support mixin and
-    /// `mixin -clear` removes it), so both abstain.
+    /// still fails with `bad property "-zz"`. A mixin appended to a generating
+    /// class comes after the support mixin, so its `configure` never runs on
+    /// that class's instances either. Any other provider reached through a
+    /// mixin can run first, and so can every provider once the slot lost the
+    /// support mixin (`mixin N` replaces it, `mixin -clear` removes it), so
+    /// both abstain.
     fn written_method_may_run(
         &self,
         class_q: &str,
@@ -189,6 +191,10 @@ impl Analyser {
         let Some(provider) = hierarchy.method_target(class_q, method) else {
             return false;
         };
+        let slot = |class: &str| self.result.all_classes.get(class).map(|cd| cd.mixin_slot);
+        if self.generates_accessor(class_q, method) && slot(class_q) == Some(MixinSlot::AsCreated) {
+            return false;
+        }
         let on_spine = hierarchy
             .spine_map
             .get(class_q)
@@ -196,11 +202,7 @@ impl Analyser {
         !on_spine
             || !hierarchy.mro_or_self(class_q).iter().any(|ancestor| {
                 self.generates_accessor(ancestor, method)
-                    && self
-                        .result
-                        .all_classes
-                        .get(ancestor)
-                        .is_some_and(|cd| cd.mixin_slot == MixinSlot::AsCreated)
+                    && slot(ancestor).is_some_and(|slot| slot != MixinSlot::Written)
             })
     }
 

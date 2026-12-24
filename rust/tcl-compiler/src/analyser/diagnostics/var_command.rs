@@ -397,6 +397,18 @@ impl Analyser {
         for fu in cu.methods.values() {
             collect_object_types(fu, &mut all_object_types);
         }
+        // The lattice types `[C new]` from the class name alone. Where `C`'s
+        // own object may answer `new`, only a site the harvest below proves
+        // counts.
+        if let Some(registry) = self.registry.as_deref() {
+            let unproved = self.result.classes_answering_construction(registry);
+            if !unproved.is_empty() {
+                all_object_types.retain(|_, classes| {
+                    classes.retain(|class| !unproved.contains(class));
+                    !classes.is_empty()
+                });
+            }
+        }
         self.harvest_constructor_object_types(cu, &mut all_object_types);
         all_object_types
     }
