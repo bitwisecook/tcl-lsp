@@ -292,6 +292,45 @@ fn a_procedure_run_by_call_reads_its_callers_locals() {
     }
 }
 
+/// #3457: the iRules `call` runs a procedure that may write a local, so an
+/// earlier value is not forwarded past it.
+#[test]
+fn a_procedure_run_by_call_writes_its_callers_locals() {
+    for (procedure, call) in [
+        ("p {n} {upvar 1 $n v; set v 7}", "call p d"),
+        ("p {n} {upvar 1 $n v; incr v}", "call p d"),
+        ("p {} {upvar 1 d v; set v 7}", "call p"),
+        ("p {} {uplevel 1 {set d 7}}", "call p"),
+        ("p {n} {upvar 1 $n v; set v 7}", "set r [call p d]"),
+        ("p {n} {upvar 1 $n v; set v 7}", "set q p; call $q d"),
+    ] {
+        for (read, folded) in [
+            ("log local0. \"write $d\"", "write 1"),
+            (
+                "if {$d == 1} { log local0. one } else { log local0. two }",
+                "    log local0. one",
+            ),
+        ] {
+            let source = format!(
+                "proc {procedure}\nwhen HTTP_REQUEST {{\n    set d 1\n    {call}\n    {read}\n}}\n"
+            );
+            for profile in ["standard", "full"] {
+                let optimised = run_tcl(&[
+                    "opt",
+                    "--source",
+                    &source,
+                    "--dialect",
+                    "f5-irules",
+                    "--profile",
+                    profile,
+                ]);
+                assert!(!optimised.contains(folded), "{source}\n{optimised}");
+                assert!(optimised.contains(read), "{source}\n{optimised}");
+            }
+        }
+    }
+}
+
 /// A script that only writes a variable, or runs in another frame, reads no
 /// store here.
 #[test]
