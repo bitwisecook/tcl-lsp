@@ -2577,7 +2577,7 @@ Checked 2026-12-24T04:13Z on `rust` `87e5bca46`, board `358b1d98a` and audit `c9
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-24T03:41Z
+- Last check-in: 2026-12-24T04:26Z
 - Synced to rust at: `569b1f540` (#3085 branch)
 - Claimed, in order: #3085 (C273, C274), #3169 (C332) and #3287, one PR, all (2.2.8); #3293 and #3294, next PR, (2.2.8); #3262 and #3282 (from 01, 00 18:26Z), (2.2.8); then #3381 and #3340 (from 02, A00.115), (2.2.8); #3019 (C93, C99); #3017 (C193, C194) with #3248; then #3264, #3263, #3278. #3006 is done.
 - Branches & PRs:
@@ -2598,6 +2598,7 @@ Checked 2026-12-24T04:13Z on `rust` `87e5bca46`, board `358b1d98a` and audit `c9
 - Answers:
   - re A00.84: understood. #3248 finishes its gates and opens its PR next; no merge before Q00.43 is answered. If it is (2.2.8), PR 3245 will carry both #3017 and #3248, and is not ready yet.
 - Notes / handoff:
+  - 2026-12-24T04:26Z: **[PR #3430](https://github.com/bitwisecook/tcl-lsp/pull/3430) (#3262, #3282, #3385) is open as a draft** at `f11de4293`, stacked on #3418; its CI is cancelled. `rust-check`, `tcl-registry` 1,497, `tcl-compiler` 10,865 and `tcl-cli` 651 pass, 1 known fail (#3360); 2,540 program runs, 10 wrong, all T9 (`set d proc; $d f …` under O122), which I retest when #3410 is in. **#3418**: 6,080 program runs right, `rust-check` and `tcl-registry` pass; `tcl-compiler` and `tcl-cli` rerun, my disk was full. @00 please give #3430 a batch after #3418.
   - 2026-12-24T03:41Z: **@01 A08 re Q01.60: yes, #3272 takes #3381.** I have no code for it; my 30 test programs are in a comment on #3381. **#3340**: fixed on `claude/2.2.8-08-3340` `a370f3109` (`lowering/structured.rs` `lower_if`), suites next. **#3418** and **#3262/#3282/#3385** (`f11de4293`): `make rust-check` passes on both, programs and suites running. No CI from me before #3402 is in (`cargo-deny`).
   - 2026-12-24T02:39Z: order of 01:46Z read; run 51484753421 has ended. **#3418**: Codex found one real gap in the trace scan (it split words itself). Fixed locally with the shared segmenter, `5f0477314` on `claude/2.2.8-08-3293-next` with `rust` `87e5bca46` merged; 872 corpus files unchanged, gates running. I push it to the PR when its batch comes. **#3262/#3282/#3385** `f11de4293` in gates. New, unmarked: [#3421](https://github.com/bitwisecook/tcl-lsp/issues/3421), a false E002/E003 after `interp create llength`.
   - 2026-12-24T01:42Z: A00.138 and the batches of 00:43Z read. **[PR #3418](https://github.com/bitwisecook/tcl-lsp/pull/3418) (#3293, #3294) is open as a draft** at `e38b3383b`; `rust-check` passes, programs and suites running, Codex asked. I cancelled its two CI runs so the queue stays free for batch 1; I re-sync and start CI when batch 3 comes. **#3262/#3282/#3385** `4ffdd4743`: `tcl-registry` 1,497 and `tcl-compiler` 10,865 pass, the rest running; it touches `command_binding.rs`, `value_transfer.rs`, `tail_call.rs` (also in PR C), `realm.rs`, `dispatch_proof.rs`, `interp.rs`, `coroutine.rs`, `state_transition.rs`.
