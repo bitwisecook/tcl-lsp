@@ -1,0 +1,61 @@
+{
+  "tool": "tcl-probe lsp references",
+  "binary": {
+    "path": "/tmp/w/mergedtarget/debug/tcl-lsp-server",
+    "mtime": "2026-12-24T21:42:45Z",
+    "stale": false,
+    "newest_source": "specs/sdc_base.tclspec",
+    "newest_source_mtime": "2026-12-24T21:38:48Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/r/notes/2992/chunk-07/residuals/fixtures/C202/map",
+  "file": "a.tcl",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 1,
+    "col0": 9,
+    "word": "work"
+  },
+  "result": {
+    "status": "OK",
+    "raw_was_null": false,
+    "count": 3,
+    "declaration": [
+      {
+        "file": "a.tcl",
+        "line0": 1,
+        "col0": 9,
+        "end_line0": 1,
+        "end_col0": 13,
+        "text": "work"
+      }
+    ],
+    "declaration_included": true,
+    "locations": [
+      {
+        "file": "a.tcl",
+        "line0": 1,
+        "col0": 9,
+        "end_line0": 1,
+        "end_col0": 13,
+        "text": "work"
+      },
+      {
+        "file": "a.tcl",
+        "line0": 3,
+        "col0": 41,
+        "end_line0": 3,
+        "end_col0": 53,
+        "text": "::tool::work"
+      },
+      {
+        "file": "b.tcl",
+        "line0": 0,
+        "col0": 11,
+        "end_line0": 0,
+        "end_col0": 15,
+        "text": "work"
+      }
+    ]
+  }
+}

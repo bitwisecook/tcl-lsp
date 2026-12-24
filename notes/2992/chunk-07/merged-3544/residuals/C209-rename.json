@@ -1,0 +1,51 @@
+{
+  "tool": "tcl-probe lsp rename",
+  "binary": {
+    "path": "/tmp/w/mergedtarget/debug/tcl-lsp-server",
+    "mtime": "2026-12-24T21:42:45Z",
+    "stale": false,
+    "newest_source": "specs/sdc_base.tclspec",
+    "newest_source_mtime": "2026-12-24T21:38:48Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/r/notes/2992/chunk-07/residuals/fixtures/C209/original",
+  "file": "ctl.tcl",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 1,
+    "col0": 9,
+    "word": "work"
+  },
+  "result": {
+    "prepare": {
+      "file": "ctl.tcl",
+      "line0": 1,
+      "col0": 9,
+      "end_line0": 1,
+      "end_col0": 13,
+      "text": "work"
+    },
+    "status": "OK",
+    "count": 2,
+    "locations": [
+      {
+        "file": "ctl.tcl",
+        "line0": 1,
+        "col0": 9,
+        "end_line0": 1,
+        "end_col0": 13,
+        "text": "work",
+        "new_text": "worker"
+      },
+      {
+        "file": "ctl.tcl",
+        "line0": 5,
+        "col0": 26,
+        "end_line0": 5,
+        "end_col0": 30,
+        "text": "work",
+        "new_text": "worker"
+      }
+    ]
+  }
+}
