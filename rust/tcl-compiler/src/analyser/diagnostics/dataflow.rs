@@ -1316,7 +1316,7 @@ file; this call falls through to the 'unknown' handler."
         let mut state = self.read_state(fu, frame);
         let mut first: std::collections::HashMap<String, tcl_lexer::Span> =
             std::collections::HashMap::new();
-        let projected = ordered_scripts::collect(self, fu, frame, &mut first);
+        let replays = ordered_scripts::collect(self, fu, frame, &mut first);
         for chain in fu.def_use.chains.values() {
             for site in &chain.uses {
                 let Some(read) = chain_read(fu, chain, site) else {
@@ -1325,7 +1325,10 @@ file; this call falls through to the 'unknown' handler."
                 match self.read_verdict(fu, frame, &mut state, &read) {
                     Verdict::Silent => {}
                     Verdict::ReadBeforeSet(_) => {
-                        if projected.contains(&(read.block, read.index)) {
+                        let at = (read.block, read.index);
+                        if replays.projected.contains(&at)
+                            || replays.may_have_bound(fu, at, (read.name, read.version))
+                        {
                             continue;
                         }
                         // Anchor at the `$var` read token; fall back to the
@@ -1503,10 +1506,13 @@ file; this call falls through to the 'unknown' handler."
     fn tolerates_absent_read(
         &self,
         stmt: Option<&crate::ir::Statement>,
+        terminator: Option<&crate::cfg::Terminator>,
         name: &str,
         span: tcl_lexer::Span,
     ) -> bool {
-        let (Some(stmt), Some(registry)) = (stmt, self.registry.as_deref()) else {
+        let condition = terminator_expression_statement(terminator, span);
+        let (Some(stmt), Some(registry)) = (stmt.or(condition.as_ref()), self.registry.as_deref())
+        else {
             return false;
         };
         let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
@@ -1528,12 +1534,22 @@ file; this call falls through to the 'unknown' handler."
             });
         let config = self.lexer_config();
         let direct = statement_invocation_words(stmt, config);
-        let direct_head = self
-            .head_identities
-            .resolve(stmt.canonical_command_or_source(), span.start());
+        // Lowering already followed a rename to the command it names, whose
+        // own spelling may no longer reach it (#3274).
+        let direct_head = match stmt {
+            crate::ir::Statement::Call {
+                canonical_command: Some(canonical),
+                ..
+            } if !canonical.is_empty() => canonical.clone(),
+            _ => self
+                .head_identities
+                .resolve(stmt.canonical_command_or_source(), span.start())
+                .spec_name()
+                .to_owned(),
+        };
         let reads = nested.chain(direct.as_ref().map(|args| {
             (
-                direct_head.spec_name(),
+                direct_head.as_str(),
                 args.iter()
                     .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
                     .collect(),
@@ -3004,6 +3020,29 @@ fn reads_only_array_base(
     );
     let reads = crate::ssa::uses_of_classified(stmt, &mut scanner, registry);
     reads.iter().any(|(name, _)| name == base) && !reads.iter().any(|(name, _)| name == element)
+}
+
+/// The expression a terminator evaluates, as the `expr` it is.
+fn terminator_expression_statement(
+    terminator: Option<&crate::cfg::Terminator>,
+    span: tcl_lexer::Span,
+) -> Option<crate::ir::Statement> {
+    use crate::cfg::Terminator;
+    let (Terminator::Branch {
+        condition: expr, ..
+    }
+    | Terminator::Return {
+        expr: Some(expr), ..
+    }) = terminator?
+    else {
+        return None;
+    };
+    Some(crate::ir::Statement::ExprEval {
+        span,
+        command_binding: tcl_runtime_api::CommandBindingIdentity::new("expr", "expr"),
+        expr: expr.clone(),
+        expr_base: None,
+    })
 }
 
 /// The commands in the braced scripts that a command kept whole runs in this

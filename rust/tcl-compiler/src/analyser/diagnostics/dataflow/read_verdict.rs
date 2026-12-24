@@ -33,7 +33,7 @@
 use std::collections::HashSet;
 
 use rustc_hash::FxHashMap;
-use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
+use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence, FactView};
 
 use super::super::helpers::{PhiUndefCtx, PhiUndefMemo, UndefSuppression, phi_can_undef};
 use super::same_frame_links;
@@ -212,7 +212,6 @@ impl Analyser {
         index: i32,
         name: &str,
     ) -> Existence {
-        use tcl_registry::value_transfer::BindingKind;
         if frame.params.contains(name)
             || frame.extra_known_defined.contains(name)
             || self.startup_read_facts(frame, name, 0, false).readable
@@ -253,6 +252,12 @@ impl Analyser {
         if entry == OrderedEntry::Invocation && fact != Existence::MayBound {
             return fact;
         }
+        if entry == OrderedEntry::SelectedScript
+            && fact == Existence::Pending
+            && self.unbound_since_its_twin(fu, frame, (block, index), name, earlier)
+        {
+            return Existence::MayBound;
+        }
         let (Some(symbol), Some(body), Ok(index)) = (
             fu.ssa.var_symbol(name),
             fu.ssa.blocks.get(&block),
@@ -285,7 +290,7 @@ impl Analyser {
                             !truthy_output_writer(&body.statements[at].statement, registry)
                         })) =>
             {
-                Existence::Bound(tcl_registry::value_transfer::BindingKind::Either)
+                Existence::Bound(BindingKind::Either)
             }
             Existence::Pending if frame.supp.killed.contains(&key) => Existence::Unbound,
             Existence::Pending
@@ -344,6 +349,55 @@ impl Analyser {
         } else {
             fact
         }
+    }
+
+    /// Whether an earlier script of the block unset `name`, which the root
+    /// frame's `::name` had bound, with no write of either spelling since.
+    fn unbound_since_its_twin(
+        &self,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        (block, index): (BlockId, i32),
+        name: &str,
+        earlier: EarlierScripts<'_>,
+    ) -> bool {
+        let (Some(registry), Some(body), Ok(index)) = (
+            self.registry.as_deref(),
+            fu.ssa.blocks.get(&block),
+            usize::try_from(index),
+        ) else {
+            return false;
+        };
+        if frame.scope_aliases.contains(name) || frame.supp.suppresses(name) {
+            return false;
+        }
+        let place = crate::naming::root_variable_spelling(name);
+        let array = crate::naming::split_element_ref(place).map(|(array, _)| array);
+        for at in (0..index).rev() {
+            match earlier(at, name) {
+                EarlierScript::Unbinds => return fu.cfg.root_frame,
+                EarlierScript::Binds => return false,
+                EarlierScript::Keeps => continue,
+                EarlierScript::Unknown => {}
+            }
+            let statement = &body.statements[at];
+            let written = statement.defs.keys().any(|&symbol| {
+                let written = crate::naming::root_variable_spelling(fu.ssa.var_name(symbol));
+                written == place || Some(written) == array
+            });
+            if written
+                || crate::sccp::may_clobber_existence(
+                    &statement.statement,
+                    (&fu.ssa, &fu.cfg),
+                    registry,
+                    self.lexer_config(),
+                    (place, Existence::Bound(BindingKind::Either)),
+                )
+            {
+                return false;
+            }
+        }
+        false
     }
 
     /// The per-function state for [`Self::read_verdict`].
@@ -666,7 +720,7 @@ impl Analyser {
             (&self.head_identities, read.span.start()),
         ) || read.statement.is_some_and(statement_is_synthetic_effect)
             || is_existence_query_word(read.statement, read.name, registry, config)
-            || self.tolerates_absent_read(read.statement, read.name, read.span)
+            || self.tolerates_absent_read(read.statement, read.terminator, read.name, read.span)
             || self.expression_guards_use(read.statement, read.terminator, read.name, read.span)
             || (fu.sccp.guarded(&fu.ssa, read.name, read.block)
                 && (fact() != Some(Existence::Unbound)

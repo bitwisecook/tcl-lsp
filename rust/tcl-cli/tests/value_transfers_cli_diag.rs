@@ -3142,7 +3142,222 @@ fn w210_an_imported_test_constraint_in_a_block_guards_the_body_3468() {
         ] {
             cases.push((program(import, call), vec![]));
         }
-        cases.push((program(import, "if {1} { testConstraint hasX 1 }"), vec![(4, 43)]));
+        cases.push((
+            program(import, "if {1} { testConstraint hasX 1 }"),
+            vec![(4, 43)],
+        ));
     }
     check_w210(&cases);
+}
+
+/// #3275: the `on ok` handler runs wherever the body completes normally.
+#[test]
+fn w210_an_ok_handler_of_a_try_binds_3275() {
+    let cases = [
+        ("try {puts x} on ok {} {set a 1}", false),
+        ("try {puts x} on ok {a} {}", false),
+        (
+            "try {puts x} on error {} {return} on ok {} {set a 1}",
+            false,
+        ),
+        (
+            "try {puts x} on error {} {set a 2} on ok {} {set a 1}",
+            false,
+        ),
+        ("try {set q 1} on ok {} {set a 1} finally {puts z}", false),
+        ("try {puts x} on error {} - on ok {} {set a 1}", false),
+        ("try {puts x} on 0 {} {set a 1}", false),
+        ("try {break} on ok {} {set a 1} on break {} {}", true),
+        ("try {puts x} on error {} {set a 1}", true),
+        ("try {puts x} on ok {} {if {$c} {set a 1}}", true),
+    ]
+    .map(|(body, unset)| {
+        let source = format!("proc p {{c}} {{\n{body}\nputs $a\n}}\np 0\n");
+        (source, if unset { vec![(3, 6)] } else { Vec::new() })
+    });
+    check_w210_on(&["8.6", "9.0", "9.1"], &cases);
+    for (series, tclsh) in tclshs_from("8.6") {
+        for (source, expected) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            assert_eq!(
+                run.success(),
+                expected.is_empty(),
+                "tclsh{series}: {source}"
+            );
+        }
+    }
+}
+
+/// #3083: an existence query at any depth of a condition is no read.
+#[test]
+fn w210_a_nested_query_in_a_condition_is_no_read_3083() {
+    let cases = [
+        ("if {[string length [info exists x]]} {}", false),
+        ("if {[llength [array names x]]} {}", false),
+        (
+            "while {[string length [list [info exists x]]] > 9} {}",
+            false,
+        ),
+        ("if {[string length [list [info exists x] $x]]} {}", true),
+        (
+            "if {[string length [list [info exists x] [set x]]]} {}",
+            true,
+        ),
+        ("if {[string length [info exists x]] && $x} {}", true),
+    ]
+    .map(|(body, reads)| (format!("proc p {{}} {{\n{body}\n}}\np\n"), reads));
+    for release in ["8.4", "8.6", "9.1"] {
+        for (source, reads) in &cases {
+            let found = w210_positions(source, &format!("tcl{release}"));
+            assert_eq!(!found.is_empty(), *reads, "tcl{release}: {source}");
+        }
+    }
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, reads) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            assert_eq!(run.success(), !reads, "tclsh{series}: {source}");
+        }
+    }
+}
+
+/// #3288: a test body's `unset` counts whichever spelling bound the variable.
+#[test]
+fn w210_a_test_that_unsets_a_qualified_global_3288() {
+    let read = "::tcltest::test t d -body {puts $x}";
+    let cases = [
+        ("set ::x 1\n::tcltest::test s d -body {unset x}", true),
+        ("set ::x 1\n::tcltest::test s d -body {unset ::x}", true),
+        (
+            "set ::x 1\n::tcltest::test s d -body {} -cleanup {unset x}",
+            true,
+        ),
+        (
+            "set ::x 1\n::tcltest::test s d -body {unset x}\nputs hi",
+            true,
+        ),
+        ("set ::x 1\n::tcltest::test s d -body {puts $x}", false),
+        (
+            "set ::x 1\n::tcltest::test s d -body {unset x; set x 2}",
+            false,
+        ),
+        (
+            "set ::x 1\n::tcltest::test s d -body {unset x}\nset ::x 2",
+            false,
+        ),
+        (
+            "set ::x 1\n::tcltest::test s d -body {unset x}\nset x 2",
+            false,
+        ),
+        (
+            "set ::x 1\n::tcltest::test s d -body {unset x}\n::tcltest::test u d -body {set x 2}",
+            false,
+        ),
+        (
+            "set ::x 1\n::tcltest::test s d -constraints never -body {unset x}",
+            false,
+        ),
+    ]
+    .map(|(before, unset)| {
+        let source = format!("package require tcltest\n{before}\n{read}\n");
+        (source, unset)
+    });
+    for release in ["8.4", "8.6", "9.1"] {
+        for (source, unset) in &cases {
+            let found = w210_positions(source, &format!("tcl{release}"));
+            assert_eq!(!found.is_empty(), *unset, "tcl{release}: {source}");
+        }
+    }
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, unset) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stdout).contains("can't read \"x\"");
+            assert_eq!(missing, *unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
+/// Checks each program's W210 against whether tclsh finds `x` unset.
+fn check_missing_x(cases: &[(&str, bool)]) {
+    for release in ["8.4", "8.6", "9.1"] {
+        for (source, unset) in cases {
+            let found = w210_positions(source, &format!("tcl{release}"));
+            assert_eq!(!found.is_empty(), *unset, "tcl{release}: {source}");
+        }
+    }
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, unset) in cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            let output = [run.stdout, run.stderr].concat();
+            let missing = String::from_utf8_lossy(&output).contains("can't read \"x\"");
+            assert_eq!(missing, *unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
+/// #3118, #3469: a test body that ran on every path to a read may have bound
+/// the variable, whether plain code or a later test reads it.
+#[test]
+fn w210_a_test_binds_for_code_after_it_3118_3469() {
+    check_missing_x(&[
+        (
+            "package require tcltest\n::tcltest::test a {} -body {set x 1}\nputs $x\n",
+            false,
+        ),
+        (
+            "package require tcltest\n::tcltest::test a {} -body {set ::x 1}\nputs $x\n",
+            false,
+        ),
+        (
+            "package require tcltest\n::tcltest::test a {} -body {set x 1}\nif {1} {puts $x}\n",
+            false,
+        ),
+        (
+            "package require tcltest\nif {1} {::tcltest::test a {} -body {set x 1}}\n::tcltest::test b {} -body {puts $x}\n",
+            false,
+        ),
+        (
+            "package require tcltest\nputs $x\n::tcltest::test a {} -body {set x 1}\n",
+            true,
+        ),
+        (
+            "package require tcltest\n::tcltest::test a {} -body {set y 1}\nputs $x\n",
+            true,
+        ),
+        (
+            "package require tcltest\n::tcltest::test a {} -constraints never -body {set x 1}\nputs $x\n",
+            true,
+        ),
+        (
+            "package require tcltest\n::tcltest::test a {} -body {set x 1}\nunset x\nputs $x\n",
+            true,
+        ),
+        (
+            "package require tcltest\n::tcltest::test a {} -body {set x 1}\n::tcltest::test b {} -body {unset x}\nputs $x\n",
+            true,
+        ),
+        (
+            "package require tcltest\nif {0} {::tcltest::test a {} -body {set x 1}}\n::tcltest::test b {} -body {puts $x}\n",
+            true,
+        ),
+    ]);
+}
+
+/// #3274: a rename keeps what the command does with an unset name.
+#[test]
+fn w210_a_renamed_query_is_no_read_3274() {
+    check_missing_x(&[
+        (
+            "rename info add\nproc p {} {\n    add exists x\n}\np\n",
+            false,
+        ),
+        (
+            "rename info add\nproc p {} {\n    add exists x\n    puts $x\n}\np\n",
+            true,
+        ),
+        ("rename set put\nproc p {} {\n    put x\n}\np\n", true),
+    ]);
 }

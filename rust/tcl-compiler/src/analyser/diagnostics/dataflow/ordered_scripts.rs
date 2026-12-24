@@ -42,6 +42,7 @@ use crate::naming::{bareword_resolution_candidates, qualify};
 use crate::realm::HeadVerdict;
 use crate::registry_invocation::effective_invocation_word;
 use crate::segmenter::segment_commands_with_offset_and_config;
+use crate::ssa::Version;
 use crate::tcl_expr_eval::{
     ConditionReading, EdgeFacts, EnvValue, PlaceFact, condition_edge_facts,
     eval_tcl_expr_with_policy,
@@ -2284,13 +2285,93 @@ fn projection_calls<'a>(
     (calls, host_count)
 }
 
+/// What the replays of a function's ordered scripts say of its other reads.
+#[derive(Default)]
+pub(super) struct Replays {
+    /// The calls whose own reads the replay reported.
+    pub projected: FxHashSet<(BlockId, i32)>,
+    /// The places each script that a constraint cannot skip leaves.
+    completed: Vec<((BlockId, i32), Facts)>,
+}
+
+impl Replays {
+    /// Whether a script on every path to `at` of the root frame bound `name`,
+    /// which no statement there binds or unsets and no other script may unset.
+    /// The host may skip a script, so this is a possible binding, not a proof.
+    pub fn may_have_bound(
+        &self,
+        fu: &FunctionUnit,
+        (block, index): (BlockId, i32),
+        (name, version): (&str, Version),
+    ) -> bool {
+        if !fu.cfg.root_frame
+            || self.completed.is_empty()
+            || fu
+                .ssa
+                .var_symbol(name)
+                .is_some_and(|symbol| fu.ssa.binding_version(symbol, version) != 0)
+        {
+            return false;
+        }
+        let ends = |leaves: EarlierScript| {
+            self.completed
+                .iter()
+                .filter(move |(_, facts)| facts.leave(name, false) == leaves)
+                .map(|(at, _)| *at)
+        };
+        ends(EarlierScript::Unbinds).next().is_none()
+            && ends(EarlierScript::Binds).any(|(from, at)| {
+                if from == block {
+                    index < 0 || at < index
+                } else {
+                    !reaches_without(fu, block, from)
+                }
+            })
+    }
+}
+
+/// The version of `name` that reaches statement `index` of `block`.
+fn version_before(fu: &FunctionUnit, (block, index): (BlockId, i32), name: &str) -> Version {
+    let (Some(symbol), Some(body), Ok(index)) = (
+        fu.ssa.var_symbol(name),
+        fu.ssa.blocks.get(&block),
+        usize::try_from(index),
+    ) else {
+        return 0;
+    };
+    body.statements[..index]
+        .iter()
+        .rev()
+        .find_map(|statement| statement.defs.get(&symbol))
+        .or_else(|| body.entry_versions.get(&symbol))
+        .copied()
+        .unwrap_or_default()
+}
+
+/// Whether an executable path reaches `to` without entering `avoided`.
+fn reaches_without(fu: &FunctionUnit, to: BlockId, avoided: BlockId) -> bool {
+    let mut seen = FxHashSet::default();
+    let mut work = vec![fu.ssa.entry];
+    while let Some(block) = work.pop() {
+        if block == avoided || !seen.insert(block) {
+            continue;
+        }
+        if block == to {
+            return true;
+        }
+        let edges = fu.sccp.executable_edges.iter();
+        work.extend(edges.filter(|(from, _)| *from == block).map(|(_, to)| *to));
+    }
+    false
+}
+
 pub(super) fn collect(
     analyser: &Analyser,
     fu: &FunctionUnit,
     frame: &ReadFrame<'_>,
     first: &mut std::collections::HashMap<String, Span>,
-) -> FxHashSet<(BlockId, i32)> {
-    let mut projected = FxHashSet::default();
+) -> Replays {
+    let mut projected = Replays::default();
     let Some(registry) = analyser.registry.as_deref() else {
         return projected;
     };
@@ -2307,7 +2388,12 @@ pub(super) fn collect(
         .collect();
     let (mut calls, host_count) =
         projection_calls(analyser, registry, &declared_heads, fu, frame, base);
-    calls.sort_unstable_by_key(|call| (call.block, call.index));
+    // In execution order: a block's scripts see those of the blocks before it.
+    let order: FxHashMap<BlockId, usize> = crate::cell_reads::rpo(&fu.cfg)
+        .into_iter()
+        .zip(0..)
+        .collect();
+    calls.sort_unstable_by_key(|call| (order.get(&call.block), call.block, call.index));
     // Other selected scripts may have installed a trace beyond this replay.
     let trace_possible = !frame.initial_global
         || frame.trace_evidence != TraceEvidence::TopLevelTraceFree
@@ -2333,7 +2419,15 @@ pub(super) fn collect(
             });
         let entry = |name: &str| {
             let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed);
-            if fact == Existence::Unbound && inherited.contains(name) {
+            if fact == Existence::Unbound
+                && (inherited.contains(name)
+                    || (selected_script
+                        && projected.may_have_bound(
+                            fu,
+                            (block, index),
+                            (name, version_before(fu, (block, index), name)),
+                        )))
+            {
                 Existence::Pending
             } else {
                 fact
@@ -2368,8 +2462,11 @@ pub(super) fn collect(
         };
         if let Some(flow) = call.replay(&mut reads, base) {
             keep_first(first, ordered);
-            projected.insert((block, index));
+            projected.projected.insert((block, index));
             if let Projection::Phases(phases) = projection {
+                if let (Some(facts), None) = (&flow.normal, phases.guard) {
+                    projected.completed.push(((block, index), facts.clone()));
+                }
                 if let (Some(facts), Ok(at)) = (&flow.normal, usize::try_from(index)) {
                     replayed.insert((block, at), (facts.clone(), phases.guard.is_some()));
                 }
@@ -2422,7 +2519,17 @@ fn prior_script_writes(
     }
     let from = usize::try_from(prior_index + 1).expect("projection index");
     let to = usize::try_from(index).expect("projection index");
-    let between = &fu.ssa.blocks[&block].statements[from..to];
+    let statements = &fu.ssa.blocks[&block].statements;
+    let host = statements[from - 1].statement.span();
+    // The effects lowering gives the host itself, whose replay says more
+    // (#3146).
+    let own = statements[from..to]
+        .iter()
+        .take_while(|entry| {
+            entry.statement.synthetic_marker().is_some() && entry.statement.span() == host
+        })
+        .count();
+    let between = &statements[from + own..to];
     names
         .iter()
         .filter(|name| {

@@ -1813,9 +1813,16 @@ impl CfgBuilder<'_> {
         if self.caught_by_handler(&run_end, &body_block, &chain, &handler_blocks) {
             self.handler_caught.insert(run_end);
         }
-        // Success path reaches end.
+        // The success path reaches the end through the handler that takes `ok`,
+        // where there is one (#3275).
         if !handlers.is_empty() {
-            self.ensure_goto(&post_body, &end_block, Some(*span));
+            let next = chain
+                .first_taking(tcl_registry::completion::CompletionCode::Ok)
+                .filter(|_| self.faithful_exceptions)
+                .map_or(end_block.as_str(), |taken| {
+                    handler_blocks[chain.owner(taken)].as_str()
+                });
+            self.ensure_goto(&post_body, next, Some(*span));
         }
         self.route_caught_loop_jumps(
             &chain,
