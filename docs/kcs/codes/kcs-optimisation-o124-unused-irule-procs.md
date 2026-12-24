@@ -39,6 +39,7 @@ The proc is commented out, not deleted, and a header line says why.
 ## Safety conditions
 
 - Skipped when the proc is called from any `when` event block, directly or indirectly.
+- Skipped for every proc when the iRule runs a proc by a computed name, such as `call $name`. Any proc may be the one it names.
 - Skipped when the proc name matches a pattern registered as externally callable.
 
 ## How to disable

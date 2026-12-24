@@ -3200,6 +3200,7 @@ pub struct OptCalleeSummary {
     pub writes_global: bool,
     pub has_barrier: bool,
     pub has_unknown_calls: bool,
+    pub calls_computed_name: bool,
     pub return_passthrough_param: Option<String>,
     pub return_depends_on_params: Vec<String>,
     /// Per-parameter traits (`upvar` / call-by-name / passthrough / …), sorted —
@@ -3252,6 +3253,7 @@ fn opt_callee_from_summary(s: &ProcSummary) -> OptCalleeSummary {
         writes_global: s.writes_global,
         has_barrier: s.has_barrier,
         has_unknown_calls: s.has_unknown_calls,
+        calls_computed_name: s.calls_computed_name,
         return_passthrough_param: s.return_passthrough_param.clone(),
         return_depends_on_params: s.return_depends_on_params.clone(),
         param_traits,
@@ -3277,6 +3279,7 @@ fn opt_callee_to_summary(o: &OptCalleeSummary) -> ProcSummary {
     s.writes_global = o.writes_global;
     s.has_barrier = o.has_barrier;
     s.has_unknown_calls = o.has_unknown_calls;
+    s.calls_computed_name = o.calls_computed_name;
     s.return_passthrough_param
         .clone_from(&o.return_passthrough_param);
     s.return_depends_on_params

@@ -29,8 +29,8 @@
 //! non-empty body line with `# ` and prepends an explanatory
 //! header line. It runs only for the iRules dialect. If any
 //! reachable proc has a `has_barrier` flag (dynamic dispatch —
-//! `eval`, `uplevel`, etc.), the pass bails out to avoid false
-//! positives.
+//! `eval`, `uplevel`, etc.) or runs a procedure by a computed name
+//! (`call $name`), the pass bails out to avoid false positives.
 
 use std::collections::HashSet;
 use tcl_core_types::DiagCode;
@@ -86,13 +86,13 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     let reachable = reachable_procs(&event_procs, &ctx.interproc);
 
     // Conservative escape hatch: any reachable proc with a
-    // dynamic barrier could dynamically dispatch to an otherwise
+    // dynamic barrier or a computed procedure name could dynamically dispatch to an otherwise
     // "unused" proc, so suppress O124 entirely. `has_unknown_calls`
     // is deliberately not checked — it fires for impure built-in
     // commands (`pool`, `puts`, …) that cannot invoke user procs.
     for qname in &reachable {
         if let Some(summary) = ctx.interproc.procedures.get(qname)
-            && summary.has_barrier
+            && (summary.has_barrier || summary.calls_computed_name)
         {
             return;
         }
@@ -187,6 +187,7 @@ mod tests {
         let mut s = ProcSummary::unknown(name);
         s.calls = calls.iter().map(|c| (*c).to_owned()).collect();
         s.has_barrier = barrier;
+        s.calls_computed_name = false;
         s
     }
 

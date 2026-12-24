@@ -183,9 +183,10 @@ O109 and O108 may remove it ([optimisation-passes.md](optimisation-passes.md)).
 `writes_global` and `has_unknown_calls` are OR-ed across the whole transitive
 closure, not copied from local facts, so a proc that only writes a global via
 a callee still reports `true`.  `has_barrier` is **not** widened this way — it
-stays the procedure's own local fact, which is why O124's dynamic-dispatch
-guard checks `has_barrier` on every reachable proc individually rather than
-just on the event handlers.  `summarise_returns` collapses the `ReturnKind`
+stays the procedure's own local fact, as does `calls_computed_name` (a
+procedure run by a computed name, `call $name`), which is why O124's
+dynamic-dispatch guard checks both on every reachable proc individually rather
+than just on the event handlers.  `summarise_returns` collapses the `ReturnKind`
 list and the seedless run's answer into `(returns_constant, constant_return,
 return_passthrough_param, return_depends_on_params)`. Where the seedless run
 was made, the constant is its answer: the one value every exit gives, or

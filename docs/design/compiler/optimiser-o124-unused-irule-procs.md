@@ -37,6 +37,9 @@ from event handlers through `call` indirection and flags unreachable procs.
   `has_barrier` (`eval`, `uplevel`, and the rest of the dynamic-barrier
   set), the pass returns without reporting anything.  The dynamic code could
   invoke any proc at runtime.
+- **A procedure run by a computed name** — `call $name`, `call [pick]` or
+  `$cmd …` in any *reachable* body (`ProcSummary::calls_computed_name`) keeps
+  every proc of the rule, also where the name's value is known.
 
   `has_unknown_calls` is deliberately **not** part of this guard: it is set
   by ordinary impure built-ins (`pool`, `puts`, …) that cannot invoke a user
