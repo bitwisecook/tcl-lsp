@@ -1438,8 +1438,10 @@ impl<'a> CfgBuilder<'a> {
     ) -> Vec<Statement> {
         let (mut barrier, mut unseen) = (false, false);
         let mut passed = BTreeSet::new();
+        let mut links = crate::var_observability::State::new();
         for script in scripts {
             crate::ir::for_each_statement(script, &mut |inner| {
+                crate::var_observability::stmt_gen(inner, &mut links, self.registry);
                 let own: &[String] = match inner {
                     Statement::Call { defs, .. } => defs,
                     _ => &[],
@@ -1469,6 +1471,9 @@ impl<'a> CfgBuilder<'a> {
             });
         }
         let mut effects = Vec::new();
+        if !links.is_empty() {
+            effects.push(crate::var_observability::script_links_marker(span, links));
+        }
         if !written.is_empty() {
             effects.push(Self::arm_writes_marker(span, written));
         }

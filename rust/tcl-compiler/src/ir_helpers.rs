@@ -936,14 +936,11 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
             tokens,
             ..
         } => {
-            for arg in invoked_word_surfaces(
-                canonical_command.as_deref().unwrap_or(command.as_str()),
-                args,
-                tokens.as_ref(),
-                registry,
-            ) {
+            let lookup = canonical_command.as_deref().unwrap_or(command.as_str());
+            for arg in invoked_word_surfaces(lookup, args, tokens.as_ref(), registry) {
                 push_command_substitution_text(arg, &mut surfaces);
             }
+            opaque |= template_escapes_command(lookup, args, tokens.as_ref(), registry);
         }
         Statement::Return {
             value,
@@ -1953,6 +1950,15 @@ fn walk_in_frame_words(
     // catalogue, so it asks the same owner with no declarations attached.
     let surface = tcl_registry::model::DocumentCommandSurface::new(context.registry, None);
     let indices = in_frame_expression_arg_indices(lookup, &args, &surface);
+    let substitutes = surface
+        .commands()
+        .get(lookup)
+        .is_some_and(|spec| spec.traits.contains(Traits::PERFORMS_SUBSTITUTION));
+    out.opaque |= substitutes
+        && words
+            .iter()
+            .skip(1)
+            .any(|word| !word.braced_literal && has_escaped_bracket(&word.raw));
     let concatenated = surface.commands().get(lookup).is_some_and(|spec| {
         spec.traits
             .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
@@ -2161,6 +2167,33 @@ fn invoked_word_surfaces<'a>(
                 && (templates || !braced.contains(idx) || evaluated.contains(idx))
         })
         .map(|(_, arg)| arg.as_str())
+}
+
+/// Whether a `subst` template gains a `[` when the backslashes of its word are
+/// read, as `"\[set i 7]"` does (#3506). The written word does not show it.
+fn template_escapes_command(
+    lookup: &str,
+    args: &[String],
+    tokens: Option<&CommandTokens>,
+    registry: &CommandRegistry,
+) -> bool {
+    registry
+        .get(lookup)
+        .is_some_and(|spec| spec.traits.contains(Traits::PERFORMS_SUBSTITUTION))
+        && args.iter().enumerate().any(|(index, arg)| {
+            !tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(index))
+                && has_escaped_bracket(arg)
+        })
+}
+
+/// Whether reading the backslashes of `word` gives a `[` that opens nothing in
+/// the word as written.
+fn has_escaped_bracket(word: &str) -> bool {
+    let brackets = |text: &[u8]| text.iter().filter(|&&byte| byte == b'[').count();
+    word.contains('\\')
+        && (word.contains("\\[")
+            || brackets(&tcl_syntax::backslash::decode_bytes(word.as_bytes()))
+                > brackets(word.as_bytes()))
 }
 
 /// Whether a `subst` call may run a `[…]` of its template: `-nocommands` leaves

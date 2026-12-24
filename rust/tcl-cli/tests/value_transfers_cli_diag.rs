@@ -3832,3 +3832,57 @@ fn w210_a_condition_that_writes_keeps_the_names_bound_before_it_3126() {
     let source = format!("proc p {{c}} {{while {{[string equal a $c]}} {{set x 2}}; {test}}}\n");
     assert!(!w210_positions(&source, "tcl8.6").is_empty(), "{source}");
 }
+
+/// #3413: a store silences only the handlers that may run after it.
+#[test]
+fn w210_a_handler_ahead_of_every_store_reads_nothing_3413() {
+    let handler = |head: &str, body: &str| format!("when {head} {{\n    {body}\n}}\n");
+    let accepted =
+        |priority: u32, body: &str| handler(&format!("CLIENT_ACCEPTED priority {priority}"), body);
+    let (read, store) = ("log local0. $v", "set v 1");
+    for (source, reported) in [
+        (
+            handler("CLIENT_ACCEPTED", "pool $v")
+                + &handler("HTTP_REQUEST", store)
+                + &handler("HTTP_RESPONSE", read),
+            vec![(2, 10)],
+        ),
+        (
+            accepted(100, read) + &accepted(200, store) + &accepted(300, read),
+            vec![(2, 17)],
+        ),
+        (
+            handler("HTTP_REQUEST", store) + &handler("HTTP_RESPONSE", read),
+            vec![],
+        ),
+    ] {
+        assert_eq!(w210_positions(&source, "f5-irules"), reported, "{source}");
+    }
+}
+
+/// #3397: a later event reads through a link, a computed name or a query.
+#[test]
+fn w211_a_read_that_does_not_name_the_variable_uses_the_store_3397() {
+    let program = |store: &str, read: &str| {
+        format!("when CLIENT_ACCEPTED {{\n    {store}\n}}\nwhen HTTP_REQUEST {{\n    {read}\n}}\n")
+    };
+    let unused = |source: &str| {
+        diagnostics_at(source, "f5-irules", &["W211"])
+            .iter()
+            .any(|(_, _, code)| code == "W211")
+    };
+    for (store, read) in [
+        ("set v a1", "upvar 0 v w; log local0. $w"),
+        ("set v a1", "set n v; log local0. [set $n]"),
+        ("set v a1", "log local0. [info vars]"),
+        ("set v(k) a1", "log local0. [array get v]"),
+        ("set v(k) a1", "log local0. [array names v]"),
+        ("set v(k) a1", "log local0. [array size v]"),
+        ("set v(k) a1", "log local0. [array exists v]"),
+    ] {
+        let source = program(store, read);
+        assert!(!unused(&source), "{source}");
+    }
+    let source = program("set v a1", "log local0. a");
+    assert!(unused(&source), "{source}");
+}

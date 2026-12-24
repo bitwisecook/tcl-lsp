@@ -78,7 +78,7 @@ use tcl_core_types::DiagCode;
 
 use tcl_lexer::Span;
 
-use crate::compilation_unit::CompilationUnit;
+use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 
 /// Depth cap shared by every pass's `Script`/`Statement` body-recursion walk
 /// (`propagation`, `expr_simplify`, `pattern_recognition`,
@@ -515,21 +515,64 @@ pub fn run_passes(ctx: &mut PassContext<'_>, cu: &CompilationUnit, passes: &[Pas
         }
     }
     drop_non_ascii_folds(ctx);
+    drop_rewrites_beside_quoted_names(ctx, cu);
     drop_rewrites_outside_the_source(&mut ctx.optimisations, cu.source.len());
+}
+
+/// Drop each rewrite `wrong` picks. A group goes as one.
+fn drop_rewrites(optimisations: &mut Vec<Optimisation>, wrong: impl Fn(&Optimisation) -> bool) {
+    let groups: HashSet<u32> = optimisations
+        .iter()
+        .filter(|opt| wrong(opt))
+        .filter_map(|opt| opt.group)
+        .collect();
+    optimisations
+        .retain(|opt| !wrong(opt) && opt.group.is_none_or(|group| !groups.contains(&group)));
 }
 
 /// Drop each rewrite of text that is not in the source: a pass found it in a
 /// carried script ([`crate::carried`]), whose text the document does not hold
-/// where it runs (#3289). A group goes as one.
+/// where it runs (#3289).
 pub(super) fn drop_rewrites_outside_the_source(optimisations: &mut Vec<Optimisation>, len: usize) {
-    let outside = |opt: &Optimisation| opt.span.end() as usize > len;
-    let groups: HashSet<u32> = optimisations
+    drop_rewrites(optimisations, |opt| opt.span.end() as usize > len);
+}
+
+/// Whether a word has to quote `name` to spell it. The passes read and print a
+/// name as its word is written, so `a\ b` and `{a b}` are two variables to them
+/// and neither is printed as a word (#3400). A computed one (`[f $x]`) is not
+/// counted.
+fn needs_quoting(name: &str) -> bool {
+    let quoted = |c: char| c.is_ascii_whitespace() || "\"{}];".contains(c);
+    name.contains('\\') || (!name.contains(['$', '[']) && name.contains(quoted))
+}
+
+/// Drop each rewrite in a body that uses a name [`needs_quoting`] picks. One
+/// used outside every procedure drops all that are in none.
+fn drop_rewrites_beside_quoted_names(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
+    let quotes = |unit: &FunctionUnit| unit.ssa.var_names().iter().any(|name| needs_quoting(name));
+    let outside_quotes = std::iter::once(&cu.top_level)
+        .chain(cu.methods.values())
+        .chain(cu.body_units.values())
+        .any(quotes);
+    let quoting: HashSet<&String> = cu
+        .procedures
         .iter()
-        .filter(|opt| outside(opt))
-        .filter_map(|opt| opt.group)
+        .filter_map(|(name, unit)| quotes(unit).then_some(name))
         .collect();
-    optimisations
-        .retain(|opt| !outside(opt) && opt.group.is_none_or(|group| !groups.contains(&group)));
+    if !outside_quotes && quoting.is_empty() {
+        return;
+    }
+    let procedures = &cu.ir_module.procedures;
+    drop_rewrites(&mut ctx.optimisations, |opt| {
+        let mut around = procedures
+            .iter()
+            .filter(|(_, procedure)| {
+                procedure.span.start() <= opt.span.start() && opt.span.end() <= procedure.span.end()
+            })
+            .peekable();
+        (outside_quotes && around.peek().is_none())
+            || around.any(|(name, _)| quoting.contains(name))
+    });
 }
 
 /// Drop each constant-folding rewrite that writes text the target does not
@@ -537,22 +580,12 @@ pub(super) fn drop_rewrites_outside_the_source(optimisations: &mut Vec<Optimisat
 /// non-ASCII character where some release reads the script in `encoding
 /// system` (8.4–8.6, or a profile that names no release). There a value
 /// computed from code points (`format %c 233`) reads back as its UTF-8
-/// bytes, and nothing tells it from text the program spelled (#2248). A
-/// group goes as one.
+/// bytes, and nothing tells it from text the program spelled (#2248).
 fn drop_non_ascii_folds(ctx: &mut PassContext<'_>) {
     let source = tcl_registry::value_transfer::TargetSemantics::of(ctx.dialect).source;
-    let writes_non_ascii = |opt: &Optimisation| {
+    drop_rewrites(&mut ctx.optimisations, |opt| {
         opt.code.opt_category() == Some(tcl_core_types::OptCategory::ConstantFolding)
             && !source.round_trips(&opt.replacement)
-    };
-    let groups: HashSet<u32> = ctx
-        .optimisations
-        .iter()
-        .filter(|opt| writes_non_ascii(opt))
-        .filter_map(|opt| opt.group)
-        .collect();
-    ctx.optimisations.retain(|opt| {
-        !writes_non_ascii(opt) && opt.group.is_none_or(|group| !groups.contains(&group))
     });
 }
 

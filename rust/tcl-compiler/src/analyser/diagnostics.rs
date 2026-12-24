@@ -256,7 +256,7 @@ pub enum BodyFrame<'a> {
 ///
 /// The first is `cross_event_defs | cross_event_imports`: a variable another
 /// event on the same connection reads is not a dead store here.  The second is
-/// `cross_event_imports` alone: a variable another event *defines* (and the
+/// the handler's own `handler_imports`: a variable another event *defines* (and the
 /// event registry's scope gate accepted the pair) is already set by the time
 /// this event reads it — `set g 1` in `HTTP_REQUEST` feeds `set x $g` in
 /// `HTTP_RESPONSE`, so that read is not read-before-set.
@@ -280,7 +280,11 @@ fn when_proc_cross_event_names(
             .chain(scope.cross_event_imports.iter())
             .cloned()
             .collect(),
-        scope.cross_event_imports.iter().cloned().collect(),
+        scope
+            .handler_imports
+            .get(qname)
+            .cloned()
+            .unwrap_or_default(),
     )
 }
 
