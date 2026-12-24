@@ -3240,11 +3240,12 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JghmUr363WQKN5Hrc (takes over from session_017u5g3LPkqhsb9iAmojSDSd)
-- State: working: suites and gates of claude/2.2.8-11-3071 for 16's combined runtime PR
-- Last check-in: 2026-12-24T16:58Z
+- State: Suites passed on both branches for 16's PR; gates being repeated; second batch and #3512 in progress
+- Last check-in: 2026-12-24T17:27Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
+  - 17:32Z 3258 a672ad2731; 3071 30bc36324f; 3008 in progress (also #3529)
   - 2026-12-24T16:58Z `claude/2.2.8-11-3008` at `02e1d319b9` now also fixes #3276 (a bracketed script whose quoted braces do not balance was pushed as a braced word). It holds `9b3e8343ab` of the 3071 branch. Suites not run yet. `claude/2.2.8-11-3071` at `9b3e8343ab`: the last suites are running on Rust 1.101.0, then its gates.
   - 2026-12-24T15:44Z claude/2.2.8-11-3258 at a672ad273 (#3247 #3257 #3258 #3261 #3363 #3364 #3366 #3502; its suites passed before the merge of rust, only the known local cache-directory failure); claude/2.2.8-11-3071 at b4e613b93 adds #3071 #3076 #3077 #3186, checks running. No PR from 11 for either
   - 2026-12-24T15:37Z New, no PR: `claude/2.2.8-11-3071` (#3071, #3076, #3077, #3186; suites running), `claude/2.2.8-11-3008` (#3008, #3518). Filed #3518 (tclvm `file delete`) and #3519 (standalone runtime dict and alias gaps), both unmarked
