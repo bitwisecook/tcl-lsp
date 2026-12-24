@@ -19,11 +19,11 @@
 //! `scan` — parse a string under a format (the `sscanf` analogue). The matching
 //! engine is shared (`tcl_cmd_core::scan`); this is the runtime's thin adapter:
 //! it reads argv as code points, calls [`scan_text`], then either assigns the
-//! scanned values to `varName`s (returning the conversion count, `-1` on EOF
-//! before any conversion) or, with no vars, collects them into a list (*inline*
+//! scanned values to `varName`s (returning their count, `-1` on an underflow) or, with no vars, collects them into a list (*inline*
 //! mode).
 
-use tcl_cmd_core::scan::{scan_text, validate_format, Scanned};
+use tcl_cmd_core::scan::{scan_text, Scanned};
+use tcl_dialect::TclVersion;
 
 use crate::interp::{drop_fresh, obj_bytes, Code, Interp};
 use crate::obj::{new_double_obj, new_string_bytes, new_wide_int_obj, TclObj};
@@ -38,6 +38,11 @@ pub fn install(interp: &mut Interp) {
 fn scanned_obj(v: &Scanned) -> *mut TclObj {
     match v {
         Scanned::Int(n) => new_wide_int_obj(*n),
+        Scanned::Big {
+            negative,
+            radix,
+            digits,
+        } => crate::bignum::from_big_digits(*negative, *radix, digits),
         Scanned::Double(d) => new_double_obj(*d),
         Scanned::Str(s) => new_string_bytes(s.as_bytes()),
     }
@@ -52,24 +57,14 @@ fn scan_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         .chars()
         .collect();
     let vars = &argv[3..];
-    let inline = vars.is_empty();
+    let release = interp.runtime_version();
+    let outcome = match scan_text(&input, &fmt, vars.len(), release) {
+        Ok(outcome) => outcome,
+        Err(error) => return interp.report_cmd_error(error),
+    };
 
-    // Reject malformed format strings up front, as C's `ValidateFormat` does.
-    if let Err(msg) = validate_format(&fmt, vars.len()) {
-        return interp.set_error(msg.as_bytes());
-    }
-
-    let outcome = scan_text(
-        &input,
-        &fmt,
-        interp.runtime_version().string_character_model(),
-    );
-
-    if inline {
-        // The list of scanned values; a failed (trailing) conversion renders as
-        // an empty string, but an outright EOF-before-anything is empty (the
-        // analogue of variable mode's -1).
-        if outcome.values.is_empty() || (outcome.nconv == 0 && outcome.eof_before_conv) {
+    if vars.is_empty() {
+        if outcome.underflow {
             interp.set_result_bytes(b"");
             return Code::Ok;
         }
@@ -84,21 +79,20 @@ fn scan_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         interp.set_result(crate::list::new_list_obj(&objs));
         return Code::Ok;
     }
-
-    // Variable mode: assign each successful value to its var, return the count
-    // (or -1 if EOF hit before any conversion matched).
-    if outcome.nconv == 0 && outcome.eof_before_conv {
+    if outcome.underflow {
         interp.set_result(new_wide_int_obj(-1));
         return Code::Ok;
     }
+    // Every value is stored, whatever becomes of the ones before it. 8.4 and
+    // 8.5 name each variable that refused, and 8.6 keeps the first error.
     let mut assigned = 0;
-    for (v, &var) in outcome.values.iter().zip(vars.iter()) {
-        let Some(value) = v else { break };
+    let mut refused = Vec::new();
+    let mut failure = None;
+    for (v, &var) in outcome.values.iter().zip(vars) {
+        let Some(value) = v else { continue };
+        assigned += 1;
         let name = obj_bytes(var);
-        // `arr(a)` writes the array *element*, not a literal scalar named
-        // `arr(a)` — the same `split_array_ref` +
-        // `var_set`/`var_set_elem` routing `set` uses, so this doesn't
-        // hand-roll a second name parser.
+        // `arr(a)` writes the array *element*, by the same routing `set` uses.
         let (base, elem) = crate::frame::split_array_ref(&name);
         let o = scanned_obj(value);
         let stored = match &elem {
@@ -107,14 +101,20 @@ fn scan_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         };
         if let Err(e) = stored {
             drop_fresh(o);
-            // Surface the real variable error (`: variable is array`, …) the way
-            // the VM and the other writers do (scan-8.12..8.16).
-            return crate::builtins::var_error(interp, &name, e);
+            refused.extend_from_slice(b"couldn't set variable \"");
+            refused.extend_from_slice(&name);
+            refused.push(b'"');
+            failure.get_or_insert((name, e));
         }
-        assigned += 1;
     }
-    interp.set_result(new_wide_int_obj(assigned as i64));
-    Code::Ok
+    match failure {
+        None => {
+            interp.set_result(new_wide_int_obj(assigned));
+            Code::Ok
+        }
+        Some(_) if release < TclVersion::V8_6 => interp.set_error(&refused),
+        Some((name, e)) => crate::builtins::var_error(interp, &name, e),
+    }
 }
 
 #[cfg(test)]
