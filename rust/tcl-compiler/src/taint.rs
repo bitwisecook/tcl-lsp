@@ -99,7 +99,7 @@
 //! [`Traits::TAINT_SINK`] / [`Traits::EVALUATES_CODE`] plus each spec's
 //! declared output/log sink code) rather than matching command names.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::fmt::Write as _;
 use tcl_core_types::{DiagCode, DiagFamily};
 
@@ -1992,16 +1992,15 @@ struct BodyWrites {
     names: BTreeSet<String>,
     /// The names the statement also writes, or passes by name, elsewhere.
     elsewhere: BTreeSet<String>,
-    /// Whether a loop among the substitutions may run a body more than once.
-    repeats: bool,
+    /// Where a loop may run a body more than once, the writers that read each
+    /// name; empty where none does.
+    readers: BTreeMap<String, Vec<usize>>,
 }
 
 struct BodyWriter {
     names: Vec<String>,
     head: String,
     args: Vec<String>,
-    /// The names of [`BodyWrites::names`] its words substitute.
-    reads: Vec<String>,
     /// The nested script it is a command of.
     script: Option<usize>,
     /// Those of its names that a later command of that script replaces
@@ -2009,26 +2008,13 @@ struct BodyWriter {
     passing: Vec<String>,
 }
 
-/// The texts of `args` as `head` meets them, a braced word that substitutes
-/// nothing (`set b {$a}`) left empty: its text would read as a substitution. A
-/// script or an expression keeps its own.
-fn evaluated_words(
-    head: &crate::ir_helpers::CommandWord,
-    args: &[crate::ir_helpers::CommandWord],
-    registry: &CommandRegistry,
-) -> Vec<String> {
-    let refs: Vec<&str> = args.iter().map(|word| word.text.as_str()).collect();
-    let evaluated: BTreeSet<usize> = [ArgRole::Body, ArgRole::Expr]
-        .into_iter()
-        .flat_map(|role| registry.arg_indices_for_role(&head.text, &refs, role))
-        .collect();
+/// The texts of `args` for what a command stores, a braced word that
+/// substitutes nothing (`set b {$a}`) left empty: its text would read as a
+/// substitution.
+fn substituted_words(args: &[crate::ir_helpers::CommandWord]) -> Vec<String> {
     args.iter()
-        .enumerate()
-        .map(|(index, word)| {
-            let literal = word.braced_literal
-                && !evaluated.contains(&index)
-                && word.text.contains(['$', '[']);
-            if literal {
+        .map(|word| {
+            if word.braced_literal && word.text.contains(['$', '[']) {
                 String::new()
             } else {
                 word.text.clone()
@@ -2104,12 +2090,7 @@ impl BodyWrites {
                 writers.push(BodyWriter {
                     names,
                     head: head.text.clone(),
-                    args: evaluated_words(head, args, registry),
-                    reads: args
-                        .iter()
-                        .filter(|word| !word.braced_literal)
-                        .flat_map(|word| arg_var_names(&word.text, config))
-                        .collect(),
+                    args: substituted_words(args),
                     script: embedded.script_of(position),
                     passing: Vec::new(),
                 });
@@ -2119,15 +2100,25 @@ impl BodyWrites {
             .iter()
             .flat_map(|writer| writer.names.iter().cloned())
             .collect();
-        for writer in &mut writers {
-            writer.reads.retain(|name| names.contains(name));
-        }
+        let mut readers: BTreeMap<String, Vec<usize>> = BTreeMap::new();
         let repeats = embedded.all_commands().any(|command| {
             command
                 .first()
                 .is_some_and(|head| registry.is_loop_command(&head.text))
         });
-        if !repeats && !embedded.has_protected_script() {
+        if repeats {
+            for (index, writer) in writers.iter().enumerate() {
+                let read: BTreeSet<String> = writer
+                    .args
+                    .iter()
+                    .flat_map(|arg| arg_var_names(arg, config))
+                    .filter(|name| names.contains(name))
+                    .collect();
+                for name in read {
+                    readers.entry(name).or_default().push(index);
+                }
+            }
+        } else if !embedded.has_protected_script() {
             let mut replaced: FxHashSet<(usize, String)> = FxHashSet::default();
             for writer in writers.iter_mut().rev() {
                 let Some(script) = writer.script else {
@@ -2144,7 +2135,7 @@ impl BodyWrites {
             writers,
             names,
             elsewhere,
-            repeats,
+            readers,
         })
     }
 
@@ -2173,20 +2164,31 @@ impl BodyWrites {
             .iter()
             .filter_map(|(&var, &version)| Some(((var, version), *taints.get(&(var, version))?)))
             .collect();
-        let mut again = true;
-        while again {
-            again = false;
-            for writer in &self.writers {
-                for (name, stored) in writer.names.iter().zip(writer.stored(uses, &inside, ctx)) {
-                    let place = found.entry(name).or_insert(stored);
-                    let held = place.join(stored);
-                    if !writer.passing.contains(name) {
-                        again |= *place != held && self.repeats;
-                        *place = held;
-                    }
-                    if let Some(var) = ctx.ssa.var_symbol(name) {
-                        let version = uses.get(&var).copied().unwrap_or(0);
-                        inside.insert((var, version), held);
+        let mut pending: VecDeque<usize> = (0..self.writers.len()).collect();
+        let mut queued = vec![true; self.writers.len()];
+        while let Some(index) = pending.pop_front() {
+            queued[index] = false;
+            let writer = &self.writers[index];
+            for (name, stored) in writer.names.iter().zip(writer.stored(uses, &inside, ctx)) {
+                let place = found.entry(name).or_insert(stored);
+                let held = place.join(stored);
+                let changed = *place != held;
+                if !writer.passing.contains(name) {
+                    *place = held;
+                }
+                if let Some(var) = ctx.ssa.var_symbol(name) {
+                    let version = uses.get(&var).copied().unwrap_or(0);
+                    inside.insert((var, version), held);
+                }
+                for &reader in self
+                    .readers
+                    .get(name)
+                    .filter(|_| changed)
+                    .into_iter()
+                    .flatten()
+                {
+                    if !std::mem::replace(&mut queued[reader], true) {
+                        pending.push_back(reader);
                     }
                 }
             }
