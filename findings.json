@@ -3099,9 +3099,9 @@
   {
     "key": "C381",
     "github_issue": 3336,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Miscompile: O100 forwards a quoted `foreach` list that opens on a brace as literal text",
-    "evidence": "Filed by chunk 02 from the independent review of #3295. Miscompile, also in v2.2.7. (2.2.8), chunk 04 with #3306 (A00.107). [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3336)"
+    "evidence": "Verified complete on merged `rust` `3dcd25f30` (PR #3360), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3336#issuecomment-8009569574). History: Filed by chunk 02 from the independent review of #3295. Miscompile, also in v2.2.7. (2.2.8), chunk 04 with #3306 (A00.107). [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3336)"
   },
   {
     "key": "C382",
@@ -3127,9 +3127,9 @@
   {
     "key": "C385",
     "github_issue": 3367,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Miscompile: O115 unwraps an unbraced `[expr $c]`, so the text in `c` is no longer evaluated",
-    "evidence": "Filed by chunk 03. Also on `rust` `c70ddb11b`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3367)"
+    "evidence": "Verified complete on merged `rust` `3dcd25f30` (PR #3360), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3367#issuecomment-8009570429). History: Filed by chunk 03. Also on `rust` `c70ddb11b`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3367)"
   },
   {
     "key": "C386",
@@ -3284,5 +3284,110 @@
     "status": "verified complete",
     "title": "Miscompile: TclVM `break` in the step of a `for` ends the wrong loop",
     "evidence": "PR #3392 merged at `rust` `78331b6bda3f6b316a95fbd27edd4950d099c779`. Clean merge build: 5 of 5 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on them. [Receipts](notes/3316/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3362#issuecomment-8025743653). Issue closed."
+  },
+  {
+    "key": "C408",
+    "github_issue": 3301,
+    "status": "verified complete",
+    "title": "`(a ? b : c) ? d : e` loses its parentheses in `tcl opt` and `tcl minify`",
+    "evidence": "Verified complete on merged `rust` `3dcd25f30` (PR #3360), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3301#issuecomment-8009566952)"
+  },
+  {
+    "key": "C409",
+    "github_issue": 3302,
+    "status": "verified complete",
+    "title": "O122 turns recursion into a loop that keeps the previous call's locals",
+    "evidence": "Verified complete on merged `rust` `b1337f041` (PR #3410), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3302#issuecomment-8025753699)"
+  },
+  {
+    "key": "C410",
+    "github_issue": 3303,
+    "status": "verified complete",
+    "title": "O115 unwraps `[expr {A}] - [expr {B}]` as if it were one `[expr {…}]`",
+    "evidence": "Verified complete on merged `rust` `3dcd25f30` (PR #3360), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3303#issuecomment-8009567371)"
+  },
+  {
+    "key": "C411",
+    "github_issue": 3304,
+    "status": "verified complete",
+    "title": "O101 folds a string `expr` into a command argument without quoting it",
+    "evidence": "Verified complete on merged `rust` `3dcd25f30` (PR #3360), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3304#issuecomment-8009567859)"
+  },
+  {
+    "key": "C412",
+    "github_issue": 3306,
+    "status": "verified complete",
+    "title": "O100 forwards a braced list into `foreach` as a quoted word, so its `$` and `[…]` run",
+    "evidence": "Verified complete on merged `rust` `3dcd25f30` (PR #3360), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3306#issuecomment-8009568289)"
+  },
+  {
+    "key": "C413",
+    "github_issue": 3307,
+    "status": "verified complete",
+    "title": "O100 puts an unbalanced brace inside a braced procedure body",
+    "evidence": "Verified complete on merged `rust` `3dcd25f30` (PR #3360), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3307#issuecomment-8009568656)"
+  },
+  {
+    "key": "C414",
+    "github_issue": 3308,
+    "status": "verified complete",
+    "title": "removing the last command of a procedure changes its return value",
+    "evidence": "Verified complete on merged `rust` `b1337f041` (PR #3410), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3308#issuecomment-8025754360)"
+  },
+  {
+    "key": "C415",
+    "github_issue": 3309,
+    "status": "verified complete",
+    "title": "O104 drops leading and trailing whitespace when it folds `append l \"$x \"`",
+    "evidence": "Verified complete on merged `rust` `3dcd25f30` (PR #3360), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3309#issuecomment-8009569149)"
+  },
+  {
+    "key": "C416",
+    "github_issue": 3310,
+    "status": "verified complete",
+    "title": "O108 deletes a constant but keeps the later command that reads it",
+    "evidence": "Verified complete on merged `rust` `b1337f041` (PR #3410), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3310#issuecomment-8025755005)"
+  },
+  {
+    "key": "C417",
+    "github_issue": 3312,
+    "status": "verified complete",
+    "title": "O107 deletes an unbraced `break` or `continue` body and leaves `if {0}` with no body",
+    "evidence": "Verified complete on merged `rust` `b1337f041` (PR #3410), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3312#issuecomment-8025755779)"
+  },
+  {
+    "key": "C418",
+    "github_issue": 3334,
+    "status": "verified complete",
+    "title": "O112 lets a comment swallow the next command and re-indents strings",
+    "evidence": "Verified complete on merged `rust` `b1337f041` (PR #3410), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3334#issuecomment-8025756463)"
+  },
+  {
+    "key": "C419",
+    "github_issue": 3339,
+    "status": "verified complete",
+    "title": "O112 unwraps a `switch` whose quoted clause list holds an escaped `$`",
+    "evidence": "Verified complete on merged `rust` `b1337f041` (PR #3410), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3339#issuecomment-8025757130)"
+  },
+  {
+    "key": "C420",
+    "github_issue": 3350,
+    "status": "verified complete",
+    "title": "O112 deletes a `switch` on an array element with a computed index",
+    "evidence": "Verified complete on merged `rust` `b1337f041` (PR #3410), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3350#issuecomment-8025757968)"
+  },
+  {
+    "key": "C421",
+    "github_issue": 3357,
+    "status": "verified complete",
+    "title": "O101 folds a quoted `expr` that calls a user math function to its own text",
+    "evidence": "Verified complete on merged `rust` `3dcd25f30` (PR #3360), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3357#issuecomment-8009569980)"
+  },
+  {
+    "key": "C422",
+    "github_issue": 3382,
+    "status": "verified complete",
+    "title": "O113 treats two elements of one array as the same value (`$d(a) < $d(b)` becomes `0`)",
+    "evidence": "Verified complete on merged `rust` `36697f943` (PR #3398), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3382#issuecomment-8013530945)"
   }
 ]
