@@ -2341,8 +2341,28 @@ fn diag_reads_a_proven_option_before_an_unread_callback_is_stored() {
     let written = conflicts("::bibtex::parse -command handle -recordcommand rec\n");
     assert!(written > 0);
     assert_eq!(conflicts(&format!("{option}{parse}")), written);
+    // Each body holds the value until a command that may run the callback.
+    let option = "set o -recordcommand\n";
+    for held in [
+        format!("proc f {{}} {{\n{option}{parse}}}\n"),
+        format!("namespace eval n {{\n{option}{parse}}}\n"),
+        format!("oo::class create C {{method f {{}} {{\n{option}{parse}}}}}\n"),
+        format!("proc f x {{\n{option}if {{$x}} {{puts a}}\nputs [string length b]\n{parse}}}\n"),
+        format!("proc arm {{}} {{after 1 other}}\n{option}puts hi\n{parse}"),
+    ] {
+        assert_eq!(conflicts(&held), written, "{held}");
+    }
     // The callback, a loop's earlier turn or a called body may have changed it.
     for unknown in [
+        format!("namespace eval n {{\n{option}after 1 other\nupdate\n{parse}}}\n"),
+        format!("proc arm {{}} {{after 1 other; update}}\n{option}set x [arm]\n{parse}"),
+        format!(
+            "proc arm {{}} {{after 1 other; update}}\n{option}if {{[arm] eq {{}}}} {{\n{parse}}}\n"
+        ),
+        format!(
+            "proc arm {{}} {{after 1 other; update}}\n{option}::bibtex::parse -command [arm] $o rec\n"
+        ),
+        format!("trace add execution puts enter $h\n{option}puts hi\n{parse}"),
         format!("{option}after 100 other\nupdate\n{parse}"),
         format!("{option}while {{[incr n] < 3}} {{\n{parse}update\n}}\n"),
         format!("proc arm {{}} {{after 1 other; update}}\n{option}arm\n{parse}"),

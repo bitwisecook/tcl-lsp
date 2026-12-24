@@ -67,9 +67,13 @@ use tcl_syntax::word_rules::WordValueRules;
 use crate::cfg_builder::called_bodies::called_prefixes;
 use crate::cfg_builder::global_write_info::{CallerLinks, LinkedWrites, own_frame_global_writes};
 use crate::cfg_builder::{PreparedCfgContext, prepare_cfg_context_bundle};
+use crate::command_binding::ModuleCommandMutations;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::ir::{DeferredWrites, Module, Script, Statement, WordExpr};
-use crate::ir_helpers::{CommandWord, evaluated_command_substitutions, tokenise_command_words};
+use crate::ir_helpers::{
+    CommandWord, EvaluatedCommandSubstitutions, evaluated_command_substitutions,
+    expression_command_substitutions, tokenise_command_words,
+};
 use crate::registry_invocation::EffectiveInvocationWord;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 
@@ -109,6 +113,220 @@ pub(crate) fn first_unread_callback(module: &Module, registry: &CommandRegistry)
         }
         crate::ir::for_each_statement_in(stmt, &mut |nested| scan.statement(nested));
         scan.out.any.then(|| stmt.span().start())
+    })
+}
+
+/// Where a stored callback may run, over one function's CFG.
+///
+/// A callback runs only while some command does: the event loop, a command
+/// that takes a script, a command the registry does not know. An assignment,
+/// a pure command, one that touches only variables and one the registry states
+/// runs no script ([`Traits::PRESERVES_COMMAND_BINDINGS`]) run none, so a value
+/// set before one of those is still the value after it.
+pub(crate) struct CallbackPoints<'a> {
+    pub(crate) registry: &'a CommandRegistry,
+    pub(crate) mutations: &'a ModuleCommandMutations,
+    /// No callback is stored before this offset.
+    pub(crate) from: u32,
+}
+
+impl CallbackPoints<'_> {
+    /// Mark each point of `cfg` where a callback may run as one where code the
+    /// module cannot see does ([`Statement::unseen_call_marker`]), which gives
+    /// every name live past it an unknown value.
+    pub(crate) fn mark(&self, cfg: &mut crate::cfg::Function) {
+        for block in cfg.blocks.values_mut() {
+            let statements = std::mem::take(&mut block.statements);
+            // A marker goes around the definition points the CFG builder
+            // pairs with a statement, which stand next to it.
+            let mut pending: Vec<Statement> = Vec::new();
+            let mut after = None;
+            for statement in statements {
+                let paired = statement.synthetic_marker().is_some();
+                if !(paired && after.is_some_and(|span| span == statement.span()))
+                    && let Some(span) = after.take()
+                {
+                    block.statements.append(&mut pending);
+                    block.statements.push(Statement::unseen_call_marker(span));
+                }
+                if paired {
+                    pending.push(statement);
+                    continue;
+                }
+                let (ahead, behind) = self.around(&statement);
+                let span = statement.span();
+                if ahead {
+                    block.statements.push(Statement::unseen_call_marker(span));
+                }
+                block.statements.append(&mut pending);
+                block.statements.push(statement);
+                after = behind.then_some(span);
+            }
+            if let Some(span) = after {
+                block.statements.append(&mut pending);
+                block.statements.push(Statement::unseen_call_marker(span));
+            }
+            if let Some(span) = block
+                .terminator
+                .as_ref()
+                .and_then(|terminator| self.ahead_of_terminator(terminator))
+            {
+                block.statements.push(Statement::unseen_call_marker(span));
+            }
+            block.statements.append(&mut pending);
+        }
+    }
+
+    /// Whether a callback may run before `statement` has read all its words,
+    /// and whether one may have run once it is done.
+    fn around(&self, statement: &Statement) -> (bool, bool) {
+        if statement.span().end() < self.from {
+            return (false, false);
+        }
+        let substitutions = evaluated_command_substitutions(statement, self.registry);
+        let (inside, last_only) = self.runs_in(&substitutions);
+        let itself = match statement {
+            Statement::AssignConst { .. }
+            | Statement::AssignExpr { .. }
+            | Statement::AssignValue { .. }
+            | Statement::Incr { .. }
+            | Statement::ExprEval { .. } => false,
+            Statement::Call {
+                command,
+                canonical_command,
+                args,
+                ..
+            } => {
+                let args: Vec<&str> = args.iter().map(String::as_str).collect();
+                self.may_run_one(canonical_command.as_deref().unwrap_or(command), &args)
+            }
+            _ => true,
+        };
+        let words = match statement {
+            Statement::Call {
+                tokens: Some(tokens),
+                ..
+            }
+            | Statement::AssignValue {
+                tokens: Some(tokens),
+                ..
+            } => tokens.words(),
+            _ => &[],
+        };
+        (
+            inside && !(last_only && only_substitution(words)),
+            inside || itself,
+        )
+    }
+
+    fn ahead_of_terminator(&self, terminator: &crate::cfg::Terminator) -> Option<tcl_lexer::Span> {
+        use crate::cfg::Terminator;
+        let span = terminator.span()?;
+        if span.end() < self.from {
+            return None;
+        }
+        let ahead = match terminator {
+            Terminator::Goto { .. } => false,
+            Terminator::Branch { condition, .. } => {
+                self.runs_in(&expression_command_substitutions(
+                    condition,
+                    self.registry,
+                    None,
+                ))
+                .0
+            }
+            Terminator::Return {
+                value,
+                value_word,
+                expr,
+                ..
+            } => {
+                if let Some(expr) = expr {
+                    self.runs_in(&expression_command_substitutions(expr, self.registry, None))
+                        .0
+                } else if let Some(WordExpr::CommandSubstitution { spelling, .. }) = value_word {
+                    let config = LexerConfig::for_profile(self.registry.profile());
+                    let inner = spelling.strip_prefix('[').unwrap_or(spelling);
+                    let commands =
+                        tokenise_command_words(inner.strip_suffix(']').unwrap_or(inner), config);
+                    // The words of a lone command are read before it runs.
+                    !matches!(commands.as_slice(), [words]
+                        if words.iter().all(|word| !word.raw.contains('[')))
+                } else {
+                    value.as_deref().is_some_and(|value| value.contains('['))
+                }
+            }
+        };
+        ahead.then_some(span)
+    }
+
+    /// Whether one of `substitutions` may run a callback, and whether only the
+    /// last of them to run may.
+    fn runs_in(&self, substitutions: &EvaluatedCommandSubstitutions) -> (bool, bool) {
+        if substitutions.opaque {
+            return (true, false);
+        }
+        let runs: Vec<bool> = substitutions
+            .all_commands()
+            .map(|words| match words.split_first() {
+                Some((head, args)) => head.literal().is_none_or(|head| {
+                    let args: Vec<&str> = args
+                        .iter()
+                        .map(|word| word.literal().unwrap_or_default())
+                        .collect();
+                    self.may_run_one(head, &args)
+                }),
+                None => false,
+            })
+            .collect();
+        let first = runs.iter().position(|&run| run);
+        (first.is_some(), first == runs.len().checked_sub(1))
+    }
+
+    /// Whether the command `head args` may run a callback.
+    fn may_run_one(&self, head: &str, args: &[&str]) -> bool {
+        use crate::side_effects::SideEffectTarget;
+        if !self.mutations.observed_binding_is_the_builtin(head)
+            || [ArgRole::Body, ArgRole::CommandPrefix]
+                .into_iter()
+                .any(|role| {
+                    !self
+                        .registry
+                        .arg_indices_for_role(head, args, role)
+                        .is_empty()
+                })
+        {
+            return true;
+        }
+        if (self.registry.call_traits(head, args)).contains(Traits::PRESERVES_COMMAND_BINDINGS) {
+            return false;
+        }
+        let args: Vec<String> = args.iter().map(|&arg| arg.to_owned()).collect();
+        let effects = crate::side_effects::classify_side_effects(
+            self.registry,
+            head,
+            &args,
+            self.registry.profile(),
+            None,
+        );
+        !effects.pure
+            && (effects.dynamic_barrier
+                || !(effects.effects.iter())
+                    .all(|effect| effect.target == SideEffectTarget::Variable))
+    }
+}
+
+/// Whether the only word of `words` that substitutes anything is one whole
+/// command substitution.
+fn only_substitution(words: &[WordExpr]) -> bool {
+    let mut substitutions = 0;
+    words.iter().all(|word| match word {
+        WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. } => true,
+        WordExpr::CommandSubstitution { .. } => {
+            substitutions += 1;
+            substitutions == 1
+        }
+        _ => false,
     })
 }
 
