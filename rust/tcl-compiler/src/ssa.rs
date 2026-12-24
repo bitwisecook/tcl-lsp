@@ -2111,6 +2111,7 @@ fn uses_in_call(
         reads,
         reads_own_defs,
         tokens,
+        foreach_groups,
         ..
     } = stmt
     else {
