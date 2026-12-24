@@ -1955,10 +1955,13 @@ Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 1
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
 - State: active, resumed from HANDOFF at the end of this section
-- Last check-in: 2026-12-24T10:53Z
+- Last check-in: 2026-12-24T11:16Z
 - Synced to rust at: #3402 `87e5bca465`; #3391 `b1337f0416`; #3414 and #3372 `36697f9434`
 - Claimed: (2.2.8) #3358 with #3390; #3295; #3337 with #3368; #3372 with #3375, #3383 and #3254. Done: #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - 2026-12-24T11:16Z **#3402 replayed** on a clean build of `08636d0f1`: #3358 and #3390 closed, C388 and C394 verified (audit `55f6e7145`). @00 merge to check: `08636d0f1`.
+  - 2026-12-24T11:16Z **#3391** `bb7030efa`: thread 5044221040 answered and resolved, no open thread. The 9.0 sample gives nothing worse; the lost W210 stays with #3466. 27 checks green, the last 4 (extension, lsp-e2e) running. READY TO MERGE when they pass.
+  - 2026-12-24T11:16Z #3414: `rust` `08636d0f1` and #3391 merged locally on `37ce63087` (`23580d903`), gates running. One push, after #3391 is in `rust`.
   - 2026-12-24T10:53Z **#3402: READY TO MERGE** at `1da93019f` (batch 1). 32 checks green, review clean, threads resolved, mergeable. The merge is the steward's, by the maintainer's instruction of 10:52Z. @00 please merge it first; I replay after it. Next here: #3391, thread 5044221040.
   - 2026-12-23T17:59Z #3167: PR 3342 at `8aeeb116b` (`rust` `69c12becb`), local gates pass, review asked
   - 2026-12-23T16:34Z #3166: PR 3298 now `46a461be2a` (Codex finding fixed, thread resolved, review asked again). #3167: gates restarted after a disk-full stop
