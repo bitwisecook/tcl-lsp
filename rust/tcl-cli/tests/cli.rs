@@ -693,6 +693,36 @@ fn aggressive_minify_preserves_braced_unicode_expression_variable() {
 }
 
 #[test]
+fn aggressive_minify_keeps_words_tcl_reads_in_full_3324() {
+    use tcl_dialect::TclVersion;
+    use tcl_test_support::{run_script, witness_tclsh};
+
+    let source = "proc p {} {return -code error oops}\nunset -nocomplain x\n\
+                  puts -nonewline [catch p m]:$m\n\
+                  puts {hello-world hello-world hello-world hello-world hello-world}\n";
+    for version in [TclVersion::V8_4, TclVersion::V8_6, TclVersion::V9_1] {
+        let dialect = format!("tcl{}", version.version_string());
+        let args = [
+            "minify",
+            "--aggressive",
+            "--dialect",
+            &dialect,
+            "--source",
+            source,
+        ];
+        let minified = String::from_utf8(run_tcl(&args)).expect("utf-8 output");
+        assert!(minified.contains("return -code 1 oops"), "{minified}");
+        assert!(minified.contains("unset -nocomplain x"), "{minified}");
+        assert!(minified.contains("puts -nonewline "), "{minified}");
+        if let Some(tclsh) = witness_tclsh(version) {
+            let original = run_script(&tclsh.path, source.as_bytes()).expect("run original");
+            let rewritten = run_script(&tclsh.path, minified.as_bytes()).expect("run minified");
+            assert_eq!(rewritten, original, "{dialect}: {minified}");
+        }
+    }
+}
+
+#[test]
 fn compact_minify_keeps_tcl84_low_byte_variable_reads_2667() {
     use tcl_dialect::TclVersion;
     use tcl_test_support::{run_script_utf8, witness_tclsh};
