@@ -2461,6 +2461,28 @@ fn w210_a_constraint_on_a_global_says_nothing_of_a_local_3144() {
     );
 }
 
+/// A `test` in a script that stands elsewhere than the call that runs it is
+/// read from the script's own text.
+#[test]
+fn w210_a_test_in_a_carried_script_is_replayed() {
+    let test = |body: &str| format!("::tcltest::test t d -body {{{body}}}");
+    let passed =
+        |body: &str| format!("proc h b {{uplevel 1 $b}}\nproc p {{}} {{h {{\n{body}\n}}}}\np\n");
+    let held = |body: &str| format!("proc p {{}} {{set c {{\n{body}\n}}; eval $c}}\np\n");
+    for body in [
+        "set x 1; puts $x",
+        "set x 1; switch -- $x {1 {puts $x} default {puts a}}",
+        "puts [list [set x 1] $x]",
+    ] {
+        for source in [passed(&test(body)), held(&test(body))] {
+            let found = w210_positions(&format!("package require tcltest\n{source}"), "tcl8.6");
+            assert!(found.is_empty(), "{source}");
+        }
+    }
+    let source = format!("package require tcltest\n{}", passed(&test("puts $x")));
+    assert_eq!(w210_positions(&source, "tcl8.6"), [(4, 33)]);
+}
+
 #[test]
 fn w210_a_registration_no_call_reaches_is_not_in_force_3144() {
     let never = "proc never {} {TC c [info exists ::x]}";
@@ -2979,4 +3001,165 @@ fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
         ])
         .collect();
     check_w210(&cases);
+}
+
+/// #3373: a command that writes the variable it substitutes reads it first.
+/// Each program raises `can't read` exactly where it is reported.
+#[test]
+fn w210_a_command_reads_a_word_before_it_writes_the_variable_3373() {
+    let reported = [
+        ("regsub b $n X n", 10),
+        ("scan $n %d n", 6),
+        ("regexp x $n n", 10),
+        ("binary scan $n a n", 13),
+        ("append n $n", 10),
+        ("lappend n x$n", 12),
+        ("incr n $n", 8),
+        ("append n(k) $n(k)", 13),
+        ("append n $n[set n 1]", 10),
+    ];
+    let silent = [
+        "append n [set n 1]$n",
+        "append n [set n 1] $n",
+        "append n {$n}",
+        "lappend n 1 2",
+        "set n 4; regsub 4 $n 5 n",
+        "set n 4; append n $n; incr n $n",
+        "if {[catch {set n}]} {set n 1}; append n $n",
+        "puts [append n x]$n",
+    ];
+    let mut cases: Vec<(String, Vec<(u64, u64)>)> = reported
+        .iter()
+        .map(|(body, column)| {
+            (
+                format!("proc a {{}} {{\n{body}\n}}\na\n"),
+                vec![(2, *column)],
+            )
+        })
+        .collect();
+    cases.extend(
+        silent
+            .iter()
+            .map(|body| (format!("proc a {{}} {{\n{body}\n}}\na\n"), Vec::new())),
+    );
+    check_w210(&cases);
+    let with_lassign = "proc a {} {\nlassign $n n\n}\na\n";
+    check_w210_on(&RELEASES[1..], &[(with_lassign, vec![(2, 9)])]);
+
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, expected) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            assert_eq!(
+                run.success(),
+                expected.is_empty(),
+                "tclsh{series}: {source}"
+            );
+        }
+    }
+}
+
+/// #3466: `subst -nocommands` runs no command of its template, but for one in
+/// an array index.
+#[test]
+fn w210_subst_without_commands_writes_nothing_3466() {
+    let cases: Vec<(String, Vec<(u64, u64)>)> = [
+        ("subst -nocommands {[set i 7]}", true),
+        ("subst -nocommands {{[set i 7]}}", true),
+        ("subst -novariables -nocommands {x {[set i 7]}}", true),
+        ("subst {[set i 7]}", false),
+        ("subst {x {[set i 7]}}", false),
+        ("subst -novariables {[set i 7]}", false),
+        (
+            "array set a {7 1}; subst -nocommands {$a([set i 7])}",
+            false,
+        ),
+    ]
+    .into_iter()
+    .map(|(call, unset)| {
+        let source = format!("proc p {{}} {{\n{call}\nputs $i\n}}\np\n");
+        (source, if unset { vec![(3, 6)] } else { Vec::new() })
+    })
+    .collect();
+    check_w210(&cases);
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, expected) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            assert_eq!(
+                run.success(),
+                expected.is_empty(),
+                "tclsh{series}: {source}"
+            );
+        }
+    }
+}
+
+/// #3467: a query in a top-level `catch` body is no read.
+#[test]
+fn w210_a_query_in_a_top_level_catch_is_no_read_3467() {
+    check_w210(&[
+        ("catch {info exists x} h\nputs $h\n", vec![]),
+        ("catch {info exists x}\n", vec![]),
+        ("catch {set y [info exists x]}\n", vec![]),
+        ("catch {array exists x}\n", vec![]),
+        ("catch {puts $x}\n", vec![(1, 1)]),
+        ("catch {info exists x; puts $x}\n", vec![(1, 1)]),
+        ("catch {info exists x; set x}\n", vec![(1, 1)]),
+    ]);
+}
+
+/// #3513: a command held in a variable may bind a name it is given before it
+/// runs the script beside it, as `$tree walk root n {…}` does.
+#[test]
+fn w210_a_computed_command_binds_the_name_it_is_given_3513() {
+    let silent = [
+        "$t walk root -type dfs n {puts [$t depth $n]}",
+        "$t walk root n {puts $n}",
+        "$q query tree withatt type terminal over n {puts [$t depth $n]}",
+        "$t each {k v} {puts [list $k $v]}",
+        "[tree] walk root n {puts $n}",
+        "$t each a {puts $a(1)}",
+    ];
+    let reported = [
+        "$t each m {puts $n}",
+        "$t each {puts $n}",
+        "$t each {list n $n}",
+        "$t each n $n {puts $n}",
+        "$t each n \"puts $n\"",
+        "$n each n {puts $n}",
+        "puts $n; $t each n {puts $n}",
+        "$t each n {puts $n}; puts $m",
+    ];
+    for release in RELEASES {
+        for (bodies, reports) in [(&silent[..], false), (&reported[..], true)] {
+            for body in bodies {
+                let source = format!("proc p {{t q}} {{\n    {body}\n}}\n");
+                let found = w210_positions(&source, &format!("tcl{release}"));
+                assert_eq!(!found.is_empty(), reports, "tcl{release}: {source}");
+            }
+        }
+    }
+}
+
+/// An `asn` decoder writes the variables it is given, so a later command that
+/// reads and writes one of them finds it set.
+#[test]
+fn w210_an_asn_decoder_sets_its_result() {
+    for (body, reported) in [
+        (
+            "::asn::asnGetBitString data bits\n    scan $bits %b bits",
+            false,
+        ),
+        ("::asn::asnPeekByte data tag\n    puts $tag", false),
+        ("::asn::asnGetNull data\n    puts $tag", true),
+    ] {
+        let source = format!("proc p {{data}} {{\n    {body}\n}}\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}");
+    }
+    // It reads its data as well, so the store ahead of it is not dead.
+    let source = "proc p {k} {\n    set data [string trim $k]\n    \
+                  ::asn::asnGetByte data tag\n    puts $tag$data\n}\n";
+    assert_eq!(diagnostics_at(source, "tcl8.6", &["W220"]), []);
 }

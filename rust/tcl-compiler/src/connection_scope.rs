@@ -40,15 +40,19 @@
 //!   ``set::ip [IP::client_addr]`` in `CLIENT_ACCEPTED` that's
 //!   read in `HTTP_REQUEST` is not falsely flagged as unused.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::hash_map::Entry;
+use std::collections::{BTreeSet, HashMap, HashSet};
 
+use tcl_registry::CommandRegistry;
 use tcl_registry::events::EventRegistry;
 
+use crate::cfg::Terminator;
 use crate::compilation_unit::FunctionUnit;
 use crate::def_use::{UseKind, UseSite};
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
-use crate::ir::{Statement, when_event_name};
+use crate::ir::{Statement, when_event_index, when_event_name};
 use crate::naming::split_element_ref;
+use crate::script_mentions::ScriptMentions;
 use crate::ssa::{UseClass, ValueKey};
 
 /// Variable summary for a single ``when`` event handler.
@@ -76,11 +80,12 @@ pub struct ConnectionScope {
     /// Per-event summaries keyed by event name.
     pub summaries: HashMap<String, EventVarSummary>,
     /// Variables defined in one event AND used-before-def in a
-    /// different event.  Suppresses dead-store / unused-var
+    /// handler that may run after it: another one, or any that runs
+    /// again on the connection.  Suppresses dead-store / unused-var
     /// diagnostics on the producer side.
     pub cross_event_defs: HashSet<String>,
-    /// Variables used-before-def in one event AND defined in a
-    /// different event.  Suppresses W210 on the consumer side.
+    /// Variables used-before-def in one handler AND defined in
+    /// another that fires no later.  Suppresses W210 on the consumer side.
     pub cross_event_imports: HashSet<String>,
     /// ``static::`` vars defined in a non-RULE_INIT event and
     /// used cross-event — feeds the **IRULE4005** racy-static
@@ -93,61 +98,82 @@ pub struct ConnectionScope {
 ///
 /// `when_procedures`
 /// should be the subset of `CompilationUnit::procedures` whose
-/// qualified names start with ``::when::``.
+/// qualified names start with ``::when::``, and `priority` gives the BIG-IP
+/// priority of each by that name.
 ///
 /// The def-use chains supply an event's reads, so a branch condition's count
-/// too, command substitutions included (#3010, #3166).
+/// too, command substitutions included (#3010, #3166). They name only what the
+/// event itself writes when a nested script does the reading, so those scripts
+/// are asked about every variable some event writes (#3358).
 #[must_use]
 pub fn build_connection_scope<S: std::hash::BuildHasher>(
     when_procedures: &HashMap<String, FunctionUnit, S>,
+    priority: impl Fn(&str) -> u32,
+    commands: &CommandRegistry,
 ) -> ConnectionScope {
     let registry = EventRegistry::build();
-    let mut summaries: HashMap<String, EventVarSummary> = HashMap::new();
+    let turns: Vec<(u32, usize)> = when_procedures
+        .keys()
+        .map(|qname| (priority(qname), when_event_index(qname)))
+        .collect();
+    let mut handlers: Vec<EventVarSummary> = Vec::new();
+    let mut written: HashSet<String> = HashSet::new();
     for (qname, fu) in when_procedures {
-        let event = when_event_name(qname).to_string();
-        let summary = extract_event_summary(&event, fu);
-        // Multiple ``when EVENT`` handlers for the same event
-        // get merged — union the def / use / unset sets.
-        if let Some(prev) = summaries.get(&event) {
-            let merged = EventVarSummary {
-                event: event.clone(),
-                defs: prev.defs.union(&summary.defs).cloned().collect(),
-                uses_before_def: prev
-                    .uses_before_def
-                    .union(&summary.uses_before_def)
-                    .cloned()
-                    .collect(),
-                unsets: prev.unsets.union(&summary.unsets).cloned().collect(),
-            };
-            summaries.insert(event, merged);
-        } else {
-            summaries.insert(event, summary);
+        let summary = extract_event_summary(when_event_name(qname), fu);
+        written.extend(summary.defs.iter().cloned());
+        handlers.push(summary);
+    }
+    let mut cross_defs: HashSet<String> = HashSet::new();
+    for (fu, handler) in when_procedures.values().zip(&mut handlers) {
+        let scripts = script_reads(fu, &written, commands);
+        // A timer's script finds the last value any event stored.
+        cross_defs.extend(scripts.timers);
+        handler.uses_before_def.extend(scripts.entry);
+        if reads_unlisted_names(fu) {
+            let connection = written.iter().filter(|name| !name.starts_with("static::"));
+            handler.uses_before_def.extend(connection.cloned());
         }
     }
 
-    let mut cross_defs: HashSet<String> = HashSet::new();
     let mut cross_imports: HashSet<String> = HashSet::new();
     let mut racy_statics: HashSet<String> = HashSet::new();
-
-    let events: Vec<&String> = summaries.keys().collect();
-    for (i, ev_a) in events.iter().enumerate() {
-        let sum_a = &summaries[ev_a.as_str()];
-        for (j, ev_b) in events.iter().enumerate() {
-            if i == j {
-                continue;
-            }
-            let sum_b = &summaries[ev_b.as_str()];
-            // Variables defined in A and used-before-def in B.
-            for var in sum_a.defs.intersection(&sum_b.uses_before_def) {
-                if registry.variable_scope_note(ev_a, ev_b).is_none() {
-                    // No scoping concern → valid cross-event
-                    // flow.
+    for (i, writer) in handlers.iter().enumerate() {
+        for (j, reader) in handlers.iter().enumerate() {
+            let (set, read) = (writer.event.as_str(), reader.event.as_str());
+            // Handlers of one event run by priority, then in file order.
+            let first_run = if set == read {
+                turns[i] < turns[j]
+            } else {
+                !registry.fires_before(read, set)
+            };
+            let later_run = registry.may_run_again(read);
+            let unscoped = set != read && registry.variable_scope_note(set, read).is_none();
+            for var in writer.defs.intersection(&reader.uses_before_def) {
+                let is_static = var.starts_with("static::");
+                if first_run || later_run || is_static {
                     cross_defs.insert(var.clone());
-                    cross_imports.insert(var.clone());
-                    if var.starts_with("static::") && ev_a.as_str() != "RULE_INIT" {
-                        racy_statics.insert(var.clone());
-                    }
                 }
+                if first_run {
+                    cross_imports.insert(var.clone());
+                }
+                if is_static && unscoped && set != "RULE_INIT" {
+                    racy_statics.insert(var.clone());
+                }
+            }
+        }
+    }
+
+    let mut summaries: HashMap<String, EventVarSummary> = HashMap::new();
+    for handler in handlers {
+        match summaries.entry(handler.event.clone()) {
+            Entry::Vacant(slot) => {
+                slot.insert(handler);
+            }
+            Entry::Occupied(mut slot) => {
+                let merged = slot.get_mut();
+                merged.defs.extend(handler.defs);
+                merged.uses_before_def.extend(handler.uses_before_def);
+                merged.unsets.extend(handler.unsets);
             }
         }
     }
@@ -264,7 +290,9 @@ fn entry_reads(fu: &FunctionUnit) -> HashSet<String> {
         // them later, as one may a statement's braced word.
         let is_read = |site: &UseSite| match site.kind {
             UseKind::PhiIncoming => false,
-            UseKind::Terminator => site.class != UseClass::Quoted,
+            UseKind::Terminator => {
+                site.class != UseClass::Quoted || !returns_braced_word(fu, &site.block)
+            }
             UseKind::Operand | UseKind::VariableName => true,
         };
         if name.starts_with("::") || !chain.uses.iter().any(is_read) {
@@ -280,6 +308,69 @@ fn entry_reads(fu: &FunctionUnit) -> HashSet<String> {
         }
     }
     names
+}
+
+/// Whether the event may read a variable no list of its reads names: through a
+/// computed name, a script in a callee, or code the module cannot see.
+fn reads_unlisted_names(fu: &FunctionUnit) -> bool {
+    fu.dynamic_names.reads
+        || fu.cfg.alias_observations.has_opaque_scope_alias
+        || !fu.unseen_effects.sites().is_empty()
+}
+
+fn returns_braced_word(fu: &FunctionUnit, block: &str) -> bool {
+    fu.cfg
+        .block_id(block)
+        .and_then(|id| fu.cfg.blocks.get(&id))
+        .is_some_and(|block| {
+            matches!(
+                block.terminator,
+                Some(Terminator::Return { braced: true, .. })
+            )
+        })
+}
+
+/// What the scripts an event's commands take may read, of the variables some
+/// event writes.
+#[derive(Default)]
+struct ScriptReads {
+    /// Read as the event runs, where it has not written them itself.
+    entry: BTreeSet<String>,
+    /// Read by a script left to a timer.
+    timers: BTreeSet<String>,
+}
+
+fn script_reads(
+    fu: &FunctionUnit,
+    written: &HashSet<String>,
+    commands: &CommandRegistry,
+) -> ScriptReads {
+    let mut found = ScriptReads::default();
+    let names = || written.iter().map(String::as_str);
+    for (id, block) in &fu.cfg.blocks {
+        // A name with a version here has its reads in the def-use chains.
+        let unversioned = |name: &str| {
+            let versions = fu.ssa.blocks.get(id).map(|block| &block.exit_versions);
+            fu.ssa
+                .var_symbol(name)
+                .is_none_or(|symbol| versions.is_none_or(|held| !held.contains_key(&symbol)))
+        };
+        let terminator = block.terminator.as_ref();
+        let mut running = ScriptMentions::of_terminator(terminator, commands, false).among(names());
+        found
+            .timers
+            .extend(ScriptMentions::of_terminator_timers(terminator, commands).among(names()));
+        for stmt in &block.statements {
+            running.extend(ScriptMentions::of_statement(stmt, commands, false).among(names()));
+            found
+                .timers
+                .extend(ScriptMentions::of_statement_timers(stmt, commands).among(names()));
+        }
+        found
+            .entry
+            .extend(running.into_iter().filter(|name| unversioned(name)));
+    }
+    found
 }
 
 fn extract_event_summary(event: &str, fu: &FunctionUnit) -> EventVarSummary {
@@ -350,6 +441,8 @@ fn extract_event_summary(event: &str, fu: &FunctionUnit) -> EventVarSummary {
     }
 
     uses_v0.extend(entry_reads(fu));
+    // A callee's `upvar` may read these (`call show v`, #3393).
+    uses_v0.extend(fu.cfg.alias_observations.names.iter().cloned());
 
     EventVarSummary {
         event: event.to_string(),
@@ -398,9 +491,13 @@ mod tests {
         // ::When`.  Without the load, `when` would fall through
         // to `lower_default` and no `::when::*` procedures would
         // be registered for the connection-scope builder to walk.
+        CompilationUnit::build_for(source, &registry(), false)
+    }
+
+    fn registry() -> CommandRegistry {
         let mut registry = CommandRegistry::build_default();
         registry.load_irules();
-        CompilationUnit::build_for(source, &registry, false)
+        registry
     }
 
     fn when_procs(cu: &CompilationUnit) -> HashMap<String, FunctionUnit> {
@@ -418,7 +515,7 @@ mod tests {
                 "when HTTP_REQUEST {{ set static::n 1; set v 1 }}\n\
                  when HTTP_RESPONSE {{ return {result} }}"
             ));
-            build_connection_scope(&when_procs(&cu))
+            build_connection_scope(&when_procs(&cu), |_| 500, &registry())
         };
         let quoted = scope("{$static::n$v}");
         assert!(quoted.cross_event_imports.is_empty(), "{quoted:?}");
@@ -431,7 +528,7 @@ mod tests {
     #[test]
     fn build_connection_scope_empty_when_no_when_procs() {
         let cu = cu("proc foo {} {}");
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), |_| 500, &registry());
         assert!(cs.summaries.is_empty());
         assert!(cs.cross_event_defs.is_empty());
         assert!(cs.cross_event_imports.is_empty());
@@ -448,7 +545,7 @@ mod tests {
             when HTTP_REQUEST { log local0. \"$ip\" }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), |_| 500, &registry());
         // ``ip`` is in cross_event_imports / cross_event_defs.
         assert!(cs.cross_event_defs.contains("ip"));
         assert!(cs.cross_event_imports.contains("ip"));
@@ -469,7 +566,7 @@ mod tests {
             }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), |_| 500, &registry());
         assert!(cs.cross_event_defs.contains("mode"));
         assert!(cs.cross_event_imports.contains("mode"));
         let server = &cs.summaries["SERVER_CONNECTED"];
@@ -488,7 +585,7 @@ mod tests {
             when HTTP_RESPONSE { log local0. \"$static::counter\" }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), |_| 500, &registry());
         assert!(cs.racy_static_defs.contains("static::counter"));
     }
 
@@ -501,7 +598,7 @@ mod tests {
             when HTTP_REQUEST { log local0. \"$static::config\" }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), |_| 500, &registry());
         assert!(!cs.racy_static_defs.contains("static::config"));
     }
 
@@ -512,7 +609,7 @@ mod tests {
         // qualified spelling and mistakes the unset for a live def.
         let unsets_for = |source: &str| {
             let cu = cu(source);
-            build_connection_scope(&when_procs(&cu))
+            build_connection_scope(&when_procs(&cu), |_| 500, &registry())
                 .summaries
                 .get("HTTP_REQUEST")
                 .expect("HTTP_REQUEST summary")
@@ -538,7 +635,7 @@ mod tests {
             when HTTP_REQUEST { log local0. \"$a $b\" }
         ";
         let cu = cu(source);
-        let cs = build_connection_scope(&when_procs(&cu));
+        let cs = build_connection_scope(&when_procs(&cu), |_| 500, &registry());
         let s = cs
             .summaries
             .get("CLIENT_ACCEPTED")

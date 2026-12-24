@@ -100,7 +100,16 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         // frame would reach a different one (#2522).
         let emit_o121 = emit_o121 && !reaches_caller_frame(ctx, proc);
         let mut sites: Vec<TailSite> = Vec::new();
-        collect_tail_sites(ctx, &proc.body, &self_names, proc, &mut sites, emit_o121, 0);
+        collect_tail_sites(ctx, &proc.body, &self_names, proc, &mut sites, false, 0);
+        // Recursion that nothing ends is an error in Tcl; neither a loop nor
+        // `tailcall` would ever end (#3488).
+        if always_leaves(&proc.body, &sites) && !returns_without_recursing(&proc.body, &sites) {
+            continue;
+        }
+        if emit_o121 {
+            sites.clear();
+            collect_tail_sites(ctx, &proc.body, &self_names, proc, &mut sites, true, 0);
+        }
 
         let names = SelfNames {
             names: &self_names,
@@ -383,6 +392,10 @@ fn leaves_the_procedure(statement: &Statement) -> bool {
 /// command, traces a variable, is traced itself, or returns with a level or a
 /// code other than an error's, or that names such a procedure.
 ///
+/// So does one that calls a command which neither the registry nor the module
+/// describes: an object, or a procedure of another file, may look at the frame
+/// (#3479).
+///
 /// A name the module renames or aliases counts as one. A rebinding whose name
 /// is computed does not: a `package require` alone may be one.
 ///
@@ -392,9 +405,17 @@ pub(super) fn procedures_needing_their_frames(
     cu: &CompilationUnit,
     registry: &tcl_registry::CommandRegistry,
 ) -> Vec<tcl_lexer::Span> {
+    let procedures = &cu.ir_module.procedures;
+    let module_names: HashSet<String> = procedures
+        .keys()
+        .flat_map(|qname| self_name_variants(qname))
+        .collect();
+    let unknown = |head: &str| {
+        is_computed(head) || (registry.get(head).is_none() && !module_names.contains(head))
+    };
     let needs = |command: &FoundCommand<'_>| {
-        // A condition is read as a script here too, and starts with a `$`.
-        (command.substituted && is_computed(command.head))
+        // A condition or a list is read as a script here too.
+        (command.substituted && unknown(command.head))
             || crate::inline_uplevel::possible_traits(command.head, command.words, registry)
                 .contains(Traits::ESTABLISHES_VARIABLE_TRACE)
             || crate::inline_uplevel::command_reaches_frame(command.head, command.words, registry)
@@ -403,11 +424,11 @@ pub(super) fn procedures_needing_their_frames(
                 .is_some_and(|spec| spec.lowering_hook == Some(LoweringHookId::Return))
                 && !returns_or_raises(command, registry))
     };
-    let runs_a_computed_command = |body: &Script| {
+    let runs_an_unknown_command = |body: &Script| {
         let mut found = false;
         crate::ir::for_each_statement(body, &mut |statement| {
             found |= matches!(statement, Statement::Call { command, .. }
-                | Statement::Barrier { command, .. } if is_computed(command));
+                | Statement::Barrier { command, .. } if unknown(command));
         });
         found
     };
@@ -418,7 +439,6 @@ pub(super) fn procedures_needing_their_frames(
                 .traced_commands
                 .contains(qname.trim_start_matches("::"))
     };
-    let procedures = &cu.ir_module.procedures;
     let mut sensitive: HashSet<&str> = HashSet::new();
     let mut names: HashSet<String> = HashSet::new();
     let mut pending: Vec<(&str, HashSet<&str>)> = Vec::new();
@@ -426,11 +446,11 @@ pub(super) fn procedures_needing_their_frames(
         let body = procedure.body_source.as_deref().unwrap_or_default();
         if procedure.body_source.is_none()
             || traced(qname)
-            || runs_a_computed_command(&procedure.body)
+            || runs_an_unknown_command(&procedure.body)
             || crate::cfg_builder::upvar_info::reaches_caller_frame(
                 &procedure.body,
                 &procedure.params,
-            )
+            ) != crate::cfg_builder::upvar_info::CallerFrameReach::None
             || runs_a_command(body, registry, &needs)
         {
             sensitive.insert(qname);
@@ -702,6 +722,19 @@ fn runs_a_command_at(
         })
 }
 
+/// Whether `script` may leave its procedure other than by one of the tail-call
+/// `sites`.
+fn returns_without_recursing(script: &Script, sites: &[TailSite]) -> bool {
+    let mut found = false;
+    crate::ir::for_each_statement(script, &mut |statement| {
+        found |= leaves_the_procedure(statement)
+            && !sites
+                .iter()
+                .any(|site| site.span.start() == statement.span().start());
+    });
+    found
+}
+
 /// Whether every path through `script` ends in a `return` or one of the
 /// tail-call `sites`: nothing falls off its end.
 fn always_leaves(script: &Script, sites: &[TailSite]) -> bool {
@@ -786,9 +819,10 @@ fn count_self_calls_in_span(
     span: tcl_lexer::Span,
     self_names: SelfNames<'_>,
 ) -> usize {
+    // Text the source does not hold may call it: one call no rewrite accounts for.
     source
         .get(span.as_range())
-        .map_or(0, |text| count_bracket_self_calls(text, self_names))
+        .map_or(1, |text| count_bracket_self_calls(text, self_names))
 }
 
 fn count_self_calls_in_stmt(
@@ -940,10 +974,6 @@ fn count_self_calls_in_switch(
     }
 }
 
-fn source_slice(source: &str, span: tcl_lexer::Span) -> &str {
-    source.get(span.as_range()).unwrap_or_default()
-}
-
 /// Count the self-calls the command substitutions in `text` run, read by the
 /// shared substitution walk (`ir_helpers`): every command of a bracket
 /// script, wherever a newline or `;` puts it — `[\nwalk …]` runs `walk`
@@ -984,10 +1014,11 @@ fn count_expression_self_calls(
         ),
         self_names,
     );
-    walked.max(command_start_mentions(
-        source_slice(source, span),
-        self_names,
-    ))
+    walked.max(
+        source
+            .get(span.as_range())
+            .map_or(1, |text| command_start_mentions(text, self_names)),
+    )
 }
 
 /// Every self-name in `text` where a command can start — after `[`, `;`,
@@ -1377,7 +1408,7 @@ fn collect_tail_sites(
 /// newline inside the substitution.  The gate refuses a site it cannot
 /// count rather than rewrite it against a wrong arity.
 fn split_command_words(text: &str, config: tcl_lexer::LexerConfig) -> Option<Vec<String>> {
-    let trimmed = text.trim();
+    let trimmed = tcl_syntax::backslash::trim_blanks(text);
     if trimmed.is_empty() {
         return Some(Vec::new());
     }
@@ -1455,14 +1486,14 @@ fn parse_return_subst(value: &str, config: tcl_lexer::LexerConfig) -> Option<(St
     }
     // `token_text` strips the leading `[`; the trailing `]` is outside the span
     // (inner-end convention) so the inner body is exactly the command text.
-    let inner = sm.token_text(*cmd_tok).trim();
+    let inner = tcl_syntax::backslash::trim_blanks(sm.token_text(*cmd_tok));
     if inner.is_empty() {
         return None;
     }
     // Split on the first whitespace run.
     if let Some(pos) = inner.find(char::is_whitespace) {
         let head = inner[..pos].to_owned();
-        let rest = inner[pos..].trim().to_owned();
+        let rest = tcl_syntax::backslash::trim_blanks(&inner[pos..]).to_owned();
         return Some((head, rest));
     }
     Some((inner.to_owned(), String::new()))
@@ -2070,7 +2101,11 @@ mod tests {
 
     #[test]
     fn run_passes_dispatches_tail_call() {
-        let cu = CompilationUnit::build_for("proc ::f {} { f }", &registry(), false);
+        let cu = CompilationUnit::build_for(
+            "proc ::f {n} { if {$n} { return 1 }; f 1 }",
+            &registry(),
+            false,
+        );
         let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
         super::super::run_passes(&mut ctx, &cu, &[super::super::PassId::TailCall]);
         assert!(

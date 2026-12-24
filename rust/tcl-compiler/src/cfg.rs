@@ -465,12 +465,13 @@ pub struct Function {
     /// The names an opaque statement's scripts may unset, or that a procedure
     /// they reach may, by the statement's span.
     pub(crate) arm_unbinds: FxHashMap<Span, std::collections::BTreeSet<String>>,
-    /// The names a body inside a control statement's own words may write
-    /// (`if {[f [if $c {set n 1}]]} …`), by the statement's span.
-    pub(crate) condition_body_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
     /// What the words of a loop or a `try` that name its variables, or select
     /// a handler, may do through a computed name, by the statement's span.
     pub(crate) computed_binders: FxHashMap<Span, DynamicNameBarrier>,
+    /// The words of each condition or dispatch, by the span of its definition
+    /// point, whose substitutions hold a script that writes a name in a body
+    /// (`if {[if $c {set l 4}] ne ""}`).
+    pub(crate) script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
@@ -566,8 +567,8 @@ impl Function {
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
-            condition_body_writes: FxHashMap::default(),
             computed_binders: FxHashMap::default(),
+            script_words: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),

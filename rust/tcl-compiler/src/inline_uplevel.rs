@@ -131,7 +131,11 @@ fn static_passthrough_body(proc: &Procedure, registry: &CommandRegistry) -> Opti
             body,
             ..
         } if !*absolute && *frame_shift == 1 => {
-            if body_has_frame_reach(body, registry) || body_has_completion_escape(body) {
+            // A copy would share the positions of a carried script in it.
+            if crate::carried::contains_carried(body)
+                || body_has_frame_reach(body, registry)
+                || body_has_completion_escape(body)
+            {
                 None
             } else {
                 Some(body.clone())
@@ -493,15 +497,16 @@ pub fn inline_uplevel_passthrough(module: &mut Module, registry: &CommandRegistr
     if candidates.is_empty() {
         return;
     }
+    let mut next = crate::carried::next_free(module);
     let mut top = std::mem::take(&mut module.top_level);
-    rewrite_script_in_place(&mut top, &candidates, "::", registry);
+    rewrite_script_in_place(&mut top, &candidates, "::", registry, &mut next);
     module.top_level = top;
     let proc_qnames: Vec<String> = module.procedures.keys().cloned().collect();
     for qname in proc_qnames {
         let caller_ns = namespace_of(&qname);
         if let Some(proc) = module.procedures.get_mut(&qname) {
             let mut body = std::mem::take(&mut proc.body);
-            rewrite_script_in_place(&mut body, &candidates, &caller_ns, registry);
+            rewrite_script_in_place(&mut body, &candidates, &caller_ns, registry, &mut next);
             proc.body = body;
         }
     }
@@ -527,9 +532,10 @@ fn rewrite_script_in_place(
     candidates: &HashMap<String, PassthroughShape>,
     namespace: &str,
     registry: &CommandRegistry,
+    next: &mut u32,
 ) {
     for stmt in &mut script.statements {
-        rewrite_statement_in_place(stmt, candidates, namespace, registry);
+        rewrite_statement_in_place(stmt, candidates, namespace, registry, next);
     }
 }
 
@@ -538,20 +544,21 @@ fn rewrite_statement_in_place(
     candidates: &HashMap<String, PassthroughShape>,
     namespace: &str,
     registry: &CommandRegistry,
+    next: &mut u32,
 ) {
     // First recurse into nested scripts so the inner-most rewrites
     // happen before the outer one.
     walk_nested_scripts(
         stmt,
         |body, ns| {
-            rewrite_script_in_place(body, candidates, ns, registry);
+            rewrite_script_in_place(body, candidates, ns, registry, next);
         },
         namespace,
     );
 
     // Then attempt to rewrite this statement itself if it's a
     // matching callsite.
-    let replacement = try_inline_callsite(stmt, candidates, namespace, registry);
+    let replacement = try_inline_callsite(stmt, candidates, namespace, registry, next);
     if let Some(new_stmt) = replacement {
         *stmt = new_stmt;
     }
@@ -562,6 +569,7 @@ fn try_inline_callsite(
     candidates: &HashMap<String, PassthroughShape>,
     namespace: &str,
     registry: &CommandRegistry,
+    next: &mut u32,
 ) -> Option<Statement> {
     let (command, args, span, tokens) = match stmt {
         Statement::Call {
@@ -596,7 +604,7 @@ fn try_inline_callsite(
             }
             Some(Statement::Block {
                 span,
-                body: body.clone(),
+                body: carried_copy(body, next),
                 namespace: namespace.to_string(),
                 tokens: tokens.clone(),
                 error_context: None,
@@ -630,7 +638,7 @@ fn try_inline_callsite(
             let literal = &args[0];
             // The literal's text follows its opening brace.
             let offset = tk.argv[1].start() + 1;
-            let inlined = lower_literal_script(literal, offset, namespace, registry);
+            let inlined = lower_literal_script(literal, offset, namespace, registry, next);
             if body_has_frame_reach(&inlined, registry) || body_has_completion_escape(&inlined) {
                 return None;
             }
@@ -718,18 +726,38 @@ where
 
 /// Lower a brace-literal script into a [`Script`] for the inline
 /// rewriter. Used by the `ParamBody` rewrite path to materialise
-/// the callsite's brace-literal body before splicing.
+/// the callsite's brace-literal body before splicing. A carried script inside
+/// it goes at `next`.
 fn lower_literal_script(
     literal: &str,
     offset: u32,
     namespace: &str,
     registry: &CommandRegistry,
+    next: &mut u32,
 ) -> Script {
     let mut lowerer = Lowerer::with_config(
         registry,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
     );
-    lowerer.lower_into_script_at(literal, offset, namespace)
+    let (script, free) = lowerer.lower_into_script_at(literal, offset, *next, namespace);
+    *next = free;
+    script
+}
+
+/// A copy of a passthrough procedure's body at positions of its own: one
+/// caller's facts must not edit text every caller runs (#3289).
+fn carried_copy(body: &Script, next: &mut u32) -> Script {
+    let mut copy = body.clone();
+    let spans = || body.statements.iter().map(Statement::span);
+    let (Some(start), Some(end)) = (
+        spans().map(tcl_lexer::Span::start).min(),
+        spans().map(tcl_lexer::Span::end).max(),
+    ) else {
+        return copy;
+    };
+    crate::lattice_rebase::rebase_script(&mut copy, i64::from(*next) - i64::from(start));
+    *next = crate::carried::after(*next, (end - start) as usize);
+    copy
 }
 
 #[cfg(test)]

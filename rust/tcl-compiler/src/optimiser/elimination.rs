@@ -136,10 +136,17 @@ fn word_has_observable_side_effect(text: &str, effect: EffectCtx<'_>, depth: u32
         return true;
     };
     let sm = tcl_lexer::SourceMap::new(text);
-    let Ok(tokens) = tcl_lexer::Lexer::with_config(text, purity.config).tokenise_all() else {
+    let lexer = crate::word_subst::substituted_text_lexer(text, purity.config);
+    let Ok(tokens) = lexer.tokenise_all() else {
         return true; // unparseable → conservative
     };
     for tok in &tokens {
+        if tok.kind == tcl_lexer::TokenType::Var
+            && let Some(index) = crate::word_subst::var_index(text, *tok, purity.config)
+            && word_has_observable_side_effect(&text[index], effect, depth + 1)
+        {
+            return true;
+        }
         if tok.kind != tcl_lexer::TokenType::Cmd {
             continue;
         }
@@ -251,6 +258,7 @@ fn expr_has_observable_side_effect(node: &ExprNode, effect: EffectCtx<'_>, depth
         // review).
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text)
             .is_some_and(|body| word_has_observable_side_effect(body, effect, 0)),
+        ExprNode::Var { text, .. } => word_has_observable_side_effect(text, effect, 0),
         _ => false,
     }
 }
@@ -1943,7 +1951,9 @@ pub(crate) fn collect_textual_var_references(
     let span_iter = cfg.blocks.values().flat_map(|b| {
         let stmts = b.statements.iter().map(crate::ir::Statement::span);
         let term = b.terminator.as_ref().and_then(crate::cfg::Terminator::span);
-        stmts.chain(term)
+        stmts
+            .chain(term)
+            .filter(|span| !crate::carried::is_carried(*span))
     });
     let Some((lo, hi)) = span_iter.fold(None, |acc: Option<(u32, u32)>, span| {
         let s = span.start();
@@ -2420,8 +2430,7 @@ mod tests {
     /// nested cell update in a statement's words, or in a `return` word, are
     /// uses of the version they read — on the statement itself or on its
     /// word effects, the definition point the lowering pairs with it — so
-    /// they leave the scan; a braced `expr` body in an `incr` amount,
-    /// which nothing records, stays.
+    /// they leave the scan, as a braced `expr` body in an `incr` amount does.
     #[test]
     fn hidden_reads_are_what_the_ssa_does_not_record() {
         let reg = registry();
@@ -2447,7 +2456,7 @@ mod tests {
             ("proc p {} {set n 1; return [incr n]}", vec![]),
             (
                 "proc p {w} {set i 0; incr i [expr {$w}]; return $i}",
-                vec!["w"],
+                vec![],
             ),
         ] {
             let cu = CompilationUnit::build_for(src, &reg, false);
