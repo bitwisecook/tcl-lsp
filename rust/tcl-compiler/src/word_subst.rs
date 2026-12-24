@@ -92,6 +92,25 @@ pub struct LiftedCall {
     pub span: Span,
 }
 
+impl LiftedCall {
+    /// Whether a word of the call spells `name` without a `$`: as a name, or
+    /// in a script (`eval {set i 0}`) through which the call may write it.
+    pub(crate) fn spells(&self, name: &str) -> bool {
+        let Some(words) = &self.words else {
+            return true;
+        };
+        let part = |c: char| c.is_alphanumeric() || c == '_';
+        !name.is_empty()
+            && words.argv_texts.iter().any(|word| {
+                word.match_indices(name).any(|(at, _)| {
+                    !word[..at].ends_with(|c: char| part(c) || c == '$')
+                        && !word[..at].ends_with("${")
+                        && !word[at + name.len()..].starts_with(part)
+                })
+            })
+    }
+}
+
 /// Every command substitution nested in `tokens`' words, innermost-first.
 ///
 /// Returns an empty vector for a statement whose words hold no substitution —

@@ -5259,6 +5259,25 @@ impl HostSubstitutions {
         }
     }
 
+    /// Whether a substitution that runs before the word `text` at `start`
+    /// may write a variable the word reads ([`LiftedCall::spells`]).
+    ///
+    /// [`LiftedCall::spells`]: crate::word_subst::LiftedCall::spells
+    pub(crate) fn may_be_written_before(
+        &self,
+        ssa: &crate::ssa::SsaFunction,
+        text: &str,
+        start: u32,
+    ) -> bool {
+        text.contains('$')
+            && self.calls_before(start).any(|call| {
+                self.versions
+                    .keys()
+                    .map(|&symbol| ssa.var_name(symbol))
+                    .any(|name| text.contains(name) && call.spells(name))
+            })
+    }
+
     /// Word `word` of `calls[call]` as the command receives it
     /// ([`Self::received`]), read where it sits.
     #[must_use]

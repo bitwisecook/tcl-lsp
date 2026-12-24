@@ -307,17 +307,43 @@ impl<'u> WordIndex<'u> {
     ) -> Option<(tcl_registry::value_transfer::ExactValue, Option<Span>)> {
         match address {
             WordAddress::Statement(id, word) => {
-                let host = fu
+                let statement = fu
                     .cfg
                     .blocks
                     .get(&id.block)
-                    .and_then(|block| block.statements.get(id.index))
-                    .map(|statement| fu.abs_span(statement.span()));
+                    .and_then(|block| block.statements.get(id.index))?;
+                let host = Some(fu.abs_span(statement.span()));
+                if let crate::ir::Statement::Call {
+                    tokens: Some(tokens),
+                    ..
+                } = statement
+                    && let Some(host) = HostSubstitutions::in_unit(
+                        fu,
+                        SubstitutionHost::Statement(id),
+                        config,
+                        None,
+                    )
+                    && host.may_be_written_before(
+                        &fu.ssa,
+                        tokens.argv_texts.get(word)?,
+                        tokens.argv.get(word)?.start(),
+                    )
+                {
+                    return None;
+                }
                 proven_word_value(fu, id, word, (config, self.profile), Some(reader))
                     .map(|(value, _)| (value, host))
             }
             WordAddress::Substituted { host, call, word } => {
                 let (host, span) = self.hosts.get(host)?;
+                let tokens = host.calls.get(call)?.words.as_ref()?;
+                if host.may_be_written_before(
+                    &fu.ssa,
+                    tokens.argv_texts.get(word)?,
+                    tokens.argv.get(word)?.start(),
+                ) {
+                    return None;
+                }
                 host.argument(fu, (call, word), (config, self.profile), Some(reader))
                     .map(|(value, _)| (value, *span))
             }

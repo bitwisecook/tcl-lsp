@@ -4030,7 +4030,7 @@ pub(crate) fn is_unseen_call_marker(stmt: &Statement) -> bool {
 /// Whether `stmt` marks a call that may read any name of this frame: one to
 /// code the module cannot see, or to a procedure whose `upvar` alias the call
 /// does not place (`p $name`).
-fn may_read_any_name(stmt: &Statement) -> bool {
+pub(crate) fn may_read_any_name(stmt: &Statement) -> bool {
     is_unseen_call_marker(stmt)
         || matches!(
             stmt,

@@ -822,10 +822,12 @@ where
                 })
                 .flatten();
             for (cand, start) in candidates {
+                let names = [&cand.list_arg, &cand.index_arg]
+                    .map(|arg| plain_var_name(arg, tcl_lexer::LexerConfig::from_grammar(grammar)));
                 let writers: Vec<_> = match (&host, start) {
                     (Some(host), Some(start)) => host
                         .calls_before(start)
-                        .filter(|call| spells_a_variable_of(call, &cand, grammar))
+                        .filter(|call| names.iter().flatten().any(|name| call.spells(name)))
                         .collect(),
                     _ => Vec::new(),
                 };
@@ -865,30 +867,6 @@ where
         ctx.process_terminator(block, sb, bn, &mut findings);
     }
     findings
-}
-
-/// Whether a word of `call` spells, without its `$`, a variable `cand` reads:
-/// a name or a script (`eval {set i 0}`) through which `call` may write it.
-fn spells_a_variable_of(
-    call: &crate::word_subst::LiftedCall,
-    cand: &Candidate,
-    grammar: tcl_dialect::LexerGrammar,
-) -> bool {
-    let config = tcl_lexer::LexerConfig::from_grammar(grammar);
-    let names = [&cand.list_arg, &cand.index_arg].map(|arg| plain_var_name(arg, config));
-    let Some(words) = &call.words else {
-        return true;
-    };
-    words.argv_texts.iter().any(|word| {
-        names.iter().flatten().any(|name| {
-            word.match_indices(name.as_str()).any(|(at, _)| {
-                let part = |c: char| c.is_alphanumeric() || c == '_';
-                !word[..at].ends_with(|c: char| part(c) || c == '$')
-                    && !word[..at].ends_with("${")
-                    && !word[at + name.len()..].starts_with(part)
-            })
-        })
-    })
 }
 
 /// The integer `call` stores in the variable that `cand` reads as its index,
@@ -1603,7 +1581,7 @@ mod tests {
         assert_eq!(read(1, "list [set i 5] [lindex $l $i]"), 1);
         assert_eq!(read(5, "list [set i 1] [lindex $l $i]"), 0);
         assert_eq!(read(1, "list [set i $argc] [lindex $l $i]"), 0);
-        assert_eq!(read(5, "puts [set i 9]; subst {[lindex $l $i]}"), 1);
+        assert_eq!(read(1, "set i 9; subst {[lindex $l $i]}"), 1);
         assert_eq!(read(5, "subst {[lindex $l $i]}"), 1);
         assert_eq!(read(1, "subst {[lindex $l $i]}"), 0);
         assert_eq!(read(5, "subst -nocommands {[lindex $l $i]}"), 0);
@@ -1630,6 +1608,6 @@ mod tests {
         ] {
             assert_eq!(read(word), 0, "{word}");
         }
-        assert_eq!(read("[string length $i]"), 1);
+        assert_eq!(read("[string length $i]"), 2);
     }
 }

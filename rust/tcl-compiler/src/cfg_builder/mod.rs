@@ -1408,7 +1408,11 @@ impl<'a> CfgBuilder<'a> {
             effects.push(Self::arm_writes_marker(span, written));
         }
         if barrier {
-            effects.push(Self::caller_frame_opaque(span, barrier_reason.to_owned()));
+            effects.push(Self::opaque_frame_barrier(
+                span,
+                barrier_reason.to_owned(),
+                crate::ir::SyntheticMarker::CallerFrameOpaque,
+            ));
         }
         if unseen {
             effects.push(Statement::unseen_call_marker(span));
@@ -1649,17 +1653,19 @@ impl<'a> CfgBuilder<'a> {
     }
 
     /// A widening *effect*, not a command to run: every tracked value is
-    /// widened where it stands ([`crate::ir::SyntheticMarker::CallerFrameOpaque`]).
-    fn caller_frame_opaque(span: Span, reason: String) -> Statement {
+    /// widened where it stands.
+    fn opaque_frame_barrier(
+        span: Span,
+        reason: String,
+        marker: crate::ir::SyntheticMarker,
+    ) -> Statement {
         Statement::Barrier {
             span,
             reason,
             command: "<caller-frame-opaque>".to_owned(),
             canonical_command: None,
             args: Vec::new(),
-            tokens: Some(crate::ir::CommandTokens::marker(
-                crate::ir::SyntheticMarker::CallerFrameOpaque,
-            )),
+            tokens: Some(crate::ir::CommandTokens::marker(marker)),
         }
     }
 
@@ -2092,12 +2098,21 @@ impl<'a> CfgBuilder<'a> {
         if !unresolvable_upvar && !source_opaque_upvar && !opaque_global && !opaque_variable_write {
             return None;
         }
-        let reason = if unresolvable_upvar || source_opaque_upvar {
-            format!("{command} upvar-aliases a dynamic caller variable")
+        let (reason, marker) = if unresolvable_upvar || source_opaque_upvar {
+            (
+                format!("{command} upvar-aliases a dynamic caller variable"),
+                crate::ir::SyntheticMarker::CallerFrameOpaque,
+            )
         } else if opaque_global {
-            format!("{command} runs an unreadable script at the global frame")
+            (
+                format!("{command} runs an unreadable script at the global frame"),
+                crate::ir::SyntheticMarker::GlobalFrameOpaque,
+            )
         } else {
-            format!("{command} writes a source-opaque variable name")
+            (
+                format!("{command} writes a source-opaque variable name"),
+                crate::ir::SyntheticMarker::GlobalFrameOpaque,
+            )
         };
         // Not a command to run: the call itself is already in the statement
         // stream immediately beside this barrier, so naming the callee here
@@ -2107,7 +2122,7 @@ impl<'a> CfgBuilder<'a> {
         // $body }; setter {set q 1}` failed with `wrong # args` from the
         // re-invoke. The typed `SyntheticMarker` on the tokens is what stops
         // codegen dispatching it, and `reason` keeps the callee's name.
-        Some(Self::caller_frame_opaque(*span, reason))
+        Some(Self::opaque_frame_barrier(*span, reason, marker))
     }
 
     /// The direct-call half of [`Self::upvar_invalidated`]: the caller-side
