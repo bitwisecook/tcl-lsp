@@ -136,10 +136,17 @@ fn word_has_observable_side_effect(text: &str, effect: EffectCtx<'_>, depth: u32
         return true;
     };
     let sm = tcl_lexer::SourceMap::new(text);
-    let Ok(tokens) = tcl_lexer::Lexer::with_config(text, purity.config).tokenise_all() else {
+    let lexer = crate::word_subst::substituted_text_lexer(text, purity.config);
+    let Ok(tokens) = lexer.tokenise_all() else {
         return true; // unparseable → conservative
     };
     for tok in &tokens {
+        if tok.kind == tcl_lexer::TokenType::Var
+            && let Some(index) = crate::word_subst::var_index(text, *tok, purity.config)
+            && word_has_observable_side_effect(&text[index], effect, depth + 1)
+        {
+            return true;
+        }
         if tok.kind != tcl_lexer::TokenType::Cmd {
             continue;
         }
@@ -251,6 +258,7 @@ fn expr_has_observable_side_effect(node: &ExprNode, effect: EffectCtx<'_>, depth
         // review).
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text)
             .is_some_and(|body| word_has_observable_side_effect(body, effect, 0)),
+        ExprNode::Var { text, .. } => word_has_observable_side_effect(text, effect, 0),
         _ => false,
     }
 }
@@ -811,9 +819,11 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     // emit calls below.
     let proc_index = crate::interprocedural::build_proc_index_from_summaries(&ctx.interproc);
 
+    let bare_bodies = bare_body_starts(ctx.source, &cu.ir_module);
+
     if deep_analysis_available(&cu.top_level) {
-        let result_span = final_command_span(&cu.ir_module.top_level);
-        emit_unreachable(ctx, &cu.top_level);
+        let result_spans = result_spans_of(&cu.ir_module.top_level, true);
+        emit_unreachable(ctx, &cu.top_level, &bare_bodies);
         let purity = PurityCtx {
             registry: ctx.registry,
             interproc_pure: &interproc_pure,
@@ -828,7 +838,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             purity,
             None,
             &proc_index,
-            result_span,
+            &result_spans,
         );
         emit_adce(
             ctx,
@@ -837,7 +847,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             &baseline,
             purity,
             None,
-            result_span,
+            &result_spans,
         );
     }
 
@@ -855,7 +865,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         } else {
             std::collections::HashSet::new()
         };
-        emit_unreachable(ctx, fu);
+        emit_unreachable(ctx, fu, &bare_bodies);
         let purity = PurityCtx {
             registry: ctx.registry,
             interproc_pure: &interproc_pure,
@@ -864,13 +874,39 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
         };
         let identity = FunctionUnitIdentity::Procedure(qname);
-        let result_span = procedure_result_span(cu, qname);
-        let baseline =
-            emit_dead_stores_and_unused(ctx, fu, identity, purity, None, &proc_index, result_span);
-        emit_adce(ctx, fu, identity, &baseline, purity, None, result_span);
+        let result_spans = procedure_result_spans(cu, qname);
+        let baseline = emit_dead_stores_and_unused(
+            ctx,
+            fu,
+            identity,
+            purity,
+            None,
+            &proc_index,
+            &result_spans,
+        );
+        emit_adce(ctx, fu, identity, &baseline, purity, None, &result_spans);
     }
     ctx.cross_event_vars = saved_proc_cross;
 
+    run_methods(
+        ctx,
+        cu,
+        &interproc_pure,
+        &pure_methods,
+        &proc_index,
+        &bare_bodies,
+    );
+}
+
+/// [`run`] over the `TclOO` method bodies.
+fn run_methods(
+    ctx: &mut PassContext<'_>,
+    cu: &CompilationUnit,
+    interproc_pure: &HashSet<String>,
+    pure_methods: &HashSet<String>,
+    proc_index: &crate::interprocedural::ProcIndex,
+    bare_bodies: &HashSet<u32>,
+) {
     // Optimise TclOO method bodies as functions too, passing both the owning
     // class qname and the command execution namespace. The O126 `my <method>`
     // purity gate may resolve a same-class method only after namespace
@@ -888,24 +924,24 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         let enclosing_class = ir_method.map(|m| m.class_name.as_str());
         let execution_namespace = ir_method.map(|m| &m.execution_namespace);
         ctx.cross_event_vars = ir_method.map_or_default(|m| m.instance_vars.clone());
-        emit_unreachable(ctx, fu);
+        emit_unreachable(ctx, fu, bare_bodies);
         let purity = PurityCtx {
             registry: ctx.registry,
-            interproc_pure: &interproc_pure,
-            pure_methods: &pure_methods,
+            interproc_pure,
+            pure_methods,
             enclosing_class,
             config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
         };
         let identity = FunctionUnitIdentity::Other;
-        let result_span = ir_method.and_then(|method| final_command_span(&method.body));
+        let result_spans = ir_method.map_or_default(|method| result_spans_of(&method.body, true));
         let baseline = emit_dead_stores_and_unused(
             ctx,
             fu,
             identity,
             purity,
             execution_namespace,
-            &proc_index,
-            result_span,
+            proc_index,
+            &result_spans,
         );
         emit_adce(
             ctx,
@@ -914,40 +950,73 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             &baseline,
             purity,
             execution_namespace,
-            result_span,
+            &result_spans,
         );
     }
     ctx.cross_event_vars = saved_cross;
 }
 
-/// The span of a script's final command, whose result is the script's: a
-/// procedure returns it when its body falls off the end. Every statement
-/// within it, a nested body's included, may produce that result.
-fn final_command_span(script: &crate::ir::Script) -> Option<tcl_lexer::Span> {
-    script.statements.last().map(crate::ir::Statement::span)
+/// The spans of the commands of `script` whose result is read: its final one
+/// where `returned`, since a procedure returns it when its body falls off the
+/// end, and the final one of each `try` body whose handler binds the result.
+/// Every statement within one, a nested body's included, may produce it.
+fn result_spans_of(script: &crate::ir::Script, returned: bool) -> Vec<tcl_lexer::Span> {
+    let last = |script: &crate::ir::Script| script.statements.last().map(Statement::span);
+    let mut spans: Vec<_> = last(script).filter(|_| returned).into_iter().collect();
+    crate::ir::for_each_statement(script, &mut |statement| {
+        if let Statement::Try { body, handlers, .. } = statement
+            && handlers.iter().any(|handler| handler.var_name.is_some())
+        {
+            spans.extend(last(body));
+        }
+    });
+    spans
 }
 
-/// The final command span of procedure `qname`, whose result it returns. An
-/// iRule event's result goes nowhere, so it has none.
-fn procedure_result_span(cu: &CompilationUnit, qname: &str) -> Option<tcl_lexer::Span> {
-    if qname.starts_with("::when::") {
-        return None;
-    }
+/// [`result_spans_of`] procedure `qname`. An iRule event's result goes nowhere.
+fn procedure_result_spans(cu: &CompilationUnit, qname: &str) -> Vec<tcl_lexer::Span> {
     cu.ir_module
         .procedures
         .get(qname)
-        .and_then(|procedure| final_command_span(&procedure.body))
+        .map_or_default(|procedure| {
+            result_spans_of(&procedure.body, !qname.starts_with("::when::"))
+        })
 }
 
-/// Whether `statement` lies within the final command `result_span`, so that
+/// Every function of `cu` with the spans of its commands whose result is read.
+pub(super) fn functions_with_result_spans(
+    cu: &CompilationUnit,
+) -> Vec<(&FunctionUnit, Vec<tcl_lexer::Span>)> {
+    let top_level = (
+        &cu.top_level,
+        result_spans_of(&cu.ir_module.top_level, true),
+    );
+    let procedures = cu
+        .procedures
+        .iter()
+        .map(|(qname, fu)| (fu, procedure_result_spans(cu, qname)));
+    let methods = cu.methods.iter().map(|(name, fu)| {
+        let method = cu.ir_module.methods.get(name);
+        (
+            fu,
+            method.map_or_default(|method| result_spans_of(&method.body, true)),
+        )
+    });
+    std::iter::once(top_level)
+        .chain(procedures)
+        .chain(methods)
+        .collect()
+}
+
+/// Whether `statement` lies within one of the commands `result_spans`, so that
 /// removing it may change the script's result (#2307).
-fn contributes_to_result(
+pub(super) fn contributes_to_result(
     fu: &FunctionUnit,
     statement: &crate::ir::Statement,
-    result_span: Option<tcl_lexer::Span>,
+    result_spans: &[tcl_lexer::Span],
 ) -> bool {
     let span = fu.abs_span(statement.span());
-    result_span.is_some_and(|result| {
+    result_spans.iter().any(|result| {
         !span.is_empty() && result.start() <= span.start() && span.end() <= result.end()
     })
 }
@@ -977,7 +1046,7 @@ fn deep_analysis_available(fu: &FunctionUnit) -> bool {
     !fu.complexity_guarded
 }
 
-fn emit_unreachable(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
+fn emit_unreachable(ctx: &mut PassContext<'_>, fu: &FunctionUnit, bare_bodies: &HashSet<u32>) {
     let unreachable = unreachable_blocks(&fu.cfg, &fu.sccp);
     let live = live_spans(&fu.cfg, &unreachable);
     // cfg_order is deterministic (RPO + trailing unreachables).
@@ -992,6 +1061,10 @@ fn emit_unreachable(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
             // CFG statement spans are relative to the unit's `base_offset`;
             // absolutise before slicing `ctx.source` / emitting.
             let span = fu.abs_span(stmt.span());
+            // A condition's commands are in a word of the command it guards.
+            if stmt.synthetic_marker().is_some() {
+                continue;
+            }
             // Skip zero-length spans — those are synthesised IR
             // (e.g. implicit barriers) with no user-visible
             // source text to delete.
@@ -1029,10 +1102,35 @@ fn emit_unreachable(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
                 DiagCode::O107,
                 "Eliminate unreachable dead code",
                 full_rewrite_span(ctx.source, span),
-                "",
+                if bare_bodies.contains(&span.start()) {
+                    "{}"
+                } else {
+                    ""
+                },
             ));
         }
     }
+}
+
+/// Where each body of `module` that is a bare word (`if {$c} break`)
+/// starts. The command it is an argument of still needs a word there (#3312).
+fn bare_body_starts(source: &str, module: &crate::ir::Module) -> HashSet<u32> {
+    let mut starts = HashSet::new();
+    let mut visit = |statement: &Statement| {
+        for (_, span) in super::helpers::tokens::bodies_of(statement) {
+            let text = source.get(span.start() as usize..).unwrap_or_default();
+            if !text.starts_with(['{', '"']) {
+                starts.insert(span.start());
+            }
+        }
+    };
+    let bodies = std::iter::once(&module.top_level)
+        .chain(module.procedures.values().map(|procedure| &procedure.body))
+        .chain(module.methods.values().map(|method| &method.body));
+    for body in bodies {
+        crate::ir::for_each_statement(body, &mut visit);
+    }
+    starts
 }
 
 /// The spans of what the reachable blocks run — their statements and their
@@ -1123,7 +1221,7 @@ fn emit_dead_stores_and_unused(
     purity: PurityCtx<'_>,
     execution_namespace: Option<&crate::ir::ExecutionNamespace>,
     proc_index: &crate::interprocedural::ProcIndex,
-    result_span: Option<tcl_lexer::Span>,
+    result_spans: &[tcl_lexer::Span],
 ) -> HashSet<(String, u32)> {
     // A dynamic read (`[set $name]`, `subst $tmpl`) can observe *any* store,
     // so no assignment in this function is provably dead.  Deleting one would
@@ -1200,7 +1298,7 @@ fn emit_dead_stores_and_unused(
             continue;
         };
         // The final command's result is the script's.
-        if contributes_to_result(fu, stmt, result_span) {
+        if contributes_to_result(fu, stmt, result_spans) {
             continue;
         }
         // O109/O126 closure: gate deletion on RHS purity. The def is
@@ -1462,9 +1560,9 @@ fn emit_adce(
     baseline: &HashSet<(String, u32)>,
     purity: PurityCtx<'_>,
     execution_namespace: Option<&crate::ir::ExecutionNamespace>,
-    result_span: Option<tcl_lexer::Span>,
+    result_spans: &[tcl_lexer::Span],
 ) {
-    let (consumer_stmt_keys, keep_forever) = build_adce_consumers(fu, result_span);
+    let (consumer_stmt_keys, keep_forever) = build_adce_consumers(fu, result_spans);
     let stmt_to_defs = build_stmt_to_defs(fu);
     let raise_proof = RaiseProof::new(ctx, fu, identity, execution_namespace);
     let removed = run_adce_fixpoint(
@@ -1486,7 +1584,7 @@ type ConsumerMap = HashMap<(String, u32), Vec<(String, usize)>>;
 
 fn build_adce_consumers(
     fu: &FunctionUnit,
-    result_span: Option<tcl_lexer::Span>,
+    result_spans: &[tcl_lexer::Span],
 ) -> (ConsumerMap, HashSet<(String, u32)>) {
     use crate::def_use::UseKind;
     let mut consumer_stmt_keys: ConsumerMap = HashMap::new();
@@ -1500,7 +1598,7 @@ fn build_adce_consumers(
                 .cfg
                 .block_by_name(&chain.definition.block)
                 .and_then(|block| block.statements.get(index))
-            && contributes_to_result(fu, statement, result_span)
+            && contributes_to_result(fu, statement, result_spans)
         {
             keep_forever.insert(chain.key.clone());
         }

@@ -93,7 +93,10 @@ block → `LoopNode`, naming the block the loop starts in and the one whose
 exit state its passes start from (the end of a `for`'s start script): SCCP
 runs a bounded loop to its exit from there and states what it leaves on the
 edges into the exit block, and I230 knows a loop's own test as the branch
-whose false edge enters it.
+whose false edge enters it.  A `for` node also names its step block, from
+which the code generator resolves `break` and `continue`: a `break` in the
+step script leaves the loop, and a `continue` there belongs to the loop
+around it.
 
 ### `foreach` (opaque vs inlined)
 

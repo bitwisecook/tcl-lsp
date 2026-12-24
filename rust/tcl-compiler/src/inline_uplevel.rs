@@ -71,6 +71,19 @@ pub fn detect_passthrough_candidates(
     out
 }
 
+/// The commands of `module` whose text stands for a statement in every caller
+/// of its procedure: what holds in one caller may not hold in another, so no
+/// rewrite may change them.
+#[must_use]
+pub fn shared_body_spans(module: &Module, registry: &CommandRegistry) -> Vec<tcl_lexer::Span> {
+    module
+        .procedures
+        .values()
+        .filter(|procedure| static_passthrough_body(procedure, registry).is_some())
+        .filter_map(|procedure| procedure.body.statements.first().map(Statement::span))
+        .collect()
+}
+
 /// Convenience: only the static (zero-param) shape, used by tests.
 #[must_use]
 pub fn detect_static_passthrough(
@@ -269,10 +282,27 @@ fn statement_has_frame_reach(stmt: &Statement, registry: &CommandRegistry) -> bo
 /// so over-approximating across environments is the conservative
 /// direction, never a specialisation on an unproved binding.
 fn invocation_reaches_frame(stmt: &Statement, registry: &CommandRegistry) -> bool {
-    let (Statement::Call { args, .. } | Statement::Barrier { args, .. }) = stmt else {
+    let (Statement::Call { args, tokens, .. } | Statement::Barrier { args, tokens, .. }) = stmt
+    else {
         return false;
     };
+    // A computed command may be any of them.
+    if tokens
+        .as_ref()
+        .and_then(|tokens| tokens.argv_kinds.first())
+        .is_some_and(|kind| matches!(kind, tcl_lexer::TokenType::Var | tcl_lexer::TokenType::Cmd))
+    {
+        return true;
+    }
     let command = stmt.canonical_command_or_source();
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    command_reaches_frame(command, &words, registry)
+}
+
+/// Whether running `command` with `words` reaches a frame other than the one
+/// it is written in, or asks that frame about itself.
+#[must_use]
+pub fn command_reaches_frame(command: &str, words: &[&str], registry: &CommandRegistry) -> bool {
     if command.is_empty() {
         return false;
     }
@@ -282,10 +312,29 @@ fn invocation_reaches_frame(stmt: &Statement, registry: &CommandRegistry) -> boo
     {
         return true;
     }
-    let words: Vec<&str> = args.iter().map(String::as_str).collect();
-    registry
-        .invocation_traits(command, &words, None)
-        .intersects(FRAME_REACH_TRAITS)
+    possible_traits(command, words, registry).intersects(FRAME_REACH_TRAITS)
+}
+
+/// The traits of a call, with those of every subcommand its first word may
+/// abbreviate (`info lev`) or, where it is computed, name.
+#[must_use]
+pub fn possible_traits(
+    command: &str,
+    words: &[&str],
+    registry: &CommandRegistry,
+) -> tcl_registry::Traits {
+    let traits = registry.invocation_traits(command, words, None);
+    let (Some(spec), Some(first)) = (registry.get(command), words.first()) else {
+        return traits;
+    };
+    if spec.subcommand(first).is_some() {
+        return traits;
+    }
+    let computed = first.contains(['$', '[']);
+    spec.subcommands
+        .iter()
+        .filter(|sub| computed || (!first.is_empty() && sub.name.starts_with(first)))
+        .fold(traits, |traits, sub| traits | sub.traits)
 }
 
 /// True if *script* can complete with a `return` / `break` / `continue`
@@ -307,53 +356,92 @@ fn invocation_reaches_frame(stmt: &Statement, registry: &CommandRegistry) -> boo
 /// can never contribute an escape.
 #[must_use]
 pub fn body_has_completion_escape(script: &Script) -> bool {
-    script
-        .statements
-        .iter()
-        .any(|s| statement_has_completion_escape(s, false))
+    script.statements.iter().any(|s| {
+        statement_has_completion_escape(
+            s,
+            Escape {
+                returns: true,
+                in_loop: false,
+            },
+        )
+    })
 }
 
-fn statement_has_completion_escape(stmt: &Statement, in_loop: bool) -> bool {
+/// True if a `break` or `continue` leaves *script* itself. A procedure turns
+/// one into an error; the loop written around its body would obey it.
+#[must_use]
+pub fn body_has_loop_escape(script: &Script) -> bool {
+    body_iter_escape(
+        script,
+        Escape {
+            returns: false,
+            in_loop: false,
+        },
+    )
+}
+
+/// Which completions count as leaving a script, at one point of its walk.
+#[derive(Clone, Copy)]
+struct Escape {
+    returns: bool,
+    /// A loop of the script's own takes a `break` or `continue` here.
+    in_loop: bool,
+}
+
+impl Escape {
+    const fn within_loop(self) -> Self {
+        Self {
+            in_loop: true,
+            ..self
+        }
+    }
+}
+
+fn statement_has_completion_escape(stmt: &Statement, escape: Escape) -> bool {
     match stmt {
         // `return` propagates to the proc boundary regardless of any
         // enclosing loop, so it always escapes the body.
-        Statement::Return { .. } => true,
+        Statement::Return { .. } => escape.returns,
         // A bare `break`/`continue` escapes unless a loop *inside the
         // body* absorbs it.
-        Statement::Call { command, .. } | Statement::Barrier { command, .. }
-            if matches!(command.as_str(), "break" | "continue") =>
+        Statement::Call { .. } | Statement::Barrier { .. }
+            if matches!(
+                stmt.canonical_command_or_source().trim_start_matches("::"),
+                "break" | "continue"
+            ) =>
         {
-            !in_loop
+            !escape.in_loop
         }
         // Loop bodies absorb `break`/`continue`; their init/next scripts
         // (for `for`) run in the enclosing context and do not.
         Statement::For {
             init, next, body, ..
-        } => statement_scripts_escape(&[init, next], in_loop) || body_iter_escape(body, true),
+        } => {
+            statement_scripts_escape(&[init, next], escape)
+                || body_iter_escape(body, escape.within_loop())
+        }
         Statement::While { body, .. } | Statement::Foreach { body, .. } => {
-            body_iter_escape(body, true)
+            body_iter_escape(body, escape.within_loop())
         }
         Statement::If {
             clauses, else_body, ..
         } => {
-            clauses.iter().any(|c| body_iter_escape(&c.body, in_loop))
+            clauses.iter().any(|c| body_iter_escape(&c.body, escape))
                 || else_body
                     .as_ref()
-                    .is_some_and(|b| body_iter_escape(b, in_loop))
+                    .is_some_and(|b| body_iter_escape(b, escape))
         }
         Statement::Switch {
             arms, default_body, ..
         } => {
-            arms.iter().any(|a| {
-                a.body
+            arms.iter()
+                .any(|a| a.body.as_ref().is_some_and(|b| body_iter_escape(b, escape)))
+                || default_body
                     .as_ref()
-                    .is_some_and(|b| body_iter_escape(b, in_loop))
-            }) || default_body
-                .as_ref()
-                .is_some_and(|b| body_iter_escape(b, in_loop))
+                    .is_some_and(|b| body_iter_escape(b, escape))
         }
         Statement::Block { body, .. } | Statement::UpFrame { body, .. } => {
-            body_iter_escape(body, in_loop)
+            body_iter_escape(body, escape)
         }
         // `try` may re-raise a `return`/`break`/`continue` from its body,
         // handlers, or finally clause; conservatively treat any as an escape.
@@ -363,11 +451,11 @@ fn statement_has_completion_escape(stmt: &Statement, in_loop: bool) -> bool {
             finally_body,
             ..
         } => {
-            body_iter_escape(body, in_loop)
-                || handlers.iter().any(|h| body_iter_escape(&h.body, in_loop))
+            body_iter_escape(body, escape)
+                || handlers.iter().any(|h| body_iter_escape(&h.body, escape))
                 || finally_body
                     .as_ref()
-                    .is_some_and(|b| body_iter_escape(b, in_loop))
+                    .is_some_and(|b| body_iter_escape(b, escape))
         }
         // Everything else — including `catch`, which intercepts every non-`OK`
         // completion code and turns it into a value so nothing inside it can
@@ -377,15 +465,15 @@ fn statement_has_completion_escape(stmt: &Statement, in_loop: bool) -> bool {
     }
 }
 
-fn body_iter_escape(script: &Script, in_loop: bool) -> bool {
+fn body_iter_escape(script: &Script, escape: Escape) -> bool {
     script
         .statements
         .iter()
-        .any(|s| statement_has_completion_escape(s, in_loop))
+        .any(|s| statement_has_completion_escape(s, escape))
 }
 
-fn statement_scripts_escape(scripts: &[&Script], in_loop: bool) -> bool {
-    scripts.iter().any(|s| body_iter_escape(s, in_loop))
+fn statement_scripts_escape(scripts: &[&Script], escape: Escape) -> bool {
+    scripts.iter().any(|s| body_iter_escape(s, escape))
 }
 
 /// Rewrite every passthrough callsite in *module* to splice the
@@ -540,7 +628,9 @@ fn try_inline_callsite(
                 return None;
             }
             let literal = &args[0];
-            let inlined = lower_literal_script(literal, namespace, registry);
+            // The literal's text follows its opening brace.
+            let offset = tk.argv[1].start() + 1;
+            let inlined = lower_literal_script(literal, offset, namespace, registry);
             if body_has_frame_reach(&inlined, registry) || body_has_completion_escape(&inlined) {
                 return None;
             }
@@ -629,12 +719,17 @@ where
 /// Lower a brace-literal script into a [`Script`] for the inline
 /// rewriter. Used by the `ParamBody` rewrite path to materialise
 /// the callsite's brace-literal body before splicing.
-fn lower_literal_script(literal: &str, namespace: &str, registry: &CommandRegistry) -> Script {
+fn lower_literal_script(
+    literal: &str,
+    offset: u32,
+    namespace: &str,
+    registry: &CommandRegistry,
+) -> Script {
     let mut lowerer = Lowerer::with_config(
         registry,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
     );
-    lowerer.lower_into_script(literal, namespace)
+    lowerer.lower_into_script_at(literal, offset, namespace)
 }
 
 #[cfg(test)]

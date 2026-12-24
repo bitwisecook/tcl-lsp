@@ -667,10 +667,8 @@ fn expr_has_command_at(expr: &ExprNode, depth: u32) -> bool {
         // `set y [expr {"[incr x]"}]` as an unused store, losing the `incr`
         // tclsh 8.6.18 performs (#2227, found in review).
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text).is_some(),
-        ExprNode::Literal { .. }
-        | ExprNode::CompiledWord { .. }
-        | ExprNode::Var { .. }
-        | ExprNode::Raw { .. } => false,
+        ExprNode::Var { text, .. } => crate::word_subst::indexed_operand(text).is_some(),
+        ExprNode::Literal { .. } | ExprNode::CompiledWord { .. } | ExprNode::Raw { .. } => false,
     }
 }
 
@@ -771,6 +769,7 @@ fn expression_substitution_text(operand: &ExprNode) -> Option<&str> {
             braced: false,
         } => text.contains('[').then_some(text),
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text),
+        ExprNode::Var { text, .. } => crate::word_subst::indexed_operand(text),
         _ => None,
     }
 }
@@ -1426,6 +1425,17 @@ pub(crate) struct EvaluatedCommandSubstitutions {
 impl EvaluatedCommandSubstitutions {
     /// Record `words`, reached as `reach` says, after every command the walk
     /// met before it.
+    /// Mark the commands recovered from position `first` on as ones Tcl may skip.
+    fn protect_from(&mut self, first: usize) {
+        for index in &self.evaluation_order[first..] {
+            let words = match *index {
+                CommandSubstitutionIndex::Ordinary(at) => &self.commands[at],
+                CommandSubstitutionIndex::InFrame(at) => &self.in_frame_commands[at],
+            };
+            self.protected_commands.push(words.clone());
+        }
+    }
+
     fn record(&mut self, reach: Reach, words: Vec<CommandWord>) {
         if reach == Reach::Statement {
             self.evaluation_order
@@ -1635,6 +1645,8 @@ enum Reach {
     Protected,
 }
 
+/// Recovers the commands `text`'s substitutions run, in evaluation order,
+/// the ones in the index of a `$name(index)` included (#3295).
 fn walk_text(
     text: &str,
     context: &SubstitutionWalkContext<'_>,
@@ -1648,11 +1660,23 @@ fn walk_text(
         return;
     }
     let source_map = SourceMap::new(text);
-    let Ok(tokens) = tcl_lexer::Lexer::with_config(text, context.config).tokenise_all() else {
+    let Ok(tokens) = crate::word_subst::substituted_text_lexer(text, context.config).tokenise_all()
+    else {
         out.opaque = true;
         return;
     };
     for token in &tokens {
+        if token.kind == TokenType::Var
+            && let Some(index) = crate::word_subst::var_index(text, *token, context.config)
+        {
+            let start = u32::try_from(index.start).ok();
+            let base = start.and_then(|start| base?.checked_add(start));
+            let first = out.evaluation_order.len();
+            walk_text(&text[index], context, depth + 1, reach, base, out);
+            if context.conditional && reach != Reach::Protected {
+                out.protect_from(first);
+            }
+        }
         let inner = source_map.token_text(*token);
         if token.kind == TokenType::ExprSugar {
             if let Some(observe) = context.observe_source {
@@ -2121,7 +2145,8 @@ fn unbraced_words<'a>(
 ///
 /// A `Plain` body — `catch`, `eval`, a loop — shares this frame and stays,
 /// exactly where [`crate::ssa::structural_body_indices`] draws the line for
-/// `ssa::scan_command_words`. A braced regular expression is literal data.
+/// `ssa::scan_command_words`. Any other braced word is literal data, save
+/// a template `subst` reads: `puts {[set i 7]}` prints the brackets.
 fn invoked_word_surfaces<'a>(
     lookup: &str,
     args: &'a [String],
@@ -2129,10 +2154,20 @@ fn invoked_word_surfaces<'a>(
     registry: &CommandRegistry,
 ) -> impl Iterator<Item = &'a str> {
     let structural = crate::ssa::structural_body_indices(lookup, args, tokens, registry);
-    let regex = braced_regex_arguments(lookup, args, tokens, registry);
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let templates = registry
+        .get(lookup)
+        .is_some_and(|spec| spec.traits.contains(Traits::PERFORMS_SUBSTITUTION));
+    let evaluated = registry.arg_indices_evaluated_in_frame(lookup, &words);
+    let braced: std::collections::HashSet<usize> = (0..args.len())
+        .filter(|&idx| tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(idx)))
+        .collect();
     args.iter()
         .enumerate()
-        .filter(move |(idx, _)| !structural.contains(idx) && !regex.contains(idx))
+        .filter(move |(idx, _)| {
+            !structural.contains(idx)
+                && (templates || !braced.contains(idx) || evaluated.contains(idx))
+        })
         .map(|(_, arg)| arg.as_str())
 }
 

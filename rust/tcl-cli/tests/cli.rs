@@ -5744,6 +5744,145 @@ fn irules_cross_event_reads_in_every_condition_form_3166() {
     }
 }
 
+/// An event that runs for each request reads what the last request left
+/// (#3390); one that runs once per connection does not.
+#[test]
+fn irules_a_store_for_the_next_request_is_kept_3390() {
+    let when = |event: &str, body: &str| format!("when {event} {{\n    {body}\n}}\n");
+    let seen = "if {[info exists v]} { pool a }";
+    for source in [
+        when("HTTP_REQUEST", &format!("{seen}; set v 1")),
+        when(
+            "HTTP_REQUEST",
+            "if {![info exists v]} { log local0. first; set v 1 }",
+        ),
+        when("HTTP_REQUEST", seen) + &when("HTTP_RESPONSE", "set v 1"),
+        when("HTTP_REQUEST", "if {[catch {pool $v}]} { reject }") + &when("LB_SELECTED", "set v a"),
+    ] {
+        let out = irules_opt(&source);
+        assert!(!out.contains("# O"), "{source}: {out}");
+        assert!(
+            !irules_diag_codes(&source).iter().any(|code| code == "W211"),
+            "{source}"
+        );
+    }
+    for source in [
+        when("CLIENT_ACCEPTED", &format!("{seen}; set v 1")),
+        when("HTTP_REQUEST", "set v 1; set v 2; log local0. $v"),
+        when("HTTP_REQUEST", "log local0. hi") + &when("HTTP_RESPONSE", "set v 1"),
+    ] {
+        let out = irules_opt(&source);
+        assert!(
+            out.contains("# O109") || out.contains("# O126"),
+            "{source}: {out}"
+        );
+    }
+}
+
+/// A store is kept for a handler that may run after it: one of a later event
+/// that fires once, or another of the same event (#3390).
+#[test]
+fn irules_a_store_a_later_handler_reads_is_kept_3390() {
+    let when = |event: &str, body: &str| format!("when {event} {{\n    {body}\n}}\n");
+    for source in [
+        when("HTTP_REQUEST", "set v 5") + &when("CLIENT_CLOSED", "log local0. $v"),
+        when("HTTP_RESPONSE", "set v 5")
+            + &when("CLIENT_CLOSED", "if {[info exists v]} { log local0. $v }"),
+        when("CLIENT_ACCEPTED priority 100", "set v a")
+            + &when("CLIENT_ACCEPTED priority 200", "pool $v"),
+        when("HTTP_REQUEST", "set v 1; SSL::renegotiate")
+            + &when(
+                "CLIENTSSL_HANDSHAKE",
+                "if {[info exists v]} { HTTP::release }",
+            ),
+        when(
+            "HTTP_REQUEST",
+            "set v 0; if {[catch {after 9 { log local0. $v }}]} { reject }",
+        ) + &when("HTTP_RESPONSE", "set v 1"),
+        when(
+            "CLIENT_ACCEPTED",
+            "set v a; catch {after 9 { log local0. $v }}; set v b",
+        ),
+    ] {
+        let out = irules_opt(&source);
+        assert!(
+            !out.contains("# O109") && !out.contains("# O126"),
+            "{source}: {out}"
+        );
+        let codes = irules_diag_codes(&source);
+        assert!(
+            !codes.iter().any(|code| code == "W211" || code == "W210"),
+            "{source}: {codes:?}"
+        );
+    }
+    // The reader runs first: by event, by priority, or by place in the file.
+    for (writer, reader) in [
+        ("CLIENT_CLOSED", "CLIENT_ACCEPTED"),
+        (
+            "CLIENT_ACCEPTED priority 200",
+            "CLIENT_ACCEPTED priority 100",
+        ),
+        ("CLIENT_ACCEPTED priority 501", "CLIENT_ACCEPTED"),
+        ("CLIENT_ACCEPTED", "CLIENT_ACCEPTED"),
+    ] {
+        let source = when(reader, "log local0. $v") + &when(writer, "set v 1");
+        assert!(irules_opt(&source).contains("# O126"), "{source}");
+        let codes = irules_diag_codes(&source);
+        assert!(
+            codes.iter().any(|code| code == "W210"),
+            "{source}: {codes:?}"
+        );
+    }
+}
+
+/// A script inside a command (`[catch {…}]`), or one `after` leaves to a timer,
+/// reads what another event set (#3358).
+#[test]
+fn irules_nested_and_timer_scripts_read_across_events_3358() {
+    let set = "when CLIENT_ACCEPTED {\n    set v a1\n}\n";
+    let request = |body: &str| format!("when HTTP_REQUEST {{\n    {body}\n}}\n");
+    let unused = |source: &str| {
+        let codes = irules_diag_codes(source);
+        let flagged = codes.iter().any(|code| code == "W211" || code == "W220");
+        assert_eq!(irules_opt(source).contains("O126"), flagged, "{source}");
+        flagged
+    };
+    for body in [
+        "if {[catch {pool $v}]} { reject }",
+        "if {[catch {HTTP::header insert X $v} err]} { log local0. $err }",
+        "while {[catch {pool $v}]} { break }",
+        "switch [catch {pool $v}] { 1 { reject } }",
+        "if {[catch {pool $v}]} { reject }; set v b; log local0. $v",
+        "log local0. [eval {set v}]",
+        "after 100 { log local0. $v }",
+        "after 100 -periodic { log local0. $v }",
+        "if {[catch {after 100 { log local0. $v }}]} { reject }",
+    ] {
+        assert!(!unused(&format!("{set}{}", request(body))), "{body}");
+    }
+    for body in [
+        "set v a; after 100 { log local0. $v }",
+        "after 100 { log local0. $v }; set v b",
+    ] {
+        assert!(!unused(&request(body)), "{body}");
+    }
+    for body in [
+        "if {[catch {pool other}]} { reject }",
+        "set v b; if {[catch {pool $v}]} { reject }",
+        "after 100 { log local0. other }",
+        "return {$v}",
+    ] {
+        assert!(unused(&format!("{set}{}", request(body))), "{body}");
+    }
+
+    let codes = irules_diag_codes(&request("pool $v"));
+    assert!(codes.iter().any(|code| code == "W210"), "{codes:?}");
+    let racy = "when CLIENT_ACCEPTED {\n    set static::p x\n}\n";
+    let nested = request("if {[catch {pool $static::p}]} { reject }");
+    let codes = irules_diag_codes(&format!("{racy}{nested}"));
+    assert!(codes.iter().any(|code| code == "IRULE4005"), "{codes:?}");
+}
+
 fn irules_opt(source: &str) -> String {
     String::from_utf8(run_tcl(&[
         "opt",

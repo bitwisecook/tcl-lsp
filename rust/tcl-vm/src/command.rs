@@ -2520,8 +2520,9 @@ impl Vm {
             self.publish_error(&einfo, &ecode);
             opts
         } else {
+            let opts = self.completion_options_snapshot(comp);
             let _ = self.take_error_info();
-            completion_options(comp)
+            opts
         }
     }
 }

@@ -317,16 +317,15 @@ pub fn reorder_bottom_tested(cfg: &CfgFunction, order: Vec<String>) -> Vec<Strin
 /// `FOREACH_STEP`/`FOREACH_END` labels before emission. Break always initially
 /// names the end block.
 ///
-/// The continue target is `None` for a `for` loop's *step* block: a
-/// `continue` in the `next` script propagates out of the loop rather than
-/// re-running the step (C's `Tcl_ForObjCmd` gives the step its own exception
-/// range with `continue -1`; a self-jump here would infinite-loop). The step
-/// keeps its break target, since `break` in the step exits the loop cleanly.
+/// A `break` in a `for`'s step script ends that loop, but a `continue` there
+/// belongs to the loop around it (`TclCompileForCmd` gives the step's range no
+/// continue offset), so the blocks of a step take the enclosing loop's continue
+/// target, or `None` when there is none.
 #[must_use]
 pub fn build_loop_context(cfg: &CfgFunction) -> HashMap<String, (Option<String>, String)> {
     /// One loop's resolved targets and the set of blocks in its body.
     struct LoopInfo {
-        is_for: bool,
+        step_blocks: HashSet<String>,
         cont_target: String,
         end_block: String,
         body: HashSet<String>,
@@ -352,22 +351,13 @@ pub fn build_loop_context(cfg: &CfgFunction) -> HashMap<String, (Option<String>,
         let end_block = cfg.block_name(*false_target).to_owned();
 
         // Determine continue target.
+        let mut step_blocks: HashSet<String> = HashSet::new();
         let cont_target = if bname.starts_with("for_header_") {
-            // Find the step block: it has a Goto back to the header.
-            let mut found: Option<String> = None;
-            for (bn_id, bl) in &cfg.blocks {
-                let bn = cfg.block_name(*bn_id);
-                if !bn.starts_with("for_step_") {
-                    continue;
-                }
-                if let Some(Terminator::Goto { target, .. }) = &bl.terminator
-                    && *target == *id
-                {
-                    found = Some(bn.to_owned());
-                    break;
-                }
-            }
-            let Some(ct) = found else { continue };
+            let Some(step) = cfg.loop_nodes.get(false_target).and_then(|node| node.step) else {
+                continue;
+            };
+            let ct = cfg.block_name(step).to_owned();
+            collect_loop_body(cfg, &ct, bname, &mut step_blocks, Some(&end_block));
             ct
         } else {
             bname.to_owned()
@@ -379,7 +369,7 @@ pub fn build_loop_context(cfg: &CfgFunction) -> HashMap<String, (Option<String>,
         let mut body: HashSet<String> = HashSet::new();
         collect_loop_body(cfg, &body_start, bname, &mut body, Some(&end_block));
         loops.push(LoopInfo {
-            is_for: bname.starts_with("for_header_"),
+            step_blocks,
             cont_target,
             end_block,
             body,
@@ -396,14 +386,13 @@ pub fn build_loop_context(cfg: &CfgFunction) -> HashMap<String, (Option<String>,
     let mut ctx: HashMap<String, (Option<String>, String)> = HashMap::new();
     for l in &loops {
         for bb in &l.body {
-            // The for-step block: a `continue` there propagates out (no jump
-            // target), not a jump to the step itself.
-            let cont = if l.is_for && *bb == l.cont_target {
-                None
-            } else {
-                Some(l.cont_target.clone())
-            };
-            ctx.entry(bb.clone()).or_insert((cont, l.end_block.clone()));
+            let cont = (!l.step_blocks.contains(bb)).then(|| l.cont_target.clone());
+            let (own, _) = ctx
+                .entry(bb.clone())
+                .or_insert_with(|| (None, l.end_block.clone()));
+            if own.is_none() {
+                *own = cont;
+            }
         }
     }
 
