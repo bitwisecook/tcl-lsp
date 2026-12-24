@@ -4117,6 +4117,7 @@ fn compose_procedure_upvars(
         .iter()
         .any(|(_, _, info)| !info.beyond_caller.is_empty() || info.runs_computed_command());
     let mut calls = HashMap::new();
+    let mut from_selected_frame = HashMap::new();
     let mut composed = HashMap::new();
     for (qname, _, own_info) in own {
         let mut info = own_info.clone();
@@ -4130,11 +4131,20 @@ fn compose_procedure_upvars(
             }
         }
         if has_deep_effects {
+            from_selected_frame.insert(
+                qname.as_str(),
+                own_info
+                    .selected_frame_calls
+                    .iter()
+                    .filter_map(|callee| by_name.get(callee.as_str()))
+                    .map(|(name, _, _)| *name)
+                    .collect(),
+            );
             calls.insert(
                 qname.as_str(),
                 own_info
                     .plain_calls
-                    .iter()
+                    .union(&own_info.selected_frame_calls)
                     .filter_map(|callee| by_name.get(callee.as_str()))
                     .map(|(name, _, _)| (*name).to_owned())
                     .collect(),
@@ -4143,10 +4153,11 @@ fn compose_procedure_upvars(
         // The call edges are local to the composition pass, apart from the
         // frame effects that callers consume.
         info.plain_calls.clear();
+        info.selected_frame_calls.clear();
         composed.insert(qname.as_str(), info);
     }
     if has_deep_effects {
-        compose_plain_frame_calls(&calls, &mut composed);
+        compose_frame_calls(&calls, &from_selected_frame, &mut composed);
     }
 
     for (qname, _, _) in own {
@@ -4180,10 +4191,13 @@ fn compose_procedure_upvars(
 
 /// Carry a callee's selection one frame towards the caller on each
 /// ordinary call. An effect at level 1 lands in the calling procedure and
-/// has no remaining distance to propagate. Recursive components widen only
-/// when a selection can travel around the component.
-fn compose_plain_frame_calls(
+/// has no remaining distance to propagate. A call that a script in another
+/// frame makes (`from_selected_frame`) starts from that frame, so its
+/// distance is not placed. Recursive components widen only when a selection
+/// can travel around the component.
+fn compose_frame_calls(
     calls: &HashMap<&str, BTreeSet<String>>,
+    from_selected_frame: &HashMap<&str, BTreeSet<&str>>,
     summaries: &mut HashMap<&str, UpvarInfo>,
 ) {
     use tcl_registry::frame_effect::FrameLevel;
@@ -4195,7 +4209,16 @@ fn compose_plain_frame_calls(
             let carried: BTreeSet<FrameLevel> = calls[caller]
                 .iter()
                 .filter(|callee| !recursive || component.binary_search(&callee.as_str()).is_err())
-                .flat_map(|callee| summaries[callee.as_str()].beyond_caller.iter().copied())
+                .flat_map(|callee| {
+                    let selected = from_selected_frame[caller].contains(callee.as_str());
+                    summaries[callee.as_str()]
+                        .beyond_caller
+                        .iter()
+                        .map(move |level| match level {
+                            FrameLevel::Relative(_) if selected => FrameLevel::Dynamic,
+                            level => *level,
+                        })
+                })
                 .collect();
             let computed = calls[caller]
                 .iter()

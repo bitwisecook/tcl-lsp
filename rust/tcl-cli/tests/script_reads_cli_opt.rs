@@ -29,24 +29,30 @@ use std::path::Path;
 /// Run `programs` under each release from `from`, as written and optimised.
 /// Each one stands in a file of its own, or none could show a store lost.
 fn behave_alike(from: &str, programs: &[String]) {
-    for (series, tclsh) in tclshs_from(from) {
-        let mut lost = String::new();
-        for source in programs {
-            let optimised = run_tcl(&[
-                "opt",
-                "--source",
-                source,
-                "--dialect",
-                &format!("tcl{series}"),
-            ]);
-            let before = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
-            let after = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
-            if after != before {
-                let _ = writeln!(lost, "{source}\n=>\n{optimised}\n{before:?}\n{after:?}\n");
-            }
+    std::thread::scope(|scope| {
+        for (series, tclsh) in tclshs_from(from) {
+            scope.spawn(move || behave_alike_under(series, Path::new(&tclsh), programs));
         }
-        assert!(lost.is_empty(), "tclsh{series}:\n{lost}");
+    });
+}
+
+fn behave_alike_under(series: &str, tclsh: &Path, programs: &[String]) {
+    let mut lost = String::new();
+    for source in programs {
+        let optimised = run_tcl(&[
+            "opt",
+            "--source",
+            source,
+            "--dialect",
+            &format!("tcl{series}"),
+        ]);
+        let before = run_tclsh_file(tclsh, source).expect("run original");
+        let after = run_tclsh_file(tclsh, &optimised).expect("run rewrite");
+        if after != before {
+            let _ = writeln!(lost, "{source}\n=>\n{optimised}\n{before:?}\n{after:?}\n");
+        }
     }
+    assert!(lost.is_empty(), "tclsh{series}:\n{lost}");
 }
 
 /// `body` after a store it reads, alone and before a second store.
@@ -331,6 +337,33 @@ fn a_procedure_run_by_call_writes_its_callers_locals() {
     }
 }
 
+/// #3478: `helpers` declare `h`, whose script in a `[…]` reads its caller's
+/// local, or that of a procedure further out.
+#[test]
+fn a_substituted_script_reads_its_callers_locals() {
+    let programs: Vec<_> = [
+        "proc h {} {return [uplevel 1 {set k}]}",
+        "proc h {} {return [uplevel 1 set k]}",
+        "proc h {} {return [uplevel 1 [list set k]]}",
+        "proc h {} {set b {set k}; return [uplevel 1 $b]}",
+        "proc h {} {return [expr {[uplevel 1 {set k}] + 1}]}",
+        "proc h {} {return [catch {uplevel 1 {set k}} v]$v}",
+        "interp alias {} up {} uplevel 1\nproc h {} {return [up {set k}]}",
+        "proc i {} {return [uplevel 1 {return [uplevel 1 {set k}]}]}\nproc h {} {i}",
+        "proc i {} {uplevel 1 {upvar 1 k v; set v}}\nproc h {} {i}",
+        "proc i {} {uplevel 2 {uplevel 1 {set k}}}\nproc j {} {i}\nproc h {} {j}",
+        "proc i {} {uplevel 2 {set k}}\nproc j {} {uplevel 1 {i}}\nproc h {} {j}",
+    ]
+    .iter()
+    .map(|helpers| format!("{helpers}\nproc g {{}} {{set k 7; puts [h]}}\ng\n"))
+    .collect();
+    behave_alike("8.4", &programs);
+    for source in &programs {
+        let report = run_tcl(&["diag", "--source", source, "--dialect", "tcl8.6"]);
+        assert!(!report.contains("Variable 'k'"), "{source}\n{report}");
+    }
+}
+
 /// A script that only writes a variable, or runs in another frame, reads no
 /// store here.
 #[test]
@@ -347,4 +380,7 @@ fn a_store_no_script_reads_is_still_removed() {
         let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.6"]);
         assert!(!optimised.contains("set x 3"), "{source}\n{optimised}");
     }
+    let source = "proc h {} {return [uplevel #0 {set k}]}\nset k 1\nproc p {} {set x 3; h}\np\n";
+    let optimised = run_tcl(&["opt", "--source", source, "--dialect", "tcl8.6"]);
+    assert!(!optimised.contains("set x 3"), "{source}\n{optimised}");
 }

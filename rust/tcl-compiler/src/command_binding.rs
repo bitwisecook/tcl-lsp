@@ -852,6 +852,46 @@ pub(crate) enum ResolvedFrameBody {
 }
 
 impl ResolvedBindingInvocation {
+    /// Join a registry-backed `target` with its source `arguments`, after the
+    /// words an alias prepends. `words` are the same argv, post alias, in the
+    /// registry's vocabulary.
+    fn resolve(
+        target: &ResolvedCommandTarget,
+        words: tcl_registry::InvocationWords<'_>,
+        source_arguments: impl Iterator<Item = String>,
+        source_span: tcl_lexer::Span,
+        registry: &CommandRegistry,
+        context: Option<tcl_registry::model::semantic::SemanticContext>,
+    ) -> Option<Self> {
+        let facts = tcl_registry::model::semantic::resolve_structured_invocation_in_context(
+            registry, context, words,
+        )
+        .resolved()
+        .map(|resolved| Box::new(resolved.facts()))?;
+        let mut arguments = target.prepended.clone();
+        arguments.extend(source_arguments);
+        let invocation_arguments = words.arguments();
+        let exact_argument_count = invocation_arguments.exact_argv_len();
+        let literal_arguments = (0..arguments.len())
+            .map(|index| match invocation_arguments.argv_at(index) {
+                tcl_registry::InvocationArgument::Word(tcl_registry::InvocationWord::Literal(
+                    literal,
+                )) => Some(literal.to_owned()),
+                tcl_registry::InvocationArgument::Word(_)
+                | tcl_registry::InvocationArgument::Indeterminate
+                | tcl_registry::InvocationArgument::Missing => None,
+            })
+            .collect();
+        Some(Self {
+            command: target.command.clone(),
+            source_span,
+            facts,
+            arguments,
+            literal_arguments,
+            exact_argument_count,
+        })
+    }
+
     /// Resolve a frame-evaluated body after alias-prefix composition. This is
     /// the sole owner of body-word positioning for late aliases to `eval`,
     /// `uplevel`, and any dialect command with the same registry descriptor.
@@ -1358,37 +1398,42 @@ impl ModuleCommandBindings {
             if !target.registry_backed {
                 return;
             }
-            let Some(facts) =
-                tcl_registry::model::semantic::resolve_structured_invocation_in_context(
-                    registry, context, words,
-                )
-                .resolved()
-                .map(|resolved| Box::new(resolved.facts()))
-            else {
-                return;
-            };
-            let mut arguments = target.prepended.clone();
-            arguments.extend(args.iter().cloned());
-            let invocation_arguments = words.arguments();
-            let exact_argument_count = invocation_arguments.exact_argv_len();
-            let literal_arguments = (0..arguments.len())
-                .map(|index| match invocation_arguments.argv_at(index) {
-                    tcl_registry::InvocationArgument::Word(
-                        tcl_registry::InvocationWord::Literal(literal),
-                    ) => Some(literal.to_owned()),
-                    tcl_registry::InvocationArgument::Word(_)
-                    | tcl_registry::InvocationArgument::Indeterminate
-                    | tcl_registry::InvocationArgument::Missing => None,
-                })
-                .collect();
-            resolved.push(ResolvedBindingInvocation {
-                command: target.command.clone(),
+            resolved.extend(ResolvedBindingInvocation::resolve(
+                target,
+                words,
+                args.iter().cloned(),
                 source_span,
-                facts,
-                arguments,
-                literal_arguments,
-                exact_argument_count,
-            });
+                registry,
+                context,
+            ));
+        });
+        resolved
+    }
+
+    /// [`Self::resolve_statement`] for the words of a command that a `[…]`
+    /// in the statement at `source_span` runs.
+    pub(crate) fn resolve_embedded_command(
+        &self,
+        words: &[crate::ir_helpers::CommandWord],
+        source_span: tcl_lexer::Span,
+        registry: &CommandRegistry,
+        namespace: &str,
+    ) -> Vec<ResolvedBindingInvocation> {
+        let context = registry
+            .profile()
+            .map(tcl_registry::model::semantic::SemanticContext::for_profile);
+        let mut resolved = Vec::new();
+        self.for_each_resolved_command_words(words, namespace, |target, invocation| {
+            if target.registry_backed {
+                resolved.extend(ResolvedBindingInvocation::resolve(
+                    target,
+                    invocation,
+                    words.iter().skip(1).map(|word| word.text.clone()),
+                    source_span,
+                    registry,
+                    context,
+                ));
+            }
         });
         resolved
     }
@@ -1839,25 +1884,21 @@ impl ModuleCommandBindings {
                 .any(|handler| handler == nqn(&target.command))
     }
 
-    /// Whether a relative head can reach a matching registry command from
-    /// the global fallback or a binding in a runtime-selected namespace.
-    pub(crate) fn any_runtime_selected_registry_target(
-        &self,
-        head: &str,
-        mut matches_command: impl FnMut(&str) -> bool,
-    ) -> bool {
-        let suffix = nqn(head);
-        let mut matches_target = |key| {
-            self.targets(key, "::")
-                .into_iter()
-                .any(|target| target.registry_backed && matches_command(&target.command))
-        };
-        matches_target(head)
-            || self
-                .bindings
-                .keys()
-                .filter(|key| **key != suffix && key.ends_with(&suffix))
-                .any(|key| matches_target(key))
+    /// The namespaces in which a runtime-selected namespace may find `head`:
+    /// the global one, and for a relative head each that binds it.
+    pub(crate) fn runtime_selected_namespaces(&self, head: &str) -> BTreeSet<String> {
+        let mut namespaces = BTreeSet::from(["::".to_owned()]);
+        if !head.starts_with("::") {
+            let suffix = nqn(head);
+            namespaces.extend(
+                self.bindings
+                    .keys()
+                    .filter_map(|key| key.strip_suffix(&suffix))
+                    .filter(|namespace| !namespace.is_empty())
+                    .map(str::to_owned),
+            );
+        }
+        namespaces
     }
 
     /// The retained procedure this invocation certainly dispatches, with its
