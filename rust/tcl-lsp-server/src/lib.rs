@@ -24088,6 +24088,24 @@ impl Backend {
         }
     }
 
+    /// Wait until every workspace file and open document has been indexed once.
+    async fn wait_for_first_index(&self) {
+        self.wait_for_workspace_scan().await;
+        loop {
+            let advanced = self.live_publication_advanced.notified();
+            tokio::pin!(advanced);
+            advanced.as_mut().enable();
+            {
+                let docs = self.documents.lock("wait_for_first_index").await;
+                let mut in_index = docs.values().filter(|doc| !doc.outside_index());
+                if in_index.all(|doc| doc.publication.indexed()) {
+                    return;
+                }
+            }
+            crate::transport_liveness::await_outside_request_admission(advanced).await;
+        }
+    }
+
     fn revisions_in(docs: &HashMap<Uri, DocumentState>) -> HashMap<Uri, u64> {
         docs.iter()
             .filter(|(_, doc)| !doc.outside_index())
@@ -27536,6 +27554,8 @@ impl LanguageServer for Backend {
         let uri = params.text_document_position.text_document.uri.clone();
         let pos = params.text_document_position.position;
         let include_decl = params.context.include_declaration;
+        // Nothing would tell the user that the list is short (#3459).
+        self.wait_for_first_index().await;
         let Some(doc) = self.read_document(&uri).await else {
             return Ok(None);
         };
