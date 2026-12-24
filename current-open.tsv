@@ -44,7 +44,6 @@
 2956	[audit C219] Resolve qualified TclOO helpers at their actual call site
 2957	[audit] Provide command hover for packs with no authored hover block
 2961	[audit P1/P5/P10/P14] Measure and reduce repeated work in multi-file CLI diagnostics
-2962	[audit P4/P17] Use indexed SSA definitions for diagnostic queries
 2963	[audit P6/P18] Reuse positioned variable and existence facts within one diagnostic statement
 2964	[audit P7] Avoid rebuilding export-derived ensemble tables after each proc declaration
 2965	[audit P9] Reuse inherited property sets across configure diagnostics
@@ -52,7 +51,6 @@
 2967	[audit P13] Index object-method code lens targets once per request
 2968	[audit P15/P52] Reuse command syntax and registry snapshots across code actions
 2969	[audit P16/P23/P24/P27] Remove repeated whole-unit work in minifier name compaction
-2970	[audit P19] Skip self-call scans when O122 has no tail candidate
 2971	[audit P25] Reuse compilation-unit memo keys in editor checks
 2972	[audit P28/P40] Measure focused report latency with large workspace roots
 2973	[audit P32/P41] Reuse regexp scan plans and shared release-unit projections
@@ -63,14 +61,8 @@
 2978	[audit P38] Profile source compilation during SCF load
 2979	[audit P39] Reuse positioned decomposition for nested template array indices
 2980	[audit P45] Avoid repeated ancestor-prefix work in fresh VM namespaces
-2981	[audit P46] Avoid collecting variable spans for command-only expression queries
 2982	[audit P47/P48/P54] Reuse line indexes and normalized text across document snapshots
 2983	[audit P50] Avoid cooking every channel-write argument for arity checks
-2985	[audit P53] Measure and consolidate shared source-decoder scans
-2986	[audit P55/P56/P59] Measure cold and warm completion syntax capture
-2987	[audit P61] Index registry wildcard imports for scoped highlighting
-2988	[audit P62] Use dense block IDs throughout BPF cycle detection
-2989	[audit P63] Reuse branch and join facts during bytecode return emission
 2990	[audit P64] Use retained word parts for interpolation escape checks
 2991	[audit P67] Explain diagnostic build differences after workspace test runs
 2992	[audit C6/C202/C203/C209/C210] Resolve ensemble subcommands across files and load order
