@@ -1233,6 +1233,71 @@ impl Lowerer<'_> {
         (arms, default_body, default_span)
     }
 
+    /// The clauses of the single clause-list word at argument `i`, or why the
+    /// runtime command has to read it.
+    fn clause_list_pairs(
+        &self,
+        seg: &SegmentedCommand,
+        i: usize,
+    ) -> Result<Vec<SwitchPair>, &'static str> {
+        let body_text = &seg.args()[i];
+        // `[list a {…}]` is a single token too, and an escape in a word
+        // without braces is read before the list is.
+        if !super::seg_word_is_simple(seg, i + 1) {
+            return Err("switch case list is computed");
+        }
+        // Starting offset of the body *content* inside the
+        // outer source. For a braced word the content begins
+        // one byte after the opening `{`.
+        let outer_arg_span = seg.arg_tokens().get(i).map_or(seg.span, |t| t.span);
+        let content_shift = 1_u32; // skip leading `{`
+        let body_base = outer_arg_span.start().saturating_add(content_shift);
+
+        // Not a well-formed Tcl list — bail to the runtime `switch`,
+        // which reports the list error exactly as C Tcl does.
+        let Some(elements) = switch_body_elements(body_text, &self.config) else {
+            return Err("switch case list is not a list");
+        };
+        // An empty arm list (`switch x {}`) is a "wrong # args" error, not a
+        // no-op — bail to the runtime command, which reports it.
+        if elements.is_empty() {
+            return Err("switch with no arms");
+        }
+        if !elements.len().is_multiple_of(2) {
+            return Err("switch odd pattern count");
+        }
+        let relocate = |local: Span| {
+            let start = body_base.saturating_add(local.start());
+            let end = body_base.saturating_add(local.end());
+            Span::new(start, end)
+        };
+        let mut j = 0;
+        let mut pairs = Vec::new();
+        while j + 1 < elements.len() {
+            let pat = &elements[j];
+            let body = &elements[j + 1];
+            // The script is the element's value; where backslashes make it
+            // differ from the source text, only the runtime reads it.
+            if body.raw != body.value {
+                return Err("switch with non-literal arm body");
+            }
+            pairs.push(SwitchPair {
+                // The pattern is the element's decoded list VALUE
+                // (`a\ b` matches the subject `a b`); the body keeps
+                // its raw spelling for script lowering.
+                pattern: pat.value.clone(),
+                // Every element of a single braced arm list is literal.
+                pattern_braced: true,
+                pattern_span: relocate(pat.span),
+                body_text: body.raw.clone(),
+                body_span: Some(relocate(body.span)),
+                body_arg_idx: None,
+            });
+            j += 2;
+        }
+        Ok(pairs)
+    }
+
     pub(super) fn lower_switch(&mut self, seg: &SegmentedCommand, namespace: &str) -> Statement {
         let args = seg.args();
         let arg_tokens = seg.arg_tokens();
@@ -1286,79 +1351,24 @@ impl Lowerer<'_> {
         // space plus an optional `body_arg_idx` into
         // `arg_tokens` so the body lowerer can still pick up
         // the right content offset / encoding flags.
-        let mut pairs: Vec<SwitchPair> = Vec::new();
-
+        let listed = i == args.len() - 1 && i < arg_single.len() && arg_single[i];
         // Patterns from a single braced body are literal list elements;
         // patterns supplied as separate words undergo runtime
         // `$var` / `[cmd]` substitution (the `switch $s $pat {body}`
         // wrapper form).
-        let mut patterns_braced = true;
-
-        // Single braced body form: switch subject { pat1 body1 pat2 body2 ... }
-        if i == args.len() - 1 && i < arg_single.len() && arg_single[i] {
-            let body_text = &args[i];
-            // `[list a {…}]` is a single token too, and an escape in a word
-            // without braces is read before the list is.
-            if !super::seg_word_is_simple(seg, i + 1) {
-                return self.barrier(seg, "switch case list is computed");
-            }
-            // Starting offset of the body *content* inside the
-            // outer source. For a braced word the content begins
-            // one byte after the opening `{`.
-            let outer_arg_span = arg_tokens.get(i).map_or(seg.span, |t| t.span);
-            let content_shift = 1_u32; // skip leading `{`
-            let body_base = outer_arg_span.start().saturating_add(content_shift);
-
-            // Not a well-formed Tcl list — bail to the runtime `switch`,
-            // which reports the list error exactly as C Tcl does.
-            let Some(elements) = switch_body_elements(body_text, &self.config) else {
-                return self.barrier(seg, "switch case list is not a list");
-            };
-            // An empty arm list (`switch x {}`) is a "wrong # args" error, not a
-            // no-op — bail to the runtime command, which reports it.
-            if elements.is_empty() {
-                return self.barrier(seg, "switch with no arms");
-            }
-            if !elements.len().is_multiple_of(2) {
-                return self.barrier(seg, "switch odd pattern count");
-            }
-            let relocate = |local: Span| {
-                let start = body_base.saturating_add(local.start());
-                let end = body_base.saturating_add(local.end());
-                Span::new(start, end)
-            };
-            let mut j = 0;
-            while j + 1 < elements.len() {
-                let pat = &elements[j];
-                let body = &elements[j + 1];
-                // The script is the element's value; where backslashes make it
-                // differ from the source text, only the runtime reads it.
-                if body.raw != body.value {
-                    return self.barrier(seg, "switch with non-literal arm body");
-                }
-                pairs.push(SwitchPair {
-                    // The pattern is the element's decoded list VALUE
-                    // (`a\ b` matches the subject `a b`); the body keeps
-                    // its raw spelling for script lowering.
-                    pattern: pat.value.clone(),
-                    // Every element of a single braced arm list is literal.
-                    pattern_braced: true,
-                    pattern_span: relocate(pat.span),
-                    body_text: body.raw.clone(),
-                    body_span: Some(relocate(body.span)),
-                    body_arg_idx: None,
-                });
-                j += 2;
-            }
+        let patterns_braced = listed;
+        let pairs = if listed {
+            // Single braced body form: switch subject { pat1 body1 pat2 body2 ... }
+            self.clause_list_pairs(seg, i)
         } else {
             // Multi-arg form: remaining args are pattern body pairs —
             // each pattern word substitutes at runtime.
-            patterns_braced = false;
-            match inline_switch_pairs(seg, case, i) {
-                Ok(inline) => pairs = inline,
-                Err(reason) => return self.barrier(seg, reason),
-            }
-        }
+            inline_switch_pairs(seg, case, i)
+        };
+        let pairs = match pairs {
+            Ok(pairs) => pairs,
+            Err(reason) => return self.barrier(seg, reason),
+        };
 
         if let Some(reason) = case_list_unrepresentable(case, &pairs) {
             return self.barrier(seg, reason);
