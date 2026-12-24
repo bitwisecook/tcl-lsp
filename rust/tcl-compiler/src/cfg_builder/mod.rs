@@ -325,17 +325,18 @@ struct EmbeddedReplay {
 
 impl EmbeddedReplay {
     /// The commands of `embedded`, which this replay observed, that run under
-    /// the name they are written with, and the effects of the others.
+    /// the name they are written with, each with whether it is inside a body,
+    /// and the effects of the others.
     fn into_effects(
         self,
         embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
-    ) -> (Vec<&Vec<CommandWord>>, Option<ReboundEffects>) {
+    ) -> (Vec<(&Vec<CommandWord>, bool)>, Option<ReboundEffects>) {
         let superseded = self.superseded.into_inner();
         let written = embedded
             .all_commands()
             .enumerate()
             .filter(|(index, _)| superseded.get(*index) != Some(&true))
-            .map(|(_, words)| words)
+            .map(|(index, words)| (words, embedded.is_in_body(index)))
             .collect();
         let rebound = superseded
             .contains(&true)
@@ -531,6 +532,10 @@ pub(crate) struct CfgBuilder<'a> {
     diagnostic_call_frames: FxHashMap<Span, crate::cfg::DiagnosticCallFrame>,
     callee_writes: FxHashMap<Span, BTreeSet<String>>,
     caught_steps: FxHashMap<Span, Vec<crate::cfg::CaughtStep>>,
+    /// [`crate::cfg::Function::arm_unbinds`].
+    arm_unbinds: FxHashMap<Span, BTreeSet<String>>,
+    /// [`crate::cfg::Function::script_words`].
+    script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
     /// User-procedure dependencies retained by executable IR inlining.
     procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// Block name to exact owning structured Tcl command for synthetic runtime
@@ -697,6 +702,8 @@ impl<'a> CfgBuilder<'a> {
             diagnostic_call_frames: FxHashMap::default(),
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
+            arm_unbinds: FxHashMap::default(),
+            script_words: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
@@ -841,8 +848,8 @@ impl<'a> CfgBuilder<'a> {
                     .borrow()
                     .resolved_embedded_head(head, &self.invocation_namespace)
             },
-            &|words: &[CommandWord], conditional: bool| {
-                self.observe_in_source_order(&state, &replay, words, conditional);
+            &|words: &[CommandWord], reach: crate::ir_helpers::CommandReach| {
+                self.observe_in_source_order(&state, &replay, words, reach);
             },
         );
         (embedded, replay)
@@ -889,19 +896,31 @@ impl<'a> CfgBuilder<'a> {
         state: &std::cell::RefCell<ModuleCommandBindings>,
         replay: &EmbeddedReplay,
         words: &[CommandWord],
-        conditional: bool,
+        reach: crate::ir_helpers::CommandReach,
     ) {
-        let rebound = words
-            .first()
-            .and_then(CommandWord::literal)
-            .and_then(|head| {
-                rebound_command(&state.borrow(), &self.invocation_namespace, words, head)
+        let head = words.first().and_then(CommandWord::literal);
+        let unsettled = reach.in_body
+            && head.is_some_and(|head| {
+                let arguments: Vec<&str> = words[1..]
+                    .iter()
+                    .map(|word| word.literal().unwrap_or_default())
+                    .collect();
+                self.head_is_unseen(&state.borrow(), head, &arguments)
             });
-        replay.superseded.borrow_mut().push(rebound.is_some());
-        if let Some(command) = rebound {
+        let rebound = head.and_then(|head| {
+            rebound_command(&state.borrow(), &self.invocation_namespace, words, head)
+        });
+        replay
+            .superseded
+            .borrow_mut()
+            .push(unsettled || rebound.is_some());
+        if unsettled {
+            // A write that is only possible would hide a read before set.
+            replay.unseen.set(true);
+        } else if let Some(command) = rebound {
             replay.rebound.borrow_mut().add(
                 &command,
-                conditional,
+                reach.may_skip,
                 self.registry,
                 &self.command_bindings.declared_frame_effects(),
                 self.config,
@@ -915,7 +934,7 @@ impl<'a> CfgBuilder<'a> {
         }
         state.borrow_mut().advance_source_order_for_command(
             words,
-            conditional,
+            reach.may_skip,
             self.registry,
             &self.invocation_namespace,
         );
@@ -1405,6 +1424,7 @@ impl<'a> CfgBuilder<'a> {
         barrier_reason: &str,
     ) -> Vec<Statement> {
         let (mut barrier, mut unseen) = (false, false);
+        let mut unbinds = BTreeSet::new();
         for script in scripts {
             crate::ir::for_each_statement(script, &mut |inner| {
                 let own: &[String] = match inner {
@@ -1428,7 +1448,22 @@ impl<'a> CfgBuilder<'a> {
                         _ => {}
                     }
                 }
+                unbinds.extend(destroyed_names(inner, self.registry).unwrap_or_default());
+                unbinds.extend(
+                    self.callee_writes
+                        .get(&inner.span())
+                        .into_iter()
+                        .flatten()
+                        .cloned(),
+                );
+                unbinds.extend(crate::ir_helpers::destroyed_by_commands(
+                    self.substitutions_of(inner).all_commands(),
+                    self.registry,
+                ));
             });
+        }
+        if !unbinds.is_empty() {
+            self.arm_unbinds.insert(span, unbinds);
         }
         let mut effects = Vec::new();
         if !written.is_empty() {
@@ -2240,7 +2275,7 @@ impl<'a> CfgBuilder<'a> {
         let (written, rebound) = replay.into_effects(replayed.as_ref().unwrap_or(embedded));
         let rebound = rebound.unwrap_or_default();
         let writes = crate::ir_helpers::variable_write_effects_from_commands(
-            written.iter().copied(),
+            written.iter().map(|(words, _)| *words),
             self.registry,
         );
         embedded_opaque_global |= rebound.opaque;
@@ -2262,7 +2297,7 @@ impl<'a> CfgBuilder<'a> {
         let mut reads = writes.read_names;
         reads.extend(updated.into_iter().chain(rebound.required_reads));
         let role_reads = crate::ir_helpers::variable_read_effects_from_commands(
-            written.iter().copied(),
+            written.iter().map(|(words, _)| *words),
             self.registry,
         );
         // As above, deliberately *not* folded into `opaque`: an unnameable **read**
@@ -2273,7 +2308,23 @@ impl<'a> CfgBuilder<'a> {
         // guard stop folding. A dynamic read's effect on dead-store
         // elimination is already owned by `dynamic_names.reads`, which
         // abstains for the whole function.
-        for r in role_reads.names {
+        let certain = written.iter().any(|(_, in_body)| *in_body).then(|| {
+            crate::ir_helpers::variable_read_effects_from_commands(
+                written
+                    .iter()
+                    .filter(|(_, in_body)| !in_body)
+                    .map(|(words, _)| *words),
+                self.registry,
+            )
+            .names
+        });
+        let (role_reads, body_reads): (Vec<_>, Vec<_>) =
+            role_reads.names.into_iter().partition(|name| {
+                certain
+                    .as_ref()
+                    .is_none_or(|certain| certain.contains(name))
+            });
+        for r in role_reads {
             if !reads.contains(&r) {
                 reads.push(r);
             }
@@ -2281,7 +2332,9 @@ impl<'a> CfgBuilder<'a> {
         let beside = self.read_beside_writes(&embedded_extras, |scanner| {
             crate::ir_helpers::statement_substituted_reads(stmt, embedded, scanner, self.registry)
         });
-        for name in beside.into_iter().chain(self.protected_writes(embedded)) {
+        let mut protected = self.protected_writes(embedded);
+        protected.retain(|name| embedded_extras.contains(name));
+        for name in beside.into_iter().chain(protected) {
             if !reads.contains(&name) {
                 reads.push(name);
             }
@@ -2293,6 +2346,7 @@ impl<'a> CfgBuilder<'a> {
                 .computed_key_reads
                 .into_iter()
                 .chain(observed)
+                .chain(body_reads)
                 .collect(),
             opaque_global: embedded_opaque_global,
             unseen: unseen || rebound.runs_script,
@@ -2300,11 +2354,11 @@ impl<'a> CfgBuilder<'a> {
         }
     }
 
-    /// The places a protected script among `embedded` writes — a `catch` or
-    /// `try` body inside a substitution — each of which the statement reads
-    /// as well as defines. The script stops at its first error and the
-    /// `catch` or `try` absorbs it, so a place written only after a command
-    /// that may fail keeps what it held, and the store before the statement
+    /// The places a script among `embedded` writes — a `catch` or `try` body,
+    /// an `if` arm or a loop body inside a substitution — each of which the
+    /// statement reads as well as defines. An arm may not be taken, and a
+    /// protected script stops at its first error, which the `catch` or `try`
+    /// absorbs, so a place keeps what it held, and the store before the statement
     /// is what a later read sees there: `set c old; set r [catch {lassign {x
     /// y z} a b c} m]` leaves `c` old where `b` is an array (tclsh 8.5 to
     /// 9.1). Read by name, like a read beside a write, of the version before
@@ -2433,6 +2487,19 @@ impl<'a> CfgBuilder<'a> {
         effects
     }
 
+    /// Fill [`crate::cfg::Function::script_words`] for the words `embedded` was
+    /// recovered from, whose steps `words` gives.
+    fn record_script_words(
+        &mut self,
+        embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+        span: Span,
+        words: impl FnOnce(&CommandRegistry) -> Vec<crate::ir_helpers::WordStep>,
+    ) {
+        if embedded.writes_in_body(self.registry) {
+            self.script_words.insert(span, words(self.registry));
+        }
+    }
+
     /// Condition-position effects combine registry variable roles, resolved
     /// procedure summaries, and whether a command the condition's
     /// substitutions run, in source order, is one the module cannot see.
@@ -2445,6 +2512,9 @@ impl<'a> CfgBuilder<'a> {
                 Some(resolve),
                 Some(observe),
             )
+        });
+        self.record_script_words(&embedded, span, |registry| {
+            crate::ir_helpers::expression_word_steps(condition, registry)
         });
         let unseen = replay.unseen.get();
         let (written, rebound) = replay.into_effects(&embedded);
@@ -2479,7 +2549,7 @@ impl<'a> CfgBuilder<'a> {
         self.alias_observations.names.extend(global.observed);
         let mut opaque_global = global.opaque_global_frame || embedded.opaque || opaque_upvar;
         let writes = crate::ir_helpers::variable_write_effects_from_commands(
-            written.iter().copied(),
+            written.iter().map(|(words, _)| *words),
             self.registry,
         );
         opaque_global |= writes.opaque || rebound.opaque;
@@ -2516,7 +2586,7 @@ impl<'a> CfgBuilder<'a> {
         // `dynamic_names.reads`, which abstains for the whole function.
         let mut reads = writes.read_names;
         let role_reads = crate::ir_helpers::variable_read_effects_from_commands(
-            written.iter().copied(),
+            written.iter().map(|(words, _)| *words),
             self.registry,
         );
         for name in role_reads
@@ -3001,6 +3071,8 @@ impl<'a> CfgBuilder<'a> {
         func.diagnostic_call_frames = std::mem::take(&mut self.diagnostic_call_frames);
         func.callee_writes = std::mem::take(&mut self.callee_writes);
         func.caught_steps = std::mem::take(&mut self.caught_steps);
+        func.arm_unbinds = std::mem::take(&mut self.arm_unbinds);
+        func.script_words = std::mem::take(&mut self.script_words);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
         func.condition_owners = std::mem::take(&mut self.condition_owners);
@@ -3406,6 +3478,9 @@ impl<'a> CfgBuilder<'a> {
             });
         }
         extra_reads.extend(liveness_reads);
+        self.record_script_words(&embedded, stmt.span(), |registry| {
+            crate::ir_helpers::statement_word_steps(stmt, registry)
+        });
         if !extras.is_empty() || !extra_reads.is_empty() {
             self.block_mut(current)
                 .statements

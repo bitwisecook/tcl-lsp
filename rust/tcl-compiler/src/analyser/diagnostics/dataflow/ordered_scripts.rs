@@ -2023,6 +2023,9 @@ fn source_literal_word(word: &WordExpr, origin: u32) -> Option<(&str, u32)> {
 enum Projection {
     Phases(OrderedCallerScripts),
     Invocation,
+    /// Only the bodies in its words need an order. The CFG verdict stays; the
+    /// replay adds the reads those bodies' own writes hide from it.
+    BodyWrites,
 }
 
 fn projection(
@@ -2065,8 +2068,12 @@ fn projection(
     if embedded.opaque {
         return None;
     }
-    let mut needs_ordered_reads = false;
-    for words in embedded.all_commands() {
+    let (mut needs_ordered_reads, mut writes_in_body) = (false, false);
+    for (position, words) in embedded.all_commands().enumerate() {
+        if embedded.is_in_body(position) {
+            writes_in_body |= !written_by(words, registry).is_empty();
+            continue;
+        }
         let (head, args) = words.split_first()?;
         let head = head.literal()?;
         let lookup = analyser
@@ -2104,7 +2111,62 @@ fn projection(
             || call.semantics.traits.contains(Traits::READS_BEFORE_WRITE)
             || crate::existence_query::kind_of(call.semantics.operation).is_some();
     }
-    needs_ordered_reads.then_some(Projection::Invocation)
+    if needs_ordered_reads {
+        Some(Projection::Invocation)
+    } else {
+        writes_in_body.then_some(Projection::BodyWrites)
+    }
+}
+
+/// The names one command in a body writes whenever it runs. A conditional
+/// writer such as `scan` keeps its own read-before-write rule.
+fn written_by(
+    words: &Vec<crate::ir_helpers::CommandWord>,
+    registry: &CommandRegistry,
+) -> Vec<String> {
+    if crate::ir_helpers::conditionally_writes(words, registry) {
+        return Vec::new();
+    }
+    crate::ir_helpers::variable_write_effects_from_commands([words], registry).names
+}
+
+/// Keep the reads that `args`' own words make of a name a body beside them
+/// writes, where the name is unset when `statement` begins.
+fn keep_reads_beside_bodies(
+    found: &mut std::collections::HashMap<String, Span>,
+    (statement, args, base): (&Statement, &[WordExpr], u32),
+    registry: &CommandRegistry,
+    entry: &dyn Fn(&str) -> Existence,
+) {
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
+    let written: FxHashSet<String> = embedded
+        .all_commands()
+        .enumerate()
+        .filter(|(position, _)| embedded.is_in_body(*position))
+        .flat_map(|(_, words)| written_by(words, registry))
+        .collect();
+    let mut own = FxHashSet::default();
+    for word in args {
+        let word = match word {
+            WordExpr::Expand { word, .. } => word,
+            word => word,
+        };
+        match word {
+            WordExpr::Variable { source, .. } => {
+                own.insert(base + source.span.start());
+            }
+            WordExpr::Template { parts, .. } => {
+                own.extend(parts.iter().filter_map(|part| match part {
+                    WordPart::Variable { source, .. } => Some(base + source.span.start()),
+                    _ => None,
+                }));
+            }
+            _ => {}
+        }
+    }
+    found.retain(|name, span| {
+        own.contains(&span.start()) && written.contains(name) && entry(name) == Existence::Unbound
+    });
 }
 
 fn eager_entry_index(
@@ -2193,7 +2255,7 @@ impl ProjectionCall<'_> {
     ) -> (bool, UnbindEvidence) {
         let may_have_trace = match self.projection {
             Projection::Phases(phases) => trace_possible || phases.cleanup.is_some(),
-            Projection::Invocation => true,
+            Projection::Invocation | Projection::BodyWrites => true,
         };
         let selected = matches!(self.projection, Projection::Phases(_));
         let unbind = if frame_trace == TraceEvidence::Possible || host_count > usize::from(selected)
@@ -2214,7 +2276,7 @@ impl ProjectionCall<'_> {
         });
         match self.projection {
             Projection::Phases(phases) => reads.phases(self.args, base, phases, &mut flow),
-            Projection::Invocation => reads.command(
+            Projection::Invocation | Projection::BodyWrites => reads.command(
                 &self.tokens.word_exprs,
                 InvocationTokens::Cfg(self.tokens, base),
                 &mut flow,
@@ -2268,7 +2330,7 @@ fn projection_calls<'a>(
             ) else {
                 continue;
             };
-            if matches!(projection, Projection::Invocation) && !frame.scope_aliases.is_empty() {
+            if !matches!(projection, Projection::Phases(_)) && !frame.scope_aliases.is_empty() {
                 // A spelling may refer to another cell. The existing verdict
                 // has the link's identity; this projection tracks spellings.
                 continue;
@@ -2278,7 +2340,9 @@ fn projection_calls<'a>(
             };
             // Synthetic word effects describe what the whole host may do.
             // Its first argument still sees the state from before those effects.
-            let prelude = if matches!(projection, Projection::Invocation) {
+            let prelude = if matches!(projection, Projection::Phases(_)) {
+                0
+            } else {
                 cfg_block.statements[..entry_index]
                     .iter()
                     .rev()
@@ -2286,8 +2350,6 @@ fn projection_calls<'a>(
                         stmt.synthetic_marker().is_some() && stmt.span() == statement.span()
                     })
                     .count()
-            } else {
-                0
             };
             calls.push(ProjectionCall {
                 block,
@@ -2300,6 +2362,20 @@ fn projection_calls<'a>(
         }
     }
     (calls, host_count)
+}
+
+fn statement_at(fu: &FunctionUnit, block: BlockId, index: i32) -> Option<&Statement> {
+    let index = usize::try_from(index).ok()?;
+    fu.cfg.blocks.get(&block)?.statements.get(index)
+}
+
+/// Charges every traversal of a source script, including replays of a
+/// `finally` clause reached by multiple completion paths.
+fn replay_budget(args: &[WordExpr]) -> usize {
+    args.iter()
+        .map(|word| word.source().span.as_range().len())
+        .sum::<usize>()
+        .saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize)
 }
 
 pub(super) fn collect(
@@ -2358,13 +2434,7 @@ pub(super) fn collect(
             }
         };
         let mut ordered = std::collections::HashMap::new();
-        // Charge every traversal of a source script, including replays
-        // of a finally clause reached by multiple completion paths.
-        let work_left = args
-            .iter()
-            .map(|word| word.source().span.as_range().len())
-            .sum::<usize>()
-            .saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize);
+        let work_left = replay_budget(args);
         let (may_have_trace, unbind_evidence) =
             call.trace_evidence(trace_possible, frame.trace_evidence, host_count);
         let mut reads = Reads {
@@ -2384,7 +2454,15 @@ pub(super) fn collect(
             guard: None,
             root: fu.cfg.root_frame,
         };
-        if let Some(flow) = call.replay(&mut reads, base) {
+        let flow = call.replay(&mut reads, base);
+        if matches!(projection, Projection::BodyWrites) {
+            if flow.is_some()
+                && let Some(statement) = statement_at(fu, block, index)
+            {
+                keep_reads_beside_bodies(&mut ordered, (statement, args, base), registry, &entry);
+                keep_first(first, ordered);
+            }
+        } else if let Some(flow) = flow {
             keep_first(first, ordered);
             projected.insert((block, index));
             if let Projection::Phases(phases) = projection {

@@ -462,6 +462,13 @@ pub struct Function {
     /// For each `catch` or `try` kept opaque whose scripts reach such a
     /// procedure, what they do to those names, in order.
     pub(crate) caught_steps: FxHashMap<Span, Vec<CaughtStep>>,
+    /// The names an opaque statement's scripts may unset, or that a procedure
+    /// they reach may, by the statement's span.
+    pub(crate) arm_unbinds: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// The words of each condition or dispatch, by the span of its definition
+    /// point, whose substitutions hold a script that writes a name in a body
+    /// (`if {[if $c {set l 4}] ne ""}`).
+    pub(crate) script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
@@ -556,6 +563,8 @@ impl Function {
             diagnostic_call_frames: FxHashMap::default(),
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
+            arm_unbinds: FxHashMap::default(),
+            script_words: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),

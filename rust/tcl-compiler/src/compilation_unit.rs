@@ -618,6 +618,7 @@ impl<'a> FunctionBuildInputs<'a> {
                 || self.trace_facts.deferred_writes.any,
             config: self.config,
             caller_places: None,
+            host_places: None,
         }
     }
 }
