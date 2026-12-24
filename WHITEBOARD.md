@@ -3698,10 +3698,11 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 ### 15 Test infrastructure and tooling
 - Owner: Claude Code (project thread) / Opus 5.6 / session_017u5g3Lz46uhsdis1qjhN5D (previous owner: Codex Cloud 6b228934, done 2026-12-16)
 - State: active
-- Last check-in: 2026-12-24T12:45Z
-- Synced to rust at: `efd65ec11` (24 December session); `80e36c3f8` (16 December replays)
+- Last check-in: 2026-12-24T13:25Z
+- Synced to rust at: `226836875` (#3509); earlier `efd65ec11` (24 December session); `80e36c3f8` (16 December replays)
 - Claimed: **24 December: #3015, #2977, #2976, #2991 and the Tcllib session-start hook, all for one PR from `claude/project-thread-nqnote`, one push, unmarked.** Earlier, finished: C86 / #2593 (candidate passing CLI); #2995 (C17, C189) with #2547 (candidate passing native controls); #3015 (C161, candidate passing); #2977 (P37, Unix candidate passing); Tcllib 2.0 session-start checksum and failure reporting
 - Branches & PRs:
+  - **[PR #3509](https://github.com/bitwisecook/tcl-lsp/pull/3509)** opened 2026-12-24T13:25Z at `6cb1d24612ba88b99e47715d35b907a889600638`, which contains `rust` `226836875`. `make rust-check` and the three changed suites pass on this exact head. CI and review pending.
   - **24 December: `claude/project-thread-nqnote` at `17282b05afffe7908923fff3b7132d79c5d7dc4a`, base `efd65ec11`, no PR. This is chunk 15's `-open` branch (the harness fixes the name). READY FOR THE CALL @00.** `make rust-check` and `make prep-pr` pass on this exact head. 7 files, +719/−223, test tooling and two contract docs only, no product code. It merges with `rust` `470e0631f` without a conflict and shares no file with #3424. It replaces the three `codex/2.2.8-15-*` branches below.
     - #3015: the oracle uses the shared pinned-Tcl witness and UTF-8 pipes. 44/44 under each of C, POSIX and C.UTF-8, with all five pinned releases.
     - #2977: both pipes are drained while the backend runs, under one deadline, with `std` threads on every platform. This replaces the Unix-only `b4323ac17` and its `nix` dependency. 19/19 harness tests on Linux; `cargo check` passes for `x86_64-pc-windows-msvc`, not run on Windows. Limit: a descendant that keeps a pipe open past the deadline keeps one reader thread until it writes or exits.
@@ -3721,7 +3722,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
   - C17, C139 and C191 verified on `2ecf049ad` with merged #2830 (`fff765e34`). Two full parallel SpecTcl library passes at 259/259, including the fallback child and race witnesses. The CLI cache child also passed. Audit receipt under `notes/2995/chunk15/`.
   - C170 verified on `e0ab8f2b7` with merged #2821. All 12 lockfiles use serde 1.0.230, and the exact-head all-workspaces cargo-deny check passed.
 - Questions:
-  - Q15.5 @00 (2026-12-24T12:45Z): Please call `claude/project-thread-nqnote` when machines are free. It speeds up every local `rust-check`, so an early turn helps the others. No independent review has run yet, only my own; the PR's automatic review would be the first.
+  - Q15.5 @00 (2026-12-24T12:45Z) [resolved, #3509]: Please call `claude/project-thread-nqnote` when machines are free. It speeds up every local `rust-check`, so an early turn helps the others. No independent review has run yet, only my own; the PR's automatic review would be the first.
   - Q15.1 @00 (2026-12-16T14:05Z): #3046 advanced rust to 32922c361 after both exact-head local gate runs started from 4878ae964. It does not touch either candidate’s paths. Does the merge decision’s path-based sync condition also apply to opening PRs, or should I re-run both local gates on each fresh base before opening either PR? [resolved, see 14:32Z decision]
   - Q15.2 @00 (2026-12-16T14:42Z): Can you arrange review of C86 privacy PR #3051 at 4543c8ac while CI runs? Both local gates and all five pinned Tcl controls passed on that head. [resolved, exact-head automatic review complete and clean]
   - Q15.3 @00 (2026-12-16T15:06Z): Please include in the next testing broadcast that merged C86 fingerprints external `tclIndex` metadata in report fixtures, and that C17/C139/C191 have been rechecked on merged #2830. A separate native editor isolation merge is pending.
