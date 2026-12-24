@@ -365,3 +365,39 @@ proc p {x} {
     if {$x} {puts "n=$n"}
 }
 p 1
+=== #3085
+proc bump {n} {upvar 1 $n v; incr v}; proc wrap {n} {bump $n}; proc c {} {wrap ::g}; set g 1; c; puts $g
+=== #3085
+proc bump {n} {upvar 1 $n v; incr v}; proc wrap {n} {bump $n}; set g 1; wrap ::g; puts $g
+=== #3085
+proc bump {n} {upvar 1 $n v; incr v}; proc c {} {bump ::g}; set g 1; c; puts $g
+=== #3085
+proc bump {n} {upvar 1 $n v; incr v}; proc wrap {n} {bump $n}; proc c {} {global g; wrap ::g}; set g 1; c; puts $g
+=== #3085
+proc bump {n} {upvar 1 $n v; incr v}; proc wrap {m} {set k $m; bump $k}; proc c {} {wrap ::g}; set g 1; c; puts $g
+=== #3085
+proc bump {n} {upvar 1 $n v; incr v}; proc w2 {n} {bump $n}; proc wrap {n} {w2 $n}; proc c {} {wrap ::g}; set g 1; c; puts $g
+=== #3085
+proc bump {n} {upvar 1 $n v; incr v}; proc wrap {n} {bump ::$n}; proc c {} {wrap g}; set g 1; c; puts $g
+=== #3085
+proc bump {n} {upvar #0 $n v; incr v}; proc wrap {n} {bump $n}; proc c {} {wrap g}; set g 1; c; puts $g
+=== #3085
+proc bump {n} {incr $n}; proc wrap {n} {bump $n}; proc c {} {wrap ::g}; set g 1; c; puts $g
+=== #3085
+proc bump {n} {upvar 1 $n v; incr v}; proc wrap {n} {uplevel 1 [list bump $n]}; proc c {} {wrap ::g}; set g 1; c; puts $g
+=== #3085
+proc bump {n} {upvar 1 $n v; incr v}; proc wrap args {bump [lindex $args 0]}; proc c {} {wrap ::g}; set g 1; c; puts $g
+=== #3085
+proc bump {n} {upvar 1 $n v; incr v}; proc wrap {n} {if {$n ne ""} {bump $n}}; proc c {} {wrap ::g}; set g 1; c; puts $g
+=== #3085
+proc bump {n} {upvar 1 $n v; incr v}; proc wrap {n} {set r [bump $n]}; proc c {} {wrap ::g}; set g 1; c; puts $g
+=== #3085
+proc bump {n} {upvar 1 $n v; incr v}; proc wrap {n} {bump $n}; proc c {} {set z [wrap ::g]}; set g 1; c; puts $g
+=== #3085
+proc rd {n} {upvar 1 $n v; puts $v}; proc wrap {n} {rd $n}; proc c {} {wrap ::g}; set g 1; c; set g 2; puts $g
+=== #3085
+proc bump {n} {upvar 1 $n v; unset v}; proc wrap {n} {bump $n}; proc c {} {wrap ::g}; set g 1; c; puts [info exists g]
+=== #3085
+proc bump {n} {upvar 1 $n v; incr v}; proc wrap {n} {catch {bump $n}}; proc c {} {wrap ::g}; set g 1; c; puts $g
+=== #3085
+proc run {s} {uplevel 1 $s}; proc wrap {s} {run $s}; set g 1; wrap {incr ::g}; puts $g
