@@ -41,8 +41,9 @@ use tcl_registry::forms::CommandForm;
 use tcl_registry::hooks::{CodegenHookId, InlineCodegenHookId};
 use tcl_registry::hover::{CallbackTaintInput, FormSpec, OptionSpec};
 use tcl_registry::native_argument_role_hook::HOOK_PATH_SEPARATOR;
+use tcl_registry::native_ids::{NativeHook, NativeLookup};
 use tcl_registry::option_effect::OptionEffectFamily;
-use tcl_registry::pack_hooks::HookInputs;
+use tcl_registry::pack_hooks::{HookFamily, HookInputs};
 use tcl_registry::semantic_operation::SemanticOperationId;
 use tcl_registry::side_effects::SideEffect;
 use tcl_registry::spec::{CaseListSpec, CommandSpec, SubCommand};
@@ -341,15 +342,39 @@ pub fn hook_path(owner: &str, member: &str) -> String {
     format!("{owner}{HOOK_PATH_SEPARATOR}{member}")
 }
 
+/// The first half of the `-native ID` rule: an id that does not spell this
+/// scope's `full` id is a notice naming it, and installs nothing.
+pub(super) fn native_spelt(field: &str, id: &str, full: &str, line: u32, log: &mut Log) -> bool {
+    if id == full {
+        return true;
+    }
+    log.say(
+        line,
+        format!(
+            "`{field} -native {id}` is not this scope's id; spell it `{full}` — the \
+             statement installs nothing"
+        ),
+    );
+    false
+}
+
+/// The second half: a full id nothing this build ships answers to.
+fn native_unshipped(field: &str, id: &str, line: u32, log: &mut Log) {
+    log.say(
+        line,
+        format!(
+            "`{field} -native {id}` names nothing this build ships; the statement installs \
+             nothing"
+        ),
+    );
+}
+
 /// A `const_fold -native ID`, `const_fold_versioned -native ID` or
 /// `state_transitions { resolver -native ID }` resolved against `family` in
 /// the installed surfaces' hook tables ([`tcl_registry::SurfaceSet::native_hook`]),
 /// keyed by `SCOPE::FIELD` (`string::range::const_fold`): the named
-/// implementation, or `None` with a load notice for an id that is not this
-/// scope's full id or that names nothing the installed surfaces ship, and the
-/// abstaining placeholder stays. The other hook families' tables hold nothing
-/// a build ships yet, so their `-native` statements install nothing and are
-/// not looked up.
+/// implementation, or `None` with a load notice, and the abstaining
+/// placeholder stays.
 pub(super) fn native_fold<T: Copy>(
     scope: &str,
     field: &str,
@@ -359,27 +384,40 @@ pub(super) fn native_fold<T: Copy>(
     log: &mut Log,
 ) -> Option<T> {
     let full = hook_path(scope, field);
-    if id != full {
-        log.say(
-            line,
-            format!(
-                "`{field} -native {id}` is not this scope's id; spell it `{full}` — the \
-                 statement installs nothing"
-            ),
-        );
+    if !native_spelt(field, id, &full, line, log) {
         return None;
     }
     let found = tcl_registry::facts::HookDispatch::installed().native(&full, family);
     if found.is_none() {
-        log.say(
-            line,
-            format!(
-                "`{field} -native {id}` names nothing this build ships; the statement installs \
-                 nothing"
-            ),
-        );
+        native_unshipped(field, id, line, log);
     }
     found
+}
+
+/// Any other hook field's `-native ID`, resolved against the shipped specs
+/// ([`tcl_registry::SurfaceSet::shipped_native`]). An id two shipped specs
+/// carry with different functions is spelt right but cannot say which is
+/// meant, so it keeps the placeholder without a notice.
+pub(super) fn install_native(
+    scope: &str,
+    family: HookFamily,
+    id: &str,
+    line: u32,
+    log: &mut Log,
+) -> Option<NativeHook> {
+    let field = family.field();
+    let full = tcl_registry::native_ids::native_id(scope, family);
+    if !native_spelt(field, id, &full, line, log) {
+        return None;
+    }
+    match tcl_registry::installed().shipped_native(family, id) {
+        NativeLookup::Shipped(hook) => Some(hook),
+        NativeLookup::Ambiguous => None,
+        NativeLookup::Unknown => {
+            native_unshipped(field, id, line, log);
+            None
+        }
+    }
 }
 
 /// The block-or-name resolution every block statement shares.

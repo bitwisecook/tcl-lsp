@@ -18,6 +18,7 @@
 
 //! The rows a command, subcommand and refinement body share: `arg`, `option` with its effects, and `hover` with its examples.
 
+use super::command::{hook_path, install_native};
 use super::statement_reader::{Stmt, Word, block};
 use super::value_parsers::{
     BODY_KINDS, PRESENTATIONS, SCRIPT_TIMINGS, TCL_TYPES, VARIABLE_SCOPES, apply_availability,
@@ -34,10 +35,11 @@ use tcl_registry::hover::{
     ArgValue, CallbackTaintInput, HoverSnippet, OptionArg, OptionArity, OptionSpec, OptionValue,
     ScriptTiming, VariableScope,
 };
+use tcl_registry::native_ids::NativeHook;
 use tcl_registry::option_effect::{
     EffectAxis, FamilyBase, FamilyCombine, OptionEffect, OptionEffectFamily, OptionEffectKind,
 };
-use tcl_registry::pack_hooks::HookInputs;
+use tcl_registry::pack_hooks::{HookFamily, HookInputs};
 use tcl_registry::types::TclType;
 
 // Per-argument rows — six schema keys, one statement
@@ -452,9 +454,13 @@ pub(super) fn option_effect_family_row(stmt: &Stmt, log: &mut Log) -> Option<Opt
 }
 
 /// Parse one `option NAME …` row, returning the spec and any `-arity-hook`.
+///
+/// `scope` is the command or subcommand the row belongs to, which its
+/// `-native ID` is checked against; `None` where the caller refuses hooks.
 #[allow(clippy::too_many_lines)]
 pub(super) fn option_row(
     stmt: &Stmt,
+    scope: Option<&str>,
     tables: &PackTables,
     log: &mut Log,
 ) -> (OptionSpec, Option<(HookSource, String)>) {
@@ -564,6 +570,17 @@ pub(super) fn option_row(
                 let first = next_text(words, &mut i);
                 if first == "-native" {
                     let id = next_text(words, &mut i);
+                    if let Some(scope) = scope
+                        && let Some(NativeHook::OptionArity(shipped)) = install_native(
+                            &hook_path(scope, option.name),
+                            HookFamily::OptionArity,
+                            &id,
+                            stmt.line,
+                            log,
+                        )
+                    {
+                        entry.arity = OptionArity::Hook(shipped);
+                    }
                     hook = Some((HookSource::Native { id }, option.name.to_owned()));
                 } else {
                     let body = next_text(words, &mut i);

@@ -2056,11 +2056,15 @@ lists. For the body families it resolves only where a family's table holds
 shipped entries: `const_fold -native ID` and
 `const_fold_versioned -native ID` install the named folder (the loader's
 `native_fold`, at command and subcommand scope;
-`a_native_fold_id_installs_the_shipped_folder`). The other nine hook
-families' `-native ID` still installs that family's abstention and nothing
-else, with no notice, and a `semantics`, `evaluate` or `facts` statement's
-is a notice that nothing this build ships holds it: their tables are
-empty, so nothing this build ships is reachable by name there.
+`a_native_fold_id_installs_the_shipped_folder`). The other hook families
+of a command, subcommand or option row resolve against the shipped specs
+themselves (`rust/tcl-registry/src/native_ids.rs`): the id names the
+function the spec at that scope carries, so `script_timing_resolver
+-native send::script_timing_resolver` installs `send`'s own. An id that two
+shipped specs carry with different functions keeps the family's abstention
+without a notice. A `semantics`, `evaluate` or `facts` statement's id is a
+notice that nothing this build ships holds it, since those tables are
+empty.
 `docs/design/spec-dsl-examples/string.tclspec` spells
 `string::is::const_fold_versioned`, the `<command>::<field>` form the
 renderer synthesises.
@@ -2070,16 +2074,15 @@ The rule, stated once:
 - **An id is `SCOPE::FIELD`.** `SCOPE` is the spec scope the field hangs
   off — the command name, `command::subcommand` for a subcommand-scoped
   field, `command::subcommand::-option` for an option-scoped one — and
-  `FIELD` is the field's own DSL keyword. So `string`'s `is` subcommand's
+  `FIELD` is the field's own DSL keyword (`options.arity_hook` for an
+  option row's `-arity-hook`). So `string`'s `is` subcommand's
   versioned folder is `string::is::const_fold_versioned`, and the
   renderer's `probe::const_fold` is the command-scoped case of the same
   rule rather than a second convention.
 - **A short form is a load notice naming the full spelling**, and the
   field installs nothing; so is a full id its family's table does not
-  hold ("names nothing this build ships"). Both are checked for the
-  `semantics`, `evaluate` and `facts` statements and for the two
-  `const_fold` families; the other body families' tables are empty and
-  their `-native` statements are not looked up.
+  hold ("names nothing this build ships"). Both are checked for every
+  family.
 - **Every family has a slice in each surface's hook table.** A
   surface's `HookTable` (`rust/tcl-registry/src/registry/surfaces.rs`)
   holds one `&[(&str, FnPtr)]` slice per family, keyed by the full id: the

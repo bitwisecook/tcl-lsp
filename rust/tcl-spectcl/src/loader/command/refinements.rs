@@ -326,7 +326,7 @@ fn apply_refine_option(
     log: &mut Log,
 ) {
     let (row, evaluation) = semantics::option_flags(stmt, log);
-    let (option, hook) = option_row(&row, tables, log);
+    let (option, hook) = option_row(&row, None, tables, log);
     if let Some(evaluation) = evaluation {
         acc.declarations
             .decline_option(&option, evaluation, stmt.line, log);

@@ -651,6 +651,80 @@ fn a_native_fold_id_installs_the_shipped_folder() {
     assert_eq!(notices.len(), 2, "{notices:#?}");
 }
 
+/// Every hook family's `-native ID` installs the shipped function its scope
+/// names, and says so when it names none (#2130).
+#[test]
+fn a_native_hook_id_is_checked_in_every_family_and_scope() {
+    crate::install_surfaces();
+    let pack = evaluate_pack(
+        "speclib probe 2.2 {\n\
+         command probe::cmd {\n\
+             arity 1\n\
+             script_timing_resolver -native send\n\
+             context_gate -native probe::cmd::context_gate\n\
+             option -x -takes value -arity-hook -native probe::cmd::x::arity\n\
+         }\n\
+         command probe::sub {\n\
+             subcommand one {\n\
+                 arity 1\n\
+                 literal_argument_validator -native trace::add::literal_argument_validator\n\
+                 command_prefix_resolver -native probe::sub::one::command_prefix_resolver\n\
+                 option -y -takes value \
+                     -arity-hook -native probe::sub::one::-y::options.arity_hook\n\
+             }\n\
+         }\n\
+         command send {\n\
+             arity 1..\n\
+             script_timing_resolver -native send::script_timing_resolver\n\
+         }\n\
+         command return {\n\
+             arity 0..\n\
+             option -errorstack -takes list \
+                 -arity-hook -native return::-errorstack::options.arity_hook\n\
+         }\n\
+         }",
+    );
+    let notices: Vec<&str> = pack
+        .notices
+        .iter()
+        .map(|notice| notice.message.as_str())
+        .collect();
+    for expected in [
+        "`script_timing_resolver -native send` is not this scope's id; spell it \
+         `probe::cmd::script_timing_resolver`",
+        "`context_gate -native probe::cmd::context_gate` names nothing this build ships",
+        "`options.arity_hook -native probe::cmd::x::arity` is not this scope's id; spell it \
+         `probe::cmd::-x::options.arity_hook`",
+        "`literal_argument_validator -native trace::add::literal_argument_validator` is not \
+         this scope's id; spell it `probe::sub::one::literal_argument_validator`",
+        "`command_prefix_resolver -native probe::sub::one::command_prefix_resolver` names \
+         nothing this build ships",
+        "`options.arity_hook -native probe::sub::one::-y::options.arity_hook` names nothing \
+         this build ships",
+    ] {
+        assert!(
+            notices.iter().any(|notice| notice.contains(expected)),
+            "{expected}: {notices:#?}"
+        );
+    }
+    assert_eq!(notices.len(), 6, "{notices:#?}");
+
+    let shipped = |name: &str| {
+        tcl_registry::model::resolve_environment("tk")
+            .default_context_registry()
+            .commands()
+            .specs(name)
+            .iter()
+            .find_map(|spec| spec.script_timing_resolver)
+            .expect("a shipped resolver")
+    };
+    let loaded = &pack.command("send").expect("declared").spec;
+    assert!(std::ptr::fn_addr_eq(
+        loaded.script_timing_resolver.expect("installed"),
+        shipped("send")
+    ));
+}
+
 /// Every `HookFamily` variant and the `semantics` / `evaluate` / `facts`
 /// fields own a `SCOPE::FIELD`-keyed family in the installed surfaces' hook
 /// tables (`docs/design/compiler/value-evaluation.md` § *`-native ID`, and
