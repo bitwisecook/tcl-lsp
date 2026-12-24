@@ -2120,6 +2120,9 @@ impl Analyser {
             && invocation.semantics.state_transitions.is_declared()
         {
             self.apply_state_transitions(&invocation, args, arg_tokens, scope_path);
+            if let Some(first) = arg_tokens.first() {
+                self.record_created_command(&invocation, first.span.start(), scope_path);
+            }
         }
     }
 
@@ -5618,6 +5621,15 @@ impl Analyser {
         } else {
             self.resolve_analyser_hook(resolved, site.args)
         };
+        let resolved = resolved.to_owned();
+        let expanded = site.arg_expand_in.get(1..).unwrap_or(&[]);
+        if let Some(first) = site.arg_tokens.first()
+            && let Some(invocation) = self
+                .source_call(&resolved, site.args, site.arg_tokens, expanded)
+                .resolve()
+        {
+            self.record_created_command(&invocation, first.span.start(), site.scope_path);
+        }
         match hook {
             Some(Hook::Source) => self.handle_source_command(
                 site.args,
@@ -5632,7 +5644,6 @@ impl Analyser {
                 site.scope_path,
             ),
             Some(Hook::InterpEval) if site.args.len() >= 3 => {
-                let resolved = resolved.to_owned();
                 if !self.handle_interp_eval_command(site.args, site.arg_tokens, site.scope_path) {
                     self.dispatch_body_arguments(
                         &resolved,
@@ -5648,22 +5659,20 @@ impl Analyser {
                 }
             }
             Some(Hook::InterpCreate) => {
-                let resolved = resolved.to_owned();
                 self.record_interp_create(
                     &resolved,
                     site.args,
                     site.arg_tokens,
-                    site.arg_expand_in.get(1..).unwrap_or(&[]),
+                    expanded,
                     site.scope_path,
                 );
             }
             Some(Hook::InterpDelete) => {
-                let resolved = resolved.to_owned();
                 self.record_interp_delete(
                     &resolved,
                     site.args,
                     site.arg_tokens,
-                    site.arg_expand_in.get(1..).unwrap_or(&[]),
+                    expanded,
                     site.scope_path,
                 );
             }

@@ -3548,6 +3548,7 @@ fn a_created_command_takes_the_arity_check_off_a_builtin_name_3421() {
     for source in [
         "interp create llength\nputs [llength eval {set x 1}]\n",
         "set i [interp create llength]\nputs [llength eval {set x 1}]\n",
+        "if {[catch {interp create llength}]} {exit}\nputs [llength eval {set x 1}]\n",
         "proc gen {} {while 1 {yield ok}}\ncoroutine llength gen\nputs [llength]\n",
         "namespace eval n {proc gen {} {while 1 {yield ok}}\ncoroutine llength gen\nputs [llength]}\n",
         "proc make {} {interp create llength}\nproc use {} {llength eval {set x 1}}\n",
