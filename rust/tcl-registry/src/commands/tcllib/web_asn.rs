@@ -38,6 +38,11 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
             name,
             arity,
             arg_roles: written_names(name),
+            semantics: if written_names(name).is_empty() {
+                SemanticsDeclaration::Inherited
+            } else {
+                SemanticsDeclaration::Declared(&crate::value_transfer::tcllib::WRITES_UNAUTHORED)
+            },
             hover: Some(HoverSnippet::brief(summary, synopsis, "tcllib package")),
             tcllib_package: Some(pkg),
             required_package: Some(pkg),
