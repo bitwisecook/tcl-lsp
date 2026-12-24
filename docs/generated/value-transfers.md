@@ -1196,7 +1196,7 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 | dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:2998` | site | needs each value's token span, which no outcome carries |
 | dataflow | `rust/tcl-compiler/src/uri_split.rs:1720` | site | locate the extracted URI operand through the resolved evaluation route. |
 | dataflow | `rust/tcl-compiler/src/uri_split.rs:1726` | site | read the pattern and subject roles of the resolved regex route. |
-| definition_body | `rust/tcl-compiler/src/specialise_factories.rs:234` | site | the factory's one statement is a |
+| definition_body | `rust/tcl-compiler/src/specialise_factories.rs:244` | site | the factory's one statement is a |
 | irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1307` | site | the host's reading of a |
 | irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1312` | site | the host's anchored |
 | irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1317` | site | the host's reading of a |
@@ -1225,7 +1225,6 @@ Every other scanned file with an unwaived recogniser-shaped site, and its count,
 | `rust/tcl-compiler/src/codegen/statements.rs` | 2 |
 | `rust/tcl-compiler/src/codegen/structured.rs` | 2 |
 | `rust/tcl-compiler/src/connection_scope.rs` | 1 |
-| `rust/tcl-compiler/src/inline_uplevel.rs` | 1 |
 | `rust/tcl-compiler/src/irules_checks.rs` | 3 |
 | `rust/tcl-compiler/src/lowering/mod.rs` | 1 |
 | `rust/tcl-compiler/src/lowering/structured.rs` | 2 |
