@@ -49,6 +49,10 @@ so indenting the line after it would change the value.
 - Skipped when a recursive call passes a different number of arguments than the proc declares. A bracketed argument such as `[expr {$n - 1}]` is one argument.
 - Skipped when a recursive call expands its arguments with `{*}`, whose word count is not known until runtime.
 - Skipped on Tcl 8.4 for a proc with more than one parameter, which has no `lassign` to reassign them.
+- Skipped when the proc calls a command that neither the registry nor the file describes, such as an object or a proc from another file: it may look at its caller's frame, which one loop does not give each call.
+- Skipped when no `return` ends the recursion. Tcl stops such a proc with an error; the loop would never end.
+
+A recursion that is deeper than `interp recursionlimit` fails in Tcl and succeeds as a loop.
 
 ## How to disable
 
