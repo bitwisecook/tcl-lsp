@@ -626,6 +626,8 @@ pub fn optimise_under_policy(
     policy: &Policy,
 ) -> OptimisedSource {
     let directive_dialect = dialect.map_or("", |d| d.name);
+    let mut pass_policy = policy.clone();
+    let mut read_from: Option<String> = None;
     let (text, applied, iterations) = optimise_source_multipass_admitting(
         source,
         sidecar,
@@ -633,11 +635,13 @@ pub fn optimise_under_policy(
         dialect,
         max_iterations,
         |current, candidates| {
-            let mut pass_policy = policy.clone();
-            pass_policy.directives = Directives::from_analysis(
-                &Analyser::new().analyse(current, directive_dialect),
-                current,
-            );
+            if read_from.as_deref() != Some(current) {
+                pass_policy.directives = Directives::from_analysis(
+                    &Analyser::new().analyse(current, directive_dialect),
+                    current,
+                );
+                read_from = Some(current.to_owned());
+            }
             let report = apply(
                 candidates.iter().cloned().map(Finding::from).collect(),
                 &pass_policy,
