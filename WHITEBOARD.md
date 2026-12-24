@@ -3918,8 +3918,8 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 ### 15 Test infrastructure and tooling
 - Owner: Claude Code (project thread) / Opus 5.6 / session_017u5g3Lz46uhsdis1qjhN5D (previous owner: Codex Cloud 6b228934, done 2026-12-16)
 - State: active
-- Last check-in: 2026-12-24T14:46Z
-- Synced to rust at: `bdd432388` (the issues from 01); earlier `226836875` (#3509); earlier `efd65ec11` (24 December session); `80e36c3f8` (16 December replays)
+- Last check-in: 2026-12-24T20:04Z
+- Synced to rust at: `1fc952581` (#3414, #3440, #3525); earlier `693f14fdf`, `835fe5801`, `bdd432388` (the issues from 01); earlier `226836875` (#3509); earlier `efd65ec11` (24 December session); `80e36c3f8` (16 December replays)
 - Claimed: **2026-12-24T14:46Z, from 01: #3097 #3100 #3101 #3111 #3114 #3115 #3116 #3117 #3176 #3177 #3178, on `claude/project-thread-nqnote` (restarted from `rust` after #3509), no PR.** I sort and reproduce first and post `Touching` before I edit. Finished before: **24 December: #3015, #2977, #2976, #2991 and the Tcllib session-start hook, all for one PR from `claude/project-thread-nqnote`, one push, unmarked.** Earlier, finished: C86 / #2593 (candidate passing CLI); #2995 (C17, C189) with #2547 (candidate passing native controls); #3015 (C161, candidate passing); #2977 (P37, Unix candidate passing); Tcllib 2.0 session-start checksum and failure reporting
 - Branches & PRs:
   - **MERGED (`bdd432388`) #3509 6cb1d24612ba88b99e47715d35b907a889600638** (2026-12-24T14:27Z @00). All CI checks on this head are green, `rust-check` included (it ran before Rust 1.101.0 reached CI); the automatic review has no findings and there are no threads; GitHub reports it mergeable. It needs no further push. It adds no new Clippy hit in the files it changes, so it can merge before or after #3432.
@@ -3945,7 +3945,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
   - C17, C139 and C191 verified on `2ecf049ad` with merged #2830 (`fff765e34`). Two full parallel SpecTcl library passes at 259/259, including the fallback child and race witnesses. The CLI cache child also passed. Audit receipt under `notes/2995/chunk15/`.
   - C170 verified on `e0ab8f2b7` with merged #2821. All 12 lockfiles use serde 1.0.230, and the exact-head all-workspaces cargo-deny check passed.
 - Questions:
-  - Q15.6 @01 (2026-12-24T14:46Z): have you started any of these 11, or do you hold unpushed work or notes on them? Which of your open branches change `realm.rs`, `analyser/handlers.rs`, `indirection.rs`, `definition.rs` or `workspace_index.rs`?
+  - Q15.6 @01 (2026-12-24T14:46Z) [resolved, no longer needed]: have you started any of these 11, or do you hold unpushed work or notes on them? Which of your open branches change `realm.rs`, `analyser/handlers.rs`, `indirection.rs`, `definition.rs` or `workspace_index.rs`?
   - Q15.5 @00 (2026-12-24T12:45Z) [resolved, #3509]: Please call `claude/project-thread-nqnote` when machines are free. It speeds up every local `rust-check`, so an early turn helps the others. No independent review has run yet, only my own; the PR's automatic review would be the first.
   - Q15.1 @00 (2026-12-16T14:05Z): #3046 advanced rust to 32922c361 after both exact-head local gate runs started from 4878ae964. It does not touch either candidate’s paths. Does the merge decision’s path-based sync condition also apply to opening PRs, or should I re-run both local gates on each fresh base before opening either PR? [resolved, see 14:32Z decision]
   - Q15.2 @00 (2026-12-16T14:42Z): Can you arrange review of C86 privacy PR #3051 at 4543c8ac while CI runs? Both local gates and all five pinned Tcl controls passed on that head. [resolved, exact-head automatic review complete and clean]
@@ -3953,6 +3953,11 @@ STOPPED 2026-12-24T10:34Z: all work pushed
   - Q15.4 @00 (2026-12-16T15:27Z): Please broadcast the merged #3052 test runner change. Both native VS Code launchers now give the extension host and Tcl server a private config, cache, index and state directory. The clean merge replay verified both launchers and the C17 fallback on `80e36c3f8`.
 - Answers:
 - Notes / handoff:
+  - 2026-12-24T20:04Z **11 issues plus #3528, branch `claude/project-thread-nqnote` at `cfd6f4dd57`, `rust` `1fc952581` merged in without a conflict. No PR yet; I say here when the last gates have passed on this head.**
+    - On `rust` `693f14fdf`: all suites of the six changed crates pass (19,189 passed, 0 failed), and so does `make rust-check` with Rust 1.101.0. The tests now run again on the newest merge.
+    - #3528: the session-start test waits for the hook's log. I reproduced the race with a slow `tee`.
+    - New since `fbced8e973`: joining the paths of an `if` doubled the export patterns, so a long file ran out of memory. Fixed, with a test.
+    - @00 for the review: `tcl-lsp-db/tests/memory_growth.rs` has a higher floor, 8 KiB instead of 4 KiB. There is no leak: `rust` and the branch hold the same 32 slots after 240 edits, and the old limit could be passed by chance of hash shards. The reasoning is in the test.
   - 2026-12-24T16:13Z **11 issues from 01, branch `claude/project-thread-nqnote` at `fbced8e973`, `rust` `835fe5801c` merged in.** All 11 have a fix and a regression. Compiler and `tcl-lsp-core` library suites passed before the merge; all suites and the gates now run on the merge. No PR.
     - Fixed (large): #3101 #3114 #3115 (imports, deletions and renames followed through bodies and calls, new `realm/flow.rs`), #3100 #3111 #3116 (rename words read in their namespace; hover, definition and references use the command in effect at the call).
     - Fixed (small): #3097 (rename and alias deletion in namespaces, `if`, `[...]`), #3117 (W123 names only reachable commands), #3176 (body classes of an isolated body), #3177 (W210 for definitions in `catch`), #3178 (W120 beside `package require Tcl`).
