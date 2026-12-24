@@ -3530,6 +3530,7 @@ impl<'a> CfgBuilder<'a> {
                 is_lmap,
                 is_dict_iteration: false,
                 is_array_iteration: false,
+                is_file_iteration: false,
                 raw_args,
                 raw_tokens,
                 ..
@@ -3733,6 +3734,7 @@ impl<'a> CfgBuilder<'a> {
         let Statement::Foreach {
             is_dict_iteration,
             is_array_iteration,
+            is_file_iteration,
             raw_args,
             raw_tokens,
             iterators,
@@ -3765,6 +3767,23 @@ impl<'a> CfgBuilder<'a> {
                 span: *span,
                 reason: "array for".into(),
                 command: "array".into(),
+                canonical_command: None,
+                args: raw_args.clone(),
+                tokens: raw_tokens.clone(),
+            });
+            return current.to_owned();
+        }
+
+        // `foreachLine` is a library procedure: bytecode calls it.
+        if *is_file_iteration && !self.faithful_exceptions {
+            self.block_mut(current).statements.push(Statement::Barrier {
+                span: *span,
+                reason: "foreachLine".into(),
+                command: raw_tokens
+                    .as_ref()
+                    .and_then(|tokens| tokens.argv_texts.first())
+                    .map_or("foreachLine", String::as_str)
+                    .into(),
                 canonical_command: None,
                 args: raw_args.clone(),
                 tokens: raw_tokens.clone(),
@@ -5738,13 +5757,16 @@ pub(crate) fn foreach_runs_at_least_once(
     let Statement::Foreach {
         iterators,
         is_array_iteration,
+        is_file_iteration,
         ..
     } = stmt
     else {
         return false;
     };
-    // `array for`'s word names an array, which may be empty.
+    // The word of `array for` or `foreachLine` names an array or a file, which
+    // may be empty.
     !*is_array_iteration
+        && !*is_file_iteration
         && iterators
             .iter()
             .any(|it| list_literal_nonempty(&it.list_arg, it.list_braced, rules))
@@ -6481,6 +6503,7 @@ mod tests {
             raw_args: vec![],
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         }]);
         let func = build_test_cfg_function("::test", &script, true);
