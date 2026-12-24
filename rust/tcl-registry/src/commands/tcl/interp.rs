@@ -89,6 +89,16 @@ const INTERP_POLICY_DYNAMIC_EFFECTS: StaticEffectFootprint = StaticEffectFootpri
     callback: CallbackEffect::NONE,
 };
 
+/// Creation also binds the child's command, by its `Define` fact.
+const INTERP_CREATE_EFFECT_COVERAGE: &[TransitionEffectCoverage] = &[
+    INTERP_POLICY_EFFECT_COVERAGE[0],
+    INTERP_POLICY_EFFECT_COVERAGE[1],
+    TransitionEffectCoverage {
+        source: WorldEffectWriteSource::LegacyCommandTable,
+        domains: &[WorldStateDomain::CommandBindings],
+    },
+];
+
 const INTERP_CREATE_TRANSITIONS: StateTransitionDescriptor = StateTransitionDescriptor {
     composition: StateTransitionComposition::Extend,
     resolver: Some(interp_create_state_transitions),
@@ -97,7 +107,7 @@ const INTERP_CREATE_TRANSITIONS: StateTransitionDescriptor = StateTransitionDesc
         operands: StateTransitionOperandLayout::EveryArgument,
         domains: INTERP_CREATE_TRANSITION_DOMAINS,
     }],
-    effect_coverage: INTERP_POLICY_EFFECT_COVERAGE,
+    effect_coverage: INTERP_CREATE_EFFECT_COVERAGE,
     commit: StateTransitionCommit::OnOkOnly,
 };
 
