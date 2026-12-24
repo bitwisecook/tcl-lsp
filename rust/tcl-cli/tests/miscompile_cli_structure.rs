@@ -137,6 +137,34 @@ fn a_dead_chain_goes_whole_or_not_at_all() {
     );
 }
 
+/// #3463: a brace, `#`, `;` or newline in a quoted word or a `subst` template
+/// is text, so a command after it runs.
+#[test]
+fn a_command_after_a_brace_or_hash_in_a_string_is_seen() {
+    let program = |body: &str| format!("proc p {{}} {{set i 0; {body}; puts $i}}\np\n");
+    for (body, expected) in [
+        ("puts \"x {[incr i]}\"", "x {1}\n1\n"),
+        ("puts \"# [incr i]\"", "# 1\n1\n"),
+        ("puts \"a; # [incr i]\"", "a; # 1\n1\n"),
+        ("puts \"a;{[incr i]}\"", "a;{1}\n1\n"),
+        ("puts \"a\n# [incr i]\"", "a\n# 1\n1\n"),
+        ("set z \"k {[incr i]}\"; puts $z", "k {1}\n1\n"),
+        ("if {\"x {[incr i]}\" eq \"x {1}\"} {puts y}", "y\n1\n"),
+        ("foreach e \"x {[incr i]}\" {puts $e}", "x\n1\n1\n"),
+        ("puts [string length \"x {[incr i]}\"]", "5\n1\n"),
+        ("puts [subst {x {[incr i]}}]", "x {1}\n1\n"),
+        ("puts [subst {# [incr i]}]", "# 1\n1\n"),
+        ("puts [subst {x {y [set i 7]}}]", "x {y 7}\n7\n"),
+        (
+            "array set b {1 z}; subst -nocommands {a {$b([incr i])}}",
+            "1\n",
+        ),
+        ("puts {x {[incr i]}}", "x {[incr i]}\n0\n"),
+    ] {
+        assert_rewrites("8.4", &[(&program(body), expected, "")]);
+    }
+}
+
 /// #3312: an unreachable body that is a bare word leaves a word behind.
 #[test]
 fn an_unreachable_bare_body_stays_a_word() {
