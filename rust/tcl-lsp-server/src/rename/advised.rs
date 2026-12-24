@@ -25,12 +25,16 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use tcl_binding::signature_scan::types::EnsembleSubcommandProvenance;
+use tcl_diagnostics::analyser::ensemble_exports::exports_in_force_at;
+use tcl_syntax::glob;
 use tcl_syntax::naming::{key_tail, unroot_rooted_key};
 
 use super::{
     AnalysisResult, Backend, CommandRegistry, DocumentSourceResult, DocumentState, HashMap,
     OriginalDocumentSnapshot, Position, PrepareRenameResponse, TextEdit, Uri, WorkspaceEdit,
-    core_rename, jsonrpc, lift_lsp_range, line_col_to_byte_offset,
+    WorkspaceSourcePlanToken, core_rename, core_rename_safety, jsonrpc, lift_lsp_range,
+    line_col_to_byte_offset, rename_refusal_error,
 };
 
 /// Codes with which the proved plan says it could not see enough of the
@@ -40,13 +44,12 @@ const COVERAGE_REFUSALS: [&str; 2] = [
     "unknown-completed-command-world",
 ];
 
+pub(super) fn refusal_code(refusal: &jsonrpc::Error) -> Option<&str> {
+    refusal.data.as_ref()?.get("code")?.as_str()
+}
+
 pub(super) fn refused_for_coverage(refusal: &jsonrpc::Error) -> bool {
-    refusal
-        .data
-        .as_ref()
-        .and_then(|data| data.get("code"))
-        .and_then(serde_json::Value::as_str)
-        .is_some_and(|code| COVERAGE_REFUSALS.contains(&code))
+    refusal_code(refusal).is_some_and(|code| COVERAGE_REFUSALS.contains(&code))
 }
 
 /// The words of one command, per document, each as its simple-name span.
@@ -83,7 +86,10 @@ fn same_name(left: &str, right: &str) -> bool {
 /// Each place `source` writes `word` whole, outside comment lines and `$word`.
 /// Tcl's own word separators bound it, so `work!` is another name. A `::`
 /// before it still counts: that is a qualified spelling.
-fn whole_words<'a>(source: &'a str, word: &'a str) -> impl Iterator<Item = (usize, usize)> + 'a {
+pub(super) fn whole_words<'a>(
+    source: &'a str,
+    word: &'a str,
+) -> impl Iterator<Item = (usize, usize)> + 'a {
     let bounds = |c: char| c.is_whitespace() || "\"{}[]();,=\\".contains(c);
     source
         .match_indices(word)
@@ -107,25 +113,26 @@ impl CommandWords {
             let tails = self.tails.get(uri);
             analysis.command_invocations.iter().any(|invocation| {
                 let word = invocation.range;
-                key_tail(&invocation.name) == self.simple
-                    && source
-                        .get(word.as_range())
-                        .is_some_and(|text| text.ends_with(&self.simple))
+                let text = source.get(word.as_range()).unwrap_or_default();
+                // No edit can be proved for an escaped spelling of this name.
+                let escaped = text.contains('\\')
+                    && key_tail(&tcl_lexer::backslash_subst(text)) == self.simple;
+                // An alias is spelled otherwise and keeps its word.
+                let written = key_tail(&invocation.name) == self.simple
+                    && text.ends_with(&self.simple)
+                    && (invocation.resolution_candidates.is_empty()
+                        || invocation
+                            .resolution_candidates
+                            .iter()
+                            .any(|name| same_name(name, &self.qualified)));
+                (escaped || written)
                     && !tails.is_some_and(|tails| {
                         tails
                             .iter()
                             .any(|&(start, end)| word.start() <= start && end <= word.end())
                     })
                     && invocation.resolved_definition.is_none()
-                    && invocation.ensemble_dispatch
-                        != Some(
-                            tcl_binding::signature_scan::types::EnsembleSubcommandProvenance::Map,
-                        )
-                    && (invocation.resolution_candidates.is_empty()
-                        || invocation
-                            .resolution_candidates
-                            .iter()
-                            .any(|name| same_name(name, &self.qualified)))
+                    && invocation.ensemble_dispatch != Some(EnsembleSubcommandProvenance::Map)
             })
         })
     }
@@ -164,19 +171,74 @@ impl CommandWords {
         })
     }
 
-    /// Whether a `namespace export` glob that admits this command would no
-    /// longer admit `new_name`.
-    fn leaves_an_export_glob(&self, new_name: &str) -> bool {
-        self.documents.iter().any(|(_, _, analysis)| {
-            analysis.original_namespace_exports().any(|export| {
-                export.pattern().is_some_and(|pattern| {
-                    let pattern = tcl_syntax::native_string::resident_name_label(pattern);
-                    tcl_syntax::glob::string_match(&pattern, &self.simple)
-                        && pattern != self.simple
-                        && !tcl_syntax::glob::string_match(&pattern, new_name)
-                })
+    /// Why a call would lose this command once `new_name` replaces it: the
+    /// export pattern it depends on is a glob, which rename leaves alone, and
+    /// no pattern surely in force admits the new name.
+    fn export_refusal(&self, new_name: &str) -> Option<core_rename_safety::RenameRefusal> {
+        let (namespace, _) = self.qualified.rsplit_once("::")?;
+        let namespace = if namespace.is_empty() {
+            "::"
+        } else {
+            namespace
+        };
+        let admits = |pattern: &str| {
+            if glob::is_literal(pattern) {
+                pattern == self.simple || pattern == new_name
+            } else {
+                glob::string_match(pattern, new_name)
+            }
+        };
+        let refusal = |pattern: &str| core_rename_safety::RenameRefusal {
+            reason: format!(
+                "`{namespace}` exports `{}` through `namespace export {pattern}`, which does not \
+                 match `{new_name}`, so a call that relies on the export would fail after the \
+                 rename",
+                self.simple
+            ),
+            range: None,
+        };
+        for (uri, _, analysis) in &self.documents {
+            let listed = |at: u32| {
+                self.tails
+                    .get(uri)
+                    .is_some_and(|tails| tails.iter().any(|&(start, _)| start == at))
+            };
+            for call in analysis.command_invocations.iter().filter(|call| {
+                call.ensemble_dispatch == Some(EnsembleSubcommandProvenance::Exports)
+                    && listed(call.range.start())
+            }) {
+                let in_force = exports_in_force_at(analysis, namespace, call.range.start());
+                let losing = in_force
+                    .iter()
+                    .map(|&(pattern, _)| pattern)
+                    .find(|pattern| glob::string_match(pattern, &self.simple) && !admits(pattern));
+                if let Some(pattern) = losing
+                    && !in_force
+                        .iter()
+                        .any(|&(pattern, sure)| sure && admits(pattern))
+                {
+                    return Some(refusal(pattern));
+                }
+            }
+        }
+        let imported = self.documents.iter().any(|(_, _, analysis)| {
+            analysis
+                .namespace_imports
+                .iter()
+                .filter_map(|import| import.source.as_ref())
+                .any(|source| same_name(&source.namespace, namespace))
+        });
+        self.documents
+            .iter()
+            .filter(|_| imported)
+            .flat_map(|(_, _, analysis)| &analysis.namespace_exports)
+            .find(|export| {
+                export.ns == namespace
+                    && !export.clears
+                    && glob::string_match(&export.pattern, &self.simple)
+                    && !admits(&export.pattern)
             })
-        })
+            .map(|export| refusal(&export.pattern))
     }
 
     /// Whether `new_name`, beside this command, is a builtin, a declared
@@ -199,7 +261,39 @@ impl CommandWords {
     }
 }
 
+fn unread_files(words: &CommandWords) -> core_rename_safety::RenameRefusal {
+    core_rename_safety::RenameRefusal {
+        reason: format!(
+            "cannot rename `{}`: the workspace scan did not read every file, so a file it left \
+             out may use this name. Check for unreadable folders and the \
+             `tclLsp.workspaceScan.maxFiles` limit",
+            words.simple
+        ),
+        range: None,
+    }
+}
+
 impl Backend {
+    /// Whether a finished scan left files out, so waiting changes nothing.
+    async fn workspace_scan_stopped_short(&self, plan: WorkspaceSourcePlanToken) -> bool {
+        self.session.workspace.workspace_scan_ready.is_complete()
+            && self
+                .session
+                .workspace
+                .workspace_scan_gate
+                .try_lock()
+                .is_ok()
+            && self.capture_workspace_source_plan().await == plan
+            && self
+                .session
+                .workspace
+                .workspace_index
+                .read()
+                .await
+                .source_inventory_scan_complete()
+                == Some(false)
+    }
+
     async fn listed_command_words(
         &self,
         uri: &Uri,
@@ -282,17 +376,21 @@ impl Backend {
         analysis: &AnalysisResult,
         (pos, new_name): (Position, &str),
         registry: &CommandRegistry,
-    ) -> DocumentSourceResult<Option<WorkspaceEdit>> {
+    ) -> DocumentSourceResult<Option<jsonrpc::Result<WorkspaceEdit>>> {
         if !core_rename::is_safe_symbol_name(new_name) {
             return Ok(None);
         }
         let mut settled = None;
-        for _ in 0..crate::readonly_reference_reports::READONLY_CURRENCY_ATTEMPTS {
+        for _ in 0..crate::readonly_reference_reports::source_views::SOURCE_VIEW_CONTENTION_ATTEMPTS
+        {
             let plan = self.capture_workspace_source_plan().await;
             let words = Box::pin(self.listed_command_words(uri, doc, analysis, pos)).await?;
             if self.workspace_source_plan_is_current(plan).await {
                 settled = words;
                 break;
+            }
+            if self.workspace_scan_stopped_short(plan).await {
+                return Ok(words.map(|words| Err(rename_refusal_error(&unread_files(&words)))));
             }
             let _ = crate::rt::timeout(
                 crate::readonly_reference_reports::source_views::SOURCE_VIEW_CONTENTION_BACKOFF,
@@ -303,8 +401,11 @@ impl Backend {
         let Some(words) = settled else {
             return Ok(None);
         };
-        if words.collides(new_name, registry) || words.leaves_an_export_glob(new_name) {
+        if words.collides(new_name, registry) {
             return Ok(None);
+        }
+        if let Some(refusal) = words.export_refusal(new_name) {
+            return Ok(Some(Err(rename_refusal_error(&refusal))));
         }
         let mut changes: HashMap<Uri, Vec<TextEdit>> = HashMap::new();
         for (owner, source, _) in &words.documents {
@@ -330,15 +431,32 @@ impl Backend {
                     .collect(),
             );
         }
-        Ok(Some(WorkspaceEdit {
+        Ok(Some(Ok(WorkspaceEdit {
             changes: Some(changes),
             document_changes: None,
             change_annotations: None,
-        }))
+        })))
+    }
+
+    /// The word at `pos` that a rename by name would edit.
+    pub(super) async fn advised_prepare(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        pos: Position,
+    ) -> DocumentSourceResult<Option<PrepareRenameResponse>> {
+        match self
+            .advised_command_prepare(uri, doc, analysis, pos)
+            .await?
+        {
+            Some(prepared) => Ok(Some(prepared)),
+            None => self.advised_method_prepare(uri, doc, analysis, pos).await,
+        }
     }
 
     /// The word at `pos` that [`Self::advised_command_rename`] would edit.
-    pub(super) async fn advised_command_prepare(
+    async fn advised_command_prepare(
         &self,
         uri: &Uri,
         doc: &DocumentState,

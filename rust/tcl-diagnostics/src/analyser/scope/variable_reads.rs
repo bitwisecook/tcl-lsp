@@ -23,6 +23,53 @@ use super::{ancestor_paths, scope_at, scope_at_mut};
 use tcl_lexer::{Span, Token};
 use tcl_model::scope::ScopeKind;
 
+/// The `$name` reads written in the index of the array reference `token`. The
+/// lexer keeps an index inside its reference's token.
+fn index_reads(
+    source: &str,
+    token: Token,
+    config: tcl_lexer::LexerConfig,
+) -> Vec<(String, Span, bool)> {
+    use tcl_lexer::word_parts::scan_var_ref;
+    let bytes = source.as_bytes();
+    let start = token.span.start() as usize;
+    let mut found = Vec::new();
+    let Ok(Some(reference)) = scan_var_ref(bytes, start, config) else {
+        return found;
+    };
+    let Some(index) = reference.index else {
+        return found;
+    };
+    let end = reference.next.saturating_sub(1);
+    let mut at = end.saturating_sub(index.len());
+    while at < end {
+        match bytes[at] {
+            b'\\' => at += 2,
+            // A nested command has its own words.
+            b'[' => break,
+            b'$' => {
+                let nested = scan_var_ref(bytes, at, config).ok().flatten();
+                let span = nested.and_then(|nested| nested.source_span(bytes, at, 0));
+                if let Some((nested, span)) = nested.zip(span) {
+                    let token = Token { span, ..token };
+                    if let Some((name, braced)) =
+                        tcl_binding::var_refs::original_variable_reference_form(
+                            source, token, config,
+                        )
+                    {
+                        found.push((name.to_owned(), span, braced));
+                    }
+                    // An index of its own is read by the same rule.
+                    at += nested.name.len().max(1);
+                }
+                at += 1;
+            }
+            _ => at += 1,
+        }
+    }
+    found
+}
+
 impl Analyser {
     /// Walk every `Var` token in a segmented command and call
     /// [`Self::record_var_read`] for each.  This is how the
@@ -71,6 +118,7 @@ impl Analyser {
                 continue;
             };
             reads.push((name.to_string(), tok.span, braced));
+            reads.extend(index_reads(&self.source, *tok, self.file_lexer_config()));
         }
         for (name, span, braced) in reads {
             self.record_var_read_braced_in_origin(&name, span, scope_path, braced, true);

@@ -1285,6 +1285,14 @@ declare_traits! {
     /// [`crate::SurfaceSet::traits_in_any_surface`], to explain why the
     /// operation has no representation, without loading the Thread surface.
     ThreadPrimitive => THREAD_PRIMITIVE, ControlFlow, "participates in Tcl thread execution";
+
+    /// Builds a command prefix that dispatches its first argument as a
+    /// method of the current object through the method frame — `callback m
+    /// ?arg …?` / `mymethod m ?arg …?` (`oo::Helpers`, Tcl 9.0; tcllib
+    /// `ooutil` on 8.6), equivalent to `namespace code [list my m ?arg …?]`.
+    /// Unexported methods are reachable (tclsh 9.0.4: `[callback Start]`
+    /// runs an unexported `Start`), so the target is an internal dispatch.
+    BuildsSelfMethodPrefix => BUILDS_SELF_METHOD_PREFIX, Callbacks, "builds a command prefix that calls a method of the current object";
 }
 
 /// Declare the required end-to-end example for every behavioural trait.
@@ -1417,6 +1425,7 @@ declare_trait_examples! {
     TkGeometryManager => flow!("frame .panel\nlabel .panel.name -text Name\npack .panel.name\nputs [winfo manager .panel.name]"; (2, "pack"); (0, ".panel", "creates a container"), (2, "pack .panel.name", "places it with a geometry manager"), (3, "winfo manager", "observes pack"));
     DefersBody => flow!("set body {puts later}\nproc runLater {} $body\nputs registered\nrunLater"; (1, "proc"); (0, "{puts later}", "contains the script"), (1, "proc runLater {} $body", "stores it without running it"), (2, "puts registered", "runs before the deferred body"), (3, "runLater", "runs the body later"));
     BodyRunsInOwnFrame => flow!("set count 1\nproc bump {} { set count 2 }\nafter idle { set count 3 }\nbump\nputs $count"; (1, "proc"); (1, "proc bump {} { set count 2 }", "stores a definition body, which runs in a frame of its own"), (1, "set count 2", "writes the procedure's local, never the global"), (2, "after idle { set count 3 }", "stores a callback, whose plain name is the global"), (4, "$count", "reads the global, which only the callback can change"));
+    BuildsSelfMethodPrefix => flow!("oo::class create Echo {\n    constructor {c} { fileevent $c readable [callback Readable $c] }\n    method Readable {c} { gets $c }\n}"; (1, "callback"); (1, "callback Readable", "builds a prefix calling a method of this object"), (1, "fileevent", "runs the prefix later"), (2, "method Readable", "receives the call"));
 }
 
 /// Every trait that widens a file's caller set beyond the file itself — the

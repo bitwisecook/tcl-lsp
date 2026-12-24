@@ -365,6 +365,8 @@ impl Backend {
         {
             return Ok(None);
         }
+        // An index still being filled misses callers in files nobody opened.
+        self.wait_for_workspace_scan().await?;
         let uri = params.text_document_position.text_document.uri.clone();
         let pos = self
             .symbol_position(&uri, params.text_document_position.position)

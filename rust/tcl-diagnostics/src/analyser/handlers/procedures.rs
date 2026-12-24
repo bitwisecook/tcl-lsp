@@ -1011,6 +1011,9 @@ impl Analyser {
         self.result
             .proc_declaration_sites
             .push((qualified.to_string(), name_span));
+        if let Some((ns, _)) = qualified.rsplit_once("::") {
+            self.refresh_export_ensembles(if ns.is_empty() { "::" } else { ns });
+        }
     }
 
     /// Register the same physical procedure scope for ordinary and optlist

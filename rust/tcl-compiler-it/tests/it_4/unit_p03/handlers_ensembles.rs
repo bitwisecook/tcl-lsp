@@ -20,6 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::ensemble_exports::exports_in_force_at;
 
 // The tk-shaped ensemble's *call-site* half.  Everything above pins the
 // ensemble's own declaration (where the `-map`/`-subcommands` targets
@@ -691,4 +692,53 @@ fn handle_namespace_ensemble_other_options_value_word_is_not_mistaken_for_comman
         "only the genuine -command flag's value must be recorded, \
              not -map's value word that happens to read \"-command\""
     );
+}
+
+fn in_force(source: &str, at: &str) -> Vec<(String, bool)> {
+    let result = Analyser::new().analyse(source, "tcl8.6").clone();
+    let at = u32::try_from(source.find(at).unwrap()).unwrap();
+    exports_in_force_at(&result, "::N", at)
+        .into_iter()
+        .map(|(pattern, sure)| (pattern.to_owned(), sure))
+        .collect()
+}
+
+/// tclsh 8.4.20 to 9.1.0: a body that exports after a top-level `-clear`
+/// written below it still exports. Only the body's own point is sure.
+#[test]
+fn the_file_loads_before_a_body_runs() {
+    let source = "proc setup {} {\n    namespace eval ::N {namespace export f}\n    set here 1\n}\nnamespace eval N {namespace export -clear}\nset top 1\n";
+    assert_eq!(in_force(source, "set here"), [("f".to_owned(), true)]);
+    assert_eq!(in_force(source, "set top"), [("f".to_owned(), false)]);
+}
+
+/// A `-clear` in a proc nothing calls surely revokes nothing.
+#[test]
+fn a_clear_in_another_body_only_makes_a_pattern_unsure() {
+    let source = "namespace eval N {namespace export f}\nproc reset {} {namespace eval ::N {namespace export -clear}}\nset top 1\n";
+    assert_eq!(in_force(source, "set top"), [("f".to_owned(), false)]);
+}
+
+#[test]
+fn exported_procs_are_the_subcommands() {
+    let source = "namespace eval tool { namespace export wo* named; namespace ensemble create }\nproc ::tool::work {} {}\nproc ::tool::named {} {}\nproc ::tool::hidden {} {}\n";
+    let result = Analyser::new().analyse(source, "tcl8.6").clone();
+    let mut subs: Vec<_> = result.ensemble_subcommand_targets["::tool"]
+        .iter()
+        .map(|(word, sub)| (word.as_str(), sub.target.as_str(), sub.provenance))
+        .collect();
+    subs.sort_unstable();
+    let exports = tcl_binding::signature_scan::types::EnsembleSubcommandProvenance::Exports;
+    assert_eq!(
+        subs,
+        [
+            ("named", "::tool::named", exports),
+            ("work", "::tool::work", exports)
+        ]
+    );
+    let word = u32::try_from(source.find("named").unwrap()).unwrap();
+    assert!(result.command_invocations.iter().any(|call| {
+        call.range.start() == word
+            && call.resolved_qualified_name.as_deref() == Some("::tool::named")
+    }));
 }

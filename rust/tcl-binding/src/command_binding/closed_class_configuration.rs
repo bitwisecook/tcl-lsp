@@ -192,7 +192,7 @@ impl SourceCommandBindings {
             .get_for_surface(&native.target.command, query)?
             .definition_body?;
         let body = own_object_definition(script_layout, native, grammar, state, context.config)?;
-        declares_only(grammar, body.text.try_text().ok()?, state, context)
+        declares_only(grammar, body.text.try_text().ok()?, None, state, context)
             .then_some(DeclaringDefinition { grammar, body })
     }
 
@@ -220,9 +220,12 @@ impl SourceCommandBindings {
     }
 }
 
+/// `home` is the namespace a wrapper's block runs its members in, where it is
+/// not the definition's own.
 fn declares_only(
     grammar: &tcl_registry::definer::DefinitionBodyGrammar,
     body: &str,
+    home: Option<&'static str>,
     state: &ModuleCommandBindings,
     context: SourceExecutionContext<'_>,
 ) -> bool {
@@ -246,6 +249,9 @@ fn declares_only(
         else {
             return false;
         };
+        if !is_stock_member(grammar, member, home, query, state) {
+            return false;
+        }
         let nested = (member.wrapper_block_body && literals.len() == 2)
             .then(|| {
                 literals
@@ -254,6 +260,37 @@ fn declares_only(
             })
             .flatten();
         !matches!(member.effect, MemberEffect::InitScript { .. })
-            && nested.is_none_or(|nested| declares_only(grammar, nested, state, context))
+            && nested.is_none_or(|nested| {
+                let home = grammar
+                    .is_class_receiver_wrapper(member)
+                    .then_some("::oo::objdefine")
+                    .or(home);
+                declares_only(grammar, nested, home, state, context)
+            })
     })
+}
+
+/// Whether the member's command is still the one the release starts with. A
+/// program may replace it (`proc ::oo::define::method args …`), and what the
+/// replacement does is unknown.
+fn is_stock_member(
+    grammar: &tcl_registry::definer::DefinitionBodyGrammar,
+    member: &tcl_registry::definer::MemberSpec,
+    home: Option<&'static str>,
+    query: Option<tcl_dialect::model::SurfaceQuery<'_>>,
+    state: &ModuleCommandBindings,
+) -> bool {
+    let Some(lookup) = grammar.definition_member_lookup(member, query) else {
+        return false;
+    };
+    let namespace = home.unwrap_or(lookup.namespace);
+    let implementation = tcl_syntax::naming::rooted_member_key(namespace, member.keyword);
+    super::source_binding(state, member.keyword, namespace)
+        .proved_target()
+        .is_some_and(|target| {
+            target.registry_backed
+                && target.prepended.is_empty()
+                && target.command == implementation
+                && target.implementation_generation == 0
+        })
 }

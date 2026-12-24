@@ -20,7 +20,7 @@
 //! covers every place that names the command, or there is no edit.
 
 use crate::common::helpers::rename_edits;
-use crate::common::{Lsp, unique_uri};
+use crate::common::{Lsp, ScratchDir, unique_uri};
 use crate::tcloo_class_references::apply_edits;
 
 /// `$callback` may run anything, so nothing after it is proved.
@@ -63,6 +63,20 @@ fn rename_edits_every_mention_or_none() {
     }
 }
 
+/// `[wor\u006b]` calls `work`: tclsh 8.6 and 9.0 print 1 for it.
+#[test]
+fn rename_never_leaves_an_escaped_spelling_behind() {
+    let source =
+        format!("proc work {{}} {{ return 1 }}\n{UNKNOWN_CALL}puts [work]\nputs [wor\\u006b]\n");
+    let result = renamed(&source, 0, 6, "job");
+    assert!(
+        result
+            .as_deref()
+            .is_none_or(|after| !after.contains("wor\\u006b")),
+        "{result:?}"
+    );
+}
+
 #[test]
 fn rename_is_refused_when_the_new_name_leaves_the_ensembles_export_glob() {
     let source = format!(
@@ -79,4 +93,70 @@ fn rename_leaves_comments_and_variables_alone() {
         .replace("proc work", "proc job")
         .replace("[work]", "[job]");
     assert_eq!(renamed(&source, 1, 6, "job"), Some(expected));
+}
+
+/// A workspace on disk holding `files`.
+fn workspace(tag: &str, files: &[(&str, &str)]) -> ScratchDir {
+    let root = ScratchDir::at(
+        std::env::temp_dir().join(format!("tcl-lsp-e2e-rename-{tag}-{}", std::process::id())),
+    );
+    std::fs::create_dir_all(&root).expect("mk workspace root");
+    for (name, text) in files {
+        std::fs::write(root.join(name), text).expect("write fixture");
+    }
+    root
+}
+
+/// The scan that first finds a metaclass changes what later files are read
+/// with. It used to leave the index marked incomplete, and every rename of the
+/// session refused.
+#[test]
+fn rename_works_in_a_workspace_that_declares_a_metaclass() {
+    let source = format!("proc work {{}} {{ return 1 }}\n{UNKNOWN_CALL}puts [work]\n");
+    let root = workspace(
+        "metaclass",
+        &[
+            (
+                "meta.tcl",
+                "oo::class create Meta { superclass oo::class }\n",
+            ),
+            (
+                "shape.tcl",
+                "Meta create Shape { method area {} { return 0 } }\n",
+            ),
+            ("main.tcl", &source),
+        ],
+    );
+    let mut lsp = Lsp::with_config_at_root(serde_json::json!({}), &root);
+    let uri = tcl_lsp_server::canonical_file_uri(root.join("main.tcl"))
+        .expect("a file URI")
+        .to_string();
+    lsp.open_ready(&uri, &source);
+    let edits = rename_edits(&lsp.rename(&uri, 0, 6, "job"));
+    assert_eq!(
+        apply_edits(&source, &edits, &uri),
+        source.replace("work", "job")
+    );
+}
+
+/// A file the scan left out may use the name.
+#[test]
+fn rename_says_when_the_scan_left_files_out() {
+    let source = format!("proc work {{}} {{ return 1 }}\n{UNKNOWN_CALL}puts [work]\n");
+    let root = workspace(
+        "capped",
+        &[
+            ("main.tcl", &source),
+            ("a.tcl", "work\n"),
+            ("b.tcl", "work\n"),
+        ],
+    );
+    let config = serde_json::json!({ "workspaceScan": { "maxFiles": 1 } });
+    let mut lsp = Lsp::with_config_at_root(config, &root);
+    let uri = tcl_lsp_server::canonical_file_uri(root.join("main.tcl"))
+        .expect("a file URI")
+        .to_string();
+    lsp.open_ready(&uri, &source);
+    let refusal = lsp.rename_error(&uri, 0, 6, "job").to_string();
+    assert!(refusal.contains("workspaceScan.maxFiles"), "{refusal}");
 }

@@ -188,6 +188,11 @@ pub struct ClassDef<R: ClassReceipts> {
     /// [::B new] inst            ;# -> logit does NOT fire
     /// ```
     pub class_filters: Vec<String>,
+    /// Classes a class-side relation mixes into the **class object**, as
+    /// written. They answer `Cls method` ahead of the class object's own
+    /// table and are no part of an instance's ancestry. tclsh 8.6.18 / 9.0.4:
+    /// `oo::class create C { self mixin M }` makes `C mm` run `M`'s `mm`.
+    pub class_object_relations: Vec<String>,
     /// Methods explicitly exported via an **instance-side** ``export``.
     pub exports: HashSet<String>,
     /// Methods explicitly unexported via an **instance-side** ``unexport``.
@@ -491,6 +496,7 @@ impl<R: ClassReceipts> ClassDef<R> {
             properties,
             filters,
             class_filters,
+            class_object_relations,
             exports,
             unexports,
             class_exports,
@@ -553,6 +559,14 @@ impl<R: ClassReceipts> ClassDef<R> {
         if other_ran_second && destructor.is_some() || self.destructor.is_none() {
             self.destructor.clone_from(destructor);
         }
+
+        // The slot's own operation words were folded when it was recorded, so
+        // each half only adds names.
+        append_ordered_slot(
+            &mut self.class_object_relations,
+            class_object_relations,
+            other_ran_second,
+        );
 
         for record in retracted_members {
             if !self.retracted_members.contains(record) {
@@ -725,6 +739,7 @@ impl<R: ClassReceipts> Default for ClassDef<R> {
             properties: HashMap::new(),
             filters: Vec::new(),
             class_filters: Vec::new(),
+            class_object_relations: Vec::new(),
             exports: HashSet::new(),
             unexports: HashSet::new(),
             class_exports: HashSet::new(),

@@ -26,7 +26,7 @@
 #![allow(clippy::cast_possible_truncation)]
 
 use crate::common::helpers::*;
-use crate::common::{Lsp, unique_uri};
+use crate::common::{Lsp, ScratchDir, unique_uri};
 use std::time::Duration;
 
 #[test]
@@ -1080,4 +1080,27 @@ fn calls_after_an_unknown_call_are_still_found_from_both_ends() {
         starts(&lsp.definition(&uri, 2, 7)),
         [(0, 5)].into_iter().collect()
     );
+}
+
+/// Asked straight after the declaring file opens, while the first workspace
+/// scan still runs, the answer must hold calls in files nobody opened (#3459).
+#[test]
+fn references_wait_for_the_first_workspace_scan() {
+    let root = ScratchDir::at(
+        std::env::temp_dir().join(format!("tcl-lsp-e2e-refs-scan-{}", std::process::id())),
+    );
+    std::fs::create_dir_all(&root).expect("mk workspace root");
+    let declaring = "namespace eval ::pkg { proc helper {} {} }\n";
+    std::fs::write(root.join("a.tcl"), declaring).expect("write a.tcl");
+    for n in 0..20 {
+        std::fs::write(root.join(format!("b{n}.tcl")), "puts [::pkg::helper]\n")
+            .expect("write a caller");
+    }
+    let mut lsp = Lsp::with_config_at_root(serde_json::json!({}), &root);
+    let uri = tcl_lsp_server::canonical_file_uri(root.join("a.tcl"))
+        .expect("a file URI")
+        .to_string();
+    lsp.open_document(&uri, declaring);
+    let found = lsp.references(&uri, 0, 29, false);
+    assert_eq!(locations(&found).len(), 20, "{found:?}");
 }

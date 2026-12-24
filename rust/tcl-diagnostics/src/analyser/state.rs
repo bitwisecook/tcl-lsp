@@ -513,6 +513,12 @@ pub struct Analyser {
     /// visibility the whole-file DFS gives a body walked at its definition
     /// point.  Never merged into the result.
     pub(super) ensemble_record_offsets: HashMap<String, u32>,
+    /// `(namespace, ensemble key)` of every ensemble created without `-map` or
+    /// `-subcommands`. Its table is derived from the namespace's exports (see
+    /// `ensemble_exports`). Never merged into the result.
+    pub(super) export_ensembles: Vec<(String, String)>,
+    /// Starts of the `namespace export` words already recorded as references.
+    pub(super) export_word_references: HashSet<u32>,
     /// `<ensemble> <subcommand> …` call sites the **shell pass** met before
     /// the ensemble that maps them was known, replayed against the finished
     /// map by [`Self::flush_pending_ensemble_subcommand_invocations`].

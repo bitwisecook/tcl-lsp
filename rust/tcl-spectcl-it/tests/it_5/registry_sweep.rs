@@ -209,4 +209,5 @@ const ALL_TRAITS: &[Traits] = &[
     Traits::TCLOO_INTROSPECTION,
     Traits::TCLOO_RUNTIME_HANDLE_RESULT,
     Traits::BRANCH_SELECTED_BODY,
+    Traits::BUILDS_SELF_METHOD_PREFIX,
 ];

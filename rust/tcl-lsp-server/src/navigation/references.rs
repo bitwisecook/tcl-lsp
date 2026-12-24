@@ -27,7 +27,7 @@ use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::DocumentState;
 use crate::documents::DocumentSourceResult;
-use tcl_lsp_session::positions::lift_lsp_range;
+use tcl_lsp_session::positions::{lift_lsp_range, line_col_to_byte_offset};
 
 use super::{LogicalNamespaceLocationsPurpose, LogicalVariableLocationsPurpose, dedup_locations};
 use crate::Backend;
@@ -497,9 +497,27 @@ impl Backend {
         position: Position,
         include_declaration: bool,
     ) -> DocumentSourceResult<Vec<Location>> {
-        let advice = analysis.for_name_advice();
-        Box::pin(self.lexical_reference_locations(uri, doc, &advice, position, include_declaration))
-            .await
+        let missing = line_col_to_byte_offset(&doc.text, position.line, position.character)
+            .and_then(|offset| u32::try_from(offset).ok())
+            .is_some_and(|offset| analysis.command_is_proved_missing_at(offset));
+        let advice = if missing {
+            analysis.for_workspace_name_advice()
+        } else {
+            analysis.for_name_advice()
+        };
+        let locations = Box::pin(self.lexical_reference_locations(
+            uri,
+            doc,
+            &advice,
+            position,
+            include_declaration,
+        ))
+        .await?;
+        // Nothing this file declares is live at a call proved missing.
+        if missing && locations.iter().all(|location| location.uri == *uri) {
+            return Ok(Vec::new());
+        }
+        Ok(locations)
     }
 
     async fn lexical_reference_locations(

@@ -29,9 +29,11 @@ use super::{
 };
 
 mod advised;
+mod advised_methods;
 mod conditional_variables;
 mod cross_document;
 mod file_rename;
+mod named_variables;
 mod namespace_cells;
 mod original_commands;
 mod requests;
@@ -82,7 +84,7 @@ pub(super) struct WorkspaceRenameCaller<'a> {
     pub(super) position: Position,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) struct WorkspaceSourcePlanToken {
     pub(super) index_generation: u64,
     inventory_revision: u64,

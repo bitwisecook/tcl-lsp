@@ -333,69 +333,29 @@ pub fn selected_vendor_registry_words_at(
 }
 
 /// Available Registry source advice at authentic full command vectors. The
-/// traversal enters independently retained script/body roles and every written
-/// command substitution, so a command still being typed inside one is found;
-/// omitted unknown commands do not imply complete execution or reference coverage.
+/// traversal enters every executable region, whichever frame it runs in, and
+/// every written command substitution, so a command still being typed inside
+/// one is found. Omitted unknown commands do not imply complete execution or
+/// reference coverage.
 pub fn registry_commands_in_source(
     source: &str,
     analysis: &AnalysisResult,
 ) -> Option<Vec<(tcl_source::segment::SegmentedCommand, OriginalRegistryWords)>> {
-    let walk = crate::source_walk::FrameWalk::new(source, analysis)?;
-    let selector = RegistrySourceWalk {
+    crate::source_walk::FrameWalk::new(source, analysis)?;
+    let mut out = Vec::new();
+    crate::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
-        walk,
-    };
-    let mut out = Vec::new();
-    selector.in_region(source, 0, 0, &mut out);
+        &mut |command, _, _| {
+            if let Some(words) = source_registry_words(source, analysis, command) {
+                out.push((command.clone(), words));
+            }
+            false
+        },
+    );
     out.sort_by_key(|(command, _)| command.span.start());
     out.dedup_by_key(|(command, _)| command.span.start());
     Some(out)
-}
-struct RegistrySourceWalk<'a> {
-    source: &'a str,
-    analysis: &'a AnalysisResult,
-    walk: crate::source_walk::FrameWalk<'a>,
-}
-impl RegistrySourceWalk<'_> {
-    fn in_region(
-        &self,
-        text: &str,
-        base: u32,
-        depth: u32,
-        out: &mut Vec<(tcl_source::segment::SegmentedCommand, OriginalRegistryWords)>,
-    ) {
-        if crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
-            return;
-        }
-        for command in if depth == 0 {
-            self.walk.segment_document(text)
-        } else {
-            self.walk.segment_nested(text, base)
-        } {
-            let regions = self
-                .walk
-                .same_frame_regions(self.source, &command)
-                .into_iter()
-                .chain(self.walk.frame_shifted_regions(self.source, &command))
-                .chain(
-                    self.walk
-                        .command_substitution_regions(self.source, &command),
-                )
-                .collect::<std::collections::BTreeSet<_>>();
-            for (start, end) in regions {
-                let Ok(start_offset) = u32::try_from(start) else {
-                    continue;
-                };
-                if let Some(text) = self.source.get(start..end) {
-                    self.in_region(text, start_offset, depth + 1, out);
-                }
-            }
-            if let Some(words) = source_registry_words(self.source, self.analysis, &command) {
-                out.push((command, words));
-            }
-        }
-    }
 }
 
 /// Conditional value assistance under the document's complete retained input.

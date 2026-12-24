@@ -30,6 +30,7 @@ use tcl_ide_names::variable_symbols::VariableSymbolMap;
 use tcl_model::input::ResolvedAnalysisInput;
 
 use crate::RenameRefusal;
+use crate::named_variable_rename::{TAKEN, UNACCOUNTED, name_is_taken};
 
 /// Plan every source occurrence of a selected variable. Actual naming inputs,
 /// receiver purposes, complete source currency and alias coverage precede any
@@ -94,6 +95,29 @@ pub fn conditional_variable_rename_edits(
     })
 }
 
+fn names_a_proved_variable(
+    analysis: &AnalysisResult,
+    symbol: &SignatureSourceVariableSymbol,
+) -> bool {
+    analysis
+        .original_variable_symbols
+        .iter()
+        .any(|row| row.symbol() == symbol)
+}
+
+/// Whether a frame that uses `symbol` has a variable `new_tail` by name.
+fn is_taken_beside(
+    source: &str,
+    analysis: &AnalysisResult,
+    symbol: &SignatureSourceVariableSymbol,
+    new_tail: &str,
+) -> bool {
+    let words = occurrences(analysis, symbol)
+        .map(|occurrence| (occurrence.span().start(), occurrence.span().end()))
+        .collect();
+    name_is_taken(source, analysis, symbol, &words, new_tail)
+}
+
 fn original_variable_rename_edits_impl(
     source: &str,
     analysis: &AnalysisResult,
@@ -134,20 +158,19 @@ fn original_variable_rename_edits_impl(
             "conditional source rename requires the original Logical source input",
         ));
     }
-    if !conditional && !analysis.original_variable_rename_is_complete_for(symbol, &proposed) {
-        return Err(refuse(
-            "cannot account for every original variable name, alias target and read in this document",
-        ));
+    if !conditional
+        && (!analysis.original_variable_rename_is_complete_for(symbol, &proposed)
+            || tcl_ide_names::named_variables::named_occurrences(analysis)
+                .iter()
+                .any(|occurrence| occurrence.symbol() == symbol))
+    {
+        return Err(refuse(UNACCOUNTED));
     }
     if proposed != *symbol
-        && analysis
-            .original_variable_symbols
-            .iter()
-            .any(|row| row.symbol() == &proposed)
+        && (names_a_proved_variable(analysis, &proposed)
+            || (!conditional && is_taken_beside(source, analysis, symbol, new_tail)))
     {
-        return Err(refuse(
-            "the replacement names another variable in this document",
-        ));
+        return Err(refuse(TAKEN));
     }
     let mut requests = Vec::<(SignatureSourceNameInput, NameBytes)>::new();
     let mut roots = Vec::new();

@@ -72,7 +72,8 @@
 //! point of the command). Claiming [`Traits::TCLOO_SELF_DISPATCH`] would make
 //! every consumer that walks dispatch sites treat the word as a call — see
 //! that trait's docs for why `link`, which likewise only *prepares* a call,
-//! is kept out of the family too.
+//! is kept out of the family too. [`Traits::BUILDS_SELF_METHOD_PREFIX`] says
+//! what the word names instead: a method of the current object.
 use tcl_dialect::model::SpecSurface;
 use tcl_registry::prelude::*;
 
@@ -111,7 +112,8 @@ const MYMETHOD_SYNOPSIS: &[&str] = &["mymethod methodName ?arg ...?"];
 /// See the module docs for the tclsh evidence behind each one.
 const TRAITS: Traits = Traits::LANGUAGE_KEYWORD
     .union(Traits::TCLOO_METHOD_CONTEXT)
-    .union(Traits::TCLOO_REQUIRES_METHOD_FRAME);
+    .union(Traits::TCLOO_REQUIRES_METHOD_FRAME)
+    .union(Traits::BUILDS_SELF_METHOD_PREFIX);
 
 /// The core Tcl 9.0+ `oo::Helpers::callback`.
 #[must_use]

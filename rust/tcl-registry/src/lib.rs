@@ -486,10 +486,10 @@ pub use patterns::{FormatType, PatternType};
 pub use presentation::ArgPresentation;
 pub use profile_queries::VendorSurface;
 pub use registry::{
-    CommandRegistry, EffectiveCommandSemantics, EffectiveRegistrySemantics, FormatStringArg,
-    MethodDispatchKind, NameProviders, ProcedureWords, RegistrySemanticKey, RegistrySnapshot,
-    ResolvedCall, ResolvedTerminator, TryClauseKind, TryCompletionSelector, TryControlClause,
-    TryControlInvocation, selected_try_control_invocation,
+    ClassObjectReceiver, CommandRegistry, EffectiveCommandSemantics, EffectiveRegistrySemantics,
+    FormatStringArg, MethodDispatchKind, NameProviders, ProcedureWords, RegistrySemanticKey,
+    RegistrySnapshot, ResolvedCall, ResolvedTerminator, TryClauseKind, TryCompletionSelector,
+    TryControlClause, TryControlInvocation, selected_try_control_invocation,
 };
 pub use relation::{
     Relation, RelationFactSource, RelationKind, RelationMode, RelationTermKind, RelationVerdict,

@@ -144,12 +144,31 @@ pub(super) fn proc_hover_at(
     Some(Hover::markdown(proc_hover_text(proc_def)))
 }
 
+/// The procedure the names alone resolve a command head to, through the
+/// namespace, its path and its imports, as go-to-definition follows them.
+fn named_procedure_text(
+    analysis: &AnalysisResult,
+    source: &str,
+    cursor: u32,
+    word: &str,
+    ctx: CallResolution<'_>,
+) -> Option<String> {
+    if analysis.allows_lexical_declaration_advice() || analysis.command_is_proved_missing_at(cursor)
+    {
+        return None;
+    }
+    let view = analysis.for_name_advice();
+    let namespace = namespace_context_at(&view.global_scope, cursor, &view.namespace_overrides);
+    resolve_called_proc(&view, source, &namespace, word, cursor, ctx).map(proc_hover_text)
+}
+
 /// Display answer for a command head nothing resolves: the procedure the
 /// document declares under that simple name, smallest qualified name first so
 /// the answer is stable. Reads the independently retained original
 /// declarations, never a reporting map, and yields to a registry builtin.
 pub(super) fn lenient_declared_procedure_hover(
     analysis: &AnalysisResult,
+    source: &str,
     cursor_offset: u32,
     word: &str,
     ctx: CallResolution<'_>,
@@ -161,6 +180,9 @@ pub(super) fn lenient_declared_procedure_hover(
         || !offset_is_command_head(analysis, cursor_offset)
     {
         return None;
+    }
+    if let Some(text) = named_procedure_text(analysis, source, cursor_offset, word, ctx) {
+        return Some(Hover::markdown(text));
     }
     let procedure = analysis
         .original_procedure_declarations()

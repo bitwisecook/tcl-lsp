@@ -28,6 +28,7 @@
 //! for devirtualisation and call graph construction.
 
 /// Original byte-joined relation order for source declaration assistance.
+mod dispatch;
 pub mod original_metadata;
 
 use std::collections::{HashMap, HashSet};

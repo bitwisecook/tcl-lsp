@@ -21,6 +21,7 @@
 use super::super::documents::DocumentSourceResult;
 use super::super::{Backend, DocumentState};
 use super::{FamilyClasses, FamilySpanScan, MethodFamily};
+use std::sync::Arc;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_edit::rename as core_rename;
 use tcl_ide_nav::references as core_references;
@@ -30,12 +31,17 @@ use tower_lsp_server::ls_types::{Position, Uri};
 /// Which span set a **definer** in this document contributes — the one place
 /// the two cross-file legs differ.
 #[derive(Clone, Copy)]
-pub(super) enum DefinerSpans {
+pub(super) enum DefinerSpans<'a> {
     /// Everything renaming the member must rewrite, declaration included.
     Rename,
-    /// Everything Find All References reports, with the declaration included
-    /// only when the client asked for it.
-    References { include_declaration: bool },
+    /// Everything Find All References reports for `seed_class`'s copy, with the
+    /// declaration included only when the client asked for it.
+    References {
+        include_declaration: bool,
+        seed_class: &'a str,
+        /// See [`MethodFamily::next_reaches_seed`].
+        next_reaches_seed: &'a std::collections::HashSet<String>,
+    },
 }
 
 /// Every span one document contributes to a method family: its **definers'**
@@ -49,7 +55,7 @@ pub(super) fn family_spans_in_document(
     scan: FamilySpanScan<'_>,
     definers: &[String],
     inheritors: &[String],
-    definer_spans: DefinerSpans,
+    definer_spans: DefinerSpans<'_>,
 ) -> Vec<tcl_lexer::Span> {
     let mut all: Vec<tcl_lexer::Span> = Vec::new();
     for cq in definers {
@@ -64,14 +70,14 @@ pub(super) fn family_spans_in_document(
             )),
             DefinerSpans::References {
                 include_declaration,
-            } => all.extend(core_references::method_reference_spans_in_document(
-                scan.source,
-                scan.profile,
-                scan.analysis,
+                seed_class,
+                next_reaches_seed,
+            } => all.extend(definer_reference_spans(
+                scan,
                 cq,
-                scan.method,
                 include_declaration,
-                scan.is_classmethod,
+                seed_class,
+                next_reaches_seed,
             )),
         }
     }
@@ -92,6 +98,65 @@ pub(super) fn family_spans_in_document(
     all
 }
 
+/// `analysis` read by name, where its profile would otherwise need a proof.
+pub(super) fn named_view(analysis: Arc<AnalysisResult>) -> Arc<AnalysisResult> {
+    if analysis.allows_lexical_declaration_advice() {
+        analysis
+    } else {
+        Arc::new(analysis.for_name_advice())
+    }
+}
+
+/// What definer `cq` contributes to references to `seed_class`'s copy: its call
+/// sites, and those of its `next` / `nextto` commands that reach the seed.
+fn definer_reference_spans(
+    scan: FamilySpanScan<'_>,
+    cq: &str,
+    include_declaration: bool,
+    seed_class: &str,
+    next_reaches_seed: &std::collections::HashSet<String>,
+) -> Vec<tcl_lexer::Span> {
+    let is_seed = cq == seed_class;
+    let mut spans = core_references::method_reference_spans_in_document(
+        scan.source,
+        scan.profile,
+        scan.analysis,
+        cq,
+        scan.method,
+        include_declaration && is_seed,
+        scan.is_classmethod,
+    );
+    if is_seed {
+        return spans;
+    }
+    // A `next` that reaches another family member refers to that member.
+    let to_other = core_references::method_next_dispatch_spans(
+        scan.analysis,
+        scan.source,
+        cq,
+        scan.method,
+        scan.is_classmethod,
+    );
+    spans.retain(|span| !to_other.contains(span));
+    spans.extend(
+        core_references::own_next_dispatch_sites(
+            scan.analysis,
+            scan.source,
+            cq,
+            scan.method,
+            scan.is_classmethod,
+        )
+        .into_iter()
+        .filter(|(_, target)| match target {
+            None => next_reaches_seed.contains(cq),
+            // The document may not know the class, so compare global forms.
+            Some(target) => target.trim_start_matches("::") == seed_class.trim_start_matches("::"),
+        })
+        .map(|(span, _)| span),
+    );
+    spans
+}
+
 impl Backend {
     /// Resolve the `TclOO` method `(class, name, access)` under the cursor.
     /// Tries the cached (single-file) analysis first; if that finds nothing
@@ -105,7 +170,7 @@ impl Backend {
     /// Rename and Find-All-References must resolve the cursor through the
     /// *same* tiers go-to-definition does, or a class-side call in a pure
     /// consumer file navigates but cannot be renamed.
-    pub(super) async fn resolve_method_rename_target(
+    pub(in super::super) async fn resolve_method_rename_target(
         &self,
         uri: &Uri,
         doc: &DocumentState,
@@ -141,6 +206,11 @@ impl Backend {
         let oracle = self
             .analyse_with_workspace_classes(uri, source, dialect)
             .await?;
+        let oracle = if analysis.is_name_advice() {
+            named_view(oracle)
+        } else {
+            oracle
+        };
         // Last tier: the workspace index itself.  The oracle reanalysis above
         // widens *instance* inference (it supplies class names, so `[Cls new]`
         // types `$obj`), but a bare `ClassName member` needs the class's
@@ -296,8 +366,26 @@ impl Backend {
             method,
             is_classmethod,
         );
+        let next_reaches_seed = definer_names
+            .iter()
+            .filter(|cq| {
+                let access = core_workspace_index::MethodAccess::Internal;
+                let chain = if is_classmethod {
+                    index.class_method_dispatch_chain(cq, method, access)
+                } else {
+                    index.method_dispatch_chain(cq, method, access)
+                };
+                chain
+                    .iter()
+                    .position(|class| class.qualified_name == **cq)
+                    .and_then(|at| chain.get(at + 1))
+                    .is_some_and(|next| next.qualified_name == seed_class)
+            })
+            .map(|cq| (*cq).to_owned())
+            .collect();
         drop(index);
         MethodFamily {
+            next_reaches_seed,
             by_uri: by_uri.into_iter().collect(),
             classmethod_cmd_names,
             external_callback_receivers,

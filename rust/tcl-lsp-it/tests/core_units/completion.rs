@@ -1205,6 +1205,7 @@ mod original_source_instance_completion_tests {
     }
 }
 mod original_variables;
+mod unfinished_commands;
 mod original_workspace {
     use super::*;
     fn items(

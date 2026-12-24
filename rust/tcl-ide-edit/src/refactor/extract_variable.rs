@@ -56,14 +56,7 @@ pub fn extract_variable(
     if selected.trim().is_empty() {
         return None;
     }
-    let proposed_reference = format!("${var_name}");
-    let proposed =
-        tcl_lexer::word_parts::whole_var_ref(proposed_reference.as_bytes(), config.nested())
-            .ok()??;
-    if proposed.index.is_some()
-        || proposed.name != var_name.as_bytes()
-        || tcl_syntax::naming::is_qualified(var_name.as_bytes())
-    {
+    if var_name.is_empty() || !var_name.chars().all(|c| c.is_alphanumeric() || c == '_') {
         return None;
     }
     let registry = current.registry();
@@ -89,15 +82,19 @@ pub fn extract_variable(
         return None;
     }
     if !analysis.allows_lexical_declaration_advice() {
-        let reason = original_assignment_candidate(source, Span::new(start, end), var_name, analysis)
-            .err().unwrap_or_else(|| "Variable extraction requires an independently proved inserted store and evaluation movement".to_owned());
-        return Some(Refactoring {
-            title: format!("Extract into variable '{var_name}'"),
-            edits: Vec::new(),
-            kind: ActionKind::RefactorExtract,
-            data_group: None,
-            disabled: Some(reason),
-        });
+        let written = WrittenExtraction {
+            commands: &command_words.commands,
+            selected: Span::new(start, end),
+            command_start,
+            value: &value,
+            setter: unshadowed_command(registry, analysis, LoweringHookId::Set),
+            config,
+        };
+        return Some(
+            written_extraction(source, &written, var_name).unwrap_or_else(|| {
+                refused_extraction(source, written.selected, var_name, analysis)
+            }),
+        );
     }
     if analysis
         .resolved_input
@@ -148,6 +145,121 @@ pub fn extract_variable(
         proposed_reference,
         config,
     )
+}
+
+/// The command and argument word an extraction moves.
+struct WrittenExtraction<'a> {
+    commands: &'a [tcl_lexer::NativeScriptCommandWords],
+    selected: Span,
+    command_start: u32,
+    value: &'a str,
+    setter: Option<&'a str>,
+    config: LexerConfig,
+}
+
+fn refused_extraction(
+    source: &str,
+    selected: Span,
+    var_name: &str,
+    analysis: &AnalysisResult,
+) -> Refactoring {
+    let reason = original_assignment_candidate(source, selected, var_name, analysis)
+        .err()
+        .unwrap_or_else(|| {
+            "Variable extraction requires an independently proved inserted store and evaluation movement"
+                .to_owned()
+        });
+    Refactoring {
+        title: format!("Extract into variable '{var_name}'"),
+        edits: Vec::new(),
+        kind: ActionKind::RefactorExtract,
+        data_group: None,
+        disabled: Some(reason),
+    }
+}
+
+/// Assign the word just before its command, in the same script, so a loop body
+/// still evaluates it on each pass. The value may only move over words that
+/// evaluate nothing.
+fn written_extraction(
+    source: &str,
+    extraction: &WrittenExtraction<'_>,
+    var_name: &str,
+) -> Option<Refactoring> {
+    let &WrittenExtraction {
+        commands,
+        selected,
+        command_start,
+        value,
+        setter,
+        config,
+    } = extraction;
+    let setter = setter?;
+    let command = commands.iter().find(|command| {
+        command
+            .words
+            .iter()
+            .any(|word| word.word_span() == selected)
+    })?;
+    if command.words.iter().any(|word| word.group().expand)
+        || command
+            .words
+            .iter()
+            .take_while(|word| word.word_span() != selected)
+            .any(|word| tcl_syntax::word_rules::original_static_word_unicode_value(word).is_none())
+    {
+        return None;
+    }
+    let name = unused_variable_name(source, var_name)?;
+    let reference = tcl_syntax::naming::scalar_source_reference(&name, config, false)?;
+    let line_start = source[..command_start as usize]
+        .rfind('\n')
+        .map_or(0, |newline| newline + 1);
+    let before = source.get(line_start..command_start as usize)?;
+    let (insertion, assignment) = if before.trim().is_empty() {
+        (
+            u32::try_from(line_start).ok()?,
+            format!("{before}{setter} {name} {value}\n"),
+        )
+    } else {
+        (command_start, format!("{setter} {name} {value}; "))
+    };
+    extracted_variable_action(
+        source,
+        (setter, &name),
+        selected,
+        insertion,
+        assignment,
+        reference,
+        config,
+    )
+}
+
+/// `name`, or its first `name_N` that no word of the source spells, so the
+/// assignment cannot overwrite a variable.
+fn unused_variable_name(source: &str, name: &str) -> Option<String> {
+    let is_name_byte = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_' || !byte.is_ascii();
+    let bytes = source.as_bytes();
+    let mut taken = false;
+    let mut used = std::collections::HashSet::new();
+    for (start, _) in source.match_indices(name) {
+        if start > 0 && is_name_byte(bytes[start - 1]) {
+            continue;
+        }
+        let tail = &source[start + name.len()..];
+        let word = tail.bytes().take_while(|&byte| is_name_byte(byte)).count();
+        if word == 0 {
+            taken = true;
+        } else if let Some(Ok(suffix)) = tail[..word].strip_prefix('_').map(str::parse::<u32>) {
+            used.insert(suffix);
+        }
+    }
+    if !taken {
+        return Some(name.to_owned());
+    }
+    let last = u32::try_from(used.len()).ok()?.checked_add(2)?;
+    let suffix = (2..=last).find(|suffix| !used.contains(suffix))?;
+    Some(format!("{name}_{suffix}"))
 }
 
 fn extracted_variable_action(
@@ -404,6 +516,23 @@ fn unique_logical_command<'a>(
         });
     let first = names.next()?;
     names.next().is_none().then_some(first)
+}
+
+/// The only builtin for `hook`, unless the source gives some command its name.
+pub(super) fn unshadowed_command<'a>(
+    registry: FactView<'a>,
+    analysis: &AnalysisResult,
+    hook: LoweringHookId,
+) -> Option<&'a str> {
+    unique_logical_command(registry, analysis, hook).filter(|command| {
+        !analysis
+            .all_procs
+            .keys()
+            .chain(analysis.command_aliases.keys())
+            .chain(analysis.renamed_commands.keys())
+            .chain(analysis.renamed_commands.values())
+            .any(|name| tcl_syntax::naming::key_tail(name) == *command)
+    })
 }
 
 /// A complete word uses original lexical geometry; multiple value words need

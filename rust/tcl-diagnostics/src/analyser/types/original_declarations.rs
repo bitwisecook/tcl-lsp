@@ -88,6 +88,16 @@ impl AnalysisResult {
         view
     }
 
+    /// [`Self::for_name_advice`] with the calls proved missing kept: this file
+    /// alone declares no such command, but another file may.
+    #[must_use]
+    pub fn for_workspace_name_advice(&self) -> Self {
+        Self {
+            reading: super::ReportReading::Name,
+            ..self.clone()
+        }
+    }
+
     /// Whether the call at `offset` names a command proved missing there.
     #[must_use]
     pub fn command_is_proved_missing_at(&self, offset: u32) -> bool {

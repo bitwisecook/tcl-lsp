@@ -108,6 +108,8 @@ impl Analyser {
             ensemble_namespaces: HashSet::new(),
             ensemble_command_maps: HashMap::new(),
             ensemble_record_offsets: HashMap::new(),
+            export_ensembles: Vec::new(),
+            export_word_references: HashSet::new(),
             pending_ensemble_subcommands: Vec::new(),
             objdefined_vars: HashSet::new(),
             objdefine_bindings: HashMap::new(),

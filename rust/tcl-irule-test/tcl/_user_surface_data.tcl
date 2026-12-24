@@ -65,7 +65,6 @@ namespace eval ::tmm {
         ::oo::configurable
         ::oo::copy
         ::oo::define
-        ::oo::define::class
         ::oo::define::classmethod
         ::oo::define::constructor
         ::oo::define::definitionnamespace

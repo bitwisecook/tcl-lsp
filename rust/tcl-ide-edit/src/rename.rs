@@ -27,6 +27,7 @@
 //! The server validates every participating document before combining shared
 //! plans; an empty result and an explicit safety refusal remain distinct.
 
+use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::{CurrentSourceContext, CurrentSourcePosition};
 use tcl_ide_model::positions::find_word_span_at_position;
@@ -44,6 +45,7 @@ use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::facts::FactView;
 
 use crate::RenameRefusal;
+use crate::named_variable_rename::{self, NamedVariable};
 
 pub use crate::{WorkspaceTextEdit, is_safe_symbol_name};
 pub use tcl_ide_model::positions::TextEdit;
@@ -199,17 +201,28 @@ pub fn prepare_rename_in_program(
     if let std::ops::ControlFlow::Break(selected) =
         variable_symbol::select(source, analysis, line, character)
     {
-        let occurrence = selected?;
-        if !analysis.original_variable_rename_is_complete(occurrence.symbol()) {
-            return None;
-        }
-        let span = occurrence.rename_span()?;
+        let span = match selected {
+            Some(occurrence)
+                if analysis.original_variable_rename_is_complete(occurrence.symbol()) =>
+            {
+                occurrence.rename_span()?
+            }
+            _ => NamedVariable::at(source, analysis, line, character)?
+                .word_at(source, analysis, cursor)?,
+        };
         return Some(PrepareRename {
             range: span_to_range(source, &line_index, span),
             placeholder: source.get(span.as_range())?.to_owned(),
         });
     }
     if !analysis.allows_lexical_declaration_advice() {
+        if let Some(variable) = NamedVariable::at(source, analysis, line, character) {
+            let span = variable.word_at(source, analysis, cursor)?;
+            return Some(PrepareRename {
+                range: span_to_range(source, &line_index, span),
+                placeholder: source.get(span.as_range())?.to_owned(),
+            });
+        }
         let std::ops::ControlFlow::Break(Some(identity)) =
             declarations::select_at_offset("", source, analysis, cursor)
         else {
@@ -647,27 +660,21 @@ fn rename_in_program_unchecked(
     if let std::ops::ControlFlow::Break(selected) =
         variable_symbol::select(source, analysis, line, character)
     {
-        let occurrence = selected.ok_or_else(|| RenameRefusal {
-            reason: "cannot prove the original variable selected by this occurrence".to_owned(),
-            range: None,
-        })?;
-        if let Some(refusal) =
+        if let Some(refusal) = selected.and_then(|occurrence| {
             class_variable_rename_refusal(source, analysis, occurrence, &line_index)
-        {
+        }) {
             return Err(refusal);
         }
-        return crate::variable_rename::original_variable_rename_edits(
-            source,
-            analysis,
-            occurrence.symbol(),
-            new_name,
-            document.analyse,
-        );
+        return rename_selected_variable(source, document, selected, (line, character), new_name);
     }
     if let Some(refusal) = readonly_math_rename_refusal(source, analysis, cursor) {
         return Err(refusal);
     }
     if !analysis.allows_lexical_declaration_advice() {
+        // A name that only `upvar` or a loop list binds has no proved cell.
+        if let Some(variable) = NamedVariable::at(source, analysis, line, character) {
+            return variable.edits(source, analysis, new_name, document.analyse);
+        }
         return rename_original_declaration(source, analysis, cursor, &line_index, new_name);
     }
     if let Some(refusal) = pre_edit_refusal(
@@ -697,6 +704,42 @@ fn rename_in_program_unchecked(
         resolution,
         &line_index,
     )
+}
+
+/// The proved plan for `selected`, or the plan by name where proof stops.
+fn rename_selected_variable(
+    source: &str,
+    document: RenameAnalysis<'_>,
+    selected: Option<&SignatureSourceVariableOccurrence>,
+    (line, character): (u32, u32),
+    new_name: &str,
+) -> Result<Vec<TextEdit>, RenameRefusal> {
+    let analysis = document.current;
+    let proved = selected.map_or_else(
+        || {
+            Err(RenameRefusal {
+                reason: named_variable_rename::UNSELECTED.to_owned(),
+                range: None,
+            })
+        },
+        |occurrence| {
+            crate::variable_rename::original_variable_rename_edits(
+                source,
+                analysis,
+                occurrence.symbol(),
+                new_name,
+                document.analyse,
+            )
+        },
+    );
+    if proved
+        .as_ref()
+        .is_err_and(named_variable_rename::refused_for_coverage)
+        && let Some(variable) = NamedVariable::at(source, analysis, line, character)
+    {
+        return variable.edits(source, analysis, new_name, document.analyse);
+    }
+    proved
 }
 
 fn rename_lexical_tiers(

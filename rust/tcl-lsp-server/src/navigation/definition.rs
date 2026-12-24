@@ -336,8 +336,7 @@ impl Backend {
         let missing = line_col_to_byte_offset(&doc.text, pos.line, pos.character)
             .and_then(|offset| u32::try_from(offset).ok())
             .is_some_and(|offset| analysis.command_is_proved_missing_at(offset));
-        if missing
-            || analysis.allows_lexical_declaration_advice()
+        if analysis.allows_lexical_declaration_advice()
             || tcl_ide_names::variable_queries::original_variable_cursor_retained(
                 &doc.text,
                 analysis,
@@ -347,9 +346,19 @@ impl Backend {
         {
             return Ok(Vec::new());
         }
-        let advice = Arc::new(analysis.for_name_advice());
-        self.compute_definition_for_snapshot(uri, pos, doc, &advice, revisions)
-            .await
+        let advice = Arc::new(if missing {
+            analysis.for_workspace_name_advice()
+        } else {
+            analysis.for_name_advice()
+        });
+        let mut locations = self
+            .compute_definition_for_snapshot(uri, pos, doc, &advice, revisions)
+            .await?;
+        if missing {
+            // Nothing this file declares is live at the call.
+            locations.retain(|location| location.uri != *uri);
+        }
+        Ok(locations)
     }
 
     async fn autoload_query_requires_recapture(
