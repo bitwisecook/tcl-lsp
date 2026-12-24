@@ -487,6 +487,14 @@ fn w210_a_procedure_declared_after_a_redefinition_is_still_checked() {
         ("proc p x {puts $x}\np 1", false),
         ("proc p {} {if {[info exists x]} {puts $x}}\np", false),
         ("proc p {} {foreach x {1 2} {puts $x}}\np", false),
+        (
+            "proc p c {switch $c {1 {set x 1} default {return}}; set y [list 1]; puts $x}\np 1",
+            false,
+        ),
+        (
+            "proc p c {switch $c {1 {set x 1}}; set y [list 1]; puts $x}\np 2",
+            true,
+        ),
         ("proc p {} {catch {error e} x; puts $x}\np", false),
         (
             "proc set1 n {upvar 1 $n v; set v 1}\nproc p {} {set1 x; puts $x}\np",
@@ -495,4 +503,24 @@ fn w210_a_procedure_declared_after_a_redefinition_is_still_checked() {
     ]
     .map(|(text, warns)| (format!("{first}{text}"), warns));
     check_against_tclsh("8.4", &at_x(rows.to_vec()));
+}
+
+#[test]
+fn w210_a_script_built_as_a_list_sets_what_it_names_2684() {
+    check(
+        "8.4",
+        &[
+            ("proc p {} {uplevel 0 [list set x 1]; return $x}\np", false),
+            ("proc p {} {uplevel 0 set x 1; return $x}\np", false),
+            (
+                "proc p {} {set s {set x 1}; uplevel 0 $s; return $x}\np",
+                false,
+            ),
+            ("proc p {} {uplevel 0 [list set y 1]; return $x}\np", true),
+            (
+                "proc p c {if {$c} {eval [list set x 1]}; return $x}\np 0",
+                true,
+            ),
+        ],
+    );
 }

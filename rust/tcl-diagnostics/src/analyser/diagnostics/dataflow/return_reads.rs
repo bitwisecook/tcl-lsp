@@ -259,7 +259,13 @@ impl Analyser {
                                     .any(|(symbol, _)| *symbol == read.symbol)
                         });
                     if unplaced {
-                        self.collect_unplaced_read(fu, procedure, ctx, access, missing);
+                        self.collect_unplaced_read(
+                            fu,
+                            procedure,
+                            ctx,
+                            (access, nothing_placed),
+                            missing,
+                        );
                     }
                 }
             }
@@ -271,7 +277,7 @@ impl Analyser {
         fu: &tcl_unit::api::FunctionUnit,
         procedure: &tcl_binding::command_binding::ir::Procedure,
         ctx: &super::ReadBeforeSetCtx<'_>,
-        access: &tcl_binding::command_binding::SourceVariableAccess,
+        (access, nothing_placed): (&tcl_binding::command_binding::SourceVariableAccess, bool),
         missing: &mut std::collections::HashMap<String, tcl_lexer::Span>,
     ) {
         let grammar = self.lexer_config().braced_var;
@@ -287,7 +293,11 @@ impl Analyser {
         }
         let span = fu.abs_span(access.source.span);
         if ctx.constrained.may_bind(self, ctx.frame(), name, span)
-            || !self.text_leaves_unset(fu, Some(procedure), ctx, name, span)
+            || !if nothing_placed {
+                self.text_misses(fu, procedure, name, span)
+            } else {
+                self.text_leaves_unset(fu, Some(procedure), ctx, name, span)
+            }
         {
             return;
         }

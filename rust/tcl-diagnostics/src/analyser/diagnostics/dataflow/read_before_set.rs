@@ -576,6 +576,32 @@ impl Analyser {
                 && spelled.left_after().is_none_or(|end| read.start() < end)
     }
 
+    /// Whether `read` is the first the procedure's text makes of `name` while
+    /// it is not set, with no chain to say more.
+    pub(super) fn text_misses(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        procedure: &tcl_binding::command_binding::ir::Procedure,
+        name: &str,
+        read: tcl_lexer::Span,
+    ) -> bool {
+        let Some(body) = &procedure.body_source else {
+            return false;
+        };
+        let sets_by_name = |head: &str, naming| self.setting_in_caller(head, naming, name);
+        let at = tcl_lexer::Span::new(procedure.body_offset, procedure.body_offset);
+        SpelledReads::new(
+            name,
+            self.profile_registry().facts(),
+            self.lexer_config(),
+            false,
+        )
+        .with_procedures(&sets_by_name)
+        .first_unset(body, fu.abs_span(at).start())
+        .is_some_and(|first| first.start() == read.start())
+            && !self.declares_static(fu.abs_span(procedure.span), name)
+    }
+
     /// Whether the function's text sets `name` ahead of `read` where the SSA
     /// form does not look: in a procedure that sets it for its caller, called
     /// in a script the text catches (#3084), or in a template. How far such a

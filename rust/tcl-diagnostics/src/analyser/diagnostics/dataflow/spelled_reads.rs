@@ -31,9 +31,10 @@ use tcl_registry::evaluation_context::ScriptFrame;
 use tcl_registry::facts::FactView as Registry;
 use tcl_registry::hover::ScriptTiming;
 use tcl_registry::registry::ControlArmSemantics;
-use tcl_registry::{ArgRole, Traits};
+use tcl_registry::{ArgRole, CaseListSpec, Traits};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_config};
+use tcl_syntax::case_list::split_case_list;
 use tcl_syntax::naming::{is_qualified, key_tail, without_leading_colons};
 use tcl_syntax::word_rules::WordValueRules;
 
@@ -656,7 +657,10 @@ impl<'a> SpelledReads<'a> {
                 if self.exit.command {
                     return read;
                 }
+                self.bound |= is(&shape.scripts) && self.computed_script_sets(raw, &words);
                 read
+            } else if let Some(case) = self.case_list(head, &words, argument) {
+                self.in_case_list(&case, text, at + content, depth)
             } else if is(&shape.scripts) {
                 let timing = shape.timing(argument?);
                 if !constants.run(timing, conditional, shape.iterates) {
@@ -731,6 +735,85 @@ impl<'a> SpelledReads<'a> {
         };
         self.bound |= shape.loops_over && shape.iterates == Some(true);
         self.names(command, &words, script, at)
+    }
+
+    /// The shape of the case list word `index` is, where a call has one.
+    fn case_list(
+        &mut self,
+        head: &str,
+        words: &[&str],
+        index: Option<usize>,
+    ) -> Option<CaseListSpec> {
+        let surface = self.registry.own_surface_query();
+        let (case, layout) = self.registry.case_invocation(head, words, surface)?;
+        (layout.clause_list_index == index && index.is_some()).then_some(())?;
+        self.bound |= words[..layout.subject_index.unwrap_or(0)]
+            .windows(2)
+            .any(|pair| {
+                case.value_options_require_regex.contains(&pair[0]) && self.is_ours(pair[1])
+            });
+        Some(case)
+    }
+
+    /// The scripts of a case list, one of which runs.
+    fn in_case_list(
+        &mut self,
+        case: &CaseListSpec,
+        list: &str,
+        at: u32,
+        depth: u32,
+    ) -> Option<Span> {
+        let outside = self.bound;
+        // Whether an arm runs whatever the subject, and each that goes on sets it.
+        let (mut settled, mut sets, mut goes_on) = (false, true, false);
+        for clause in split_case_list(list, &case.shape()) {
+            let (Some(pattern), Some(body)) = (clause.pattern, clause.body) else {
+                continue;
+            };
+            let pattern = list.get(pattern.content_range())?;
+            settled &= !case.keyword_patterns_require_final;
+            settled |= case.exhaustive_keyword_patterns.contains(&pattern);
+            let script = list.get(body.content_range())?;
+            if case.fallthrough_body == Some(script) {
+                continue;
+            }
+            let start = u32::try_from(body.content_range().start).ok()?;
+            let read = self.in_script(script, at + start, depth + 1);
+            if read.is_some() {
+                return read;
+            }
+            if !self.exit.script {
+                goes_on = true;
+                sets &= self.bound;
+            }
+            self.bound = outside;
+        }
+        self.exit.command = settled && !goes_on;
+        self.bound = outside || settled && goes_on && sets;
+        None
+    }
+
+    /// Whether a script not written in braces may set the variable: one built
+    /// as a list, or given in several words, only where a word names it.
+    fn computed_script_sets(&self, raw: &str, words: &[&str]) -> bool {
+        let named = |text: &str| {
+            text.split(|c: char| !c.is_alphanumeric() && c != '_')
+                .any(|word| word == self.base)
+        };
+        let inner = commands(raw.strip_prefix('[').unwrap_or_default(), self.config);
+        let is_list = inner.first().is_some_and(|inner| {
+            inner.texts.split_first().is_some_and(|(head, args)| {
+                let args: Vec<&str> = args.iter().map(String::as_str).collect();
+                self.registry
+                    .call_traits(head, &args)
+                    .contains(Traits::BUILDS_COMMAND_PREFIX)
+            })
+        });
+        if is_list {
+            named(raw)
+        } else {
+            raw.contains(['$', '[']) || words.iter().any(|word| named(word))
+        }
     }
 
     /// Whether the call substitutes both the commands and the variables of
@@ -892,7 +975,9 @@ impl<'a> SpelledReads<'a> {
         let helped = setting != Setting::No;
         self.helped |= self.caught > 0 && helped || setting == Setting::OutOfSight;
         self.bound |= writes || traits.contains(Traits::CREATES_SCOPE_ALIAS) || helped;
-        let index = read.or_else(|| (self.vouches && shipped && !self.bound).then_some(first))?;
+        // A list that holds the name neither reads nor sets it.
+        let uses = shipped && !traits.contains(Traits::BUILDS_COMMAND_PREFIX);
+        let index = read.or_else(|| (self.vouches && uses && !self.bound).then_some(first))?;
         (!bound && (!writes || read.is_some())).then(|| {
             let token = command.argv[index + 1];
             authored_span(at, token.span.start() as usize, words[index].len())
