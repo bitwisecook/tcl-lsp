@@ -1339,7 +1339,8 @@ impl Analyser {
         found
     }
 
-    /// Apply the scope aliases one invocation's state transitions state: each
+    /// Apply the scope aliases one invocation's state transitions state, and
+    /// record the command it creates. Each
     /// [`tcl_registry::VariableCellAliasTransition`] defines its local and
     /// links it to the cell it aliases, whichever command — `global`,
     /// `variable`, `upvar`, `namespace upvar`, or a pack command whose
@@ -1360,8 +1361,27 @@ impl Analyser {
         scope_path: &[usize],
     ) {
         for fact in invocation.state_transitions().facts() {
-            if let tcl_registry::StateTransition::VariableCellAlias(alias) = &fact.transition {
-                self.apply_variable_alias(alias, args, arg_tokens, scope_path);
+            match &fact.transition {
+                tcl_registry::StateTransition::VariableCellAlias(alias) => {
+                    self.apply_variable_alias(alias, args, arg_tokens, scope_path);
+                }
+                // `coroutine NAME …`, `interp create NAME`: NAME is a command
+                // of the program from here on (#3421).
+                tcl_registry::StateTransition::CommandBinding(
+                    tcl_registry::CommandBindingTransition::Define {
+                        name: tcl_registry::TransitionSubject::Literal(name),
+                        kind: tcl_registry::CommandBindingDefinitionKind::Command,
+                    },
+                ) => {
+                    if let Some(at) = arg_tokens.first().map(|token| token.span.start()) {
+                        let namespace = self.command_resolution_namespace(scope_path);
+                        self.record_command_establishment(
+                            &crate::naming::qualify(&namespace, name),
+                            at,
+                        );
+                    }
+                }
+                _ => {}
             }
         }
     }
