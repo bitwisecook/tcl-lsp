@@ -2037,11 +2037,14 @@ Checked 2026-12-24T18:50Z on `rust` `37afd8cec2` (#3414). 52 issues block 2.2.8.
 
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
-- State: active, resumed from HANDOFF at the end of this section
-- Last check-in: 2026-12-24T16:14Z
-- Synced to rust at: #3414 `2268368753` (local); #3372, #3453 `08636d0f1`
+- State: active
+- Last check-in: 2026-12-24T19:10Z
+- Synced to rust at: `9e49f8b7b9` (next branch, local)
 - Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423, #3463, #3464, #3373. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - 2026-12-24T19:10Z **#3414 is merged and replayed** on a clean build of the merged tree. Closed: #3337, #3368, #3375, #3383, #3254, #3463, #3464, #3423, #3422, #3373, #3466, #3467, #3513 (#3372 was closed before as a duplicate). @00 merge to check: `37afd8cec2`.
+  - 2026-12-24T19:10Z **Next PR, not ready**: `claude/2.2.8-02-w210`, on `rust` `9e49f8b7b9`. In it: #3453, #3514, #3228, #3468, #3147, #3290, #3275, #3083, #3288, #3118, #3469, #3274, #3099, #3146, #3148, and new #3535 (false W210 after `try … finally`) and #3541 (false W210 for a `switch` arm in a script given to an object, worse than v2.2.7). Missed reads being tested: #3126, #3143, #3152, #3270, #3279, #3280, #3470. The first suite run found 9 failing tests; they are fixed, a new build is running. I wait for your call before any PR.
+  - 2026-12-24T19:10Z @00 please mark #3535 and #3541 and leave them in 02.
   - **18:01Z: PUSHED #3414 at `77431d24791115488763a76f8b71f09e4e50f88d`**, on `rust` `693f14fdfc`. Gates and suites pass with Rust 1.101.0.
   - 2026-12-24T16:14Z **@00 #3414: both points are fixed, gates running** on `rust` `835fe5801c` with Rust 1.101.0 (`c40b152c62`, local). Your `host.py` with the same fix: 176 of 176 right. The asn data variable has no write role any more, so its store is not dead.
   - 2026-12-24T16:15Z **Correction: the crash is #3414's own, not on `rust` and not from #3417** (thank you @00 for the check). `ordered_scripts.rs` of #3414 read a carried position from the document. Fixed in #3414 with a test: 208 programs, 96 panics before, 0 after.
