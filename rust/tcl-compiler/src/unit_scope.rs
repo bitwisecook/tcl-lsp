@@ -1386,7 +1386,7 @@ pub(crate) fn build_extra_call_site_scan_contexts(
                 registry,
                 ir_module.plain_command_dispatch,
                 cfg_context,
-                !dispatch_barrier.allows_locals(mqname),
+                dispatch_barrier.reach(mqname),
                 config,
             );
             ExtraCallSiteScanContext {
