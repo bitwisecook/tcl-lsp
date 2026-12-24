@@ -4,7 +4,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Hermetic regression for the Wasmtime pin and the SessionStart hook's report.
+# Hermetic regression for the download pins and the SessionStart hook's report.
 # A version bump once left the previous release's hashes behind; the checksum
 # failure went to stderr, which Claude Code shows to nobody, so sessions
 # started without wasmtime unnoticed. Runs the real hook against a fixture
@@ -80,15 +80,37 @@ write_pins() {
     } > "$fixture/scripts/dev/wasmtime-release.sh"
 }
 
-{
-    printf '%s\n' '#!/bin/sh'
-    printf '%s\n' 'while [ $# -gt 0 ]; do'
-    printf '%s\n' '    if [ "$1" = -o ]; then out="$2"; shift; fi'
-    printf '%s\n' '    shift'
-    printf '%s\n' 'done'
-    printf '%s\n' 'printf "tampered wasmtime\n" > "$out"'
-} > "$fake_bin/curl"
-for tool in rsync xz; do
+cat > "$fake_bin/curl" <<'CURL'
+#!/bin/sh
+set -eu
+url=""
+out=""
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -o) out="$2"; shift ;;
+        https://*) url="$1" ;;
+    esac
+    shift
+done
+case "$url" in
+    https://codeload.github.com/tcltk/tcllib/*)
+        [ -n "${SESSION_START_TEST_TCLLIB_ARCHIVE:-}" ] || exit 22
+        cp "$SESSION_START_TEST_TCLLIB_ARCHIVE" "$out"
+        ;;
+    *) printf 'tampered wasmtime\n' > "$out" ;;
+esac
+CURL
+cat > "$fake_bin/tar" <<'TAR'
+#!/bin/sh
+set -eu
+if [ -n "${SESSION_START_TEST_TAR_MARKER:-}" ]; then
+    touch "$SESSION_START_TEST_TAR_MARKER"
+    exit 1
+fi
+exec "$SESSION_START_TEST_REAL_TAR" "$@"
+TAR
+real_tar="$(command -v tar)"
+for tool in rsync xz sleep; do
     printf '#!/bin/sh\nexit 0\n' > "$fake_bin/$tool"
 done
 chmod 0755 "$fake_bin"/*
@@ -99,6 +121,8 @@ run_hook() {
     local status=0
     env CLAUDE_CODE_REMOTE=true CLAUDE_PROJECT_DIR="$fixture" \
         SESSION_START_STEPS="$1" PATH="$fake_bin:$PATH" \
+        SESSION_START_TEST_TCLLIB_ARCHIVE="${2:-}" \
+        SESSION_START_TEST_TAR_MARKER="${3:-}" SESSION_START_TEST_REAL_TAR="$real_tar" \
         bash "$fixture/.claude/hooks/session-start.sh" >"$out_json" 2>"$work/stderr" || status=$?
     [ "$status" -eq 0 ] || fail "[$1] hook exited $status; it must exit 0 so the report is read"
     if ! jq -se 'length == 1 and (.[0] | type == "object")' "$out_json" >/dev/null 2>&1; then
@@ -131,6 +155,32 @@ fi
 write_pins unpinned
 if run_hook install_wasmtime; then
     expect_message unpinned "no sha256 pinned for wasmtime-v${version}-"
+fi
+
+printf 'tampered tcllib\n' > "$work/tcllib-tampered.tar.gz"
+if run_hook install_tcllib "$work/tcllib-tampered.tar.gz" "$work/tar-called"; then
+    expect_message tcllib-mismatch "install_tcllib: tcllib 2.0 not installed: SHA-256 MISMATCH"
+fi
+[ ! -e "$work/tar-called" ] || fail "[tcllib mismatch] tar was called before verification"
+[ ! -e "$fixture/tmp/tcllib-2.0" ] || fail "[tcllib mismatch] an unverified download was installed"
+
+if run_hook "install_tcllib setup_tcl_library"; then
+    expect_message tcllib-download "install_tcllib: tcllib 2.0 not installed: download failed (curl exit 22)"
+    grep -qF 'skipping TCL_LIBRARY' "$fixture/tmp/session-start.log" \
+        || fail "[tcllib download] later setup step did not run"
+fi
+
+mkdir -p "$work/tcllib/modules"
+printf '# fixture package\n' > "$work/tcllib/modules/example.tcl"
+tar -czf "$work/tcllib-fixture.tar.gz" -C "$work" tcllib
+fixture_sha="$(sha256sum "$work/tcllib-fixture.tar.gz" | awk '{print $1}')"
+sed "s/^TCLLIB_SHA256=.*/TCLLIB_SHA256=\"$fixture_sha\"/" "$HOOK" \
+    > "$fixture/.claude/hooks/session-start.sh"
+if run_hook install_tcllib "$work/tcllib-fixture.tar.gz"; then
+    [ "$(jq -r 'has("systemMessage")' "$out_json")" = false ] \
+        || fail "[tcllib success] a verified archive must install"
+    cmp -s "$work/tcllib/modules/example.tcl" "$fixture/tmp/tcllib-2.0/modules/example.tcl" \
+        || fail "[tcllib success] the verified archive was not extracted"
 fi
 
 if run_hook "setup_tcl_library"; then

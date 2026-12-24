@@ -70,47 +70,33 @@ fn vm_output(src: &str, version: TclVersion) -> String {
     let mut vm = Vm::with_output(Box::new(cap.clone()));
     vm.set_compiler(Box::new(service));
     vm.set_runtime_version(version);
+    let configure = vm
+        .eval_source_directly("fconfigure stdout -encoding utf-8")
+        .expect("configure captured stdout");
+    assert!(configure.code.is_ok(), "{}", configure.result.to_str());
     let _ = vm.run_module(&asm);
     String::from_utf8_lossy(&cap.0.borrow()).trim().to_string()
 }
 
-/// Run `src` under a real tclsh, or `None` when that binary isn't available.
-fn tclsh_output(bin_env: &str, names: &[&str], src: &str) -> Option<String> {
-    use std::io::Write as _;
-    let mut candidates: Vec<String> = Vec::new();
-    if let Ok(explicit) = std::env::var(bin_env) {
-        candidates.push(explicit);
-    }
-    candidates.extend(names.iter().map(ToString::to_string));
-    for name in candidates {
-        let Ok(mut child) = std::process::Command::new(&name)
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::null())
-            .spawn()
-        else {
-            continue;
-        };
-        child
-            .stdin
-            .as_mut()
-            .expect("stdin")
-            .write_all(src.as_bytes())
-            .expect("write");
-        let out = child.wait_with_output().expect("run");
-        if out.status.success() {
-            return Some(String::from_utf8_lossy(&out.stdout).trim().to_string());
-        }
-    }
-    None
+/// Run `src` under the pinned reference interpreter with UTF-8 input.
+fn tclsh_output(version: TclVersion, src: &str) -> Option<String> {
+    let tclsh = tcl_test_support::witness_tclsh(version)?;
+    let outcome = tcl_test_support::run_script_utf8(&tclsh.path, src.as_bytes())
+        .expect("run reference tclsh");
+    assert_eq!(
+        outcome.exit_code,
+        Some(0),
+        "{}: {}",
+        tclsh.path.display(),
+        String::from_utf8_lossy(&outcome.stderr)
+    );
+    Some(String::from_utf8_lossy(&outcome.stdout).trim().to_owned())
 }
 
 fn assert_vm_and_tclsh(script: &str, version: TclVersion, expected: &str) {
     let release = version.version_string();
-    let bin_env = format!("TCL_LSP_TCLSH{}", release.replace('.', ""));
-    let tclsh = format!("tclsh{release}");
-    if let Some(output) = tclsh_output(&bin_env, &[&tclsh], script) {
-        assert_eq!(output, expected, "{tclsh}: {script}");
+    if let Some(output) = tclsh_output(version, script) {
+        assert_eq!(output, expected, "tclsh{release}: {script}");
     }
     assert_eq!(
         vm_output(script, version),
@@ -412,11 +398,11 @@ fn namespace_upvar_release_surface_and_zero_pair_arity_are_registry_driven() {
 fn vectors_match_real_tclsh() {
     let mut ran = 0;
     for v in VECTORS {
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH86", &["tclsh8.6"], v.script) {
+        if let Some(got) = tclsh_output(TclVersion::V8_6, v.script) {
             assert_eq!(got, v.want_8x, "[tclsh8.6] {}", v.name);
             ran += 1;
         }
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH90", &["tclsh9.0"], v.script) {
+        if let Some(got) = tclsh_output(TclVersion::V9_0, v.script) {
             assert_eq!(got, v.want_90, "[tclsh9.0] {}", v.name);
             ran += 1;
         }
@@ -549,7 +535,7 @@ fn foreach_completion_handoff_matches_c_tcl_8_and_9() {
 fn foreach_completion_vectors_match_real_tclsh() {
     let mut ran = 0;
     for vector in COMPLETION_VECTORS {
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH86", &["tclsh8.6"], vector.script) {
+        if let Some(got) = tclsh_output(TclVersion::V8_6, vector.script) {
             assert_eq!(
                 got, vector.want,
                 "[tclsh8.6] [{}] {}",
@@ -557,7 +543,7 @@ fn foreach_completion_vectors_match_real_tclsh() {
             );
             ran += 1;
         }
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH90", &["tclsh9.0"], vector.script) {
+        if let Some(got) = tclsh_output(TclVersion::V9_0, vector.script) {
             assert_eq!(
                 got, vector.want,
                 "[tclsh9.0] [{}] {}",
@@ -706,11 +692,11 @@ fn braced_var_close_rule_matches_real_tclsh() {
         UNTERMINATED_SCRIPT,
         UNTERMINATED_ORDER_SCRIPT,
     ] {
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH86", &["tclsh8.6"], script) {
+        if let Some(got) = tclsh_output(TclVersion::V8_6, script) {
             assert_eq!(got, vm_output(script, TclVersion::V8_6));
             ran += 1;
         }
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH90", &["tclsh9.0"], script) {
+        if let Some(got) = tclsh_output(TclVersion::V9_0, script) {
             assert_eq!(got, vm_output(script, TclVersion::V9_0));
             ran += 1;
         }
@@ -845,11 +831,11 @@ fn compiled_braced_var_close_rule_matches_real_tclsh() {
         COMPILED_BRACED_VAR_ESCAPE_SCRIPT,
         COMPILED_PLAIN_BRACED_SCRIPT,
     ] {
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH86", &["tclsh8.6"], script) {
+        if let Some(got) = tclsh_output(TclVersion::V8_6, script) {
             assert_eq!(got, vm_output(script, TclVersion::V8_6));
             ran += 1;
         }
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH90", &["tclsh9.0"], script) {
+        if let Some(got) = tclsh_output(TclVersion::V9_0, script) {
             assert_eq!(got, vm_output(script, TclVersion::V9_0));
             ran += 1;
         }
@@ -982,11 +968,11 @@ fn compiled_interpolated_and_switch_paths_follow_the_emulated_release() {
 fn compiled_interpolated_and_switch_paths_match_real_tclsh() {
     let mut ran = 0;
     for script in [COMPILED_INTERPOLATED_SCRIPT, COMPILED_SWITCH_SUBJECT_SCRIPT] {
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH86", &["tclsh8.6"], script) {
+        if let Some(got) = tclsh_output(TclVersion::V8_6, script) {
             assert_eq!(got, vm_output(script, TclVersion::V8_6));
             ran += 1;
         }
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH90", &["tclsh9.0"], script) {
+        if let Some(got) = tclsh_output(TclVersion::V9_0, script) {
             assert_eq!(got, vm_output(script, TclVersion::V9_0));
             ran += 1;
         }
@@ -1065,11 +1051,11 @@ fn compiled_array_index_braced_var_matches_real_tclsh() {
         COMPILED_ARRAY_INDEX_WRITE_SCRIPT,
         COMPILED_ARRAY_INDEX_INTERP_SCRIPT,
     ] {
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH86", &["tclsh8.6"], script) {
+        if let Some(got) = tclsh_output(TclVersion::V8_6, script) {
             assert_eq!(got, vm_output(script, TclVersion::V8_6));
             ran += 1;
         }
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH90", &["tclsh9.0"], script) {
+        if let Some(got) = tclsh_output(TclVersion::V9_0, script) {
             assert_eq!(got, vm_output(script, TclVersion::V9_0));
             ran += 1;
         }
@@ -1468,11 +1454,7 @@ fn switch_subject_whole_under_the_8x_rule_only_follows_the_emulated_release() {
 #[test]
 fn switch_subject_whole_under_the_8x_rule_only_matches_real_tclsh() {
     let mut ran = 0;
-    if let Some(got) = tclsh_output(
-        "TCL_LSP_TCLSH86",
-        &["tclsh8.6"],
-        SWITCH_SUBJECT_EIGHT_ONLY_SCRIPT,
-    ) {
+    if let Some(got) = tclsh_output(TclVersion::V8_6, SWITCH_SUBJECT_EIGHT_ONLY_SCRIPT) {
         assert_eq!(
             got,
             vm_output(SWITCH_SUBJECT_EIGHT_ONLY_SCRIPT, TclVersion::V8_6)
@@ -1537,11 +1519,11 @@ fn compiled_backslash_braced_var_names_match_real_tclsh() {
         COMPILED_SWITCH_ESCAPED_SCRIPT,
         COMPILED_LEADING_BRACE_SCRIPT,
     ] {
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH86", &["tclsh8.6"], script) {
+        if let Some(got) = tclsh_output(TclVersion::V8_6, script) {
             assert_eq!(got, vm_output(script, TclVersion::V8_6));
             ran += 1;
         }
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH90", &["tclsh9.0"], script) {
+        if let Some(got) = tclsh_output(TclVersion::V9_0, script) {
             assert_eq!(got, vm_output(script, TclVersion::V9_0));
             ran += 1;
         }
@@ -1866,11 +1848,11 @@ fn compiled_dollar_equals_word_is_literal_at_every_release() {
 fn compiled_dollar_equals_word_matches_real_tclsh() {
     let mut ran = 0;
     for (_, script, _) in DOLLAR_EQ_VECTORS {
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH86", &["tclsh8.6"], script) {
+        if let Some(got) = tclsh_output(TclVersion::V8_6, script) {
             assert_eq!(got, vm_output(script, TclVersion::V8_6));
             ran += 1;
         }
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH90", &["tclsh9.0"], script) {
+        if let Some(got) = tclsh_output(TclVersion::V9_0, script) {
             assert_eq!(got, vm_output(script, TclVersion::V9_0));
             ran += 1;
         }
@@ -1896,11 +1878,11 @@ fn compiled_composite_array_key_matches_real_tclsh() {
         COMPILED_COMPOSITE_KEY_LIST_ARG_SCRIPT,
         COMPILED_COMPOSITE_KEY_EXPR_WORD_SCRIPT,
     ] {
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH86", &["tclsh8.6"], script) {
+        if let Some(got) = tclsh_output(TclVersion::V8_6, script) {
             assert_eq!(got, vm_output(script, TclVersion::V8_6));
             ran += 1;
         }
-        if let Some(got) = tclsh_output("TCL_LSP_TCLSH90", &["tclsh9.0"], script) {
+        if let Some(got) = tclsh_output(TclVersion::V9_0, script) {
             assert_eq!(got, vm_output(script, TclVersion::V9_0));
             ran += 1;
         }
