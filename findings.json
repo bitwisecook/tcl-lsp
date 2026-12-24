@@ -2721,9 +2721,9 @@
   {
     "key": "C327",
     "github_issue": 3164,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "minify --compact renames locals but not reads in quoted scripts",
-    "evidence": "notes/release-2.2.8/validation/chunk-14-2996/REPORT.md O7/E5"
+    "evidence": "notes/release-2.2.8/validation/chunk-14-2996/REPORT.md O7/E5. 2026-12-24 chunk 14: PR #3388 merged at `rust` `ee628c1da`: `--compact` renames a local only when every word that spells it changes. On a clean merged build the repro runs right in all three tiers on Tcl 8.4 to 9.1. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3164#issuecomment-8014099802)."
   },
   {
     "key": "C328",
