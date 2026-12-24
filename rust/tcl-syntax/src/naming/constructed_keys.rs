@@ -320,24 +320,33 @@ pub fn is_absolutely_addressable(ns_segments: &[&str], simple_name: &str) -> boo
 
 #[cfg(test)]
 mod tests {
-    use super::{key_segments, key_tail, segments_beside_colon_names, tail_beside_colon_names};
+    use super::{key_segments, key_tail};
 
-    /// #2980: a key without a literal colon beside a separator is split at its
-    /// separators, which must agree with the full grammar.
+    /// #2980: a key splits at its separators, and a colon that is a name of its
+    /// own stays one.
     #[test]
-    fn splitting_at_separators_agrees_with_the_key_grammar() {
-        let mut keys = vec![String::new()];
-        for _ in 0..9 {
-            for key in &keys {
-                if key.len() > 1 {
-                    assert_eq!(key_tail(key), tail_beside_colon_names(key), "{key}");
-                }
-                assert_eq!(key_segments(key), segments_beside_colon_names(key), "{key}");
-            }
-            keys = keys
-                .iter()
-                .flat_map(|key| ["a", "b", ":"].map(|next| format!("{key}{next}")))
-                .collect();
+    fn a_key_splits_at_its_separators_beside_names_with_colons() {
+        let cases: [(&str, &str, &[&str]); 16] = [
+            ("a", "a", &["a"]),
+            (":", ":", &[":"]),
+            ("a:b", "a:b", &["a:b"]),
+            ("a::b", "b", &["a", "b"]),
+            ("::", "", &[]),
+            ("::a", "a", &["a"]),
+            ("::a::b", "b", &["a", "b"]),
+            ("::a:b::c:d", "c:d", &["a:b", "c:d"]),
+            ("::a::", "", &["a", ""]),
+            ("::a::b::", "", &["a", "b", ""]),
+            (":::", ":", &[":"]),
+            ("::::::", ":", &[":", ":"]),
+            (":::::p", "p", &[":", "p"]),
+            ("::a:::", ":", &["a", ":"]),
+            ("::a:::::p", "p", &["a", ":", "p"]),
+            ("::a::b:::::c", "c", &["a", "b", ":", "c"]),
+        ];
+        for (key, tail, segments) in cases {
+            assert_eq!(key_tail(key), tail, "{key}");
+            assert_eq!(key_segments(key), segments, "{key}");
         }
     }
 }

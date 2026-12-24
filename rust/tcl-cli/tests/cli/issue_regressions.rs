@@ -778,3 +778,32 @@ fn issue_3515_a_foreach_element_keeps_its_type_when_the_body_runs_unseen_code() 
     let string = "proc q {n} {\n    set p [string trim $n]\n    puts [expr {$p - 2}]\n}\n";
     assert_reported("tcl8.6", string, "S100", "'p'");
 }
+
+/// #2990: folds that stand beside each other, and an escape that an empty fold
+/// leaves beside the next one. tclsh prints the same for every rewrite.
+#[test]
+fn issue_2990_neighbouring_folds_keep_the_word() {
+    for (word, folded) in [
+        ("a[string length foo][string length bar]", "a33"),
+        (
+            "x[string length foo][string length ab][string length a] [string length abcd]",
+            "x321 4",
+        ),
+        ("[string length foo][string length ab]", "32"),
+        ("\\x4z[string length foo][string length abc]", "\\x4z33"),
+    ] {
+        let rewritten = optimised("tcl8.6", &format!("proc p {{}} {{puts \"{word}\"}}\np\n"));
+        assert!(
+            rewritten.contains(&format!("puts \"{folded}\"")),
+            "{word}: {rewritten}"
+        );
+    }
+    for escape in ["\\x", "\\x4", "\\u00", "\\1"] {
+        let word = format!("{escape}[string repeat a 0][string length abc]");
+        let rewritten = optimised("tcl8.6", &format!("proc p {{}} {{puts \"{word}\"}}\np\n"));
+        assert!(
+            !rewritten.contains(&format!("{escape}3")),
+            "{word}: {rewritten}"
+        );
+    }
+}

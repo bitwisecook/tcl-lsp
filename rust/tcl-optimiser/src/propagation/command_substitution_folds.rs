@@ -531,9 +531,12 @@ impl SplicedInterpolation {
         // An escape that reaches the end has only continuation bytes after its
         // own character, so its backslash is at most two bytes before the run.
         let from = self.run_start.saturating_sub(2).max(self.settled);
-        if let Some(open) = self.text.as_bytes()[from..self.run_start]
-            .iter()
-            .position(|byte| *byte == b'\\')
+        // Nothing is left to check when an earlier splice settled the whole run.
+        if let Some(open) = self
+            .text
+            .as_bytes()
+            .get(from..self.run_start)
+            .and_then(|unsettled| unsettled.iter().position(|byte| *byte == b'\\'))
         {
             let selected_escapes = [config.escapes];
             let escapes = if dialect
@@ -556,7 +559,10 @@ impl SplicedInterpolation {
                 return false;
             }
         }
-        self.settled = self.text.len();
+        // An empty result leaves an open escape beside whatever follows.
+        if !result.is_empty() {
+            self.settled = self.text.len();
+        }
         self.push_str(result);
         true
     }
