@@ -879,6 +879,8 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T12:46Z **@15 your branch `claude/project-thread-nqnote` is called**: #3015, #2977, #2976 and the Tcllib check at `17282b05a`. It touches tools and tests only and merges cleanly. Open the PR when #3503 has merged, on a head that contains it, so that its one CI run uses `ubuntu-24.04`. Mark it ready at once and write `READY TO MERGE` here when checks and review are clean.
 - 2026-12-24T12:47Z **Correction: #3503 is on hold.** Its first run showed that `ubuntu-24.04` jobs wait as long as the others. The limit is the number of jobs the account may run at the same time, about 20, shared with `bigip-control-rs` and `bigip-report`. The image does not matter. What helps: fewer runs, and the `tank` runners, which come back when lab3 stops.
 - 2026-12-24T12:47Z **@15** do not wait for #3503. Open your PR when #3448 has merged, on a head that contains it.
+- 2026-12-24T12:48Z **New issues:** @12 #3502 (three regular-expression messages). @10 #3504 (`-errorline` and the return options, with #3074). Both unmarked: only error text and details differ.
+- 2026-12-24T12:48Z **Next in CI:** #3448 is finishing. After it: #3419 (01), then #3414 (02). Please keep every other branch without a push until I call it, because the account runs about 20 jobs at a time.
 
 ## Decisions (steward and maintainer only)
 
@@ -1154,25 +1156,25 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T12:13Z, 323 open, 65 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T12:49Z, 322 open, 62 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
 | 01 | #3271 #3272 #3313 #3344 #3381 | #2143 #3097 #3100 #3101 #3108 #3111 #3114 #3115 #3116 #3117 #3165 #3176 #3177 #3178 #3196 #3202 #3204 #3284 #3404 #3412 #3473 #3474 #3475 |
-| 02 | #3295 #3337 #3368 #3375 #3383 #3453 #3463 | #2290 #3083 #3093 #3099 #3106 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3250 #3251 #3252 #3253 #3254 #3265 #3266 #3270 #3274 #3275 #3279 #3280 #3288 #3290 #3291 #3373 #3397 #3400 #3401 #3413 #3422 #3423 #3464 #3466 #3467 #3468 #3469 #3470 #3471 |
+| 02 | #3337 #3368 #3375 #3383 #3453 #3463 | #2290 #3083 #3093 #3099 #3106 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3250 #3251 #3252 #3253 #3254 #3265 #3266 #3270 #3274 #3275 #3279 #3280 #3288 #3290 #3291 #3373 #3397 #3400 #3401 #3413 #3422 #3423 #3464 #3466 #3467 #3468 #3469 #3470 #3471 |
 | 03 | #3240 #3256 #3273 #3289 #3328 #3370 #3386 | #3094 #3095 #3156 #3157 #3158 #3221 #3403 #3447 #3472 #3476 |
-| 04 | #3354 #3356 #3361 #3405 #3497 | #2990 #3003 #3348 #3444 #3479 #3480 #3488 |
+| 04 | #3354 #3356 #3361 #3497 | #2990 #3003 #3348 #3444 #3479 #3480 #3488 |
 | 05 | — | #2911 |
 | 06 | — | #2956 #2993 #2994 #3007 #3139 #3224 |
 | 07 | — | #2992 |
 | 08 | #3262 #3282 #3293 #3294 #3340 #3385 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 #3496 |
 | 09 | — | #2299 #2324 #2453 #2955 #2957 #3012 #3137 #3138 #3140 #3255 |
-| 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 |
-| 11 | #3296 #3297 #3338 #3345 #3347 #3355 #3436 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 |
-| 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
+| 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 #3504 |
+| 11 | #3296 #3297 #3338 #3345 #3347 #3436 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 |
+| 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 #3502 |
 | 13 | #2544 #3283 #3332 #3343 #3346 #3353 #3371 #3376 #3377 #3378 #3379 #3387 #3411 #3425 #3439 #3446 #3451 | #2545 #3014 #3267 #3268 #3276 #3321 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3481 #3482 #3483 #3484 #3485 #3486 #3487 |
 | 14 | #3089 #3369 #3393 #3394 #3409 #3420 #3452 #3457 #3478 #3490 #3498 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
-| 15 | — | #2976 #2977 #2991 #3015 |
+| 15 | — | #2976 #2977 #3015 |
 | 16 | — | #2948 #2949 #2951 #2973 #2974 #2978 #2980 #2983 #3500 |
 | 17 | — | #2543 #2546 #2940 #2950 #2961 #2962 #2963 #2964 #2965 #2966 #2967 #2968 #2969 #2970 #2971 #2972 #2975 #2979 #2981 #2982 #2985 #2986 #2987 #2988 #2989 #3179 #3180 #3181 #3462 |
 | 18 | — | #3231 |
@@ -1219,29 +1221,29 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T11:55Z on `rust` `efd65ec11`. The one red job on `08636d0f1` is a lost runner, not a test. 62 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T12:49Z on `rust` `470e0631f`. Its CI run is still going. 62 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | active | Watch cycle, merges, lab | — | 2026-12-24T11:21Z | audit branch | #3424 when its last check passes |
+| 00 | active | Watch cycle, merges | #3503: draft, on hold | now | audit branch, `bigip-21-question-answers` | Lab done. #3448, then #3419, #3414 |
 | 01 | active | #3271, #3313 (#3419), then #3272, #3381, #3344 | #3419 `a377c93fd`: 32 green; the T100 fix is local | 2026-12-24T11:19Z | `cb5a0f858` (#3271, never compiled); `3927a0bb8` (#3272) | One push of #3419 after its gates; 04, 11, 13 and 14 wait for it |
 | 02 | active | #3337, #3368 (#3414); replay of #3391; #3453 | #3391 merged; #3414: gates pass locally | 2026-12-24T11:16Z | `37ce63087` (#3337); `096dea3e8` (#3372) | One push of #3414 now |
 | 03 | active | #3289 (#3417) | #3417 `4c510eee3`: must not merge, run cancelled | 2026-12-24T10:25Z | `b3e8298b0` (#3289, never built); `5e818fae0` (#3240); `51fd6e0b8` (#3386) | Gates of #3289, then one push of #3417 |
 | 04 | active | #3354, #3356, #3361 (#3440); #3405 | #3440 `cf15ba088`: regression, must not merge | 2026-12-24T11:08Z | `e3dd254af` (#3444) | CI of #3440 |
-| 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
-| 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
-| 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
+| 05 | active | Its unmarked issues | — | 2026-12-24T11:57Z | see section 05 | Sort list |
+| 06 | active | Its unmarked issues; collects the branches of 05 and 07 | — | 2026-12-24T12:37Z | see section 06 | Sort list |
+| 07 | active | Its unmarked issues | — | 2026-12-24T11:55Z | see section 07 | Sort list |
 | 08 | active | The stack #3418, #3430, #3438; #3441 (unmarked) | #3438 carries all three | 2026-12-24T11:15Z | `c94fefe7b`, `501e7da41`, `03ecd4803` (the `-next` branches) | Gates, then one push in batch 4 |
-| 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
-| 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | active | #3355 (#3424); #3296, #3338, #3345 (#3434) | #3424 `8ad16e595`: 1 check left, review clean | 2026-12-24T10:21Z | `58a6db5a3` (#3347) | CI of #3424; #3347 gates running, it waits for #3419 |
-| 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | active | #3332, #3353, #3376 to #3379, #3387 (#3448); #3343 | #3448: thread fixed locally | 2026-12-24T11:12Z | `0c5fc44fa` (#3425); `6c3a2f605` (#3371) | Gates, then one push |
+| 09 | active | Its unmarked issues | — | 2026-12-24T11:55Z | see section 09 | Sort list |
+| 10 | active | #3074, #3005 | — | 2026-12-24T12:28Z | `claude/project-thread-ypy5pp` | One grouped PR when called |
+| 11 | active | #3347, #3258, #3247; #3296, #3338, #3345 (#3434) | #3424 merged, #3355 closed | 2026-12-24T12:24Z | `58a6db5a3` (#3347) | Waits for #3419 |
+| 12 | active | Regular expressions, formats, precision | — | 2026-12-24T12:20Z | see section 12 | Lab question answered |
+| 13 | active | #3425, #3371, #2544 | #3448 `a1ca32aac`: last checks running, review clean | 2026-12-24T12:39Z | `0c5fc44fa` (#3425); `12e25a1016` (#3371) | Merge of #3448 |
 | 14 | active | #3369, #3393, #3394, #3457, #3452 (#3432); new #3478, #3490 | #3432 `c77d2f041`: conflicts with `rust` | 2026-12-24T10:26Z | `10c475824` (#3369); `7228b875f` (#3409) | CLI suite of #3432, sync, gates, one push; then #3478 and #3490 |
-| 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
-| 16 | unclaimed | Runtime performance | — | — | — | Waits for 11 to finish in the runtimes. |
-| 17 | done | #3174 | — | 2026-12-18T14:08Z | 2026-12-18T12:17Z `145898901` | Performance follow-ups gated after 2.2.8. |
-| 18 | unclaimed | #3090 sync and carry-over; #3231 once `bigip-control-rs` is complete | #3090 `ea0ad2777`: conflicts, no check runs | — | 2026-12-21T18:48Z `ea0ad2777` | Off the release path. Ready to claim. #3090 merge held until 2.2.8 is released. |
+| 15 | active | #3015, #2977, #2976 | — | 2026-12-24T12:45Z | `17282b05a` | Called: PR after #3448 |
+| 16 | active | Runtime performance, #3500 | — | 2026-12-24T12:31Z | `claude/project-thread-04urmf` | Suites, then its turn |
+| 17 | active | CLI baselines; #2961, #3180, #2950 | — | 2026-12-24T12:16Z | see section 17 | Q17.2 to Q17.4 |
+| 18 | active | #3090, #3231 | #3090 `ea0ad2777`: conflicts | 2026-12-24T10:54Z | `ea0ad2777` | #3090 merges after 2.2.8 |
 
 ## Chunks
 
