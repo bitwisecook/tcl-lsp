@@ -31,7 +31,9 @@ use tcl_registry::definer::{
 };
 use tcl_registry::events::{IrulesCommandPlacement, IrulesExecutionContext};
 use tcl_registry::hooks::LoweringHookId;
-use tcl_registry::{ArgRole, CommandRegistry, InvocationArguments, InvocationWord};
+use tcl_registry::{
+    ArgRole, CommandRegistry, CommandSpec, InvocationArguments, InvocationWord, Traits,
+};
 
 use crate::alias::{
     CommandAliasMap, command_table_transitions, is_current_interpreter, resolve_alias,
@@ -5346,6 +5348,7 @@ fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
 /// for it. Reading a spelling that never runs only costs a rewrite.
 fn scan_written_traces(module: &mut Module, registry: &CommandRegistry) {
     const LONGEST_INSTALLATION: usize = 5;
+    let tracers = registry.commands_with_subcommand_trait(Traits::ESTABLISHES_VARIABLE_TRACE);
     let source = std::mem::take(&mut module.source);
     let words: Vec<&str> = source
         .lines()
@@ -5358,21 +5361,39 @@ fn scan_written_traces(module: &mut Module, registry: &CommandRegistry) {
         let head = word
             .trim_start_matches(['[', '{', '"', '('])
             .trim_start_matches("::");
-        let args = if head == "trace" {
-            following
-        } else if *word == "add" && following.first() == Some(&"variable") {
-            &words[index..]
-        } else {
-            continue;
-        };
-        let args: Vec<String> = args
-            .iter()
-            .take(LONGEST_INSTALLATION)
-            .map(|word| word.trim_matches(['{', '}', '"']).to_owned())
-            .collect();
-        populate_variable_trace_facts("trace", &args, module, registry);
+        for tracer in &tracers {
+            let args = if head == tracer.name {
+                following
+            } else if following
+                .first()
+                .is_some_and(|kind| selects_a_trace_kind(tracer, word, kind))
+            {
+                &words[index..]
+            } else {
+                continue;
+            };
+            let args: Vec<String> = args
+                .iter()
+                .take(LONGEST_INSTALLATION)
+                .map(|word| word.trim_matches(['{', '}', '"']).to_owned())
+                .collect();
+            populate_variable_trace_facts(tracer.name, &args, module, registry);
+        }
     }
     module.source = source;
+}
+
+/// Whether `word kind` is a subcommand of `tracer` and one of the few words it
+/// takes first (`add variable`), which no other command is likely to spell.
+fn selects_a_trace_kind(tracer: &CommandSpec, word: &str, kind: &str) -> bool {
+    tracer.subcommands.iter().any(|sub| {
+        sub.name == word
+            && sub.closed_value_args.contains(&0)
+            && sub
+                .arg_values
+                .iter()
+                .any(|(index, values)| *index == 0 && values.iter().any(|v| v.value == kind))
+    })
 }
 
 /// Resolve a `trace add|remove` type word (`variable`/`command`/
