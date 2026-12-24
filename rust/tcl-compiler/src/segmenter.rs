@@ -164,9 +164,20 @@ impl SegmentedCommand {
         let (Some(first), Some(last)) = (fragments.first(), fragments.last()) else {
             return self.span;
         };
-        let last_word = Span::new(first.token.span.start(), last.token.span.end());
-        let last_word = tcl_lexer::word_span_at(source, last_word);
-        Span::new(self.span.start(), self.span.end().max(last_word.end()))
+        // A `${name}` has a closer of its own wherever it stands in the word.
+        let own_end = if fragments.len() == 1 || last.token.kind == TokenType::Var {
+            tcl_lexer::word_span_at(source, last.token.span).end()
+        } else {
+            last.token.span.end()
+        };
+        let start = first.token.span.start();
+        let quoted = source.as_bytes().get(start as usize) == Some(&b'"');
+        let end = if quoted && fragments.len() > 1 {
+            tcl_lexer::word_span_at(source, Span::new(start, own_end)).end()
+        } else {
+            own_end
+        };
+        Span::new(self.span.start(), self.span.end().max(end))
     }
 
     /// Arguments (words after the command name).
@@ -263,7 +274,7 @@ fn word_span_source<'s>(sm: &SourceMap<'s>, tok: Token) -> Option<&'s str> {
 /// lexer already applied the target release's `Tcl_ParseVarName` rule when it
 /// spanned the token — see the `is_braced` arm below.
 ///
-/// Bare `$arr(idx)` whose index contains a `$` or `[` substitution
+/// Bare `$arr(idx)` whose index contains a `$`, `[` or `\` substitution
 /// round-trips verbatim — wrapping in braces would disable array-
 /// element interpretation and turn the recursive substitution into a
 /// literal scalar lookup (cmdAH-1.4 / 1.5 `$numargErrors($cmd)`).
@@ -280,7 +291,7 @@ pub fn word_piece(sm: &SourceMap<'_>, tok: Token) -> String {
             if !is_braced
                 && text.contains('(')
                 && text.ends_with(')')
-                && (text.contains('$') || text.contains('['))
+                && !crate::naming::array_key_is_literal(text)
             {
                 return format!("${text}");
             }
@@ -1754,14 +1765,35 @@ mod tests {
 
     #[test]
     fn execution_span_includes_a_quoted_last_word_for_replay() {
-        for src in ["error \"boom\"", "error \"boom-$x\""] {
+        for src in [
+            "error \"boom\"",
+            "error \"boom-$x\"",
+            "error boom-${x}",
+            "error \"boom-${x}\"",
+            "error $y(1)${x y}",
+        ] {
             let cmds = segment_commands(src);
             assert_eq!(cmds.len(), 1);
             assert_eq!(
                 &src[cmds[0].execution_span(src).as_range()],
                 src,
-                "execution text must retain the final quote"
+                "execution text must retain the final delimiter"
             );
+        }
+    }
+
+    #[test]
+    fn execution_span_leaves_out_the_closer_of_an_enclosing_word() {
+        for (src, command) in [
+            ("proc g {} {f ${a}${b}}", "f ${a}${b}"),
+            ("proc g {} {f {*}$l ${a}${b}}", "f {*}$l ${a}${b}"),
+            ("proc g {} {f [id a]${b}}", "f [id a]${b}"),
+            ("proc g {} {f ${b}}", "f ${b}"),
+        ] {
+            let body = src.find('f').expect("the body's command");
+            let base = u32::try_from(body).expect("a short source");
+            let cmds = segment_commands_with_offset(command, base);
+            assert_eq!(&src[cmds[0].execution_span(src).as_range()], command);
         }
     }
 
