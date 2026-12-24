@@ -151,6 +151,9 @@ pub fn code_lenses(
         ),
         None => crate::definition::CallResolution::document_only(),
     };
+    let own_calls = workspace.map_or_else(Vec::new, |index| {
+        index.own_ensemble_calls(current_uri, analysis)
+    });
     let line_index = LineIndex::new(source);
     let mut lenses: Vec<(CodeLens, usize)> = Vec::new();
 
@@ -172,6 +175,10 @@ pub fn code_lenses(
                 .invocations_of(&proc_def.qualified_name, current_uri)
                 .len();
         }
+        count += own_calls
+            .iter()
+            .filter(|(_, run)| run.target == proc_def.qualified_name)
+            .count();
         let title = reference_count_title(count);
         let start = line_index.position_at_utf16(proc_def.name_span.start(), source);
         let end = line_index.position_at_utf16(proc_def.name_span.end(), source);

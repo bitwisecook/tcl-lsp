@@ -330,6 +330,36 @@ impl WorkspaceIndex {
             .map(|entry| entry.target)
     }
 
+    /// The calls that `analysis`, the current text of `uri`, makes through an
+    /// ensemble of another document, each with the command the ensemble names.
+    /// The provider of one document cannot settle these.
+    #[must_use]
+    pub fn own_ensemble_calls(
+        &self,
+        uri: &str,
+        analysis: &AnalysisResult,
+    ) -> Vec<(Span, EnsembleSubcommandTarget)> {
+        if analysis.open_ensemble_dispatches.is_empty() || self.ensembles().next().is_none() {
+            return Vec::new();
+        }
+        let index = EnsembleIndex::build(self);
+        analysis
+            .open_ensemble_dispatches
+            .iter()
+            .filter_map(|open| {
+                let at = open.range.start();
+                let call = CallSite {
+                    uri,
+                    at,
+                    enclosing_body: analysis.innermost_definition_body_span(at),
+                };
+                let mut entry = index.dispatch(&open.heads, &open.subcommand, call)?;
+                entry.target = format!("::{}", key(&entry.target));
+                Some((open.range, entry))
+            })
+            .collect()
+    }
+
     /// The first ensemble call of the command `qualified` that no export
     /// pattern would still reach once it is renamed to `new_name`: the
     /// workspace twin of the rule a rename applies to its own document.
@@ -373,20 +403,24 @@ impl WorkspaceIndex {
             })
     }
 
+    /// Whether some ensemble takes its subcommands from what the namespace of
+    /// `qualified` exports.
+    #[must_use]
+    pub fn is_in_an_exporting_ensemble_namespace(&self, qualified: &str) -> bool {
+        let (ns, _) = holder_and_tail(qualified);
+        self.ensembles()
+            .any(|row| matches!(&row.table, EnsembleTable::Exports(n) if key(n) == ns))
+    }
+
     /// The literal `namespace export` words that put the command `qualified`
     /// in an ensemble. A rename has to rewrite them, or the ensemble loses the
     /// command.
     #[must_use]
     pub fn ensemble_export_words(&self, qualified: &str) -> Vec<(&str, Span)> {
-        let (ns, tail) = key(qualified)
-            .rsplit_once("::")
-            .unwrap_or(("", key(qualified)));
-        let exporting = self
-            .ensembles()
-            .any(|row| matches!(&row.table, EnsembleTable::Exports(n) if key(n) == ns));
-        if !exporting {
+        if !self.is_in_an_exporting_ensemble_namespace(qualified) {
             return Vec::new();
         }
+        let (ns, tail) = holder_and_tail(qualified);
         self.namespace_exports()
             .filter(|row| {
                 !row.clears
@@ -397,6 +431,13 @@ impl WorkspaceIndex {
             .map(|row| (row.uri.as_str(), row.range))
             .collect()
     }
+}
+
+/// The namespace of `qualified` and its last name, neither with a leading `::`.
+fn holder_and_tail(qualified: &str) -> (&str, &str) {
+    key(qualified)
+        .rsplit_once("::")
+        .unwrap_or(("", key(qualified)))
 }
 
 #[cfg(test)]

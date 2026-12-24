@@ -83,8 +83,11 @@ use std::task::Poll;
 use futures_util::future::FutureExt;
 use sha2::{Digest, Sha256};
 use tcl_compiler::compiler_checks::DiagCode;
+use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult, DiagnosticSubject, NonAsciiMode};
+use tcl_compiler::analyser::{
+    Analyser, AnalysisResult, DiagnosticSubject, NonAsciiMode, namespace_exports,
+};
 use tcl_lsp_core::bigip as core_bigip;
 use tcl_lsp_core::call_hierarchy as core_call_hierarchy;
 use tcl_lsp_core::code_actions as core_code_actions;
@@ -16150,6 +16153,11 @@ impl Backend {
             let index = self.workspace_index.read().await;
             let navigation = package_navigation::Navigation::new(&index, &resolver, prefer);
             let origin = symbol_point(uri, source, analysis, pos);
+            let own_calls = if exclude_uri == uri.as_str() {
+                index.own_ensemble_calls(exclude_uri, analysis)
+            } else {
+                Vec::new()
+            };
             let mut t: Vec<(String, tcl_lexer::Span)> = Vec::new();
             for qualified in &symbols {
                 let scope = navigation.symbol(qualified, origin);
@@ -16169,6 +16177,12 @@ impl Backend {
                         .into_iter()
                         .filter(|i| matches(&i.uri, i.range, i.enclosing_body))
                         .map(|i| (i.uri.clone(), i.range)),
+                );
+                t.extend(
+                    own_calls
+                        .iter()
+                        .filter(|(_, run)| index.resolve_command_target(&run.target) == *qualified)
+                        .map(|&(span, _)| (exclude_uri.to_owned(), span)),
                 );
                 t.extend(
                     index
@@ -18059,6 +18073,24 @@ impl Backend {
         None
     }
 
+    /// Each literal `namespace export` word of the document, with the
+    /// workspace names of the command it exports.
+    async fn written_export_words(
+        &self,
+        uri: &Uri,
+        analysis: &AnalysisResult,
+    ) -> Vec<(Vec<String>, tcl_lexer::Span)> {
+        let mut words = Vec::new();
+        for export in &analysis.namespace_exports {
+            if export.clears || !namespace_exports::names_one_command(&export.pattern) {
+                continue;
+            }
+            let local = format!("{}::{}", export.ns.trim_end_matches("::"), export.pattern);
+            words.push((self.seed_mapped_symbols(uri, local).await, export.range));
+        }
+        words
+    }
+
     /// Add cross-document rename edits for the proc / class at
     /// `pos` into `changes`.  Resolves the symbol, asks the core
     /// rename provider for the namespace-aware sibling-document
@@ -18089,6 +18121,7 @@ impl Backend {
         let (rehoming_guard, symbols) = self
             .resolved_symbol_index_snapshot(uri, source, analysis, pos)
             .await;
+        let export_words = self.written_export_words(uri, analysis).await;
         let intents = {
             let resolver = self.package_resolver.read().await;
             let index = self.workspace_index.read().await;
@@ -18098,13 +18131,42 @@ impl Backend {
                 return Ok(true);
             }
             refuse_lost_ensemble_export(&index, &symbols, new_name)?;
+            let own_calls = index.own_ensemble_calls(uri.as_str(), analysis);
             let mut intents: Vec<core_rename::WorkspaceTextEdit> = Vec::new();
             for qualified in &symbols {
-                let edits = core_rename::cross_document_symbol_edits(
+                let mut edits = core_rename::cross_document_symbol_edits(
                     qualified,
                     new_name,
                     &index,
                     uri.as_str(),
+                );
+                // The index may hold this document as it was before the last
+                // edit, so its export words come from the text being renamed.
+                edits.retain(|edit| edit.uri != uri.as_str());
+                if index.is_in_an_exporting_ensemble_namespace(qualified) {
+                    edits.extend(
+                        export_words
+                            .iter()
+                            .filter(|(names, _)| names.contains(qualified))
+                            .map(|&(_, span)| core_rename::WorkspaceTextEdit {
+                                uri: uri.as_str().to_owned(),
+                                span,
+                                new_text: new_name.to_owned(),
+                            }),
+                    );
+                }
+                edits.extend(
+                    own_calls
+                        .iter()
+                        .filter(|(_, run)| {
+                            run.target == *qualified
+                                && run.provenance != EnsembleSubcommandProvenance::Map
+                        })
+                        .map(|&(span, _)| core_rename::WorkspaceTextEdit {
+                            uri: uri.as_str().to_owned(),
+                            span,
+                            new_text: new_name.to_owned(),
+                        }),
                 );
                 let Some(edits) = navigation.filter_rename(qualified, new_name, origin, edits)
                 else {

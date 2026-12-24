@@ -18,7 +18,7 @@
 
 //! Diagnostics for reconfigured ensemble dispatch (#2992).
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::common::helpers::*;
 use crate::common::{Lsp, unique_uri};
@@ -635,6 +635,88 @@ fn a_rename_rewrites_the_export_word_of_another_file_c202() {
     for (uri, ch) in [(&uris[0], 27), (&uris[3], 12)] {
         let renamed = lsp.rename(uri, 0, ch, "job");
         assert_eq!(edit_sites(&renamed), want, "from {uri}");
+    }
+}
+
+/// A rename sent straight after an edit writes to the text as edited, wherever
+/// the cursor is and whichever file creates the ensemble.
+#[test]
+fn a_rename_straight_after_an_edit_finds_the_export_word_c202() {
+    const HERE: &str = "namespace eval e {namespace export helper; namespace ensemble create; proc helper {} {return 1}}\nputs [e helper]\nputs [e::helper]\n";
+    const ELSEWHERE: &str = "namespace eval e {namespace export helper; proc helper {} {return 1}}\nputs [e helper]\nputs [e::helper]\n";
+    let mut lsp = Lsp::tcl();
+    for (source, ensemble) in [
+        (HERE, ""),
+        (ELSEWHERE, "namespace eval e {namespace ensemble create}\n"),
+    ] {
+        let decl = u32::try_from(source.find("proc helper").unwrap() + 5).unwrap();
+        for (line, ch) in [(2, decl), (3, 8), (4, 9)] {
+            let other = unique_uri("tcl");
+            lsp.open_ready(&other, ensemble);
+            let uri = unique_uri("tcl");
+            lsp.open_ready(&uri, source);
+            let edit = json!([{
+                "range": {
+                    "start": { "line": 0, "character": 0 },
+                    "end": { "line": 0, "character": 0 },
+                },
+                "text": "# a comment line\nset unrelated 1\n",
+            }]);
+            lsp.change_document(&uri, 2, edit);
+            let renamed = lsp.rename(&uri, line, ch, "fresh");
+            let want = [(2, 35), (2, u64::from(decl)), (3, 8), (4, 6)]
+                .map(|(line, ch)| (uri.clone(), line, ch));
+            assert_eq!(edit_sites(&renamed), want, "from {line}:{ch} of\n{source}");
+            lsp.close_document(&uri);
+            lsp.close_document(&other);
+        }
+    }
+}
+
+/// The proc and a call of it share a file, and the ensemble is in another.
+/// tclsh 8.5.19 to 9.1.0 print `w` twice before and after the renames.
+#[test]
+fn a_call_beside_the_proc_through_an_ensemble_elsewhere_c202() {
+    let mut lsp = Lsp::tcl();
+    let (a, b) = (unique_uri("tcl"), unique_uri("tcl"));
+    lsp.open_ready(
+        &b,
+        "namespace eval tool {\nnamespace export work\nnamespace ensemble create -map {go ::tool::work}\n}\n\
+         namespace eval kit {\nnamespace export work\nnamespace ensemble create\n}\n",
+    );
+    let source = "proc kit::work {} { return w }\nproc tool::work {} { return w }\nputs [kit work]\nputs [tool go]\n";
+    lsp.open_ready(&a, source);
+    let found = lsp.references(&a, 0, 11, true);
+    assert_eq!(
+        reference_sites(&found),
+        [(a.clone(), 0, 5), (a.clone(), 2, 10)]
+    );
+    let mut want = vec![(a.clone(), 0, 5), (a.clone(), 2, 10), (b.clone(), 5, 17)];
+    want.sort();
+    for (line, ch) in [(0, 11), (2, 11)] {
+        let renamed = lsp.rename(&a, line, ch, "job");
+        assert_eq!(edit_sites(&renamed), want, "from {line}:{ch}");
+    }
+    // The key of a `-map` is no spelling of the command.
+    let found = lsp.references(&a, 1, 12, true);
+    assert!(reference_sites(&found).contains(&(a.clone(), 3, 11)));
+    let renamed = lsp.rename(&a, 1, 12, "job");
+    assert_eq!(
+        edit_sites(&renamed)
+            .iter()
+            .filter(|(uri, ..)| *uri == a)
+            .collect::<Vec<_>>(),
+        [&(a.clone(), 1, 5)]
+    );
+    // The word `::tool::work` in the `-map` is a reference too.
+    for lens in lsp.code_lens(&a).as_array().unwrap() {
+        let resolved = lsp.code_lens_resolve(lens.clone());
+        let count = if resolved["data"]["qname"] == "::tool::work" {
+            "2 references"
+        } else {
+            "1 reference"
+        };
+        assert_eq!(resolved["command"]["title"], count, "{resolved}");
     }
 }
 
