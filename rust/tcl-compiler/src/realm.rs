@@ -72,6 +72,9 @@
 //!   table is what is being described.
 //! * **Conditional bindings** — a `rename` inside an `if` body, a proc, an
 //!   `eval`, or an `uplevel` is not an unconditional fact and is not scanned.
+//!   The analyser adds one narrower kind while it walks a procedure body: a
+//!   `proc if …` there holds for the rest of that body and is dropped with it
+//!   ([`CommandBindingRealm::bind_body_procedure`]).
 //!   A `namespace eval` body *is* unconditional, so it is: its bindings are
 //!   recorded against that namespace rather than the document, because a
 //!   `proc` inside `namespace eval ::n` defines `::n::format`, not `::format`

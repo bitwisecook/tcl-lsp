@@ -2408,6 +2408,16 @@ fn class_side_intercepts(class: &WorkspaceClass) -> bool {
     !class.record.class_filters.is_empty() || !class.record.class_object_relations.is_empty()
 }
 
+/// Each class's declarations of one method, as `(uri, kind, name span)`.
+type DeclarationSites<'a> = std::collections::HashMap<&'a str, Vec<(&'a str, &'a str, Span)>>;
+
+fn share_a_site(sites: &DeclarationSites<'_>, a: &str, b: &str) -> bool {
+    let (Some(here), Some(there)) = (sites.get(a), sites.get(b)) else {
+        return false;
+    };
+    here.iter().any(|site| there.contains(site))
+}
+
 /// The sorted names of the `oo::objdefine` methods `analysis` files under
 /// `class_q` or one of its relative spellings, for
 /// [`WorkspaceClass::object_methods`].
@@ -4668,19 +4678,25 @@ impl WorkspaceIndex {
     /// class created once per `foreach` element repeats each of its methods.
     #[must_use]
     pub fn shares_method_declaration(&self, a: &str, b: &str, method: &str) -> bool {
-        let sites = |qname: &str| -> Vec<(&str, &str, Span)> {
-            self.classes()
-                .filter(|c| c.qualified_name == qname)
-                .flat_map(|c| {
-                    c.methods
-                        .iter()
-                        .filter(|m| m.name == method && !m.name_span.is_empty())
-                        .map(|m| (c.uri.as_str(), m.kind.as_str(), m.name_span))
-                })
-                .collect()
-        };
-        let there = sites(b);
-        !there.is_empty() && sites(a).iter().any(|site| there.contains(site))
+        share_a_site(&self.method_declaration_sites(method), a, b)
+    }
+
+    /// Where each class declares `method`, by qualified name.
+    fn method_declaration_sites(&self, method: &str) -> DeclarationSites<'_> {
+        let mut sites = DeclarationSites::new();
+        for class in self.classes() {
+            for m in class
+                .methods
+                .iter()
+                .filter(|m| m.name == method && !m.name_span.is_empty())
+            {
+                sites
+                    .entry(class.qualified_name.as_str())
+                    .or_default()
+                    .push((class.uri.as_str(), m.kind.as_str(), m.name_span));
+            }
+        }
+        sites
     }
 
     /// The qualified names of the override family of `(seed_class, method)`:
@@ -4710,11 +4726,9 @@ impl WorkspaceIndex {
             }
             false
         };
+        let declared_at = self.method_declaration_sites(method);
         let connected = |a: &str, b: &str| {
-            a == b
-                || is_ancestor(a, b)
-                || is_ancestor(b, a)
-                || self.shares_method_declaration(a, b, method)
+            a == b || is_ancestor(a, b) || is_ancestor(b, a) || share_a_site(&declared_at, a, b)
         };
         // A member that *arrived* through a cross-file `renamemethod` counts
         // as defined for family purposes: the class really has it, the

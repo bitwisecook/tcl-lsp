@@ -80,6 +80,22 @@ The same holds for each old name in a `rename` chain. After
 W123, and go-to-definition and hover offer nothing there. The settled
 editor and `tcl diag` agree.
 
+An object's command goes with the object. Once `destroy` has run, a call to
+the object is flagged, and destroying a class takes its instances and
+subclasses with it:
+
+```tcl
+oo::class create Counter { method bump {} { return 1 } }
+Counter create hits
+hits bump
+hits destroy
+hits bump                    ;# W123: invalid command name "hits"
+```
+
+Nothing is claimed when the object may survive: `destroy` written in a branch
+or a proc body, a `destroy` method of your own on the object, its class, an
+ancestor or a mixin, or a later `Counter create hits`.
+
 ## What does not trigger it
 
 A call the file demonstrably makes *before* the deletion is fine, even when it
@@ -243,6 +259,12 @@ link foo
 The analyser reports **`W123`** on `link`, and running it fails with `invalid
 command name "link"`. The same call inside a method body is fine, as is the
 fully qualified `::oo::Helpers::link`, a real command everywhere.
+
+The same holds for a helper you add yourself. A `proc ::oo::Helpers::callback`
+is found by bare name inside a method, and where a `namespace path` or
+`namespace eval` reaches `::oo::Helpers`, but not at the top level or in an
+ordinary proc, where `callback` is flagged. A script that runs in a namespace
+the source does not name, such as an `uplevel` body, is left alone.
 
 An `apply` lambda inside a method body does **not** count: `apply` runs its
 body in the global namespace, so the object context is gone.

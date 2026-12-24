@@ -1432,10 +1432,10 @@ pub struct ClassDef {
     /// convention as `superclasses`.
     pub mixins: Vec<String>,
     /// What the `mixin` members (or `oo::define … mixin`) applied to the class
-    /// left of the slot its metaclass filled. A metaclass can install a mixin of its own when it
-    /// creates the class — Tcl 9's `oo::configurable` adds the mixin that
-    /// supplies `configure` — and any written slot operation may have
-    /// replaced or cleared it, which [`Self::mixins`] alone cannot show
+    /// left of the slot its metaclass filled. A metaclass can install a mixin
+    /// of its own when it creates the class — Tcl 9's `oo::configurable` adds
+    /// the mixin that supplies `configure` — and a written slot operation may
+    /// have replaced or cleared it, which [`Self::mixins`] alone cannot show
     /// (`mixin -clear` and a never-written slot both leave it empty).
     pub mixin_slot: MixinSlot,
     /// Instance methods keyed by simple name.
