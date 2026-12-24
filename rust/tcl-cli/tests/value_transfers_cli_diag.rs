@@ -3166,7 +3166,7 @@ fn w210_an_imported_test_constraint_in_a_block_guards_the_body_3468() {
         }
         cases.push((
             program(import, "if {1} { testConstraint hasX 1 }"),
-            vec![(4, 43)],
+            vec![(4, 41)],
         ));
     }
     check_w210(&cases);
@@ -3801,4 +3801,31 @@ fn w210_a_condition_passes_on_what_its_left_side_wrote_3126() {
             assert_eq!(!found.is_empty(), reported, "{source}{found:?}");
         }
     }
+}
+
+/// #3126: a condition that also writes says nothing of the names bound on
+/// every path to it. The forms are Tcllib's.
+#[test]
+fn w210_a_condition_that_writes_keeps_the_names_bound_before_it_3126() {
+    let test = "if {[file executable $x] && ![info exists var($x)]} {set var($x) .}";
+    for body in [
+        format!("set x 1; while {{[string equal a $x]}} {{set x 2}}; {test}"),
+        format!(
+            "foreach x $c {{while {{[string equal a $c]}} {{set x 2}}; {test}; if {{[catch {{exec $x}} d]}} {{continue}}}}"
+        ),
+        "foreach x $c {if {[string equal [set mask [foo $x]] {}]} {set y 1}}".to_string(),
+        "array set parts {}; set x {a(.)}; if {![regexp $x $c match parts(host)]} {error $c}"
+            .to_string(),
+        "set x [foo]; set f [open $x w]; puts $f 1; close $f; set r [catch {exec sh $x} res]"
+            .to_string(),
+        "dict for {x h} [foo] {if {[catch {open $x} fd]} {set o {}} else {set o [read $fd]}}"
+            .to_string(),
+        "if {$c && [binary scan $c S x] && [expr {$x & 0xFFE0}] == 65504} {puts 1}".to_string(),
+    ] {
+        let source = format!("proc p {{c}} {{{body}}}\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert!(found.is_empty(), "{source}{found:?}");
+    }
+    let source = format!("proc p {{c}} {{while {{[string equal a $c]}} {{set x 2}}; {test}}}\n");
+    assert!(!w210_positions(&source, "tcl8.6").is_empty(), "{source}");
 }

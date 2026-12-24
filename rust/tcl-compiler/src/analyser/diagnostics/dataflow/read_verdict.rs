@@ -221,8 +221,15 @@ impl Analyser {
         {
             return Existence::Bound(BindingKind::Either);
         }
+        // An element may be any of an array the frame did not make.
+        let array = crate::naming::split_element_ref(name).map(|(array, _)| array);
         if name.contains("::")
             || frame.scope_aliases.contains(name)
+            || array.is_some_and(|array| {
+                frame.scope_aliases.contains(array)
+                    || frame.params.contains(array)
+                    || frame.extra_known_defined.contains(array)
+            })
             || frame.supp.suppresses(name)
             || frame.unseen.ran_before_must(&fu.ssa, block, index)
             || frame.unseen.callee_may_write_before(&fu.ssa, block, index)
@@ -261,13 +268,12 @@ impl Analyser {
         {
             return Existence::MayBound;
         }
-        let (Some(symbol), Some(body), Ok(index)) = (
-            fu.ssa.var_symbol(name),
-            fu.ssa.blocks.get(&block),
-            usize::try_from(index),
-        ) else {
+        let (Some(symbol), Some(body)) = (fu.ssa.var_symbol(name), fu.ssa.blocks.get(&block))
+        else {
             return fact;
         };
+        // A negative index is the block's terminator.
+        let index = usize::try_from(index).unwrap_or(body.statements.len());
         let defining = body.statements[..index]
             .iter()
             .enumerate()
@@ -291,7 +297,14 @@ impl Analyser {
                 if binding != 0
                     && !can_undef
                     && !frame.supp.killed.contains(&key)
-                    && !frame.supp.may_defs.contains_key(&key)
+                    // One that an arm or a loop's body may write holds the
+                    // earlier value otherwise, as `can_undef` has seen.
+                    && frame.supp.may_defs.get(&key).is_none_or(|(at, _)| {
+                        fu.ssa.blocks[at].statements.iter().any(|statement| {
+                            statement.may_defs.contains(&symbol)
+                                && statement.defs.get(&symbol) == Some(&binding)
+                        })
+                    })
                     && (entry == OrderedEntry::SelectedScript
                         || defining.is_none_or(|(at, _)| {
                             !truthy_output_writer(&body.statements[at].statement, registry)
@@ -347,14 +360,12 @@ impl Analyser {
             }
             return entered;
         }
-        if projected != fact && clobbers.next().is_none() {
-            if fact == Existence::MayBound {
-                Existence::Pending
-            } else {
-                projected
-            }
-        } else {
-            fact
+        match fact {
+            // Every path binds it. Code since then that may do anything is no
+            // evidence that it unset the name.
+            Existence::MayBound if projected != fact => Existence::Pending,
+            _ if projected != fact && clobbers.next().is_none() => projected,
+            _ => fact,
         }
     }
 

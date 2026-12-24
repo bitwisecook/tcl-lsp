@@ -825,11 +825,11 @@ impl Reads<'_> {
     }
 
     /// What `expr`, a command whose result is true, or a count of at least
-    /// `count`, has written.
+    /// `count` where it counts what it wrote, has written.
     fn truthy_outputs(
         &self,
         expr: &ExprNode,
-        count: Option<usize>,
+        count: usize,
         base: u32,
         facts: Option<&Facts>,
     ) -> Option<TruthyOutputs> {
@@ -884,7 +884,9 @@ impl Reads<'_> {
             usize::MAX
         } else {
             let traits = call.semantics.traits;
-            count.filter(|_| traits.contains(Traits::CONDITIONAL_VARIABLE_WRITE))?
+            traits
+                .contains(Traits::CONDITIONAL_VARIABLE_WRITE)
+                .then_some(count)?
         };
         let names = call
             .arg_roles()?
@@ -2129,10 +2131,10 @@ fn local_predicate_edges(
 
 /// The command whose result is true wherever `expr` is `truth`, with the count
 /// it is at least where `expr` compares it with one.
-fn truthy_command(expr: &ExprNode, truth: bool) -> Option<(&ExprNode, Option<usize>)> {
+fn truthy_command(expr: &ExprNode, truth: bool) -> Option<(&ExprNode, usize)> {
     use crate::expr_ast::BinOp;
     let (op, left, right) = match expr {
-        ExprNode::Command { .. } => return truth.then_some((expr, None)),
+        ExprNode::Command { .. } => return truth.then_some((expr, 1)),
         ExprNode::Binary { op, left, right } => (op, left, right),
         _ => return None,
     };
@@ -2143,11 +2145,11 @@ fn truthy_command(expr: &ExprNode, truth: bool) -> Option<(&ExprNode, Option<usi
     let least = match (op, truth) {
         (BinOp::Eq | BinOp::Ge, true) | (BinOp::Ne | BinOp::Lt, false) => value,
         (BinOp::Gt, true) | (BinOp::Le, false) => value.checked_add(1)?,
-        (BinOp::Ne, true) | (BinOp::Eq, false) if value == 0 => return Some((left, None)),
+        (BinOp::Ne, true) | (BinOp::Eq, false) if value == 0 => 1,
         _ => return None,
     };
     let count = usize::try_from(least).ok().filter(|&count| count > 0)?;
-    Some((left, Some(count)))
+    Some((left, count))
 }
 
 /// Which half of `expr` ([`Condition::split`]) a command it tests returns 0 in.
