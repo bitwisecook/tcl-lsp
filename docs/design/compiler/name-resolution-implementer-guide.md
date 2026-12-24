@@ -2518,9 +2518,11 @@ original stored-result recipe and rewrite eligibility independently.
 Stored and returned expression constants need their output protocol too.
 `ConstValue` preserves contents, so strict SCCP replaces a retained result
 instruction with a raw literal only where
-`expression_rewrite::contents_only_result_equivalence` admits it: a pooled
-constant tree, or an arithmetic operator whose evaluated result is an integer.
-Normalisation, double, comparison and logical results keep their instruction.
+`expression_rewrite::contents_only_result_equivalence` admits it: any evaluated
+result whose native syntax is known. The evaluator owns the string, and answers
+none where it is not certain: a double whose spelling the program may change
+through `tcl_precision`, or a parenthesised literal such as `(0x10)`, which the
+compiled command returns as written from 8.5.
 Semantic values and consumed branch truth have separate purposes; faithful
 codegen can retain the original selected native instruction recipe.
 `expression_rewrite_equivalence` additionally compares the original and proposed
@@ -4195,14 +4197,12 @@ rather than borrowing the paired-list selector.
 `expression_rewrite::expression_result_protocol_equivalence` compares the
 retained prepared result instruction family separately from mathematical
 values and operand effects. A contents-only replacement carries no native
-normalisation or fresh result allocation, so the query admits it only where
+normalisation or fresh result allocation, so this query admits it only where
 the difference is confined to object identity and representation: a pooled
 constant tree, which C already compiles to the same literal, or an operator
-that always yields an integer. `contents_only_result_equivalence` also admits
-an arithmetic result whose evaluated value is an integer (wide or bignum),
-whose canonical spelling C generates identically. A double stays refused: in
-C 8.6 its spelling follows `tcl_precision` when its string is generated.
-Comparison, logical and normalised-operand results stay refused. SCCP
+that always yields an integer. `contents_only_result_equivalence` admits every
+evaluated result, because the evaluator answers none where the string is not
+certain, such as a double in a program that may set `tcl_precision`. SCCP
 stored/returned execution constants and the optimiser's whole-expression fold
 entry evaluate first and then use this query. A proved operand conversion
 that succeeds during that evaluation changes only the operand's internal
