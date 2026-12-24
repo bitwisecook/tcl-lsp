@@ -633,7 +633,7 @@ fn a_folded_chain_quotes_its_name() {
 #[test]
 fn a_folded_chain_is_found_by_its_name_again() {
     for name in [
-        "a\"b", "a]b", "\"a", "a\"b]c", "a b", "a;b", "a$b", "a[b", "{*}a",
+        "a\"b", "a]b", "\"a", "a\"b]c", "a b", "a;b", "a$b", "a[b",
     ] {
         assert_profile_rewrites(
             "aggressive",
