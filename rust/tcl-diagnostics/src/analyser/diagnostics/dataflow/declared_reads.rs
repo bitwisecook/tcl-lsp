@@ -667,7 +667,8 @@ impl Analyser {
 
 /// Whether the value `read` takes is what a command stores only if it
 /// succeeds, as `regexp` and `string is -failindex` do. Its result, which may
-/// be tested apart from the read, says whether it did.
+/// be tested apart from the read, says whether it did. A `switch` has no such
+/// result, and `-matchvar` is stored for certain only where an arm always runs.
 fn written_on_success(
     fu: &tcl_unit::api::FunctionUnit,
     read: tcl_lowering::ssa::SsaReadReference,
@@ -691,9 +692,11 @@ fn written_on_success(
         return false;
     };
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    registry
-        .invocation_traits(command, &args, registry.own_surface_query())
-        .contains(tcl_registry::Traits::CONDITIONAL_VARIABLE_WRITE)
+    super::spelled_reads::always_runs_an_arm(command, &args, registry).unwrap_or_else(|| {
+        registry
+            .invocation_traits(command, &args, registry.own_surface_query())
+            .contains(tcl_registry::Traits::CONDITIONAL_VARIABLE_WRITE)
+    })
 }
 
 /// The version `read` takes, or the one its statement uses where the reference

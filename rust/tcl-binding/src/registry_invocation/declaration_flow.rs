@@ -1056,6 +1056,11 @@ fn retain_declared_variable_roles(
         ) {
             continue;
         }
+        // A case command's outputs are written as it enters an arm.
+        if matches!(&selected.flow, ScriptBodyFlow::CaseBodies(case) if case.outputs.contains(&argument))
+        {
+            continue;
+        }
         let Some(EffectiveInvocationWord::Literal(name)) = values.get(argument + 1) else {
             if matches!(role, ArgRole::VarWrite | ArgRole::LoopVarList) {
                 selected.effects.unknown_writes = true;

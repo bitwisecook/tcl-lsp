@@ -57,6 +57,28 @@ fn authored_span(base: u32, start: usize, len: usize) -> Span {
     Span::new(offset(start), offset(start + len))
 }
 
+/// Whether a case command runs one of its arms whatever its subject is, or
+/// `None` where the call is no case command.
+pub(super) fn always_runs_an_arm(
+    head: &str,
+    args: &[&str],
+    registry: Registry<'_>,
+) -> Option<bool> {
+    let (case, layout) = registry.case_invocation(head, args, registry.own_surface_query())?;
+    let last = if let Some(list) = layout.clause_list_index {
+        let list = *args.get(list)?;
+        split_case_list(list, &case.shape())
+            .last()
+            .and_then(|clause| list.get(clause.pattern?.content_range()))
+    } else {
+        layout
+            .inline_clause_start
+            .and_then(|start| case.inline_clauses(args, start))
+            .and_then(|clauses| args.get(clauses.last()?.pattern_index).copied())
+    };
+    Some(last.is_some_and(|pattern| case.exhaustive_keyword_patterns.contains(&pattern)))
+}
+
 /// Whether the call runs one of its words once per pass.
 pub(super) fn is_loop(head: &str, args: &[&str], registry: Registry<'_>) -> bool {
     registry.clause_plan(head, args).is_some_and(|plan| {

@@ -25,6 +25,7 @@ use super::{
 use crate::command_binding::cfg::Function as CfgFunction;
 use crate::command_binding::ir::Statement;
 use tcl_lexer::LexerConfig;
+use tcl_registry::ArgRole;
 use tcl_registry::facts::FactView;
 
 /// Where a function writes names the program computes, for advice about a
@@ -138,18 +139,44 @@ pub fn substitutes_only_shipped_commands(
     config: LexerConfig,
 ) -> bool {
     stmt.tokens().is_some_and(|tokens| {
-        tokens
-            .argv_texts
-            .iter()
-            .all(|word| spells_only_shipped_commands(word, registry, config, 0))
+        tokens.argv_texts.iter().all(|word| {
+            substituted_commands_all(word, config, 0, &|head, _| {
+                registry
+                    .get(tcl_syntax::naming::without_leading_colons(head))
+                    .is_some()
+            })
+        })
     })
 }
 
-fn spells_only_shipped_commands(
+/// Whether no command `text` substitutes, as it is spelled, may set or remove
+/// a variable of the frame it runs in.
+pub(super) fn sets_no_variable(text: &str, registry: FactView<'_>) -> bool {
+    substituted_commands_all(text, super::lexer_config_for(registry), 0, &|head, args| {
+        let roles = [
+            ArgRole::VarWrite,
+            ArgRole::Body,
+            ArgRole::Expr,
+            ArgRole::CommandPrefix,
+        ];
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        !head.contains(['$', '['])
+            && registry
+                .get_for_surface(head, registry.own_surface_query())
+                .is_none_or(|spec| spec.frame_effect.is_none())
+            && roles
+                .iter()
+                .all(|&role| registry.arg_indices_for_role(head, &args, role).is_empty())
+    })
+}
+
+/// Whether `accepts` holds for the head and arguments of every command `word`
+/// substitutes, at any depth.
+fn substituted_commands_all(
     word: &str,
-    registry: FactView<'_>,
     config: LexerConfig,
     depth: u32,
+    accepts: &dyn Fn(&str, &[String]) -> bool,
 ) -> bool {
     if tcl_source::limits::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
         return false;
@@ -160,13 +187,13 @@ fn spells_only_shipped_commands(
             tcl_source::segment::segment_commands_with_offset_and_config(script, 0, config)
         })
         .all(|command| {
-            command.texts.first().is_none_or(|head| {
-                registry
-                    .get(tcl_syntax::naming::without_leading_colons(head))
-                    .is_some()
-            }) && command
+            command
                 .texts
-                .iter()
-                .all(|word| spells_only_shipped_commands(word, registry, config, depth + 1))
+                .split_first()
+                .is_none_or(|(head, args)| accepts(head, args))
+                && command
+                    .texts
+                    .iter()
+                    .all(|word| substituted_commands_all(word, config, depth + 1, accepts))
         })
 }

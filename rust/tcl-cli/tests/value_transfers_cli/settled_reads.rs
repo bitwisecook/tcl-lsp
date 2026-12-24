@@ -523,3 +523,43 @@ fn w210_a_script_built_as_a_list_sets_what_it_names_2684() {
         ],
     );
 }
+
+#[test]
+fn w210_an_expression_held_as_text_sets_only_what_it_names() {
+    check(
+        "8.4",
+        &[
+            ("proc p {} {expr \"\\[lindex 1 0\\]\"; return $x}\np", true),
+            (
+                "proc p {} {set c {[lindex 1 0] < 3}; expr $c; return $x}\np",
+                true,
+            ),
+            ("proc p {} {expr \"\\[set x 1\\]\"; return $x}\np", false),
+        ],
+    );
+}
+
+#[test]
+fn w210_a_switch_stores_its_match_only_as_an_arm_runs() {
+    let after = |arms: &str| {
+        format!("proc p s {{switch -regexp -matchvar x -- $s {arms}; return $x}}\np k")
+    };
+    let kept = "proc p s {set x 1; switch -regexp -matchvar x -- $s {^z {}}; return $x}\np k";
+    check_against_tclsh(
+        "8.5",
+        &at_x(vec![
+            (after("{^z {}}"), true),
+            (after("{^z {} default {}}"), false),
+            (after("^z {} default {}"), false),
+            (after("^z {} ^y {}"), true),
+            (kept.to_owned(), false),
+        ]),
+    );
+    for (dialect, _) in tclshs_from("8.5") {
+        assert_eq!(
+            diagnostics_at(kept, dialect, &["W220"]),
+            vec![],
+            "{dialect}: the first value is what an unmatched switch leaves"
+        );
+    }
+}
