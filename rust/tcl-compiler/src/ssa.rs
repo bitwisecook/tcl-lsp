@@ -2198,14 +2198,32 @@ fn uses_in_assignment(
             rod.insert(norm.to_owned());
         }
     };
+    // The target word is substituted whole, the index of a static array too:
+    // `set arr($i) 1` reads `i`.
+    if let Statement::AssignConst {
+        name,
+        name_braced: false,
+        ..
+    }
+    | Statement::AssignExpr {
+        name,
+        name_braced: false,
+        ..
+    }
+    | Statement::AssignValue {
+        name,
+        name_braced: false,
+        ..
+    }
+    | Statement::Incr {
+        name,
+        name_braced: false,
+        ..
+    } = stmt
+    {
+        vars_found.extend(scanner.scan_word(name, registry));
+    }
     match stmt {
-        Statement::AssignConst {
-            name, name_braced, ..
-        } => {
-            if is_dynamic_write_target(name, *name_braced) {
-                vars_found.extend(scanner.scan_word(name, registry));
-            }
-        }
         Statement::AssignExpr {
             name,
             name_braced,
@@ -2213,9 +2231,7 @@ fn uses_in_assignment(
             ..
         } => {
             vars_found.extend(scanner.scan_expression(expr, registry));
-            if is_dynamic_write_target(name, *name_braced) {
-                vars_found.extend(scanner.scan_word(name, registry));
-            } else {
+            if !is_dynamic_write_target(name, *name_braced) {
                 note_reads_own(name, *name_braced, scanner, vars_found, reads_own_def);
             }
         }
@@ -2235,9 +2251,7 @@ fn uses_in_assignment(
             // `puts [list [expr {0 in $x}]]` does. Same owner, one more
             // statement kind — not a second recovery.
             scan_nested_substitution_words(tokens.as_ref(), scanner, registry, vars_found);
-            if is_dynamic_write_target(name, *name_braced) {
-                vars_found.extend(scanner.scan_word(name, registry));
-            } else {
+            if !is_dynamic_write_target(name, *name_braced) {
                 note_reads_own(name, *name_braced, scanner, vars_found, reads_own_def);
             }
         }
@@ -2248,9 +2262,7 @@ fn uses_in_assignment(
             amount_braced,
             ..
         } => {
-            if is_dynamic_write_target(name, *name_braced) {
-                vars_found.extend(scanner.scan_word(name, registry));
-            } else {
+            if !is_dynamic_write_target(name, *name_braced) {
                 // `incr a` names the cell it mutates; there is no `$a` word.
                 let norm = scanner.canonical_name_braced(name, *name_braced);
                 if !norm.is_empty() {

@@ -589,3 +589,33 @@ fn a_value_a_try_handler_receives_is_kept() {
     let cases: Vec<_> = cases.iter().map(|(s, e, r)| (s.as_str(), *e, *r)).collect();
     assert_rewrites("8.6", &cases);
 }
+
+/// The index of an array write is read before the write (#3439).
+#[test]
+fn a_store_only_an_array_index_reads_is_kept() {
+    for write in [
+        "set arr($i) 1",
+        "set arr(${i}) 1",
+        "set arr(1,$i) 1; set arr(1) 1",
+        "set arr($i) [list 1]",
+        "set arr($i) [expr {[llength {a b}] - 1}]",
+        "incr arr($i)",
+        "foreach arr($i) {0 1} {}",
+        "foreach {x y} {5 6} arr($i) {0 1} {}",
+        "if {$q} {set arr($i) 1}",
+    ] {
+        let source = format!(
+            "proc p {{{{q 1}}}} {{set i 1; {write}; set i 2; return $i$arr(1)}}\nputs [p]\nputs [p 2]\n"
+        );
+        let top = format!("set q 1; set i 1; {write}; set i 2; puts $i$arr(1)\n");
+        assert_rewrites("8.4", &[(&source, "21\n21\n", ""), (&top, "21\n", "")]);
+    }
+    assert_bodies(
+        "8.4",
+        &[(
+            "set i 1; set {arr($i)} 1; set i 2; puts $i[info exists {arr($i)}]",
+            "21",
+            "",
+        )],
+    );
+}
