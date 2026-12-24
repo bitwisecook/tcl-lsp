@@ -762,3 +762,19 @@ fn issue_2950_a_document_cut_short_keeps_its_earlier_commands() {
     assert_reported("tcl8.6", source, "E003", "string length");
     assert_reported("tcl8.6", source, "E202", "missing");
 }
+
+/// `foreach` holds its list before the loop runs, so code the body calls
+/// cannot turn an integer element into a string.
+#[test]
+fn issue_3515_a_foreach_element_keeps_its_type_when_the_body_runs_unseen_code() {
+    for unseen in ["mk 1", "$n"] {
+        let source = format!(
+            "proc q {{n}} {{\n    set l {{}}\n    lappend l [llength $n]\n    \
+             foreach p $l {{\n        puts [expr {{$p - 2}}]\n        {unseen}\n    }}\n}}\n\
+             proc mk {{x}} {{return [$x a]}}\n"
+        );
+        assert_silent("tcl8.6", &source, &["S100", "S101"]);
+    }
+    let string = "proc q {n} {\n    set p [string trim $n]\n    puts [expr {$p - 2}]\n}\n";
+    assert_reported("tcl8.6", string, "S100", "'p'");
+}

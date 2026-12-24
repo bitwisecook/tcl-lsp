@@ -24,6 +24,7 @@
   makeBinaryWrapper,
   pkg-config,
   rust_1_100,
+  sqlite,
   versionCheckHook,
   revision,
 }:
@@ -67,8 +68,11 @@ rust_1_100.packages.stable.rustPlatform.buildRustPackage {
     pkg-config
   ];
 
-  # nixpkgs has every Rust package link its own AWS-LC.
-  buildInputs = [ aws-lc ];
+  # nixpkgs has every Rust package link its own AWS-LC and SQLite.
+  buildInputs = [
+    aws-lc
+    sqlite
+  ];
 
   env = {
     TCL_LSP_VERSION = version;
