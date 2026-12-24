@@ -3267,10 +3267,11 @@ STOPPED 2026-12-24T10:33Z: all work pushed
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
-- Owner: Codex Cloud / GPT-6 / 6b22891b-121c-83ed-8ada-4fcee498d06c
-- State: handing off
-- Last check-in: 2026-12-16T15:52Z
-- Synced to rust at: `b5e92b192f2f1cba8001550f5f19ce4aa6bc09ca` (#2177 replay), `32922c361` (other replays)
+- Owner: Claude Code cloud / Opus 5.6 / session_017u5g3MAkHASp9M511T7T5Y (from Codex Cloud / GPT-6 / 6b22891b)
+- State: active
+- Last check-in: 2026-12-24T11:58Z
+- Working on (2026-12-24): all nine open issues of the owners table, before 2.2.8 as the maintainer asked at 11:54Z. Branch `claude/project-thread-ixmpcz` and `claude/2.2.8-12-*`. Order: #2933, #3004, #3016, #2999, #3011, #3000, #2997 with #2129, #2998.
+- Synced to rust at: `efd65ec11` (2026-12-24); before that `b5e92b192f2f1cba8001550f5f19ce4aa6bc09ca` (#2177 replay), `32922c361` (other replays)
 - Claimed: #2177 (C22, C58, C63, C64 and legacy `case`, verified complete); #2933 C167 (runtime candidates); C55 / #2127 (verified); #3000 (C36, C56, C57, C66, C67, C165, baseline recorded); #2999 (C35/C156 baseline recorded); #3004 (C54 verified, C159 baseline recorded); #3011 (C144/C145 baseline recorded); #2997/#2129 (C206 verified; ingress baselines recorded); #3016 (C182 baseline recorded); #2998 (C29/C30 upstream recheck and retries recorded).
 - Branches & PRs:
   - #2177 [PR #3049](https://github.com/bitwisecook/tcl-lsp/pull/3049) from `codex/2.2.8-12-2177`, head `27b3e1bb0`. Exact-head CI and performance passed, all review threads are clear, and both local gates passed with 30 smokes. `rust` at `c700a85c8` had no changes to the PR paths after the last sync. Ordinary merge `b5e92b192f2f1cba8001550f5f19ce4aa6bc09ca` landed on `rust`. Detached clean build and pinned replay passed. Exact evidence is recorded below.
