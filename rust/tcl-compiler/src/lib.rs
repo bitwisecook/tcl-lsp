@@ -86,6 +86,7 @@ pub mod analyses;
 pub mod auto_path_eval;
 pub mod backend_registry;
 pub mod bounded_set;
+pub mod carried;
 pub mod cell_reads;
 pub mod cfg;
 pub mod cfg_builder;

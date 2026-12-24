@@ -357,6 +357,7 @@ fn run_all_checks_with_solved_options(
         bigip_version,
     );
 
+    place_in_document(cu, &mut out);
     // Deterministic ordering (producers emit in `HashMap`-iteration order);
     // see [`sort_diagnostics`].
     sort_diagnostics(&mut out);
@@ -625,6 +626,22 @@ fn push_irules_flow_checks(
     }
     for w in find_generic_static_name_warnings(cu, dialect, generic_patterns) {
         out.push(Diagnostic::from_irules_check(&w));
+    }
+}
+
+/// Move each finding in a carried script ([`crate::carried`]) to the
+/// statement that runs the script, without the fixes that would edit its text.
+pub fn place_in_document(cu: &CompilationUnit, out: &mut [Diagnostic]) {
+    if !out.iter().any(|d| crate::carried::is_carried(d.span)) {
+        return;
+    }
+    let sites = crate::carried::written_sites(&cu.ir_module);
+    for d in out {
+        if crate::carried::is_carried(d.span) {
+            d.span = crate::carried::written_span(d.span, &sites);
+            d.fixes.clear();
+            d.replacement = None;
+        }
     }
 }
 
