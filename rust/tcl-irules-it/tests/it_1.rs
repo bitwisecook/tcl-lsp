@@ -32,6 +32,8 @@ mod object_refs;
 mod resolve_args;
 #[path = "it_1/response_commitment.rs"]
 mod response_commitment;
+#[path = "it_1/retry_reentry.rs"]
+mod retry_reentry;
 #[path = "it_1/script_bearing_args.rs"]
 mod script_bearing_args;
 #[path = "it_1/source_context.rs"]

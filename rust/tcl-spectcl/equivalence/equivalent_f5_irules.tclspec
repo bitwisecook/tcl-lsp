@@ -12071,7 +12071,7 @@ of the TCP::collect and TCP::release commands.}
 
 command HTTP::request {
     available {f5-irules}
-    traits {CSE_CANDIDATE REQUIRES_HTTP_CONTEXT}
+    traits {CSE_CANDIDATE REQUIRES_HTTP_CONTEXT CAPTURES_HTTP_REQUEST}
 
     side_effect HttpHeader -reads -side Both
 
@@ -12188,7 +12188,7 @@ command HTTP::response {
 
 command HTTP::retry {
     available {f5-irules}
-    traits {REQUIRES_HTTP_CONTEXT DIAGRAM_ACTION}
+    traits {REQUIRES_HTTP_CONTEXT DIAGRAM_ACTION REPLAYS_HTTP_REQUEST}
 
     side_effect HttpHeader -writes -side Server
 

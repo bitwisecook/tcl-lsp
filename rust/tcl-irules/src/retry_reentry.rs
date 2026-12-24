@@ -23,11 +23,11 @@ use tcl_binding::word_subst::parse_command_substitution_with_config;
 use tcl_expr::ast::{BinOp, ExprNode};
 use tcl_expr::expr::parser::parse_expr_for_profile;
 use tcl_lexer::{LexerConfig, Span, TokenType};
-use tcl_registry::CommandRegistry;
 use tcl_registry::events::{
     closed_braced_argument_words, top_level_when_handlers_with_registry_and_head_resolver,
 };
-use tcl_registry::model::SpecKey;
+use tcl_registry::hooks::LoweringHookId;
+use tcl_registry::{CommandRegistry, CommandSpec, Traits};
 use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_config};
 
 /// The source location of a retry that can re-enter its response handler.
@@ -110,13 +110,14 @@ fn unbounded_site(
     let retry = match proof.response.as_slice() {
         [retry] => retry,
         [retry, tail]
-            if tail.args().is_empty() && is_command(tail, registry, &proof.realm, "return") =>
+            if tail.args().is_empty()
+                && has_hook(tail, registry, &proof.realm, LoweringHookId::Return) =>
         {
             retry
         }
         _ => return None,
     };
-    if !is_command(retry, registry, &proof.realm, "HTTP::retry") {
+    if !replays_request(retry, registry, &proof.realm) {
         return None;
     }
     (simple_var_argument(source, retry, proof.config) == Some(name))
@@ -148,7 +149,7 @@ fn request_reset_site(
     let [guard] = proof.response.as_slice() else {
         return None;
     };
-    if !is_command(guard, registry, &proof.realm, "if") || guard.args().len() != 2 {
+    if !has_hook(guard, registry, &proof.realm, LoweringHookId::If) || guard.args().len() != 2 {
         return None;
     }
     let closed =
@@ -167,10 +168,10 @@ fn request_reset_site(
     let [increment, retry] = body.as_slice() else {
         return None;
     };
-    if !is_command(increment, registry, &proof.realm, "incr")
+    if !has_hook(increment, registry, &proof.realm, LoweringHookId::Incr)
         || !matches!(increment.args(), [name] if name == counter)
         || increment.arg_single_token() != [true]
-        || !is_command(retry, registry, &proof.realm, "HTTP::retry")
+        || !replays_request(retry, registry, &proof.realm)
     {
         return None;
     }
@@ -188,7 +189,9 @@ fn saved_request_variable<'a>(
     realm: &CommandBindingRealm,
     config: LexerConfig,
 ) -> Option<&'a str> {
-    if !is_command(command, registry, realm, "set") || command.arg_single_token() != [true, true] {
+    if !has_hook(command, registry, realm, LoweringHookId::Set)
+        || command.arg_single_token() != [true, true]
+    {
         return None;
     }
     let [name, _] = command.args() else {
@@ -204,12 +207,10 @@ fn saved_request_variable<'a>(
     let capture_span = tcl_lexer::word_span_at(source, capture.span);
     let (getter, arguments) =
         parse_command_substitution_with_config(source.get(capture_span.as_range())?, config)?;
-    let request_getter = SpecKey::new(registry.get("HTTP::request")?);
     (arguments.is_empty()
         && registry
             .get(realm.head_words(&getter, capture.span.start()).resolved)
-            .map(SpecKey::new)
-            == Some(request_getter))
+            .is_some_and(|spec| spec.traits.contains(Traits::CAPTURES_HTTP_REQUEST)))
     .then_some(name.as_str())
 }
 
@@ -266,7 +267,9 @@ fn reset_counter<'a>(
     registry: &CommandRegistry,
     realm: &CommandBindingRealm,
 ) -> Option<&'a str> {
-    if !is_command(command, registry, realm, "set") || command.arg_single_token() != [true, true] {
+    if !has_hook(command, registry, realm, LoweringHookId::Set)
+        || command.arg_single_token() != [true, true]
+    {
         return None;
     }
     let [name, value] = command.args() else {
@@ -292,32 +295,41 @@ fn body_commands(source: &str, span: Span, config: LexerConfig) -> Option<Vec<Se
     ))
 }
 
-fn is_command(
+fn has_hook(
     command: &SegmentedCommand,
     registry: &CommandRegistry,
     realm: &CommandBindingRealm,
-    name: &str,
+    hook: LoweringHookId,
 ) -> bool {
+    command_spec(command, registry, realm).is_some_and(|spec| spec.lowering_hook == Some(hook))
+}
+
+fn replays_request(
+    command: &SegmentedCommand,
+    registry: &CommandRegistry,
+    realm: &CommandBindingRealm,
+) -> bool {
+    command_spec(command, registry, realm)
+        .is_some_and(|spec| spec.traits.contains(Traits::REPLAYS_HTTP_REQUEST))
+}
+
+/// The spec a command written with one literal head word resolves to.
+fn command_spec<'r>(
+    command: &SegmentedCommand,
+    registry: &'r CommandRegistry,
+    realm: &CommandBindingRealm,
+) -> Option<&'r CommandSpec> {
     if command.is_partial
         || command.expand_word.is_some()
         || command.single_token_word.first() != Some(&true)
     {
-        return false;
+        return None;
     }
-    let Some(head) = command
+    let head = command
         .argv
         .first()
-        .filter(|token| matches!(token.kind, TokenType::Esc | TokenType::Str))
-    else {
-        return false;
-    };
-    let Some(expected) = registry.get(name).map(SpecKey::new) else {
-        return false;
-    };
-    registry
-        .get(realm.head_words(command.name(), head.span.start()).resolved)
-        .map(SpecKey::new)
-        == Some(expected)
+        .filter(|token| matches!(token.kind, TokenType::Esc | TokenType::Str))?;
+    registry.get(realm.head_words(command.name(), head.span.start()).resolved)
 }
 
 pub(crate) fn is_simple_local(name: &str) -> bool {
