@@ -3655,6 +3655,7 @@ fn a_pack_is_applied_whole_or_not_at_all() {
         "set a 1\nset b 2\nset c 3\nputs [expr {$a + $argc}]\nputs $b\nputs $c",
         "set a x\nset b y\nset c z\nputs $c\nputs [string length $a$argc]\nputs [info exists b]",
         "proc p {n} {set w 0; set m 41; set s 41; puts [expr {$m + $n}]; puts $s}\np 0",
+        "proc p {} {\nset t 0\nset u 5\nset c 10; foreach t $c {puts x}\nputs \"$t $u\"\n}\np",
     ] {
         rewrites_that_behave_alike(program, &["--profile", "full"]);
     }
