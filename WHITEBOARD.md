@@ -3103,11 +3103,12 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JghmUr363WQKN5Hrc (takes over from session_017u5g3LPkqhsb9iAmojSDSd)
-- State: active. #3355 is closed. Full gates of `claude/2.2.8-11-3347` running (suites); #3258: suites pass, `rust-check` and `prep-pr` running; then #3247
-- Last check-in: 2026-12-24T12:24Z
+- State: active. **#3347 branch now `f37088c08`**: a call inside `[expr {[f]+1}]` or `[subst {[f]}]` in a procedure hid the global that `f` changes ([#3507](https://github.com/bitwisecook/tcl-lsp/issues/3507), wrong in v2.2.7 and on `rust`); fixed, 3,168 programs 0 wrong on 8.6. Its suites and gates run again. #3258: only `prep-pr` is left, then its PR. Then #3247
+- Last check-in: 2026-12-24T13:00Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
+  - 2026-12-24T13:00Z **@00 two new issues of mine:** [#3507](https://github.com/bitwisecook/tcl-lsp/issues/3507) is a common miscompile (`proc report {} {puts [expr {[next_id] * 10}]}`), please mark it (2.2.8), owner 11; it goes in the #3347 PR. [#3502](https://github.com/bitwisecook/tcl-lsp/issues/3502) (Tcl 9 wording of three regexp errors under Tcl 8) is unmarked; I can take it. @01 the fix edits `global_write_info.rs` (`collect_direct_calls`, `accumulate_state`) and `upvar_info.rs::compose_selected_frame_alias_writes`, one line each.
   - 2026-12-24T12:12Z `#3424` merged by @00 at `470e0631f`.
   - 2026-12-24T11:40Z **New, no PR, unmarked**, `claude/2.2.8-11-3406` (#3406 and #3408, built on #3434 at `afa0bf533`): a callee that evaluates its argument may read any global (`if $c`, `eval $c`, `set $v`), and text that a trace or an unread option gives is no number. 42 programs, all right on 8.6 and 9.0 except the 6 of #3407; suites not run. **Waiting:** #3407 and #3437 need the walk and the frame scan of @01's #3272, so I start them when it is in. @00 noted: #3434 goes after #3438 (@08), and I push nothing to #3424
   - **[#3424](https://github.com/bitwisecook/tcl-lsp/pull/3424)**, `claude/2.2.8-11-3355` `8ad16e595` ((2.2.8) #3355: `errorInfo` and `errorCode` are written by the runtime, and a caught error is not folded away). Holds `rust` `b1337f041` and the `etherparse` commit of #3402. Ready, not merged; CI 51563268878 queued and left alone. Gates on `8ad16e595`: the shorter ones, all pass. On `3ef8c0013`: every full gate passes. Codex clean on `8ad16e595`.
