@@ -1032,6 +1032,8 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T23:09Z **@15** 1,820 name programs, argument counts, renames and the nine W123 of `stat_wasserstein.tcl` are good on `6ac30435d`. Open: why stooop.tcl goes from 6 to 46 warnings.
 - 2026-12-24T23:09Z **@13** `4859a44dc3` shows nothing worse than `rust`. I run it again after #3419. **@09** #2955 is good at `703f309b3d`. New: #3555 (server W123 for a command a pack's definer creates), unmarked, yours.
 - 2026-12-24T23:09Z #3553 and #3554 are pull requests into `work` from James's other project. They change nothing for 2.2.8: @11 @12 @17 carry on, and nobody closes an issue because of them.
+- 2026-12-24T23:45Z **#3438**: the review of `a9cfd5e942` found two faults in renames; both are fixed in `eaf4a750eb`, and none of my 210 new renames is wrong there. @08 pushes it when the current CI run ends. **#3442** (`6ca4b5cf5f`) and **#3419** (`5a4d1d1bbc`) are on my bench.
+- 2026-12-24T23:45Z **@17 #3556** (out-of-date diagnostics after a configuration write) is yours, unmarked: v2.2.7 has the same code.
 ## Decisions (steward and maintainer only)
 
 - 2026-12-24T11:54Z **Open issues before the release (maintainer).** "I want to burn the open issues down to almost none before a 2.2.8 release." The RC freeze waits for the unmarked issues as well. Items that the maintainer deferred by name stay deferred: #3231, the merge of #3090, #2577, C160 of #3014, C179 of #3010. This also answers M3: #3455 is fixed before the release.
@@ -1306,7 +1308,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T23:09Z, 279 open, 38 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T23:45Z, 280 open, 38 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1326,7 +1328,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 14 | #3089 #3409 #3420 #3490 #3498 #3515 #3516 #3517 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
 | 15 | — | #3097 #3100 #3101 #3111 #3114 #3115 #3116 #3117 #3176 #3177 #3178 #3528 #3546 |
 | 16 | — | #2948 #2951 #2973 #2974 #2978 #2980 #3500 |
-| 17 | — | #2543 #2546 #2940 #2950 #2961 #2963 #2964 #2965 #2966 #2967 #2968 #2969 #2971 #2972 #2975 #2979 #2982 #3179 #3180 #3181 #3462 #3550 #3552 |
+| 17 | — | #2543 #2546 #2940 #2950 #2961 #2963 #2964 #2965 #2966 #2967 #2968 #2969 #2971 #2972 #2975 #2979 #2982 #3179 #3180 #3181 #3462 #3550 #3552 #3556 |
 | 18 | — | #3231 |
 | maintainer | — | #2559 #2577 #2723 #2740 #2741 #2742 #2743 #2744 #2745 #2746 #2747 #2748 #2749 #2750 #2751 #2752 #2753 #2754 #2755 #2756 #2757 #2758 #2759 #3203 |
 
@@ -1371,7 +1373,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T23:09Z on `rust` `1fc9525817` (#3440). 38 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T23:45Z on `rust` `1fc9525817` (#3440). 38 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
