@@ -1548,6 +1548,14 @@ impl DialectProfile {
         }
     }
 
+    /// Whether this profile's core wrote its ancestor's commands again (Jim).
+    /// They are named and write as the ancestor's do, but a result can
+    /// differ: `concat abc {}` is `abc ` under jimsh 0.82.
+    #[must_use]
+    pub fn reimplements_its_ancestor(&self) -> bool {
+        self.reimplementation_points() != CorePoints::NONE
+    }
+
     /// The points of a core that reimplements its ancestor's commands (Jim):
     /// its own, then the ancestor's at the anchor.
     fn reimplementation_points(&self) -> CorePoints<'static> {

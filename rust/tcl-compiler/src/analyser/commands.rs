@@ -9027,21 +9027,6 @@ mod tests {
         assert_eq!((calls("h"), calls("abs")), (2, 1));
     }
 
-    #[test]
-    fn expression_substitution_runs_its_commands() {
-        let src = "proc p {} {puts $([set long 7] + 1); return $long}\nputs $([string length])\n";
-        let mut a = Analyser::new();
-        let r = a.analyse(src, "jim");
-        assert!(r.global_scope.children[0].variables.contains_key("long"));
-        assert_eq!(
-            r.diagnostics
-                .iter()
-                .map(|found| found.code.as_str())
-                .collect::<Vec<_>>(),
-            ["E002"]
-        );
-    }
-
     /// A math function used before its introducing release is W002 (the
     /// `::tcl::mathfunc::<name>` command does not exist in the older core):
     /// `min` is 8.5+, the `is*` classification family is 9.0+.

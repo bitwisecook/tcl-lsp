@@ -835,6 +835,16 @@ impl FoldOps<'_> {
         op == BinOp::Mod && wide(left) == Some(i64::MIN) && wide(right) == Some(-1)
     }
 
+    /// Whether `op` shifts by `right` places, none of them in a wide. Jim takes
+    /// the count modulo 64: `1 >> 64` is `1` under jimsh 0.82, not `0`.
+    fn shifts_past_a_wide(&self, op: BinOp, right: &FoldValue) -> bool {
+        matches!(op, BinOp::LShift | BinOp::RShift)
+            && !matches!(
+                strict_number_for_dialect(right, self.octal, self.numbers),
+                Some(TclValue::Int(0..64))
+            )
+    }
+
     /// A dialect-only fold has no BIG-IP build to select. Preserve runtime
     /// dispatch for functions measured unavailable on TMM.
     fn math_requires_tmm_release(&self, name: &str) -> bool {
@@ -943,7 +953,10 @@ impl tcl_syntax::expr::ExprOps for FoldOps<'_> {
         // omits the boolean coercion `to_number`/`parse_literal` add, and
         // additionally honours the dialect's leading-zero rule (see its doc).
         self.within_tower(&[&left, &right])?;
-        if self.tower != Tower::Widens && self.is_trapping_wide_remainder(op, &left, &right) {
+        if self.tower != Tower::Widens
+            && (self.is_trapping_wide_remainder(op, &left, &right)
+                || self.shifts_past_a_wide(op, &right))
+        {
             return Err(());
         }
         let a = strict_number_for_dialect(&left, self.octal, self.numbers).ok_or(())?;
@@ -2123,7 +2136,10 @@ impl tcl_syntax::expr::ExprOps for ExprServices<'_> {
         right: FoldValue,
     ) -> Result<FoldValue, ExprStop> {
         self.tower(&[&left, &right])?;
-        if self.widens != Some(true) && self.fold.is_trapping_wide_remainder(op, &left, &right) {
+        if self.widens != Some(true)
+            && (self.fold.is_trapping_wide_remainder(op, &left, &right)
+                || self.fold.shifts_past_a_wide(op, &right))
+        {
             return Err(ExprStop::Declined(self.tower_reason()));
         }
         if matches!(op, BinOp::Div | BinOp::Mod) && self.divides_integers_by_zero(&left, &right) {

@@ -1152,16 +1152,3 @@ fn jim_compact_renames_inside_an_expression_substitution() {
         "proc a {} {return 4};puts [string length $([a]*1000)]"
     );
 }
-
-/// Jim 0.82 prints 8 then 7: the write in `$(…)` comes before the last read.
-#[test]
-fn jim_keeps_a_read_after_a_write_in_an_expression_substitution() {
-    let jim = tcl_registry::model::ingress::resolve_environment("jim").analyser_profile();
-    let output = minify_tcl_aggressive(
-        "set x 1\nputs $([set x 7]+1)\nputs $x",
-        jim,
-        false,
-        static_context_for("jim").commands(),
-    );
-    assert!(output.source.ends_with(";puts $x"), "{}", output.source);
-}
