@@ -19,7 +19,7 @@ the merge `ea9518b66edb38d5e61cfd50f00a14c8c1ff35e5` ("after") and its first par
 |---|---|
 | #2299 | Pass: all 15 tests of `tcl-spectcl --test i6_security_floor` on the merged tree. No program's output changes. |
 | #2453 | **Partly fixed.** Top level right; procedure, namespace, method and `global` cases still silent. |
-| #2955 | Pass at the top level. A definer nested in another body does not yet report an absent name, where `proc` does. |
+| #2955 | **Partly fixed.** The false W210 on the formals is gone in the CLI and the server. For a definer inside a procedure body, `tcl diag` reports an absent name and the server does not, though it did before. |
 | #2957 | Pass |
 | #3012 | Pass |
 | #3137 | Pass |

@@ -1616,8 +1616,8 @@
     "note": "Owner: group 3 agent (claimed 2026-12-08, session claude/beautiful-fermat-1r7ndj). 2026-12-08: blocked. On rust, lower_try barriers every try on the bytecode target ('backend has no exception-range support'), so there is no compiled try whose 9.0 chain could become 9.1's jumpTableNum. Closing needs try compiled for the bytecode target first (TclCompileTryCmd: exception ranges, handler dispatch, trap, finally), which changes what the VM executes for every try and is outside this group's 'no tcl-vm runtime semantics' brief. Owner decision needed: lift the barrier (with a VM owner) or re-scope. work-branch closure does not port (other architecture). Evidence: notes/2544/README.md. 2026-12-11: re-checked on rust fdac253532. Unchanged: lower_try still barriers every try on the bytecode target (structured.rs:884), so tcl dis prints a runtime invoke of try under both the 9.0 and the 9.1 profiles, while tclsh 9.1 compiles the handlers through jumpTableNum. Still blocked on compiling try for the bytecode target."
   },
   "2299": {
-    "status": "security deferred",
-    "note": "Shared security-floor implementation still explicitly covers only command-level codegen and dispatch fields and the row types are not processed there. Reopened and labelled from defensive source review. No live override witness run. Deferred at the user’s request while this session focuses on compiler and LSP correctness."
+    "status": "verified complete",
+    "note": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-09-3544/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2299#issuecomment-8047426459). Confirmed by the steward. Issue closed."
   },
   "2432": {
     "status": "verified complete",
@@ -1959,8 +1959,8 @@
     "owner": "2.2.8 chunk 06"
   },
   "2957": {
-    "status": "open",
-    "note": "Tracks pack hover. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "verified complete",
+    "note": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-09-3544/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2957#issuecomment-8047427278). Confirmed by the steward. Issue closed."
   },
   "2958": {
     "status": "verified complete",
@@ -2192,8 +2192,8 @@
     "note": "Tracks C144, C145. See the [residual issue index](notes/residual-issues.md) for linked evidence. Chunk 12 reproduced both standalone Tcl 8 issues on clean `32922c361`. TclVM and standalone Tcl 9 match. [Fresh replay](notes/3011/chunk-12/README.md)."
   },
   "3012": {
-    "status": "investigating",
-    "note": "Tracks C148. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "verified complete",
+    "note": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-09-3544/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3012#issuecomment-8047427497). Confirmed by the steward. Issue closed."
   },
   "3013": {
     "status": "verified complete",
@@ -2514,9 +2514,9 @@
     "note": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-09-3544/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3140#issuecomment-8047428250). Confirmed by the steward. Issue closed."
   },
   "3137": {
-    "status": "reproduced",
-    "owner": "unassigned",
-    "note": "Filed or triaged by the steward. C307. External report; steward reproduced and replied."
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 09",
+    "note": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-09-3544/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3137#issuecomment-8047427723). Confirmed by the steward. Issue closed."
   },
   "3142": {
     "status": "reproduced",
@@ -2834,9 +2834,9 @@
     "note": "PR #3414 merged at `rust` `37afd8cec2`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-37afd8cec/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3254#issuecomment-8043198503). Issue closed."
   },
   "3255": {
-    "status": "reproduced",
-    "owner": "2.2.8 chunk 02",
-    "note": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3255)"
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 09",
+    "note": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-09-3544/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3255#issuecomment-8047428491). Confirmed by the steward. Issue closed."
   },
   "3265": {
     "status": "reproduced",

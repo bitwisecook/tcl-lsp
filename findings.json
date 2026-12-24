@@ -1445,9 +1445,9 @@
   {
     "key": "C148",
     "github_issue": 3012,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Registry marks only tcltest::test as namespace-exported",
-    "evidence": "Found by group 4 during #2287. `namespace eval ::tcltest {namespace export}` lists 41 commands on pinned 8.4.20, 8.5.19 and 8.6.18 and 40 on 9.0.5 and 9.1.0 (no bytestring), including testConstraint and cleanupTests (notes/2287/group4/exports.tcl, exp-*.txt). The registry sets is_namespace_exported only on tcltest::test, so a glob `namespace import ::tcltest::*` or `::tcltest::test*` binds no other tcltest command in the realm. The fix is registry data (is_namespace_exported on the other exported tcltest specs, release-gated for bytestring); it widens imports for every glob-importing document, so it is kept out of #2287. Owner: group 4 agent."
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-09-3544/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3012#issuecomment-8047427497). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C149",
@@ -2581,9 +2581,9 @@
   {
     "key": "C307",
     "github_issue": 3137,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "ttk theme settings scripts are not highlighted properly (external, georgtree)",
-    "evidence": "External report. Reproduced by the steward on ed81f841: the `ttk::style theme settings name {...}` body is one string semantic token; `namespace eval` bodies are tokenised."
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-09-3544/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3137#issuecomment-8047427723). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C308",
@@ -3015,9 +3015,9 @@
   {
     "key": "C369",
     "github_issue": 3255,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Registry: exact completion counts `switch --` and other options as arguments, so a valid call reads as an error",
-    "evidence": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3255)"
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-09-3544/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3255#issuecomment-8047428491). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C370",
