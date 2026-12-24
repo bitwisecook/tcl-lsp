@@ -569,3 +569,95 @@ fn a_constant_in_the_empty_name_variable_inlines_cleanly() {
         assert!(out.contains(want), "{want}: {out}");
     }
 }
+
+/// Each program's `puts` once its constants are written in. The same programs
+/// run before and after on tclsh from `tcl-cli`'s `found_by_sweep.txt`.
+#[test]
+fn constants_are_written_into_the_words_that_substitute_them() {
+    crate::install_surfaces();
+    for (src, want) in [
+        // A braced word inside `[…]` substitutes nothing, so its `$x` stays
+        // (#2250). A brace inside a word or a quoted word is only text.
+        (r#"set x 5; puts "b:[list {$x}]""#, r#""b:[list {$x}]""#),
+        (
+            r#"set x 5; puts "b:[list {a $x b}]""#,
+            r#""b:[list {a $x b}]""#,
+        ),
+        (
+            r#"set x 5; puts "b:[list [list {$x}]]""#,
+            r#""b:[list [list {$x}]]""#,
+        ),
+        (
+            r#"set x 5; puts "s:[set y 1;list {$x}]""#,
+            r#""s:[set y 1;list {$x}]""#,
+        ),
+        (
+            r#"set x 5; puts "c:[list {a]b} $x]""#,
+            r#""c:[list {a]b} 5]""#,
+        ),
+        (
+            r#"set x 5; puts "b:[list {a\}b $x}]""#,
+            r#""b:[list {a\}b $x}]""#,
+        ),
+        (r#"set x 5; puts "m:[list a{$x}]""#, r#""m:[list a{5}]""#),
+        (
+            r#"set x 5; puts "w:{$x} [list {$x}] $x""#,
+            r#""w:{5} [list {$x}] 5""#,
+        ),
+        (
+            r#"set x 5; puts "q:[list "foo {$x}"]""#,
+            r#""q:[list "foo {5}"]""#,
+        ),
+        (
+            r#"set x 5; puts "q:[list "a]b" $x]""#,
+            r#""q:[list "a]b" 5]""#,
+        ),
+        // Unchanged text keeps its bytes (#2251).
+        (r#"set x 5; puts "café $x""#, r#""café 5""#),
+        (
+            r#"set x 5; puts "v:[string length é$x]""#,
+            r#""v:[string length é5]""#,
+        ),
+        // A list value stays one word in a string and is not split into
+        // arguments inside `[…]`.
+        (r#"set l {a b c}; puts "x=$l""#, r#""x=a b c""#),
+        (
+            r#"set l {a b c}; puts "r: [llength [list $l x]]""#,
+            r#""r: 2""#,
+        ),
+        // `${a($i}` is a scalar, and `$a($i)` is an element chosen at run time.
+        (r#"set {a($i} S; puts "v=${a($i}""#, r#""v=S""#),
+        (
+            r#"set i k; set a(k) D; set {a($i)} E; set {a($i} S; puts "v=$a($i)""#,
+            r#""v=$a($i)""#,
+        ),
+        (r#"set x 42; puts "a$unknown""#, r#""a$unknown""#),
+        // A whole word is quoted as its value needs.
+        ("set x 42; puts $x", "puts 42"),
+        ("set x foo_bar; puts $x", "puts foo_bar"),
+        ("set x {has space}; puts $x", "puts {has space}"),
+        ("set x {}; puts $x", "puts {}"),
+        ("set x {$a [b]}; puts $x", "puts {$a [b]}"),
+        (r#"set x "brace\}tail"; puts $x"#, r"puts brace\}tail"),
+        ("set x λ; puts $x", "puts λ"),
+        (r#"set x "line\nnext"; puts $x"#, "puts {line\nnext}"),
+        (r"set x {trailing\\}; puts $x", r"puts {trailing\\}"),
+    ] {
+        for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+            let out = optimised(src, dialect);
+            assert!(out.contains(want), "{dialect} {src}: {out}");
+        }
+    }
+}
+
+/// `${a{b}c}` names `a{b}c` from 9.0, and `a{b` followed by the text `c}`
+/// before it.
+#[test]
+fn a_braced_name_ends_where_the_release_ends_it() {
+    crate::install_surfaces();
+    let src = r#"set {a{b}c} NESTED; set a\{b FIRST; puts "v=${a{b}c}""#;
+    let new = optimised(src, "tcl9.0");
+    assert!(new.contains(r#"puts "v=NESTED""#), "{new}");
+    let old = optimised(src, TCL);
+    assert!(!old.contains("v=NESTED"), "{old}");
+}

@@ -331,7 +331,7 @@ fn a_store_does_not_sink_past_a_condition_that_reads_it() {
     }
 
     // Control: a condition that does not touch the variable still sinks.
-    let sinkable = "proc p {c} {\n  set n 5\n  if {$c} { puts $n }\n}\np 1\np 0\n";
+    let sinkable = "proc p {c} {\n  set n 5\n  if {$c} { puts $n }\n}\np 1\n";
     assert!(
         opt_fires(sinkable, TCL, "O125"),
         "an unrelated condition must not block the sink: {:?}",

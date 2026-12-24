@@ -308,12 +308,24 @@ fn walk_text(
         text,
         tcl_lexer::SourceSegmentationPurpose::NestedScript.config(context.config),
     )
+    // A word is not a script: a `#`, `;` or `{` in it is text.
+    .as_quoted_body()
     .tokenise_all() else {
         out.opaque = true;
         return;
     };
-    for token in tokens.iter().filter(|token| token.kind == TokenType::Cmd) {
+    for token in &tokens {
         let inner = source_map.token_text(*token);
+        // `$a([incr i])` runs its index; `${a([incr i])}` names it.
+        if token.kind == TokenType::Var
+            && token.content_offset == 1
+            && let Some(index) = crate::word_subst::evaluated_index(inner)
+        {
+            walk_text(index, context, depth + 1, reach, out);
+        }
+        if token.kind != TokenType::Cmd {
+            continue;
+        }
         let recovered = tokenise_command_words(inner, context.config);
         let protected = reach == Reach::Protected;
         for words in recovered {
@@ -534,25 +546,22 @@ fn walk_in_frame_words(
     );
     // A loop's body and fixtures run zero or more times in this frame, and
     // its header binds its variables on each iteration: what they write the
-    // statement may write, as a protected script's commands may (#2323).
+    // statement may write, as a protected script's commands may (#2323). So
+    // does the arm an `if` or a `switch` selects, a `try` handler, and a body
+    // that always runs (#3346).
     walk_clause_scripts(
         words,
         (lookup, &args, shift),
         context,
         depth,
         out,
-        |timing| {
-            matches!(
-                timing,
-                tcl_registry::ClauseTiming::PerIteration
-                    | tcl_registry::ClauseTiming::LoopFixture(_)
-            )
-        },
+        |timing| timing != tcl_registry::ClauseTiming::Protected,
     );
+    walk_case_arms(words, (lookup, &args, shift), context, depth, out);
     record_loop_binders(words, (lookup, &args, shift), context, out);
 }
 
-/// Record the names the call's loop-variable lists bind
+/// Record the names the call's loop-variable lists and `try` handlers bind
 /// ([`EvaluatedCommandSubstitutions::may_bound_names`]); a list that is
 /// run-time data may bind any name.
 fn record_loop_binders(
@@ -561,23 +570,27 @@ fn record_loop_binders(
     context: &SubstitutionWalkContext<'_>,
     out: &mut EvaluatedCommandSubstitutions,
 ) {
-    for index in
+    let mut binders =
         context
             .registry
-            .arg_indices_for_role(lookup, args, tcl_registry::ArgRole::LoopVarList)
-    {
+            .arg_indices_for_role(lookup, args, tcl_registry::ArgRole::LoopVarList);
+    if let Some(plan) = context.registry.clause_plan(lookup, args) {
+        for clause in plan
+            .clauses
+            .iter()
+            .filter(|clause| clause.handler().is_some())
+        {
+            binders.extend(clause.operands(tcl_registry::ArgRole::LoopVarList));
+        }
+    }
+    for index in binders {
         let Some(source_index) = index.checked_sub(shift) else {
             continue;
         };
         let Some(word) = words.get(source_index + 1) else {
             continue;
         };
-        let names = if word.braced_literal {
-            Some(word.text.as_str())
-        } else {
-            word.literal().filter(|_| !word.raw.contains('\\'))
-        }
-        .and_then(|list| {
+        let names = script_text(word).and_then(|list| {
             tcl_syntax::word_rules::WordValueRules::from_config(&context.config)
                 .split_list(list)
                 .ok()
@@ -625,43 +638,125 @@ fn walk_clause_scripts(
         let Some(word) = words.get(source_index + 1) else {
             continue;
         };
-        // The script is the text of a brace-quoted word, or of a quoted or
-        // bare word that substitutes nothing and has no escape to read. A word
-        // that substitutes, or is expanded, is run-time data: the script may
-        // write any name, so the walk is incomplete.
-        let script = if word.braced_literal {
-            Some(word.text.as_str())
-        } else {
-            word.literal().filter(|_| !word.raw.contains('\\'))
-        };
-        let Some(script) = script else {
+        // Run-time data may be a script that writes any name.
+        let Some(script) = script_text(word) else {
             out.opaque = true;
             continue;
         };
-        out.in_frame_texts.push(script.to_owned());
-        // The script's commands run in order, each after the substitutions
-        // of its own words, and any of them may be skipped: an error before
-        // it stops the script.
-        let script_context = SubstitutionWalkContext {
-            conditional: true,
-            ..*context
-        };
-        for inner in tokenise_command_words(script, context.config) {
-            for word in inner.iter().filter(|word| !word.braced_literal) {
-                walk_text(
-                    &word.text,
-                    &script_context,
-                    depth + 1,
-                    Reach::Protected,
-                    out,
-                );
-            }
-            walk_in_frame_words(&inner, &script_context, (depth + 1, true), out);
-            if let Some(observe) = script_context.observe {
-                observe(&inner, script_context.conditional);
-            }
-            out.record(Reach::Protected, inner);
+        walk_skippable_script(script, context, depth, out);
+    }
+}
+
+/// Walk `script`, which runs in this frame if its command selects it. Its
+/// commands are recorded as protected: any of them may be skipped.
+fn walk_skippable_script(
+    script: &str,
+    context: &SubstitutionWalkContext<'_>,
+    depth: u32,
+    out: &mut EvaluatedCommandSubstitutions,
+) {
+    out.in_frame_texts.push(script.to_owned());
+    // The script's commands run in order, each after the substitutions
+    // of its own words, and any of them may be skipped: an error before
+    // it stops the script.
+    let script_context = SubstitutionWalkContext {
+        conditional: true,
+        ..*context
+    };
+    for inner in tokenise_command_words(script, context.config) {
+        for word in inner.iter().filter(|word| !word.braced_literal) {
+            walk_text(
+                &word.text,
+                &script_context,
+                depth + 1,
+                Reach::Protected,
+                out,
+            );
         }
+        walk_in_frame_words(&inner, &script_context, (depth + 1, true), out);
+        if let Some(observe) = script_context.observe {
+            observe(&inner, script_context.conditional);
+        }
+        out.record(Reach::Protected, inner);
+    }
+}
+
+/// Walk every arm of a `switch`, of which the call runs at most one. The arms
+/// are its words, or the elements of its one list word (#3346).
+fn walk_case_arms(
+    words: &[CommandWord],
+    (lookup, args, shift): (&str, &[&str], usize),
+    context: &SubstitutionWalkContext<'_>,
+    depth: u32,
+    out: &mut EvaluatedCommandSubstitutions,
+) {
+    let Some((case, options)) = context
+        .registry
+        .get(lookup)
+        .and_then(|spec| Some((spec.case_list?, spec.options.iter().collect::<Vec<_>>())))
+    else {
+        return;
+    };
+    let written = |index: usize| {
+        index
+            .checked_sub(shift)
+            .and_then(|index| words.get(index + 1))
+            .and_then(script_text)
+    };
+    let values: Vec<Option<&str>> = (0..args.len())
+        .map(|index| {
+            if index < shift {
+                Some(args[index])
+            } else {
+                written(index)
+            }
+        })
+        .collect();
+    let query = context.registry.own_surface_query();
+    let Some(layout) = case.possible_source_invocation_values(&values, &options, query) else {
+        out.opaque = true;
+        return;
+    };
+    let rules = tcl_syntax::word_rules::WordValueRules::from_config(&context.config);
+    let elements: Option<Vec<Option<std::borrow::Cow<'_, str>>>> = match layout.clause_list_index {
+        Some(list) => values[list]
+            .and_then(|list| rules.split_list(list).ok())
+            .map(|elements| elements.into_iter().map(Some).collect()),
+        None => layout.inline_clause_start.map(|start| {
+            values[start..]
+                .iter()
+                .map(|value| value.map(std::borrow::Cow::Borrowed))
+                .collect()
+        }),
+    };
+    let arms = elements.and_then(|elements| {
+        let texts: Vec<Option<&str>> = elements.iter().map(Option::as_deref).collect();
+        let clauses = case.inline_clause_positions(&texts, 0)?;
+        clauses
+            .into_iter()
+            .filter_map(|clause| clause.body_index)
+            .map(|body| texts[body].map(str::to_owned))
+            .collect::<Option<Vec<_>>>()
+    });
+    let Some(arms) = arms else {
+        out.opaque = true;
+        return;
+    };
+    for arm in arms {
+        if case.fallthrough_body != Some(arm.as_str()) {
+            walk_skippable_script(&arm, context, depth, out);
+        }
+    }
+}
+
+/// The script a word holds: the text of a brace-quoted word, or of a quoted
+/// or bare word that substitutes nothing and has no escape to read. A word
+/// that substitutes, or is expanded, is run-time data.
+fn script_text(word: &CommandWord) -> Option<&str> {
+    if word.braced_literal {
+        Some(word.text.as_str())
+    } else {
+        word.literal().filter(|_| !word.raw.contains('\\'))
     }
 }
 

@@ -544,6 +544,11 @@ impl CfgBuilder<'_> {
 
         let command_owner = self.command_boundary_sites.get(block_name).cloned();
         self.push_iteration_arguments(*span, raw_tokens.as_ref(), block_name);
+        self.push_embedded_control_effects(
+            stmt,
+            block_name,
+            "iteration list invokes an opaque embedded command",
+        );
 
         let header = self.new_block("foreach_header");
         let body_block = self.new_block("foreach_body");

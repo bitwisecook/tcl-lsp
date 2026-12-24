@@ -782,10 +782,47 @@ fn evaluate_with_math_queries(
     {
         return None;
     }
+    let result_dependency =
+        result_dependency.or_else(|| grouped_literal_dependency(node, &result, policy));
+    if !analysis && result_dependency.is_some() {
+        return None;
+    }
     Some(FoldEvaluation {
         value: result,
         coercions: ops.coercions.into_inner(),
         result_dependency,
+    })
+}
+
+/// The text of a literal that `expr` may return as written, such as `(0x10)`
+/// or `(1.50)`: from 8.5 the compiled command converts a bare literal and
+/// leaves a parenthesised one alone. The tree drops parentheses, so any literal
+/// after the first byte counts.
+#[must_use]
+pub fn grouped_literal_text(node: &ExprNode) -> Option<(&str, u32)> {
+    match node {
+        ExprNode::Literal { text, start, .. } | ExprNode::String { text, start, .. }
+            if *start > 0 =>
+        {
+            Some((text, *start))
+        }
+        _ => None,
+    }
+}
+
+fn grouped_literal_dependency(
+    node: &ExprNode,
+    result: &TclValue,
+    policy: FoldPolicy,
+) -> Option<NativeExpressionResultDependency> {
+    let (text, start) = grouped_literal_text(node)?;
+    if format_tcl_value_with_policy(result, policy).is_some_and(|spelling| spelling == text) {
+        return None;
+    }
+    Some(NativeExpressionResultDependency::SelectedOperand {
+        reference: text.to_owned(),
+        start: Some(start),
+        existing_value: None,
     })
 }
 

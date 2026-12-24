@@ -1,4 +1,6 @@
 # Source path	Fact or grammar	Declaration and operation	Waiver reason	Occurrences
+rust/tcl-binding/src/ir_helpers/evaluated_substitutions.rs	source-walk	walk_case_arms:walk_case_arms	-	1
+rust/tcl-binding/src/ir_helpers/evaluated_substitutions.rs	source-walk	walk_skippable_script:walk_skippable_script	-	1
 rust/tcl-cli-support/src/input.rs	source-walk	walk_recursive:walk_recursive	-	1
 rust/tcl-codegen/src/codegen/cmd_subst/inline_collections.rs	source-reader	try_list_expand_concat:native_script_words_in_with_purpose	-	1
 rust/tcl-codegen/src/codegen/control_flow.rs	source-reader	inline_body_command_tokens:segment_commands_with_offset_and_config	-	1
@@ -138,6 +140,7 @@ rust/tcl-native-plan/src/common_aot_plan/authored_source.rs	source-reader	build:
 rust/tcl-lowering/src/const_subst.rs	source-reader	original_literal_words_at_depth:native_script_words_in	-	1
 rust/tcl-binding/src/existence_query.rs	source-reader	in_expr_with_metadata_context:native_script_words_in	-	1
 rust/tcl-binding/src/existence_query.rs	source-reader	standalone_in_text:segment_commands_with_offset_and_config	-	1
+rust/tcl-optimiser/src/propagation/increment_dispatch.rs	source-reader	script_edit_keeps_increments:segment_commands_with_offset_and_config	-	2
 rust/tcl-unit/src/gvn.rs	source-reader	scan_bracketed_commands_with_config:native_script_words_in_with_purpose	-	1
 rust/tcl-optimiser/src/increment_rewrite.rs	source-reader	prospective_increment:segment_commands_with_offset_and_config	-	1
 rust/tcl-unit/src/inline_uplevel.rs	source-walk	walk_nested_scripts:walk_nested_scripts	-	1

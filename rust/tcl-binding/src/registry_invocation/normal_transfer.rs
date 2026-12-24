@@ -490,18 +490,40 @@ impl NormalTransferInvocation {
             .collect()
     }
 
+    fn stated_operands(&self) -> Option<&crate::variable_bindings::OriginalVariableInvocation> {
+        self.original_operands
+            .as_deref()
+            .filter(|operands| operands.argument_count() == self.argument_count())
+    }
+
+    fn unstated_stores(&self) -> impl Iterator<Item = usize> {
+        let destroys = self
+            .variable_traits()
+            .contains(tcl_registry::Traits::DESTROYS_VARIABLE);
+        self.variable_roles()
+            .into_iter()
+            .filter(move |&(_, role)| role == tcl_registry::ArgRole::VarWrite && !destroys)
+            .map(|(index, _)| index)
+    }
+
+    /// Whether the command stores into a variable whose operand was not
+    /// retained, so the store happens and nothing states where.
+    #[must_use]
+    pub fn stores_into_an_unstated_variable(&self) -> bool {
+        self.stated_operands().is_none() && self.unstated_stores().next().is_some()
+    }
+
     fn definition_operands(
         &self,
         state: &crate::var_resolve::ResolveContext,
         registry: FactView<'_>,
     ) -> Vec<(usize, tcl_names::place::Place)> {
         if state.execution_name_policy.is_some() {
-            let Some(operands) = self
-                .original_operands
-                .as_deref()
-                .filter(|operands| operands.argument_count() == self.argument_count())
-            else {
-                return Vec::new();
+            let Some(operands) = self.stated_operands() else {
+                return self
+                    .unstated_stores()
+                    .map(|index| (index, tcl_names::place::unknown_top()))
+                    .collect();
             };
             return self.with_arguments(|arguments| {
                 crate::variable_bindings::source_variable_definitions_with_original_operands(

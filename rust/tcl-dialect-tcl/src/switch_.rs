@@ -43,6 +43,13 @@ const FORMS: &[FormSpec] = &[
     },
 ];
 
+/// The variable `-matchvar` or `-indexvar` names, written when an arm runs.
+const CAPTURE_VARIABLE: OptionValue = OptionValue::Takes(OptionArg {
+    role: ArgRole::VarWrite,
+    hint: "varName",
+    ..OptionArg::DEFAULT
+});
+
 /// Dynamic arg role resolver for `switch`.
 ///
 /// Skips option flags (including value-consuming options like
@@ -202,7 +209,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-matchvar",
-        value: OptionValue::value("varName"),
+        value: CAPTURE_VARIABLE,
         detail: "Store the list of matched substrings here — element 0 is the overall match, each later element a capturing group (only legal with -regexp); an empty list when a default branch runs.",
         surface: Some(SpecSurface::TCL85_PLUS),
         aliases: &[],
@@ -212,7 +219,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-indexvar",
-        value: OptionValue::value("varName"),
+        value: CAPTURE_VARIABLE,
         detail: "Store the list of matched substring start/end index pairs here, parallel to -matchvar (only legal with -regexp); an empty list when a default branch runs.",
         surface: Some(SpecSurface::TCL85_PLUS),
         aliases: &[],
@@ -280,7 +287,10 @@ pub fn spec() -> CommandSpec {
             | Traits::BYTE_COMPILED
             | Traits::CONTROL_FLOW
             | Traits::LANGUAGE_KEYWORD
-            | Traits::NEVER_INLINE_BODY,
+            | Traits::NEVER_INLINE_BODY
+            // `-matchvar` and `-indexvar` leave their variables alone when
+            // no arm runs.
+            | Traits::CONDITIONAL_VARIABLE_WRITE,
         // `string pattern body ?pattern body ...?` (an odd count from 3)
         // — OR the single-braced-body shorthand, `string {pattern body
         // ...}` (exactly 2) — confirmed against tclsh 8.6.14: `switch $s

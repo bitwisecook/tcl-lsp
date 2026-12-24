@@ -219,9 +219,9 @@ impl BodyTouch {
     }
 
     /// One substitution's script: the bodies its commands run in this frame
-    /// — never its own commands' definitions, which the statements the
-    /// lowering places for a substitution already state — and the
-    /// substitutions its words nest. A command the lowering keeps opaque
+    /// — never its own commands' writes, which the enclosing statement
+    /// already defines, but the variables they destroy, which it does not —
+    /// and the substitutions its words nest. A command the lowering keeps opaque
     /// (`[eval $script]`, `[dict with d {…}]`) may touch any place.
     pub(in super::super) fn substitution(
         &mut self,
@@ -236,7 +236,18 @@ impl BodyTouch {
         }
         // A script with no braced or quoted word holds no body, and one with
         // no bracket nests no substitution.
-        if !script.contains(['{', '"', '[']) {
+        if !script.contains(['{', '"', '['])
+            && !tcl_binding::ir_helpers::tokenise_command_words(script, config)
+                .iter()
+                .any(|words| {
+                    destroys_a_variable(
+                        words
+                            .first()
+                            .and_then(tcl_binding::ir_helpers::CommandWord::literal),
+                        registry,
+                    )
+                })
+        {
             return;
         }
         let touched = substitution_touch_memo(script, registry, config, depth, || {
@@ -265,6 +276,14 @@ impl BodyTouch {
             ) {
                 touch.all = true;
             }
+            if let Statement::Call { command, .. } = statement
+                && destroys_a_variable(Some(command), registry)
+            {
+                touch.names.extend(tcl_lowering::ssa::defs_of_with_registry(
+                    statement,
+                    Some(registry),
+                ));
+            }
             for body in tcl_binding::ir_helpers::nested_bodies(statement) {
                 touch.script(body, registry, config, depth);
             }
@@ -272,6 +291,22 @@ impl BodyTouch {
         }
         touch
     }
+}
+
+/// Whether a form of the command `head` names destroys a variable.
+fn destroys_a_variable(head: Option<&str>, registry: FactView<'_>) -> bool {
+    head.map(tcl_syntax::naming::canonical_written_command)
+        .and_then(|head| {
+            registry.get(tcl_syntax::naming::unroot_rooted_key(&head).unwrap_or(&head))
+        })
+        .is_some_and(|spec| {
+            spec.traits
+                .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
+                || spec
+                    .subcommands
+                    .iter()
+                    .any(|sub| sub.traits.contains(tcl_registry::Traits::DESTROYS_VARIABLE))
+        })
 }
 
 #[inline(never)]

@@ -1349,6 +1349,8 @@ struct OuterAliasProjection {
 enum OuterAliasTarget {
     Exact(String),
     Opaque,
+    /// Another local of the frame, which may itself be an alias.
+    Local(String),
 }
 
 fn collect_renamed_outer_alias(
@@ -1422,6 +1424,9 @@ fn selected_outer_alias_target(
                 {
                     Some(literal(variable))
                 }
+                Some(Some(level)) if level.is_current_frame() => {
+                    Some(own_frame_alias_target(variable))
+                }
                 // Invalid literal levels install no alias; other known levels
                 // belong to the caller-frame summary instead of this one.
                 Some(_) => None,
@@ -1430,6 +1435,23 @@ fn selected_outer_alias_target(
                 None => Some(OuterAliasTarget::Opaque),
             }
         }
+    }
+}
+
+/// What `upvar 0 name local` links in a procedure's own frame: a qualified
+/// name is a namespace's variable, any other the frame's own. A relative one
+/// starts in a namespace this summary does not know.
+fn own_frame_alias_target(variable: &tcl_registry::TransitionSubject) -> OuterAliasTarget {
+    let Some(name) = variable.literal() else {
+        return OuterAliasTarget::Opaque;
+    };
+    let root = literal_root(name);
+    if tcl_syntax::naming::unroot_rooted_key(root).is_some() {
+        OuterAliasTarget::Exact(root.to_owned())
+    } else if tcl_syntax::naming::is_qualified(root.as_bytes()) {
+        OuterAliasTarget::Opaque
+    } else {
+        OuterAliasTarget::Local(root.to_owned())
     }
 }
 
@@ -1460,6 +1482,27 @@ fn collect_renamed_outer_alias_transition(
         return;
     };
     match (alias.local.literal(), outer) {
+        (local, OuterAliasTarget::Local(source)) => {
+            let targets = renamed_aliases
+                .targets
+                .get(&source)
+                .cloned()
+                .unwrap_or_default();
+            let opaque = renamed_aliases.opaque_locals.contains(&source);
+            if let Some(local) = local.map(literal_root) {
+                renamed_aliases
+                    .targets
+                    .entry(local.to_owned())
+                    .or_default()
+                    .extend(targets);
+                if opaque {
+                    renamed_aliases.opaque_locals.insert(local.to_owned());
+                }
+            } else {
+                renamed_aliases.dynamic_local_targets.extend(targets);
+                renamed_aliases.dynamic_local_opaque |= opaque;
+            }
+        }
         (Some(local), OuterAliasTarget::Exact(outer)) => {
             let local = literal_root(local);
             renamed_aliases
@@ -1557,6 +1600,24 @@ fn own_write_targets(
 ) -> (Vec<String>, bool) {
     let structural = tcl_binding::ir_helpers::structural_variable_write_projection(stmt);
     let mut out = structural.literal_names;
+    // `set a\ b 1` writes the variable `a b`.
+    if let Statement::AssignConst {
+        name, name_braced, ..
+    }
+    | Statement::AssignExpr {
+        name, name_braced, ..
+    }
+    | Statement::AssignValue {
+        name, name_braced, ..
+    }
+    | Statement::Incr {
+        name, name_braced, ..
+    } = stmt
+        && !name_braced
+        && name.contains('\\')
+    {
+        out.push(tcl_lexer::backslash_subst_in(name, semantics.config.escapes).into_owned());
+    }
     let Some(command_namespace) = statement_command_namespace(stmt, namespace) else {
         return (out, true);
     };
@@ -1579,18 +1640,21 @@ fn own_write_targets(
     // What the callees write in this frame through their caller-frame
     // summaries is this statement's write, resolved below as a direct one:
     // `bump ::g`, `upvar #0 g x; bump x` and `global g; bump g` all write the
-    // global `g` (#2410). A computed name a callee writes is no outer write
-    // this summary can name; the caller-frame summary keeps it opaque there.
+    // global `g` (#2410). A computed name, as in `bump $n`, may be a global's.
     if let Some(tokens) = script.retained_source_tokens_for_statement(stmt) {
         if stmt.is_executable_invocation() {
-            out.extend(semantics.callee_caller_frame_writes(tokens).0);
+            let (names, computed) = semantics.callee_caller_frame_writes(tokens);
+            out.extend(names);
+            opaque |= computed;
         }
         if let Some(owners) = semantics.caller_frames.map(|frames| frames.owners) {
             for child in owners
                 .children(tokens, semantics.registry)
                 .unwrap_or_default()
             {
-                out.extend(semantics.callee_caller_frame_writes(&child).0);
+                let (names, computed) = semantics.callee_caller_frame_writes(&child);
+                out.extend(names);
+                opaque |= computed;
             }
         }
     }

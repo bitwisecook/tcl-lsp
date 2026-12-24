@@ -1,0 +1,603 @@
+=== #3394
+oo::class create A {
+ method show {v} {upvar 1 k z; puts $z}
+ method f {n} {set k $n; my show k; return x}
+}
+puts [catch {[A new] f 2} m]$m
+=== #3394
+oo::class create A {
+ method show {v} {uplevel 1 {puts [info exists k]}}
+ method f {n} {set k $n; my show k; return x}
+}
+puts [catch {[A new] f 2} m]$m
+=== #3394
+oo::class create A {
+ method show {v} {upvar 1 $v z; puts $z}
+ method f {n} {set k $n; set r [my show k]; return x}
+}
+puts [catch {[A new] f 2} m]$m
+=== #3394
+oo::class create A {
+ method show {v} {upvar 1 k z; puts [info exists z]}
+ method f {n} {set k $n; my show k; return x}
+}
+puts [catch {[A new] f 2} m]$m
+=== #3400
+proc p {} {set a\ b 5; set c 6; set d [expr {${a b}+$c}]; puts $d}
+puts [catch p m]:$m
+=== #3400
+proc p {} {set {a b} 4; puts [incr a\ b]; puts ${a b}}
+puts [catch p m]:$m
+=== #3400
+proc p {} {set {a b} 1; if {[catch {error q} a\ b]} {puts ${a b}}}
+puts [catch p m]:$m
+=== #3400
+proc p {} {set {a b} 1; append {a b} c; puts ${a b}}
+puts [catch p m]:$m
+=== #3400
+proc p {} {set a\ b 1; append a\ b c; puts ${a b}}
+puts [catch p m]:$m
+=== #3400
+proc p {} {set a\{b [expr {1+2}]; puts [set a\{b]}
+puts [catch p m]:$m
+=== #3400
+proc p {} {set {a-b} 0; foreach a\-b {5} {}; puts ${a-b}}
+puts [catch p m]:$m
+=== #3400
+set {a b} 4; puts [incr {a b}]; puts ${a b}
+=== #3400
+set {a b} 4; puts [incr "a b"]; puts ${a b}
+=== #3400
+set {a b} 4; puts x[incr a\ b]; puts "v ${a b}"
+=== #3400
+set {a b} 4; if {[incr a\ b] > 4} {puts ${a b}}
+=== #3400
+set {a b} 4; foreach a\ b {1 2} {}; puts ${a b}
+=== #3400
+set {a$b} 4; puts [incr a\$b]; puts ${a$b}
+=== #3400
+set {a$b} 4; puts ${a$b}
+=== #3400
+set {a(b c)} 4; puts [incr a(b\ c)]; puts $a(b\ c)
+=== #3400
+set {a(b c)} 4; puts [incr {a(b c)}]; puts $a(b\ c)
+=== #3400
+set {a b} 4; lappend a\ b 9; puts ${a b}
+=== #3400
+set {a b} 4; regexp . x a\ b; puts ${a b}
+=== #3400
+set {a b} 4; proc q {} {upvar #0 a\ b z; set z 8}; q; puts ${a b}
+=== #3400
+set {a b} 4; proc q {} {puts [global a\ b]; set a\ b 8}; q; puts ${a b}
+=== #3400
+set {a b} 4; uplevel 0 {incr a\ b}; puts ${a b}
+=== #3400
+set {a b} 4; if {[set a\ b 0]} {}; puts ${a b}
+=== #3400
+set {a b} 4; switch [incr a\ b] {5 {puts ${a b}}}
+=== #3401
+set g 3
+catch {upvar #0 g z}
+set z 5
+puts $g
+=== #3401
+set g 3
+catch {upvar 0 g z}
+set z 5
+puts $g
+=== #3401
+set g 3
+catch {namespace upvar :: g z}
+set z 5
+puts $g
+=== #3401
+set g 3
+puts [catch {upvar #0 g z}]
+set z 5
+puts $g
+=== #3401
+set c 0
+catch {upvar 0 c k}
+set k 45
+puts $c
+=== #3403
+proc p {} {set k 1; puts [array set k {a 1}]; puts done}
+puts [catch p m]:$m
+=== #3405
+proc p {} {array set d {1 a 2 b}; set k 0; puts [expr {$d([incr k]) eq "a"}]}
+puts [catch p m]:$m
+=== #3405
+proc p {} {array set d {1 a 2 b}; set k 0; puts [expr {$d([incr k]) eq $d([incr k])}]}
+puts [catch p m]:$m
+=== #3406
+proc q {c} {return [expr $c]}
+set lim 3
+puts [q {$::lim > 2}]
+set lim 9
+puts $lim
+=== #3407
+proc p {c d} {set n 5; dict with d {puts [expr $c]}; set n 8; return $n}
+puts [p {$n} {a 1}]
+=== #3408
+proc p {o} {set n 5; set c [lsearch $o {a $n} {$*}]; set r [expr $c]; set n 8; return $r,$n}
+puts [p -inline]
+=== #3408
+proc cb args {set ::c {$n}}
+proc init {} {trace add variable ::c read cb}
+set n 5
+set c 1
+init
+puts [expr $c]
+set n 8
+puts $n
+=== #3411
+proc w {s} {uplevel 1 $s}
+proc q {} {set n 0; w {set n 4; set n 7}; puts $n}
+q
+=== #3411
+proc w {} {uplevel 1 {puts $n}}
+proc q {} {set n 4; w}
+proc r {} {set n 9; list [w]}
+q; r
+=== #3415
+proc stop {c} {eval "return -code $c"}
+proc q {} {set n 0; foreach i {1 2 3} {set n $i; stop break; set n 9}; puts $n}
+puts [catch q m]:$m
+=== #3415
+proc stop {} {set r return; $r -code break}
+proc q {} {set n 0; foreach i {1 2 3} {set n $i; stop; set n 9}; puts $n}
+puts [catch q m]:$m
+=== #3415
+proc wrap {c} {$c -code break}
+proc q {} {set n 0; foreach i {1 2 3} {set n $i; wrap return; set n 9}; puts $n}
+puts [catch q m]:$m
+=== #3415
+proc wrap {s} {return [uplevel 1 $s]}
+proc q {} {set n 0; foreach i {1 2 3} {set n $i; wrap [list return -code break]; set n 9}; puts $n}
+puts [catch q m]:$m
+=== #3415
+proc cmp {a b} {return -code break}
+proc q {} {set n 0; foreach i {1 2 3} {set n $i; lsort -command cmp {b a}; set n 9}; puts $n}
+puts [catch q m]:$m
+=== #3415
+proc h {} {}
+proc t args {return -code break}
+trace add execution h enter t
+proc q {} {set n 0; foreach i {1 2 3} {set n $i; h; set n 9}; puts $n}
+puts [catch q m]:$m
+=== #3415
+proc st {args} {eval return $args}
+proc q {} {set n 0; foreach i {1 2 3} {set n $i; st -code break; set n 9}; puts $n}
+puts [catch q m]:$m
+=== #3415
+proc h {} {return -code break}
+proc q {} {set n 0; foreach i {1 2 3} {set n $i; h; set n 9}; puts $n}
+puts [catch q m]:$m
+=== #3415
+set g 1
+proc p {} {eval "global \x67"; set g 7; return}
+p
+puts $g
+=== #3415
+set g 1
+proc p {} {eval "glob\x61l g"; set g 7; return}
+p
+puts $g
+=== #3415
+proc q {cb} {foreach x {a b c} {$cb; return 5}; puts after; return none}
+puts [q break]
+=== #3415
+proc q {s} {set n 0; foreach i {1 2 3} {set n $i; if $s {}; set n 9}; puts $n}
+q {[break]}
+=== #3416
+proc t {n1 n2 op} {upvar 1 $n1 v; set v 42}
+proc tw {n} {upvar 1 $n v; trace add variable v write t}
+proc p {} {tw n; set n 1; puts $n}
+p
+=== #3420
+set x 1; puts [set x 7]; puts $x
+=== #3420
+set a 1; set b 2; lassign {8 9} a b; puts "$a $b"
+=== #3420
+set x 1; puts [incr x]; puts $x
+=== #3420
+set x 1; puts [append x b]; puts $x
+=== #3420
+set x 1; puts [lappend x b]; puts $x
+=== #3420
+set x 1; puts [scan 42 %d x]; puts $x
+=== #3420
+set x 1; puts [catch {set x 6}]; puts $x
+=== #3420
+set x 1; puts [string length [set x abc]]; puts $x
+=== #3420
+set l {1 2 3}; puts [lset l 0 9]; puts $l
+=== #3420
+set d {a 1}; puts [dict set d b 2]; puts $d
+=== #3422
+proc p1 k {set j 1; set k $j; return [expr {0 || $k}]}
+proc p2 k {set j 1; set k $j; return z}
+puts [p2 3]
+=== #3423
+proc g x {set x}
+proc p k {
+if {$k == 0} {return 0}
+set k 1
+puts [expr {$k} + {$k}]
+}
+puts [p 3]
+=== #3423
+proc g x {set x}
+proc p k {
+if {$k == 0} {return 0}
+set k 1
+puts [expr {$k} * 2 + 1]
+}
+puts [p 3]
+=== #3423
+proc g x {set x}
+proc p k {
+if {$k == 0} {return 0}
+set k 1
+puts [g [expr 1 + {$k}]]
+}
+puts [p 3]
+=== #3423
+proc g x {set x}
+proc p k {
+if {$k == 0} {return 0}
+set k 1
+return "x[expr {$k} + 1]"
+}
+puts [p 3]
+=== #3423
+proc g x {set x}
+proc p k {
+if {$k == 0} {return 0}
+set k 1
+set r [g [expr {$k} + 1]]; return $r
+}
+puts [p 3]
+=== #3425
+proc p {} {try {set z 1} on ok m {set y 1}
+puts $m}
+puts [catch p m]:$m
+=== #3425
+proc p {} {try {set z 1} on ok {m o} {}
+puts $m}
+puts [catch p m]:$m
+=== #3425
+proc p {} {try {puts a; set z 1} on ok m {}
+puts $m}
+puts [catch p m]:$m
+=== #3425
+proc p {} {try {set z 1} on ok m {puts $m} finally {puts f}
+return z}
+puts [catch p m]:$m
+=== #3425
+proc p n {try {set x $n} on ok r {puts $r}
+return z}
+puts [p 4]
+=== #3426
+set v [expr {0 + 010}]
+puts $v
+=== #3426
+proc p {} {set v [expr {0 + 010}]; return $v}
+puts [catch p m]:$m
+=== #3436
+proc f {} {upvar #0 n m; set m 7}
+set n 1
+set rc [catch {f} e]
+puts $n
+=== #3436
+proc f {} {upvar 0 ::n m; set m 7}
+set n 1
+set rc [catch {f} e]
+puts $n
+=== #3436
+proc f {} {upvar 0 ::n m; set m 77}; set n 41; f; puts $n
+=== #3436
+proc f {} {upvar 0 ::n m; set m 77}; proc g {} {set ::n 41; f; puts $::n}; g
+=== #3436
+proc f {} {upvar 0 ::n m; set m 77}; proc g {} {global n; set n 41; f; puts $n}; g
+=== #3436
+proc f {} {upvar 0 ::n m; append m 77}; set n 41; f; puts $n
+=== #3436
+proc f {} {upvar 0 ::q::n m; set m 77}; namespace eval q {variable n 41}; f; puts $q::n
+=== #3436
+proc f {} {upvar 0 n m; set m 77}; set n 41; f; puts $n
+=== #3436
+namespace eval q {proc f {} {upvar 0 ::q::n m; set m 7}; variable n 1; f; puts $n}
+=== #3436
+proc f {} {uplevel 0 {upvar 0 ::n m}; set m 77}; set n 41; f; puts $n
+=== #3436
+proc f {} {upvar 0 ::n m; unset m}; set n 41; f; puts [info exists n]
+=== #3436
+proc f {} {upvar 0 ::n m; proc h {} {upvar m k; set k 5}; h}; set n 41; f; puts $n
+=== #3436
+proc f {} {upvar 0 ::n m; foreach m {1 2} {}}; set n 41; f; puts $n
+=== #3436
+proc f {} {upvar 0 ::n m; upvar 0 m k; set k 3}; set n 41; f; puts $n
+=== #3437
+proc p {lev} {set n 41; upvar $lev n m; set m 77; puts $n}
+p 0
+=== #3439
+proc p {} {set i 1; set arr($i) [list 1]; set i 2; return $i[array names arr]}
+puts [catch p m]:$m
+=== #3439
+proc p {} {set i 1; set arr($i) [string length abc]; set i 2; return $i[array names arr]}
+puts [catch p m]:$m
+=== #3439
+proc p {} {set i 1; set arr(a,$i) 1; set i 2; return $i[array names arr]}
+puts [catch p m]:$m
+=== #3439
+proc p {} {set i 1; incr arr($i); set i 2; return $i[array names arr]}
+puts [catch p m]:$m
+=== #3439
+proc p {} {set i 1; foreach arr($i) {0 1} {}; set i 2; return $i[array names arr]}
+puts [catch p m]:$m
+=== #3441
+proc bump {nm} {eval "upvar 1 $nm v"; incr v}
+proc p {} {set x 9; if {[bump x] > 3} {puts $x}}
+p
+=== #3441
+proc bump {nm} {eval upvar 1 $nm v; incr v}
+proc p {} {set x 9; if {[bump x] > 3} {puts $x}}
+p
+=== #3441
+proc bump {nm} {uplevel 0 [list upvar 1 $nm v]; incr v}
+proc p {} {set x 9; if {[bump x] > 3} {puts $x}}
+p
+=== #3441
+proc bump {nm} {eval {upvar 1 $nm v}; incr v}
+proc p {} {set x 9; if {[bump x] > 3} {puts $x}}
+p
+=== #3444
+proc p {} {set long 1; switch -exact -- a "a {puts \[set long\]}"}
+puts [catch p m]:$m
+=== #3444
+proc p {} {set long 1; switch a "a - b {puts \[set long\]}"}
+puts [catch p m]:$m
+=== #3444
+proc p {} {set long 1; switch z "a {} default {puts \[set long\]}"}
+puts [catch p m]:$m
+=== #3446
+proc p {} {set v abc; set t 0; incr t [expr {[string length $v] + 1}]; set v 5; puts $v$t}
+puts [catch p m]:$m
+=== #3446
+proc p {} {set v abc; set t 0; foreach q [expr {[string length $v] + 1}] {incr t}; set v 5; puts $v$t}
+puts [catch p m]:$m
+=== #3446
+proc p {} {set v abc; set t 0; foreach q [list [expr {[string length $v]}]] {incr t}; set v 5; puts $v$t}
+puts [catch p m]:$m
+=== #3446
+proc p {} {set v abc; set t 0; for {set i 0} {$i < 4} {incr i [expr {[string length $v]}]} {incr t}; set v 5; puts $v$t}
+puts [catch p m]:$m
+=== #3447
+proc p {} {
+    set a(x) 50
+    set r {}
+    array for {k q} a {lappend r $k $q}
+    puts $r
+}
+p
+=== #3450
+set x [eval {proc llength {n} {return new}}]
+set y [llength {a b}]
+puts $y
+=== #3451
+proc p {} {set i 1; foreach a($i) {5 6} {}; if {[array exists a]} {puts yes} else {puts no}}
+puts [catch p m]:$m
+=== #3451
+proc p {} {set i 1; catch {foo} a($i); if {[array exists a]} {puts yes} else {puts no}}
+puts [catch p m]:$m
+=== #3451
+proc p {} {set i 1; set z [lmap a($i) {1 2} {set i}]; if {[array exists a]} {puts yes} else {puts no}}
+puts [catch p m]:$m
+=== #3454
+proc p {} {return [expr {(1e3)}]}
+puts [p]
+=== #3454
+proc p {} {return [expr {(0x10)}]}; puts [p]
+=== #3454
+proc p {} {return [expr {((1.50))}]}; puts [p]
+=== #3454
+proc p {} {return [expr {( 1e3 )}]}; puts [p]
+=== #3454
+proc p {} {return [expr {("0x10")}]}; puts [p]
+=== #3454
+proc p {} {return [expr {(007)}]}; puts [p]
+=== #3454
+proc p {} {return [expr {1?(0x10):2}]}; puts [p]
+=== #3454
+proc p {} {return [expr {+(1.50)}]}; puts [p]
+=== #3454
+proc p {} {return [expr {(12)}]}; puts [p]
+=== #3456
+proc cb args {incr ::k}
+set k 0
+trace add execution expr enter cb
+puts [expr {1+2}]
+puts $k
+=== #3456
+proc cb args {incr ::k}
+set k 0
+trace add execution llength enter cb
+puts [llength {a b}]
+puts $k
+=== #3456
+proc cb args {incr ::k}
+set k 0
+trace add execution set enter cb
+proc q {} {set z 5; return 1}
+puts [q]
+puts $k
+=== #3456
+proc cb args {incr ::k}
+set k 0
+proc q {} {set z 5; return 1}
+trace add execution q enterstep cb
+puts [q]
+puts $k
+=== #3463
+proc p {} {set i 0; subst {x {[incr i]}}; puts $i}
+puts [catch p m]:$m
+=== #3463
+proc p {} {set i 0; subst {{[incr i]}}; puts $i}
+puts [catch p m]:$m
+=== #3464
+proc p {} {array set a {1 x}; set k 1; return $a([expr {$k}]); return $k}
+puts [catch p m]:$m
+=== #3472
+proc p {} {set n 41; try {error a} on error {n q} - on ok {} {puts ft}; unset n; return ok}
+puts [catch p m]:$m
+=== #3478
+proc h {} {return [uplevel 1 {set k}]}
+proc g {} {set k 7; return [h]}
+puts [g]
+=== #3478
+proc h {} {return [uplevel 1 {info exists k}]}
+proc g {} {set k 7; return [h]}
+puts [g]
+=== #3478
+proc h {} {return [uplevel 1 [list set k]]}
+proc g {} {set k 7; return [h]}
+puts [g]
+=== #3478
+proc h {} {return [uplevel #1 {set k}]}
+proc g {} {set k 7; return [h]}
+puts [g]
+=== #3478
+proc h {} {return "x[uplevel 1 {set k}]"}
+proc g {} {set k 7; return [h]}
+puts [g]
+=== #3478
+proc h {} {if {[uplevel 1 {info exists k}]} {return y}; return n}
+proc g {} {set k 7; return [h]}
+puts [g]
+=== #3478
+proc h {} {return [uplevel 1 {set k}]}
+proc g {} {set k 7; puts [h]; set k 8; return $k}
+puts [g]
+=== #3478
+proc h {b} {return [uplevel 1 $b]}
+proc g {} {set k 7; return [h {set k}]}
+puts [g]
+=== #3479
+oo::class create C {method lv {v} {upvar 1 $v k; if {[info exists k]} {puts has} else {puts none}}}
+C create c
+proc f {n} {c lv k; if {$n == 0} {return done}; set k 1; return [f [expr {$n-1}]]}
+puts [f 3]
+=== #3479
+proc f {n} {if {$n == 0} {return [::tcl::info::level]}; return [f [expr {$n-1}]]}
+puts [f 3]
+=== #3488
+proc f {n} {return [f [expr {$n+1}]]}
+puts [catch {f 1}]
+=== #3489
+puts a
+proc p {} {set l "\}"; puts "{$l"; puts "{}$l"}
+puts b
+=== #3495
+proc bump {nm} {set s [list upvar 1 $nm v]; eval $s; incr v}
+proc p {} {set x 9; set y [bump x]; puts $y}
+p
+=== #3495
+proc run {s} {eval $s}
+proc q {} {set x 9; run {upvar 1 x v; puts $v}}
+q
+=== #3496
+proc w {nm} {unset ::$nm; return 0}
+set g 3
+if {[w g]} {puts $g} else {puts [info exists g]; set g 5; puts $g}
+=== #3496
+proc w {nm} {upvar #0 ::$nm k; puts $k; return 1}
+set g 1
+if {[w g]} {puts $g} else {puts a$g}
+=== #3496
+proc bump {nm} {subst "\[upvar 1 $nm v\]"; incr v}
+proc p {} {set x 9; if {[bump x]} {puts $x}}
+p
+=== #3496
+proc w {nm} {expr "\[set ::$nm 7\]"; return 1}
+set g 1
+if {[w g]} {puts $g}
+=== #3496
+proc w {nm} {set z ::$nm; unset $z; return 0}
+set g 3
+if {[w g]} {puts $g} else {puts [info exists g]; set g 5; puts $g}
+=== #3496
+proc bump {nm} {switch a [list a [list upvar 1 $nm v]]; incr v}
+proc p {} {set x 9; if {[bump x]} {puts $x}}
+p
+=== #3496
+proc bump {nm} {expr "\[upvar 1 $nm v\] eq {}"; incr v}
+proc p {} {set x 9; if {[bump x]} {puts $x}}
+p
+=== #3506
+proc p {} {
+    set i 0
+    subst "\[set i 7]"
+    puts $i
+}
+p
+=== #3506
+proc p {} {
+    set i 0
+    subst "x \[set i 7]"
+    puts $i
+}
+p
+=== #3506
+proc p {} {
+    set i 0
+    subst "x {\[set i 7]}"
+    puts $i
+}
+p
+=== #3506
+proc p {} {
+    set i 0
+    subst "\x5bset i 7]"
+    puts $i
+}
+p
+=== #3506
+proc p {} {
+    set i 0
+    subst \[set\ i\ 7]
+    puts $i
+}
+p
+=== #3507
+proc next_id {} {incr ::id; return $::id}
+proc report {} {puts [expr {[next_id] * 10}]}
+set id 1
+report
+puts $id
+=== #3507
+proc next_id {} {incr ::id; return $::id}
+proc report {} {puts [subst {[next_id]}]}
+set id 1
+report
+puts $id
+=== #3507
+proc f {} {set n 1; puts [expr {[global n; incr n]+1}]}
+set n 4
+catch f
+puts $n
+=== #3507
+proc show {} {return $::id}
+proc report {} {puts [expr {[show] + 1}]}
+set id 1
+report
+=== #3508
+set c {a {puts hi}}
+switch a [concat $c]
+=== #3508
+switch a [list a {puts hi} b]
+=== #3508
+set x 1
+switch a "a {puts \$x}"
+=== #3508
+switch a [list a {puts hi} b {puts no}]

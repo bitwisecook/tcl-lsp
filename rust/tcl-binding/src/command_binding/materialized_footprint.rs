@@ -1005,7 +1005,7 @@ impl<'a> OriginalSourceMaterializedFootprint<'a> {
         self.lookup.state()
     }
 
-    fn namespace(&self) -> &SourceNamespaceKey {
+    pub fn namespace(&self) -> &SourceNamespaceKey {
         self.lookup.namespace()
     }
 

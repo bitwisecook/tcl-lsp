@@ -18,6 +18,5 @@
 
 use super::*;
 
-mod constant_substitution;
 mod proc_folds;
 mod retained_substitutions;

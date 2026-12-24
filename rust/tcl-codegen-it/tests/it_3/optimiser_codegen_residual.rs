@@ -543,12 +543,22 @@ fn sink_assign_expr_and_assign_value_shapes_are_sinkable() {
     // `[`) arms: both side-effect-free RHS shapes are sinkable. Isolated so the
     // expr-fold / DSE passes don't rewrite the `set` first.
     let ae = sink_only(
-        "proc ::ae {flag y} { set x [expr {$y + 2}]; if {$flag} { puts $x } else { puts no } }",
+        "proc ::ae {flag} { set y 3; set x [expr {$y + 2}]; if {$flag} { puts $x } else { puts no } }",
     );
     assert!(
         ae.iter()
             .any(|(_, r)| r == "set x [expr {$y + 2}]; puts $x"),
         "AssignExpr RHS must be sinkable, got {ae:?}",
+    );
+
+    // `ae 0 word` raises a Tcl error before it prints, so an operand that may
+    // not be a number keeps the expression where it is.
+    let may_raise = sink_only(
+        "proc ::ae {flag y} { set x [expr {$y + 2}]; if {$flag} { puts $x } else { puts no } }",
+    );
+    assert!(
+        may_raise.is_empty(),
+        "a raising RHS must not sink, got {may_raise:?}"
     );
 
     let av =

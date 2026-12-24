@@ -557,16 +557,20 @@ fn record_namespace_invocations(
                 input.bytes(),
                 slot,
             );
-            // A bare name found through `namespace path` spells no namespace.
-            if context.is_none() && !tcl_syntax::naming::is_qualified(input.bytes()) {
-                continue;
+            match context {
+                Some(context) => context,
+                // Reached through `namespace path`; the word spells no namespace.
+                None if !tcl_syntax::naming::is_qualified(input.bytes()) => {
+                    plan.considered.push(invocation.range);
+                    continue;
+                }
+                None => {
+                    return Err(plan.refusal(
+                        Some(invocation.range),
+                        "the written command and called slot disagree",
+                    ));
+                }
             }
-            context.ok_or_else(|| {
-                plan.refusal(
-                    Some(invocation.range),
-                    "the written command and called slot disagree",
-                )
-            })?
         } else if tcl_syntax::naming::is_absolute_bytes(input.bytes()) {
             NativeNameContext::root()
         } else {

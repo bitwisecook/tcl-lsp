@@ -1,0 +1,25 @@
+set r {}; for {set i 1} {$i<16} {incr i} {lappend r $i}; puts [llength $r]; puts "n [llength $r]"
+set r [list]; for {set i 1} {$i<4} {incr i} {puts $i; lappend r $i}; puts $r
+set r {}; set i 1; while {$i<4} {lappend r $i; incr i}; puts $r
+set r {}; for {set i 1} {$i<4} {incr i} {if {$argc} {lappend r x} else {lappend r $i}}; puts $r
+set r {}; for {set i 1} {$i<4} {incr i} {append r $i}; puts $r
+set r 0; for {set i 1} {$i<4} {incr i} {incr r $i}; puts $r
+set r 0; for {set i 1} {$i<4} {incr i} {scan $i %d r}; puts $r
+set r 0; for {set i 1} {$i<4} {incr i} {regexp {[0-9]} $i r}; puts $r
+set r 0; for {set i 1} {$i<4} {incr i} {regsub {[0-9]} $i <&> r}; puts $r
+set r {a b c d}; for {set i 1} {$i<4} {incr i} {lset r $i $i}; puts $r
+set r 0; for {set i 1} {$i<4} {incr i} {catch {expr {$i + 1}} r}; puts $r
+set r(x) 0; for {set i 1} {$i<4} {incr i} {lappend r(x) $i}; puts $r(x)
+set r(1) 0; for {set i 1} {$i<4} {incr i} {lappend r($i) $i}; puts $r(1)
+set r {}; foreach v {a b c} {lappend r $v}; puts $r
+set r {}; foreach {k v} {a 1 b 2} {lappend r $v $k}; puts $r
+set a 0; set b 0; foreach n {a b} {incr $n 2}; puts "$a $b"
+set r {}; lappend r {*}$argv x; puts $r
+set r {}; set v {a b}; lappend r {*}$v; puts $r
+set r {}; foreach v {{a b} {c}} {lappend r {*}$v}; puts $r
+set r {}; for {set i 0} {$i<3} {incr i} {lappend r {*}[split [string repeat x, $i] ,]}; puts $r
+set r {}; for {set i 1} {$i<4} {incr i} {dict set r $i 1}; puts $r
+set r {}; for {set i 1} {$i<4} {incr i} {dict lappend r k $i}; puts $r
+set r 0; foreach w {{r 1} {r 2}} {incr {*}$w}; puts $r
+proc f {n} {set r {}; for {set i 0} {$i<$n} {incr i} {lappend r $i}; return $r}; puts [f 3]; puts [llength [f 5]]
+proc f {} {set r {}; for {set i 1} {$i<16} {incr i} {lappend r $i}; puts [llength $r]}; f

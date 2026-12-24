@@ -45,6 +45,27 @@
 use tcl_binding::command_binding::SourceOriginLexical;
 use tcl_lexer::Span;
 
+/// Whether the script at `span` is itself a bare word of an enclosing command
+/// (`if {$c} break`), rather than a command between separators or script
+/// delimiters. Deleting such a script deletes an argument.
+#[must_use]
+pub fn is_bare_script_word(source: &str, span: Span) -> bool {
+    let Some(mut before) = source.get(..span.start() as usize) else {
+        return false;
+    };
+    loop {
+        before = before.trim_end_matches([' ', '\t']);
+        let Some(joined) = before.strip_suffix("\\\n") else {
+            break;
+        };
+        before = joined;
+    }
+    before
+        .chars()
+        .next_back()
+        .is_some_and(|c| !matches!(c, '\n' | '\r' | ';' | '{' | '[' | '"'))
+}
+
 /// Extend a span through trailing closing delimiters (`]`, `}`,
 /// `"`) whose matching openers lie within the covered text.
 ///
@@ -259,6 +280,20 @@ pub fn quoted_word_rewrite_span(source: &str, argv_span: Span, inside: &str) -> 
     (written.as_str() == inside).then_some(span)
 }
 
+/// The whole of the variable word at `argv_span`, whose span may leave out
+/// the brace that closes `${name}`.
+#[must_use]
+pub fn variable_word_span(source: &str, argv_span: Span) -> Option<Span> {
+    let written = source.get(argv_span.as_range())?;
+    if !written.starts_with("${") || written.ends_with('}') {
+        return Some(argv_span);
+    }
+    source
+        .get(argv_span.end() as usize..)?
+        .starts_with('}')
+        .then(|| Span::new(argv_span.start(), argv_span.end() + 1))
+}
+
 /// Exact original quoted-word geometry from the retained lowering source.
 /// This carries no substitution, effect, equivalence or rewrite permission.
 #[must_use]
@@ -283,13 +318,20 @@ pub fn original_quoted_word_rewrite_span(
     let span = word.span();
     let written = ctx.source.get(span.as_range())?;
     if !written.starts_with('"') {
-        return (written == inside).then_some(span);
+        return (written == inside && fits_quotes(written)).then_some(span);
     }
     let mut chars = written.chars();
     if chars.next() != Some('"') || chars.next_back() != Some('"') {
         return None;
     }
     (chars.as_str() == inside).then_some(span)
+}
+
+/// Whether the bare word `written` reads the same between quotes: it holds no
+/// `"` of its own and no backslash that would escape the closing one.
+fn fits_quotes(written: &str) -> bool {
+    let slashes = written.bytes().rev().take_while(|b| *b == b'\\').count();
+    !written.contains('"') && slashes % 2 == 0
 }
 
 /// The original word at `argv_span` and its contents as written, without the
@@ -316,7 +358,8 @@ pub fn original_quoted_word_contents(
     let written = ctx.source.get(span.as_range())?;
     let contents = match written.strip_prefix('"') {
         Some(rest) => rest.strip_suffix('"')?,
-        None => written,
+        None if fits_quotes(written) => written,
+        None => return None,
     };
     Some((span, contents.to_owned()))
 }

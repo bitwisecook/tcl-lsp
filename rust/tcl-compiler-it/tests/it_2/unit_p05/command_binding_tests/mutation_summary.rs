@@ -497,7 +497,6 @@ fn the_trust_snapshot_round_trips_every_scanned_summary() {
         if !matches!(
             src,
             "set a llength\nrename $a {}\n"
-                | "oo::class create ::A {\n    method m {} { puts hi }\n}\n"
                 | "someUnknownLibraryCall x\n"
                 // Replaces no builtin, and `puts` leaves the command table alone.
                 | "oo::class create ::A {\n    method m {} { puts hi }\n}\n"

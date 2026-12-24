@@ -559,15 +559,22 @@ fn issue_2953_a_store_after_an_unread_source_is_kept() {
     }
 }
 
-/// Past the widest integer `incr` answers differently from the inline
-/// opcode on some releases, so neither step is folded to one value.
+/// Past the widest integer 8.4 and 9.0 wrap in a procedure, so the step is not
+/// folded there. 8.5 and 8.6 carry on past it.
 #[test]
 fn issue_2933_an_increment_past_the_wide_edge_is_not_folded() {
     let source =
         "proc step {} {\n set n 9223372036854775807\n incr n\n return $n\n}\nputs [step]\n";
-    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+    for dialect in ["tcl8.4", "tcl9.0", "tcl9.1"] {
         let output = optimised(dialect, source);
         assert!(output.contains("puts [step]"), "{dialect}: {output}");
+    }
+    for dialect in ["tcl8.5", "tcl8.6"] {
+        let output = optimised(dialect, source);
+        assert!(
+            output.contains("puts 9223372036854775808") || output.contains("puts [step]"),
+            "{dialect}: {output}"
+        );
     }
 }
 

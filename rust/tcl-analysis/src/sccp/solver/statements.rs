@@ -25,11 +25,13 @@ use super::super::statement_transfer::{
 };
 use super::super::{join, set_value};
 use super::loop_enumeration::catch_body_answer;
+use super::normal_proof::NormalProof;
 use super::{BlockExit, ExistenceAt, StatementInputs, StatementsRun, is_externally_mutable};
 use crate::value_transfer::LatticeDriver;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lowering::ssa::{SsaFunction, SsaStatement, Symbol, ValueKey};
 use tcl_registry::value_transfer::Existence;
 use tcl_values::lattice::LatticeValue;
@@ -102,6 +104,46 @@ fn widen_source_may_statement(
     changed
 }
 
+/// The evaluation of a statement whose definitions need none, where a raise
+/// ends the path: whether it raises is then part of what it does.
+fn path_ending_answer(
+    stmt_ssa: &tcl_lowering::ssa::SsaStatement,
+    values: &HashMap<ValueKey, LatticeValue>,
+    ssa: &SsaFunction,
+    driver: &LatticeDriver<'_>,
+) -> Option<crate::sccp::evaluation::DefValues> {
+    if !driver.raises_end_paths() {
+        None
+    } else if stmt_ssa.defs.is_empty() {
+        driver.probe_completion(stmt_ssa, values, ssa)
+    } else {
+        Some(evaluate_defs_under(stmt_ssa, values, ssa, driver))
+    }
+}
+
+/// `answer` for a call, keeping what the commands in its words stored if the
+/// call itself then raises.
+fn with_word_stores(
+    statement: &Statement,
+    answer: crate::sccp::evaluation::DefValues,
+) -> crate::sccp::evaluation::DefValues {
+    match statement {
+        Statement::Call {
+            tokens: Some(tokens),
+            ..
+        } if !tokens.nested_bindings().is_empty() => answer.after_word_commands(),
+        _ => answer,
+    }
+}
+
+/// Whether the statement may write any variable of the frame.
+fn is_frame_barrier(statement: &Statement) -> bool {
+    matches!(
+        statement,
+        Statement::Barrier { .. } | Statement::UpFrame { .. }
+    )
+}
+
 /// Evaluate each statement's defs for one block, widening across barriers.
 /// Returns `true` if any lattice value changed. Extracted from [`sccp`].
 ///
@@ -147,14 +189,12 @@ pub(in super::super) fn sccp_process_statements(
         if let Some(at) = existence.as_deref_mut() {
             at.record_entry_facts(index, stmt_ssa, driver);
         }
+        let proof = NormalProof::ahead(stmt_ssa, (ssa_block, block, index), (values, ssa), driver);
         let scripts_start = before_marker.take();
         if tcl_lowering::ssa::is_arm_writes_marker(&stmt_ssa.statement) {
             before_marker = driver.existence_state();
         }
-        if matches!(
-            stmt_ssa.statement,
-            Statement::Barrier { .. } | Statement::UpFrame { .. }
-        ) {
+        if is_frame_barrier(&stmt_ssa.statement) {
             changed |= widen_at_barrier(
                 values,
                 (index, stmt_ssa),
@@ -165,6 +205,9 @@ pub(in super::super) fn sccp_process_statements(
         }
         if ssa.source_may_requires_unknown_at(block, index) {
             prepared = None;
+            if proof.is_some() {
+                driver.record_unproven((block, index), true);
+            }
             changed |= widen_source_may_statement(
                 (values, stmt_ssa),
                 (block, index),
@@ -183,9 +226,10 @@ pub(in super::super) fn sccp_process_statements(
             )
         });
         let _entry = driver.body_entry_scope(scripts_start);
+        driver.take_completed_normally();
         // The statement is evaluated once, when a definition first needs
         // it: a call's ordered stores give each definition its own value.
-        let mut evaluated = body_run
+        let evaluated = body_run
             .or_else(|| {
                 driver.evaluate_catch_end((ssa_block, index), values, ssa, |entry| {
                     existence
@@ -194,16 +238,9 @@ pub(in super::super) fn sccp_process_statements(
                 })
             })
             .or_else(|| pair_answer(&mut prepared, (ssa_block, index), values, (ssa, driver)))
-            .or_else(|| driver.procedure_answer((ssa_block, index), values, ssa));
-        // Where a raise ends the path, whether the statement raises is part
-        // of what it does, so it is evaluated whatever its definitions need.
-        if driver.raises_end_paths() && evaluated.is_none() {
-            evaluated = if stmt_ssa.defs.is_empty() {
-                driver.probe_completion(stmt_ssa, values, ssa)
-            } else {
-                Some(evaluate_defs_under(stmt_ssa, values, ssa, driver))
-            };
-        }
+            .or_else(|| driver.procedure_answer((ssa_block, index), values, ssa))
+            .or_else(|| path_ending_answer(stmt_ssa, values, ssa, driver))
+            .map(|answer| with_word_stores(&stmt_ssa.statement, answer));
         let raised = raised_writes(evaluated.as_ref());
         driver.record_raised((block, index), raised.is_some());
         let site = StatementSite {
@@ -215,6 +252,9 @@ pub(in super::super) fn sccp_process_statements(
             driver,
         };
         changed |= define_values(values, &site, evaluated, existence.as_deref_mut());
+        if let Some(proof) = proof {
+            proof.record((stmt_ssa, block, index), values, raised.is_some(), driver);
+        }
         if let Some(written) = raised {
             exit = BlockExit {
                 completes: false,

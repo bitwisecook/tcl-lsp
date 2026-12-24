@@ -124,6 +124,32 @@ impl OriginalVariableInvocation {
         self
     }
 
+    /// What two runs of one invocation agree on: an operand whose bytes differ
+    /// between them, such as a value a loop changes, names no place, and the
+    /// others keep theirs. `None` where the runs disagree on the operand count
+    /// or on a compiled local.
+    pub(crate) fn join(&self, other: &Self) -> Option<Self> {
+        if self.inputs.len() != other.inputs.len()
+            || self.compiled_operands.len() != other.compiled_operands.len()
+            || self.compiled_locals != other.compiled_locals
+        {
+            return None;
+        }
+        let mut joined = self.clone();
+        for (input, other) in joined.inputs.iter_mut().zip(&other.inputs) {
+            if input != other {
+                *input = None;
+            }
+        }
+        for (index, other) in other.compiled_operands.iter().enumerate() {
+            if &joined.compiled_operands[index] != other {
+                joined.compiled_operands[index] = None;
+                *joined.inputs.get_mut(index)? = None;
+            }
+        }
+        Some(joined)
+    }
+
     pub(crate) fn access(
         &self,
         argument_index: usize,
@@ -455,7 +481,12 @@ impl FunctionSourceTokens for Function {
                         })
                     }) =>
                 {
-                    None
+                    // The loop's own test reads nothing. A condition opening
+                    // the body of a loop over a literal shares this block and
+                    // retains its own site.
+                    self.condition_binding_sites
+                        .get(&block)
+                        .and_then(|site| site.source_tokens.as_deref())
                 }
                 Some(crate::command_binding::cfg::Terminator::Branch { .. }) => self
                     .condition_binding_sites

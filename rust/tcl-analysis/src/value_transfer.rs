@@ -287,6 +287,14 @@ pub(crate) struct LatticeDriver<'a> {
     /// Whether the current sweep applied a call whose completion no re-run
     /// decided ([`crate::sccp::RunCompletion::undecided`]).
     undecided: Cell<bool>,
+    /// The statements the run evaluated without proving how they complete
+    /// ([`crate::sccp::RunCompletion::unproven`]).
+    unproven: RefCell<HashSet<(tcl_binding::command_binding::cfg::BlockId, usize)>>,
+    /// Whether the evaluation of the current statement proved it completes
+    /// normally.
+    completed_normally: Cell<bool>,
+    /// The locals linked to a caller's places on entry.
+    existence_linked: RefCell<HashSet<String>>,
     /// The run's route-entry counts so far.
     tally: Cell<RouteTally>,
     /// The run's request budget: every evaluation of this run charges
@@ -648,6 +656,9 @@ impl<'a> LatticeDriver<'a> {
             reads_exits: false,
             uncaught: RefCell::new(HashSet::new()),
             undecided: Cell::new(false),
+            unproven: RefCell::new(HashSet::new()),
+            completed_normally: Cell::new(false),
+            existence_linked: RefCell::new(HashSet::new()),
             tally: Cell::new(RouteTally::default()),
             request: RefCell::new(request),
             iteration: RefCell::new(iteration),

@@ -24,6 +24,9 @@ Special variables differ from user variables in ways the analysis must respect:
   before user code. W210 consumes those facts only for the initial global SSA
   version; a same-named procedure local or a value removed with `unset` still
   warns.
+- `native_error_storage` names the globals an error completion writes: both
+  `errorCode` and `errorInfo` in C Tcl and its forks, `errorCode` alone in
+  Jim, whose `catch` sets it to `NONE` even when the body succeeds.
 - The default-host qualification matters: Tcl 8.4's successful stock
   `Tcl_Init` runs `init.tcl`, which seeds `errorCode` and `errorInfo`, and sets
   `tcl_libPath` itself (`tclUnixInit.c` / `tclWinInit.c`) before doing so; a

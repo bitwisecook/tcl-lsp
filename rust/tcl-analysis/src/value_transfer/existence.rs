@@ -186,10 +186,16 @@ impl LatticeDriver<'_> {
         *self.existence_external.borrow_mut() = external;
     }
 
+    /// Hand the driver the locals linked to a caller's places on entry.
+    pub(crate) fn existence_linked(&self, places: Option<&crate::sccp::CallerPlaces>) {
+        *self.existence_linked.borrow_mut() =
+            places.map_or_default(|places| places.entries.keys().cloned().collect());
+    }
+
     /// Whether the place `name` is one the rung holds externally mutable: a
     /// call to a procedure the module cannot see may bind or unset it, so
     /// no fact about it is proven at a point.
-    fn existence_is_external(&self, ssa: &SsaFunction, name: &str) -> bool {
+    pub(crate) fn existence_is_external(&self, ssa: &SsaFunction, name: &str) -> bool {
         ssa.var_symbol(name)
             .or_else(|| self.existence_places.borrow().get(name).copied())
             .is_some_and(|symbol| {

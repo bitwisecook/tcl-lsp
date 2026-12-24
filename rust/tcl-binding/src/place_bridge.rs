@@ -685,6 +685,43 @@ pub fn def_places_at(
     }
 }
 
+/// Whether the command at one CFG operation stores into a variable whose
+/// operand was not retained, so [`def_places_at`] can only answer unknown.
+#[must_use]
+pub fn store_is_unstated_at(
+    statement: &Statement,
+    block: crate::command_binding::cfg::BlockId,
+    index: usize,
+    points: &PointResolveContexts,
+    registry: FactView<'_>,
+) -> bool {
+    let Some(metadata) = points.source_metadata_owner().metadata_context(registry) else {
+        return false;
+    };
+    if points
+        .before_statement(block, index)
+        .execution_name_policy
+        .is_none()
+        || statement.has_opaque_native_accesses()
+        || points
+            .conditional_logical_scalar_store_at(block, index, registry)
+            .is_some()
+    {
+        return false;
+    }
+    points
+        .source_tokens_at(block, index)
+        .filter(|tokens| tokens.synthetic.is_none() && !tokens.carries_proved_names())
+        .and_then(|tokens| {
+            crate::registry_invocation::normal_transfer_invocation_with_metadata_context(
+                registry,
+                metadata.context(),
+                tokens,
+            )
+        })
+        .is_some_and(|invocation| invocation.stores_into_an_unstated_variable())
+}
+
 /// Resolve the reads of every command in `script_text` — VAR_READ-role name
 /// args (`array get arr` reads whole array `arr`; `info exists x` reads `x`)
 /// plus a recursive descent of each arg word.

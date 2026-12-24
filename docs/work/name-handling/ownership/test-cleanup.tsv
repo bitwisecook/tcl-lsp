@@ -578,7 +578,6 @@ tcl-unit	rust/tcl-optimiser/src/propagation/declared_body.rs::tests	3	0	0	19
 tcl-unit	rust/tcl-optimiser/src/propagation/proc_folds.rs	2	0	0	2
 tcl-unit	rust/tcl-optimiser/src/propagation/tests.rs	2	0	0	9
 tcl-unit	rust/tcl-optimiser/src/propagation/tests/command_substitution_folds.rs	12	0	0	23
-tcl-unit	rust/tcl-optimiser/src/propagation/tests/constant_substitution.rs	1	0	0	1
 tcl-unit	rust/tcl-optimiser/src/propagation/tests/load_forwarding.rs	5	0	0	7
 tcl-unit	rust/tcl-optimiser/src/propagation/tests/proc_folds.rs	9	0	1	10
 tcl-unit	rust/tcl-optimiser/src/propagation/tests/retained_substitutions.rs	8	0	0	24

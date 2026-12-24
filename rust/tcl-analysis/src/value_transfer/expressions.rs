@@ -609,6 +609,12 @@ impl CommandSemantics for ExpressionEvaluation<'_> {
         let (result, completion) = match answer {
             ExprAnswer::Pending => return EvalAnswer::Pending,
             ExprAnswer::Declined(reason) => return EvalAnswer::Declined(reason),
+            ExprAnswer::Value(value)
+                if tcl_values::expr::grouped_literal_text(node)
+                    .is_some_and(|(text, _)| value.as_str().is_ok_and(|result| result != text)) =>
+            {
+                return EvalAnswer::Declined(DeclineReason::NotExact);
+            }
             ExprAnswer::Value(value) => (
                 ExactValueOrUnavailable::Exact(value),
                 CompletionOutcome::Normal,

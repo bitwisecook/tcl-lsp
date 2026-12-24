@@ -31733,7 +31733,7 @@ Note the following:
 
 command switch {
     available {tcl 8.4-} {f5-irules}
-    traits {CONTROL_FLOW LANGUAGE_KEYWORD NEVER_INLINE_BODY BYTE_COMPILED NOT_PROC_FACTORY}
+    traits {CONTROL_FLOW LANGUAGE_KEYWORD NEVER_INLINE_BODY CONDITIONAL_VARIABLE_WRITE BYTE_COMPILED NOT_PROC_FACTORY}
     arity 3.. -step 2 -also 2 -positionals
 
     return_type String
@@ -31782,9 +31782,9 @@ command switch {
         -detail {Regular expression pattern mode.}
     option -nocase -available {tcl 8.5-} -effect {selects case-sensitivity} -family case \
         -detail {Case-insensitive matching. Not supported together with -integer (Tcl 9.1+).}
-    option -matchvar -takes varName -available {tcl 8.5-} \
+    option -matchvar -takes varName -role VarWrite -available {tcl 8.5-} \
         -detail {Store the list of matched substrings here — element 0 is the overall match, each later element a capturing group (only legal with -regexp); an empty list when a default branch runs.}
-    option -indexvar -takes varName -available {tcl 8.5-} \
+    option -indexvar -takes varName -role VarWrite -available {tcl 8.5-} \
         -detail {Store the list of matched substring start/end index pairs here, parallel to -matchvar (only legal with -regexp); an empty list when a default branch runs.}
     option -- -effect ends-options -family layout \
         -detail {End of options: the next word is always the subject string, even if it starts with -.}

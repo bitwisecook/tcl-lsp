@@ -20,11 +20,11 @@
 
 use super::super::frame_effects::FrameContext;
 use super::frame_commands::{
-    record_frame_effect, record_plain_call, record_resolved_alias_pairs, record_upframe_body,
-    widen_level_beyond_caller,
+    record_frame_effect, record_frame_replacement, record_plain_call, record_resolved_alias_pairs,
+    record_upframe_body, widen_level_beyond_caller,
 };
 use super::logical_frame_invocations::record_logical_frame_invocation;
-use super::selected_frame_bodies::record_resolved_frame_body;
+use super::selected_frame_bodies::{record_embedded_aliases, record_resolved_frame_body};
 use super::spelled_frame_body::settle_spelled_frame_body;
 use super::tail_calls::{record_tail_call, replaces_frame};
 use super::{FrameCommandContext, LogicalFrameScan, UpvarBindings, UpvarInfo};
@@ -160,6 +160,14 @@ fn walk_script_after(
     info: &mut UpvarInfo,
 ) {
     for stmt in script.statements.iter().skip(skipped) {
+        let followed = bindings.is_some_and(|bindings| {
+            bindings
+                .resolve_statement(stmt, registry, namespace)
+                .iter()
+                .any(replaces_frame)
+        });
+        record_frame_replacement(stmt, followed, registry, bindings, namespace, info);
+        record_embedded_aliases(stmt, registry, bindings, namespace, info);
         walk_stmt(
             stmt,
             script.retained_source_tokens_for_statement(stmt),

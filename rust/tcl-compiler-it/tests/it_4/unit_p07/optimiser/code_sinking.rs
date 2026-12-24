@@ -211,9 +211,11 @@ fn branch_redefining_rhs_read_suppresses_sink() {
 fn branch_not_redefining_rhs_read_still_sinks() {
     crate::install_surfaces();
     // Control: the branch does not touch `a`, so the RHS read is safe and
-    // the sink is still emitted.
-    let opts =
-        run_pass("proc ::f {a c} { set x [expr {$a + 1}]; if {$c} { puts $x } else { puts no } }");
+    // the sink is still emitted. `a` is a number, so the sum cannot
+    // raise an error that the other branch would lose.
+    let opts = run_pass(
+        "proc ::f {c} { set a 3; set x [expr {$a + 1}]; if {$c} { puts $x } else { puts no } }",
+    );
     assert!(
         opts.iter().any(|o| o.code == DiagCode::O125),
         "a safe sink must still be emitted, got {opts:?}",

@@ -128,7 +128,10 @@ impl CfgBuilder<'_> {
             Some(&resolve),
         );
         let mut embedded_extras: Vec<String> = Vec::new();
-        let mut embedded_opaque_global = embedded.opaque;
+        let mut embedded_opaque_global = embedded.opaque
+            || embedded
+                .all_commands()
+                .any(|words| self.runs_unread_callback(words));
         let upvar = self.upvar_effects_from_commands(
             &embedded.commands,
             self.original_tokens_for_statement(stmt),
@@ -221,6 +224,72 @@ impl CfgBuilder<'_> {
             opaque_global: embedded_opaque_global,
             unseen: self.embedded_reaches_unseen(stmt),
         }
+    }
+
+    /// Whether the command `words` runs, before it returns, a command prefix
+    /// it is handed other than one a plain builtin starts: `[lsort -command
+    /// cmp $l]` calls `cmp` with this frame as its caller, so `cmp` may write
+    /// any name here through `upvar` (#3347).
+    pub(super) fn runs_unread_callback(
+        &self,
+        words: &[tcl_binding::ir_helpers::CommandWord],
+    ) -> bool {
+        use tcl_binding::ir_helpers::CommandWord;
+        let Some(head) = words.first().and_then(CommandWord::literal) else {
+            return false;
+        };
+        let resolved = self
+            .command_bindings
+            .resolved_embedded_head(head, &self.invocation_namespace);
+        let (command, prepended) = resolved.as_ref().map_or((head, [].as_slice()), |target| {
+            (target.command.as_str(), target.prepended.as_slice())
+        });
+        let written = words
+            .iter()
+            .skip(1)
+            .map(|word| word.literal().unwrap_or(""));
+        let args: Vec<&str> = prepended
+            .iter()
+            .map(String::as_str)
+            .chain(written)
+            .collect();
+        let query = self.registry.own_surface_query();
+        self.registry
+            .arg_indices_for_role(command, &args, tcl_registry::ArgRole::CommandPrefix)
+            .into_iter()
+            .filter(|&index| {
+                self.registry
+                    .script_timing(command, &args, index, query)
+                    .is_none_or(|timing| timing == tcl_registry::ScriptTiming::SameInvocation)
+            })
+            .any(|index| !self.is_plain_builtin_prefix(args[index]))
+    }
+
+    /// Whether the command prefix `prefix` calls a pure builtin (`string
+    /// compare`).
+    fn is_plain_builtin_prefix(&self, prefix: &str) -> bool {
+        let rules = tcl_syntax::word_rules::WordValueRules::from_config(&self.config);
+        let Ok(words) = rules.split_list(prefix) else {
+            return false;
+        };
+        let query = self.registry.own_surface_query();
+        words
+            .first()
+            .and_then(|head| {
+                let target = self
+                    .command_bindings
+                    .resolved_embedded_head(head, &self.invocation_namespace)?;
+                self.registry.get(&target.command)
+            })
+            .is_some_and(|spec| {
+                spec.is_pure_at(query.as_ref())
+                    || words.get(1).is_some_and(|name| {
+                        spec.subcommands
+                            .iter()
+                            .find(|subcommand| subcommand.name == name.as_ref())
+                            .is_some_and(|subcommand| subcommand.is_pure_at(spec, query.as_ref()))
+                    })
+            })
     }
 
     /// The places a protected script among `embedded` writes — a `catch` or

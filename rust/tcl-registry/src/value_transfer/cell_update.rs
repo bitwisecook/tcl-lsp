@@ -40,7 +40,6 @@
 
 use tcl_dialect::TclVersion;
 use tcl_dialect::model::{Family, SpecSurface, SurfaceQuery, surface_admits};
-use tcl_syntax::value::ValueOps;
 
 use crate::completion::{CompletionCode, CompletionCodeDomain};
 use crate::native_lowering::CellUpdate;
@@ -237,8 +236,7 @@ impl CellUpdateSemantics {
                     .first()
                     .cloned()
                     .unwrap_or_else(|| ConstValue::int(1));
-                ops.int_add(current.as_ref(), &step)
-                    .map_err(|error| ops.decline_value(&error))
+                ops.increment_cell(current.as_ref(), &step, !place.is_element())
             }
             CellUpdate::Append => ops.logical_append(current, &values),
             CellUpdate::ListAppend => tcl_cmd_core::var::lappend_value(&mut ops, current, &values)

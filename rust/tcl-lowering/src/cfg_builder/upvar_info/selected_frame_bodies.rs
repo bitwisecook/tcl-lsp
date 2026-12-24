@@ -20,7 +20,9 @@
 
 use super::super::frame_effects::{FrameContext, FrameTarget};
 use super::body_walk::walk_script;
-use super::frame_commands::widen_beyond_caller;
+use super::frame_commands::{
+    record_frame_replacement, widen_beyond_caller, widen_level_beyond_caller,
+};
 use super::logical_frame_invocations::record_logical_frame_statement;
 use super::{UpvarBindings, UpvarInfo};
 use std::collections::BTreeSet;
@@ -414,6 +416,52 @@ fn selected_alias_target(
     }
 }
 
+/// Record the aliases a substitution of `stmt` makes in the procedure's own
+/// frame, such as `set _ [upvar 1 x local]`.
+pub(super) fn record_embedded_aliases(
+    stmt: &Statement,
+    registry: FactView<'_>,
+    bindings: Option<UpvarBindings<'_>>,
+    namespace: &tcl_names::namespace::SourceNamespaceKey,
+    info: &mut UpvarInfo,
+) {
+    let Some(bindings) = bindings else {
+        return;
+    };
+    for words in
+        tcl_binding::ir_helpers::evaluated_command_substitutions(stmt, registry).all_commands()
+    {
+        for facts in bindings.resolve_command_words(words, registry, namespace) {
+            let Some(transitions) = facts.state_transitions.declared() else {
+                continue;
+            };
+            for fact in transitions.facts() {
+                if let tcl_registry::StateTransition::VariableCellAlias(alias) = &fact.transition {
+                    record_embedded_alias(alias, registry, bindings.invocation_dialect(), info);
+                }
+            }
+        }
+    }
+}
+
+fn record_embedded_alias(
+    alias: &tcl_registry::state_transition::VariableCellAliasTransition,
+    registry: FactView<'_>,
+    dialect: Option<tcl_native_model::InvocationDialect>,
+    info: &mut UpvarInfo,
+) {
+    match selected_alias_target(&alias.target, registry, dialect) {
+        SelectedAliasTarget::Past(1) => info.has_unresolvable_caller_target = true,
+        SelectedAliasTarget::Past(levels) => {
+            widen_level_beyond_caller(info, FrameLevel::Relative(levels));
+        }
+        SelectedAliasTarget::Unplaced => widen_beyond_caller(info, FrameTarget::Unknown),
+        SelectedAliasTarget::SameExact(_)
+        | SelectedAliasTarget::SameOpaque
+        | SelectedAliasTarget::Other => {}
+    }
+}
+
 fn compose_selected_alias_facts(
     facts: &tcl_registry::InvocationFacts,
     projected_names: &BTreeSet<String>,
@@ -486,6 +534,7 @@ fn record_nested_upframe_effects(
         if !stmt.is_executable_invocation() {
             continue;
         }
+        record_frame_replacement(stmt, false, registry, bindings, namespace, info);
         if let Statement::Call { command, .. } | Statement::Barrier { command, .. } = stmt {
             if record_logical_frame_statement(
                 script, stmt, registry, bindings, namespace, info, depth,

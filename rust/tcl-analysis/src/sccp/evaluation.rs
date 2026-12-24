@@ -61,6 +61,26 @@ pub(crate) struct RaisedDefs {
 }
 
 impl DefValues {
+    /// `self` for a call whose words run commands: those ran before the call
+    /// raised, so a definition the call left alone may hold what a word
+    /// stored (`error [set z 9]`).
+    pub(super) fn after_word_commands(self) -> Self {
+        match self {
+            Self::Raised(raised) => Self::Raised(Box::new(RaisedDefs {
+                prefix: Some(
+                    raised
+                        .prefix
+                        .unwrap_or_default()
+                        .into_iter()
+                        .filter(|answer| !answer.preserved)
+                        .collect(),
+                ),
+                written: raised.written,
+            })),
+            other => other,
+        }
+    }
+
     /// The per-definition answers, for the shapes that have them.
     pub(super) fn answers(&self) -> Option<&[crate::value_transfer::DefAnswer]> {
         match self {

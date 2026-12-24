@@ -31,6 +31,7 @@ use super::word_resolution::{
 use super::{ResolvedStatementInvocation, resolved_tokens_invocation_with_metadata_context};
 use crate::command_binding::ir::CommandTokens;
 use crate::command_binding::ir_facts::CommandTokensBinding;
+use tcl_registry::ArgRole;
 use tcl_registry::facts::FactView;
 
 /// Conditional option topology of the retained original invocation. Captured
@@ -264,6 +265,45 @@ pub fn original_substitution_purity_with_metadata_context(
     context: InvocationMetadataContext<'_>,
     tokens: &CommandTokens,
 ) -> Option<bool> {
+    let facts = original_substitution_facts(registry, context, tokens)?;
+    Some(!facts.mutator && facts.evaluates_purely())
+}
+
+/// Whether the original substitution's command states no write and takes no
+/// script or variable to write: a read such as `[info exists x]`. A command
+/// may leave an effect unstated, so this suits only a call whose value the
+/// caller has already decided from the command's own value semantics.
+#[must_use]
+pub fn original_substitution_states_no_write(
+    registry: FactView<'_>,
+    context: InvocationMetadataContext<'_>,
+    tokens: &CommandTokens,
+) -> Option<bool> {
+    let facts = original_substitution_facts(registry, context, tokens)?;
+    let runs_or_writes = facts.arg_roles.iter().any(|(_, role)| {
+        matches!(
+            role,
+            ArgRole::VarWrite | ArgRole::Body | ArgRole::LambdaLiteral | ArgRole::CommandPrefix
+        )
+    });
+    Some(
+        !facts.mutator
+            && facts.arg_roles_complete
+            && !runs_or_writes
+            && facts
+                .effects
+                .legacy()
+                .side_effects
+                .iter()
+                .all(|effect| !effect.writes),
+    )
+}
+
+fn original_substitution_facts(
+    registry: FactView<'_>,
+    context: InvocationMetadataContext<'_>,
+    tokens: &CommandTokens,
+) -> Option<Box<tcl_registry::InvocationFacts>> {
     let logical_source = tokens
         .source_binding()?
         .original_source_advice_purpose(tokens, context, registry)?
@@ -297,7 +337,7 @@ pub fn original_substitution_purity_with_metadata_context(
     {
         return None;
     }
-    Some(!invocation.facts.mutator && invocation.facts.evaluates_purely())
+    Some(invocation.facts)
 }
 
 /// The source-role consumer chooses its purpose-specific closure before this
