@@ -2855,11 +2855,11 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 <!-- end 09: add lines above this marker -->
 
 ### 10 Runtimes: interp, namespace and package
-- Owner: Codex Cloud / GPT-6 / 6b2288fd-dd30-83ed-882b-5ed919270074
-- State: done
-- Last check-in: 2026-12-21T15:17Z
-- Synced to rust at: 033572f50c298ed5e0fb90f63aa8b43221aa874e
-- Claimed: #3027 (C234, PR #3050), #3029 (C235, PR #3054), #3040 (C241, implementing steward model), #2269 (exact registration tokens, candidate verified), #2275 (public alias forms), #2349 (store-error candidate), #2189 (C82 child bootstrap, C83 and C87), #3002 and #3005 (post-RC handoffs), #3073 (2.2.8, C258 idle unwind cancellation)
+- Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JKoQc9kaHQebsB9w4 (takes over from Codex 6b2288fd)
+- State: active. The maintainer opened the unmarked issues before the release (2026-12-24T11:54Z)
+- Last check-in: 2026-12-24T11:55Z
+- Synced to rust at: `efd65ec11`
+- Claimed: (unmarked) #3074, #3259, #3260, #3002, #3005, #2189, in that order. The release items below (#3027, #3029, #3040, #2269, #2275, #2349, #3073, #2189 C82/C83/C87) are finished
 - Branches & PRs:
   - 2026-12-21T15:06Z **#3220 merged under Q10.2 and A00.62** at `033572f50c298ed5e0fb90f63aa8b43221aa874e` after clean exact review and all eight required checks on `7c2d8e9ae21120c18a7b85016a9cf47b4119f67f`. The merge tree equals the reviewed head. All five ordered PRs have merged. A clean build of actual #3220 is running for the last C258 replay. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50826124806) · [Merge](https://github.com/bitwisecook/tcl-lsp/commit/033572f50c298ed5e0fb90f63aa8b43221aa874e)
   - 2026-12-21T14:49Z **#3220 `7c2d8e9a`** has clean exact review with zero inline threads. Required CI is still running on current `rust` `7d0474922`. Local gates and the original, active and legacy refusal evidence are pushed. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3220#issuecomment-7891776854) · [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50826124806) · [Audit](https://github.com/bitwisecook/tcl-lsp/tree/e3d14d6f4/notes/3073/synced-7c2d8e9ae)
