@@ -113,8 +113,17 @@ pub fn specialise_factories_with_cap(module: &mut Module, registry: &CommandRegi
 
     let mut counts: HashMap<String, usize> = factories.keys().map(|k| (k.clone(), 0)).collect();
 
+    let mut next = crate::carried::next_free(module);
     let mut top = std::mem::take(&mut module.top_level);
-    let synthesised_top = rewrite_script(&mut top, &factories, registry, "::", &mut counts, cap);
+    let synthesised_top = rewrite_script(
+        &mut top,
+        &factories,
+        registry,
+        "::",
+        &mut counts,
+        cap,
+        &mut next,
+    );
     module.top_level = top;
     for (name, params, body, span) in synthesised_top {
         register_synthesised(module, &name, &params, body, span);
@@ -132,6 +141,7 @@ pub fn specialise_factories_with_cap(module: &mut Module, registry: &CommandRegi
             &caller_ns,
             &mut counts,
             cap,
+            &mut next,
         );
         proc.body = body;
         for (n, p, b, span) in synthesised_proc {
@@ -358,18 +368,19 @@ fn rewrite_script(
     namespace: &str,
     counts: &mut HashMap<String, usize>,
     cap: usize,
+    next: &mut u32,
 ) -> Vec<(String, String, Script, tcl_lexer::Span)> {
     let mut synthesised: Vec<(String, String, Script, tcl_lexer::Span)> = Vec::new();
     for stmt in &mut script.statements {
         // Recurse into Block bodies; call sites nested in other structured
         // statements are not rewritten.
         if let Statement::Block { body, .. } = stmt {
-            let inner = rewrite_script(body, factories, registry, namespace, counts, cap);
+            let inner = rewrite_script(body, factories, registry, namespace, counts, cap, next);
             synthesised.extend(inner);
             continue;
         }
         if let Some(replacement) =
-            try_specialise_call(stmt, factories, registry, namespace, counts, cap)
+            try_specialise_call(stmt, factories, registry, namespace, counts, cap, next)
         {
             let (new_stmt, name, params, body) = replacement;
             synthesised.push((name, params, body, new_stmt.span()));
@@ -386,6 +397,7 @@ fn try_specialise_call(
     namespace: &str,
     counts: &mut HashMap<String, usize>,
     cap: usize,
+    next: &mut u32,
 ) -> Option<(Statement, String, String, Script)> {
     let Statement::Call {
         command,
@@ -451,7 +463,8 @@ fn try_specialise_call(
         registry,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
     );
-    let body = lowerer.lower_into_script(&materialised, "::");
+    let (body, free) = lowerer.lower_carried_at(&materialised, *next, "::");
+    *next = free;
     *count += 1;
     // Replace the call site with a no-op Block (the synthesised
     // proc registration happens out-of-band via the caller).
