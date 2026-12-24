@@ -20,3 +20,5 @@ Results on `claude/2.2.8-13-3425` (optimiser code of `0c5fc44fa`):
 | `t3446`, `STEP=7`, 8.6 | 1,104 | 0 |
 
 Control for `t3446` with older binaries: 1 of 37 wrong (`STEP=211`). A denser control was stopped before it finished.
+
+`array-exists/`: the programs of #3451. On `0c5fc44fa` all print `yes` after `tcl opt` except `24.tcl` (`lmap`), which is still wrong.
