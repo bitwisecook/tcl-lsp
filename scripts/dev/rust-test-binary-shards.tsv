@@ -170,6 +170,7 @@
 3	tcl-lsp-core::lsp_core_residual	test	tcl-lsp-core	lsp_core_residual
 3	tcl-lsp-core::lsp_edit_workspace	test	tcl-lsp-core	lsp_edit_workspace
 3	tcl-lsp-core::lsp_lens_links_symbols	test	tcl-lsp-core	lsp_lens_links_symbols
+3	tcl-lsp-core::minify_tclsh_parity	test	tcl-lsp-core	minify_tclsh_parity
 3	tcl-lsp-core::name_resolution	test	tcl-lsp-core	name_resolution
 3	tcl-lsp-core::oo_mro_parity	test	tcl-lsp-core	oo_mro_parity
 3	tcl-lsp-core::selection_range	test	tcl-lsp-core	selection_range

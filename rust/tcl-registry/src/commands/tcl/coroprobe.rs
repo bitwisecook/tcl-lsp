@@ -46,7 +46,9 @@ pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "coroprobe",
         runtime_backing: RuntimeBacking::shipped("coroprobe"),
-        traits: Traits::EVALUATES_CODE | Traits::COROUTINE_PRIMITIVE,
+        traits: Traits::EVALUATES_CODE
+            | Traits::COROUTINE_PRIMITIVE
+            | Traits::EVALUATES_IN_SHIFTED_FRAME,
         surface: Some(SpecSurface::TCL90_PLUS),
         arity: Arity::at_least(2),
         // `coroprobe coroName command ?arg ...?` — `command` (index 1) is a
