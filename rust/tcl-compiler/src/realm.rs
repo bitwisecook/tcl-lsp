@@ -2102,6 +2102,25 @@ namespace import tcltest::test\ntest top\n";
         assert_eq!(resolved_at(&map, src, "test top"), command("tcltest::test"));
     }
 
+    /// tcltest 2.5 exports every documented command but `testIterations`
+    /// (#3012): after the import tclsh 8.6.18 and 9.0.5 find `cleanupTests`
+    /// and `makeFile`, and `testIterations` is an invalid command name.
+    #[test]
+    fn a_tcltest_import_binds_its_exported_commands_3012() {
+        let src = "namespace import ::tcltest::*\ncleanupTests\nmakeFile a b\ntestIterations\n";
+        let map = map_for(src);
+        for (call, command) in [
+            ("cleanupTests", "tcltest::cleanupTests"),
+            ("makeFile a", "tcltest::makeFile"),
+        ] {
+            assert_eq!(resolved_at(&map, src, call), RealmBinding::Command(command));
+        }
+        assert_eq!(
+            resolved_at(&map, src, "testIterations"),
+            RealmBinding::Command("unchanged")
+        );
+    }
+
     /// Review of #2287. Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 agree: a
     /// renamed-away proc no longer blocks an unforced import, and `namespace
     /// forget` leaves an alias that replaced the import.

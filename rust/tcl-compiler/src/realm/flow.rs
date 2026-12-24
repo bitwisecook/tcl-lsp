@@ -285,9 +285,33 @@ struct Mutator {
     name: String,
     spec: &'static tcl_registry::CommandSpec,
     subcommands: Vec<&'static str>,
+    /// It only defines, so it matters where it takes a registry command's name.
+    defines: bool,
 }
 
-/// The commands `source` mentions that rebind a name other than by defining it.
+impl Mutator {
+    /// Whether `text` holds a call of this command that rebinds a name.
+    fn acts_in(&self, text: &str, registry: &CommandRegistry) -> bool {
+        mentions_word(text, &self.name, |rest| {
+            let word = rest
+                .trim_start_matches([' ', '\t'])
+                .split(|c: char| c.is_whitespace() || "[]{}\";".contains(c))
+                .next()
+                .unwrap_or_default();
+            if self.defines {
+                return registry.get(tcl_syntax::naming::key_tail(word)).is_some();
+            }
+            self.subcommands.is_empty()
+                || self
+                    .spec
+                    .resolve_subcommand(word)
+                    .is_some_and(|sub| self.subcommands.contains(&sub.name))
+        })
+    }
+}
+
+/// The commands `source` mentions that rebind a name, those that only define
+/// one where a name they give is a registry command's.
 fn mutators(registry: &CommandRegistry, source: &str) -> Vec<Mutator> {
     let rebinds = |head: &str, first: Option<&str>| {
         (1..=4).any(|count| {
@@ -322,12 +346,18 @@ fn mutators(registry: &CommandRegistry, source: &str) -> Vec<Mutator> {
             .filter(|sub| sub.states_table_effect() && rebinds(name, Some(sub.name)))
             .map(|sub| sub.name)
             .collect();
-        if !subcommands.is_empty() || (spec.subcommands.is_empty() && rebinds(name, None)) {
-            found.push(Mutator {
-                name: name.to_owned(),
-                spec,
-                subcommands,
-            });
+        if subcommands.is_empty() && !spec.subcommands.is_empty() {
+            continue;
+        }
+        let defines = subcommands.is_empty() && !rebinds(name, None);
+        let mutator = Mutator {
+            name: name.to_owned(),
+            spec,
+            subcommands,
+            defines,
+        };
+        if !defines || mutator.acts_in(source, registry) {
+            found.push(mutator);
         }
     }
     found
@@ -736,24 +766,14 @@ impl<'a> Scan<'a> {
         let Some(text) = self.body_text(body) else {
             return false;
         };
-        let changes = self.mutators.iter().any(|mutator| {
-            mentions_word(text, &mutator.name, |rest| {
-                mutator.subcommands.is_empty() || {
-                    let word = rest
-                        .trim_start_matches([' ', '\t'])
-                        .split(|c: char| c.is_whitespace() || "[]{}\";".contains(c))
-                        .next()
-                        .unwrap_or_default();
-                    mutator
-                        .spec
-                        .resolve_subcommand(word)
-                        .is_some_and(|sub| mutator.subcommands.contains(&sub.name))
-                }
-            })
-        }) || self
-            .effective_names
+        let changes = self
+            .mutators
             .iter()
-            .any(|name| mentions_word(text, name, |_| true));
+            .any(|mutator| mutator.acts_in(text, self.registry))
+            || self
+                .effective_names
+                .iter()
+                .any(|name| mentions_word(text, name, |_| true));
         if changes {
             self.effective.insert(body);
         }
@@ -1610,6 +1630,23 @@ mod tests {
             map.resolve_unpositioned("lassign"),
             RealmBinding::Command("lassign")
         );
+    }
+
+    /// `proc p {} {proc format …}` takes the name for the rest of the body,
+    /// and for the document once `p` has run.
+    #[test]
+    fn a_definition_inside_a_procedure_takes_the_name_3007() {
+        for (call, expected) in [("", "format"), ("p\n", "")] {
+            let src = format!(
+                "proc p {{}} {{format a; proc format args {{}}; format b}}\n{call}format c"
+            );
+            let map = map_for(&src);
+            let at =
+                |needle: &str| u32::try_from(src.find(needle).expect("a call")).expect("small");
+            assert_eq!(map.resolve("format", at("format a;")).spec_name(), "format");
+            assert!(map.resolve("format", at("format b")).is_rebound());
+            assert_eq!(last_format(&src), expected, "{src}");
+        }
     }
 
     #[test]

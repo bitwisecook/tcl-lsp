@@ -184,6 +184,29 @@ impl Diagnostic {
     }
 }
 
+/// One `namespace ensemble create|configure` that decided which subcommands
+/// an ensemble has.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EnsembleRecord {
+    /// The ensemble's resolved, qualified command name.
+    pub ensemble: String,
+    /// Offset of the `create` or `configure` word.
+    pub at: u32,
+    /// Where the subcommands come from.
+    pub table: EnsembleTable,
+}
+
+/// Where an ensemble's subcommands come from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EnsembleTable {
+    /// Neither `-map` nor `-subcommands`: the commands this namespace exports
+    /// when the ensemble is called.
+    Exports(String),
+    /// The literal entries of `-map` or `-subcommands`, empty when the value
+    /// is computed.
+    Explicit(Vec<(String, EnsembleSubcommandTarget)>),
+}
+
 /// One statically recorded `namespace ensemble` subcommand: the command it
 /// dispatches to, plus **how** the ensemble bound the two together.
 ///
@@ -1342,13 +1365,44 @@ pub enum MetaclassProvenance {
 
 /// Whether a class's `mixin` slot still holds only what its metaclass put
 /// there when it created the class.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
 pub enum MixinSlot {
-    /// No `mixin` member or `oo::define … mixin` has run on the class.
+    /// The metaclass's own mixin still comes first: the slot was never
+    /// written, or was only appended to.
     #[default]
     AsCreated,
-    /// A slot operation ran, so a metaclass-installed mixin may be gone.
+    /// Another mixin was put ahead of it (`mixin -prepend`).
+    Prepended,
+    /// A slot operation may have replaced or removed it.
     Written,
+}
+
+impl MixinSlot {
+    /// The state after `mixin args…` ran on a slot that recorded `mixins`.
+    ///
+    /// tclsh 9.0.5 and 9.1.0, on an `oo::configurable` class: `-append` and
+    /// `-appendifnew` leave the support mixin first in `info class mixins`,
+    /// `-prepend` puts the new one ahead of it, `-remove` takes away only
+    /// what it names, and `-set`, a bare list and `-clear` drop it.
+    #[must_use]
+    pub fn after(
+        self,
+        slot: tcl_registry::definer::SlotSpec,
+        args: &[String],
+        mixins: &[String],
+    ) -> Self {
+        use tcl_registry::definer::SlotOp;
+        let Some((op, values)) = slot.split_call(args) else {
+            return self;
+        };
+        let written = match op {
+            SlotOp::Append | SlotOp::AppendIfNew => Self::AsCreated,
+            SlotOp::Prepend => Self::Prepended,
+            SlotOp::Remove if values.iter().all(|value| mixins.contains(value)) => Self::AsCreated,
+            SlotOp::Remove | SlotOp::Set | SlotOp::Clear => Self::Written,
+        };
+        self.max(written)
+    }
 }
 
 /// Class definition record.
@@ -1400,11 +1454,11 @@ pub struct ClassDef {
     /// Class-level mixins in declaration order.  Same naming
     /// convention as `superclasses`.
     pub mixins: Vec<String>,
-    /// Whether a `mixin` member (or `oo::define … mixin`) was ever applied
-    /// to the class. A metaclass can install a mixin of its own when it
-    /// creates the class — Tcl 9's `oo::configurable` adds the mixin that
-    /// supplies `configure` — and any written slot operation may have
-    /// replaced or cleared it, which [`Self::mixins`] alone cannot show
+    /// What the `mixin` members (or `oo::define … mixin`) applied to the class
+    /// left of the slot its metaclass filled. A metaclass can install a mixin
+    /// of its own when it creates the class — Tcl 9's `oo::configurable` adds
+    /// the mixin that supplies `configure` — and a written slot operation may
+    /// have replaced or cleared it, which [`Self::mixins`] alone cannot show
     /// (`mixin -clear` and a never-written slot both leave it empty).
     pub mixin_slot: MixinSlot,
     /// Instance methods keyed by simple name.
@@ -1813,9 +1867,7 @@ impl ClassDef {
         if other_ran_second && !mixins.is_empty() || self.mixins.is_empty() {
             self.mixins.clone_from(mixins);
         }
-        if *mixin_slot == MixinSlot::Written {
-            self.mixin_slot = MixinSlot::Written;
-        }
+        self.mixin_slot = self.mixin_slot.max(*mixin_slot);
         for (into, from) in [
             (&mut self.variables, variables),
             (&mut self.filters, filters),
@@ -2273,6 +2325,11 @@ pub(super) struct NamespacePathWrite {
 pub struct NamespacePathHistory(pub(super) HashMap<String, Vec<NamespacePathWrite>>);
 
 impl NamespacePathHistory {
+    /// Every recorded write, whichever namespace it applies to.
+    pub(super) fn writes(&self) -> impl Iterator<Item = &NamespacePathWrite> {
+        self.0.values().flatten()
+    }
+
     /// Paths that may be in effect at a call. An entry of `None` means a
     /// computed path. The initial empty path is possible until a definite
     /// replacement has run.
@@ -2495,6 +2552,14 @@ pub struct AnalysisResult {
     /// the name — because a consumer that rewrites the subcommand word
     /// (rename) is only correct for one of the two.
     pub ensemble_subcommand_targets: HashMap<String, HashMap<String, EnsembleSubcommandTarget>>,
+    /// Every `namespace ensemble create|configure` that settles where an
+    /// ensemble's subcommands come from, in source order. Folded for one call
+    /// by [`super::ensemble_dispatch::DispatchTable`];
+    /// [`Self::ensemble_subcommand_targets`] is the same log read at the end
+    /// of the document.
+    pub ensembles: Vec<EnsembleRecord>,
+    /// Calls an ensemble of another document may dispatch.
+    pub open_ensemble_dispatches: Vec<crate::signature_scan::types::OpenEnsembleDispatch>,
     /// Resolved command names of ensembles this file configured with
     /// `namespace ensemble … -prefixes 0`, which turns off the
     /// `Tcl_GetIndexFromObj` prefix matching every other ensemble has.
@@ -2894,6 +2959,45 @@ impl AnalysisResult {
                 })
     }
 
+    /// The classes whose own object may answer one of their family's
+    /// constructor words, so a `[C new]` typed by the class name alone proves
+    /// nothing about its result.
+    #[must_use]
+    pub fn classes_answering_construction(
+        &self,
+        registry: &tcl_registry::CommandRegistry,
+    ) -> HashSet<String> {
+        // Reading a class's chain costs a walk over every class, so look for
+        // anything that could answer first.
+        let construction = |word: &str| registry.is_manufacturer_method(word);
+        let possible = self.all_classes.values().any(|class| {
+            !class.class_filters.is_empty()
+                || !class.class_object_relations.is_empty()
+                || class.class_methods.keys().any(|word| construction(word))
+                || registry.get(&class.metaclass).is_none()
+        }) || self
+            .object_methods
+            .values()
+            .flatten()
+            .any(|method| construction(&method.def.name));
+        if !possible {
+            return HashSet::new();
+        }
+        self.all_classes
+            .iter()
+            .filter(|(name, class)| {
+                self.class_definer_grammar(registry, name)
+                    .is_some_and(|grammar| {
+                        grammar
+                            .manufacturers
+                            .iter()
+                            .any(|method| self.class_object_may_answer(class, method.keyword))
+                    })
+            })
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
+
     /// Whether `method` is declared as an instance method anywhere in
     /// `meta`'s own superclass chain — the members a **class command**
     /// dispatch really finds, because a class is an instance of its
@@ -2906,8 +3010,23 @@ impl AnalysisResult {
     /// Whether `test` holds for `start` (with `true`) or any class in its
     /// recorded superclass chain (with `false`). Bounded by the recorded
     /// class count: every class is visited once.
-    fn class_chain_any(&self, start: &ClassDef, test: impl Fn(&ClassDef, bool) -> bool) -> bool {
-        let tail_index = super::class_hierarchy::build_tail_index(self.all_classes.keys());
+    pub(super) fn class_chain_any(
+        &self,
+        start: &ClassDef,
+        test: impl Fn(&ClassDef, bool) -> bool,
+    ) -> bool {
+        let tails = super::class_hierarchy::build_tail_index(self.all_classes.keys());
+        self.class_chain_any_in(&tails, start, test)
+    }
+
+    /// [`Self::class_chain_any`] for a caller that asks about many classes and
+    /// so builds the tail index once.
+    pub(super) fn class_chain_any_in(
+        &self,
+        tail_index: &HashMap<String, Vec<String>>,
+        start: &ClassDef,
+        test: impl Fn(&ClassDef, bool) -> bool,
+    ) -> bool {
         let mut visited: HashSet<&str> = HashSet::new();
         let mut queue: Vec<&ClassDef> = vec![start];
         while let Some(class) = queue.pop() {
@@ -2922,7 +3041,7 @@ impl AnalysisResult {
                     parent,
                     &class.qualified_name,
                     |candidate| self.all_classes.contains_key(candidate),
-                    &tail_index,
+                    tail_index,
                 ) && let Some(def) = self.all_classes.get(&resolved)
                 {
                     queue.push(def);

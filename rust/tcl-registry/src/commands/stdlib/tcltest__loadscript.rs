@@ -33,6 +33,7 @@ pub fn spec() -> CommandSpec {
             return_value: "",
         }),
         required_package: Some("tcltest"),
+        is_namespace_exported: true,
         // The optional value is a Tcl script the harness later evaluates.
         arg_roles: &[(0, ArgRole::Body)],
         body_kind: BodyKind::Structural,

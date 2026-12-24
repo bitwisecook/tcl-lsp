@@ -73,8 +73,11 @@ impl Analyser {
             return None;
         }
         let class_q = class_def.qualified_name.as_str();
-        if self.method_set_unknowable(class_q, Some(hierarchy))
-            || !self.objdefined_vars.is_empty()
+        if self.method_set_unknowable(
+            class_q,
+            Some(hierarchy),
+            tcl_registry::definer::MethodReach::SelfDispatch,
+        ) || !self.objdefined_vars.is_empty()
             || self.objdefine_unresolved_receiver
         {
             return None;

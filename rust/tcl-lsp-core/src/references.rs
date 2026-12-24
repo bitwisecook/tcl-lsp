@@ -710,17 +710,9 @@ pub fn references_in_program(
     let cursor_offset = crate::definition::byte_offset_at(&line_index, source, line, character);
     if let Some((provider, is_classmethod)) =
         callback_method_target_at_cursor(source, dialect, analysis, &word, cursor_offset)
-        && let Some((decl, mut sites)) =
-            method_references_readonly(source, dialect, analysis, &provider, &word, is_classmethod)
+        && let Some((decl, sites)) =
+            declaration_references(source, dialect, analysis, &provider, &word, is_classmethod)
     {
-        sites.extend(method_next_dispatch_spans(
-            analysis,
-            source,
-            dialect,
-            &provider,
-            &word,
-            is_classmethod,
-        ));
         let mut out = Vec::new();
         if include_declaration {
             out.push(span_to_range(source, &line_index, decl));
@@ -1193,9 +1185,8 @@ fn proc_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
 /// call site — the reference twin of `definition()`'s identical check.
 /// The actual per-call-site matching needs no new
 /// code: `proc_reference_spans` already matches on `resolved_qualified_name`
-/// (not `inv.name == def_name`), and `record_ensemble_subcommand_invocation`
-/// (analyser side) already carries the target's resolved name on every
-/// subcommand call site — so rename / call-hierarchy / code-lens reference
+/// (not `inv.name == def_name`), and `analyser::ensemble_dispatch` puts the
+/// target's resolved name on every subcommand call site — so rename / call-hierarchy / code-lens reference
 /// counts pick this up automatically too, no separate changes needed there.
 fn ensemble_subcommand_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
     let RefCtx {
@@ -1299,17 +1290,8 @@ fn instance_method_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
     .map_or(class_q, |(provider, _)| provider.to_owned());
     // `$obj method` dispatch is always an instance-method receiver — a
     // `classmethod` is never reached this way.
-    let (decl_span, mut call_spans) =
-        method_references_readonly(source, dialect, analysis, &provider_q, &method, false)?;
-    // `next` / `nextto` super-dispatch is a reference (but never a rename site).
-    call_spans.extend(method_next_dispatch_spans(
-        analysis,
-        source,
-        dialect,
-        &provider_q,
-        &method,
-        false,
-    ));
+    let (decl_span, call_spans) =
+        declaration_references(source, dialect, analysis, &provider_q, &method, false)?;
     Some(build_member_ranges(
         source,
         line_index,
@@ -1373,12 +1355,10 @@ fn classmethod_call_site_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
     let cursor = crate::definition::byte_offset_at(line_index, source, line, character);
     let receiver =
         crate::definition::class_object_receiver_class(analysis, &inst, cursor).unwrap_or(inst);
-    let class_q = crate::definition::classmethod_dispatch_class(analysis, &receiver, &method)?;
-    let (decl_span, mut call_spans) =
-        method_references_for_class(source, dialect, analysis, &class_q, &method, true)?;
-    call_spans.extend(method_next_dispatch_spans(
-        analysis, source, dialect, &class_q, &method, true,
-    ));
+    let class_q =
+        crate::definition::classmethod_dispatch_class(analysis, &receiver, &method, cursor)?;
+    let (decl_span, call_spans) =
+        declaration_references(source, dialect, analysis, &class_q, &method, true)?;
     Some(build_member_ranges(
         source,
         line_index,
@@ -1572,6 +1552,72 @@ pub(crate) fn resolve_member_span(
         .find(|(_, span)| span.start() <= cursor_offset && cursor_offset <= span.end())
         .or_else(|| candidates.first())
         .copied()
+}
+
+/// Every class whose `method` is the *same source declaration* as `class_q`'s,
+/// `class_q` first.  One `method m` word declares it on several classes when
+/// the definition runs once per value (`foreach c {A B} {oo::class create $c
+/// {method m …}}`), so its references and its rename belong to all of them.
+pub(crate) fn classes_sharing_declaration(
+    analysis: &AnalysisResult,
+    class_q: &str,
+    method: &str,
+    is_classmethod: bool,
+) -> Vec<String> {
+    let decl = |cd: &tcl_compiler::analyser::ClassDef| {
+        if is_classmethod {
+            cd.class_methods.get(method)
+        } else {
+            cd.methods.get(method)
+        }
+        .map(|m| m.name_span)
+        .filter(|span| !span.is_empty())
+    };
+    let mut out = vec![class_q.to_owned()];
+    if let Some(span) = analysis.all_classes.get(class_q).and_then(decl) {
+        let mut others: Vec<String> = analysis
+            .all_classes
+            .iter()
+            .filter(|(q, cd)| q.as_str() != class_q && decl(cd) == Some(span))
+            .map(|(q, _)| q.clone())
+            .collect();
+        others.sort();
+        out.extend(others);
+    }
+    out
+}
+
+/// The read-only references of the declaration `class_q`'s `method` comes
+/// from: [`method_references_readonly`] plus the `next` / `nextto` sites that
+/// reach it (references, never rename sites), over every class
+/// [`classes_sharing_declaration`] finds.
+fn declaration_references(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    class_q: &str,
+    method: &str,
+    is_classmethod: bool,
+) -> Option<(tcl_lexer::Span, Vec<tcl_lexer::Span>)> {
+    let mut found: Option<(tcl_lexer::Span, Vec<tcl_lexer::Span>)> = None;
+    for class in classes_sharing_declaration(analysis, class_q, method, is_classmethod) {
+        let Some((decl, calls)) =
+            method_references_readonly(source, dialect, analysis, &class, method, is_classmethod)
+        else {
+            continue;
+        };
+        let sites = &mut found.get_or_insert_with(|| (decl, Vec::new())).1;
+        sites.extend(calls);
+        sites.extend(method_next_dispatch_spans(
+            analysis,
+            source,
+            dialect,
+            &class,
+            method,
+            is_classmethod,
+        ));
+    }
+    found
 }
 
 /// Resolve a method's declaration span plus every call site —
@@ -3329,26 +3375,14 @@ fn find_class_member_references(
         // `$obj method` / bare `objcmd method` sites, and the call sites of
         // any subclass that inherits (does not override) this definition
         // (which the class-local scan below would miss).
-        let (decl, mut calls) = method_references_readonly(
+        return declaration_references(
             source,
             dialect,
             analysis,
             &class_def.qualified_name,
             word,
             is_classmethod,
-        )?;
-        // `next` / `nextto` super-dispatch is a reference / highlight (both
-        // callers are read-only); rename resolves methods elsewhere and
-        // must not see these keyword tokens.
-        calls.extend(method_next_dispatch_spans(
-            analysis,
-            source,
-            dialect,
-            &class_def.qualified_name,
-            word,
-            is_classmethod,
-        ));
-        return Some((decl, calls));
+        );
     }
     // Properties: no `$obj prop` dispatch and no inheritance model, so a
     // class-local `my <prop>` scan is the whole story — the same
@@ -4016,7 +4050,18 @@ impl CommandReceivers {
     /// source command for the class-identity test — otherwise
     /// `namespace import ::a::Factory; Factory make` inside `::b` matches
     /// nothing (the winning `::b::Factory` is not itself a class target).
-    fn class_head_matches(&self, analysis: &AnalysisResult, raw: &str, offset: u32) -> bool {
+    ///
+    /// `workspace` says what the other files define, so `Kid make` inside
+    /// `namespace eval other` is not `::Kid`'s when a file defines
+    /// `::other::Kid`.
+    fn class_head_matches(
+        &self,
+        analysis: &AnalysisResult,
+        raw: &str,
+        offset: u32,
+        workspace: Option<crate::definition::WorkspaceCommands<'_>>,
+        method: &str,
+    ) -> bool {
         if self.class_targets.is_empty() {
             return false;
         }
@@ -4038,6 +4083,7 @@ impl CommandReceivers {
                 || analysis.all_classes.contains_key(candidate)
                 || analysis.all_procs.contains_key(candidate)
                 || self.import_aliases.contains_key(candidate)
+                || workspace.is_some_and(|other_files| other_files(candidate, method).is_some())
         })
         .is_some_and(|winner| {
             let dispatched = self.import_aliases.get(&winner).unwrap_or(&winner);
@@ -4054,6 +4100,78 @@ enum ObjectOverrides {
     Exclude,
     /// The scan looks for the per-object member itself.
     Include,
+}
+
+/// The `method` words of the bare-word dispatches (`Kid make`) in this
+/// document whose head another file defines nearer than anything here: inside
+/// `namespace eval other`, `Kid` is `::other::Kid` when `workspace` holds one,
+/// however plainly this document alone reads as calling the global `::Kid`.
+///
+/// The family passes scan a declaring document by itself; the host drops these
+/// sites from their answer, and the consumer scan ([`obj_method_call_sites`])
+/// credits each to the class it really reaches.
+#[must_use]
+pub fn calls_defined_elsewhere(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    method: &str,
+    workspace: crate::definition::WorkspaceCommands<'_>,
+) -> Vec<tcl_lexer::Span> {
+    let imports = explicit_import_aliases(analysis);
+    let bound_here = |candidate: &str| {
+        analysis.all_classes.contains_key(candidate)
+            || analysis.all_procs.contains_key(candidate)
+            || imports.contains_key(candidate)
+            || analysis
+                .instance_command_bindings
+                .iter()
+                .any(|binding| binding.qualified_name == candidate)
+    };
+    let mut out = Vec::new();
+    crate::rename_safety::walk_document(source, dialect, analysis, &mut |cmd| {
+        let [head, member, ..] = cmd.argv.as_slice() else {
+            return;
+        };
+        if head.kind != tcl_lexer::TokenType::Esc || source_span_text(source, member.span) != method
+        {
+            return;
+        }
+        let namespace = crate::definition::namespace_context_at(
+            &analysis.global_scope,
+            head.span.start(),
+            &analysis.namespace_overrides,
+        );
+        let first = crate::definition::resolved_command_name(
+            analysis,
+            &namespace,
+            source_span_text(source, head.span),
+            &|candidate| bound_here(candidate) || workspace(candidate, method).is_some(),
+        );
+        if first.is_some_and(|winner| !bound_here(&winner)) {
+            out.push(member.span);
+        }
+    });
+    out.sort_by_key(|span| span.start());
+    out.dedup();
+    out
+}
+
+/// [`calls_defined_elsewhere`] as LSP ranges, to compare with
+/// [`references_in_program`]'s answer.
+#[must_use]
+pub fn call_ranges_defined_elsewhere(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    method: &str,
+    workspace: crate::definition::WorkspaceCommands<'_>,
+) -> Vec<LspRange> {
+    let line_index = LineIndex::new(source);
+    calls_defined_elsewhere(source, dialect, analysis, method, workspace)
+        .into_iter()
+        .map(|span| span_to_range(source, &line_index, span))
+        .collect()
 }
 
 /// Read-only context for the object-method call-site scan: the document
@@ -4138,9 +4256,13 @@ impl ObjMethodScan<'_> {
             || self
                 .receivers
                 .object_command_head_matches(self.analysis, raw, offset)
-            || self
-                .receivers
-                .class_head_matches(self.analysis, raw, offset)
+            || self.receivers.class_head_matches(
+                self.analysis,
+                raw,
+                offset,
+                self.workspace,
+                self.method,
+            )
     }
 }
 
@@ -6422,10 +6544,6 @@ mod tests {
     /// subcommand the way the ensemble does, so an **abbreviated** call site
     /// is a reference too. Oracle (tclsh 8.6.16 / 9.0.4): with `-map {foo
     /// ::e::Foo}` and the default `-prefixes 1`, `e fo` returns `foo: bar`.
-    ///
-    /// The abbreviated site sits inside a proc body so the deferred replay
-    /// path (`flush_pending_ensemble_subcommand_invocations`) resolves it,
-    /// not only the direct one.
     #[test]
     fn ensemble_abbreviated_dispatch_is_a_reference_to_the_target() {
         let src = "namespace eval ::e {\n    namespace ensemble create -map {\n        foo ::e::Foo\n    }\n}\nproc ::e::Foo {args} { return \"foo: $args\" }\nproc caller {} {\n    return [e fo bar]\n}\n";

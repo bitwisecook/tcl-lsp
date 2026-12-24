@@ -72,6 +72,7 @@
 //! on both interpreters) has no declaring row of its own, because its name is
 //! not written anywhere.
 
+mod ensembles;
 #[cfg(not(target_family = "wasm"))]
 pub mod persistence;
 #[cfg(not(target_family = "wasm"))]
@@ -91,8 +92,12 @@ use tcl_compiler::analyser::{
     AnalysisResult, ClassDef, MemberRetractionRecord, MemberSide, WorkspaceClassDefs,
 };
 use tcl_compiler::ir::MethodKind;
+use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
 use tcl_lexer::Span;
 use tcl_registry::definer::DeclaredMemberVisibility;
+
+use ensembles::EnsembleIndex;
+pub use ensembles::{ExportRenameBreak, WorkspaceEnsemble, WorkspaceObjectCommand};
 
 /// The class-object side's member kind — [`MethodKind::ClassMethod`]'s
 /// spelling, which the analyser records on every class-side member and this
@@ -161,9 +166,8 @@ pub struct WorkspaceClass {
     /// each entry carries its receiver kind and its
     /// **effective export state** at the end of this record's body, so
     /// cross-file dispatch can honour `TclOO` visibility instead of treating
-    /// every name as callable.  Spans aren't stored — the server
-    /// re-analyses each family member's document to collect the precise
-    /// decl / call sites.
+    /// every name as callable.  The server re-analyses each family member's
+    /// document to collect the precise decl / call sites.
     pub methods: Vec<WorkspaceMethod>,
     /// Methods this record explicitly `export`s **on the instance side** (an
     /// `oo::define` extension stub can flip visibility on a class defined
@@ -519,6 +523,11 @@ pub struct WorkspaceInvocation {
     /// either way.
     pub ensemble_dispatch:
         Option<tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance>,
+    /// Every name the head could mean when this site is the first argument of
+    /// a call its own document cannot explain, and empty otherwise. Such a
+    /// site is a call of whatever an ensemble of the workspace dispatches
+    /// [`Self::name`] to, and of nothing when there is no such ensemble.
+    pub dispatch_heads: Vec<String>,
     /// Span of the innermost proc/class **body** containing this call site,
     /// within [`Self::uri`]; `None` when the call sits at load level.
     ///
@@ -1061,6 +1070,8 @@ pub struct WorkspaceNamespaceExport {
     pub range: Span,
     /// `true` for a `namespace export -clear` tombstone.
     pub clears: bool,
+    /// Span of the innermost proc or class body containing the event.
+    pub enclosing_body: Option<Span>,
 }
 
 impl WorkspaceNamespaceExport {
@@ -1158,6 +1169,8 @@ struct DocumentRecords {
     command_links: Vec<WorkspaceCommandLink>,
     glob_imports: Vec<WorkspaceGlobImport>,
     namespace_exports: Vec<WorkspaceNamespaceExport>,
+    ensembles: Vec<WorkspaceEnsemble>,
+    object_commands: Vec<WorkspaceObjectCommand>,
     namespace_forgets: Vec<WorkspaceNamespaceForget>,
     command_deletions: Vec<WorkspaceCommandDeletion>,
     command_retirements: Vec<WorkspaceCommandRetirement>,
@@ -1314,6 +1327,8 @@ struct SettlementDependencies {
     command_links: Vec<WorkspaceCommandLink>,
     glob_imports: Vec<WorkspaceGlobImport>,
     namespace_exports: Vec<WorkspaceNamespaceExport>,
+    ensembles: Vec<WorkspaceEnsemble>,
+    object_commands: Vec<WorkspaceObjectCommand>,
     namespace_forgets: Vec<WorkspaceNamespaceForget>,
     command_deletions: Vec<WorkspaceCommandDeletion>,
     command_retirements: Vec<WorkspaceCommandRetirement>,
@@ -1348,6 +1363,8 @@ impl DocumentRecords {
             command_links: self.command_links.clone(),
             glob_imports: self.glob_imports.clone(),
             namespace_exports: self.namespace_exports.clone(),
+            ensembles: self.ensembles.clone(),
+            object_commands: self.object_commands.clone(),
             namespace_forgets: self.namespace_forgets.clone(),
             command_deletions: self.command_deletions.clone(),
             command_retirements: self.command_retirements.clone(),
@@ -1383,6 +1400,8 @@ impl DocumentRecords {
             command_links,
             glob_imports,
             namespace_exports,
+            ensembles,
+            object_commands,
             namespace_forgets,
             command_deletions,
             command_retirements,
@@ -1406,6 +1425,8 @@ impl DocumentRecords {
         command_links.clear();
         glob_imports.clear();
         namespace_exports.clear();
+        ensembles.clear();
+        object_commands.clear();
         namespace_forgets.clear();
         command_deletions.clear();
         command_retirements.clear();
@@ -1546,6 +1567,7 @@ impl DocumentRecords {
                 indirect: inv.indirect,
                 rename_safe: inv.rename_safe,
                 ensemble_dispatch: inv.ensemble_dispatch,
+                dispatch_heads: Vec::new(),
                 enclosing_body,
             });
         }
@@ -1588,6 +1610,7 @@ impl DocumentRecords {
         self.index_variables(uri, analysis);
         self.index_namespace_refs(uri, analysis);
         self.index_invocations(uri, analysis);
+        self.index_ensembles(uri, analysis);
         self.contributes_auto_path |= !analysis.auto_path_entries.is_empty();
         self.index_sources(uri, analysis);
         for pr in &analysis.package_requires {
@@ -1638,6 +1661,7 @@ impl DocumentRecords {
                 at: exp.range.start(),
                 range: exp.range,
                 clears: exp.clears,
+                enclosing_body: analysis.innermost_definition_body_span(exp.range.start()),
             });
         }
         self.index_import_lifecycle(uri, analysis);
@@ -2489,10 +2513,20 @@ fn class_side_intercepts(class: &WorkspaceClass) -> bool {
     !class.record.class_filters.is_empty() || !class.record.class_object_relations.is_empty()
 }
 
+/// Each class's declarations of one method, as `(uri, kind, name span)`.
+type DeclarationSites<'a> = std::collections::HashMap<&'a str, Vec<(&'a str, &'a str, Span)>>;
+
+fn share_a_site(sites: &DeclarationSites<'_>, a: &str, b: &str) -> bool {
+    let (Some(here), Some(there)) = (sites.get(a), sites.get(b)) else {
+        return false;
+    };
+    here.iter().any(|site| there.contains(site))
+}
+
 /// The sorted names of the `oo::objdefine` methods `analysis` files under
 /// `class_q` or one of its relative spellings, for
 /// [`WorkspaceClass::object_methods`].
-fn class_object_method_names(analysis: &AnalysisResult, class_q: &str) -> Vec<String> {
+pub(crate) fn class_object_method_names(analysis: &AnalysisResult, class_q: &str) -> Vec<String> {
     let spellings = std::iter::once(class_q).chain(
         class_q
             .match_indices("::")
@@ -3451,6 +3485,8 @@ impl WorkspaceIndex {
             command_links,
             glob_imports,
             namespace_exports,
+            ensembles,
+            object_commands,
             namespace_forgets,
             command_deletions,
             command_retirements,
@@ -3477,6 +3513,8 @@ impl WorkspaceIndex {
         current.command_links.extend(command_links);
         current.glob_imports.extend(glob_imports);
         current.namespace_exports.extend(namespace_exports);
+        current.ensembles.extend(ensembles);
+        current.object_commands.extend(object_commands);
         current.namespace_forgets.extend(namespace_forgets);
         current.command_deletions.extend(command_deletions);
         current.command_retirements.extend(command_retirements);
@@ -4745,6 +4783,31 @@ impl WorkspaceIndex {
             .collect()
     }
 
+    /// Whether one source declaration gives both classes their `method` — a
+    /// class created once per `foreach` element repeats each of its methods.
+    #[must_use]
+    pub fn shares_method_declaration(&self, a: &str, b: &str, method: &str) -> bool {
+        share_a_site(&self.method_declaration_sites(method), a, b)
+    }
+
+    /// Where each class declares `method`, by qualified name.
+    fn method_declaration_sites(&self, method: &str) -> DeclarationSites<'_> {
+        let mut sites = DeclarationSites::new();
+        for class in self.classes() {
+            for m in class
+                .methods
+                .iter()
+                .filter(|m| m.name == method && !m.name_span.is_empty())
+            {
+                sites
+                    .entry(class.qualified_name.as_str())
+                    .or_default()
+                    .push((class.uri.as_str(), m.kind.as_str(), m.name_span));
+            }
+        }
+        sites
+    }
+
     /// The qualified names of the override family of `(seed_class, method)`:
     /// every indexed class that directly defines `method` and sits in the
     /// same subtype-connected component as `seed_class` (or the ancestor that
@@ -4772,7 +4835,10 @@ impl WorkspaceIndex {
             }
             false
         };
-        let connected = |a: &str, b: &str| a == b || is_ancestor(a, b) || is_ancestor(b, a);
+        let declared_at = self.method_declaration_sites(method);
+        let connected = |a: &str, b: &str| {
+            a == b || is_ancestor(a, b) || is_ancestor(b, a) || share_a_site(&declared_at, a, b)
+        };
         // A member that *arrived* through a cross-file `renamemethod` counts
         // as defined for family purposes: the class really has it, the
         // declaring record just spells it under the source name.
@@ -5303,6 +5369,7 @@ impl WorkspaceIndex {
             let defined = self.defined_command_names(follow_links);
             let links = follow_links.then(|| self.command_link_map());
             let wci = WildcardImportIndex::build(self);
+            let ensembles = EnsembleIndex::build(self);
             for slot in slots {
                 if let Some(previous) = state.by_document[slot].take() {
                     for (old_target, idx) in previous {
@@ -5319,7 +5386,7 @@ impl WorkspaceIndex {
                 let mut contribution = Vec::new();
                 for (idx, inv) in self.docs[slot].invocations.iter().enumerate() {
                     if let Some(resolved) =
-                        self.settle_invocation(inv, &defined, links.as_deref(), &wci)
+                        self.settle_invocation(inv, &defined, links.as_deref(), &wci, &ensembles)
                     {
                         state
                             .by_target
@@ -5353,7 +5420,20 @@ impl WorkspaceIndex {
         defined: &HashSet<String>,
         links: Option<&std::collections::HashMap<String, String>>,
         wci: &WildcardImportIndex<'_>,
+        ensembles: &EnsembleIndex<'_>,
     ) -> Option<String> {
+        if !inv.dispatch_heads.is_empty() {
+            let entry = ensembles.settle(inv)?;
+            // A `-map` key keeps its spelling when its target is renamed, so
+            // only the view references read may link the two.
+            if links.is_none() && entry.provenance == EnsembleSubcommandProvenance::Map {
+                return None;
+            }
+            let target = entry.target.trim_start_matches("::");
+            return Some(
+                links.map_or_else(|| target.to_owned(), |m| Self::follow_links(m, target)),
+            );
+        }
         let call = CallSite {
             uri: &inv.uri,
             at: inv.range.start(),
@@ -6705,11 +6785,9 @@ impl<'a> WildcardImportIndex<'a> {
 /// [`tcl_compiler::analyser::namespace_exports::ExportEvent`]s — the one place
 /// `WorkspaceNamespaceExport` is turned into one.
 ///
-/// No enclosing-body span: the index stores none per export row, so this
-/// tier ranks a `-clear` against a pattern by position alone. The
-/// same-document fold places each export in its proc body, so a top-level
-/// `-clear` written below a body does not revoke what the body exports; this
-/// tier still lets it.
+/// Each event keeps its enclosing body, so the fold orders it as the
+/// same-document one does: a top-level `-clear` written below a proc does not
+/// revoke what that proc's body exports.
 fn export_events<'e: 'p, 'p>(
     exports: impl Iterator<Item = &'e WorkspaceNamespaceExport>,
 ) -> impl Iterator<Item = ExportEvent<'e, RunPoint<'p>>> {
@@ -6719,7 +6797,7 @@ fn export_events<'e: 'p, 'p>(
         at: RunPoint {
             uri: e.uri.as_str(),
             at: e.at,
-            enclosing_body: None,
+            enclosing_body: e.enclosing_body,
         },
     })
 }
