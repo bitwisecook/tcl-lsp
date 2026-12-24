@@ -719,6 +719,8 @@ const OPERANDS: &[(&str, &[(TclVersion, &str)])] = &[
             (TclVersion::V9_0, "subcommand ?arg ...?"),
         ],
     ),
+    // C passes an empty text here, not none, and so prints the space.
+    ("tcl::InitAutoPath", &[(TclVersion::V9_1, " ")]),
 ];
 
 /// The plain command each of these `chan` subcommands shares its usage with.
@@ -909,11 +911,12 @@ impl ArityError {
             .operands
             .iter()
             .map(|operands| {
-                let space = if operands.is_empty() || command.is_empty() {
-                    ""
-                } else {
-                    " "
-                };
+                let space =
+                    if operands.is_empty() || operands.starts_with(' ') || command.is_empty() {
+                        ""
+                    } else {
+                        " "
+                    };
                 format!("{command}{space}{operands}")
             })
             .collect();
@@ -1020,6 +1023,19 @@ mod tests {
         );
         let string = error("string length string", "string", "s2 len", release);
         assert_eq!(usage(&string, release), "s2 length string");
+    }
+
+    #[test]
+    fn an_empty_text_leaves_its_space() {
+        let release = TclVersion::V9_1;
+        let command = "tcl::InitAutoPath";
+        assert_eq!(
+            usage(
+                &error(command, command, "::tcl::InitAutoPath a", release),
+                release
+            ),
+            "::tcl::InitAutoPath "
+        );
     }
 
     #[test]

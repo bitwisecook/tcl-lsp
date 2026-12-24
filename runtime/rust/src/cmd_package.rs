@@ -30,7 +30,7 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
-use tcl_cmd_core::package::PackageLoaders;
+use tcl_cmd_core::package::{initial_auto_path, AutoPathSources, PackageLoaders};
 use tcl_dialect::{
     compare_versions_for, package_loader_version_matches_for, package_unknown_requirements,
     select_package_version_exact_for, select_package_version_for, validate_requirement_for,
@@ -179,6 +179,46 @@ pub(crate) fn note_package_file(interp: &Interp, path: &[u8]) {
 /// Register `package`.
 pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"package", package_cmd);
+    interp.register_builtin(b"::tcl::InitAutoPath", init_auto_path_cmd);
+}
+
+/// `tcl::InitAutoPath` — the `auto_path` 9.1's `init.tcl` starts with.
+fn init_auto_path_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if argv.len() != 1 {
+        return interp.wrong_args(b"tcl::InitAutoPath");
+    }
+    let text = |object: *mut TclObj| String::from_utf8_lossy(&obj_bytes(object)).into_owned();
+    let current = interp.var_get(b"::auto_path").map(text);
+    let built = if interp.is_safe() {
+        interp.set_result_bytes(b"");
+        if current.is_some() {
+            return Code::Ok;
+        }
+        String::new()
+    } else {
+        let listed = interp.var_get_elem(b"::env", b"TCLLIBPATH").map(text);
+        let library = interp.var_get(b"::tcl_library").map(text);
+        let package_path = interp.var_get(b"::tcl_pkgPath").map(text);
+        let host = interp.host();
+        let sources = AutoPathSources {
+            auto_path: current.as_deref(),
+            tcllibpath: listed.as_deref(),
+            library: library.as_deref(),
+            executable: &host.env().current_exe().unwrap_or_default(),
+            package_path: package_path.as_deref(),
+        };
+        match initial_auto_path(&sources, interp.runtime_version(), host.env()) {
+            Ok(built) => built,
+            Err(error) => return interp.report_cmd_error(error),
+        }
+    };
+    let value = crate::obj::new_string_bytes(built.as_bytes());
+    if let Err(error) = interp.var_set(b"::auto_path", value) {
+        crate::interp::drop_fresh(value);
+        return crate::builtins::var_error(interp, b"::auto_path", error);
+    }
+    interp.set_result_bytes(built.as_bytes());
+    Code::Ok
 }
 
 /// `package`'s subcommand words, in C table order (`pkgOptions[]`,

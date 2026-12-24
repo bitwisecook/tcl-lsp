@@ -1101,6 +1101,9 @@ pub struct InterpState {
     children: RefCell<tcl_cmd_core::interp::ChildTable<Interp>>,
     /// Counter for auto-generated child names (`interp0`, `interp1`, …).
     interp_counter: Cell<usize>,
+    /// The library directory `init.tcl` was sourced from, which every trusted
+    /// child initialises itself from too.
+    initialised_library: RefCell<Option<String>>,
     /// Hidden commands (`interp hide`): removed from the command table but
     /// invocable via `interp invokehidden`. A safe interp hides the dangerous
     /// commands here.
@@ -1542,6 +1545,7 @@ impl Interp {
             error_line: Cell::new(1),
             children: RefCell::new(tcl_cmd_core::interp::ChildTable::default()),
             interp_counter: Cell::new(0),
+            initialised_library: RefCell::new(None),
             hidden: RefCell::new(std::collections::BTreeMap::new()),
             parent: RefCell::new(Weak::new()),
             is_safe: Cell::new(false),
@@ -3770,22 +3774,40 @@ impl Interp {
 
     pub fn init_library(&mut self) -> Code {
         let lib = self.host().env().get("TCL_LIBRARY").unwrap_or_default();
-        // Source init.tcl, which sets up unknown/auto-load/package + appends
-        // tcl_library (and its parent) to auto_path.
+        match self.init_library_from(lib) {
+            Ok(code) => code,
+            Err(_) => Code::Error,
+        }
+    }
+
+    /// Source `init.tcl` from the directory `lib`. The error is taken before
+    /// the script that raised it ends, for an interpreter that created this one.
+    pub(crate) fn init_library_from(&mut self, lib: String) -> Result<Code, Box<ErrorTransfer>> {
+        // init.tcl sets up unknown/auto-load/package and appends tcl_library
+        // (and its parent) to auto_path.
         let init_path = format!("{lib}/init.tcl");
         let bytes = self
             .host()
             .filesystem()
             .and_then(|fs| fs.read(&init_path).ok());
-        match bytes {
-            Some(bytes) => self.eval_sourced(&bytes, init_path.as_bytes()),
-            None => {
-                let mut m = b"can't find ".to_vec();
-                m.extend_from_slice(init_path.as_bytes());
-                m.extend_from_slice(b" (set TCL_LIBRARY)");
-                self.error(&m)
-            }
-        }
+        let Some(bytes) = bytes else {
+            let mut m = b"can't find ".to_vec();
+            m.extend_from_slice(init_path.as_bytes());
+            m.extend_from_slice(b" (set TCL_LIBRARY)");
+            self.error(&m);
+            return Err(Box::new(self.error_transfer()));
+        };
+        let code = self.eval_sourced_boundary(
+            ScriptSource::Bytes(&bytes),
+            Owned::fresh(new_string(init_path.as_bytes())),
+            self.source_evaluation(),
+            |interp, code| match code {
+                Code::Error => Err(Box::new(interp.error_transfer())),
+                code => Ok(code),
+            },
+        )?;
+        *self.initialised_library.borrow_mut() = Some(lib);
+        Ok(code)
     }
 
     /// Record `return -level L -code C` state (set by the `return` command).
@@ -3954,7 +3976,12 @@ impl Interp {
     }
 
     fn eval_sourced_input(&mut self, script: ScriptSource<'_>, filename: Owned) -> Code {
-        let evaluation = if tcl_registry::release_compilation::evaluates_script_directly(
+        self.eval_sourced_boundary(script, filename, self.source_evaluation(), |_, code| code)
+    }
+
+    /// How the release evaluates the commands of a sourced file.
+    fn source_evaluation(&self) -> CommandEvaluation {
+        if tcl_registry::release_compilation::evaluates_script_directly(
             self.runtime_version(),
             "source",
             1,
@@ -3962,8 +3989,7 @@ impl Interp {
             CommandEvaluation::Direct
         } else {
             CommandEvaluation::Compiled
-        };
-        self.eval_sourced_boundary(script, filename, evaluation, |_, code| code)
+        }
     }
 
     /// Run `f`, whose script loop evaluates the script the command `command`
@@ -10323,8 +10349,8 @@ impl Interp {
             .borrow_mut()
             .share_process_state_from(&self.channels.borrow());
         // `Interp::new` already gave the child its own predefined globals
-        // (`tcl_platform`, `env`, argv, …). The full `init.tcl`
-        // (package/auto-load) remains deferred.
+        // (`tcl_platform`, `env`, argv, …); [`Self::start_child`] sources
+        // `init.tcl`.
         // `interp debug -frame` is seeded from the creating interp's
         // `env(TCL_INTERP_DEBUG_FRAME)` (C's `Tcl_CreateChild`).
         if self
@@ -10340,6 +10366,30 @@ impl Interp {
             .borrow_mut()
             .register(&name, Command::ChildInterp(name.clone()));
         name
+    }
+
+    /// Finish creating the child `name` as C's `ChildCreate` does: hide the
+    /// unsafe commands of a safe one, and source `init.tcl` in a trusted one
+    /// where this interpreter has. A child that fails to start is deleted, and
+    /// its error is this interpreter's.
+    pub(crate) fn start_child(&mut self, name: &[u8], safe: bool) -> Code {
+        if safe || self.is_safe() {
+            self.with_child(name, Self::make_safe);
+            return Code::Ok;
+        }
+        let Some(library) = self.initialised_library.borrow().clone() else {
+            return Code::Ok;
+        };
+        let started = self.with_child(name, |child| {
+            child.set_global_raw(b"::tcl_library", library.as_bytes());
+            child.init_library_from(library)
+        });
+        let Some(Err(error)) = started else {
+            return Code::Ok;
+        };
+        self.delete_child(name);
+        self.adopt_error(*error);
+        Code::Error
     }
 
     /// Whether a child interpreter `name` exists.

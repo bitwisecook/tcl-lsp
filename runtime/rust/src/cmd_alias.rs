@@ -426,8 +426,8 @@ fn interp_create(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let Some(path) = name_obj else {
         let created = interp.create_child(None);
-        if safe || interp.is_safe() {
-            interp.with_child(&created, |c| c.make_safe());
+        if interp.start_child(&created, safe) == Code::Error {
+            return Code::Error;
         }
         interp.set_result(obj::new_string_bytes(&created));
         return Code::Ok;
@@ -444,21 +444,24 @@ fn interp_create(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let leaf = leaf.unwrap_or_else(|| written.clone());
     let created = interp.with_child_path(&parent, |a| {
         if a.child_exists(&leaf) {
-            return false;
+            return Err(None);
         }
-        // A safe parent makes every child safe, with or without `-safe`.
         a.create_child(Some(leaf.clone()));
-        if safe || a.is_safe() {
-            a.with_child(&leaf, |c| c.make_safe());
+        match a.start_child(&leaf, safe) {
+            Code::Error => Err(Some(a.error_transfer())),
+            _ => Ok(()),
         }
-        true
     });
     match created {
-        Some(true) => {
+        Some(Ok(())) => {
             interp.set_result(path);
             Code::Ok
         }
-        Some(false) => {
+        Some(Err(Some(error))) => {
+            interp.adopt_error(error);
+            Code::Error
+        }
+        Some(Err(None)) => {
             let mut m = b"interpreter named \"".to_vec();
             m.extend_from_slice(&leaf);
             m.extend_from_slice(b"\" already exists, cannot create");

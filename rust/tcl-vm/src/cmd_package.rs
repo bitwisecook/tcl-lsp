@@ -21,6 +21,7 @@
 
 use std::cmp::Ordering;
 
+use tcl_cmd_core::package::{AutoPathSources, initial_auto_path};
 use tcl_dialect::{
     PackageDiagnostic, PackagePrefer, compare_versions_for as cmp_version,
     package_loader_version_matches_for, select_package_version_exact_for,
@@ -35,6 +36,7 @@ use crate::value::Value;
 
 pub(crate) fn register(vm: &mut Vm) {
     provide_core_packages(vm);
+    vm.register("tcl::InitAutoPath", cmd_init_auto_path);
     vm.register("package", cmd_package);
 }
 
@@ -84,6 +86,44 @@ const PACKAGE_OPTIONS: &[&str] = &[
     "versions",
     "vsatisfies",
 ];
+
+/// `tcl::InitAutoPath` — the `auto_path` 9.1's `init.tcl` starts with.
+fn cmd_init_auto_path(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    if !args.is_empty() {
+        return err_wrong_args("tcl::InitAutoPath");
+    }
+    let current = vm.get_var("::auto_path");
+    if vm.is_safe() {
+        return match current {
+            Some(_) => ok(Value::empty()),
+            None => vm
+                .set_var("::auto_path", Value::empty())
+                .map_or_else(|error| error, |()| ok(Value::empty())),
+        };
+    }
+    let current = current.map(|value| value.to_str());
+    let listed = vm
+        .get_array_elem("::env", "TCLLIBPATH")
+        .map(|value| value.to_str());
+    let library = vm.get_var("::tcl_library").map(|value| value.to_str());
+    let package_path = vm.get_var("::tcl_pkgPath").map(|value| value.to_str());
+    let host = vm.host_rc();
+    let sources = AutoPathSources {
+        auto_path: current.as_deref(),
+        tcllibpath: listed.as_deref(),
+        library: library.as_deref(),
+        executable: &host.env().current_exe().unwrap_or_default(),
+        package_path: package_path.as_deref(),
+    };
+    let built = match initial_auto_path(&sources, vm.runtime_version(), host.env()) {
+        Ok(built) => Value::string(built),
+        Err(error) => return vm.cmd_error(error),
+    };
+    match vm.set_var("::auto_path", built.clone()) {
+        Ok(()) => ok(built),
+        Err(error) => error,
+    }
+}
 
 fn cmd_package(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
