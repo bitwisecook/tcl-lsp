@@ -487,6 +487,8 @@ for scenario in push pull_request dispatch broken offline tampered off tag unwri
     if [ -n "$want" ]; then
         grep -Fxq "MBX_CACHE_DIR=$root/$want" "$tmp/github-env" &&
             grep -Fxq 'MBX_REMOTE_URL=' "$tmp/github-env" &&
+            grep -Fxq 'MBX_GC_MAX_TOTAL_SIZE=40GiB' "$tmp/github-env" &&
+            grep -Fxq 'MBX_CACHE_LINKS=0' "$tmp/github-env" &&
             ! grep -Eq 'MBX_DISABLE|TARGET_SUFFIX' "$tmp/github-env" &&
             grep -Fxq "$tmp/shims-$scenario" "$tmp/github-path"
     else

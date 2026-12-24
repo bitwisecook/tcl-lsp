@@ -71,6 +71,9 @@ if ! timeout 60s mbx setup --yes >/dev/null 2>&1 ||
     plain '::warning::mbx is unavailable; continuing with plain Cargo'
 fi
 
-printf 'MBX_CACHE_DIR=%s\nMBX_REMOTE_URL=\nMBX_GC_MAX_TOTAL_SIZE=60GiB\n' "$store" >> "$GITHUB_ENV"
+# The size is a target that a build can exceed, and both stores share one disk.
+# Linked test programs would take most of it, and Tank keeps its target anyway.
+printf 'MBX_CACHE_DIR=%s\nMBX_REMOTE_URL=\nMBX_GC_MAX_TOTAL_SIZE=40GiB\nMBX_CACHE_LINKS=0\n' \
+    "$store" >> "$GITHUB_ENV"
 printf '%s\n' "$BIN" "$SHIMS" >> "$GITHUB_PATH"
 echo "mbx enabled with the store $store"

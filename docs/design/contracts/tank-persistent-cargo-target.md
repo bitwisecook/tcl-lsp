@@ -61,6 +61,9 @@ setup leaves plain Cargo and a warning, and never changes the test result.
   to `rust` uses `ci-rust`; every other run uses `ci-pr`, so a pull request
   never writes the store that `rust` reads. The job uses no remote cache and
   holds no OIDC token, because release signing trusts that token.
+- Each store has a budget of 40 GiB. A build can exceed it until mbx next
+  cleans up. Linked programs are not stored: they took 36 of the 44 GB that
+  the first full build left.
 - mbx looks a result up by the contents of its inputs, the compiler and the
   flags, not by time.
 - The script downloads one mbx release, pinned by checksum, and keeps the
