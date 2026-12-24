@@ -20,7 +20,7 @@
 
 mod common;
 
-use common::{RELEASES, run_tclsh_file, tcl, tclshs_from};
+use common::{RELEASES, run_tcl, run_tclsh_file, tclshs_from};
 
 /// A program, the variables it fails to read, and those W210 reports.
 struct Case {
@@ -67,9 +67,8 @@ fn check(cases: &[Case]) {
         for case in cases {
             args.extend(["--source", case.script]);
         }
-        let output = tcl().args(&args).output().expect("failed to spawn tcl");
         let reports: Vec<serde_json::Value> =
-            serde_json::from_slice(&output.stdout).expect("diag JSON");
+            serde_json::from_str(&run_tcl(&args)).expect("diag JSON");
         assert_eq!(reports.len(), cases.len(), "{dialect}");
         for (case, report) in cases.iter().zip(&reports) {
             let messages: String = report["diagnostics"]
