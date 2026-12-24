@@ -20,12 +20,12 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | none | absent | 50 |
 | none | unsupported | 5 |
 | shipped-builtin | absent (known gap) | 13 |
-| shipped-builtin | builtin | 308 |
+| shipped-builtin | builtin | 309 |
 | shipped-builtin | object | 6 |
 | tcl-body init.tcl | stdlib init.tcl | 7 |
 | tcl-body package.tcl | stdlib package.tcl | 3 |
 | tcl-body parray.tcl | stdlib parray.tcl | 1 |
-| **total** | | 393 |
+| **total** | | 394 |
 
 | command | backing | wasm | vm | note |
 | --- | --- | --- | --- | --- |
@@ -301,6 +301,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `subst` | shipped-builtin | builtin | builtin |  |
 | `switch` | shipped-builtin | builtin | builtin |  |
 | `tailcall` | shipped-builtin | builtin | builtin |  |
+| `tcl::InitAutoPath` | shipped-builtin | builtin | builtin |  |
 | `tcl::build-info` | shipped-builtin | builtin | builtin |  |
 | `tcl::mathfunc` | none | absent | absent |  |
 | `tcl::mathfunc::abs` | shipped-builtin | builtin | builtin |  |

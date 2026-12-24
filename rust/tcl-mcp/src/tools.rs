@@ -330,6 +330,7 @@ fn analyse_under(source: &str, dialect: &str, inputs: &PolicyInputs) -> Analysed
             dialect: profile,
             registry: &registry,
             bigip_version: None,
+            source_encoding: None,
             pack_overlay: tcl_spectcl::bundled::packs().key,
             defer_file_suppressions: false,
             external_call_sites: None,
@@ -704,6 +705,7 @@ fn optimize_with(args: &Value, inputs: &PolicyInputs) -> Value {
         &[],
         &registry(&dialect),
         Some(dialect_profile),
+        None,
         profile.max_iterations(),
         &policy,
     );

@@ -54,6 +54,8 @@ pub struct Request<'a> {
     /// The spec-pack set the analysis layers on (`PackSet::key`); `0` for
     /// none.
     pub pack_overlay: u64,
+    /// The declared encoding the document was decoded with, if any.
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
     /// Rename the user's variables to short names, when that still fires.
     pub rename: bool,
 }
@@ -139,6 +141,7 @@ impl Oracle<'_> {
     fn fires(&self, source: &str) -> bool {
         Analyser::new()
             .with_pack_overlay(self.request.pack_overlay)
+            .with_source_encoding(self.request.source_encoding)
             .analyse(source, self.request.dialect)
             .diagnostics
             .iter()
@@ -361,6 +364,7 @@ mod tests {
             code,
             dialect: "tcl8.6",
             pack_overlay: 0,
+            source_encoding: None,
             rename: false,
         }
     }

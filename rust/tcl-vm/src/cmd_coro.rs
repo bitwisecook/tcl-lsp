@@ -196,7 +196,7 @@ pub(crate) fn on_command_exposed(vm: &mut Vm, token: &str, new_fqn: &str) {
     }
 }
 
-/// `coroutine name command ?arg ...?` — create a coroutine that runs
+/// `coroutine name cmd ?arg ...?` — create a coroutine that runs
 /// `command arg…`, register `name` as its resume command, and run it to the
 /// first `yield` (or completion), returning that value.
 fn cmd_coroutine(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
@@ -204,9 +204,18 @@ fn cmd_coroutine(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // as a top-level command does, on every resume (C's `auxNumLevels`).
     let top_level = std::mem::take(&mut vm.pending.top_level_command);
     if args.len() < 2 {
-        return err("wrong # args: should be \"coroutine name command ?arg ...?\"");
+        return err("wrong # args: should be \"coroutine name cmd ?arg ...?\"");
     }
     let name = args[0].to_str();
+    if tcl_syntax::naming::is_qualified(name.as_bytes()) {
+        let key = vm.qualify_name(&name);
+        let namespace = crate::interp::key_holder_and_tail_unrooted(&key).0;
+        if !vm.namespace_accepts_command_definition(&namespace) {
+            return crate::command::completion_from_cmd_error(
+                tcl_cmd_core::namespace::unknown_procedure_namespace(&name, "TCL LOOKUP NAMESPACE"),
+            );
+        }
+    }
     // C's `coroutine` (re)creates the command, *replacing* whatever already
     // exists under that name (a proc, or a leftover coroutine) — it does not
     // error. `register_command` below is the single lifecycle owner: it tears
@@ -527,7 +536,7 @@ pub(crate) fn in_coroutine(vm: &Vm) -> bool {
 /// `yield ?value?` — suspend the current coroutine.
 fn cmd_yield(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if args.len() > 1 {
-        return err("wrong # args: should be \"yield ?value?\"");
+        return err("wrong # args: should be \"yield ?returnValue?\"");
     }
     let value = args.first().cloned().unwrap_or_else(Value::empty);
     match request_yield(vm, value) {
@@ -545,15 +554,25 @@ fn cmd_yieldto(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
+/// Whether the command being dispatched runs on a coroutine's own activation
+/// stack, so that a body it defers there may yield.
+pub(crate) fn in_yieldable_command(vm: &Vm) -> bool {
+    vm.coro
+        .stack
+        .last()
+        .is_some_and(|host| vm.activation_depth == host.base_depth)
+}
+
 /// Reject a `yield`/`yieldto` that is not in a coroutine, or that sits across a
 /// host re-entry (`catch`/`uplevel`/`eval`/`lsort -command`/OO method) — the
 /// non-yieldable NRE boundary C Tcl reports as `cannot yield: C stack busy`.
 fn check_yieldable(vm: &Vm, verb: &str) -> Result<(), Completion<Value>> {
-    match vm.coro.stack.last() {
-        None => Err(err(format!("{verb} can only be called in a coroutine"))),
-        Some(h) if vm.activation_depth != h.base_depth => Err(err("cannot yield: C stack busy")),
-        Some(_) => Ok(()),
-    }
+    let refusal = match vm.coro.stack.last() {
+        None => tcl_cmd_core::error::CmdError::not_in_coroutine(verb),
+        Some(_) if !in_yieldable_command(vm) => tcl_cmd_core::error::CmdError::cannot_yield(),
+        Some(_) => return Ok(()),
+    };
+    Err(crate::command::completion_from_cmd_error(refusal))
 }
 
 /// `coroprobe coroName cmd ?arg ...?` — evaluate `cmd args` in the **suspended**

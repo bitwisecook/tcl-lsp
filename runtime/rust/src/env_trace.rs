@@ -53,23 +53,22 @@ use crate::vars::TraceHome;
 
 /// The traced array's simple name in the global namespace.
 const ENV: &[u8] = b"env";
-/// The variable that holds the precision doubles print at, traced as `env` is.
-const PRECISION: &[u8] = b"tcl_precision";
-const GLOBAL_PRECISION: &[u8] = b"::tcl_precision";
 /// The same array, spelled so it resolves from any frame.
 const GLOBAL_ENV: &[u8] = b"::env";
 
-/// Whether a variable spelling's simple tail is `env` — the only spellings
-/// that can reach the global `env` array without going through a link.
-fn tail_is_env(name: &[u8]) -> bool {
-    tail(name) == ENV
+/// Whether a variable spelling's simple tail is a natively traced global's —
+/// the only spellings that can reach one without going through a link.
+fn tail_is_native(name: &[u8]) -> bool {
+    let base = tcl_syntax::naming::split_element_ref_bytes(name).map_or(name, |(base, _)| base);
+    let tail = base
+        .iter()
+        .rposition(|&byte| byte == b':')
+        .map_or(base, |colon| &base[colon + 1..]);
+    is_native(tail)
 }
 
-fn tail(name: &[u8]) -> &[u8] {
-    let base = tcl_syntax::naming::split_element_ref_bytes(name).map_or(name, |(base, _)| base);
-    base.iter()
-        .rposition(|&byte| byte == b':')
-        .map_or(base, |colon| &base[colon + 1..])
+fn is_native(name: &[u8]) -> bool {
+    name == ENV || name == crate::precision_trace::PRECISION
 }
 
 /// A Tcl string as the host environment takes it: the host sees a C string,
@@ -111,95 +110,56 @@ impl Interp {
             && self.namespaces().var_table(GLOBAL).binding_id(ENV) == Some(binding)
     }
 
+    /// Whether the access resolved to `home` reaches a native trace, `env`'s
+    /// or `tcl_precision`'s.
+    pub(crate) fn native_trace_reaches(&self, home: &TraceHome) -> bool {
+        self.env_trace_reaches(home) || self.precision_trace_reaches(home)
+    }
+
+    /// Run the native trace `home` carries for `op`. Returns the message an
+    /// access it refuses fails with.
+    pub(crate) fn run_native_trace(
+        &mut self,
+        home: &TraceHome,
+        elem: Option<&[u8]>,
+        op: &[u8],
+    ) -> Option<&'static str> {
+        if self.env_trace_reaches(home) {
+            return self.run_env_trace(elem, op).then_some("no such variable");
+        }
+        if elem.is_none() && self.precision_trace_reaches(home) {
+            return self.run_precision_trace(op);
+        }
+        None
+    }
+
     /// Whether any variable trace could fire for an access spelt `name`: a
-    /// script trace anywhere, or the `env` trace for a spelling that may
-    /// resolve to the global `env` array. A `false` lets the access skip trace
+    /// script trace anywhere, or a native trace for a spelling that may
+    /// resolve to its variable. A `false` lets the access skip trace
     /// resolution altogether, as it does in an interpreter with no traces.
     pub(crate) fn traces_may_observe(&self, name: &[u8]) -> bool {
         let traces = self.traces.borrow();
         !traces.traces.is_empty()
-            || (traces.env.is_some() && (traces.env_aliased || tail_is_env(name)))
-            || (self.has_precision_variable()
-                && (traces.precision_aliased || tail(name) == PRECISION))
-    }
-
-    /// Whether the emulated release has `tcl_precision`. A confined
-    /// interpreter has no globals of its own to keep it in.
-    fn has_precision_variable(&self) -> bool {
-        !self.stores_confined()
-            && self
-                .runtime_version()
-                .number_syntax()
-                .precision_variable()
-                .is_some()
-    }
-
-    /// Whether the access resolved to `home` reaches `tcl_precision`, which C
-    /// traces in every interpreter and traces again when it is unset.
-    pub(crate) fn precision_trace_reaches(&self, home: &TraceHome) -> bool {
-        home.ns == Some(GLOBAL)
-            && home.level.is_none()
-            && home.link_elem.is_none()
-            && home.base == PRECISION
-            && self.has_precision_variable()
-    }
-
-    /// C's `TclPrecTraceProc`: a read stores the printing precision in the
-    /// variable, and a write adopts the new value or answers why not.
-    pub(crate) fn run_precision_trace(&mut self, op: &[u8]) -> Option<&'static [u8]> {
-        use tcl_syntax::number::{parse_precision, runtime_precision, set_runtime_print};
-
-        let current = runtime_precision();
-        let refused: Option<&[u8]> = match op {
-            b"read" => None,
-            b"write" if self.is_safe() => Some(b"can't modify precision from a safe interpreter"),
-            b"write" => {
-                let syntax = self.runtime_version().number_syntax();
-                let written = self.var_get_at(GLOBAL_PRECISION, 0).map(obj_bytes);
-                let parsed = written
-                    .and_then(|value| String::from_utf8(value).ok())
-                    .and_then(|value| parse_precision(&value, syntax));
-                if let Some(precision) = parsed {
-                    set_runtime_print(syntax.double_format(precision));
-                    return None;
-                }
-                Some(b"improper value for precision")
-            }
-            _ => return None,
-        };
-        let object = crate::obj::new_wide_int_obj(i64::from(current));
-        if self.var_set_at(GLOBAL_PRECISION, object, 0).is_err() {
-            drop_fresh(object);
-        }
-        refused
+            || ((traces.native_aliased || tail_is_native(name))
+                && (traces.env.is_some() || self.precision_is_traced()))
     }
 
     /// Record a link from `local` to a variable named `target`. Once a link
-    /// names `env` or `tcl_precision` under another local name, any spelling may
-    /// reach the global through a chain of links, so [`Self::traces_may_observe`]
+    /// names a natively traced variable under another local name, any spelling
+    /// may reach it through a chain of links, so [`Self::traces_may_observe`]
     /// stops filtering on the spelling.
     pub(crate) fn note_variable_link(&self, local: &[u8], target: &[u8]) {
-        if tail(local) == target {
+        if !is_native(target) || tail_is_native(local) || self.traces.borrow().native_aliased {
             return;
         }
-        let aliased = {
-            let mut traces = self.traces.borrow_mut();
-            match target {
-                ENV => std::mem::replace(&mut traces.env_aliased, true),
-                PRECISION => std::mem::replace(&mut traces.precision_aliased, true),
-                _ => return,
-            }
-        };
-        if aliased {
-            return;
-        }
+        self.traces.borrow_mut().native_aliased = true;
         self.invalidate_guard_domain(GuardDomain::VariableTrace);
     }
 
     /// Run the `env` trace for `op` on element `elem` (`None` for the array
     /// itself). Returns `true` when a read finds no such host variable, which
     /// fails the read as the trace's error.
-    pub(crate) fn run_env_trace(&mut self, elem: Option<&[u8]>, op: &[u8]) -> bool {
+    fn run_env_trace(&mut self, elem: Option<&[u8]>, op: &[u8]) -> bool {
         if op == b"array" {
             self.sync_env_array();
             return false;
@@ -279,7 +239,7 @@ mod tests {
     use tcl_dialect::TclVersion;
     use tcl_platform::Env as _;
 
-    use super::tail_is_env;
+    use super::tail_is_native;
     use crate::counters;
     use crate::interp::{Code, Interp};
 
@@ -431,7 +391,7 @@ mod tests {
     }
 
     #[test]
-    fn only_a_spelling_whose_tail_is_env_can_name_the_array_directly() {
+    fn only_a_spelling_whose_tail_is_native_can_name_the_array_directly() {
         for name in [
             &b"env"[..],
             b"::env",
@@ -439,7 +399,7 @@ mod tests {
             b"::env(a(b))",
             b"::x::env",
         ] {
-            assert!(tail_is_env(name), "{}", String::from_utf8_lossy(name));
+            assert!(tail_is_native(name), "{}", String::from_utf8_lossy(name));
         }
         for name in [
             &b"e"[..],
@@ -449,7 +409,7 @@ mod tests {
             b"x(env)",
             b"environment(x)",
         ] {
-            assert!(!tail_is_env(name), "{}", String::from_utf8_lossy(name));
+            assert!(!tail_is_native(name), "{}", String::from_utf8_lossy(name));
         }
     }
 

@@ -140,7 +140,7 @@ fn array_default_option(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<&'s
     array::default_option(&obj_bytes(argv[2])).map_err(|error| interp.report_cmd_error(error))
 }
 
-fn array_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn array_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // Resolve the subcommand first — exact match, else a unique prefix — so
     // `array e a` reaches `exists` *and* fires its `array` trace under the
     // canonical name, as C does.

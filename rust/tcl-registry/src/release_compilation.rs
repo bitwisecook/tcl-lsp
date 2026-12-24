@@ -385,7 +385,12 @@ pub fn compiles_control(
         "lfilter" => version >= TclVersion::V9_1 && in_procedure && compiles_each_loop(words),
         "dict" => {
             let sub = words.first().filter(|word| word.literal)?;
-            compiles_dict_body(version, sub.text, &words[1..], in_procedure)?
+            compiles_dict_body(
+                version,
+                dict_member(version, sub.text),
+                &words[1..],
+                in_procedure,
+            )?
         }
         // The ensemble's implementation commands share its compile procedures.
         "tcl::dict::for" => compiles_dict_body(version, "for", words, in_procedure)?,
@@ -395,6 +400,23 @@ pub fn compiles_control(
         "switch" => compiled_switch_arms(version, words).is_some(),
         _ => return None,
     })
+}
+
+/// The `dict` member `word` names or abbreviates; `word` where it does neither.
+fn dict_member(version: TclVersion, word: &str) -> &str {
+    let members = crate::commands::tcl::dict_ensemble_map(version);
+    let mut named = members.iter().map(|&(name, _)| name);
+    if named.any(|name| name == word) {
+        return word;
+    }
+    let mut abbreviated = members
+        .iter()
+        .map(|&(name, _)| name)
+        .filter(|name| name.starts_with(word));
+    match (abbreviated.next(), abbreviated.next()) {
+        (Some(name), None) => name,
+        _ => word,
+    }
 }
 
 /// The `dict` subcommands that run a body, `None` for another subcommand.
@@ -474,15 +496,19 @@ pub fn compiles_array_set(
 /// and `lmap`, the key and value names for `dict for` and `dict map`, the
 /// dictionary for `dict with` and `dict update`, and the latter's values.
 #[must_use]
-pub fn compiled_loop_variables(command: &str, words: &[CompileWord<'_>]) -> Vec<String> {
+pub fn compiled_loop_variables(
+    version: TclVersion,
+    command: &str,
+    words: &[CompileWord<'_>],
+) -> Vec<String> {
     let command = command.strip_prefix("::").unwrap_or(command);
     let lists: Vec<&str> = match command {
         "foreach" | "lmap" | "lfilter" => words
             .split_last()
             .map_or_default(|(_, pairs)| pairs.iter().step_by(2).map(|word| word.text).collect()),
-        "dict" => words
-            .split_first()
-            .map_or_default(|(sub, words)| compiled_dict_variables(sub.text, words)),
+        "dict" => words.split_first().map_or_default(|(sub, words)| {
+            compiled_dict_variables(dict_member(version, sub.text), words)
+        }),
         _ if let Some(sub) = command.strip_prefix("tcl::dict::") => {
             compiled_dict_variables(sub, words)
         }
@@ -822,6 +848,51 @@ mod tests {
     const COMPILED: Option<ReleaseBinding> = Some(ReleaseBinding::Compiled);
     const IN_PROCEDURE: Option<ReleaseBinding> = Some(ReleaseBinding::CompiledInProcedure);
     const INVOKED: Option<ReleaseBinding> = Some(ReleaseBinding::Invoked);
+
+    /// Measured on tclsh 8.5.19, 8.6.18 and 9.0.5: an error in the body leaves
+    /// no frame of the command where a release compiles it.
+    #[test]
+    fn dict_update_and_with_compile_by_release() {
+        let compiles = |version, words: &[(&str, bool)], in_procedure| {
+            let words: Vec<CompileWord<'_>> = words
+                .iter()
+                .map(|&(text, literal)| CompileWord { text, literal })
+                .collect();
+            compiles_control(version, "dict", &words, in_procedure)
+        };
+        let with = [("with", true), ("$name", false), ("k", true), ("cmd", true)];
+        assert_eq!(compiles(TclVersion::V8_5, &with, true), Some(false));
+        assert_eq!(compiles(TclVersion::V8_6, &with, true), Some(true));
+        assert_eq!(compiles(TclVersion::V8_6, &with, false), Some(false));
+        let update = [
+            ("up", true),
+            ("d", true),
+            ("$k", false),
+            ("v", true),
+            ("cmd", true),
+        ];
+        assert_eq!(compiles(TclVersion::V8_5, &update, true), Some(true));
+        let element = [
+            ("update", true),
+            ("d(x)", true),
+            ("k", true),
+            ("v", true),
+            ("cmd", true),
+        ];
+        assert_eq!(compiles(TclVersion::V9_0, &element, true), Some(false));
+        let dynamic = [
+            ("update", true),
+            ("d", true),
+            ("k", true),
+            ("v", true),
+            ("$s", false),
+        ];
+        assert_eq!(compiles(TclVersion::V9_0, &dynamic, true), Some(false));
+        assert_eq!(
+            compiles(TclVersion::V9_0, &[("get", true), ("d", true)], true),
+            None
+        );
+    }
 
     #[test]
     fn array_set_compiles_in_a_procedure_from_8_6() {

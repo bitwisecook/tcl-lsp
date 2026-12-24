@@ -308,6 +308,19 @@ pub enum TclVersion {
     V9_1,
 }
 
+/// How an ARE reads its numeric escapes (`lexescape` in `regc_lex.c`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum RegexEscapes {
+    /// 8.4 and 8.5: `\x` takes up to 255 digits, `\u` exactly four, `\U`
+    /// exactly eight, and the character keeps the low 16 bits.
+    Tcl84,
+    /// 8.6: `\x` takes one or two digits, and `\U` past the BMP is U+FFFD.
+    Tcl86,
+    /// 9.0 on: as 8.6, with every scalar value in reach of `\U`.
+    #[default]
+    Tcl90,
+}
+
 impl TclVersion {
     /// Every Tcl release line modelled by this enum, in release order.
     ///
@@ -560,6 +573,16 @@ impl TclVersion {
         matches!(self, Self::V9_1)
     }
 
+    /// How an ARE reads its numeric escapes.
+    #[must_use]
+    pub const fn regex_escapes(self) -> RegexEscapes {
+        match self {
+            Self::V8_4 | Self::V8_5 => RegexEscapes::Tcl84,
+            Self::V8_6 => RegexEscapes::Tcl86,
+            Self::V9_0 | Self::V9_1 => RegexEscapes::Tcl90,
+        }
+    }
+
     /// Tcl 9.0.5 keeps the initial subject boundary across `-all` searches
     /// and tries a final empty match at the end of the subject. The pinned
     /// 9.1.0 predates that patch.
@@ -608,15 +631,18 @@ impl TclVersion {
         matches!(self, Self::V9_0 | Self::V9_1)
     }
 
-    /// Whether this release accepts a `+` suffix on package versions.
+    /// The package-version spelling this release reads.
     ///
-    /// Tcl 9 stops package-version conversion at the first `+`, while Tcl 8
-    /// rejects the suffix as part of the version. Keep this release fact on
-    /// the version vocabulary so package commands and shared version helpers
+    /// Tcl 8.4 reads dotted numbers only. Tcl 8.5 (TIP 268) added the `a` and
+    /// `b` separators, and Tcl 9 stops at the first `+`. Keep this release fact
+    /// on the version vocabulary so package commands and shared version helpers
     /// cannot drift apart.
-    #[must_use]
-    pub const fn allows_package_version_suffix(self) -> bool {
-        matches!(self, Self::V9_0 | Self::V9_1)
+    const fn package_version_grammar(self) -> PackageVersionGrammar {
+        match self {
+            Self::V8_4 => PackageVersionGrammar::Numeric,
+            Self::V8_5 | Self::V8_6 => PackageVersionGrammar::Prerelease,
+            Self::V9_0 | Self::V9_1 => PackageVersionGrammar::PrereleaseAndSuffix,
+        }
     }
 
     /// The release-defined unit used by `string length` and character indices.
@@ -889,8 +915,9 @@ impl TclVersion {
     /// sets it for an ensemble, index, namespace, alias, package, channel,
     /// interpreter, encoding, array search or variable lookup, and not for a
     /// command, dictionary key or variable name, which 8.6 adds everywhere
-    /// (8.5 already sets the first two for `namespace origin` and a nested
-    /// dictionary path, which this does not single out). Measured:
+    /// (8.5 already sets the first for [`Self::tags_find_command_errors`] and
+    /// the second for a nested dictionary path, which this does not single
+    /// out). Measured:
     /// `dict get {a 1} b` and `upvar 0 nosuch::x y` leave `NONE` on tclsh
     /// 8.5.19 and set `TCL LOOKUP DICT b` and `TCL LOOKUP VARNAME
     /// nosuch::x` on 8.6.18.
@@ -915,6 +942,14 @@ impl TclVersion {
             ),
             Self::V8_6 | Self::V9_0 | Self::V9_1 => true,
         }
+    }
+
+    /// Whether `Tcl_FindCommand`'s own miss (`unknown command "…"`) and
+    /// `namespace origin`'s carry `TCL LOOKUP COMMAND …`, which 8.5 sets
+    /// before the dispatcher's `invalid command name` does.
+    #[must_use]
+    pub fn tags_find_command_errors(self) -> bool {
+        self != Self::V8_4
     }
 
     /// Whether an operand `expr` cannot use carries `ARITH DOMAIN <desc>`
@@ -1368,7 +1403,7 @@ const PATCH_CEILING: &str = "99999999999999999999";
 // |---------------------------|----------------------------|
 // | `CheckVersionAndConvert`  | [`ParsedVersion::parse`]   |
 // | `CompareVersions`         | [`compare_internal`]       |
-// | `RequirementSatisfied`    | [`satisfies_internal`]     |
+// | `RequirementSatisfied`    | [`Requirement`]            |
 // | `SelectPackage` (best/best-stable loop) | [`select_package_version`] |
 
 /// One element of a version's internal representation.
@@ -1433,6 +1468,38 @@ impl Segment<'_> {
     }
 }
 
+/// The package-version spellings a release reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PackageVersionGrammar {
+    /// Digits and dots.
+    Numeric,
+    /// Also one `a` or `b` separator.
+    Prerelease,
+    /// Also a `+` suffix, which takes no part in comparison.
+    PrereleaseAndSuffix,
+}
+
+impl PackageVersionGrammar {
+    const fn allows_prerelease(self) -> bool {
+        !matches!(self, Self::Numeric)
+    }
+
+    const fn allows_plus_suffix(self) -> bool {
+        matches!(self, Self::PrereleaseAndSuffix)
+    }
+
+    /// The part of `version` that takes part in comparison.
+    fn compared_part(self, version: &str) -> &str {
+        if self.allows_plus_suffix() {
+            version
+                .split_once('+')
+                .map_or(version, |(prefix, _)| prefix)
+        } else {
+            version
+        }
+    }
+}
+
 /// A version in C Tcl's internal representation, plus its stability flag.
 ///
 /// `1.2` is `[1, 0, 2]`, `1.2a1` is `[1, 0, 2, a, 1]`, `1.2.3` is
@@ -1464,15 +1531,11 @@ impl<'v> ParsedVersion<'v> {
     /// answers `None`; every caller here turns that into the conservative
     /// static answer (unsatisfiable / unselectable) rather than a panic.
     fn parse(string: &'v str) -> Option<Self> {
-        Self::parse_for(string, false)
+        Self::parse_for(string, PackageVersionGrammar::Prerelease)
     }
 
-    fn parse_for(string: &'v str, allow_plus_suffix: bool) -> Option<Self> {
-        let string = if allow_plus_suffix {
-            string.split_once('+').map_or(string, |(prefix, _)| prefix)
-        } else {
-            string
-        };
+    fn parse_for(string: &'v str, grammar: PackageVersionGrammar) -> Option<Self> {
+        let string = grammar.compared_part(string);
         let bytes = string.as_bytes();
         if !bytes.first().is_some_and(u8::is_ascii_digit) {
             return None;
@@ -1488,8 +1551,8 @@ impl<'v> ParsedVersion<'v> {
             }
             let separator = match c {
                 b'.' => ZERO,
-                b'a' => Segment::Alpha,
-                b'b' => Segment::Beta,
+                b'a' if grammar.allows_prerelease() => Segment::Alpha,
+                b'b' if grammar.allows_prerelease() => Segment::Beta,
                 _ => return None,
             };
             // Rule 3 — a second `a`/`b`; rule 4 — a separator adjacent to a
@@ -1522,12 +1585,8 @@ impl<'v> ParsedVersion<'v> {
     /// runs become segments, recognised separators become their markers, and
     /// any other character is skipped. Never used to decide satisfaction —
     /// only to order two strings that are not versions in the first place.
-    fn lenient_for(string: &'v str, allow_plus_suffix: bool) -> Vec<Segment<'v>> {
-        let string = if allow_plus_suffix {
-            string.split_once('+').map_or(string, |(prefix, _)| prefix)
-        } else {
-            string
-        };
+    fn lenient_for(string: &'v str, grammar: PackageVersionGrammar) -> Vec<Segment<'v>> {
+        let string = grammar.compared_part(string);
         let bytes = string.as_bytes();
         let mut segments = Vec::new();
         let mut run_start = 0usize;
@@ -1620,7 +1679,7 @@ pub fn validate_version(version: &str) -> bool {
 /// Check one package version using a pinned Tcl release's grammar.
 #[must_use]
 pub fn validate_version_for(version: &str, release: TclVersion) -> bool {
-    ParsedVersion::parse_for(version, release.allows_package_version_suffix()).is_some()
+    ParsedVersion::parse_for(version, release.package_version_grammar()).is_some()
 }
 
 /// Check one package requirement using the strict, release-agnostic parser.
@@ -1639,22 +1698,22 @@ pub fn validate_requirement_for(
             .then_some(())
             .ok_or(RequirementValidationError::InvalidVersion(requirement));
     }
-    validate_requirement_with_suffix_policy(requirement, release.allows_package_version_suffix())
+    validate_requirement_with_grammar(requirement, release.package_version_grammar())
 }
 
-fn validate_requirement_with_suffix_policy(
+fn validate_requirement_with_grammar(
     requirement: &str,
-    allow_plus_suffix: bool,
+    grammar: PackageVersionGrammar,
 ) -> Result<(), RequirementValidationError<'_>> {
-    if allow_plus_suffix && requirement.contains('+') {
-        return ParsedVersion::parse_for(requirement, true)
+    if grammar.allows_plus_suffix() && requirement.contains('+') {
+        return ParsedVersion::parse_for(requirement, grammar)
             .is_some()
             .then_some(())
             .ok_or(RequirementValidationError::InvalidVersion(requirement));
     }
     let dash = requirement.find('-');
     let Some(dash) = dash else {
-        return ParsedVersion::parse_for(requirement, allow_plus_suffix)
+        return ParsedVersion::parse_for(requirement, grammar)
             .is_some()
             .then_some(())
             .ok_or(RequirementValidationError::InvalidVersion(requirement));
@@ -1663,11 +1722,11 @@ fn validate_requirement_with_suffix_policy(
         return Err(RequirementValidationError::InvalidRange(requirement));
     }
     let (minimum, maximum) = requirement.split_at(dash);
-    if ParsedVersion::parse_for(minimum, allow_plus_suffix).is_none() {
+    if ParsedVersion::parse_for(minimum, grammar).is_none() {
         return Err(RequirementValidationError::InvalidVersion(minimum));
     }
     let maximum = &maximum[1..];
-    if !maximum.is_empty() && ParsedVersion::parse_for(maximum, allow_plus_suffix).is_none() {
+    if !maximum.is_empty() && ParsedVersion::parse_for(maximum, grammar).is_none() {
         return Err(RequirementValidationError::InvalidVersion(maximum));
     }
     Ok(())
@@ -1718,18 +1777,67 @@ pub fn compare_versions(a: &str, b: &str) -> core::cmp::Ordering {
     compare_versions_for(a, b, TclVersion::V8_6)
 }
 
+/// Whether `version` is digits and single dots alone, which every release
+/// reads alike.
+fn is_plain(version: &str) -> bool {
+    version
+        .split('.')
+        .all(|run| !run.is_empty() && run.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+/// Whether `version` holds only digits and separators, so that both parsers
+/// split it alike and [`compare_in_place`] orders it as they do.
+fn splits_in_place(version: &str) -> bool {
+    version
+        .bytes()
+        .all(|byte| matches!(byte, b'0'..=b'9' | b'.' | b'a' | b'b'))
+}
+
+/// [`compare_internal`] for two versions that [split in place](splits_in_place),
+/// without building either: a registry lookup compares the same few releases
+/// many times.
+fn compare_in_place(a: &str, b: &str) -> core::cmp::Ordering {
+    let (mut a, mut b) = (Some(a), Some(b));
+    while a.is_some() || b.is_some() {
+        let (x, x_separator) = split_component(&mut a);
+        let (y, y_separator) = split_component(&mut b);
+        let order = x.cmp(y).then_with(|| x_separator.cmp(y_separator));
+        if order.is_ne() {
+            return order;
+        }
+    }
+    core::cmp::Ordering::Equal
+}
+
+/// Take the next digit run and the separator after it, or [`ZERO`] past the end.
+fn split_component<'v>(rest: &mut Option<&'v str>) -> (Segment<'v>, Segment<'v>) {
+    let Some(text) = *rest else {
+        return (ZERO, ZERO);
+    };
+    let end = text.bytes().position(|byte| !byte.is_ascii_digit());
+    *rest = end.map(|end| &text[end + 1..]);
+    let separator = match end.map(|end| text.as_bytes()[end]) {
+        Some(b'a') => Segment::Alpha,
+        Some(b'b') => Segment::Beta,
+        _ => ZERO,
+    };
+    (
+        number_segment(&text[..end.unwrap_or(text.len())]),
+        separator,
+    )
+}
+
 /// Compare package versions using a pinned Tcl release's grammar.
 #[must_use]
 pub fn compare_versions_for(a: &str, b: &str, release: TclVersion) -> core::cmp::Ordering {
-    let allow_plus_suffix = release.allows_package_version_suffix();
-    let va = ParsedVersion::parse_for(a, allow_plus_suffix).map_or_else(
-        || ParsedVersion::lenient_for(a, allow_plus_suffix),
-        |p| p.segments,
-    );
-    let vb = ParsedVersion::parse_for(b, allow_plus_suffix).map_or_else(
-        || ParsedVersion::lenient_for(b, allow_plus_suffix),
-        |p| p.segments,
-    );
+    if splits_in_place(a) && splits_in_place(b) {
+        return compare_in_place(a, b);
+    }
+    let grammar = release.package_version_grammar();
+    let va = ParsedVersion::parse_for(a, grammar)
+        .map_or_else(|| ParsedVersion::lenient_for(a, grammar), |p| p.segments);
+    let vb = ParsedVersion::parse_for(b, grammar)
+        .map_or_else(|| ParsedVersion::lenient_for(b, grammar), |p| p.segments);
     compare_internal(&va, &vb).0
 }
 
@@ -1741,7 +1849,7 @@ pub fn compare_versions_for(a: &str, b: &str, release: TclVersion) -> core::cmp:
 /// separately when they need to display it. Invalid versions return `None`.
 #[must_use]
 pub fn package_version_key_for(version: &str, release: TclVersion) -> Option<String> {
-    let parsed = ParsedVersion::parse_for(version, release.allows_package_version_suffix())?;
+    let parsed = ParsedVersion::parse_for(version, release.package_version_grammar())?;
     let segments = &parsed.segments;
     let mut end = segments.len();
     // CompareVersions pads a shorter rep with zero segments, so trailing
@@ -1749,7 +1857,7 @@ pub fn package_version_key_for(version: &str, release: TclVersion) -> Option<Str
     while end >= 3 && segments[end - 1] == Segment::Number("") && segments[end - 2] == ZERO {
         end -= 2;
     }
-    let prefix_len = if release.allows_package_version_suffix() {
+    let prefix_len = if release.package_version_grammar().allows_plus_suffix() {
         version.find('+').unwrap_or(version.len())
     } else {
         version.len()
@@ -1785,8 +1893,7 @@ pub fn version_is_stable(version: &str) -> bool {
 /// Check package-version stability using a pinned Tcl release's grammar.
 #[must_use]
 pub fn version_is_stable_for(version: &str, release: TclVersion) -> bool {
-    ParsedVersion::parse_for(version, release.allows_package_version_suffix())
-        .is_some_and(|p| p.stable)
+    ParsedVersion::parse_for(version, release.package_version_grammar()).is_some_and(|p| p.stable)
 }
 
 /// Does the concrete strict `version` satisfy one `package vsatisfies`
@@ -1822,11 +1929,11 @@ pub fn version_satisfies(version: &str, requirement: &str) -> bool {
 /// Check package-version satisfaction using a pinned Tcl release's grammar.
 #[must_use]
 pub fn version_satisfies_for(version: &str, requirement: &str, release: TclVersion) -> bool {
-    let allow_plus_suffix = release.allows_package_version_suffix();
-    let Some(have) = ParsedVersion::parse_for(version, allow_plus_suffix) else {
+    let grammar = release.package_version_grammar();
+    let Some(have) = ParsedVersion::parse_for(version, grammar) else {
         return false;
     };
-    satisfies_internal(&have.segments, requirement, allow_plus_suffix)
+    Requirement::parse(requirement, grammar).accepts(&have.segments)
 }
 
 /// Whether a package version returned by an `ifneeded` loader is accepted
@@ -1861,86 +1968,95 @@ pub fn package_loader_version_matches_for(
 /// Tcl 9 `+` suffix as an ambiguous textual range.
 #[must_use]
 pub fn version_matches_exact_for(version: &str, requested: &str, release: TclVersion) -> bool {
-    let allow_plus_suffix = release.allows_package_version_suffix();
-    let Some(version) = ParsedVersion::parse_for(version, allow_plus_suffix) else {
+    let grammar = release.package_version_grammar();
+    let Some(version) = ParsedVersion::parse_for(version, grammar) else {
         return false;
     };
-    let Some(requested) = ParsedVersion::parse_for(requested, allow_plus_suffix) else {
+    let Some(requested) = ParsedVersion::parse_for(requested, grammar) else {
         return false;
     };
     compare_internal(&version.segments, &requested.segments).0 == core::cmp::Ordering::Equal
 }
 
-/// [`version_satisfies`] against an already-parsed candidate — the form
-/// [`select_package_version`] needs so a candidate is converted once for the
-/// whole requirement list.
-fn satisfies_internal(have: &[Segment<'_>], requirement: &str, allow_plus_suffix: bool) -> bool {
-    let Some((lo, hi)) = requirement.split_once('-') else {
-        return satisfies_bare(have, requirement, allow_plus_suffix);
-    };
-    // Tcl 8 checks the whole range before splitting it. Tcl 9's version
-    // conversion stops at `+` for each endpoint, so dashes after a suffix
-    // belong to that ignored suffix rather than making the upper endpoint a
-    // second range.
-    if !allow_plus_suffix && hi.contains('-') {
-        return false;
+/// One `package require` requirement, parsed once to be tested against any
+/// number of candidates.
+enum Requirement<'r> {
+    /// A malformed requirement, which nothing satisfies.
+    Never,
+    /// The no-dash arm, a simple version. It is padded with an alpha segment,
+    /// and the candidate must be equal or greater *without* the difference
+    /// landing in the major component — which is what bounds a bare `X.Y` at
+    /// the next major without naming an upper bound.
+    Bare(Vec<Segment<'r>>),
+    /// `min-` — open-ended above, `min` padded.
+    From(Vec<Segment<'r>>),
+    /// `v-v` — the exact form. Compared unpadded, so an alpha/beta release of
+    /// `v` does *not* satisfy it.
+    Exactly(Vec<Segment<'r>>),
+    /// `min-max`, both padded.
+    Within(Vec<Segment<'r>>, Vec<Segment<'r>>),
+}
+
+impl<'r> Requirement<'r> {
+    fn parse(requirement: &'r str, grammar: PackageVersionGrammar) -> Self {
+        let Some((lo, hi)) = requirement.split_once('-') else {
+            return Self::padded(requirement, grammar).map_or(Self::Never, Self::Bare);
+        };
+        // Tcl 8 checks the whole range before splitting it. Tcl 9's version
+        // conversion stops at `+` for each endpoint, so dashes after a suffix
+        // belong to that ignored suffix rather than making the upper endpoint
+        // a second range.
+        if !grammar.allows_plus_suffix() && hi.contains('-') {
+            return Self::Never;
+        }
+        Self::range(lo, (!hi.is_empty()).then_some(hi), grammar)
     }
-    satisfies_range_with_policy(have, lo, (!hi.is_empty()).then_some(hi), allow_plus_suffix)
-}
 
-/// The no-dash arm: a simple version. The requirement is padded with an alpha
-/// segment, and the candidate must be equal or greater *without* the
-/// difference landing in the major component — which is what bounds a bare
-/// `X.Y` at the next major without naming an upper bound.
-fn satisfies_bare(have: &[Segment<'_>], requirement: &str, allow_plus_suffix: bool) -> bool {
-    use core::cmp::Ordering;
-    let Some(mut req) =
-        ParsedVersion::parse_for(requirement, allow_plus_suffix).map(|p| p.segments)
-    else {
-        return false;
-    };
-    req.push(Segment::Alpha);
-    let (ord, is_major) = compare_internal(have, &req);
-    ord == Ordering::Equal || (ord == Ordering::Greater && !is_major)
-}
-
-/// The `min-max` arm, taking the two bounds rather than the string that
-/// spells them — so a caller holding a window already split in two
-/// ([`version_in_any_window`]) does not have to `format!` it back together
-/// only for this to split it again.
-fn satisfies_range(have: &[Segment<'_>], lo: &str, hi: Option<&str>) -> bool {
-    satisfies_range_with_policy(have, lo, hi, false)
-}
-
-fn satisfies_range_with_policy(
-    have: &[Segment<'_>],
-    lo: &str,
-    hi: Option<&str>,
-    allow_plus_suffix: bool,
-) -> bool {
-    use core::cmp::Ordering;
-    let Some(min) = ParsedVersion::parse_for(lo, allow_plus_suffix).map(|p| p.segments) else {
-        return false;
-    };
-    let Some(hi) = hi else {
-        // `min-` — open-ended above.
-        let mut min = min;
-        min.push(Segment::Alpha);
-        return compare_internal(have, &min).0 != Ordering::Less;
-    };
-    let Some(max) = ParsedVersion::parse_for(hi, allow_plus_suffix).map(|p| p.segments) else {
-        return false;
-    };
-    if compare_internal(&min, &max).0 == Ordering::Equal {
-        // `v-v` — the exact form. Compared unpadded, so an alpha/beta release
-        // of `v` does *not* satisfy it.
-        return compare_internal(&min, have).0 == Ordering::Equal;
+    /// The `min-max` arm, taking the two bounds rather than the string that
+    /// spells them — so a caller holding a window already split in two
+    /// ([`version_in_any_window`]) does not have to `format!` it back together
+    /// only for this to split it again.
+    fn range(lo: &'r str, hi: Option<&'r str>, grammar: PackageVersionGrammar) -> Self {
+        use core::cmp::Ordering;
+        let Some(min) = Self::padded(lo, grammar) else {
+            return Self::Never;
+        };
+        let Some(hi) = hi else {
+            return Self::From(min);
+        };
+        let Some(max) = Self::padded(hi, grammar) else {
+            return Self::Never;
+        };
+        let (bare_min, bare_max) = (&min[..min.len() - 1], &max[..max.len() - 1]);
+        if compare_internal(bare_min, bare_max).0 == Ordering::Equal {
+            return Self::Exactly(bare_min.to_vec());
+        }
+        Self::Within(min, max)
     }
-    let (mut min, mut max) = (min, max);
-    min.push(Segment::Alpha);
-    max.push(Segment::Alpha);
-    compare_internal(&min, have).0 != Ordering::Greater
-        && compare_internal(have, &max).0 == Ordering::Less
+
+    /// `version`'s segments and the alpha segment that pads a bound.
+    fn padded(version: &'r str, grammar: PackageVersionGrammar) -> Option<Vec<Segment<'r>>> {
+        let mut segments = ParsedVersion::parse_for(version, grammar)?.segments;
+        segments.push(Segment::Alpha);
+        Some(segments)
+    }
+
+    fn accepts(&self, have: &[Segment<'_>]) -> bool {
+        use core::cmp::Ordering;
+        match self {
+            Self::Never => false,
+            Self::Bare(min) => match compare_internal(have, min) {
+                (Ordering::Equal, _) => true,
+                (order, is_major) => order == Ordering::Greater && !is_major,
+            },
+            Self::From(min) => compare_internal(have, min).0 != Ordering::Less,
+            Self::Exactly(version) => compare_internal(version, have).0 == Ordering::Equal,
+            Self::Within(min, max) => {
+                compare_internal(min, have).0 != Ordering::Greater
+                    && compare_internal(have, max).0 == Ordering::Less
+            }
+        }
+    }
 }
 
 /// Whether `version` falls in any of the half-open `windows`, each given as
@@ -1958,12 +2074,36 @@ fn satisfies_range_with_policy(
 /// reading belongs to the caller that knows an empty list means unrestricted.
 #[must_use]
 pub fn version_in_any_window(version: &str, windows: &[(&str, Option<&str>)]) -> bool {
+    if is_plain(version)
+        && windows
+            .iter()
+            .all(|&(from, until)| is_plain(from) && until.is_none_or(is_plain))
+    {
+        return windows
+            .iter()
+            .any(|&(from, until)| in_plain_window(version, from, until));
+    }
     let Some(have) = ParsedVersion::parse(version) else {
         return false;
     };
-    windows
-        .iter()
-        .any(|&(from, until)| satisfies_range(&have.segments, from, until))
+    windows.iter().any(|&(from, until)| {
+        Requirement::range(from, until, PackageVersionGrammar::Prerelease).accepts(&have.segments)
+    })
+}
+
+/// [`Requirement::range`] between [plain](is_plain) versions. Its alpha
+/// padding only admits or excludes pre-releases of a bound, so it changes
+/// nothing here.
+fn in_plain_window(version: &str, from: &str, until: Option<&str>) -> bool {
+    match until {
+        Some(until) if compare_in_place(from, until).is_eq() => {
+            compare_in_place(version, from).is_eq()
+        }
+        until => {
+            compare_in_place(version, from).is_ge()
+                && until.is_none_or(|until| compare_in_place(version, until).is_lt())
+        }
+    }
 }
 
 /// The `VERSION-VERSION` word Tcl 8.5 and later pass to a package discovery
@@ -2061,17 +2201,21 @@ pub fn select_package_version_for<S: AsRef<str>>(
     release: TclVersion,
 ) -> Option<usize> {
     use core::cmp::Ordering;
-    let allow_plus_suffix = release.allows_package_version_suffix();
+    let grammar = release.package_version_grammar();
+    let requirements: Vec<Requirement<'_>> = requirements
+        .iter()
+        .map(|requirement| Requirement::parse(requirement, grammar))
+        .collect();
     let mut best: Option<(usize, Vec<Segment<'_>>)> = None;
     let mut best_stable: Option<(usize, Vec<Segment<'_>>)> = None;
     for (i, candidate) in available.iter().enumerate() {
-        let Some(parsed) = ParsedVersion::parse_for(candidate.as_ref(), allow_plus_suffix) else {
+        let Some(parsed) = ParsedVersion::parse_for(candidate.as_ref(), grammar) else {
             continue;
         };
         if !requirements.is_empty()
             && !requirements
                 .iter()
-                .any(|r| satisfies_internal(&parsed.segments, r, allow_plus_suffix))
+                .any(|requirement| requirement.accepts(&parsed.segments))
         {
             continue;
         }
@@ -2106,10 +2250,10 @@ pub fn select_package_version_exact_for<S: AsRef<str>>(
     requested: &str,
     release: TclVersion,
 ) -> Option<usize> {
-    let allow_plus_suffix = release.allows_package_version_suffix();
-    let requested = ParsedVersion::parse_for(requested, allow_plus_suffix)?;
+    let grammar = release.package_version_grammar();
+    let requested = ParsedVersion::parse_for(requested, grammar)?;
     available.iter().enumerate().find_map(|(index, candidate)| {
-        let candidate = ParsedVersion::parse_for(candidate.as_ref(), allow_plus_suffix)?;
+        let candidate = ParsedVersion::parse_for(candidate.as_ref(), grammar)?;
         (compare_internal(&candidate.segments, &requested.segments).0 == core::cmp::Ordering::Equal)
             .then_some(index)
     })
@@ -2249,7 +2393,7 @@ mod tests {
     #[test]
     fn package_plus_suffix_policy_matches_tcl_release_lines() {
         for release in [TclVersion::V8_4, TclVersion::V8_6] {
-            assert!(!release.allows_package_version_suffix());
+            assert!(!release.package_version_grammar().allows_plus_suffix());
             assert!(!super::validate_version_for("1.2+platform", release));
             assert!(super::validate_requirement_for("1.2+platform", release).is_err());
             // 8.4 has no ranges and reports the whole word (tclsh 8.4.20).
@@ -2269,7 +2413,7 @@ mod tests {
             ));
         }
         for release in [TclVersion::V9_0, TclVersion::V9_1] {
-            assert!(release.allows_package_version_suffix());
+            assert!(release.package_version_grammar().allows_plus_suffix());
             assert!(super::validate_version_for("1.2+platform", release));
             assert_eq!(
                 super::validate_requirement_for("1.2+platform-3", release),
@@ -2289,6 +2433,26 @@ mod tests {
                 super::compare_versions_for("1.2+platform", "1.2", release),
                 core::cmp::Ordering::Equal
             );
+        }
+    }
+
+    /// tclsh 8.4.20 has no TIP 268: `1.2a1` is not a version there.
+    #[test]
+    fn prerelease_versions_start_with_tcl_8_5() {
+        for release in TclVersion::ALL {
+            let accepted = release != TclVersion::V8_4;
+            for version in ["1.2a1", "1.2.3b4"] {
+                assert_eq!(super::validate_version_for(version, release), accepted);
+                assert_eq!(
+                    super::validate_requirement_for(version, release).is_ok(),
+                    accepted
+                );
+                assert_eq!(
+                    super::package_version_key_for(version, release).is_some(),
+                    accepted
+                );
+            }
+            assert!(super::validate_version_for("1.2.3", release));
         }
     }
 
@@ -2478,6 +2642,91 @@ mod tests {
         assert!(!TclVersion::V8_4.satisfies_any(&["8.5", "9"]));
         // An empty requirement list is never satisfied.
         assert!(!TclVersion::V9_0.satisfies_any::<&str>(&[]));
+    }
+
+    /// The reads that build no segments agree with the ones that do.
+    #[test]
+    fn plain_version_reads_agree_with_the_parsed_ones() {
+        let versions = [
+            "0",
+            "8",
+            "8.0",
+            "8.4",
+            "08.4",
+            "8.4.0",
+            "8.4.20",
+            "8.5",
+            "8.10",
+            "9",
+            "9.0",
+            "9.0.0.1",
+            "10.2",
+            "00",
+            "99999999999999999999",
+            "99999999999999999999.1",
+        ];
+        for a in versions {
+            assert!(super::is_plain(a));
+            let parsed = super::ParsedVersion::parse(a).expect("plain").segments;
+            for b in versions {
+                let other = super::ParsedVersion::parse(b).expect("plain").segments;
+                assert_eq!(
+                    super::compare_in_place(a, b),
+                    super::compare_internal(&parsed, &other).0,
+                    "{a} {b}"
+                );
+                for until in versions.into_iter().map(Some).chain([None]) {
+                    assert_eq!(
+                        super::in_plain_window(a, b, until),
+                        super::Requirement::range(
+                            b,
+                            until,
+                            super::PackageVersionGrammar::Prerelease
+                        )
+                        .accepts(&parsed),
+                        "{a} in {b}-{until:?}"
+                    );
+                }
+            }
+        }
+        for other in [
+            "", ".", "8.", ".8", "8..4", "8.4a1", "8.5b2", "8.4+x", "8-9", " 8", "x",
+        ] {
+            assert!(!super::is_plain(other), "{other}");
+        }
+    }
+
+    /// Rejected spellings are included: both parsers have to be matched.
+    #[test]
+    fn versions_compared_in_place_agree_with_the_parsed_ones() {
+        let versions = [
+            "", ".", "a", "8", "8.", ".8", "8..4", "8.4", "08.40", "8.4.0", "8a0", "8.5a0",
+            "8.5a1", "8.5b1", "8.5a", "8.5a1b1", "8.5.0a0", "8.6a0", "9a0", "9b0", "9.0", "10a0",
+        ];
+        let segments = |version| {
+            super::ParsedVersion::parse(version).map_or_else(
+                || {
+                    super::ParsedVersion::lenient_for(
+                        version,
+                        super::PackageVersionGrammar::Prerelease,
+                    )
+                },
+                |parsed| parsed.segments,
+            )
+        };
+        for a in versions {
+            assert!(super::splits_in_place(a));
+            for b in versions {
+                assert_eq!(
+                    super::compare_in_place(a, b),
+                    super::compare_internal(&segments(a), &segments(b)).0,
+                    "{a} {b}"
+                );
+            }
+        }
+        for other in ["8.4+x", "8-9", " 8", "x", "8.4c1"] {
+            assert!(!super::splits_in_place(other), "{other}");
+        }
     }
 
     /// TP — a requirement the members of a release line genuinely disagree

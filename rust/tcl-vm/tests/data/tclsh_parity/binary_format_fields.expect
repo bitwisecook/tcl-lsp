@@ -1,0 +1,660 @@
+==== 8.4 file ====
+max ffff7f7f
+tie ffff7f7f
+above ffff7f7f
+overflow ffff7f7f
+negative ffff7fff
+1 {expected floating-point number but got "1 2"}
+1 {expected floating-point number but got ""}
+1 {expected floating-point number but got "{2}"}
+0 16
+a 31 31 3100 31 31 3120 30 30 3031 61 61 6162
+A 31 31 3120 31 31 3120 30 30 3031 61 61 6162
+b 01 01 01 01 01 {expected binary string but got "1 2" instead} 00 00 02 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+B 80 80 80 80 80 {expected binary string but got "1 2" instead} 00 00 40 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+h 01 01 01 01 01 {expected hexadecimal string but got "1 2" instead} 00 00 10 0a 0a ba
+H 10 10 10 10 10 {expected hexadecimal string but got "1 2" instead} 00 00 01 a0 a0 ab
+c 01 01 {number of elements in list does not match count} {expected integer but got "1 2"} 01 0102 08 08 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+s 0100 0100 {number of elements in list does not match count} {expected integer but got "1 2"} 0100 01000200 0800 0800 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+S 0001 0001 {number of elements in list does not match count} {expected integer but got "1 2"} 0001 00010002 0008 0008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+t {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"}
+i 01000000 01000000 {number of elements in list does not match count} {expected integer but got "1 2"} 01000000 0100000002000000 08000000 08000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+I 00000001 00000001 {number of elements in list does not match count} {expected integer but got "1 2"} 00000001 0000000100000002 00000008 00000008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+n {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"}
+w 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got "1 2"} 0100000000000000 01000000000000000200000000000000 0800000000000000 0800000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+W 0000000000000001 0000000000000001 {number of elements in list does not match count} {expected integer but got "1 2"} 0000000000000001 00000000000000010000000000000002 0000000000000008 0000000000000008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+m {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"}
+f 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 0000803f 0000803f00000040 00002041 00002041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+r {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"}
+R {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"}
+d 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 000000000000f03f 000000000000f03f0000000000000040 0000000000002440 0000000000002440 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+q {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"}
+Q {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"}
+x 00 00 0000 00 00 0000 00 00 0000 00 00 0000
+X {} {} {} {} {} {} {} {} {} {} {} {}
+@ {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000
+u {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"}
+bad field specifier "Q"
+bad field specifier "Q"
+bad field specifier "Q"
+bad field specifier "Q"
+bad field specifier "Q"
+bad field specifier "Q"
+==== 8.4 stdin ====
+max ffff7f7f
+tie ffff7f7f
+above ffff7f7f
+overflow ffff7f7f
+negative ffff7fff
+1 {expected floating-point number but got "1 2"}
+1 {expected floating-point number but got ""}
+1 {expected floating-point number but got "{2}"}
+0 16
+a 31 31 3100 31 31 3120 30 30 3031 61 61 6162
+A 31 31 3120 31 31 3120 30 30 3031 61 61 6162
+b 01 01 01 01 01 {expected binary string but got "1 2" instead} 00 00 02 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+B 80 80 80 80 80 {expected binary string but got "1 2" instead} 00 00 40 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+h 01 01 01 01 01 {expected hexadecimal string but got "1 2" instead} 00 00 10 0a 0a ba
+H 10 10 10 10 10 {expected hexadecimal string but got "1 2" instead} 00 00 01 a0 a0 ab
+c 01 01 {number of elements in list does not match count} {expected integer but got "1 2"} 01 0102 08 08 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+s 0100 0100 {number of elements in list does not match count} {expected integer but got "1 2"} 0100 01000200 0800 0800 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+S 0001 0001 {number of elements in list does not match count} {expected integer but got "1 2"} 0001 00010002 0008 0008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+t {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"} {bad field specifier "t"}
+i 01000000 01000000 {number of elements in list does not match count} {expected integer but got "1 2"} 01000000 0100000002000000 08000000 08000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+I 00000001 00000001 {number of elements in list does not match count} {expected integer but got "1 2"} 00000001 0000000100000002 00000008 00000008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+n {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"} {bad field specifier "n"}
+w 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got "1 2"} 0100000000000000 01000000000000000200000000000000 0800000000000000 0800000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+W 0000000000000001 0000000000000001 {number of elements in list does not match count} {expected integer but got "1 2"} 0000000000000001 00000000000000010000000000000002 0000000000000008 0000000000000008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+m {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"} {bad field specifier "m"}
+f 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 0000803f 0000803f00000040 00002041 00002041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+r {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"} {bad field specifier "r"}
+R {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"} {bad field specifier "R"}
+d 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 000000000000f03f 000000000000f03f0000000000000040 0000000000002440 0000000000002440 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+q {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"} {bad field specifier "q"}
+Q {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"} {bad field specifier "Q"}
+x 00 00 0000 00 00 0000 00 00 0000 00 00 0000
+X {} {} {} {} {} {} {} {} {} {} {} {}
+@ {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000
+u {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"}
+bad field specifier "Q"
+bad field specifier "Q"
+bad field specifier "Q"
+bad field specifier "Q"
+bad field specifier "Q"
+bad field specifier "Q"
+==== 8.5 file ====
+max ffff7f7f
+tie ffff7f7f
+above ffff7f7f
+overflow ffff7f7f
+negative ffff7fff
+1 {expected floating-point number but got "1 2"}
+1 {expected floating-point number but got ""}
+1 {expected floating-point number but got "{2}"}
+0 16
+a 31 31 3100 31 31 3120 30 30 3031 61 61 6162
+A 31 31 3120 31 31 3120 30 30 3031 61 61 6162
+b 01 01 01 01 01 {expected binary string but got "1 2" instead} 00 00 02 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+B 80 80 80 80 80 {expected binary string but got "1 2" instead} 00 00 40 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+h 01 01 01 01 01 {expected hexadecimal string but got "1 2" instead} 00 00 10 0a 0a ba
+H 10 10 10 10 10 {expected hexadecimal string but got "1 2" instead} 00 00 01 a0 a0 ab
+c 01 01 {number of elements in list does not match count} {expected integer but got "1 2"} 01 0102 08 08 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+s 0100 0100 {number of elements in list does not match count} {expected integer but got "1 2"} 0100 01000200 0800 0800 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+S 0001 0001 {number of elements in list does not match count} {expected integer but got "1 2"} 0001 00010002 0008 0008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+t 0100 0100 {number of elements in list does not match count} {expected integer but got "1 2"} 0100 01000200 0800 0800 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+i 01000000 01000000 {number of elements in list does not match count} {expected integer but got "1 2"} 01000000 0100000002000000 08000000 08000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+I 00000001 00000001 {number of elements in list does not match count} {expected integer but got "1 2"} 00000001 0000000100000002 00000008 00000008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+n 01000000 01000000 {number of elements in list does not match count} {expected integer but got "1 2"} 01000000 0100000002000000 08000000 08000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+w 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got "1 2"} 0100000000000000 01000000000000000200000000000000 0800000000000000 0800000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+W 0000000000000001 0000000000000001 {number of elements in list does not match count} {expected integer but got "1 2"} 0000000000000001 00000000000000010000000000000002 0000000000000008 0000000000000008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+m 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got "1 2"} 0100000000000000 01000000000000000200000000000000 0800000000000000 0800000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+f 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 0000803f 0000803f00000040 00000041 00000041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+r 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 0000803f 0000803f00000040 00000041 00000041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+R 3f800000 3f800000 {number of elements in list does not match count} {expected floating-point number but got "1 2"} 3f800000 3f80000040000000 41000000 41000000 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+d 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 000000000000f03f 000000000000f03f0000000000000040 0000000000002040 0000000000002040 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+q 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 000000000000f03f 000000000000f03f0000000000000040 0000000000002040 0000000000002040 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+Q 3ff0000000000000 3ff0000000000000 {number of elements in list does not match count} {expected floating-point number but got "1 2"} 3ff0000000000000 3ff00000000000004000000000000000 4020000000000000 4020000000000000 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+x 00 00 0000 00 00 0000 00 00 0000 00 00 0000
+X {} {} {} {} {} {} {} {} {} {} {} {}
+@ {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000
+u {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"}
+7ff8000000000000 NaN
+0
+7ff8000000000000
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+fff8000000000000 -NaN
+0
+fff8000000000000
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+7ff8000000000001 NaN(1)
+0
+7ff8000000000001
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+fff8000000000001 -NaN(1)
+0
+fff8000000000001
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+7ff0000000000000 Inf
+0
+7ff0000000000000
+0Inf
+0inf
+01
+fff0000000000000 -Inf
+0
+fff0000000000000
+0-Inf
+0-inf
+01
+==== 8.5 stdin ====
+max ffff7f7f
+tie ffff7f7f
+above ffff7f7f
+overflow ffff7f7f
+negative ffff7fff
+1 {expected floating-point number but got "1 2"}
+1 {expected floating-point number but got ""}
+1 {expected floating-point number but got "{2}"}
+0 16
+a 31 31 3100 31 31 3120 30 30 3031 61 61 6162
+A 31 31 3120 31 31 3120 30 30 3031 61 61 6162
+b 01 01 01 01 01 {expected binary string but got "1 2" instead} 00 00 02 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+B 80 80 80 80 80 {expected binary string but got "1 2" instead} 00 00 40 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+h 01 01 01 01 01 {expected hexadecimal string but got "1 2" instead} 00 00 10 0a 0a ba
+H 10 10 10 10 10 {expected hexadecimal string but got "1 2" instead} 00 00 01 a0 a0 ab
+c 01 01 {number of elements in list does not match count} {expected integer but got "1 2"} 01 0102 08 08 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+s 0100 0100 {number of elements in list does not match count} {expected integer but got "1 2"} 0100 01000200 0800 0800 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+S 0001 0001 {number of elements in list does not match count} {expected integer but got "1 2"} 0001 00010002 0008 0008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+t 0100 0100 {number of elements in list does not match count} {expected integer but got "1 2"} 0100 01000200 0800 0800 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+i 01000000 01000000 {number of elements in list does not match count} {expected integer but got "1 2"} 01000000 0100000002000000 08000000 08000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+I 00000001 00000001 {number of elements in list does not match count} {expected integer but got "1 2"} 00000001 0000000100000002 00000008 00000008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+n 01000000 01000000 {number of elements in list does not match count} {expected integer but got "1 2"} 01000000 0100000002000000 08000000 08000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+w 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got "1 2"} 0100000000000000 01000000000000000200000000000000 0800000000000000 0800000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+W 0000000000000001 0000000000000001 {number of elements in list does not match count} {expected integer but got "1 2"} 0000000000000001 00000000000000010000000000000002 0000000000000008 0000000000000008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+m 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got "1 2"} 0100000000000000 01000000000000000200000000000000 0800000000000000 0800000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+f 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 0000803f 0000803f00000040 00000041 00000041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+r 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 0000803f 0000803f00000040 00000041 00000041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+R 3f800000 3f800000 {number of elements in list does not match count} {expected floating-point number but got "1 2"} 3f800000 3f80000040000000 41000000 41000000 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+d 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 000000000000f03f 000000000000f03f0000000000000040 0000000000002040 0000000000002040 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+q 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 000000000000f03f 000000000000f03f0000000000000040 0000000000002040 0000000000002040 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+Q 3ff0000000000000 3ff0000000000000 {number of elements in list does not match count} {expected floating-point number but got "1 2"} 3ff0000000000000 3ff00000000000004000000000000000 4020000000000000 4020000000000000 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+x 00 00 0000 00 00 0000 00 00 0000 00 00 0000
+X {} {} {} {} {} {} {} {} {} {} {} {}
+@ {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000
+u {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"}
+7ff8000000000000 NaN
+0
+7ff8000000000000
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+fff8000000000000 -NaN
+0
+fff8000000000000
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+7ff8000000000001 NaN(1)
+0
+7ff8000000000001
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+fff8000000000001 -NaN(1)
+0
+fff8000000000001
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+7ff0000000000000 Inf
+0
+7ff0000000000000
+0Inf
+0inf
+01
+fff0000000000000 -Inf
+0
+fff0000000000000
+0-Inf
+0-inf
+01
+==== 8.6 file ====
+max ffff7f7f
+tie ffff7f7f
+above ffff7f7f
+overflow ffff7f7f
+negative ffff7fff
+1 {expected floating-point number but got "1 2"}
+1 {expected floating-point number but got ""}
+1 {expected floating-point number but got "{2}"}
+0 16
+a 31 31 3100 31 31 3120 30 30 3031 61 61 6162
+A 31 31 3120 31 31 3120 30 30 3031 61 61 6162
+b 01 01 01 01 01 {expected binary string but got "1 2" instead} 00 00 02 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+B 80 80 80 80 80 {expected binary string but got "1 2" instead} 00 00 40 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+h 01 01 01 01 01 {expected hexadecimal string but got "1 2" instead} 00 00 10 0a 0a ba
+H 10 10 10 10 10 {expected hexadecimal string but got "1 2" instead} 00 00 01 a0 a0 ab
+c 01 01 {number of elements in list does not match count} {expected integer but got "1 2"} 01 0102 08 08 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+s 0100 0100 {number of elements in list does not match count} {expected integer but got "1 2"} 0100 01000200 0800 0800 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+S 0001 0001 {number of elements in list does not match count} {expected integer but got "1 2"} 0001 00010002 0008 0008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+t 0100 0100 {number of elements in list does not match count} {expected integer but got "1 2"} 0100 01000200 0800 0800 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+i 01000000 01000000 {number of elements in list does not match count} {expected integer but got "1 2"} 01000000 0100000002000000 08000000 08000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+I 00000001 00000001 {number of elements in list does not match count} {expected integer but got "1 2"} 00000001 0000000100000002 00000008 00000008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+n 01000000 01000000 {number of elements in list does not match count} {expected integer but got "1 2"} 01000000 0100000002000000 08000000 08000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+w 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got "1 2"} 0100000000000000 01000000000000000200000000000000 0800000000000000 0800000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+W 0000000000000001 0000000000000001 {number of elements in list does not match count} {expected integer but got "1 2"} 0000000000000001 00000000000000010000000000000002 0000000000000008 0000000000000008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+m 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got "1 2"} 0100000000000000 01000000000000000200000000000000 0800000000000000 0800000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+f 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 0000803f 0000803f00000040 00000041 00000041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+r 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 0000803f 0000803f00000040 00000041 00000041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+R 3f800000 3f800000 {number of elements in list does not match count} {expected floating-point number but got "1 2"} 3f800000 3f80000040000000 41000000 41000000 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+d 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 000000000000f03f 000000000000f03f0000000000000040 0000000000002040 0000000000002040 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+q 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 000000000000f03f 000000000000f03f0000000000000040 0000000000002040 0000000000002040 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+Q 3ff0000000000000 3ff0000000000000 {number of elements in list does not match count} {expected floating-point number but got "1 2"} 3ff0000000000000 3ff00000000000004000000000000000 4020000000000000 4020000000000000 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+x 00 00 0000 00 00 0000 00 00 0000 00 00 0000
+X {} {} {} {} {} {} {} {} {} {} {} {}
+@ {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000
+u {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"}
+7ff8000000000000 NaN
+0
+7ff8000000000000
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+fff8000000000000 -NaN
+0
+fff8000000000000
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+7ff8000000000001 NaN(1)
+0
+7ff8000000000001
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+fff8000000000001 -NaN(1)
+0
+fff8000000000001
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+7ff0000000000000 Inf
+0
+7ff0000000000000
+0Inf
+0inf
+01
+fff0000000000000 -Inf
+0
+fff0000000000000
+0-Inf
+0-inf
+01
+==== 8.6 stdin ====
+max ffff7f7f
+tie ffff7f7f
+above ffff7f7f
+overflow ffff7f7f
+negative ffff7fff
+1 {expected floating-point number but got "1 2"}
+1 {expected floating-point number but got ""}
+1 {expected floating-point number but got "{2}"}
+0 16
+a 31 31 3100 31 31 3120 30 30 3031 61 61 6162
+A 31 31 3120 31 31 3120 30 30 3031 61 61 6162
+b 01 01 01 01 01 {expected binary string but got "1 2" instead} 00 00 02 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+B 80 80 80 80 80 {expected binary string but got "1 2" instead} 00 00 40 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+h 01 01 01 01 01 {expected hexadecimal string but got "1 2" instead} 00 00 10 0a 0a ba
+H 10 10 10 10 10 {expected hexadecimal string but got "1 2" instead} 00 00 01 a0 a0 ab
+c 01 01 {number of elements in list does not match count} {expected integer but got "1 2"} 01 0102 08 08 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+s 0100 0100 {number of elements in list does not match count} {expected integer but got "1 2"} 0100 01000200 0800 0800 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+S 0001 0001 {number of elements in list does not match count} {expected integer but got "1 2"} 0001 00010002 0008 0008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+t 0100 0100 {number of elements in list does not match count} {expected integer but got "1 2"} 0100 01000200 0800 0800 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+i 01000000 01000000 {number of elements in list does not match count} {expected integer but got "1 2"} 01000000 0100000002000000 08000000 08000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+I 00000001 00000001 {number of elements in list does not match count} {expected integer but got "1 2"} 00000001 0000000100000002 00000008 00000008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+n 01000000 01000000 {number of elements in list does not match count} {expected integer but got "1 2"} 01000000 0100000002000000 08000000 08000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+w 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got "1 2"} 0100000000000000 01000000000000000200000000000000 0800000000000000 0800000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+W 0000000000000001 0000000000000001 {number of elements in list does not match count} {expected integer but got "1 2"} 0000000000000001 00000000000000010000000000000002 0000000000000008 0000000000000008 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+m 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got "1 2"} 0100000000000000 01000000000000000200000000000000 0800000000000000 0800000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+f 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 0000803f 0000803f00000040 00000041 00000041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+r 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 0000803f 0000803f00000040 00000041 00000041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+R 3f800000 3f800000 {number of elements in list does not match count} {expected floating-point number but got "1 2"} 3f800000 3f80000040000000 41000000 41000000 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+d 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 000000000000f03f 000000000000f03f0000000000000040 0000000000002040 0000000000002040 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+q 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got "1 2"} 000000000000f03f 000000000000f03f0000000000000040 0000000000002040 0000000000002040 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+Q 3ff0000000000000 3ff0000000000000 {number of elements in list does not match count} {expected floating-point number but got "1 2"} 3ff0000000000000 3ff00000000000004000000000000000 4020000000000000 4020000000000000 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+x 00 00 0000 00 00 0000 00 00 0000 00 00 0000
+X {} {} {} {} {} {} {} {} {} {} {} {}
+@ {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000
+u {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"}
+7ff8000000000000 NaN
+0
+7ff8000000000000
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+fff8000000000000 -NaN
+0
+fff8000000000000
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+7ff8000000000001 NaN(1)
+0
+7ff8000000000001
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+fff8000000000001 -NaN(1)
+0
+fff8000000000001
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+7ff0000000000000 Inf
+0
+7ff0000000000000
+0Inf
+0inf
+01
+fff0000000000000 -Inf
+0
+fff0000000000000
+0-Inf
+0-inf
+01
+==== 9.0 file ====
+max ffff7f7f
+tie ffff7f7f
+above 0000807f
+overflow 0000807f
+negative 000080ff
+1 {expected floating-point number but got a list}
+1 {expected floating-point number but got ""}
+1 {expected floating-point number but got "{2}"}
+0 16
+a 31 31 3100 31 31 3120 30 30 3031 61 61 6162
+A 31 31 3120 31 31 3120 30 30 3031 61 61 6162
+b 01 01 01 01 01 {expected binary string but got "1 2" instead} 00 00 02 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+B 80 80 80 80 80 {expected binary string but got "1 2" instead} 00 00 40 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+h 01 01 01 01 01 {expected hexadecimal string but got "1 2" instead} 00 00 10 0a 0a ba
+H 10 10 10 10 10 {expected hexadecimal string but got "1 2" instead} 00 00 01 a0 a0 ab
+c 01 01 {number of elements in list does not match count} {expected integer but got a list} 01 0102 0a 0a {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+s 0100 0100 {number of elements in list does not match count} {expected integer but got a list} 0100 01000200 0a00 0a00 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+S 0001 0001 {number of elements in list does not match count} {expected integer but got a list} 0001 00010002 000a 000a {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+t 0100 0100 {number of elements in list does not match count} {expected integer but got a list} 0100 01000200 0a00 0a00 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+i 01000000 01000000 {number of elements in list does not match count} {expected integer but got a list} 01000000 0100000002000000 0a000000 0a000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+I 00000001 00000001 {number of elements in list does not match count} {expected integer but got a list} 00000001 0000000100000002 0000000a 0000000a {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+n 01000000 01000000 {number of elements in list does not match count} {expected integer but got a list} 01000000 0100000002000000 0a000000 0a000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+w 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got a list} 0100000000000000 01000000000000000200000000000000 0a00000000000000 0a00000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+W 0000000000000001 0000000000000001 {number of elements in list does not match count} {expected integer but got a list} 0000000000000001 00000000000000010000000000000002 000000000000000a 000000000000000a {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+m 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got a list} 0100000000000000 01000000000000000200000000000000 0a00000000000000 0a00000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+f 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got a list} 0000803f 0000803f00000040 00002041 00002041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+r 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got a list} 0000803f 0000803f00000040 00002041 00002041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+R 3f800000 3f800000 {number of elements in list does not match count} {expected floating-point number but got a list} 3f800000 3f80000040000000 41200000 41200000 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+d 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got a list} 000000000000f03f 000000000000f03f0000000000000040 0000000000002440 0000000000002440 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+q 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got a list} 000000000000f03f 000000000000f03f0000000000000040 0000000000002440 0000000000002440 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+Q 3ff0000000000000 3ff0000000000000 {number of elements in list does not match count} {expected floating-point number but got a list} 3ff0000000000000 3ff00000000000004000000000000000 4024000000000000 4024000000000000 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+x 00 00 0000 00 00 0000 00 00 0000 00 00 0000
+X {} {} {} {} {} {} {} {} {} {} {} {}
+@ {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000
+u {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"}
+7ff8000000000000 NaN
+0
+7ff8000000000000
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+fff8000000000000 -NaN
+0
+fff8000000000000
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+7ff8000000000001 NaN(1)
+0
+7ff8000000000001
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+fff8000000000001 -NaN(1)
+0
+fff8000000000001
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+7ff0000000000000 Inf
+0
+7ff0000000000000
+0Inf
+0inf
+01
+fff0000000000000 -Inf
+0
+fff0000000000000
+0-Inf
+0-inf
+01
+==== 9.0 stdin ====
+max ffff7f7f
+tie ffff7f7f
+above 0000807f
+overflow 0000807f
+negative 000080ff
+1 {expected floating-point number but got a list}
+1 {expected floating-point number but got ""}
+1 {expected floating-point number but got "{2}"}
+0 16
+a 31 31 3100 31 31 3120 30 30 3031 61 61 6162
+A 31 31 3120 31 31 3120 30 30 3031 61 61 6162
+b 01 01 01 01 01 {expected binary string but got "1 2" instead} 00 00 02 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+B 80 80 80 80 80 {expected binary string but got "1 2" instead} 00 00 40 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+h 01 01 01 01 01 {expected hexadecimal string but got "1 2" instead} 00 00 10 0a 0a ba
+H 10 10 10 10 10 {expected hexadecimal string but got "1 2" instead} 00 00 01 a0 a0 ab
+c 01 01 {number of elements in list does not match count} {expected integer but got a list} 01 0102 0a 0a {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+s 0100 0100 {number of elements in list does not match count} {expected integer but got a list} 0100 01000200 0a00 0a00 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+S 0001 0001 {number of elements in list does not match count} {expected integer but got a list} 0001 00010002 000a 000a {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+t 0100 0100 {number of elements in list does not match count} {expected integer but got a list} 0100 01000200 0a00 0a00 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+i 01000000 01000000 {number of elements in list does not match count} {expected integer but got a list} 01000000 0100000002000000 0a000000 0a000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+I 00000001 00000001 {number of elements in list does not match count} {expected integer but got a list} 00000001 0000000100000002 0000000a 0000000a {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+n 01000000 01000000 {number of elements in list does not match count} {expected integer but got a list} 01000000 0100000002000000 0a000000 0a000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+w 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got a list} 0100000000000000 01000000000000000200000000000000 0a00000000000000 0a00000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+W 0000000000000001 0000000000000001 {number of elements in list does not match count} {expected integer but got a list} 0000000000000001 00000000000000010000000000000002 000000000000000a 000000000000000a {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+m 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got a list} 0100000000000000 01000000000000000200000000000000 0a00000000000000 0a00000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+f 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got a list} 0000803f 0000803f00000040 00002041 00002041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+r 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got a list} 0000803f 0000803f00000040 00002041 00002041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+R 3f800000 3f800000 {number of elements in list does not match count} {expected floating-point number but got a list} 3f800000 3f80000040000000 41200000 41200000 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+d 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got a list} 000000000000f03f 000000000000f03f0000000000000040 0000000000002440 0000000000002440 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+q 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got a list} 000000000000f03f 000000000000f03f0000000000000040 0000000000002440 0000000000002440 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+Q 3ff0000000000000 3ff0000000000000 {number of elements in list does not match count} {expected floating-point number but got a list} 3ff0000000000000 3ff00000000000004000000000000000 4024000000000000 4024000000000000 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+x 00 00 0000 00 00 0000 00 00 0000 00 00 0000
+X {} {} {} {} {} {} {} {} {} {} {} {}
+@ {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000
+u {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"}
+7ff8000000000000 NaN
+0
+7ff8000000000000
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+fff8000000000000 -NaN
+0
+fff8000000000000
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+7ff8000000000001 NaN(1)
+0
+7ff8000000000001
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+fff8000000000001 -NaN(1)
+0
+fff8000000000001
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+7ff0000000000000 Inf
+0
+7ff0000000000000
+0Inf
+0inf
+01
+fff0000000000000 -Inf
+0
+fff0000000000000
+0-Inf
+0-inf
+01
+==== 9.1 file ====
+max ffff7f7f
+tie ffff7f7f
+above 0000807f
+overflow 0000807f
+negative 000080ff
+1 {expected floating-point number but got a list}
+1 {expected floating-point number but got ""}
+1 {expected floating-point number but got "{2}"}
+0 16
+a 31 31 3100 31 31 3120 30 30 3031 61 61 6162
+A 31 31 3120 31 31 3120 30 30 3031 61 61 6162
+b 01 01 01 01 01 {expected binary string but got "1 2" instead} 00 00 02 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+B 80 80 80 80 80 {expected binary string but got "1 2" instead} 00 00 40 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+h 01 01 01 01 01 {expected hexadecimal string but got "1 2" instead} 00 00 10 0a 0a ba
+H 10 10 10 10 10 {expected hexadecimal string but got "1 2" instead} 00 00 01 a0 a0 ab
+c 01 01 {number of elements in list does not match count} {expected integer but got a list} 01 0102 0a 0a {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+s 0100 0100 {number of elements in list does not match count} {expected integer but got a list} 0100 01000200 0a00 0a00 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+S 0001 0001 {number of elements in list does not match count} {expected integer but got a list} 0001 00010002 000a 000a {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+t 0100 0100 {number of elements in list does not match count} {expected integer but got a list} 0100 01000200 0a00 0a00 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+i 01000000 01000000 {number of elements in list does not match count} {expected integer but got a list} 01000000 0100000002000000 0a000000 0a000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+I 00000001 00000001 {number of elements in list does not match count} {expected integer but got a list} 00000001 0000000100000002 0000000a 0000000a {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+n 01000000 01000000 {number of elements in list does not match count} {expected integer but got a list} 01000000 0100000002000000 0a000000 0a000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+w 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got a list} 0100000000000000 01000000000000000200000000000000 0a00000000000000 0a00000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+W 0000000000000001 0000000000000001 {number of elements in list does not match count} {expected integer but got a list} 0000000000000001 00000000000000010000000000000002 000000000000000a 000000000000000a {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+m 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got a list} 0100000000000000 01000000000000000200000000000000 0a00000000000000 0a00000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+f 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got a list} 0000803f 0000803f00000040 00002041 00002041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+r 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got a list} 0000803f 0000803f00000040 00002041 00002041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+R 3f800000 3f800000 {number of elements in list does not match count} {expected floating-point number but got a list} 3f800000 3f80000040000000 41200000 41200000 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+d 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got a list} 000000000000f03f 000000000000f03f0000000000000040 0000000000002440 0000000000002440 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+q 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got a list} 000000000000f03f 000000000000f03f0000000000000040 0000000000002440 0000000000002440 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+Q 3ff0000000000000 3ff0000000000000 {number of elements in list does not match count} {expected floating-point number but got a list} 3ff0000000000000 3ff00000000000004000000000000000 4024000000000000 4024000000000000 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+x 00 00 0000 00 00 0000 00 00 0000 00 00 0000
+X {} {} {} {} {} {} {} {} {} {} {} {}
+@ {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000
+u {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"}
+7ff8000000000000 NaN
+0
+7ff8000000000000
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+fff8000000000000 -NaN
+0
+fff8000000000000
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+7ff8000000000001 NaN(1)
+0
+7ff8000000000001
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+fff8000000000001 -NaN(1)
+0
+fff8000000000001
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+7ff0000000000000 Inf
+0
+7ff0000000000000
+0Inf
+0inf
+01
+fff0000000000000 -Inf
+0
+fff0000000000000
+0-Inf
+0-inf
+01
+==== 9.1 stdin ====
+max ffff7f7f
+tie ffff7f7f
+above 0000807f
+overflow 0000807f
+negative 000080ff
+1 {expected floating-point number but got a list}
+1 {expected floating-point number but got ""}
+1 {expected floating-point number but got "{2}"}
+0 16
+a 31 31 3100 31 31 3120 30 30 3031 61 61 6162
+A 31 31 3120 31 31 3120 30 30 3031 61 61 6162
+b 01 01 01 01 01 {expected binary string but got "1 2" instead} 00 00 02 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+B 80 80 80 80 80 {expected binary string but got "1 2" instead} 00 00 40 {expected binary string but got "abc" instead} {expected binary string but got "abc" instead} {expected binary string but got "abc" instead}
+h 01 01 01 01 01 {expected hexadecimal string but got "1 2" instead} 00 00 10 0a 0a ba
+H 10 10 10 10 10 {expected hexadecimal string but got "1 2" instead} 00 00 01 a0 a0 ab
+c 01 01 {number of elements in list does not match count} {expected integer but got a list} 01 0102 0a 0a {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+s 0100 0100 {number of elements in list does not match count} {expected integer but got a list} 0100 01000200 0a00 0a00 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+S 0001 0001 {number of elements in list does not match count} {expected integer but got a list} 0001 00010002 000a 000a {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+t 0100 0100 {number of elements in list does not match count} {expected integer but got a list} 0100 01000200 0a00 0a00 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+i 01000000 01000000 {number of elements in list does not match count} {expected integer but got a list} 01000000 0100000002000000 0a000000 0a000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+I 00000001 00000001 {number of elements in list does not match count} {expected integer but got a list} 00000001 0000000100000002 0000000a 0000000a {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+n 01000000 01000000 {number of elements in list does not match count} {expected integer but got a list} 01000000 0100000002000000 0a000000 0a000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+w 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got a list} 0100000000000000 01000000000000000200000000000000 0a00000000000000 0a00000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+W 0000000000000001 0000000000000001 {number of elements in list does not match count} {expected integer but got a list} 0000000000000001 00000000000000010000000000000002 000000000000000a 000000000000000a {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+m 0100000000000000 0100000000000000 {number of elements in list does not match count} {expected integer but got a list} 0100000000000000 01000000000000000200000000000000 0a00000000000000 0a00000000000000 {number of elements in list does not match count} {expected integer but got "abc"} {expected integer but got "abc"} {number of elements in list does not match count}
+f 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got a list} 0000803f 0000803f00000040 00002041 00002041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+r 0000803f 0000803f {number of elements in list does not match count} {expected floating-point number but got a list} 0000803f 0000803f00000040 00002041 00002041 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+R 3f800000 3f800000 {number of elements in list does not match count} {expected floating-point number but got a list} 3f800000 3f80000040000000 41200000 41200000 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+d 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got a list} 000000000000f03f 000000000000f03f0000000000000040 0000000000002440 0000000000002440 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+q 000000000000f03f 000000000000f03f {number of elements in list does not match count} {expected floating-point number but got a list} 000000000000f03f 000000000000f03f0000000000000040 0000000000002440 0000000000002440 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+Q 3ff0000000000000 3ff0000000000000 {number of elements in list does not match count} {expected floating-point number but got a list} 3ff0000000000000 3ff00000000000004000000000000000 4024000000000000 4024000000000000 {number of elements in list does not match count} {expected floating-point number but got "abc"} {expected floating-point number but got "abc"} {number of elements in list does not match count}
+x 00 00 0000 00 00 0000 00 00 0000 00 00 0000
+X {} {} {} {} {} {} {} {} {} {} {} {}
+@ {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000 {missing count for "@" field specifier} 00 0000
+u {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"} {bad field specifier "u"}
+7ff8000000000000 NaN
+0
+7ff8000000000000
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+fff8000000000000 -NaN
+0
+fff8000000000000
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+7ff8000000000001 NaN(1)
+0
+7ff8000000000001
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+fff8000000000001 -NaN(1)
+0
+fff8000000000001
+1domain error: argument not in valid range
+1floating point value is Not a Number
+01
+7ff0000000000000 Inf
+0
+7ff0000000000000
+0Inf
+0inf
+01
+fff0000000000000 -Inf
+0
+fff0000000000000
+0-Inf
+0-inf
+01

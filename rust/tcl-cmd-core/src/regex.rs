@@ -37,6 +37,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::atomic::AtomicBool;
 
+pub use tcl_dialect::RegexEscapes;
 use tcl_dialect::{ByteStringEncoding, StringCharacterModel, TclVersion};
 use tcl_syntax::text::TclText;
 use tcl_syntax::value::ValueOps;
@@ -213,6 +214,8 @@ pub struct RegexFlags {
     pub lineanchor: bool,
     /// `\z` is an end-of-string anchor ([`TclVersion::regex_z_anchor`]).
     pub z_anchor: bool,
+    /// How numeric escapes read ([`TclVersion::regex_escapes`]).
+    pub escapes: RegexEscapes,
 }
 
 impl RegexFlags {
@@ -225,6 +228,7 @@ impl RegexFlags {
             linestop: false,
             lineanchor: false,
             z_anchor: version.regex_z_anchor(),
+            escapes: version.regex_escapes(),
         }
     }
 }
@@ -287,7 +291,7 @@ pub trait RegexEngine {
     /// neither — which is never a no-match.
     fn exec(
         re: &mut Self::Regex,
-        cps: &[i32],
+        cps: &[u32],
         offset: usize,
         notbol: bool,
     ) -> RegexpPrecision<RegMatch>;
@@ -296,7 +300,7 @@ pub trait RegexEngine {
     /// to narrow, or a token to read, answers as [`Self::exec`] does.
     fn exec_within(
         re: &mut Self::Regex,
-        cps: &[i32],
+        cps: &[u32],
         offset: usize,
         notbol: bool,
         limits: MatchLimits<'_>,
@@ -415,8 +419,8 @@ pub struct RegsubResult {
 }
 
 impl RegexFlags {
-    /// The five booleans packed, for the pattern cache's key: nocase,
-    /// expanded, linestop, lineanchor, `\z` as an anchor.
+    /// The flags packed, for the pattern cache's key: nocase, expanded,
+    /// linestop, lineanchor, `\z` as an anchor, then the escape grammar.
     #[must_use]
     pub const fn packed(self) -> u8 {
         (self.nocase as u8)
@@ -424,6 +428,7 @@ impl RegexFlags {
             | ((self.linestop as u8) << 2)
             | ((self.lineanchor as u8) << 3)
             | ((self.z_anchor as u8) << 4)
+            | ((self.escapes as u8) << 5)
     }
 }
 
@@ -434,7 +439,7 @@ impl RegexFlags {
 pub struct PatternCacheKey {
     /// The pattern's exact bytes, never a normalised or trimmed form.
     pub pattern: Rc<[u8]>,
-    /// [`RegexFlags`]' five booleans, packed ([`RegexFlags::packed`]).
+    /// [`RegexFlags`], packed ([`RegexFlags::packed`]).
     pub flags: u8,
     /// The engine's identity and revision, so a change to the engine cannot
     /// serve a stale compilation.
@@ -460,15 +465,30 @@ struct CachedPattern {
     used: u64,
 }
 
-/// A thread's compiled patterns, bounded by [`PATTERN_CACHE_BYTES`].
-#[derive(Default)]
+/// The most patterns the runtime commands of one thread keep compiled. A
+/// script can build a new pattern for every call, and a miss on a full cache
+/// looks at each entry; C Tcl keeps 30 (`NUM_REGEXPS`).
+const RUNTIME_PATTERNS: usize = 128;
+
+/// A thread's compiled patterns, bounded by [`PATTERN_CACHE_BYTES`] and by a
+/// number of entries.
 struct PatternCache {
     entries: HashMap<PatternCacheKey, CachedPattern>,
+    max_entries: usize,
     retained: usize,
     clock: u64,
 }
 
 impl PatternCache {
+    fn new(max_entries: usize) -> Self {
+        Self {
+            entries: HashMap::new(),
+            max_entries,
+            retained: 0,
+            clock: 0,
+        }
+    }
+
     fn get(&mut self, key: &PatternCacheKey) -> Option<Rc<dyn Any>> {
         self.clock += 1;
         let clock = self.clock;
@@ -484,7 +504,8 @@ impl PatternCache {
         if bytes > PATTERN_CACHE_BYTES {
             return;
         }
-        while self.retained + bytes > PATTERN_CACHE_BYTES {
+        while self.retained + bytes > PATTERN_CACHE_BYTES || self.entries.len() >= self.max_entries
+        {
             let Some(coldest) = self
                 .entries
                 .iter()
@@ -515,7 +536,61 @@ impl PatternCache {
 
 thread_local! {
     /// The thread's compiled-pattern cache.
-    static PATTERN_CACHE: RefCell<PatternCache> = RefCell::new(PatternCache::default());
+    static PATTERN_CACHE: RefCell<PatternCache> = RefCell::new(PatternCache::new(usize::MAX));
+    /// The patterns the thread's runtime commands compiled last, apart from
+    /// the analysis path's, whose misses are charged.
+    static RUNTIME_PATTERN_CACHE: RefCell<PatternCache> =
+        RefCell::new(PatternCache::new(RUNTIME_PATTERNS));
+}
+
+/// Compile `pattern` for a runtime command, or take it from the thread's
+/// cache. `pattern_model` reads the pattern in that model's units rather than
+/// as scalars.
+///
+/// # Errors
+/// The engine's bare message for a pattern that does not compile. A failure
+/// is not cached.
+pub fn compile_for_runtime<E: RegexEngine>(
+    pattern: &[u8],
+    flags: RegexFlags,
+    pattern_model: Option<StringCharacterModel>,
+) -> Result<Rc<RefCell<E::Regex>>, Vec<u8>>
+where
+    E::Regex: 'static,
+{
+    let key = PatternCacheKey {
+        pattern: Rc::from(pattern),
+        flags: flags.packed(),
+        engine: E::IDENTITY,
+        target: (None, None),
+        pattern_model,
+    };
+    if let Some(hit) = RUNTIME_PATTERN_CACHE.with(|cache| cache.borrow_mut().get(&key))
+        && let Ok(re) = hit.downcast::<RefCell<E::Regex>>()
+    {
+        return Ok(re);
+    }
+    let re = compile_pattern::<E>(pattern, flags, pattern_model)?;
+    let bytes = E::retained_bytes(&re).saturating_add(pattern.len());
+    let re = Rc::new(RefCell::new(re));
+    let kept: Rc<dyn Any> = Rc::clone(&re) as Rc<dyn Any>;
+    RUNTIME_PATTERN_CACHE.with(|cache| cache.borrow_mut().insert(key, kept, bytes));
+    Ok(re)
+}
+
+fn compile_pattern<E: RegexEngine>(
+    pattern: &[u8],
+    flags: RegexFlags,
+    pattern_model: Option<StringCharacterModel>,
+) -> Result<E::Regex, Vec<u8>> {
+    match pattern_model {
+        Some(model) if TclText::is_text(pattern) => {
+            let pattern = TclText::from_bytes(pattern.to_vec()).index_units(model);
+            E::compile_units(&pattern, flags)
+        }
+        Some(_) => Err(b"invalid UTF-8 in regular expression".to_vec()),
+        None => E::compile(pattern, flags),
+    }
 }
 
 /// The bytes the calling thread's pattern cache retains now.
@@ -567,7 +642,7 @@ impl RegexFailure {
 /// How one `regexp` / `regsub` / `switch -regexp` run compiles its pattern
 /// and matches.
 pub(crate) enum Run<'a, 'c> {
-    /// The runtime: a fresh compile, the engine's own budget.
+    /// The runtime: its own small cache, the engine's own budget.
     Runtime,
     /// The analysis path: the thread's bounded cache, the caller's charge
     /// and limits.
@@ -602,17 +677,9 @@ impl Run<'_, '_> {
     where
         E::Regex: 'static,
     {
-        let compile = || match pattern_model {
-            Some(model) if TclText::is_text(pattern) => {
-                let pattern = TclText::from_bytes(pattern.to_vec()).index_units(model);
-                E::compile_units(&pattern, flags)
-            }
-            Some(_) => Err(b"invalid UTF-8 in regular expression".to_vec()),
-            None => E::compile(pattern, flags),
-        };
         let Self::Analysis(analysis) = self else {
-            let re = compile().map_err(|detail| compile_error(version, &detail))?;
-            return Ok(Rc::new(RefCell::new(re)));
+            return compile_for_runtime::<E>(pattern, flags, pattern_model)
+                .map_err(|detail| compile_error(version, &detail).into());
         };
         let key = PatternCacheKey {
             pattern: Rc::from(pattern),
@@ -630,7 +697,7 @@ impl Run<'_, '_> {
         if !(analysis.charge)(length.saturating_mul(length)) {
             return Err(RegexFailure::Declined(PrecisionDecline::Cancelled));
         }
-        let re = compile().map_err(|detail| {
+        let re = compile_pattern::<E>(pattern, flags, pattern_model).map_err(|detail| {
             RegexFailure::Declined(PrecisionDecline::PatternError(compile_error(
                 version, &detail,
             )))
@@ -648,7 +715,7 @@ impl Run<'_, '_> {
     pub(crate) fn exec<E: RegexEngine>(
         &self,
         re: &RefCell<E::Regex>,
-        cps: &[i32],
+        cps: &[u32],
         offset: usize,
         notbol: bool,
     ) -> RegexpPrecision<RegMatch> {
@@ -677,12 +744,13 @@ impl Run<'_, '_> {
 }
 
 /// The subject starts at the original `-start` in 9.0.5, even when a
-/// later search resumes further along it. Tcl 9.1.0 starts a new subject
-/// at the resume point. Returned indices still address the original string.
+/// later search resumes further along it. Every other release starts a new
+/// subject at the resume point, so `\A`, `\m` and `\y` see no character
+/// before it. Returned indices still address the original string.
 fn search_from<E: RegexEngine>(
     run: &Run<'_, '_>,
     re: &RefCell<E::Regex>,
-    subject: &[i32],
+    subject: &[u32],
     start: usize,
     offset: usize,
     version: TclVersion,
@@ -694,10 +762,8 @@ fn search_from<E: RegexEngine>(
     }
     let origin = if version.regex_keeps_initial_subject() {
         start
-    } else if version == TclVersion::V9_1 {
-        offset
     } else {
-        0
+        offset
     };
     let Some(window) = subject.get(origin..) else {
         return RegexpPrecision::NoMatch;
@@ -712,7 +778,7 @@ fn search_from<E: RegexEngine>(
 /// so a character range `[so, eo)` slices the original bytes as
 /// `bytes[offsets[so]..offsets[eo]]`. Invalid sequences decode to U+FFFD.
 #[must_use]
-pub fn decode_utf8(bytes: &[u8]) -> (Vec<i32>, Vec<usize>) {
+pub fn decode_utf8(bytes: &[u8]) -> (Vec<u32>, Vec<usize>) {
     let mut cps = Vec::with_capacity(bytes.len());
     let mut offs = Vec::with_capacity(bytes.len() + 1);
     let mut i = 0;
@@ -751,9 +817,7 @@ pub fn decode_utf8(bytes: &[u8]) -> (Vec<i32>, Vec<usize>) {
             cp = 0xFFFD;
             taken = 1;
         }
-        // A codepoint is at most 0x10FFFF, well within i32 range.
-        #[allow(clippy::cast_possible_wrap)]
-        cps.push(cp as i32);
+        cps.push(cp);
         i += taken;
     }
     offs.push(bytes.len());
@@ -763,13 +827,13 @@ pub fn decode_utf8(bytes: &[u8]) -> (Vec<i32>, Vec<usize>) {
 /// Tcl's per-iteration `REG_NOTBOL` rule: set unless `offset` is the very start
 /// or follows a newline (so `^` behaves correctly in `-line` mode and at resumed
 /// offsets).
-fn notbol_at(cps: &[i32], offset: usize) -> bool {
+fn notbol_at(cps: &[u32], offset: usize) -> bool {
     if offset == 0 {
         false
     } else if offset > cps.len() {
         true
     } else {
-        cps[offset - 1] != i32::from(b'\n')
+        cps[offset - 1] != u32::from(b'\n')
     }
 }
 
@@ -829,9 +893,9 @@ fn wrong_args(usage: &[u8]) -> RegexError {
     RegexError::new(m)
 }
 
-/// Wrap a provider compile-error detail in `version`'s standard prefix, with
-/// `TclRegError`'s `REGEXP <name> <detail>` code when the detail is one of
-/// `regerror`'s.
+/// Wrap a provider compile-error detail in `version`'s standard prefix. A
+/// detail that is one of `regerror`'s takes the release's wording and
+/// `TclRegError`'s `REGEXP <name> <detail>` code.
 #[must_use]
 pub fn compile_error(version: TclVersion, detail: &[u8]) -> RegexError {
     let prefix = version.regex_compile_error_prefix();
@@ -1133,7 +1197,7 @@ fn slice_match<'a>(str_bytes: &'a [u8], byteoff: &[usize], so: usize, eo: usize)
 /// Subject units supplied to the engine. The scalar path keeps its original
 /// byte spans; a legacy match may split one source character between units.
 struct RegexpSubject<'a> {
-    units: Vec<i32>,
+    units: Vec<u32>,
     bytes: &'a [u8],
     byte_offsets: Option<Vec<usize>>,
 }
@@ -1149,10 +1213,7 @@ impl<'a> RegexpSubject<'a> {
 
     fn with_units(bytes: &'a [u8], model: StringCharacterModel, units_only: bool) -> Self {
         let (units, byte_offsets) = if units_only {
-            let units = TclText::from_bytes(bytes.to_vec())
-                .indexed_units(model)
-                .map(u32::cast_signed)
-                .collect();
+            let units = TclText::from_bytes(bytes.to_vec()).index_units(model);
             (units, None)
         } else {
             let (units, offsets) = decode_utf8(bytes);
@@ -1170,7 +1231,7 @@ impl<'a> RegexpSubject<'a> {
             slice_match(self.bytes, offsets, from, to).to_vec()
         } else {
             let units = self.units.get(from..to).unwrap_or_default();
-            TclText::from_codepoints(units.iter().map(|unit| unit.unsigned_abs()))
+            TclText::from_codepoints(units.iter().copied())
                 .as_bytes()
                 .to_vec()
         }
@@ -1181,9 +1242,7 @@ impl<'a> RegexpSubject<'a> {
             ops.new_bytes(slice_match(self.bytes, offsets, from, to))
         } else {
             let units = self.units.get(from..to).unwrap_or_default();
-            ops.new_text(TclText::from_codepoints(
-                units.iter().map(|unit| unit.unsigned_abs()),
-            ))
+            ops.new_text(TclText::from_codepoints(units.iter().copied()))
         }
     }
 }
@@ -1661,8 +1720,7 @@ impl<'s, 'a> RegsubOutput<'s, 'a> {
                 .extend_from_slice(slice_match(self.subject.bytes, offsets, from, to));
         } else {
             let units = self.subject.units.get(from..to).unwrap_or_default();
-            self.units
-                .extend(units.iter().map(|unit| unit.unsigned_abs()));
+            self.units.extend(units);
         }
     }
 
@@ -1912,7 +1970,7 @@ mod tests {
     struct LiteralEngine;
 
     struct LiteralRe {
-        text: Vec<i32>,
+        text: Vec<u32>,
         nsub: usize,
     }
 
@@ -1925,10 +1983,10 @@ mod tests {
             }
             let (cps, _) = decode_utf8(pattern);
             Ok(LiteralRe {
-                nsub: cps.iter().filter(|&&c| c == i32::from(b'(')).count(),
+                nsub: cps.iter().filter(|&&c| c == u32::from(b'(')).count(),
                 text: cps
                     .into_iter()
-                    .filter(|&c| c != i32::from(b'(') && c != i32::from(b')'))
+                    .filter(|&c| c != u32::from(b'(') && c != u32::from(b')'))
                     .collect(),
             })
         }
@@ -1939,7 +1997,7 @@ mod tests {
 
         fn exec(
             re: &mut LiteralRe,
-            cps: &[i32],
+            cps: &[u32],
             offset: usize,
             _notbol: bool,
         ) -> RegexpPrecision<RegMatch> {
@@ -1978,7 +2036,7 @@ mod tests {
         }
         fn exec(
             re: &mut LiteralRe,
-            cps: &[i32],
+            cps: &[u32],
             offset: usize,
             notbol: bool,
         ) -> RegexpPrecision<RegMatch> {
@@ -2005,7 +2063,7 @@ mod tests {
         }
         fn exec(
             _re: &mut LiteralRe,
-            _cps: &[i32],
+            _cps: &[u32],
             _offset: usize,
             _notbol: bool,
         ) -> RegexpPrecision<RegMatch> {
@@ -2196,6 +2254,31 @@ mod tests {
             pattern_cache_retained_bytes() >= 3 * 1024 * 1024,
             "the cache keeps what fits"
         );
+    }
+
+    /// The runtime reuses a pattern under the same flags and units only, and
+    /// keeps a bounded number of them.
+    #[test]
+    fn the_runtime_pattern_cache_reuses_equal_compilations_only() {
+        let compile = |pattern: &[u8], flags, model| {
+            compile_for_runtime::<LiteralEngine>(pattern, flags, model).expect("compiles")
+        };
+        let plain = RegexFlags::default();
+        let nocase = RegexFlags {
+            nocase: true,
+            ..plain
+        };
+        let first = compile(b"pat", plain, None);
+        assert!(Rc::ptr_eq(&first, &compile(b"pat", plain, None)));
+        assert!(!Rc::ptr_eq(&first, &compile(b"pat", nocase, None)));
+        let legacy = Some(StringCharacterModel::Utf16CodeUnits);
+        assert!(!Rc::ptr_eq(&first, &compile(b"pat", plain, legacy)));
+        for n in 0..RUNTIME_PATTERNS {
+            compile(format!("p{n}").as_bytes(), plain, None);
+        }
+        RUNTIME_PATTERN_CACHE
+            .with(|cache| assert_eq!(cache.borrow().entries.len(), RUNTIME_PATTERNS));
+        assert!(!Rc::ptr_eq(&first, &compile(b"pat", plain, None)));
     }
 
     fn about(args: &[&[u8]]) -> Result<String, String> {

@@ -51,15 +51,17 @@ thread_local! {
     static RELEASE_CFLAGS: Cell<c_int> = const { Cell::new(0) };
 }
 
-/// Install the compile flags `version`'s C engine applies implicitly — today
-/// only `\z` ([`TclVersion::regex_z_anchor`]).
+/// Install the compile flags `version`'s C engine applies implicitly: `\z`
+/// ([`TclVersion::regex_z_anchor`]) and the numeric escape grammar
+/// ([`TclVersion::regex_escapes`]).
 pub(crate) fn set_runtime_release(version: TclVersion) {
-    let bits = if version.regex_z_anchor() {
+    let z_anchor = if version.regex_z_anchor() {
         tcl_regex::defs::REG_ZANCHOR
     } else {
         0
     };
-    RELEASE_CFLAGS.with(|c| c.set(bits));
+    let escapes = tcl_regex::cmd_core::AreEngine::escape_flags(version.regex_escapes());
+    RELEASE_CFLAGS.with(|c| c.set(z_anchor | escapes));
 }
 
 /// 32-bit wide character (codepoint) — the engine's `chr`.

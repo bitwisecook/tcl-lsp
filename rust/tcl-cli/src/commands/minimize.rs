@@ -54,7 +54,12 @@ pub fn run_minimize(input: &InputArgs, no_rename: bool, json: bool) -> anyhow::R
     };
     let code = code_arg.to_string_lossy();
     let code = code.as_ref();
-    let documents = read_input_documents(file_inputs, &input.source, !input.no_recursive)?;
+    let documents = read_input_documents(
+        file_inputs,
+        &input.source,
+        !input.no_recursive,
+        input.declared_encoding(),
+    )?;
     let rename = !no_rename;
 
     let mut results: Vec<MinimizeItem> = Vec::new();
@@ -67,6 +72,7 @@ pub fn run_minimize(input: &InputArgs, no_rename: bool, json: bool) -> anyhow::R
             code,
             dialect,
             pack_overlay: tcl_cli_support::spec_pack_key(dialect),
+            source_encoding: input.declared_encoding(),
             rename,
         };
         // A document the code does not fire on is skipped.

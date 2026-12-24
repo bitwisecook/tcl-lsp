@@ -167,7 +167,7 @@ const FILE_RUNTIME_ARITIES: &[(&str, u16, u16)] = &[
     ("writable", 1, 1),
 ];
 
-fn file_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn file_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"file subcommand ?arg ...?");
     }
@@ -390,12 +390,12 @@ fn file_unknown_subcommand(
         .collect();
     // The join — including the ensemble's comma before `or`, even for two
     // entries — belongs to `tcl_cmd_core::ensemble`, not to this module.
-    interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-        &visible,
-        raw,
-        true,
-        b"::tcl::file",
-    ))
+    {
+        let release = interp.runtime_version();
+        interp.report_cmd_error(tcl_cmd_core::ensemble::shipped_subcommand_error(
+            "file", &visible, raw, release,
+        ))
+    }
 }
 
 /// `file delete ?-force? ?--? ?pathname ...?` — delete files / directories.

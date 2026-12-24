@@ -33,6 +33,9 @@ use std::rc::Rc;
 pub(crate) type ScriptLocals =
     Rc<RefCell<HashMap<(String, tcl_lexer::LexerConfig, Option<&'static str>), Rc<[String]>>>>;
 
+/// The amounts `TclCompileIncrCmd` (`tclCompCmdsGR.c`) puts in the instruction.
+pub(super) const INCR_IMMEDIATES: std::ops::RangeInclusive<i64> = -127..=127;
+
 // Literal emission.
 
 impl CodegenCtx<'_> {
@@ -74,6 +77,7 @@ impl CodegenCtx<'_> {
                     trusts: &trusts,
                     lookup_var: &lookup,
                     availability: None,
+                    source_encoding: None,
                 }
                 .fold_cmd_subst_resolved(inner)
             })
@@ -232,6 +236,14 @@ impl CodegenCtx<'_> {
             &format!("\"{}\"", esc(value, 40)),
         );
         self.instructions[pos].literal_rep = tcl_bytecode::LiteralRep::Verbatim;
+    }
+
+    /// Push the integer a constant expression folded to, spelt `value`.
+    pub(crate) fn push_lit_integer(&mut self, value: &str) {
+        self.push_lit_exact(value);
+        if let Some(push) = self.instructions.last_mut() {
+            push.literal_rep = tcl_bytecode::LiteralRep::Integer;
+        }
     }
 
     /// Decode a literal word's escapes. Preserve the source spelling for the
@@ -773,7 +785,7 @@ impl CodegenCtx<'_> {
             return None;
         }
         self.parse_int_operand(amt)
-            .filter(|imm| (-128..=127).contains(imm))
+            .filter(|imm| INCR_IMMEDIATES.contains(imm))
             .map(|imm| i32::try_from(imm).expect("incr literal fits in i32 after range check"))
     }
 

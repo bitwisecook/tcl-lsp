@@ -29,9 +29,12 @@
 //! `TCL BINARY DECODE` error code, which differs by codec.
 
 use tcl_syntax::list::split_list;
+use tcl_syntax::number::Number;
+use tcl_syntax::number::reads::NumberRead;
 use tcl_syntax::value::ValueError;
 
 use crate::error::CmdError;
+use crate::prefix::OptionTable;
 
 /// A decode failure: the offending input byte and its position. The adapter
 /// turns this into the codec-specific Tcl message (`invalid hexadecimal digit`
@@ -74,6 +77,42 @@ fn b64_val(c: u8) -> Option<u8> {
 }
 
 // encode
+
+const ENCODE_OPTIONS: OptionTable<'static> =
+    OptionTable::exact_only("option", &["-maxlen", "-wrapchar"]);
+const DECODE_OPTIONS: OptionTable<'static> = OptionTable::exact_only("option", &["-strict"]);
+
+/// Check the words of `binary encode base64|uuencode ?-maxlen len? ?-wrapchar
+/// char? data` before any value is read.
+///
+/// # Errors
+/// The argument-count error, or the first word that is no option.
+pub fn check_encode_words<T: AsRef<[u8]>>(format: &str, words: &[T]) -> Result<(), CmdError> {
+    if words.len() % 2 == 0 {
+        return Err(CmdError::wrong_args(&format!(
+            "binary encode {format} ?-maxlen len? ?-wrapchar char? data"
+        )));
+    }
+    for option in words[..words.len() - 1].iter().step_by(2) {
+        ENCODE_OPTIONS.index_of_cmd(option.as_ref())?;
+    }
+    Ok(())
+}
+
+/// Read the words of `binary decode hex|base64|uuencode ?-strict? data`:
+/// whether `-strict` is there.
+///
+/// # Errors
+/// The argument-count error, or a first word that is not the option.
+pub fn decode_strict<T: AsRef<[u8]>>(format: &str, words: &[T]) -> Result<bool, CmdError> {
+    match words {
+        [_] => Ok(false),
+        [option, _] => DECODE_OPTIONS.index_of_cmd(option.as_ref()).map(|_| true),
+        _ => Err(CmdError::wrong_args(&format!(
+            "binary decode {format} ?options? data"
+        ))),
+    }
+}
 
 /// `binary encode hex` — each byte as two lowercase hex digits.
 #[must_use]
@@ -420,6 +459,78 @@ pub fn specifiers(fmt: &[u8], allow_modifier: bool) -> Vec<Specifier> {
     out
 }
 
+/// One field of a format string: its letter, whether a `u` followed it, and
+/// its count.
+struct Field {
+    letter: u8,
+    unsigned: bool,
+    count: Count,
+}
+
+/// Read the field at `i` and advance past it (`GetFormatSpec` in
+/// `tclBinary.c`): only spaces separate fields, and from 8.5 a `u` may follow
+/// any letter. `None` ends the format.
+fn next_field(fmt: &[u8], i: &mut usize) -> Option<Result<Field, CmdError>> {
+    while fmt.get(*i) == Some(&b' ') {
+        *i += 1;
+    }
+    let start = *i;
+    let letter = *fmt.get(start)?;
+    *i += 1;
+    let release = tcl_syntax::number::runtime_release();
+    let before = |since| release.is_some_and(|release| release < since);
+    if !is_specifier(letter) || specifier_min_version(letter).is_some_and(before) {
+        let rest = String::from_utf8_lossy(&fmt[start..]);
+        let shown: String = rest.chars().take(1).collect();
+        return Some(Err(CmdError::new(format!(
+            "bad field specifier \"{shown}\""
+        ))));
+    }
+    let unsigned = !before(tcl_dialect::TclVersion::V8_5) && fmt.get(*i) == Some(&b'u');
+    if unsigned {
+        *i += 1;
+    }
+    let count = parse_count(fmt, i);
+    if letter == b'@' && matches!(count, Count::None) {
+        return Some(Err(CmdError::new(
+            "missing count for \"@\" field specifier",
+        )));
+    }
+    Some(Ok(Field {
+        letter,
+        unsigned,
+        count,
+    }))
+}
+
+/// C's first pass over a `binary format`: every field and argument count is
+/// checked before a value is read.
+fn check_format(fmt: &[u8], args: &[&[u8]]) -> Result<(), CmdError> {
+    let mut ai = 0usize;
+    let mut i = 0usize;
+    while let Some(field) = next_field(fmt, &mut i) {
+        let Field { letter, count, .. } = field?;
+        match letter {
+            b'x' if matches!(count, Count::Star) => {
+                return Err(CmdError::new(
+                    "cannot use \"*\" in format string with \"x\"",
+                ));
+            }
+            b'x' | b'X' | b'@' => {}
+            b'a' | b'A' | b'b' | b'B' | b'h' | b'H' => {
+                next_arg(args, &mut ai)?;
+            }
+            _ => {
+                let arg = next_arg(args, &mut ai)?;
+                if !matches!(count, Count::None) {
+                    field_count(&count, split_field(arg)?.len())?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Parse the optional count following a type char (advancing `i`).
 fn parse_count(fmt: &[u8], i: &mut usize) -> Count {
     if fmt.get(*i) == Some(&b'*') {
@@ -441,15 +552,6 @@ fn parse_count(fmt: &[u8], i: &mut usize) -> Count {
     } else {
         Count::None
     }
-}
-
-/// Parse a Tcl integer to a wide int — the shared grammar
-/// ([`crate::sort::parse_wide`], the 9.0-first `tcl_syntax::number` integer
-/// shape), narrowed by wrapping: an `i128` past `i64` wraps modulo 2⁶⁴,
-/// matching C's `binary format` truncation of oversize values.
-#[allow(clippy::cast_possible_truncation)] // i128 → i64 wrap matches C's `binary format`
-fn parse_wide(b: &[u8]) -> Option<i64> {
-    crate::sort::parse_wide(b).map(|v| v as i64)
 }
 
 /// Write `bytes` at the cursor `cur`, overwriting then extending `out`.
@@ -503,10 +605,12 @@ fn int_bytes(v: i64, size: usize, end: End) -> Vec<u8> {
 }
 
 /// `v` as an IEEE-754 float of `size` bytes in `end` order.
-#[allow(clippy::cast_possible_truncation)] // f64 → f32 narrowing is the `f`/`r` field semantics
 fn float_bytes(v: f64, size: usize, end: End) -> Vec<u8> {
     let mut b = if size == 4 {
-        (v as f32).to_le_bytes().to_vec()
+        NumberRead::for_runtime()
+            .single_field(v)
+            .to_le_bytes()
+            .to_vec()
     } else {
         v.to_le_bytes().to_vec()
     };
@@ -553,9 +657,35 @@ fn pack_hex(s: &[u8], n: usize, high_first: bool) -> Result<Vec<u8>, CmdError> {
     Ok(out)
 }
 
-/// The error for a non-integer integer field value.
-fn int_value_error(arg: &[u8]) -> CmdError {
-    ValueError::NotInteger(String::from_utf8_lossy(arg).into_owned()).into()
+/// An integer field's value read from its spelling: past 64 bits Tcl 9 packs
+/// the low bits, and earlier releases refuse it.
+fn int_field_value(e: &str) -> Result<i64, CmdError> {
+    let read = NumberRead::for_runtime();
+    match read.whole_integer(e) {
+        Some(Number::Int(value)) => Ok(value),
+        Some(
+            ref number @ Number::Big {
+                negative,
+                radix,
+                ref digits,
+            },
+        ) => {
+            if !tcl_syntax::number::runtime_syntax().is_tcl9_or_later() && !read.fits_wide(number) {
+                return Err(ValueError::IntegerOverflow.into());
+            }
+            let base = radix as u32;
+            let low = digits
+                .chars()
+                .filter_map(|digit| digit.to_digit(base))
+                .fold(0u64, |low, digit| {
+                    low.wrapping_mul(u64::from(base))
+                        .wrapping_add(u64::from(digit))
+                })
+                .cast_signed();
+            Ok(if negative { low.wrapping_neg() } else { low })
+        }
+        _ => Err(ValueError::NotInteger(e.to_owned()).into()),
+    }
 }
 
 /// C's `expected <kind> string but got "<arg>" instead` for an invalid `b`/`B`/
@@ -580,9 +710,7 @@ fn next_arg<'a>(args: &[&'a [u8]], ai: &mut usize) -> Result<&'a [u8], CmdError>
 /// A float field's value read from its spelling: 8.4 refuses one `strtod`
 /// reads only with `ERANGE`.
 fn float_field_value(e: &str) -> Result<f64, CmdError> {
-    tcl_syntax::number::reads::NumberRead::for_runtime()
-        .double_word(e)
-        .map_err(Into::into)
+    NumberRead::for_runtime().double_word(e).map_err(Into::into)
 }
 
 /// Allocate `n` bytes filled with `fill`, returning a catchable [`CmdError`]
@@ -635,14 +763,11 @@ pub fn format_with(
     let mut cur = 0usize;
     let mut i = 0usize;
 
-    while i < fmt.len() {
-        let ty = fmt[i];
-        if ty.is_ascii_whitespace() {
-            i += 1;
-            continue;
-        }
-        i += 1;
-        let count = parse_count(fmt, &mut i);
+    check_format(fmt, args)?;
+    while let Some(field) = next_field(fmt, &mut i) {
+        let Field {
+            letter: ty, count, ..
+        } = field?;
         match ty {
             b'a' | b'A' => {
                 let s = next_arg(args, &mut ai)?;
@@ -683,7 +808,7 @@ pub fn format_with(
                     // first element is taken (C: `binary format c {1 2}` errors).
                     let v = match held(ai - 1, None).wide {
                         Some(v) => v,
-                        None => parse_wide(arg).ok_or_else(|| int_value_error(arg))?,
+                        None => int_field_value(&String::from_utf8_lossy(arg))?,
                     };
                     put(&mut out, &mut cur, &int_bytes(v, size, end));
                 } else {
@@ -692,8 +817,7 @@ pub fn format_with(
                     for (index, e) in elems[..n].iter().enumerate() {
                         let v = match held(ai - 1, Some(index)).wide {
                             Some(v) => v,
-                            None => parse_wide(e.as_bytes())
-                                .ok_or_else(|| int_value_error(e.as_bytes()))?,
+                            None => int_field_value(e)?,
                         };
                         put(&mut out, &mut cur, &int_bytes(v, size, end));
                     }
@@ -702,20 +826,23 @@ pub fn format_with(
             b'f' | b'r' | b'R' | b'd' | b'q' | b'Q' => {
                 let (size, end) = float_kind(ty);
                 let arg = next_arg(args, &mut ai)?;
-                let single = matches!(count, Count::None);
-                let elems = if single {
-                    vec![String::from_utf8_lossy(arg)]
-                } else {
-                    split_field(arg)?
-                };
-                let n = field_count(&count, elems.len())?;
-                for (index, e) in elems[..n].iter().enumerate() {
-                    let element = (!single).then_some(index);
-                    let v = match held(ai - 1, element).double {
+                if matches!(count, Count::None) {
+                    // As for an integer field, the argument is one number.
+                    let v = match held(ai - 1, None).double {
                         Some(v) => v,
-                        None => float_field_value(e)?,
+                        None => float_field_value(&String::from_utf8_lossy(arg))?,
                     };
                     put(&mut out, &mut cur, &float_bytes(v, size, end));
+                } else {
+                    let elems = split_field(arg)?;
+                    let n = field_count(&count, elems.len())?;
+                    for (index, e) in elems[..n].iter().enumerate() {
+                        let v = match held(ai - 1, Some(index)).double {
+                            Some(v) => v,
+                            None => float_field_value(e)?,
+                        };
+                        put(&mut out, &mut cur, &float_bytes(v, size, end));
+                    }
                 }
             }
             b'x' => {
@@ -744,12 +871,7 @@ pub fn format_with(
                 }
                 cur = n;
             }
-            _ => {
-                return Err(CmdError::new(format!(
-                    "bad field specifier \"{}\"",
-                    ty as char
-                )));
-            }
+            _ => unreachable!("next_field refuses an unknown letter"),
         }
     }
     Ok(out)
@@ -913,32 +1035,40 @@ fn join_list(vals: &[Vec<u8>]) -> Vec<u8> {
 }
 
 /// `binary scan string formatString` — unpack `data` per the format string,
-/// returning the values (each a byte string) to assign to the successive
-/// `varName`s, in order. Scanning stops when `data` is exhausted; the caller
-/// assigns the values (erroring if it runs out of variables) and returns the
-/// conversion count.
+/// into at most `vars` values. Scanning stops when `data` is exhausted.
+#[must_use]
+pub fn scan(data: &[u8], fmt: &[u8], vars: usize) -> Scanned {
+    let mut values = Vec::new();
+    let error = scan_into(data, fmt, vars, &mut values).err();
+    Scanned { values, error }
+}
+
+/// What [`scan`] read before it ended.
+#[derive(Debug)]
+pub struct Scanned {
+    /// The values (each a byte string) for the successive `varName`s.
+    pub values: Vec<Vec<u8>>,
+    /// The failure that ended the scan. C has already set the variables the
+    /// fields before it name.
+    pub error: Option<CmdError>,
+}
+
 #[allow(clippy::cast_sign_loss)] // the unsigned-mask path reinterprets the value's bits
 #[allow(clippy::too_many_lines)] // one match arm per Tcl field type — a flat dispatch reads best
-pub fn scan(data: &[u8], fmt: &[u8]) -> Result<Vec<Vec<u8>>, CmdError> {
-    let mut out: Vec<Vec<u8>> = Vec::new();
+fn scan_into(data: &[u8], fmt: &[u8], vars: usize, out: &mut Vec<Vec<u8>>) -> Result<(), CmdError> {
     let mut cur = 0usize;
     let mut i = 0usize;
-    while i < fmt.len() {
-        let ty = fmt[i];
-        if ty.is_ascii_whitespace() {
-            i += 1;
-            continue;
+    while let Some(field) = next_field(fmt, &mut i) {
+        let Field {
+            letter: ty,
+            unsigned,
+            count,
+        } = field?;
+        if !matches!(ty, b'x' | b'X' | b'@') && out.len() == vars {
+            return Err(CmdError::new(
+                "not enough arguments for all format specifiers",
+            ));
         }
-        i += 1;
-        // A `u` after an integer type code requests unsigned interpretation.
-        let unsigned = matches!(
-            ty,
-            b'c' | b's' | b'S' | b't' | b'i' | b'I' | b'n' | b'w' | b'W' | b'm'
-        ) && fmt.get(i) == Some(&b'u');
-        if unsigned {
-            i += 1;
-        }
-        let count = parse_count(fmt, &mut i);
         match ty {
             b'a' | b'A' => {
                 let n = match count {
@@ -1008,7 +1138,7 @@ pub fn scan(data: &[u8], fmt: &[u8]) -> Result<Vec<Vec<u8>>, CmdError> {
                 if !fits {
                     break;
                 }
-                let mut vals: Vec<Vec<u8>> = Vec::with_capacity(n);
+                let mut numbers: Vec<Vec<u8>> = Vec::with_capacity(n);
                 for k in 0..n {
                     let off = cur + k * size;
                     let v = read_int(&data[off..off + size], size, end);
@@ -1018,13 +1148,13 @@ pub fn scan(data: &[u8], fmt: &[u8]) -> Result<Vec<Vec<u8>>, CmdError> {
                         } else {
                             (1u64 << (size * 8)) - 1
                         };
-                        vals.push(((v as u64) & mask).to_string().into_bytes());
+                        numbers.push(((v as u64) & mask).to_string().into_bytes());
                     } else {
-                        vals.push(v.to_string().into_bytes());
+                        numbers.push(v.to_string().into_bytes());
                     }
                 }
                 cur += n * size;
-                out.push(scan_field_result(&count, vals));
+                out.push(scan_field_result(&count, numbers));
             }
             b'f' | b'r' | b'R' | b'd' | b'q' | b'Q' => {
                 let (size, end) = float_kind(ty);
@@ -1043,21 +1173,22 @@ pub fn scan(data: &[u8], fmt: &[u8]) -> Result<Vec<Vec<u8>>, CmdError> {
                 if !fits {
                     break;
                 }
-                let mut vals: Vec<Vec<u8>> = Vec::with_capacity(n);
+                let mut numbers: Vec<Vec<u8>> = Vec::with_capacity(n);
                 for k in 0..n {
                     let off = cur + k * size;
                     let v = read_float(&data[off..off + size], size, end);
-                    vals.push(tcl_syntax::number::print_double(v).into_bytes());
+                    numbers.push(tcl_syntax::number::print_double(v).into_bytes());
                 }
                 cur += n * size;
-                out.push(scan_field_result(&count, vals));
+                out.push(scan_field_result(&count, numbers));
             }
             b'x' => {
                 let n = match count {
+                    Count::Star => data.len(),
                     Count::Num(n) => n,
-                    Count::Star | Count::None => 1,
+                    Count::None => 1,
                 };
-                cur = (cur + n).min(data.len());
+                cur = cur.saturating_add(n).min(data.len());
             }
             b'X' => {
                 let n = match count {
@@ -1075,15 +1206,10 @@ pub fn scan(data: &[u8], fmt: &[u8]) -> Result<Vec<Vec<u8>>, CmdError> {
                 };
                 cur = n.min(data.len());
             }
-            _ => {
-                return Err(CmdError::new(format!(
-                    "bad field specifier \"{}\"",
-                    ty as char
-                )));
-            }
+            _ => unreachable!("next_field refuses an unknown letter"),
         }
     }
-    Ok(out)
+    Ok(())
 }
 
 /// A scanned numeric field's stored value: the bare value for a countless field,
@@ -1126,6 +1252,13 @@ mod tests {
         }
     }
     use super::*;
+
+    /// Scan with enough variables for every field.
+    fn read(data: &[u8], fmt: &[u8]) -> Vec<Vec<u8>> {
+        let scanned = scan(data, fmt, usize::MAX);
+        assert_eq!(scanned.error, None);
+        scanned.values
+    }
 
     #[test]
     fn shared_specifier_table_covers_q_and_q_and_release_gate() {
@@ -1190,12 +1323,12 @@ mod tests {
         // An out-of-range count saturates to usize::MAX; the
         // `a`/`A` bounds check must not overflow `cur + n` (debug panic / release
         // wrap → OOB slice). `@1` advances cur to 1 first to exercise the add.
-        let r = scan(b"xy", b"@1 a99999999999999999999999").expect("scan returns, no panic");
+        let r = read(b"xy", b"@1 a99999999999999999999999");
         // Not enough bytes for the huge field → the variable is unset (no
         // element scanned).
         assert!(r.is_empty(), "huge field should scan nothing: {r:?}");
         // A normal `a` field still works.
-        assert_eq!(scan(b"xy", b"a2").unwrap(), vec![b"xy".to_vec()]);
+        assert_eq!(read(b"xy", b"a2"), vec![b"xy".to_vec()]);
     }
 
     #[test]
@@ -1290,12 +1423,12 @@ mod tests {
         let packed = format(b"a3 c", &[b"foo", b"65"]).unwrap();
         assert_eq!(packed, b"fooA");
         assert_eq!(
-            scan(b"fooA", b"a3 c").unwrap(),
+            read(b"fooA", b"a3 c"),
             vec![b"foo".to_vec(), b"65".to_vec()]
         );
         // hex field round-trips.
         assert_eq!(format(b"H2", &[b"4d"]).unwrap(), vec![0x4d]);
-        assert_eq!(scan(&[0x4d], b"H2").unwrap(), vec![b"4d".to_vec()]);
+        assert_eq!(read(&[0x4d], b"H2"), vec![b"4d".to_vec()]);
         // big-endian 16-bit (258 = 0x0102) and a `*` list count.
         assert_eq!(format(b"S", &[b"258"]).unwrap(), vec![0x01, 0x02]);
         assert_eq!(format(b"s*", &[b"1 2 3"]).unwrap(), vec![1, 0, 2, 0, 3, 0]);
@@ -1303,7 +1436,7 @@ mod tests {
         assert!(format(b"c", &[]).is_err());
         assert!(format(b"Z", &[]).is_err());
         // scan stops when data runs out (returns the values it managed).
-        assert_eq!(scan(b"ab", b"c c c").unwrap().len(), 2);
+        assert_eq!(read(b"ab", b"c c c").len(), 2);
     }
 
     #[test]
@@ -1315,10 +1448,10 @@ mod tests {
         // like the normal out-of-data path.
         // Both an integer field (`w`, size 8) and a float field (`d`, size 8):
         let huge = b"w99999999999999999999"; // count saturates to usize::MAX
-        assert!(scan(b"only-eight-bytes", huge).unwrap().is_empty());
+        assert!(read(b"only-eight-bytes", huge).is_empty());
         let huge_f = b"d99999999999999999999";
-        assert!(scan(b"only-eight-bytes", huge_f).unwrap().is_empty());
+        assert!(read(b"only-eight-bytes", huge_f).is_empty());
         // A field that *does* fit still scans (regression guard).
-        assert_eq!(scan(&[0x01, 0x02], b"s1").unwrap(), vec![b"513".to_vec()]);
+        assert_eq!(read(&[0x01, 0x02], b"s1"), vec![b"513".to_vec()]);
     }
 }

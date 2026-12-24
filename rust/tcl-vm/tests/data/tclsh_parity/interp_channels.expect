@@ -1,0 +1,310 @@
+==== 8.4 file ====
+{puts hi} 1 {can not find channel named "stdout"}
+{puts stdout hi} 1 {can not find channel named "stdout"}
+{gets stdin} 1 {can not find channel named "stdin"}
+{eof stdin} 1 {can not find channel named "stdin"}
+{file channels} 1 {invalid command name "file"}
+{fconfigure stdout} 1 {invalid command name "fconfigure"}
+{close stdout} 1 {can not find channel named "stdout"}
+{flush stderr} 1 {can not find channel named "stderr"}
+0,
+shared
+0,
+0,
+still
+trusted
+0,
+1,can not find channel named "F"
+0,
+1,can not find channel named "F"
+0,
+one
+two
+four
+
+{interp share} 1 {wrong # args: should be "interp share srcPath channelId destPath"}
+{interp share {} nochan s} 1 {can not find channel named "nochan"}
+{interp share {} stdout nope} 1 {could not find interpreter "nope"}
+{interp share nope stdout s} 1 {could not find interpreter "nope"}
+{interp transfer {} nochan s} 1 {can not find channel named "nochan"}
+{interp transfer {} stdout} 1 {wrong # args: should be "interp transfer srcPath channelId destPath"}
+{interp transfer a b c d} 1 {wrong # args: should be "interp transfer srcPath channelId destPath"}
+==== 8.4 stdin ====
+{puts hi} 1 {can not find channel named "stdout"}
+{puts stdout hi} 1 {can not find channel named "stdout"}
+{gets stdin} 1 {can not find channel named "stdin"}
+{eof stdin} 1 {can not find channel named "stdin"}
+{file channels} 1 {invalid command name "file"}
+{fconfigure stdout} 1 {invalid command name "fconfigure"}
+{close stdout} 1 {can not find channel named "stdout"}
+{flush stderr} 1 {can not find channel named "stderr"}
+0,
+shared
+0,
+0,
+still
+trusted
+0,
+1,can not find channel named "F"
+0,
+1,can not find channel named "F"
+0,
+one
+two
+four
+
+{interp share} 1 {wrong # args: should be "interp share srcPath channelId destPath"}
+{interp share {} nochan s} 1 {can not find channel named "nochan"}
+{interp share {} stdout nope} 1 {could not find interpreter "nope"}
+{interp share nope stdout s} 1 {could not find interpreter "nope"}
+{interp transfer {} nochan s} 1 {can not find channel named "nochan"}
+{interp transfer {} stdout} 1 {wrong # args: should be "interp transfer srcPath channelId destPath"}
+{interp transfer a b c d} 1 {wrong # args: should be "interp transfer srcPath channelId destPath"}
+==== 8.5 file ====
+{puts hi} 1 {can not find channel named "stdout"}
+{puts stdout hi} 1 {can not find channel named "stdout"}
+{gets stdin} 1 {can not find channel named "stdin"}
+{eof stdin} 1 {can not find channel named "stdin"}
+{file channels} 1 {invalid command name "file"}
+{fconfigure stdout} 1 {invalid command name "fconfigure"}
+{close stdout} 1 {can not find channel named "stdout"}
+{flush stderr} 1 {can not find channel named "stderr"}
+0,
+shared
+0,
+0,
+still
+trusted
+0,
+1,can not find channel named "F"
+0,
+1,can not find channel named "F"
+0,
+one
+two
+four
+
+{interp share} 1 {wrong # args: should be "interp share srcPath channelId destPath"}
+{interp share {} nochan s} 1 {can not find channel named "nochan"}
+{interp share {} stdout nope} 1 {could not find interpreter "nope"}
+{interp share nope stdout s} 1 {could not find interpreter "nope"}
+{interp transfer {} nochan s} 1 {can not find channel named "nochan"}
+{interp transfer {} stdout} 1 {wrong # args: should be "interp transfer srcPath channelId destPath"}
+{interp transfer a b c d} 1 {wrong # args: should be "interp transfer srcPath channelId destPath"}
+==== 8.5 stdin ====
+{puts hi} 1 {can not find channel named "stdout"}
+{puts stdout hi} 1 {can not find channel named "stdout"}
+{gets stdin} 1 {can not find channel named "stdin"}
+{eof stdin} 1 {can not find channel named "stdin"}
+{file channels} 1 {invalid command name "file"}
+{fconfigure stdout} 1 {invalid command name "fconfigure"}
+{close stdout} 1 {can not find channel named "stdout"}
+{flush stderr} 1 {can not find channel named "stderr"}
+0,
+shared
+0,
+0,
+still
+trusted
+0,
+1,can not find channel named "F"
+0,
+1,can not find channel named "F"
+0,
+one
+two
+four
+
+{interp share} 1 {wrong # args: should be "interp share srcPath channelId destPath"}
+{interp share {} nochan s} 1 {can not find channel named "nochan"}
+{interp share {} stdout nope} 1 {could not find interpreter "nope"}
+{interp share nope stdout s} 1 {could not find interpreter "nope"}
+{interp transfer {} nochan s} 1 {can not find channel named "nochan"}
+{interp transfer {} stdout} 1 {wrong # args: should be "interp transfer srcPath channelId destPath"}
+{interp transfer a b c d} 1 {wrong # args: should be "interp transfer srcPath channelId destPath"}
+==== 8.6 file ====
+{puts hi} 1 {can not find channel named "stdout"}
+{puts stdout hi} 1 {can not find channel named "stdout"}
+{gets stdin} 1 {can not find channel named "stdin"}
+{eof stdin} 1 {can not find channel named "stdin"}
+{file channels} 1 {invalid command name "file"}
+{fconfigure stdout} 1 {invalid command name "fconfigure"}
+{close stdout} 1 {can not find channel named "stdout"}
+{flush stderr} 1 {can not find channel named "stderr"}
+0,
+shared
+0,
+0,
+still
+trusted
+0,
+1,can not find channel named "F"
+0,
+1,can not find channel named "F"
+0,
+one
+two
+four
+
+{interp share} 1 {wrong # args: should be "interp share srcPath channelId destPath"}
+{interp share {} nochan s} 1 {can not find channel named "nochan"}
+{interp share {} stdout nope} 1 {could not find interpreter "nope"}
+{interp share nope stdout s} 1 {could not find interpreter "nope"}
+{interp transfer {} nochan s} 1 {can not find channel named "nochan"}
+{interp transfer {} stdout} 1 {wrong # args: should be "interp transfer srcPath channelId destPath"}
+{interp transfer a b c d} 1 {wrong # args: should be "interp transfer srcPath channelId destPath"}
+==== 8.6 stdin ====
+{puts hi} 1 {can not find channel named "stdout"}
+{puts stdout hi} 1 {can not find channel named "stdout"}
+{gets stdin} 1 {can not find channel named "stdin"}
+{eof stdin} 1 {can not find channel named "stdin"}
+{file channels} 1 {invalid command name "file"}
+{fconfigure stdout} 1 {invalid command name "fconfigure"}
+{close stdout} 1 {can not find channel named "stdout"}
+{flush stderr} 1 {can not find channel named "stderr"}
+0,
+shared
+0,
+0,
+still
+trusted
+0,
+1,can not find channel named "F"
+0,
+1,can not find channel named "F"
+0,
+one
+two
+four
+
+{interp share} 1 {wrong # args: should be "interp share srcPath channelId destPath"}
+{interp share {} nochan s} 1 {can not find channel named "nochan"}
+{interp share {} stdout nope} 1 {could not find interpreter "nope"}
+{interp share nope stdout s} 1 {could not find interpreter "nope"}
+{interp transfer {} nochan s} 1 {can not find channel named "nochan"}
+{interp transfer {} stdout} 1 {wrong # args: should be "interp transfer srcPath channelId destPath"}
+{interp transfer a b c d} 1 {wrong # args: should be "interp transfer srcPath channelId destPath"}
+==== 9.0 file ====
+{puts hi} 1 {can not find channel named "stdout"}
+{puts stdout hi} 1 {can not find channel named "stdout"}
+{gets stdin} 1 {can not find channel named "stdin"}
+{eof stdin} 1 {can not find channel named "stdin"}
+{file channels} 1 {invalid command name "file"}
+{fconfigure stdout} 1 {invalid command name "fconfigure"}
+{close stdout} 1 {can not find channel named "stdout"}
+{flush stderr} 1 {can not find channel named "stderr"}
+0,
+shared
+0,
+0,
+still
+trusted
+0,
+1,can not find channel named "F"
+0,
+1,can not find channel named "F"
+0,
+one
+two
+four
+
+{interp share} 1 {wrong # args: should be "interp share srcPath channel destPath"}
+{interp share {} nochan s} 1 {can not find channel named "nochan"}
+{interp share {} stdout nope} 1 {could not find interpreter "nope"}
+{interp share nope stdout s} 1 {could not find interpreter "nope"}
+{interp transfer {} nochan s} 1 {can not find channel named "nochan"}
+{interp transfer {} stdout} 1 {wrong # args: should be "interp transfer srcPath channel destPath"}
+{interp transfer a b c d} 1 {wrong # args: should be "interp transfer srcPath channel destPath"}
+==== 9.0 stdin ====
+{puts hi} 1 {can not find channel named "stdout"}
+{puts stdout hi} 1 {can not find channel named "stdout"}
+{gets stdin} 1 {can not find channel named "stdin"}
+{eof stdin} 1 {can not find channel named "stdin"}
+{file channels} 1 {invalid command name "file"}
+{fconfigure stdout} 1 {invalid command name "fconfigure"}
+{close stdout} 1 {can not find channel named "stdout"}
+{flush stderr} 1 {can not find channel named "stderr"}
+0,
+shared
+0,
+0,
+still
+trusted
+0,
+1,can not find channel named "F"
+0,
+1,can not find channel named "F"
+0,
+one
+two
+four
+
+{interp share} 1 {wrong # args: should be "interp share srcPath channel destPath"}
+{interp share {} nochan s} 1 {can not find channel named "nochan"}
+{interp share {} stdout nope} 1 {could not find interpreter "nope"}
+{interp share nope stdout s} 1 {could not find interpreter "nope"}
+{interp transfer {} nochan s} 1 {can not find channel named "nochan"}
+{interp transfer {} stdout} 1 {wrong # args: should be "interp transfer srcPath channel destPath"}
+{interp transfer a b c d} 1 {wrong # args: should be "interp transfer srcPath channel destPath"}
+==== 9.1 file ====
+{puts hi} 1 {can not find channel named "stdout"}
+{puts stdout hi} 1 {can not find channel named "stdout"}
+{gets stdin} 1 {can not find channel named "stdin"}
+{eof stdin} 1 {can not find channel named "stdin"}
+{file channels} 1 {invalid command name "file"}
+{fconfigure stdout} 1 {invalid command name "fconfigure"}
+{close stdout} 1 {can not find channel named "stdout"}
+{flush stderr} 1 {can not find channel named "stderr"}
+0,
+shared
+0,
+0,
+still
+trusted
+0,
+1,can not find channel named "F"
+0,
+1,can not find channel named "F"
+0,
+one
+two
+four
+
+{interp share} 1 {wrong # args: should be "interp share srcPath channel destPath"}
+{interp share {} nochan s} 1 {can not find channel named "nochan"}
+{interp share {} stdout nope} 1 {could not find interpreter "nope"}
+{interp share nope stdout s} 1 {could not find interpreter "nope"}
+{interp transfer {} nochan s} 1 {can not find channel named "nochan"}
+{interp transfer {} stdout} 1 {wrong # args: should be "interp transfer srcPath channel destPath"}
+{interp transfer a b c d} 1 {wrong # args: should be "interp transfer srcPath channel destPath"}
+==== 9.1 stdin ====
+{puts hi} 1 {can not find channel named "stdout"}
+{puts stdout hi} 1 {can not find channel named "stdout"}
+{gets stdin} 1 {can not find channel named "stdin"}
+{eof stdin} 1 {can not find channel named "stdin"}
+{file channels} 1 {invalid command name "file"}
+{fconfigure stdout} 1 {invalid command name "fconfigure"}
+{close stdout} 1 {can not find channel named "stdout"}
+{flush stderr} 1 {can not find channel named "stderr"}
+0,
+shared
+0,
+0,
+still
+trusted
+0,
+1,can not find channel named "F"
+0,
+1,can not find channel named "F"
+0,
+one
+two
+four
+
+{interp share} 1 {wrong # args: should be "interp share srcPath channel destPath"}
+{interp share {} nochan s} 1 {can not find channel named "nochan"}
+{interp share {} stdout nope} 1 {could not find interpreter "nope"}
+{interp share nope stdout s} 1 {could not find interpreter "nope"}
+{interp transfer {} nochan s} 1 {can not find channel named "nochan"}
+{interp transfer {} stdout} 1 {wrong # args: should be "interp transfer srcPath channel destPath"}
+{interp transfer a b c d} 1 {wrong # args: should be "interp transfer srcPath channel destPath"}

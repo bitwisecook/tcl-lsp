@@ -137,12 +137,13 @@ fn no_script_following(token: &str) -> Completion<Value> {
 
 /// `if expr1 ?then? body1 elseif expr2 ?then? body2 ... ?else? ?bodyN?`.
 fn cmd_if(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let called = vm.invoked_name().unwrap_or("if").to_owned();
     run_control(
         vm,
         Control::If(If {
             words: args.to_vec(),
             index: 0,
-            clause: "if",
+            clause: called,
             then_body: None,
             running: false,
         }),
@@ -155,7 +156,7 @@ pub(crate) struct If {
     index: usize,
     /// The keyword before the expected expression — for the "no expression"
     /// error.
-    clause: &'static str,
+    clause: String,
     /// The body of the first true condition, recorded but **not executed**
     /// until the whole grammar validates (C's `thenScriptIndex`): a matched
     /// branch still rejects malformed trailing clauses, and later conditions
@@ -180,16 +181,11 @@ impl If {
                 )));
             };
             self.index += 1;
-            if self.word_is(self.index, "then") {
-                self.index += 1;
-            }
-            if self.index >= self.words.len() {
-                return ControlStep::Done(no_script_following(
-                    &self.words[self.index - 1].to_str(),
-                ));
-            }
             if self.then_body.is_none() {
                 return ControlStep::Test(condition);
+            }
+            if let Err(refused) = self.find_body() {
+                return ControlStep::Done(refused);
             }
             if !self.next_clause() {
                 return self.body();
@@ -197,12 +193,23 @@ impl If {
         }
     }
 
+    /// Step from a condition, which C evaluates first, to the clause's body.
+    fn find_body(&mut self) -> Result<(), Completion<Value>> {
+        if self.word_is(self.index, "then") {
+            self.index += 1;
+        }
+        if self.index >= self.words.len() {
+            return Err(no_script_following(&self.words[self.index - 1].to_str()));
+        }
+        Ok(())
+    }
+
     /// Step past a clause's body; whether another condition follows.
     fn next_clause(&mut self) -> bool {
         self.index += 1;
         if self.word_is(self.index, "elseif") {
             self.index += 1;
-            self.clause = "elseif";
+            "elseif".clone_into(&mut self.clause);
             return true;
         }
         false
@@ -235,8 +242,14 @@ impl If {
             return ControlStep::Done(c);
         }
         match truth(c) {
-            Ok(true) => self.then_body = Some(self.words[self.index].clone()),
-            Ok(false) => {}
+            Ok(holds) => {
+                if let Err(refused) = self.find_body() {
+                    return ControlStep::Done(refused);
+                }
+                if holds {
+                    self.then_body = Some(self.words[self.index].clone());
+                }
+            }
             Err(c) => return ControlStep::Done(c),
         }
         if self.next_clause() {

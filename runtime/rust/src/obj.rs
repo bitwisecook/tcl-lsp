@@ -50,7 +50,6 @@ use std::alloc::{alloc, dealloc, realloc, Layout};
 
 use crate::counters;
 use tcl_cmd_core::path::NormalisedPath;
-use tcl_syntax::number::DoubleReadBack;
 
 /// `Tcl_Size` — `ptrdiff_t` in `tcl.h` (Tcl 9 width-agnostic size type).
 pub type TclSize = isize;
@@ -298,7 +297,7 @@ pub(crate) fn change_type(obj: *mut TclObj, new_type: *const TclObjType, new_rep
     // SAFETY: `obj` is live; free the prior rep before overwriting `internal_rep`.
     unsafe {
         let old = (*obj).type_ptr;
-        if old.is_null() {
+        if holds_string_buffer(old) {
             // Leaving a *plain string*: its capacity lives in `internal_rep`,
             // which `new_type` is about to claim for its backing. Keep the bytes
             // as the cached (immutable) string rep, but first shrink the buffer
@@ -406,7 +405,7 @@ pub(crate) fn has_string_rep(obj: *mut TclObj) -> bool {
 /// [`change_type`] frees that rep, and the other holders would pay to rebuild
 /// what they still want.
 pub(crate) fn may_cache_parsed_rep(obj: *mut TclObj) -> bool {
-    obj_type_ptr(obj).is_null() || !is_shared(obj)
+    is_plain_string(obj) || !is_shared(obj)
 }
 
 /// Cache a parsed wide-integer rep onto `obj`, keeping its string rep, so the
@@ -437,39 +436,52 @@ pub(crate) fn peek_bytes(obj: *mut TclObj) -> Vec<u8> {
     bytes
 }
 
-/// Keep what the digits a double `obj` printed to read back as
-/// ([`tcl_syntax::number::double_read_back`]), as C's next numeric read
-/// parses them once a character read has converted it to a string.
-pub(crate) fn forget_double_digits(obj: *mut TclObj) {
-    if obj_type_ptr(obj) != &TCL_DOUBLE_TYPE {
+/// C's `tclStringType`, which a character-indexed read converts a value to
+/// and most string commands build. The runtime keeps such a value as it keeps
+/// one with no type: the string is the whole value and `internal_rep` its
+/// buffer's capacity.
+pub static TCL_STRING_TYPE: TclObjType = TclObjType {
+    name: c"string".as_ptr(),
+    free_int_rep_proc: None,
+    dup_int_rep_proc: None,
+    update_string_proc: None,
+    set_from_any_proc: None,
+};
+
+/// Whether an object of this type is its string alone, with the buffer's
+/// capacity in `internal_rep`.
+fn holds_string_buffer(type_ptr: *const TclObjType) -> bool {
+    type_ptr.is_null() || core::ptr::eq(type_ptr, &TCL_STRING_TYPE)
+}
+
+/// Convert `obj` to the string type (`SetStringFromAny`), dropping whatever
+/// it held: a number read from it later is read from its digits.
+pub(crate) fn convert_to_string(obj: *mut TclObj) {
+    if obj_type_ptr(obj) == &TCL_STRING_TYPE {
         return;
     }
-    // SAFETY: `obj` is live; the slice borrows its string rep, which nothing
-    // changes before it is read.
-    let printed = unsafe {
-        let mut len: TclSize = 0;
-        let p = get_string(obj, &mut len);
-        if p.is_null() {
-            return;
-        }
-        core::slice::from_raw_parts(p as *const u8, len as usize)
-    };
-    match tcl_syntax::number::double_read_back(double_of(obj), printed) {
-        Some(DoubleReadBack::Double(read)) => {
-            // SAFETY: the double type was checked above; its rep is the bits.
-            unsafe { (*obj).internal_rep = read.to_bits() };
-        }
-        Some(DoubleReadBack::Text) => {
-            // SAFETY: the double rep owns nothing; a plain string's
-            // `internal_rep` is its buffer's capacity, the exact `length + 1`
-            // a typed object's string rep is allocated with.
-            unsafe {
-                (*obj).type_ptr = core::ptr::null();
-                (*obj).internal_rep = ((*obj).length as usize + 1) as u64;
+    // SAFETY: `obj` is live, and its string rep exists before its old rep goes.
+    unsafe {
+        get_string(obj, core::ptr::null_mut());
+        if !holds_string_buffer((*obj).type_ptr) {
+            if let Some(free) = (*(*obj).type_ptr).free_int_rep_proc {
+                free(obj);
             }
+            // A typed object's string rep is allocated exactly.
+            (*obj).internal_rep = (*obj).length as u64 + 1;
         }
-        None => {}
+        (*obj).type_ptr = &TCL_STRING_TYPE;
     }
+}
+
+/// A fresh string object C builds as its string type.
+pub(crate) fn new_string_typed(bytes: &[u8]) -> *mut TclObj {
+    let obj = new_string_bytes(bytes);
+    if !obj.is_null() {
+        // SAFETY: a fresh object, uniquely ours.
+        unsafe { (*obj).type_ptr = &TCL_STRING_TYPE };
+    }
+    obj
 }
 
 /// Copy `obj`'s value (shimmering via `update_string_proc` if needed): its
@@ -518,7 +530,7 @@ unsafe fn set_owned_string(obj: *mut TclObj, src: *const u8, len: usize) {
         // capacity in `internal_rep` (unused otherwise) so `string`/`append` can
         // grow it amortised and `free_string_buffer` frees the right size.
         // A typed obj's `internal_rep` is its backing pointer — never touch it.
-        if (*obj).type_ptr.is_null() {
+        if holds_string_buffer((*obj).type_ptr) {
             (*obj).internal_rep = cap as u64;
         }
         counters::buf_alloced();
@@ -542,7 +554,7 @@ unsafe fn free_string_buffer(obj: *mut TclObj) {
         // Capacity: a plain string's allocated size lives in `internal_rep`; a
         // typed obj's cached string rep is exact (`length + 1`). Freeing with
         // the exact allocation size is required (Rust dealloc layout must match).
-        let cap = if (*obj).type_ptr.is_null() {
+        let cap = if holds_string_buffer((*obj).type_ptr) {
             (*obj).internal_rep as usize
         } else {
             (*obj).length as usize + 1
@@ -627,7 +639,10 @@ pub(crate) fn duplicate(src: *mut TclObj) -> *mut TclObj {
             set_owned_string(dup, (*src).bytes as *const u8, (*src).length as usize);
         }
         let tp = (*src).type_ptr;
-        if !tp.is_null() {
+        if core::ptr::eq(tp, &TCL_STRING_TYPE) {
+            // The copy's own capacity is already in its internal rep.
+            (*dup).type_ptr = tp;
+        } else if !tp.is_null() {
             match (*tp).dup_int_rep_proc {
                 Some(dup_proc) => dup_proc(src, dup), // e.g. list_dup deep-copies
                 None => {
@@ -645,10 +660,11 @@ pub(crate) fn duplicate(src: *mut TclObj) -> *mut TclObj {
 /// for [`string_append_inplace`].
 pub(crate) fn is_plain_string(obj: *mut TclObj) -> bool {
     // SAFETY: `obj` is a live object.
-    unsafe { (*obj).type_ptr.is_null() }
+    holds_string_buffer(unsafe { (*obj).type_ptr })
 }
 
-/// Append `piece` to a **plain string** object in place, growing its buffer
+/// Append `piece` to a **plain string** object in place, which leaves it C's
+/// string type, growing its buffer
 /// geometrically (amortised O(1)). The caller must ensure `obj` is a
 /// plain string ([`is_plain_string`]) and unshared. Refreshes `bytes`/`length`
 /// and the capacity in `internal_rep`. A `realloc` keeps the single live-buffer
@@ -682,6 +698,7 @@ pub(crate) fn string_append_inplace(obj: *mut TclObj, piece: &[u8]) {
         core::ptr::copy_nonoverlapping(piece.as_ptr(), buf.add(cur_len), piece.len());
         *buf.add(new_len) = 0;
         (*obj).length = new_len as TclSize;
+        (*obj).type_ptr = &TCL_STRING_TYPE;
     }
 }
 
@@ -776,6 +793,13 @@ impl Owned {
         // SAFETY: the caller guarantees a live object or null.
         unsafe { incr_ref_count(obj) };
         Self(obj)
+    }
+
+    /// Take one more reference on an object the runtime already holds: a
+    /// command word, a list's element or the result.
+    pub(crate) fn share(obj: *mut TclObj) -> Self {
+        // SAFETY: a held object is live.
+        unsafe { Self::retain_live(obj) }
     }
 
     /// Adopt a fresh object with a reference count of zero.

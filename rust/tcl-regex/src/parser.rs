@@ -30,10 +30,10 @@
 
 use crate::ast::{Anchor, CharSet, ClassKind, Node, Pref};
 use crate::defs::{
-    Chr, DUPINF, DUPMAX, Err, REG_ADVANCED, REG_ADVF, REG_EXPANDED, REG_EXTENDED, REG_ICASE,
-    REG_NEWLINE, REG_NLANCH, REG_NLSTOP, REG_NOSUB, REG_QUOTE, REG_UBACKREF, REG_UBBS, REG_UBOUNDS,
-    REG_UBRACES, REG_UBSALNUM, REG_ULOCALE, REG_ULOOKAHEAD, REG_UNONPOSIX, REG_UPBOTCH,
-    REG_UUNPORT, REG_UUNSPEC, REG_ZANCHOR,
+    Chr, DUPINF, DUPMAX, Err, REG_ADVANCED, REG_ADVF, REG_ESC84, REG_ESC86, REG_EXPANDED,
+    REG_EXTENDED, REG_ICASE, REG_NEWLINE, REG_NLANCH, REG_NLSTOP, REG_NOSUB, REG_QUOTE,
+    REG_UBACKREF, REG_UBBS, REG_UBOUNDS, REG_UBRACES, REG_UBSALNUM, REG_ULOCALE, REG_ULOOKAHEAD,
+    REG_UNONPOSIX, REG_UPBOTCH, REG_UUNPORT, REG_UUNSPEC, REG_ZANCHOR,
 };
 use crate::inspect::{
     AtomKind, BracketLiteralMember, EditorComponent, EditorComponentKind, Inspection, LocatedAtom,
@@ -1011,7 +1011,7 @@ impl Parser<'_> {
             }
             Some(b't') => self.setv(Tok::Plain, i64::from(b'\t')),
             Some(b'u') => {
-                let v = self.lexdigits(16, 1, 4);
+                let v = self.unicode_escape(4);
                 if self.iserr() {
                     self.fail(Err::Eescape);
                     return;
@@ -1019,7 +1019,7 @@ impl Parser<'_> {
                 self.setv(Tok::Plain, v);
             }
             Some(b'U') => {
-                let v = self.lexdigits(16, 1, 8);
+                let v = self.unicode_escape(8);
                 if self.iserr() {
                     self.fail(Err::Eescape);
                     return;
@@ -1037,7 +1037,7 @@ impl Parser<'_> {
             }
             Some(b'x') => {
                 self.note(REG_UUNPORT);
-                let v = self.lexdigits(16, 1, 2);
+                let v = self.lexdigits(16, 1, if self.wraps_escapes() { 255 } else { 2 });
                 if self.iserr() {
                     self.fail(Err::Eescape);
                     return;
@@ -1088,14 +1088,31 @@ impl Parser<'_> {
             self.fail(Err::Eescape);
             return;
         }
-        if v > 0xFF {
+        if v > 0xFF && !self.wraps_escapes() {
             self.now -= 1;
             v >>= 3;
         }
         self.setv(Tok::Plain, v);
     }
 
+    /// Whether numeric escapes follow Tcl 8.4 and 8.5, whose 16-bit `chr`
+    /// keeps the low bits of any value.
+    fn wraps_escapes(&self) -> bool {
+        self.cflags & REG_ESC84 != 0
+    }
+
+    /// The character of a `\u` (`digits` 4) or `\U` (8) escape.
+    fn unicode_escape(&mut self, digits: usize) -> i64 {
+        let fewest = if self.wraps_escapes() { digits } else { 1 };
+        let v = self.lexdigits(16, fewest, digits);
+        if v > 0xFFFF && self.cflags & REG_ESC86 != 0 {
+            return 0xFFFD;
+        }
+        v
+    }
+
     fn lexdigits(&mut self, base: i64, minlen: usize, maxlen: usize) -> i64 {
+        let wraps = self.wraps_escapes();
         let mut n: i64 = 0;
         let mut len = 0;
         while len < maxlen && !self.ateos() {
@@ -1114,6 +1131,9 @@ impl Parser<'_> {
                 break;
             }
             n = n * base + d;
+            if wraps {
+                n &= 0xFFFF;
+            }
             len += 1;
         }
         if len < minlen {

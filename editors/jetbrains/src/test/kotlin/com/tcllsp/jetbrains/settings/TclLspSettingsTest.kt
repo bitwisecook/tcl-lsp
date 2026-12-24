@@ -25,6 +25,14 @@ import kotlin.test.assertFalse
 
 class TclLspSettingsTest {
     @Test
+    fun sourceEncodingReachesTheServerByName() {
+        val settings = TclLspSettings()
+        assertEquals("auto", settings.toServerSettings()["sourceEncoding"])
+        settings.sourceEncoding = "cp1252"
+        assertEquals("cp1252", settings.toServerSettings()["sourceEncoding"])
+    }
+
+    @Test
     fun indexSettingsSendOnlyExplicitOverrides() {
         val settings = TclLspSettings()
         assertEquals(mapOf("maxFiles" to 2000), settings.toServerSettings()["workspaceScan"])

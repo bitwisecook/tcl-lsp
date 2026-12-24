@@ -154,6 +154,22 @@ impl ValueOps for Vm {
         value.to_char_text()
     }
 
+    fn pure_bytes(&mut self, value: &Value) -> Option<Rc<[u8]>> {
+        value.pure_bytes()
+    }
+
+    fn as_counted_text(&mut self, value: &Value) -> tcl_syntax::text::TclText {
+        value.to_counted_text()
+    }
+
+    fn new_byte_array(&mut self, bytes: &[u8]) -> Value {
+        Value::byte_array(bytes)
+    }
+
+    fn new_characters(&mut self, text: tcl_syntax::text::TclText) -> Value {
+        Value::characters(text)
+    }
+
     fn new_bytes(&mut self, bytes: &[u8]) -> Value {
         if tcl_syntax::text::TclText::is_text(bytes) {
             Value::text(tcl_syntax::text::TclText::from_bytes(bytes.to_vec()))
@@ -195,7 +211,7 @@ impl ValueOps for Vm {
     }
 
     fn char_len(&mut self, v: &Value) -> usize {
-        v.to_char_text()
+        v.to_counted_text()
             .char_len(self.runtime_version().string_character_model())
     }
 

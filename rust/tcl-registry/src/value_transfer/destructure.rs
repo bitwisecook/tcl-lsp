@@ -373,9 +373,11 @@ impl BinaryScanSemantics {
         if let Err(reason) = ops.charge(u64::try_from(data.len()).unwrap_or(u64::MAX)) {
             return EvalAnswer::Declined(reason);
         }
-        let Ok(scanned) = tcl_cmd_core::binary::scan(&data, format.as_bytes()) else {
+        let scanned = tcl_cmd_core::binary::scan(&data, format.as_bytes(), vars.len());
+        if scanned.error.is_some() {
             return EvalAnswer::Declined(DeclineReason::WrongRepresentation);
-        };
+        }
+        let scanned = scanned.values;
         if scanned.len() > fields.len() {
             return EvalAnswer::Declined(DeclineReason::MalformedAnswer);
         }

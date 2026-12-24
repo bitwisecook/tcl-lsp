@@ -156,7 +156,7 @@ pub fn run(options: &DiscoverOptions<'_>) -> anyhow::Result<u8> {
     let documents = if source_paths.is_empty() {
         Vec::new()
     } else {
-        tcl_cli_support::read_input_documents(&source_paths, &[], false)?
+        tcl_cli_support::read_input_documents(&source_paths, &[], false, None)?
     };
 
     let declared: BTreeSet<String> = manifest

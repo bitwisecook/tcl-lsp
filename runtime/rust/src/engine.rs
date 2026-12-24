@@ -37,9 +37,7 @@ use tcl_engine_api::{
     Budget, BudgetKind, CommandRegistrar, CompileUnit, CompletionCode, Engine, EngineError,
     HostCommand, HostOutcome, Value,
 };
-use tcl_syntax::number::{
-    restore_runtime_numbers, runtime_numbers, set_runtime_release, RuntimeNumbers,
-};
+use tcl_syntax::number::{restore_runtime_numbers, runtime_numbers, RuntimeNumbers};
 
 use crate::budget::LimitKind;
 use crate::interp::{new_string, obj_bytes, Code, Interp, ObjCommand, Param};
@@ -112,7 +110,9 @@ impl RuntimeEngine {
     }
 
     fn claim_numbers(&self) -> NumbersGuard {
-        NumbersGuard::claim(self.interp.runtime_version())
+        let saved = NumbersGuard::keep();
+        self.interp.claim_numbers();
+        saved
     }
 
     /// Resume a panic a host command raised during the evaluation that just
@@ -544,13 +544,6 @@ fn list_of(elements: &[*mut TclObj]) -> *mut TclObj {
 struct NumbersGuard(RuntimeNumbers);
 
 impl NumbersGuard {
-    /// Install `release` for the guard's lifetime.
-    fn claim(release: tcl_dialect::TclVersion) -> Self {
-        let saved = runtime_numbers();
-        set_runtime_release(release);
-        Self(saved)
-    }
-
     /// Keep whatever the guarded operation installs, restoring the caller's
     /// numbers afterwards.
     fn keep() -> Self {

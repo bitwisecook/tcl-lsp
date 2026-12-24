@@ -92,6 +92,7 @@ pub fn install(interp: &mut Interp) {
     crate::cmd_unicode::install(interp);
     // `string` last, as the registration order has always had it.
     crate::cmd_string::install(interp);
+    crate::cmd_ensemble::install(interp);
     // With the handler table complete, attach the registry's identities to the
     // builtins in it.
     interp.attach_identities();
@@ -598,6 +599,12 @@ pub(crate) fn ret(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 return interp.error_with_code(&m, b"TCL RESULT ILLEGAL_LEVEL");
             }
         },
+    };
+    // `return -code return` is a plain return from one level further out.
+    let (code, level) = if code == Code::Return {
+        (Code::Ok, level.saturating_add(1))
+    } else {
+        (code, level)
     };
     // Validate -errorcode / -errorstack (`TclMergeReturnOptions`). A malformed
     // value errors before the return takes effect, with a specific `-errorcode`.

@@ -59,6 +59,11 @@ fn representation_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 .to_str()
                 .unwrap_or("?")
         });
+        let type_name = if crate::list::is_string_typed(value) {
+            Some("string")
+        } else {
+            type_name
+        };
         let internal = if obj.type_ptr.is_null() {
             Internal::None
         } else if core::ptr::eq(obj.type_ptr, &crate::obj::TCL_DOUBLE_TYPE) {
@@ -85,12 +90,7 @@ fn representation_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
-fn unknown_info_subcommand(interp: &mut Interp, subs: &[&[u8]], word: &[u8]) -> Code {
-    let error = tcl_cmd_core::info::unknown_subcommand(subs, word, interp.runtime_version());
-    interp.report_cmd_error(error)
-}
-
-fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         let error = tcl_cmd_core::info::usage(interp.runtime_version());
         return interp.report_cmd_error(error);
@@ -143,9 +143,20 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // arms below match on the canonical name, so a word the *pinned release*
     // does not have (`info cmdtype` under 8.6) would otherwise still dispatch.
     let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(subs, &raw, true) else {
-        return unknown_info_subcommand(interp, subs, &raw);
+        return {
+            let release = interp.runtime_version();
+            interp.report_cmd_error(tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "info", subs, &raw, release,
+            ))
+        };
     };
     let sub: &[u8] = subs[index];
+    if interp.refuses_member("info", sub, &obj_bytes(argv[0])) {
+        return interp.report_cmd_error(tcl_cmd_core::CmdError::unsafe_ensemble_member(
+            "info",
+            &String::from_utf8_lossy(sub),
+        ));
+    }
     match sub {
         b"exists" => info_exists(interp, argv),
         // commands/procs route through the shared namespace-aware core (over the
@@ -214,17 +225,11 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             if argv.len() > 4 {
                 return interp.wrong_args(b"info loaded ?interp? ?prefix?");
             }
-            // A named interp must resolve (C's `Tcl_GetChild` in
-            // `TclGetLoadedLibraries`); the empty path is the current interp.
-            // Nothing is ever loaded in this runtime, so the result is always
-            // empty — but an unknown interp is still an error.
-            if let Some(&a) = argv.get(2) {
-                let path = obj_bytes(a);
-                if !path.is_empty() && !interp.child_exists(&path) {
-                    let mut m = b"could not find interpreter \"".to_vec();
-                    m.extend_from_slice(&path);
-                    m.push(b'"');
-                    return interp.set_error(&m);
+            // Nothing is ever loaded in this runtime, but the interpreter a
+            // path names must exist.
+            if let Some(&path) = argv.get(2) {
+                if let Err(code) = crate::cmd_alias::resolve_path(interp, path) {
+                    return code;
                 }
             }
             interp.set_result_bytes(b"");
@@ -296,7 +301,12 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Code::Ok
         }
         b"consts" => info_consts(interp, argv),
-        other => unknown_info_subcommand(interp, SUBS, other),
+        other => {
+            let release = interp.runtime_version();
+            interp.report_cmd_error(tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "info", SUBS, other, release,
+            ))
+        }
     }
 }
 

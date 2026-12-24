@@ -229,7 +229,7 @@ fn searches_charged_to_one_counter_share_one_budget() {
             .exec_metered(&cps(subject), 0, 0, &ExecLimits::default());
         let mut compiled =
             AreEngine::compile(pattern.as_bytes(), RegexFlags::default()).expect("compiles");
-        let subject: Vec<i32> = subject.chars().map(|c| c as i32).collect();
+        let subject: Vec<u32> = subject.chars().map(u32::from).collect();
         let counter = Cell::new(0);
         let shared = MatchLimits {
             fuel: Some(spent + spent / 2),

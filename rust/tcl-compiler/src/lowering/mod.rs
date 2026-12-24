@@ -417,6 +417,15 @@ fn seg_word_is_static_braced(seg: &SegmentedCommand, idx: usize) -> bool {
         && seg.argv.get(idx).is_some_and(|t| t.kind == TokenType::Str)
 }
 
+/// The literal subcommand word of `seg`, a call of the ensemble `command`.
+fn literal_member<'a>(seg: &'a SegmentedCommand, command: &str) -> Option<&'a str> {
+    let word = seg
+        .texts
+        .get(1)
+        .filter(|_| seg_word_is_static_literal(seg, 1))?;
+    tcl_registry::shipped_ensembles::literal_member_word(command, &[word.as_str()])
+}
+
 /// Word `idx` is a single substitution-free literal: a `{braced}` (`Str`) word
 /// or a plain bareword (`Esc`) — exactly the body words C's `TclCompileIfCmd`
 /// inlines. A word carrying `$var` / `[cmd]` substitution, or a multi-token
@@ -2162,7 +2171,8 @@ impl<'r> Lowerer<'r> {
                 resolution_namespace,
                 seg.name(),
                 canonical_command,
-            ),
+            )
+            .with_member(literal_member(seg, canonical_command)),
             shape,
         });
     }
@@ -2354,10 +2364,11 @@ impl<'r> Lowerer<'r> {
     ) -> Statement {
         if let Some(binding) = lowered.binding {
             let shape = self.invocation_shape(seg);
+            let member = literal_member(seg, &binding.identity).map(Into::into);
             if let Some(sites) = self.command_binding_site_stack.last_mut() {
                 sites.push(CommandBindingSite {
                     span: seg.span,
-                    binding,
+                    binding: tcl_runtime_api::CommandBindingIdentity { member, ..binding },
                     shape,
                 });
             }
@@ -3457,6 +3468,7 @@ impl<'r> Lowerer<'r> {
                 raw_args: args.to_vec(),
                 is_dict_iteration: false,
                 is_array_iteration: true,
+                is_file_iteration: false,
                 raw_tokens: Some(self.cmd_tokens(seg)),
             };
         }
@@ -5631,6 +5643,7 @@ mod tests {
     const FOLD_RULES: WordValueRules = WordValueRules {
         brace: tcl_dialect::BraceBackslashNewline::Folds,
         list: tcl_dialect::ListParse::Strict,
+        escapes: tcl_dialect::EscapeSyntax::Tcl90,
     };
 
     /// `JimTcl`: the braced word keeps its bytes, and a malformed remainder is
@@ -5638,6 +5651,7 @@ mod tests {
     const LITERAL_RULES: WordValueRules = WordValueRules {
         brace: tcl_dialect::BraceBackslashNewline::Literal,
         list: tcl_dialect::ListParse::Lenient,
+        escapes: tcl_dialect::EscapeSyntax::Jim,
     };
 
     /// A brace-word line continuation is folded to a space by every build of
@@ -5715,10 +5729,14 @@ mod tests {
             );
         }
         for &release in Family::Tcl.releases() {
-            let config = tcl_lexer::LexerConfig::from_grammar(grammar(Family::Tcl, release));
+            let grammar = grammar(Family::Tcl, release);
+            let config = tcl_lexer::LexerConfig::from_grammar(grammar);
             assert_eq!(
                 WordValueRules::from_config(&config),
-                FOLD_RULES,
+                WordValueRules {
+                    escapes: grammar.escapes,
+                    ..FOLD_RULES
+                },
                 "{release}"
             );
         }

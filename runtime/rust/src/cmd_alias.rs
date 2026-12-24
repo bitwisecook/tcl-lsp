@@ -34,7 +34,9 @@
 //! See `list.rs` for the module-level `not_unsafe_ptr_arg_deref` rationale.
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
+use tcl_cmd_core::interp::UnsafeOperation;
 use tcl_cmd_core::prefix::OptionTable;
+use tcl_cmd_core::CmdError;
 use tcl_registry::commands::tcl::interp_invokehidden_option_names;
 
 use crate::interp::{drop_fresh, obj_bytes, Code, CommandVisibilityOp, Interp};
@@ -147,7 +149,9 @@ const INTERP_OPTIONS: &[&[u8]] = &[
     b"recursionlimit",
     b"set",
     b"slaves",
+    b"share",
     b"target",
+    b"transfer",
 ];
 
 /// The `interp` subcommands the miss message enumerates for the emulated
@@ -183,16 +187,23 @@ pub(crate) fn resolve_interp_option(
     dispatch: &[&'static [u8]],
     advertised: &[&'static [u8]],
     word: &[u8],
-) -> Result<&'static [u8], Vec<u8>> {
+) -> Result<&'static [u8], CmdError> {
     match tcl_cmd_core::prefix::scan(dispatch, word, false) {
         tcl_cmd_core::prefix::Resolution::Exact(i)
         | tcl_cmd_core::prefix::Resolution::UniquePrefix(i) => Ok(dispatch[i]),
-        miss => Err(tcl_cmd_core::prefix::bad_key_message(
-            advertised,
-            b"option",
-            word,
-            matches!(miss, tcl_cmd_core::prefix::Resolution::Ambiguous),
-        )),
+        miss => {
+            let message = tcl_cmd_core::prefix::bad_key_message(
+                advertised,
+                b"option",
+                word,
+                matches!(miss, tcl_cmd_core::prefix::Resolution::Ambiguous),
+            );
+            Err(CmdError::lookup_index(
+                String::from_utf8_lossy(&message).into_owned(),
+                "option",
+                &String::from_utf8_lossy(word),
+            ))
+        }
     }
 }
 
@@ -205,7 +216,7 @@ fn interp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let choices = interp_option_choices(interp, dispatch);
     let sub = match resolve_interp_option(dispatch, &choices, &obj_bytes(argv[1])) {
         Ok(name) => name,
-        Err(m) => return interp.set_error(&m),
+        Err(error) => return interp.report_cmd_error(error),
     };
     match sub {
         b"alias" => interp_alias(interp, argv),
@@ -213,104 +224,74 @@ fn interp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         b"cancel" => interp_cancel(interp, &argv[2..]),
         b"create" => interp_create(interp, argv),
         b"eval" => interp_eval(interp, argv),
-        b"set" if matches!(argv.len(), 4 | 5) => {
-            interp_set(interp, &interp_path(argv[2]), &argv[2..])
-        }
+        b"set" if matches!(argv.len(), 4 | 5) => match resolve_path(interp, argv[2]) {
+            Ok(path) => interp_set(interp, &path, &argv[2..]),
+            Err(code) => code,
+        },
         b"set" => interp.wrong_args(b"interp set path varName ?value?"),
         b"delete" => interp_delete(interp, argv),
         b"exists" => {
-            // `interp exists ?path?`: the current interp ("") always exists; a
-            // named one exists iff the whole path resolves.
-            let path = argv.get(2).map(|&a| interp_path(a)).unwrap_or_default();
-            let exists = interp.with_child_path(&path, |_| ()).is_some();
+            if argv.len() > 3 {
+                return interp.wrong_args(b"interp exists ?path?");
+            }
+            let exists = argv.get(2).is_none_or(|&path| {
+                crate::parse::split_list(&obj_bytes(path))
+                    .is_ok_and(|path| interp.at_path(&path).is_some())
+            });
             interp.set_result_bytes(if exists { b"1" } else { b"0" });
             Code::Ok
         }
-        b"children" | b"slaves" => {
-            // Children of the interp addressed by the (possibly nested) path.
-            let path = argv.get(2).map(|&a| interp_path(a)).unwrap_or_default();
-            let names = interp
-                .with_child_path(&path, |c| c.child_names())
-                .unwrap_or_default();
-            let elems: Vec<*mut TclObj> = names.iter().map(|n| obj::new_string_bytes(n)).collect();
-            interp.set_result(list::new_list_obj(&elems));
-            for e in elems {
-                drop_fresh(e);
-            }
-            Code::Ok
-        }
+        b"children" | b"slaves" => at_optional_path(interp, argv, sub, |interp, target| {
+            set_name_list(interp, &target.child_names());
+        }),
         b"bgerror" => {
             // `interp bgerror path ?cmdPrefix?` — get/set the (possibly nested)
             // interp's background-error handler.
             if argv.len() < 3 || argv.len() > 4 {
                 return interp.wrong_args(b"interp bgerror path ?cmdPrefix?");
             }
-            let path = interp_path(argv[2]);
-            let prefix = argv.get(3).copied();
-            match interp.with_child_path(&path, |c| c.bgerror_apply(prefix)) {
-                Some(Ok(h)) => {
-                    interp.set_result_bytes(&h);
-                    Code::Ok
-                }
-                Some(Err(error)) => interp.report_cmd_error(error),
-                None => not_found_path(interp, &path),
+            match resolve_path(interp, argv[2]) {
+                Ok(path) => bgerror_in(interp, &path, argv.get(3).copied()),
+                Err(code) => code,
             }
         }
         b"hide" => interp_hidectl(interp, argv, CommandVisibilityOp::Hide),
         b"expose" => interp_hidectl(interp, argv, CommandVisibilityOp::Expose),
         b"invokehidden" => interp_invokehidden(interp, argv),
         b"limit" => interp_limit(interp, argv),
-        b"marktrusted" => interp_marktrusted(interp, argv),
-        b"debug" => interp_debug(interp, argv),
-        b"hidden" => {
-            // `interp hidden ?path?` — hidden command names in the interp
-            // addressed by the (possibly nested) path.
-            if argv.len() > 3 {
-                return interp.wrong_args(b"interp hidden ?path?");
+        b"share" | b"transfer" => interp_pass_channel(interp, sub, argv),
+        b"marktrusted" => {
+            if argv.len() != 3 {
+                return interp.wrong_args(b"interp marktrusted path");
             }
-            let path = argv.get(2).map(|&a| interp_path(a)).unwrap_or_default();
-            let names = interp
-                .with_child_path(&path, |c| c.hidden_names())
-                .unwrap_or_default();
-            let elems: Vec<*mut TclObj> = names.iter().map(|n| obj::new_string_bytes(n)).collect();
-            interp.set_result(list::new_list_obj(&elems));
-            for e in elems {
-                drop_fresh(e);
+            match resolve_path(interp, argv[2]) {
+                Ok(path) => marktrusted_in(interp, &path),
+                Err(code) => code,
             }
-            Code::Ok
         }
-        b"issafe" => {
-            // `interp issafe ?path?` — the current interp (no path) or a child
-            // addressed by a (possibly nested) path.
-            if argv.len() > 3 {
-                return interp.wrong_args(b"interp issafe ?path?");
+        b"debug" => {
+            const USAGE: &[u8] = b"interp debug path ?-frame ?bool??";
+            if argv.len() < 3 || argv.len() > 5 {
+                return interp.wrong_args(USAGE);
             }
-            let path = argv.get(2).map(|&a| interp_path(a)).unwrap_or_default();
-            let safe = interp
-                .with_child_path(&path, |c| c.is_safe())
-                .unwrap_or(false);
-            interp.set_result_bytes(if safe { b"1" } else { b"0" });
-            Code::Ok
+            match resolve_path(interp, argv[2]) {
+                Ok(path) => debug_in(interp, &path, &argv[3..], USAGE),
+                Err(code) => code,
+            }
         }
+        b"hidden" => at_optional_path(interp, argv, sub, |interp, target| {
+            set_name_list(interp, &target.hidden_names());
+        }),
+        b"issafe" => at_optional_path(interp, argv, sub, |interp, target| {
+            interp.set_result_bytes(if target.is_safe() { b"1" } else { b"0" });
+        }),
         b"recursionlimit" => {
-            // `interp recursionlimit path ?newlimit?` — get/set a (possibly
-            // nested) interp's recursion bound.
             if argv.len() < 3 || argv.len() > 4 {
                 return interp.wrong_args(b"interp recursionlimit path ?newlimit?");
             }
-            let path = interp_path(argv[2]);
-            let newlimit = argv.get(3).copied();
-            match interp.with_child_path(&path, |c| c.recursion_limit_apply(newlimit)) {
-                // C answers a new limit with the word it was given.
-                Some(Ok(n)) => {
-                    match newlimit {
-                        Some(word) => interp.set_result(word),
-                        None => interp.set_result_bytes(n.to_string().as_bytes()),
-                    }
-                    Code::Ok
-                }
-                Some(Err(e)) => interp.report_cmd_error(e),
-                None => not_found_path(interp, &path),
+            match resolve_path(interp, argv[2]) {
+                Ok(path) => recursionlimit_in(interp, &path, argv.get(3).copied()),
+                Err(code) => code,
             }
         }
         b"target" => interp_target(interp, argv),
@@ -331,58 +312,73 @@ fn interp_cancel(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(parsed) => parsed,
         Err(error) => return interp.report_cmd_error(error),
     };
-    let written_path = args.first().map_or(b"".as_slice(), Vec::as_slice);
-    let path = match crate::parse::split_list(written_path) {
+    let path = match resolve_written_path(interp, args.first().map_or(b"", Vec::as_slice)) {
         Ok(path) => path,
-        Err(error) => return interp.report_list_error(written_path, error),
+        Err(code) => return code,
     };
     let message = args.get(1).cloned().unwrap_or_default();
-    if interp
-        .with_child_path(&path, |target| target.request_cancellation(unwind, message))
-        .is_none()
-    {
-        let mut message = b"could not find interpreter \"".to_vec();
-        message.extend_from_slice(written_path);
-        message.push(b'"');
-        let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"INTERP", written_path]);
-        return interp.error_with_code(&message, &code);
-    }
+    interp.with_child_path(&path, |target| target.request_cancellation(unwind, message));
     Code::Ok
 }
 
 /// `interp target path alias` — the interp-path (from this interp) to the
 /// target interpreter of `alias`, as installed in the interpreter addressed
-/// by `path`. Cheap given the two alias shapes this runtime supports
-/// (same-interp, or child-to-immediate-parent) — see
-/// [`Interp::alias_target_path`].
+/// by `path`.
 fn interp_target(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 4 {
         return interp.wrong_args(b"interp target path alias");
     }
-    let path = interp_path(argv[2]);
+    let path = match resolve_path(interp, argv[2]) {
+        Ok(path) => path,
+        Err(code) => return code,
+    };
     let alias = obj_bytes(argv[3]);
-    match interp.alias_target_path(&path, &alias) {
-        Some(target_path) => {
-            let elems: Vec<*mut TclObj> = target_path
-                .iter()
-                .map(|n| obj::new_string_bytes(n))
-                .collect();
-            interp.set_result(list::new_list_obj(&elems));
-            for e in elems {
-                drop_fresh(e);
-            }
-            Code::Ok
+    let refusal = match interp.alias_target_path(&path, &alias) {
+        Ok(target) => {
+            set_name_list(interp, &target);
+            return Code::Ok;
         }
-        None => {
-            let mut m = b"alias \"".to_vec();
-            m.extend_from_slice(&alias);
-            m.extend_from_slice(b"\" in path \"");
-            m.extend_from_slice(&obj_bytes(argv[2]));
-            m.extend_from_slice(b"\" not found");
-            let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"ALIAS", &alias]);
-            interp.error_with_code(&m, &code)
+        Err(true) => tcl_cmd_core::interp::target_alias_not_found,
+        Err(false) => tcl_cmd_core::interp::target_not_descendant,
+    };
+    interp.report_cmd_error(refusal(
+        &String::from_utf8_lossy(&alias),
+        &String::from_utf8_lossy(&obj_bytes(argv[2])),
+    ))
+}
+
+/// `interp share|transfer srcPath channel destPath`.
+fn interp_pass_channel(interp: &mut Interp, sub: &[u8], argv: &[*mut TclObj]) -> Code {
+    let &[_, _, from, channel, to] = argv else {
+        let operands = tcl_cmd_core::interp::pass_channel_operands(interp.runtime_version());
+        let usage = [b"interp ", sub, b" ", operands.as_bytes()].concat();
+        return interp.wrong_args(&usage);
+    };
+    let from = match resolve_path(interp, from) {
+        Ok(path) => path,
+        Err(code) => return code,
+    };
+    let channel = obj_bytes(channel);
+    let from = interp.at_path(&from);
+    let Some(from) = from.filter(|from| from.channels.borrow().contains(&channel)) else {
+        return interp.report_cmd_error(tcl_cmd_core::channel::channel_not_found(
+            &String::from_utf8_lossy(&channel),
+        ));
+    };
+    let to = match resolve_path(interp, to) {
+        Ok(path) => path,
+        Err(code) => return code,
+    };
+    if let Some(to) = interp.at_path(&to).filter(|to| !to.is_same_interp(&from)) {
+        to.channels
+            .borrow_mut()
+            .share_from(&from.channels.borrow(), &channel);
+        if sub == b"transfer" {
+            from.channels.borrow_mut().release(&channel);
         }
     }
+    interp.set_result_bytes(b"");
+    Code::Ok
 }
 
 /// `interp create`'s option words (`createOptions[]`, `tclInterp.c`), resolved
@@ -407,7 +403,7 @@ fn interp_create(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     while i < argv.len() {
         let a = obj_bytes(argv[i]);
         if !last && a.first() == Some(&b'-') {
-            match CREATE_OPTIONS.index_of(&a) {
+            match CREATE_OPTIONS.index_of_cmd(&a) {
                 Ok(0) => {
                     safe = true;
                     i += 1;
@@ -417,9 +413,7 @@ fn interp_create(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     i += 1;
                     last = true;
                 }
-                Err(m) => {
-                    return interp.set_error(&m);
-                }
+                Err(error) => return interp.report_cmd_error(error),
             }
         }
         if name_obj.is_some() {
@@ -430,58 +424,95 @@ fn interp_create(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         i += 1;
     }
-    // The path is a list of interp names; an empty/absent path auto-names a
-    // child of this interp, otherwise the leaf is created inside the interp
-    // addressed by the parent segments (`interp create {a b}`). A safe parent
-    // makes every child safe, with or without `-safe` (`Tcl_CreateChild`).
-    let path = name_obj.map(interp_path).unwrap_or_default();
-    let Some((leaf, parent)) = path.split_last() else {
+    let Some(path) = name_obj else {
         let created = interp.create_child(None);
-        if safe || interp.is_safe() {
-            interp.with_child(&created, |c| c.make_safe());
+        if interp.start_child(&created, safe) == Code::Error {
+            return Code::Error;
         }
         interp.set_result(obj::new_string_bytes(&created));
         return Code::Ok;
     };
-    let leaf = leaf.clone();
-    let outcome: Option<Result<(), ()>> = interp.with_child_path(parent, |a| {
+    // C (`ChildCreate`, `tclInterp.c`) creates the last path element beneath
+    // the interpreter its leading elements name, but a one-element path names
+    // the child by the whole word, so `[list {a b}]` creates `{a b}`.
+    let written = obj_bytes(path);
+    let mut parent = match crate::parse::split_list(&written) {
+        Ok(elements) => elements,
+        Err(error) => return interp.report_list_error(&written, error),
+    };
+    let leaf = parent.pop().filter(|_| !parent.is_empty());
+    let leaf = leaf.unwrap_or_else(|| written.clone());
+    let created = interp.with_child_path(&parent, |a| {
         if a.child_exists(&leaf) {
-            return Err(()); // already exists
+            return Err(None);
         }
         a.create_child(Some(leaf.clone()));
-        if safe || a.is_safe() {
-            a.with_child(&leaf, |c| c.make_safe());
+        match a.start_child(&leaf, safe) {
+            Code::Error => Err(Some(Box::new(a.error_transfer()))),
+            _ => Ok(()),
         }
-        Ok(())
     });
-    match outcome {
+    match created {
         Some(Ok(())) => {
-            // Result is the path as written (the original list object).
-            interp.set_result(obj::new_string_bytes(&obj_bytes(name_obj.unwrap())));
+            interp.set_result(path);
             Code::Ok
         }
-        Some(Err(_)) => {
+        Some(Err(Some(error))) => {
+            interp.adopt_error(*error);
+            Code::Error
+        }
+        Some(Err(None)) => {
             let mut m = b"interpreter named \"".to_vec();
-            m.extend_from_slice(&obj_bytes(name_obj.unwrap()));
+            m.extend_from_slice(&leaf);
             m.extend_from_slice(b"\" already exists, cannot create");
             interp.set_error(&m)
         }
-        None => not_found_path(interp, parent),
+        None => not_found_path(interp, &parent),
     }
 }
 
-/// Parse an interp path object into its list of names (`{a b}` → `["a","b"]`).
-fn interp_path(obj: *mut TclObj) -> Vec<Vec<u8>> {
-    match crate::list::list_elements(obj) {
-        Ok(els) => els.iter().map(|&e| obj_bytes(e)).collect(),
-        Err(_) => {
-            let b = obj_bytes(obj);
-            if b.is_empty() {
-                Vec::new()
-            } else {
-                vec![b]
-            }
-        }
+/// The names in an interpreter path, once it is known to lead to a live
+/// interpreter; otherwise the error is already set.
+pub(crate) fn resolve_path(interp: &mut Interp, path: *mut TclObj) -> Result<Vec<Vec<u8>>, Code> {
+    resolve_written_path(interp, &obj_bytes(path))
+}
+
+fn resolve_written_path(interp: &mut Interp, written: &[u8]) -> Result<Vec<Vec<u8>>, Code> {
+    let path = crate::parse::split_list(written)
+        .map_err(|error| interp.report_list_error(written, error))?;
+    if interp.at_path(&path).is_none() {
+        return Err(not_found_written_path(interp, written));
+    }
+    Ok(path)
+}
+
+/// The `interp <sub> ?path?` queries: `query` sets the result from the
+/// addressed interpreter.
+fn at_optional_path(
+    interp: &mut Interp,
+    argv: &[*mut TclObj],
+    sub: &[u8],
+    query: impl FnOnce(&mut Interp, &Interp),
+) -> Code {
+    if argv.len() > 3 {
+        return interp.wrong_args(&[b"interp ", sub, b" ?path?"].concat());
+    }
+    let path = match argv.get(2).map(|&path| resolve_path(interp, path)) {
+        None => Vec::new(),
+        Some(Ok(path)) => path,
+        Some(Err(code)) => return code,
+    };
+    if let Some(target) = interp.at_path(&path) {
+        query(interp, &target);
+    }
+    Code::Ok
+}
+
+fn set_name_list(interp: &mut Interp, names: &[Vec<u8>]) {
+    let elems: Vec<*mut TclObj> = names.iter().map(|n| obj::new_string_bytes(n)).collect();
+    interp.set_result(list::new_list_obj(&elems));
+    for e in elems {
+        drop_fresh(e);
     }
 }
 
@@ -495,78 +526,131 @@ pub(crate) fn not_found_path(interp: &mut Interp, path: &[Vec<u8>]) -> Code {
         drop_fresh(e);
     }
     drop_fresh(joined);
+    not_found_written_path(interp, &rendered)
+}
+
+fn not_found_written_path(interp: &mut Interp, path: &[u8]) -> Code {
     let mut m = b"could not find interpreter \"".to_vec();
-    m.extend_from_slice(&rendered);
+    m.extend_from_slice(path);
     m.push(b'"');
-    let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"INTERP", &rendered]);
+    let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"INTERP", path]);
     interp.error_with_code(&m, &code)
 }
 
 /// `interp limit path limitType ?-option value …?` — query/configure the
 /// `commands` or `time` limit on a child interp.
 fn interp_limit(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    // argv = [interp, limit, path, limitType, opts…]
     if argv.len() < 4 {
-        return interp.wrong_args(b"interp limit path limitType ?-option value ...?");
+        let operands = tcl_cmd_core::interp::limit_operands(interp.runtime_version());
+        return interp.wrong_args(&[b"interp limit path ", operands.as_bytes()].concat());
     }
-    let path = interp_path(argv[2]);
-    let ltype = obj_bytes(argv[3]);
-    // Validate the limit type before the current-interp guard so a bad type is
-    // reported ahead of the inaccessibility error (interp-35.3 vs .23).
-    if let Err(m) = crate::interp::LIMIT_TYPES.index_of(&ltype) {
-        return interp.set_error(&m);
+    let path = match resolve_path(interp, argv[2]) {
+        Ok(path) => path,
+        Err(code) => return code,
+    };
+    limit_in(interp, &path, &argv[..3], &argv[3..])
+}
+
+/// `interp limit path …` and `$child limit …`: `words` is `[limitType
+/// ?-option value …?]` and `invoked` the words before it.
+pub(crate) fn limit_in(
+    interp: &mut Interp,
+    path: &[Vec<u8>],
+    invoked: &[*mut TclObj],
+    words: &[*mut TclObj],
+) -> Code {
+    let ltype = String::from_utf8_lossy(&obj_bytes(words[0])).into_owned();
+    if let Err(error) = crate::interp::LIMIT_TYPES.index_of_str(&ltype) {
+        return interp.report_cmd_error(error);
     }
     if path.is_empty() {
-        return interp.set_error(b"limits on current interpreter inaccessible");
+        return interp.report_cmd_error(tcl_cmd_core::interp::limits_inaccessible());
     }
-    let opts: Vec<*mut TclObj> = argv[4..].to_vec();
-    match interp.with_child_path(&path, |c| c.limit_apply(&ltype, &opts)) {
+    let invoked: Vec<Vec<u8>> = invoked.iter().map(|&word| obj_bytes(word)).collect();
+    let invoked = tcl_syntax::list::join_list(
+        invoked
+            .iter()
+            .map(|word| String::from_utf8_lossy(word))
+            .chain([ltype.as_str().into()]),
+    );
+    match interp.with_child_path(path, |c| c.limit_apply(&invoked, &ltype, &words[1..])) {
         Some(Ok(o)) => {
             interp.set_result(o);
             Code::Ok
         }
         Some(Err(e)) => interp.report_cmd_error(e),
-        None => not_found_path(interp, &path),
+        None => not_found_path(interp, path),
     }
 }
 
-/// `interp marktrusted path` — clear a child interp's safe flag (denied from a
-/// safe interpreter).
-fn interp_marktrusted(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() != 3 {
-        return interp.wrong_args(b"interp marktrusted path");
-    }
+/// `interp marktrusted path` and `$child marktrusted`.
+pub(crate) fn marktrusted_in(interp: &mut Interp, path: &[Vec<u8>]) -> Code {
     if interp.is_safe() {
-        return interp.set_error(b"permission denied: safe interpreter cannot mark trusted");
+        return interp.report_cmd_error(UnsafeOperation::MarkTrusted.refusal());
     }
-    let path = interp_path(argv[2]);
-    if path.is_empty() {
-        interp.set_result_bytes(b"");
-        return Code::Ok;
-    }
-    match interp.with_child_path(&path, |c| c.mark_trusted()) {
-        Some(()) => {
-            interp.set_result_bytes(b"");
-            Code::Ok
-        }
-        None => not_found_path(interp, &path),
-    }
+    interp.with_child_path(path, |c| c.mark_trusted());
+    interp.set_result_bytes(b"");
+    Code::Ok
 }
 
-/// `interp debug path ?-frame ?bool??` — the per-interp frame-debug switch.
-fn interp_debug(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() < 3 || argv.len() > 5 {
-        return interp.wrong_args(b"interp debug path ?-frame ?bool??");
+/// `interp debug path ?-frame ?bool??` and `$child debug …` — the per-interp
+/// frame-debug switch.
+pub(crate) fn debug_in(
+    interp: &mut Interp,
+    path: &[Vec<u8>],
+    opts: &[*mut TclObj],
+    usage: &[u8],
+) -> Code {
+    if opts.len() > 2 {
+        return interp.wrong_args(usage);
     }
-    let path = interp_path(argv[2]);
-    let opts: Vec<*mut TclObj> = argv[3..].to_vec();
-    match interp.with_child_path(&path, |c| c.debug_apply(&opts)) {
+    match interp.with_child_path(path, |c| c.debug_apply(opts)) {
         Some(Ok(o)) => {
             interp.set_result(o);
             Code::Ok
         }
-        Some(Err(m)) => interp.set_error(&m),
-        None => not_found_path(interp, &path),
+        Some(Err(error)) => interp.report_cmd_error(error),
+        None => not_found_path(interp, path),
+    }
+}
+
+/// `interp bgerror path ?cmdPrefix?` and `$child bgerror ?cmdPrefix?`.
+pub(crate) fn bgerror_in(
+    interp: &mut Interp,
+    path: &[Vec<u8>],
+    prefix: Option<*mut TclObj>,
+) -> Code {
+    match interp.with_child_path(path, |c| c.bgerror_apply(prefix)) {
+        Some(Ok(h)) => {
+            interp.set_result_bytes(&h);
+            Code::Ok
+        }
+        Some(Err(error)) => interp.report_cmd_error(error),
+        None => not_found_path(interp, path),
+    }
+}
+
+/// `interp recursionlimit path ?newlimit?` and `$child recursionlimit
+/// ?newlimit?`.
+pub(crate) fn recursionlimit_in(
+    interp: &mut Interp,
+    path: &[Vec<u8>],
+    newlimit: Option<*mut TclObj>,
+) -> Code {
+    if newlimit.is_some() && interp.is_safe() {
+        return interp.report_cmd_error(UnsafeOperation::RecursionLimit.refusal());
+    }
+    match interp.with_child_path(path, |c| c.recursion_limit_apply(newlimit)) {
+        // C answers a new limit with the word it was given.
+        Some(Ok(n)) => {
+            match newlimit {
+                Some(word) => interp.set_result(word),
+                None => interp.set_result_bytes(n.to_string().as_bytes()),
+            }
+            Code::Ok
+        }
+        Some(Err(e)) => interp.report_cmd_error(e),
+        None => not_found_path(interp, path),
     }
 }
 
@@ -598,6 +682,14 @@ pub(crate) fn hidectl_in(
     op: CommandVisibilityOp,
     words: &[*mut TclObj],
 ) -> Code {
+    // The check is on the *executing* interpreter.
+    if interp.is_safe() {
+        let operation = match op {
+            CommandVisibilityOp::Hide => UnsafeOperation::Hide,
+            CommandVisibilityOp::Expose => UnsafeOperation::Expose,
+        };
+        return interp.report_cmd_error(operation.refusal());
+    }
     let cmd = obj_bytes(words[0]);
     let token = words.get(1).map_or_else(|| cmd.clone(), |&w| obj_bytes(w));
     if tcl_syntax::naming::is_qualified(&token) {
@@ -606,10 +698,10 @@ pub(crate) fn hidectl_in(
                 b"cannot use namespace qualifiers in hidden command token (rename)",
                 b"TCL VALUE HIDDENTOKEN",
             ),
-            CommandVisibilityOp::Expose => interp.error_with_code(
-                b"cannot expose to a namespace (use expose to toplevel, then rename)",
-                b"TCL EXPOSE NON_GLOBAL",
-            ),
+            CommandVisibilityOp::Expose => {
+                let release = interp.runtime_version();
+                interp.report_cmd_error(tcl_cmd_core::interp::expose_to_namespace(release))
+            }
         };
     }
     let moved = interp.with_child_path(path, |c| match op {
@@ -624,8 +716,7 @@ pub(crate) fn hidectl_in(
 
 /// `interp hide|expose path cmdName` — move a command into/out of the hidden
 /// table of the named (or current, when path is `{}`) interpreter. The
-/// argument rules are [`hidectl_in`]'s; this arm owns only the arity message
-/// and the executing-interp permission check.
+/// argument rules are [`hidectl_in`]'s; this arm owns only the arity message.
 fn interp_hidectl(interp: &mut Interp, argv: &[*mut TclObj], op: CommandVisibilityOp) -> Code {
     // `interp hide   path cmdName     ?hiddenCmdName?`
     // `interp expose path hiddenName  ?cmdName?`
@@ -639,19 +730,10 @@ fn interp_hidectl(interp: &mut Interp, argv: &[*mut TclObj], op: CommandVisibili
             }
         };
     }
-    // A safe interpreter may not touch the hidden-command table of itself or
-    // any of its children (the check is on the *executing* interp).
-    if interp.is_safe() {
-        return interp.set_error(match op {
-            CommandVisibilityOp::Hide => {
-                b"permission denied: safe interpreter cannot hide commands"
-            }
-            CommandVisibilityOp::Expose => {
-                b"permission denied: safe interpreter cannot expose commands"
-            }
-        });
+    match resolve_path(interp, argv[2]) {
+        Ok(path) => hidectl_in(interp, &path, op, &argv[3..]),
+        Err(code) => code,
     }
-    hidectl_in(interp, &interp_path(argv[2]), op, &argv[3..])
 }
 
 /// `interp invokehidden path ?-namespace ns? ?-global? ?--? cmdName ?arg
@@ -669,11 +751,14 @@ fn interp_hidectl(interp: &mut Interp, argv: &[*mut TclObj], op: CommandVisibili
 /// still names `::bar`, not `::foo::bar`).
 ///
 fn interp_invokehidden(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    const USAGE: &[u8] = b"interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?";
+    let operands = tcl_cmd_core::interp::invokehidden_operands(interp.runtime_version());
+    let usage = [b"interp invokehidden path ", operands.as_bytes()].concat();
     if argv.len() < 4 {
-        return interp.wrong_args(USAGE);
+        return interp.wrong_args(&usage);
     }
-    invokehidden_in(interp, &interp_path(argv[2]), &argv[3..], USAGE)
+    invokehidden_in(interp, &argv[3..], &usage, |interp| {
+        resolve_path(interp, argv[2])
+    })
 }
 
 /// The shared owner of `interp invokehidden path …` and the `$child
@@ -685,15 +770,14 @@ fn interp_invokehidden(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// all that differs between the two entry points (`interp invokehidden path …`
 /// versus `<child> invokehidden …`).
 ///
-/// The safe-interpreter check runs **after** option parsing, as C does: the
-/// options are read by the ensemble dispatcher and only then is
-/// `ChildInvokeHidden` entered, so `interp invokehidden {} -bogus …` from a
-/// safe interpreter reports the bad option rather than the permission denial.
+/// C reads the options, then looks up the path (`path` here), then refuses a
+/// safe interpreter, so `interp invokehidden {} -bogus …` from one reports the
+/// bad option rather than the permission denial.
 pub(crate) fn invokehidden_in(
     interp: &mut Interp,
-    path: &[Vec<u8>],
     words: &[*mut TclObj],
     usage: &[u8],
+    path: impl FnOnce(&mut Interp) -> Result<Vec<Vec<u8>>, Code>,
 ) -> Code {
     let names = interp_invokehidden_option_names(interp.runtime_version());
     let options = OptionTable::abbreviating("option", names);
@@ -704,7 +788,8 @@ pub(crate) fn invokehidden_in(
         if opt.first() != Some(&b'-') {
             break;
         }
-        match options.index_of(&opt).map(|index| names[index]) {
+        let opt = String::from_utf8_lossy(&opt);
+        match options.index_of_str(&opt).map(|index| names[index]) {
             Ok("-global") => {
                 ns_name = Some(b"::".to_vec());
                 i += 1;
@@ -723,14 +808,18 @@ pub(crate) fn invokehidden_in(
                 i += 1;
                 break;
             }
-            Err(m) => return interp.set_error(&m),
+            Err(error) => return interp.report_cmd_error(error),
         }
     }
     if i >= words.len() {
         return interp.wrong_args(usage);
     }
+    let path = match path(interp) {
+        Ok(path) => path,
+        Err(code) => return code,
+    };
     if interp.is_safe() {
-        return interp.set_error(b"not allowed to invoke hidden commands from safe interpreter");
+        return interp.report_cmd_error(UnsafeOperation::InvokeHidden.refusal());
     }
     let cmd = obj_bytes(words[i]);
     // Build the hidden command's argv (cmd + remaining args).
@@ -741,24 +830,24 @@ pub(crate) fn invokehidden_in(
     }
     // Run in the addressed interp (the current one for an empty path), in the
     // requested namespace context if any, copying its result back up the path.
-    let code = match interp.with_child_path(path, |child| {
+    let code = match interp.with_child_path(&path, |child| {
         let code = if let Some(name) = &ns_name {
             let target = child.ensure_global_namespace(name);
             child.with_namespace_frame(target, |child| child.invoke_hidden(&cmd, &hidden_argv))
         } else {
             child.invoke_hidden(&cmd, &hidden_argv)
         };
-        let error = (code == Code::Error).then(|| child.error_snapshot());
+        let error = (code == Code::Error).then(|| child.error_transfer());
         (code, child.result_bytes(), error)
     }) {
         Some((code, result, error)) => {
             if let Some(snapshot) = error {
-                interp.error_restore(snapshot);
+                interp.adopt_error(snapshot);
             }
             interp.set_result_bytes(&result);
             code
         }
-        None => not_found_path(interp, path),
+        None => not_found_path(interp, &path),
     };
     for a in hidden_argv {
         unsafe { obj::decr_ref_count(a) };
@@ -771,7 +860,10 @@ fn interp_eval(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 4 {
         return interp.wrong_args(b"interp eval path arg ?arg ...?");
     }
-    let path = interp_path(argv[2]);
+    let path = match resolve_path(interp, argv[2]) {
+        Ok(path) => path,
+        Err(code) => return code,
+    };
     let mut script = Vec::new();
     for (k, &a) in argv[3..].iter().enumerate() {
         if k > 0 {
@@ -796,13 +888,13 @@ pub(crate) fn interp_set(interp: &mut Interp, path: &[Vec<u8>], args: &[*mut Tcl
         // The target can be deleted by a trace. Keep its result alive until
         // this interpreter has taken ownership.
         unsafe { obj::incr_ref_count(result) };
-        let error = (code == Code::Error).then(|| target.error_snapshot());
+        let error = (code == Code::Error).then(|| target.error_transfer());
         (code, result, error)
     }) else {
         return not_found_path(interp, path);
     };
     if let Some(snapshot) = error {
-        interp.error_restore(snapshot);
+        interp.adopt_error(snapshot);
     }
     interp.set_result(result);
     unsafe { obj::decr_ref_count(result) };
@@ -812,15 +904,14 @@ pub(crate) fn interp_set(interp: &mut Interp, path: &[Vec<u8>], args: &[*mut Tcl
 /// `interp delete ?path ...?` — delete each named child interpreter.
 fn interp_delete(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     for &a in &argv[2..] {
-        let path = interp_path(a);
-        let Some((leaf, parent)) = path.split_last() else {
-            return not_found_path(interp, &path);
+        let path = match resolve_path(interp, a) {
+            Ok(path) => path,
+            Err(code) => return code,
         };
-        let leaf = leaf.clone();
-        match interp.with_child_path(parent, |p| p.delete_child(&leaf)) {
-            Some(true) => {}
-            _ => return not_found_path(interp, &path),
-        }
+        let Some((leaf, parent)) = path.split_last() else {
+            return interp.report_cmd_error(tcl_cmd_core::interp::delete_self());
+        };
+        interp.with_child_path(parent, |p| p.delete_child(leaf));
     }
     interp.set_result_bytes(b"");
     Code::Ok
@@ -832,7 +923,10 @@ fn interp_alias(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let [_, _, source, token, rest @ ..] = argv else {
         return interp.wrong_args(usage.as_bytes());
     };
-    let path = interp_path(*source);
+    let path = match resolve_path(interp, *source) {
+        Ok(path) => path,
+        Err(code) => return code,
+    };
     let name = obj_bytes(*token);
     let (target_path, target, args) = match rest {
         [] => return alias_describe(interp, &path, &name),
@@ -849,26 +943,31 @@ fn interp_alias(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             interp.wrong_args(usage.as_bytes())
         };
     }
-    if !obj_bytes(target_path).is_empty() {
-        return only_single_interp(interp);
-    }
+    let target_path = match resolve_path(interp, target_path) {
+        Ok(path) => path,
+        Err(code) => return code,
+    };
+    alias_create(interp, &path, &name, &target_path, target, args)
+}
+
+/// Create the alias `name` in the interpreter at `source`, running `target`
+/// in the one at `target_path`.
+pub(crate) fn alias_create(
+    interp: &mut Interp,
+    source: &[Vec<u8>],
+    name: &[u8],
+    target_path: &[Vec<u8>],
+    target: Vec<u8>,
+    args: &[*mut TclObj],
+) -> Code {
     let prefix = args.iter().map(|&a| obj_bytes(a)).collect();
-    match path.as_slice() {
-        [] => match interp.install_alias(&name, target, prefix) {
-            Ok(token) => {
-                interp.set_result_bytes(&token);
-                Code::Ok
-            }
-            Err(simple) => alias_loop_error(interp, &simple),
-        },
-        [child] => match interp.install_parent_alias(child, &name, target, prefix) {
-            Some(token) => {
-                interp.set_result_bytes(&token);
-                Code::Ok
-            }
-            None => not_found_path(interp, &path),
-        },
-        _ => only_single_interp(interp),
+    match interp.install_interp_alias(source, name, target_path, target, prefix) {
+        Some(Ok(token)) => {
+            interp.set_result_bytes(&token);
+            Code::Ok
+        }
+        Some(Err(simple)) => alias_loop_error(interp, &simple),
+        None => not_found_path(interp, source),
     }
 }
 
@@ -914,30 +1013,20 @@ pub(crate) fn alias_delete(interp: &mut Interp, path: &[Vec<u8>], token: &[u8]) 
 
 /// `interp aliases ?path?` — the alias-registration tokens in an interpreter.
 fn interp_aliases(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() > 3 {
-        return interp.wrong_args(b"interp aliases ?path?");
-    }
-    let path = argv.get(2).map(|&a| interp_path(a)).unwrap_or_default();
-    alias_list(interp, &path)
+    at_optional_path(interp, argv, b"aliases", |interp, target| {
+        set_name_list(interp, &target.alias_names());
+    })
 }
 
 pub(crate) fn alias_list(interp: &mut Interp, path: &[Vec<u8>]) -> Code {
     let Some(names) = interp.with_child_path(path, |child| child.alias_names()) else {
         return not_found_path(interp, path);
     };
-    let elems: Vec<*mut TclObj> = names.iter().map(|n| obj::new_string_bytes(n)).collect();
-    interp.set_result(list::new_list_obj(&elems));
-    for e in elems {
-        drop_fresh(e);
-    }
+    set_name_list(interp, &names);
     Code::Ok
 }
 
 // helpers
-
-fn only_single_interp(interp: &mut Interp) -> Code {
-    interp.set_error(b"only single-interp aliases (empty interpreter paths) are supported")
-}
 
 /// Set the result to the `target ?arg ...?` list (the alias query form).
 fn set_alias_list(interp: &mut Interp, target: &[u8], prefix: &[Vec<u8>]) {
@@ -1010,10 +1099,9 @@ mod tests {
     /// are `Tcl_GetIndexFromObj(…, "option", 0)` tables (`options[]` in
     /// `Tcl_InterpObjCmd` and `NRChildCmd`, `tclInterp.c`), so subcommands
     /// abbreviate and the empty word — a prefix of every entry — is
-    /// `ambiguous option ""`. The `interp` list still names only what this
-    /// runtime dispatches; the child list is tclsh's in full.
+    /// `ambiguous option ""`.
     ///
-    /// tclsh 8.6.16 / 9.0.4 (the verdicts, not the shortened `interp` list):
+    /// tclsh 8.6.16 / 9.0.4:
     ///   interp {}       -> ambiguous option "": must be …
     ///   interp c j      -> ambiguous option "c": must be …
     ///   interp cr j     -> j
@@ -1027,7 +1115,8 @@ mod tests {
     fn interp_subcommand_words_resolve_like_tcl_get_index_from_obj() {
         const MUST: &str = "must be alias, aliases, bgerror, cancel, children, create, debug, \
                             delete, eval, exists, expose, hide, hidden, issafe, \
-                            invokehidden, limit, marktrusted, recursionlimit, or target";
+                            invokehidden, limit, marktrusted, recursionlimit, share, \
+                            target, or transfer";
         const CHILD_MUST: &str = "must be alias, aliases, bgerror, debug, eval, expose, \
                                   hide, hidden, issafe, invokehidden, limit, marktrusted, \
                                   or recursionlimit";

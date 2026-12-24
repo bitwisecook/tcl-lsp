@@ -147,8 +147,8 @@ pub(crate) fn installed_incr() -> fn(&mut Interp, &[*mut TclObj]) -> Code {
     }
 }
 
-/// `incr varName ?increment?` — overrides `builtins::incr`'s store/result tail
-/// only; the numeric-tower add is unchanged.
+/// `incr varName ?increment?` with the release's operand reads and a
+/// trace-safe store.
 #[cfg(have_tommath)]
 fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 || argv.len() > 3 {
@@ -160,10 +160,10 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return c;
     }
 
-    let release = interp.runtime_version();
-    let compiled = interp.compiled_variable_words(argv);
     let increment = argv.get(2).copied();
-    if release.incr_reads_increment_first() {
+    let version = interp.runtime_version();
+    let classic = version.incr_reads_increment_first();
+    if classic {
         if let Err((error, is_increment)) = crate::typed_value::incr_operands(None, increment) {
             return interp.report_incr_refusal(&error, is_increment);
         }
@@ -171,8 +171,10 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         // it, and says nothing about reading where there is no such array.
         let local_element = elem.is_some()
             && interp.compiles_locals()
-            && compiled.as_ref().is_some_and(|named| named[1])
-            && !crate::compiled_locals::is_qualified(&base);
+            && interp
+                .compiled_variable_words(argv)
+                .is_some_and(|named| named[1])
+            && !is_qualified(&base);
         if local_element && !interp.var_exists(&base) {
             return interp.report_variable_miss(
                 VarOp::Read,
@@ -182,36 +184,74 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             );
         }
     }
+    let compiled = (classic || version >= tcl_dialect::TclVersion::V9_0)
+        .then(|| interp.release_compiled_hook(argv))
+        .flatten()
+        .filter(|(hook, _)| *hook == tcl_registry::hooks::InlineCodegenHookId::Incr);
+    let local_immediate = compiled.as_ref().and_then(|(_, literal)| {
+        if version < tcl_dialect::TclVersion::V9_0
+            || !interp.compiles_locals()
+            || !literal[1]
+            || elem.is_some()
+            || is_qualified(&base)
+        {
+            return None;
+        }
+        let Some(increment) = increment else {
+            return Some(1);
+        };
+        if !literal[2] {
+            return None;
+        }
+        let text = obj_bytes(increment);
+        let reader = tcl_syntax::number::reads::NumberRead::for_release(version);
+        match reader.whole_integer(core::str::from_utf8(&text).ok()?)? {
+            tcl_syntax::number::Number::Int(value) if (-127..=127).contains(&value) => Some(value),
+            _ => None,
+        }
+    });
+    let inline = ((classic && compiled.is_some()) || local_immediate.is_some())
+        && !interp.incr_has_traces(&base, elem.as_deref(), classic);
     let cur = match interp.read_for_incr(&base, elem.as_deref()) {
         Ok(cur) => cur,
         Err(code) => return code,
     };
-    // 8.4 stores the sum of a held integer as a C `int` (`TclPtrIncrVar`),
-    // unless its bytecode adds to an untraced variable itself.
-    let narrows = release == tcl_dialect::TclVersion::V8_4
-        && cur.is_some_and(|cur| crate::typed_value::held_wide(cur).is_some())
-        && (compiled.is_none() || interp.var_is_traced(&name));
+    let narrow_classic_long = classic
+        && !inline
+        && cur
+            .and_then(crate::typed_value::held_wide)
+            .is_some_and(|value| {
+                tcl_syntax::value::host_long_is_wide() || i32::try_from(value).is_ok()
+            });
     if let Err((error, is_increment)) = crate::typed_value::incr_operands(cur, increment) {
         return interp.report_incr_refusal(&error, is_increment);
     }
-    let one = crate::obj::new_wide_int_obj(1);
-    let amount = if argv.len() == 3 { argv[2] } else { one };
 
-    let sum = tcl_syntax::value::ValueOps::int_add(interp, cur.as_ref(), &amount);
-    crate::interp::drop_fresh(one); // the transient `1` (used or not) is no longer needed
-    let sum = match sum {
-        Ok(s) => s, // rc 0
-        Err(e) => return interp.report_cmd_error(e.into()),
-    };
-
-    let sum = match crate::typed_value::held_wide(sum) {
-        Some(wide) if narrows => {
-            crate::interp::drop_fresh(sum);
-            #[expect(clippy::cast_possible_truncation, reason = "C's `(int)` of a `long`")]
-            let narrowed = wide as i32;
-            crate::obj::new_wide_int_obj(i64::from(narrowed))
+    let direct = local_immediate.filter(|_| inline).and_then(|increment| {
+        let current = crate::typed_value::wide_int(cur?).ok()?;
+        Some((increment, current))
+    });
+    let sum = if let Some((increment, current)) = direct {
+        crate::obj::new_wide_int_obj(current.wrapping_add(increment))
+    } else {
+        let one = crate::obj::new_wide_int_obj(1);
+        let amount = increment.unwrap_or(one);
+        let sum = tcl_syntax::value::ValueOps::int_add(interp, cur.as_ref(), &amount);
+        crate::interp::drop_fresh(one);
+        match sum {
+            Ok(sum) => sum, // rc 0
+            Err(error) => return interp.report_cmd_error(error.into()),
         }
-        _ => sum,
+    };
+    let sum = if let Some(wide) = crate::typed_value::held_wide(sum).filter(|_| narrow_classic_long)
+    {
+        crate::interp::drop_fresh(sum);
+        // 8.4's `TclPtrIncrVar` stores an existing C long with `Tcl_SetIntObj`.
+        #[expect(clippy::cast_possible_truncation, reason = "C's `(int)` of a `long`")]
+        let narrowed = wide as i32;
+        crate::obj::new_wide_int_obj(i64::from(narrowed))
+    } else {
+        sum
     };
 
     match interp.store_var_result(&base, elem.as_deref(), sum) {

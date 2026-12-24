@@ -76,19 +76,12 @@ pub fn install(interp: &mut Interp) {
         parameters: Vec::new(),
         unknown: Vec::new(),
     };
-    interp.register_shipped_ensemble(b"dict", cfg, "dict", |cfg, release| {
-        cfg.map = Some(
-            tcl_registry::commands::tcl::dict_ensemble_map(release)
-                .iter()
-                .map(|&(sub, target)| (sub.as_bytes().to_vec(), vec![target.as_bytes().to_vec()]))
-                .collect(),
-        );
-    });
+    interp.register_shipped_ensemble(b"dict", cfg, "dict");
 }
 
 fn member_op(interp: &mut Interp, argv: &[*mut TclObj], sub: &str) -> Code {
-    let usage = dict_usage_prefix(interp, argv);
-    interp.with_suspended_ensemble_rewrite(|interp| dispatch_member(interp, argv, sub, &usage))
+    let usage = obj_bytes(argv[0]);
+    dispatch_member(interp, argv, sub, &usage)
 }
 
 fn dispatch_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &str, usage: &[u8]) -> Code {
@@ -129,8 +122,8 @@ fn dispatch_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &str, usage: 
             }
         };
     }
-    // Only the loop members use compiled-body completion rules.
-    let compiled = matches!(sub, "for" | "map" | "with" | "update")
+    // Only the members that run a script use compiled-body completion rules.
+    let compiled = matches!(sub, "for" | "map" | "update" | "with")
         && interp.compiled_exception_words(argv).is_some()
         && interp.release_compiles_control(argv);
     // The local handlers take the original ensemble argument layout.
@@ -158,24 +151,6 @@ fn dispatch_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &str, usage: 
         "incr" => incr(interp, argv, usage),
         _ => unreachable!("registered dict implementation {sub}"),
     }
-}
-
-fn dict_usage_prefix(interp: &Interp, argv: &[*mut TclObj]) -> Vec<u8> {
-    // The member supplies only its command name to Tcl_WrongNumArgs.
-    // An alias can insert fixed operands after the ensemble records its rewrite.
-    let Some(rewrite) = interp.ensemble_rewrite().filter(|usage| {
-        usage.inserted == 1 && usage.source.len().checked_sub(usage.removed) == Some(argv.len() - 1)
-    }) else {
-        return obj_bytes(argv[0]);
-    };
-    let mut usage = Vec::new();
-    for (index, word) in rewrite.prefix_words().enumerate() {
-        if index != 0 {
-            usage.push(b' ');
-        }
-        crate::list::append_list_element(&mut usage, &word, index == 0);
-    }
-    usage
 }
 
 fn dict_wrong_args(interp: &mut Interp, prefix: &[u8], suffix: &[u8]) -> Code {

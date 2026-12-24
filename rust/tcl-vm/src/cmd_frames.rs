@@ -634,9 +634,6 @@ pub(crate) fn info_frame(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 |(frame, evaluation)| frame.value(vm, *evaluation),
             ))
         }
-        _ => {
-            let invoked = vm.invoked_name().unwrap_or("info");
-            err_wrong_args(&format!("{invoked} frame ?number?"))
-        }
+        _ => err_wrong_args("info frame ?number?"),
     }
 }

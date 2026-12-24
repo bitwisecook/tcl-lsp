@@ -1320,6 +1320,7 @@ impl<'a> LatticeDriver<'a> {
             namespace: "::".to_owned(),
             profile,
             grammar: profile.map_or_else(tcl_dialect::LexerGrammar::default, |p| p.grammar),
+            source_encoding: lexer_config.source.declared(),
             traced_variables: trace.traced_variables.clone(),
             has_dynamic_variable_trace: trace.has_dynamic_variable_trace,
             precision_written: folds.is_some_and(|f| f.mutations.may_set_precision()),
@@ -4117,6 +4118,7 @@ impl<'a> LatticeDriver<'a> {
             trusts: &trusts,
             lookup_var: &lookup,
             availability: None,
+            source_encoding: self.context.source_encoding,
         }
         .fold_cmd_subst(inner)?;
         Some((exact_to_lattice(&ExactValue::from_literal(&folded)), None))

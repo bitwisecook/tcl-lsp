@@ -31,7 +31,6 @@ use tcl_syntax::glob::{is_literal_bytes, string_match, string_match_bytes};
 use tcl_syntax::value::ValueOps;
 
 use crate::error::CmdError;
-use crate::prefix::OptionTable;
 
 /// The error of `info` without a subcommand, as `release` words it.
 #[must_use]
@@ -42,31 +41,6 @@ pub fn usage(release: TclVersion) -> CmdError {
         _ => "subcommand ?arg ...?",
     };
     CmdError::new(format!("wrong # args: should be \"info {words}\""))
-}
-
-/// The error of an `info` subcommand `word` that `subs`, `release`'s table,
-/// does not resolve. 8.4 looks it up as an option of a plain command.
-#[must_use]
-pub fn unknown_subcommand<T: AsRef<[u8]>>(
-    subs: &[T],
-    word: &[u8],
-    release: TclVersion,
-) -> CmdError {
-    if release == TclVersion::V8_4
-        && let Err(error) = OptionTable::abbreviating("option", subs).index_of_in(word, release)
-    {
-        return error;
-    }
-    let message = crate::ensemble::unknown_subcommand_message(subs, word, true, b"::tcl::info");
-    CmdError::with_error_code(
-        String::from_utf8_lossy(&message).into_owned(),
-        tcl_syntax::list::join_list([
-            "TCL",
-            "LOOKUP",
-            "SUBCOMMAND",
-            &String::from_utf8_lossy(word),
-        ]),
-    )
 }
 
 /// `info level ?number?` — with no argument, the current call-stack depth; with
@@ -188,7 +162,10 @@ where
 /// `"name" isn't a procedure` — the shared error the proc-introspection
 /// subcommands (`info body`/`args`/`default`) raise for a non-proc target.
 fn not_a_proc(name: &str) -> CmdError {
-    CmdError::new(format!("\"{name}\" isn't a procedure"))
+    CmdError::with_error_code(
+        format!("\"{name}\" isn't a procedure"),
+        tcl_syntax::list::join_list(["TCL", "LOOKUP", "PROCEDURE", name]),
+    )
 }
 
 /// `info commands ?pattern?` (`procs_only == false`) / `info procs ?pattern?`

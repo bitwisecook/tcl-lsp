@@ -1059,8 +1059,9 @@ pub(crate) fn oo_dispatch(
     argv: &[Value],
 ) -> Completion<Value> {
     if argv.is_empty() {
-        return err(format!(
-            "wrong # args: should be \"{invoked} method ?arg ...?\""
+        return vm.raise_arity_error(tcl_registry::usage::ArityError::new(
+            vec![invoked.to_owned()],
+            "method ?arg ...?",
         ));
     }
     let method = argv[0].to_str().to_string();
@@ -1287,6 +1288,9 @@ enum AfterMethod {
     Constructed(OoId),
     /// The destructor's: the object's removal.
     Destroyed(OoId),
+    /// The forward's: an argument-count error names the words of the call in
+    /// place of the forward's own, whose number is given.
+    Forwarded(Vec<String>, usize),
 }
 
 impl AfterMethod {
@@ -1312,6 +1316,7 @@ impl AfterMethod {
                 teardown(vm, object);
                 if failed { c } else { ok(Value::empty()) }
             }
+            Self::Forwarded(words, inserted) => vm.redirected_answer(words, inserted, c),
         }
     }
 }
@@ -1339,10 +1344,12 @@ impl MethodExit {
     /// result of the command that replaces it.
     pub(crate) fn pass_on(self, vm: &mut Vm) -> Option<Self> {
         vm.oo.call_stack.pop();
-        let (filters, after): (Vec<_>, Vec<_>) = self
-            .after
-            .into_iter()
-            .partition(|after| matches!(after, AfterMethod::Filtering(..)));
+        let (filters, after): (Vec<_>, Vec<_>) = self.after.into_iter().partition(|after| {
+            matches!(
+                after,
+                AfterMethod::Filtering(..) | AfterMethod::Forwarded(..)
+            )
+        });
         for filter in filters {
             let _ = filter.settle(vm, ok(Value::empty()));
         }
@@ -1876,8 +1883,13 @@ fn run_step_inner(
         };
         vm.oo.call_stack.push(frame);
         vm.push_ns(ns.unwrap_or_default());
+        let source = usage_prefix.split(' ').map(str::to_owned).collect();
         vm.oo_enter_forward(words);
-        return ok(Value::empty());
+        return after_method(
+            vm,
+            ok(Value::empty()),
+            AfterMethod::Forwarded(source, prefix.len()),
+        );
     }
 
     let obj_ns = vm.oo.objects.get(&obj_key).map_or_default(|o| o.ns.clone());
@@ -2114,8 +2126,8 @@ fn cmd_my(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some(fr) = vm.oo.call_stack.last() else {
         return err("invalid command name \"my\"");
     };
-    let (obj, invoked) = (fr.object, fr.invoked.clone());
-    call_my(vm, obj, &invoked, args)
+    let obj = fr.object;
+    call_my(vm, obj, args)
 }
 
 /// The `my` of one object, for a `tailcall` that outlives its method.
@@ -2123,8 +2135,7 @@ struct ObjectMy(OoId);
 
 impl crate::command::NativeCommand for ObjectMy {
     fn invoke(&self, vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-        let invoked = display_oo(vm, self.0);
-        call_my(vm, self.0, &invoked, args)
+        call_my(vm, self.0, args)
     }
 }
 
@@ -2146,12 +2157,12 @@ pub(crate) fn my_in_namespace(
         .map(|(id, _)| Rc::new(ObjectMy(*id)) as Rc<dyn crate::command::NativeCommand>)
 }
 
-fn call_my(vm: &mut Vm, obj: OoId, invoked: &str, args: &[Value]) -> Completion<Value> {
+fn call_my(vm: &mut Vm, obj: OoId, args: &[Value]) -> Completion<Value> {
     let Some((method, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"my methodName ?arg ...?\"");
+        return err("wrong # args: should be \"my method ?arg ...?\"");
     };
     let method = method.to_str().to_string();
-    oo_invoke(vm, obj, &method, rest, false, invoked)
+    oo_invoke(vm, obj, &method, rest, false, "my")
 }
 
 /// The object a method frame reports as `self` — its command name (C's
@@ -3025,7 +3036,7 @@ pub(crate) fn object_namespace_name(vm: &Vm, key: OoId) -> Value {
 /// `info object subcommand object ?arg…?`.
 pub(crate) fn info_object(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"info object subcommand object ?arg ...?\"");
+        return err("wrong # args: should be \"info object subcommand ?arg ...?\"");
     };
     let sub = sub.to_str();
     let subcommands = info_oo_subcommands(InfoOoEnsembleKind::Object, vm.runtime_version());

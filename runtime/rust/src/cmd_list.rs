@@ -26,6 +26,7 @@
 
 use tcl_cmd_core::index::IndexCompiler;
 use tcl_cmd_core::list as list_core;
+use tcl_dialect::TclVersion;
 
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::list;
@@ -253,7 +254,13 @@ fn split(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `lassign list ?varName ...?` — assign successive elements to the vars
 /// (missing → empty string); return the unassigned tail as a list.
 fn lassign(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() < 2 {
+    // Before 8.6 at least one variable is needed.
+    let least = if interp.runtime_version() < TclVersion::V8_6 {
+        3
+    } else {
+        2
+    };
+    if argv.len() < least {
         return interp.wrong_args(b"lassign list ?varName ...?");
     }
     let elems = match list::list_elements(argv[1]) {
@@ -441,7 +448,7 @@ fn ledit(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// storing the shortened list back into the variable.
 fn lpop(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
-        return interp.wrong_args(b"lpop varName ?index?");
+        return interp.wrong_args(b"lpop listvar ?index?");
     }
     let name = obj_bytes(argv[1]);
     let (base, elem) = crate::frame::split_array_ref(&name);

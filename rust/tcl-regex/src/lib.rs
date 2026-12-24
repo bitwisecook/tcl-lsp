@@ -79,6 +79,8 @@ pub use inspect::{
     SyntaxFacts,
 };
 
+use std::sync::OnceLock;
+
 use ast::Node;
 
 /// A compile diagnostic in the exact units supplied to the parser.
@@ -225,6 +227,9 @@ pub struct Regex {
     info: i32,
     cflags: i32,
     has_backref: bool,
+    /// The start scan, compiled at the first search: `None` inside where the
+    /// pattern has none.
+    scan: OnceLock<Option<nfa::Program>>,
 }
 
 impl Regex {
@@ -250,6 +255,7 @@ impl Regex {
             info: c.info,
             cflags: c.cflags,
             has_backref,
+            scan: OnceLock::new(),
         })
     }
 
@@ -383,16 +389,29 @@ impl Regex {
         let outcome = if self.has_backref {
             m.search_backref(&self.root, self.nsub, from)
         } else {
-            m.search(&self.root, self.nsub, from)
+            m.search(&self.root, self.scan(), self.nsub, from)
         };
         (outcome, m.work(self.has_backref))
     }
 
     /// The bytes the compiled pattern holds on the heap, estimated from its
-    /// tree: what a cache bounded by retained bytes charges for keeping it.
+    /// tree and its start scan: what a cache bounded by retained bytes charges
+    /// for keeping it.
     #[must_use]
     pub fn retained_bytes(&self) -> usize {
-        std::mem::size_of::<Regex>() + node_bytes(&self.root)
+        std::mem::size_of::<Regex>()
+            + node_bytes(&self.root)
+            + self.scan().map_or(0, nfa::Program::retained_bytes)
+    }
+
+    fn scan(&self) -> Option<&nfa::Program> {
+        self.scan
+            .get_or_init(|| {
+                (!self.has_backref)
+                    .then(|| nfa::Program::compile(&self.root))
+                    .flatten()
+            })
+            .as_ref()
     }
 }
 
@@ -401,10 +420,7 @@ fn node_bytes(node: &Node) -> usize {
     let own = std::mem::size_of::<Node>();
     match node {
         Node::Empty | Node::Anchor(..) | Node::Backref { .. } => 0,
-        Node::Set(set) => {
-            set.ranges.capacity() * std::mem::size_of::<(defs::Chr, defs::Chr)>()
-                + set.classes.capacity() * std::mem::size_of::<ast::ClassKind>()
-        }
+        Node::Set(set) => set.heap_bytes(),
         Node::Look { sub, .. } | Node::Capture { sub, .. } | Node::Repeat { sub, .. } => {
             own + node_bytes(sub)
         }

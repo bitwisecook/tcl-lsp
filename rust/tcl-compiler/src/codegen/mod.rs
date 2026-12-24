@@ -57,6 +57,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
+use tcl_registry::shipped_ensembles::literal_member_word;
 
 // Emission context.
 
@@ -696,11 +697,15 @@ impl<'r> CodegenCtx<'r> {
     pub(crate) fn stamped_binding(
         &self,
         cmd: &str,
+        args: &[&str],
         resolved: &tcl_registry::registry::ResolvedCall<'_>,
         stamp: tcl_registry::codegen_stamp::CodegenStamp,
     ) -> SiteBinding {
-        let binding =
-            self.command_binding_identity(cmd, resolved.stamp_identity(self.registry, stamp));
+        let identity = resolved.stamp_identity(self.registry, stamp);
+        let member = literal_member_word(identity, args);
+        let binding = self
+            .command_binding_identity(cmd, identity)
+            .with_member(member);
         let claim = crate::site_claims::builtin_alias_claim(self.registry, resolved, &binding);
         SiteBinding { binding, claim }
     }
@@ -731,7 +736,8 @@ impl<'r> CodegenCtx<'r> {
         }
         Some((
             resolved.lowering_hook?,
-            self.command_binding_identity(command, resolved.spec.name),
+            self.command_binding_identity(command, resolved.spec.name)
+                .with_member(literal_member_word(resolved.spec.name, args)),
         ))
     }
 

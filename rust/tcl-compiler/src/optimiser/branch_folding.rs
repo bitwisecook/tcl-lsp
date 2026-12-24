@@ -543,6 +543,7 @@ mod tests {
     fn compilation_unit(source: &str, fu: FunctionUnit) -> CompilationUnit {
         CompilationUnit {
             source: source.into(),
+            source_encoding: None,
             ir_module: crate::ir::Module {
                 top_level_kind: crate::ir::TopLevelKind::Script,
                 source: String::new(),

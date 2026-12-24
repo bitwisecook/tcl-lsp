@@ -239,10 +239,10 @@ pub fn runtime_release() -> Option<tcl_dialect::TclVersion> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RuntimeNumbers(ambient::State);
 
-/// Save this thread's numeric grammar, release and print format. Releases that share a
-/// grammar (8.5 and 8.6) differ in the release alone, so an embedder running
-/// interpreters of several releases on one thread saves both around each
-/// one's work.
+/// Save this thread's numeric grammar, release and print format. Releases
+/// that share a grammar (8.5 and 8.6) differ in the release alone, and
+/// `tcl_precision` changes the print format, so an embedder running several
+/// interpreters on one thread saves all three around each one's work.
 #[must_use]
 pub fn runtime_numbers() -> RuntimeNumbers {
     RuntimeNumbers(ambient::state())
@@ -259,15 +259,6 @@ pub fn restore_runtime_numbers(saved: RuntimeNumbers) {
 /// grammar resets it to that grammar's default.
 pub fn set_runtime_print(format: DoubleFormat) {
     ambient::set_print(format);
-}
-
-/// The precision this thread's runtime prints at, as `tcl_precision` holds it.
-#[must_use]
-pub fn runtime_precision() -> u8 {
-    match ambient::print() {
-        DoubleFormat::Shortest => 0,
-        DoubleFormat::Printf(precision) | DoubleFormat::Significant(precision) => precision,
-    }
 }
 
 /// A double's string rep under the runtime's print format (see
@@ -289,6 +280,13 @@ pub fn print_wide(i: i64) -> String {
     } else {
         i.to_string()
     }
+}
+
+/// Whether a wide integer's string rep under the runtime's release reads back
+/// as the integer: a garbled `INT64_MIN` ([`print_wide`]) does not.
+#[must_use]
+pub fn wide_reads_back(i: i64) -> bool {
+    i != i64::MIN || !ambient::release().is_some_and(tcl_dialect::TclVersion::garbles_wide_min)
 }
 
 /// Whether a double read (`Tcl_GetDoubleFromObj`) under the runtime's
@@ -612,13 +610,25 @@ pub fn format_double(f: f64) -> String {
     lay_out_digits(f < 0.0, &digits, decpt, 1)
 }
 
-/// `NaN`, `Inf`/`-Inf` and the signed zeros, which every layout spells alike:
+/// A NaN with its sign and payload, as `TclFormatNaN` spells it: the quiet bit
+/// is left out, so the default NaN is a bare `NaN`.
+fn format_nan(f: f64) -> String {
+    const PAYLOAD: u64 = (1 << 51) - 1;
+    let sign = if f.is_sign_negative() { "-" } else { "" };
+    match f.to_bits() & PAYLOAD {
+        0 => format!("{sign}NaN"),
+        payload => format!("{sign}NaN({payload:x})"),
+    }
+}
+
+/// NaN, `Inf`/`-Inf` and the signed zeros, which every layout spells alike:
 /// `Tcl_PrintDouble` renders `-0.0` as `-0.0`, and `f == 0.0` is true for
 /// both zeros (so the sign bit is the only tell).
 fn non_finite_or_zero(f: f64) -> Option<String> {
-    let text = if f.is_nan() {
-        "NaN"
-    } else if f.is_infinite() {
+    if f.is_nan() {
+        return Some(format_nan(f));
+    }
+    let text = if f.is_infinite() {
         if f.is_sign_negative() { "-Inf" } else { "Inf" }
     } else if f == 0.0 {
         if f.is_sign_negative() { "-0.0" } else { "0.0" }
@@ -720,6 +730,11 @@ pub fn format_double_with(f: f64, format: DoubleFormat) -> String {
             let exp: i32 = exp.parse().expect("Rust's {:e} exponent is an integer");
             let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
             lay_out_digits(f < 0.0, digits.trim_end_matches('0'), exp + 1, 2)
+        }
+        // 8.4 prints what C's `printf` does; Jim words these itself.
+        DoubleFormat::Printf(_) if !f.is_finite() && runtime_syntax() == NumberSyntax::Tcl84 => {
+            let sign = if f.is_sign_negative() { "-" } else { "" };
+            format!("{sign}{}", if f.is_nan() { "nan" } else { "inf" })
         }
         DoubleFormat::Printf(precision) => print_double::printf_g(f, precision),
     }

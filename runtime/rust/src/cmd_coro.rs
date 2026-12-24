@@ -101,8 +101,8 @@ mod imp {
         Inject(Vec<Vec<u8>>),
     }
 
-    /// Worker → main: a `yield` (value), the body finished (code + result + its
-    /// error trace), a probe's result (code + result + its error trace, to transplant into the
+    /// Worker → main: a `yield` (value), the body finished, or a
+    /// probe did (code + result + its error trace, to transplant into the
     /// caller), or an acknowledgement that an inject was queued.
     pub(super) enum FromCoro {
         Yield(Vec<u8>),
@@ -183,8 +183,15 @@ mod imp {
             return interp.set_error(b"wrong # args: should be \"coroutine name cmd ?arg ...?\"");
         }
         let raw = obj_bytes(argv[1]);
+        if let Err(code) =
+            crate::cmd_proc::require_procedure_namespace(interp, &raw, "TCL LOOKUP NAMESPACE")
+        {
+            return code;
+        }
         let name = interp.fqn_for(&raw);
-        if interp.command_exists(&name) {
+        // C replaces whatever holds the name. A worker cannot tear another one
+        // down, so a coroutine cannot replace a suspended coroutine.
+        if in_coroutine() && interp.coros_mut().contains_key(&name) {
             let mut m = b"can't create procedure \"".to_vec();
             m.extend_from_slice(&raw);
             m.extend_from_slice(b"\": command already exists");
@@ -347,8 +354,12 @@ mod imp {
     /// `coroinject` (queue a command for the next resume) requests.
     pub(super) fn do_yield(interp: &mut Interp, value: Vec<u8>) -> Code {
         let name = current_name();
-        if name.is_empty() {
-            return interp.set_error(b"yield can only be called in a coroutine");
+        if name.is_empty() || !interp.coros_mut().contains_key(&name) {
+            return interp
+                .report_cmd_error(tcl_cmd_core::error::CmdError::not_in_coroutine("yield"));
+        }
+        if crate::interp::yield_is_barred() {
+            return interp.report_cmd_error(tcl_cmd_core::error::CmdError::cannot_yield());
         }
         // Restore the caller's context, hand back the yield value, then loop
         // servicing requests until an actual resume (or teardown) arrives.
@@ -641,7 +652,7 @@ pub(crate) fn without_yield<T>(run: impl FnOnce() -> T) -> T {
 #[cfg(not(target_arch = "wasm32"))]
 fn yield_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() > 2 {
-        return interp.set_error(b"wrong # args: should be \"yield ?value?\"");
+        return interp.set_error(b"wrong # args: should be \"yield ?returnValue?\"");
     }
     if in_coroutine() && UNSUSPENDABLE.with(std::cell::Cell::get) > 0 {
         return interp.error_with_code(b"cannot yield: C stack busy", b"TCL COROUTINE CANT_YIELD");
@@ -651,9 +662,15 @@ fn yield_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn yieldto_cmd(interp: &mut Interp, _argv: &[*mut TclObj]) -> Code {
+fn yieldto_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if argv.len() < 2 {
+        return interp.wrong_args(b"yieldto command ?arg ...?");
+    }
     // `yieldto cmd args` yields and arranges for `cmd args` to be invoked on the
     // next resume. Not yet needed by the OO suites; report rather than misbehave.
+    if !imp::in_coroutine() {
+        return interp.report_cmd_error(tcl_cmd_core::error::CmdError::not_in_coroutine("yieldto"));
+    }
     interp.set_error(b"yieldto is not yet implemented")
 }
 
@@ -758,7 +775,7 @@ fn coroutine_cmd(interp: &mut Interp, _argv: &[*mut TclObj]) -> Code {
 
 #[cfg(target_arch = "wasm32")]
 fn yield_cmd(interp: &mut Interp, _argv: &[*mut TclObj]) -> Code {
-    interp.set_error(b"yield can only be called in a coroutine")
+    interp.report_cmd_error(tcl_cmd_core::error::CmdError::not_in_coroutine("yield"))
 }
 
 #[cfg(target_arch = "wasm32")]

@@ -22,8 +22,8 @@
 use std::io::{IsTerminal, Read};
 use std::path::{Path, PathBuf};
 
-use tcl_dialect::DialectProfile;
-use tcl_lsp_core::source_decode::{DecodeReport, decode_source};
+use tcl_dialect::{DeclaredEncoding, DialectProfile};
+use tcl_lsp_core::source_decode::{DecodeReport, decode_source_as};
 
 /// Source file extensions the CLI accepts — the registry's single list, shared
 /// with the LSP server's workspace scan and the VS Code activation glob.
@@ -392,12 +392,16 @@ fn canonical(path: &Path) -> PathBuf {
 /// Package-name inputs (a bare token that is not an existing path) are not
 /// supported — they require the `tclpkg` resolver — and produce a clear error
 /// rather than being silently dropped.
+///
+/// Files and stdin are decoded with `encoding` when the user declared one, and
+/// each document's [`DecodeReport::declared`] records it.
 pub fn read_input_documents(
     inputs: &[PathBuf],
     inline_sources: &[String],
     recursive: bool,
+    encoding: Option<DeclaredEncoding>,
 ) -> Result<Vec<InputDocument>, CliError> {
-    read_input_documents_with_extensions(inputs, inline_sources, recursive, &[])
+    read_input_documents_with_extensions(inputs, inline_sources, recursive, &[], encoding)
 }
 
 /// Resolve inputs with an optional replacement extension list for directory
@@ -407,12 +411,14 @@ pub fn read_input_documents_with_extensions(
     inline_sources: &[String],
     recursive: bool,
     extensions: &[String],
+    encoding: Option<DeclaredEncoding>,
 ) -> Result<Vec<InputDocument>, CliError> {
     read_selected_documents(
         inputs,
         inline_sources,
         recursive,
         extensions,
+        encoding,
         |_| false,
         false,
     )
@@ -425,6 +431,7 @@ pub fn read_diagnostic_documents(
     inline_sources: &[String],
     recursive: bool,
     extensions: &[String],
+    encoding: Option<DeclaredEncoding>,
     explicit: Option<&DialectProfile>,
 ) -> Result<Vec<InputDocument>, CliError> {
     let bigip_file = |file: &Path| {
@@ -439,9 +446,28 @@ pub fn read_diagnostic_documents(
         inline_sources,
         recursive,
         extensions,
+        encoding,
         bigip_file,
         explicit_bigip,
     )
+}
+
+/// The document `--source` number `index` gives. Its text arrived as a `String`,
+/// so there were never any bytes to mis-decode.
+fn inline_document(
+    index: usize,
+    source: &str,
+    encoding: Option<DeclaredEncoding>,
+) -> InputDocument {
+    InputDocument {
+        label: format!("<inline:{}>", index + 1),
+        source: source.to_owned(),
+        path: None,
+        decode: DecodeReport {
+            declared: encoding,
+            ..DecodeReport::default()
+        },
+    }
 }
 
 fn read_selected_documents(
@@ -449,6 +475,7 @@ fn read_selected_documents(
     inline_sources: &[String],
     recursive: bool,
     extensions: &[String],
+    encoding: Option<DeclaredEncoding>,
     additional_file: impl Fn(&Path) -> bool,
     accept_named_file: bool,
 ) -> Result<Vec<InputDocument>, CliError> {
@@ -517,17 +544,11 @@ fn read_selected_documents(
         )));
     }
 
-    let mut documents: Vec<InputDocument> = Vec::new();
-    for (index, source_text) in inline_sources.iter().enumerate() {
-        documents.push(InputDocument {
-            label: format!("<inline:{}>", index + 1),
-            source: source_text.clone(),
-            path: None,
-            // `--source` text arrived as a `String` already: there were never
-            // any bytes for us to mis-decode.
-            decode: DecodeReport::default(),
-        });
-    }
+    let mut documents: Vec<InputDocument> = inline_sources
+        .iter()
+        .enumerate()
+        .map(|(index, source)| inline_document(index, source, encoding))
+        .collect();
 
     let mut seen: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
     for file_path in ordered_files {
@@ -535,7 +556,7 @@ fn read_selected_documents(
             continue;
         }
         if file_path == Path::new("-") {
-            documents.push(read_stdin_document()?);
+            documents.push(read_stdin_document(encoding)?);
             continue;
         }
         let bytes = std::fs::read(&file_path)
@@ -544,7 +565,7 @@ fn read_selected_documents(
         // broken file is analysed rather than refused), but not a silent
         // one — `decode` carries exactly what was substituted, and
         // the byte-integrity pass turns it into a real finding.
-        let (source, decode) = decode_source(&bytes);
+        let (source, decode) = decode_source_as(&bytes, encoding);
         documents.push(InputDocument {
             label: file_path.display().to_string(),
             source,
@@ -554,7 +575,7 @@ fn read_selected_documents(
     }
 
     if documents.is_empty() && !std::io::stdin().is_terminal() {
-        documents.push(read_stdin_document()?);
+        documents.push(read_stdin_document(encoding)?);
     }
 
     if documents.is_empty() {
@@ -566,16 +587,27 @@ fn read_selected_documents(
     Ok(documents)
 }
 
-fn read_stdin_document() -> Result<InputDocument, CliError> {
-    let mut source = String::new();
+fn read_stdin_document(encoding: Option<DeclaredEncoding>) -> Result<InputDocument, CliError> {
+    let mut bytes = Vec::new();
     std::io::stdin()
-        .read_to_string(&mut source)
+        .read_to_end(&mut bytes)
         .map_err(|error| CliError::Io(format!("failed to read stdin: {error}")))?;
+    let (source, decode) = decode_source_as(&bytes, encoding);
+    if decode.first_error.is_some() {
+        return Err(CliError::Io(
+            "failed to read stdin: stream did not contain valid UTF-8".to_owned(),
+        ));
+    }
     Ok(InputDocument {
         label: "<stdin>".to_owned(),
         source,
         path: None,
-        decode: DecodeReport::default(),
+        // A stream has only ever been refused for ill-formed UTF-8, never
+        // held back as looking like some other encoding.
+        decode: DecodeReport {
+            non_text: None,
+            ..decode
+        },
     })
 }
 
@@ -718,9 +750,13 @@ mod tests {
 
     #[test]
     fn unsupported_source_file_error_names_the_registry_extensions() {
-        let error =
-            super::read_input_documents(&[std::path::PathBuf::from("Cargo.toml")], &[], false)
-                .expect_err("a .toml file is not a Tcl source");
+        let error = super::read_input_documents(
+            &[std::path::PathBuf::from("Cargo.toml")],
+            &[],
+            false,
+            None,
+        )
+        .expect_err("a .toml file is not a Tcl source");
         let message = error.to_string();
         for ext in tcl_registry::dialects::TCL_SOURCE_EXTENSIONS {
             assert!(

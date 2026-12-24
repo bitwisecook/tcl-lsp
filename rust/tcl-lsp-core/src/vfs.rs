@@ -93,7 +93,11 @@
 use std::collections::HashMap;
 use std::io;
 use std::path::{Component, Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
+
+use tcl_dialect::DeclaredEncoding;
+
+use crate::source_decode::{DecodeReport, decode_source_as};
 
 /// What a directory listing reports about one entry.
 ///
@@ -207,7 +211,24 @@ pub trait SourceStore: std::fmt::Debug + Send + Sync {
         self.metadata(path).is_ok()
     }
 
-    /// Read a file through the shared lossy decoder.
+    /// The encoding the user declared for the script files this store reads
+    /// (`tclLsp.sourceEncoding`). A wrapper answers with its inner store's.
+    fn source_encoding(&self) -> Option<DeclaredEncoding> {
+        None
+    }
+
+    /// Read script files in `encoding` from now on, returning whether that is
+    /// a change. Only [`DeclaringStore`] takes a declaration.
+    fn declare(&self, _encoding: Option<DeclaredEncoding>) -> bool {
+        false
+    }
+
+    /// The text of a script file's `bytes`, through the shared lossy decoder.
+    fn decode_source(&self, bytes: &[u8]) -> (String, DecodeReport) {
+        decode_source_as(bytes, self.source_encoding())
+    }
+
+    /// Read a script file through [`Self::decode_source`].
     ///
     /// The counterpart of [`crate::source_decode::read_source_file`], and the
     /// reason it exists: a closed file with one ill-formed byte
@@ -217,9 +238,10 @@ pub trait SourceStore: std::fmt::Debug + Send + Sync {
     /// # Errors
     ///
     /// Propagates the underlying I/O error. Decoding itself never fails.
-    fn read_source(&self, path: &Path) -> io::Result<(String, crate::source_decode::DecodeReport)> {
-        Ok(crate::source_decode::decode_source(&self.read(path)?))
+    fn read_source(&self, path: &Path) -> io::Result<(String, DecodeReport)> {
+        Ok(self.decode_source(&self.read(path)?))
     }
+
     /// The path a file really is: `.` and `..` folded and, where the store
     /// has them, symlinks followed — `std::fs::canonicalize`. A store without
     /// links folds the path and reports whether it holds it.
@@ -304,6 +326,67 @@ impl SourceStore for NativeStore {
     }
     fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
         std::fs::canonicalize(path)
+    }
+}
+
+/// A store whose script files are in the encoding the user declared, which
+/// may change while the session runs.
+#[derive(Debug)]
+pub struct DeclaringStore {
+    inner: Arc<dyn SourceStore>,
+    encoding: RwLock<Option<DeclaredEncoding>>,
+}
+
+impl DeclaringStore {
+    /// `inner`, with no encoding declared.
+    #[must_use]
+    pub fn new(inner: Arc<dyn SourceStore>) -> Self {
+        Self {
+            inner,
+            encoding: RwLock::default(),
+        }
+    }
+}
+
+impl SourceStore for DeclaringStore {
+    fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
+        self.inner.read(path)
+    }
+
+    fn read_to_string(&self, path: &Path) -> io::Result<String> {
+        self.inner.read_to_string(path)
+    }
+
+    fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
+        self.inner.read_dir(path)
+    }
+
+    fn metadata(&self, path: &Path) -> io::Result<Metadata> {
+        self.inner.metadata(path)
+    }
+
+    fn write(&self, path: &Path, contents: &[u8]) -> io::Result<()> {
+        self.inner.write(path, contents)
+    }
+
+    fn create_dir_all(&self, path: &Path) -> io::Result<()> {
+        self.inner.create_dir_all(path)
+    }
+
+    fn source_encoding(&self) -> Option<DeclaredEncoding> {
+        *self.encoding.read().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn declare(&self, encoding: Option<DeclaredEncoding>) -> bool {
+        let mut declared = self
+            .encoding
+            .write()
+            .unwrap_or_else(PoisonError::into_inner);
+        std::mem::replace(&mut *declared, encoding) != encoding
+    }
+
+    fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
+        self.inner.canonicalize(path)
     }
 }
 
@@ -468,8 +551,9 @@ impl SourceStore for MemoryStore {
 
 #[cfg(test)]
 mod tests {
-    use super::{MemoryStore, NativeStore, SourceStore as _, lexically_normalise};
+    use super::{DeclaringStore, MemoryStore, NativeStore, SourceStore as _, lexically_normalise};
     use std::path::Path;
+    use std::sync::Arc;
 
     #[test]
     fn a_stored_file_reads_back() {
@@ -488,6 +572,21 @@ mod tests {
         let store = MemoryStore::new();
         let err = store.read(Path::new("/w/gone.tcl")).expect_err("missing");
         assert_eq!(err.kind(), std::io::ErrorKind::NotFound);
+    }
+
+    #[test]
+    fn a_declared_encoding_reads_script_files_and_leaves_other_text_alone() {
+        let memory = MemoryStore::new();
+        let path = Path::new("/w/latin.tcl");
+        memory.write(path, "É".as_bytes()).expect("write");
+        let store = DeclaringStore::new(Arc::new(memory));
+        let source = |store: &DeclaringStore| store.read_source(path).expect("read").0;
+        assert_eq!(source(&store), "É");
+        let latin1 = crate::source_decode::declare("iso8859-1");
+        assert!(store.declare(latin1));
+        assert!(!store.declare(latin1));
+        assert_eq!(source(&store), "\u{c3}\u{89}");
+        assert_eq!(store.read_to_string(path).expect("read"), "É");
     }
 
     #[test]

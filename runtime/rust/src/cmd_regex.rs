@@ -36,7 +36,7 @@
 
 use crate::frame::VarError;
 use crate::interp::{drop_fresh, new_string, obj_bytes, Code, Interp};
-use crate::obj::{self, new_string_bytes, new_wide_int_obj, TclObj};
+use crate::obj::{self, new_string_typed, new_wide_int_obj, TclObj};
 use tcl_cmd_core::regex::{self as core_re, RegexpResult, RegsubError, RegsubResult};
 
 /// The `errorInfo` frame C appends when a `regsub -command` prefix fails
@@ -264,7 +264,7 @@ fn regsub_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             // match-var loop use, so this doesn't hand-roll a second name
             // parser.
             let (base, elem) = crate::frame::split_array_ref(&name);
-            let o = new_string_bytes(&text);
+            let o = new_string_typed(&text);
             let stored = match &elem {
                 Some(k) => interp.var_set_elem(&base, k, o),
                 None => interp.var_set(&base, o),
@@ -281,7 +281,7 @@ fn regsub_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
         }
         None => {
-            interp.set_result(new_string_bytes(&text));
+            interp.set_result(new_string_typed(&text));
             Code::Ok
         }
     }

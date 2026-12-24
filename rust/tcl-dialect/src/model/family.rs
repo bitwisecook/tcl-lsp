@@ -559,9 +559,10 @@ const GRAMMAR_TCL9X: LexerGrammar = LexerGrammar {
 
 /// The `f5-tcl` **trunk** grammar: everything unoverridden answers from
 /// the fork point (`tcl@8.4.6` — the `..GRAMMAR_TCL84` update *is* the
-/// [`Family::ancestry`] edge, stated as const derivation), plus the two
+/// [`Family::ancestry`] edge, stated as const derivation), plus the
 /// measured fork axes (`docs/design/f5/bigip-irule-parser-measurements.md`
-/// §1–§3, §4a): the implicit word break (R-rules) and the brace-line
+/// §1–§3, §4a): the two digits of `\x`
+/// ([`EscapeSyntax::F5`]), the implicit word break (R-rules) and the brace-line
 /// continuation (N-rules). `expand_syntax` stays false from the 8.4 base,
 /// which together with the separator makes `{*}` **inert** — a literal
 /// `*` word plus the following word, never expansion, never an error
@@ -569,6 +570,7 @@ const GRAMMAR_TCL9X: LexerGrammar = LexerGrammar {
 const GRAMMAR_F5_TCL: LexerGrammar = LexerGrammar {
     irules_brace_separator: true,
     brace_line_continuation: BraceLineContinuation::Continues,
+    escapes: EscapeSyntax::F5,
     // Keep the existing F5 bare-name rule pending a probe of this axis.
     var_syntax: VarSyntax::Tcl,
     ..GRAMMAR_TCL84
@@ -1257,10 +1259,11 @@ mod tests {
         let offshoot = grammar(Family::F5Irules, Release::F5_IRULES_TMM);
         assert_eq!(trunk, offshoot);
 
-        // The trunk overrides the two measured fork axes and holds the
+        // The trunk overrides the three measured fork axes and holds the
         // bare-name rule at its pre-#2667 value until an appliance measures
         // it; every other axis answers from the fork point tcl@8.4.6.
         let fork_point = grammar(Family::Tcl, Release::TCL_8_4);
+        assert_eq!(trunk.escapes, EscapeSyntax::F5, "two hex digits (#3497)");
         assert!(trunk.irules_brace_separator, "R-rules (measurements §1)");
         assert!(
             trunk.brace_line_continuation.continues(),
@@ -1270,6 +1273,7 @@ mod tests {
             LexerGrammar {
                 irules_brace_separator: false,
                 brace_line_continuation: BraceLineContinuation::Terminates,
+                escapes: EscapeSyntax::Tcl84,
                 var_syntax: VarSyntax::Tcl84,
                 ..trunk
             },

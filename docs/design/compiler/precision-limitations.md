@@ -457,6 +457,7 @@ tclsh from 8.4.20 to 9.1.0, whatever the locale, yet neither folds under
 `tcl8.6` or `tcl`. The answer is sound, and only precision is lost: a literal
 the source spells with the raw bytes of `é` really is two characters to 8.x
 under `iso8859-1`, and the operand carries no record of which spelling it had.
+Both fold once the user declares the encoding (`tclLsp.sourceEncoding`).
 
 Why it has not been done: the value lattice carries no provenance, so the
 evaluator cannot tell a decoded escape from a decoded byte run.

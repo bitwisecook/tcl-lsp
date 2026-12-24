@@ -328,9 +328,34 @@ pub trait ValueOps {
         StringCharacterModel::UnicodeScalars
     }
 
-    /// Lossless string view with the character access shimmering rules.
+    /// Lossless string view with the character access shimmering rules, which
+    /// leave a pure byte array as it is.
     fn as_character_text(&mut self, value: &Self::Value) -> TclText {
         TclText::utf8(self.as_chars(value))
+    }
+
+    /// The bytes of a byte array that has no string representation (C's
+    /// `TclIsPureByteArray`), which the string commands work on as bytes.
+    fn pure_bytes(&mut self, _value: &Self::Value) -> Option<Rc<[u8]>> {
+        None
+    }
+
+    /// A byte array. A runtime without the type spells one character a byte.
+    fn new_byte_array(&mut self, bytes: &[u8]) -> Self::Value {
+        self.new_text(TclText::from_codepoints(
+            bytes.iter().copied().map(u32::from),
+        ))
+    }
+
+    /// A string C builds as its string type rather than with no type.
+    fn new_characters(&mut self, text: TclText) -> Self::Value {
+        self.new_text(text)
+    }
+
+    /// The text C counts the characters of (`Tcl_GetCharLength`), which leaves
+    /// a value with a string shorter than two bytes as it is.
+    fn as_counted_text(&mut self, value: &Self::Value) -> TclText {
+        self.as_character_text(value)
     }
 
     /// A value from an owned string (may avoid a copy).
