@@ -2104,6 +2104,9 @@ impl CodegenCtx<'_> {
         args: &[(String, bool)],
         wrap_start_command: bool,
     ) -> bool {
+        if !self.vm_release().has_invoke_replace() {
+            return false;
+        }
         let Some(((subcmd, _), sargs)) = args.split_first() else {
             return false;
         };

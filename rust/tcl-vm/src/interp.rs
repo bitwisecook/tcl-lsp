@@ -310,16 +310,19 @@ fn bad_limit_value(message: &str) -> TclError {
 }
 
 /// The on-demand autoloader bootstrap (see [`Vm::init_auto_load`]). A focused
-/// subset of C's `init.tcl`: `auto_load_index` reads each `tclIndex` on
-/// `auto_path` (which sets `auto_index(cmd)` to a `::tcl::Pkg::source <file>`
-/// loader), `auto_load` evaluates that loader on first reference, and `unknown`
-/// drives it — erroring `invalid command name` when no loader applies. No
-/// auto-exec of external programs (the VM is not a shell).
+/// subset of C's `init.tcl`: `auto_load_index` seeds the embedded library
+/// procs, then reads each `tclIndex` on `auto_path` (which sets
+/// `auto_index(cmd)` to a `::tcl::Pkg::source <file>` loader), `auto_load`
+/// evaluates that loader on first reference, and `unknown` drives it —
+/// erroring `invalid command name` when no loader applies. The loaded command
+/// completes as if called directly: `unknown` passes its completion on and
+/// trims its own `uplevel` from the stack trace. No auto-exec of external
+/// programs (the VM is not a shell).
 const AUTO_LOAD_BOOTSTRAP: &str = r#"
-namespace eval ::tcl::Pkg {}
-proc ::tcl::Pkg::source {file} { uplevel #0 [list source $file] }
+@PKG@
 proc auto_load_index {} {
     global auto_index dir
+    array set auto_index @EMBEDDED@
     foreach dir $::auto_path {
         set f [file join $dir tclIndex]
         if {[file exists $f]} { source $f }
@@ -338,16 +341,32 @@ proc auto_load {cmd args} {
     }
     return 0
 }
-proc unknown {cmd args} {
+proc unknown args {
+    set cmd [lindex $args 0]
     if {[auto_load $cmd]} {
-        return [uplevel 1 [linsert $args 0 $cmd]]
+        set code [catch {uplevel 1 $args} msg@OPTIONS@]
+        if {$code != 1} {
+            @RETHROW@
+        }
+        set info $::errorInfo
+        set word $args
+        if {[string length $word] > 150} { set word [string range $word 0 149]... }
+        foreach tail [list "\n    (\"uplevel\" body line 1)\n    invoked from within\n\"uplevel 1 \$args\"" "\"$word\"" "\n    invoked from within\n" "\n    while executing\n"] {
+            set last [string last $tail $info]
+            if {$last >= 0 && $last + [string length $tail] == [string length $info]} {
+                set info [string range $info 0 [expr {$last - 1}]]
+            }
+        }
+        if {$info eq $msg} { return -code error -errorcode $::errorCode $msg }
+        return -code error -errorcode $::errorCode -errorinfo $info $msg
     }
     # `unknown` is bootstrap Tcl shared by every emulated release.  `throw`
     # did not exist in 8.4/8.5, so using it here recursively invokes `unknown`
     # precisely when an older profile rejects a newer command.
     return -code error @LOOKUP_ERRORCODE@ "invalid command name \"$cmd\""
 }
-if {![info exists ::auto_path]} { set ::auto_path {}; catch {lappend ::auto_path [info library]} }
+if {![info exists ::auto_path]} { set ::auto_path {} }
+if {![llength $::auto_path] && [info exists ::tcl_library] && $::tcl_library ne ""} { lappend ::auto_path $::tcl_library }
 "#;
 
 /// Build an `OK` completion (empty options dict).
@@ -1057,6 +1076,12 @@ struct CommandSurface {
     registry: Option<&'static tcl_registry::CommandRegistry>,
 }
 
+/// Whether the interpreter ships the namespace at `path`: `::tcl`, `::oo` and
+/// what they hold. A package's (`::thread`) is there from its own load.
+fn is_core_namespace(path: &[String]) -> bool {
+    matches!(path.first().map(String::as_str), Some("tcl" | "oo"))
+}
+
 impl CommandSurface {
     fn new(profile: &'static tcl_dialect::DialectProfile, point: SurfaceQuery<'static>) -> Self {
         Self {
@@ -1132,6 +1157,9 @@ pub struct InterpState {
     ns_id_stack: Vec<NsId>,
     /// Existing namespaces (canonical names; `""` global is implicit).
     namespaces: std::collections::HashSet<NamespacePath>,
+    /// The core namespaces of later releases, whose tokens hold the builtins
+    /// registered whatever the pin ([`Self::publish_core_namespaces`]).
+    unreleased_namespaces: HashSet<NsId>,
     /// Namespace tokens currently inside `TclTeardownNamespace`. Each exact
     /// namespace is already non-existent to Tcl callbacks, but its command
     /// table remains live until token deletion completes. Descendants are not
@@ -1325,6 +1353,8 @@ pub struct InterpState {
     compiler: Option<Rc<dyn CompileService<Module = ModuleAsm>>>,
     /// Library selected by a successful explicit `init_library` call.
     initialised_library: Option<Rc<str>>,
+    /// Whether [`Self::init_auto_load`] ran, for a trusted child to run it too.
+    autoloads: bool,
     /// The spec-pack facts this VM runs under ([`Vm::set_pack_facts`]): a
     /// unit whose site claims a stamp not among them is not admitted.
     /// Empty — the default — admits exactly the units that claim nothing.
@@ -2047,6 +2077,7 @@ impl Vm {
             self.module_procs.clear();
         }
         self.command_surface = command_surface;
+        self.publish_core_namespaces();
         let version = profile.vm_runtime_version;
         if self.runtime_version != version {
             self.package_state.package_ifneeded.retain(|_, loaders| {
@@ -2083,6 +2114,45 @@ impl Vm {
         // command itself is registered; that call site provides them directly.
         if self.commands.contains_key("package") {
             crate::cmd_package::provide_core_packages(self);
+        }
+    }
+
+    /// Hold exactly the core namespaces the pinned release starts with. The
+    /// builtins of every release are registered whatever the pin, so a
+    /// namespace of a later one is taken out of the namespace tables (its
+    /// commands are filtered as they are resolved), and a script that creates
+    /// it gets it back.
+    pub(crate) fn publish_core_namespaces(&mut self) {
+        let Some(registry) = self.command_surface.registry else {
+            return;
+        };
+        let semantics = registry.effective_semantics();
+        let held = semantics.interpreter_namespaces();
+        for namespace in held {
+            // An ancestor sorts ahead of what it holds. The pin settles the
+            // lookup guards itself, so this is no creation to them.
+            self.enter_namespace_tables(tcl_syntax::naming::qualifier_segments_owned(namespace));
+        }
+        let later: Vec<NamespacePath> = self
+            .namespaces
+            .iter()
+            .filter(|path| {
+                is_core_namespace(path) && !held.contains(&format!("::{}", path.join("::")))
+            })
+            .filter(|path| path.as_slice() != ["tcl"])
+            .cloned()
+            .collect();
+        for mut path in later {
+            self.namespaces.remove(&path);
+            if let Some(&id) = self.ns_intern.get(&path) {
+                self.unreleased_namespaces.insert(id);
+            }
+            let tail = path.pop().expect("a core namespace is not the root");
+            let parent = self.ns_intern.get(&path).copied().unwrap_or(ROOT_NS);
+            self.ns_children.remove(&(parent, tail.clone()));
+            if let Some(order) = self.ns_child_order.get_mut(&parent) {
+                order.remove(tail.as_bytes());
+            }
         }
     }
 
@@ -2362,7 +2432,26 @@ impl InterpState {
         {
             return false;
         }
-        matches!(command, Command::Native(_)) || self.profile_admits_registry_builtin(&origin)
+        matches!(command, Command::Native(_))
+            || (self.release_holds_namespace_of(&origin)
+                && self.profile_admits_registry_builtin(&origin))
+    }
+
+    /// Whether the pinned release has the core namespace the builtin `name`
+    /// lives in: 8.4 has no `::tcl::string`, so no `::tcl::string::length`.
+    fn release_holds_namespace_of(&self, name: &str) -> bool {
+        let (holder, _) = key_holder_and_tail_unrooted(name);
+        if holder.is_empty() || holder == "tcl" {
+            return true;
+        }
+        let Some(registry) = self.command_surface.registry else {
+            return true;
+        };
+        !is_core_namespace(&tcl_syntax::naming::key_segments(&holder))
+            || registry
+                .effective_semantics()
+                .interpreter_namespaces()
+                .contains(&format!("::{holder}"))
     }
 
     fn profile_admits_registry_builtin(&self, name: &str) -> bool {
@@ -2409,6 +2498,7 @@ impl InterpState {
             ns_stack: vec![String::new()],
             ns_id_stack: vec![ROOT_NS],
             namespaces: std::collections::HashSet::new(),
+            unreleased_namespaces: HashSet::new(),
             dying_namespaces: HashSet::new(),
             namespace_ensembles: HashMap::new(),
             ns_exports: HashMap::new(),
@@ -2450,6 +2540,7 @@ impl InterpState {
             out,
             compiler: None,
             initialised_library: None,
+            autoloads: false,
             pack_facts: Vec::new(),
             pin: PinnedContext::for_profile(unpinned),
             debug: DebugSeams::default(),
@@ -2898,6 +2989,7 @@ impl Vm {
     /// name`, matching C's miss. Requires a compiler (uses `eval_source`); call
     /// after [`Self::set_compiler`]. Returns the bootstrap's completion.
     pub fn init_auto_load(&mut self) -> Completion<Value> {
+        self.autoloads = true;
         match self.eval_source(&Self::autoload_source(self.runtime_version)) {
             Ok(completion) => {
                 if completion.is_ok() && self.runtime_version == tcl_dialect::TclVersion::V8_4 {
@@ -2920,7 +3012,31 @@ impl Vm {
         } else {
             ""
         };
-        AUTO_LOAD_BOOTSTRAP.replace("@LOOKUP_ERRORCODE@", errorcode)
+        // The options dictionary carries a completion's level from 8.5 on.
+        let (options, rethrow) = if version >= tcl_dialect::TclVersion::V8_5 {
+            (" opts", "dict incr opts -level; return -options $opts $msg")
+        } else {
+            ("", "return -code $code $msg")
+        };
+        let embedded: Vec<Value> = crate::script_library::procs(version)
+            .flat_map(|(name, source)| [Value::string(name), Value::string(source)])
+            .collect();
+        // What the loaders of a 9.x `tclIndex` call.
+        let pkg = if version >= tcl_dialect::TclVersion::V9_0 {
+            "namespace eval ::tcl::Pkg {}\n\
+             proc ::tcl::Pkg::source {file} { uplevel #0 [list source $file] }"
+        } else {
+            ""
+        };
+        AUTO_LOAD_BOOTSTRAP
+            .replace("@PKG@", pkg)
+            .replace("@LOOKUP_ERRORCODE@", errorcode)
+            .replace("@OPTIONS@", options)
+            .replace("@RETHROW@", rethrow)
+            .replace(
+                "@EMBEDDED@",
+                &tcl_syntax::list::list_element(&Value::list(embedded).to_str()),
+            )
     }
 
     /// Initialise the selected Tcl script library through the same compiler and
@@ -4624,6 +4740,7 @@ impl Vm {
         self.in_interp(id, |vm| {
             vm.inherit_pin(pin);
             register_builtins(vm);
+            vm.publish_core_namespaces();
             vm.bootstrap_globals();
             vm.enable_command_semantics_tracking();
             if safe {
@@ -4665,6 +4782,9 @@ impl Vm {
                 }
                 return Err(completion);
             }
+        } else if !safe && self.autoloads {
+            let completion = self.in_interp(id, Self::init_auto_load);
+            debug_assert!(completion.is_ok());
         }
         Ok(name)
     }
@@ -7215,9 +7335,7 @@ impl Vm {
         if path.is_empty() {
             return ROOT_NS;
         }
-        let mut parent = path.clone();
-        let tail = parent.pop().expect("non-root namespace has a tail");
-        let parent_id = self.activate_namespace_path(parent);
+        self.activate_namespace_path(path[..path.len() - 1].to_vec());
         if self.namespace_in_dying_subtree_path(&path) {
             return self
                 .ns_intern
@@ -7225,13 +7343,10 @@ impl Vm {
                 .copied()
                 .unwrap_or_else(|| self.intern_ns_path(path));
         }
-        let created = self.namespaces.insert(path.clone());
-        let id = self.intern_ns_path(path);
-        if created {
-            self.ns_children.insert((parent_id, tail.clone()), id);
-            self.note_namespace_created(parent_id, &tail);
+        if self.enter_namespace_tables(path.clone()) {
+            self.on_namespace_event(NamespaceEvent::Created);
         }
-        id
+        self.intern_ns_path(path)
     }
 
     /// Push a canonical, unrooted **constructed namespace key** onto the
@@ -7473,32 +7588,37 @@ impl Vm {
         {
             return;
         }
-        let mut parent = path.clone();
-        let tail = parent.pop().expect("non-root namespace has a tail");
-        self.declare_namespace_path_with_origin(parent.clone(), from_root);
-        let parent_id = self.ns_intern.get(&parent).copied().unwrap_or(ROOT_NS);
+        self.declare_namespace_path_with_origin(path[..path.len() - 1].to_vec(), from_root);
+        if self.enter_namespace_tables(path) {
+            self.on_namespace_event(NamespaceEvent::Created);
+        }
+    }
+
+    /// Enter the namespace at `path`, whose parent is there, in the namespace
+    /// tables, its tail in the parent's retained Tcl string-hash order;
+    /// whether it was new. The caller moves the lookup guards.
+    fn enter_namespace_tables(&mut self, path: NamespacePath) -> bool {
+        let Some((tail, parent)) = path.split_last() else {
+            return false;
+        };
+        let parent_id = self.ns_intern.get(parent).copied().unwrap_or(ROOT_NS);
+        let tail = tail.clone();
         let created = self.namespaces.insert(path.clone());
         let id = self.intern_ns_path(path);
         if created {
-            self.ns_children.insert((parent_id, tail.clone()), id);
-            self.note_namespace_created(parent_id, &tail);
+            self.unreleased_namespaces.remove(&id);
+            self.ns_child_order
+                .entry(parent_id)
+                .or_default()
+                .insert(tail.as_bytes());
+            self.ns_children.insert((parent_id, tail), id);
         }
+        created
     }
 
     pub(crate) fn declare_namespace(&mut self, ns: &str) {
         let path = tcl_syntax::naming::qualifier_segments_owned(ns);
         self.declare_namespace_path_with_origin(path, ns.starts_with("::"));
-    }
-
-    /// Insert a newly-created namespace's tail into its parent's retained Tcl
-    /// string-hash table. `ns` is already the canonical, unrooted key. Every
-    /// creation comes here, so this is where it moves the lookup guards.
-    fn note_namespace_created(&mut self, parent: NsId, tail: &str) {
-        self.on_namespace_event(NamespaceEvent::Created);
-        self.ns_child_order
-            .entry(parent)
-            .or_default()
-            .insert(tail.as_bytes());
     }
 
     /// Delete a rename destination's hash entry again after the alias-loop
@@ -15542,7 +15662,9 @@ impl Namespaces for Vm {
     }
 
     fn namespace_is_live(&self, ns: NsId) -> bool {
-        !self.dead_namespaces.contains(&ns) && !self.dying_namespaces.contains(&ns)
+        !self.dead_namespaces.contains(&ns)
+            && !self.dying_namespaces.contains(&ns)
+            && !self.unreleased_namespaces.contains(&ns)
     }
 
     fn parent(&self, ns: NsId) -> Option<NsId> {

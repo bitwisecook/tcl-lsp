@@ -1003,6 +1003,15 @@ impl TclVersion {
         !matches!(self, Self::V8_4 | Self::V8_5)
     }
 
+    /// Does the compiler name an ensemble subcommand's implementation in an
+    /// `invokeReplace`? From 8.6 (`CompileToInvokedCommand`,
+    /// `generic/tclEnsemble.c`); before it an ensemble subcommand with no
+    /// compiler of its own is a plain invocation.
+    #[must_use]
+    pub const fn has_invoke_replace(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
     /// Tcl 8.6 and later compile two expanded `list` words to `listConcat`.
     #[must_use]
     pub const fn compiles_expanded_list_concat(self) -> bool {
