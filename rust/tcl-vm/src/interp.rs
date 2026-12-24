@@ -1083,6 +1083,11 @@ fn is_core_namespace(path: &[String]) -> bool {
 }
 
 impl CommandSurface {
+    /// The surface `profile` offers at its own point.
+    fn of_profile(profile: &'static tcl_dialect::DialectProfile) -> Self {
+        Self::new(profile, crate::environment::surface_point(profile))
+    }
+
     fn new(profile: &'static tcl_dialect::DialectProfile, point: SurfaceQuery<'static>) -> Self {
         Self {
             profile,
@@ -2188,8 +2193,7 @@ impl Vm {
         self.profile_generation = self.profile_generation.wrapping_add(1);
         self.script_caches.clear();
         self.module_procs.clear();
-        self.command_surface =
-            CommandSurface::new(profile, crate::environment::surface_point(profile));
+        self.command_surface = CommandSurface::of_profile(profile);
         true
     }
 
@@ -2480,11 +2484,9 @@ impl InterpState {
     /// register the builtins after placing this state in the interpreter arena.
     fn fresh(out: Rc<RefCell<Box<dyn Write>>>) -> Self {
         let unpinned = crate::environment::profile_for_dialect("");
-        let command_surface =
-            CommandSurface::new(unpinned, crate::environment::surface_point(unpinned));
         Self {
             runtime_version: unpinned.vm_runtime_version,
-            command_surface,
+            command_surface: CommandSurface::of_profile(unpinned),
             profile_generation: 0,
             compiler_generation: 0,
             frames: vec![CallFrame::new(0, 0, ROOT_NS, None, Vec::new())],

@@ -3154,7 +3154,7 @@ puts [p {"b"}][p {"c"}][q {"0ab"}][q 1]
 /// their first call, and complete as if called directly (#3483).
 #[test]
 fn the_librarys_procedures_load_on_their_first_call() {
-    let parray = r#"
+    let parray = r"
 array set a {x 1 longer 2 {b c} 3}
 puts <[info commands parray]>
 parray a
@@ -3162,7 +3162,7 @@ parray a l*
 puts <[info commands parray]>
 proc p {} {parray nope}
 puts [catch p m]:$m
-"#;
+";
     let expected = concat!(
         "<>\na(b c)    = 3\na(longer) = 2\na(x)      = 1\na(longer) = 2\n",
         "<parray>\n1:\"nope\" isn't an array\n",
