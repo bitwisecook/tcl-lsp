@@ -188,6 +188,42 @@ impl Interp {
             self.exc.borrow_mut().already_logged = false;
             return Some(code);
         }
+        let code = self.call_at_child_path(path, |child| {
+            let idle = child.eval_depth.get() == 0;
+            child.reset_idle_descendant_cancellations();
+            let code = child.eval_body_obj(script.as_ptr());
+            // C settles a `return` where the interpreter's own evaluation ends.
+            if idle {
+                child.settle_return(code)
+            } else {
+                code
+            }
+        })?;
+        if code == Code::Error && !self.host_refusal_pending() {
+            let frame = tcl_cmd_core::interp::child_error_frame(
+                self.runtime_version(),
+                self.error_line.get(),
+                self.exc.borrow().info.as_deref().unwrap_or_default(),
+            );
+            if let Some(frame) = frame {
+                self.append_frame_line(frame);
+            }
+            self.exc.borrow_mut().already_logged = false;
+        }
+        Some(code)
+    }
+
+    /// Run `call` in the interpreter at `path` and hand its completion to this
+    /// one with the child's `errorInfo` and `errorCode` (C's
+    /// `Tcl_TransferResult`).
+    pub(crate) fn call_at_child_path(
+        &mut self,
+        path: &[Vec<u8>],
+        call: impl FnOnce(&mut Interp) -> Code,
+    ) -> Option<Code> {
+        if path.is_empty() {
+            return Some(call(self));
+        }
         let outcome = self.with_child_path(path, |child| {
             let scope = match super::native_operation_currency::NativeOperationScope::enter(child) {
                 Ok(scope) => scope,
@@ -196,12 +232,15 @@ impl Interp {
                     return Err(child.clone());
                 }
             };
-            let idle = child.eval_depth.get() == 0;
-            child.reset_idle_descendant_cancellations();
-            let mut code = child.eval_body_obj(script.as_ptr());
-            // C settles a `return` where the interpreter's own evaluation ends.
-            if idle {
-                code = child.settle_return(code);
+            let code = call(child);
+            if code == Code::Error && !child.host_refusal_pending() {
+                let started = child.unwinding_error_info().is_some();
+                if child.seed_error_info_checked(scope.currency()).is_err() {
+                    return Err(child.clone());
+                }
+                if !started {
+                    child.publish_c84_child_error();
+                }
             }
             let completion = match crate::state_traits::capture_completion_checked(
                 child,
@@ -215,26 +254,26 @@ impl Interp {
                 }
             };
             // SAFETY: checked capture transfers one owning reference to each handle.
-            Ok(unsafe {
+            let completion = unsafe {
                 (
                     obj::Owned::from_raw(completion.result),
                     obj::Owned::from_raw(completion.options),
                 )
-            })
+            };
+            // The error is the parent's from here on.
+            if code == Code::Error {
+                child.publish_and_reset_error();
+            } else if let Err(first) = child.reset_original_c_result() {
+                child.refuse_native_execution(first);
+                return Err(child.clone());
+            }
+            Ok(completion)
         })?;
         Some(match outcome {
             Ok((result, options)) => {
                 let code = self.transfer_child_completion(result, options);
                 if code == Code::Error {
                     self.publish_c84_child_error();
-                    let frame = tcl_cmd_core::interp::child_error_frame(
-                        self.runtime_version(),
-                        self.error_line.get(),
-                        self.exc.borrow().info.as_deref().unwrap_or_default(),
-                    );
-                    if let Some(frame) = frame {
-                        self.append_frame_line(frame);
-                    }
                 }
                 self.exc.borrow_mut().already_logged = false;
                 code

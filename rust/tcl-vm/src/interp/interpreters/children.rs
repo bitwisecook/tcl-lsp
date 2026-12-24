@@ -620,12 +620,7 @@ impl Vm {
             if idle {
                 vm.update_return_info(&mut completion);
             }
-            if completion.code == Code::Error {
-                completion.options = match vm.completion_options_snapshot(&completion) {
-                    Ok(options) => options,
-                    Err(error) => return crate::command::completion_from_tcl_error(vm, error),
-                };
-            }
+            completion = vm.settle_child_error(completion);
             // C hands the child's result to the caller (`TclTransferResult`)
             // before `Tcl_Release` can delete the child, so the result
             // outlives the child's objects.
@@ -640,11 +635,7 @@ impl Vm {
             return crate::command::completion_from_cmd_error(self, error);
         }
         if completion.code == Code::Error {
-            // The child's options replace those of an error this interpreter
-            // raised while the child ran (C's `Tcl_SetReturnOptions`).
-            self.reset_native_error_result();
-            self.reset_native_global_error_episode();
-            let restored = self.restore_completion_error_state(&completion);
+            let restored = self.adopt_child_error(&completion);
             if let Err(error) = original_name_scope.check(self) {
                 drop(completion);
                 return crate::command::completion_from_cmd_error(self, error);
@@ -662,11 +653,69 @@ impl Vm {
                 let text = [b"\n    (", frame, format!(" line {line})").as_bytes()].concat();
                 self.seed_error_info_frame(&*completion.result.string_bytes(), text);
             }
-            // TclTransferResult imports the child's trace, then the caller
-            // owns a fresh command-log frontier in the parent interpreter.
-            self.forget_error_logged();
         }
         completion
+    }
+
+    /// Run `call` in interpreter `id` and hand its error to this one with the
+    /// child's `errorInfo` and `errorCode` (C's `Tcl_TransferResult`).
+    pub(crate) fn call_in_child(
+        &mut self,
+        id: InterpId,
+        call: impl FnOnce(&mut Self) -> Completion<Value>,
+    ) -> Completion<Value> {
+        if id == self.cur {
+            return call(self);
+        }
+        let completion = self.in_interp(id, |vm| {
+            let completion = call(vm);
+            vm.settle_child_error(completion)
+        });
+        if completion.code == Code::Error
+            && let Err(error) = self.adopt_child_error(&completion)
+        {
+            return crate::command::completion_from_tcl_error(self, error);
+        }
+        completion
+    }
+
+    /// Give a child's error the options its parent adopts. An error no command
+    /// has logged starts its `errorInfo` with its message.
+    fn settle_child_error(&mut self, mut completion: Completion<Value>) -> Completion<Value> {
+        if self.execution_refusal.is_some() {
+            return completion;
+        }
+        if completion.code != Code::Error {
+            self.reset_child_result();
+            return completion;
+        }
+        self.seed_error_info_frame(&*completion.result.string_bytes(), b"");
+        match self.completion_options_snapshot(&completion) {
+            Ok(options) => completion.options = options,
+            Err(error) => return crate::command::completion_from_tcl_error(self, error),
+        }
+        // The error is the parent's from here on.
+        if let Err(error) = self.publish_error_options(&completion, &completion.options) {
+            return error;
+        }
+        self.reset_child_result();
+        completion
+    }
+
+    fn reset_child_result(&mut self) {
+        self.reset_native_error_result();
+        self.native_errors.primitive_error_code = None;
+    }
+
+    fn adopt_child_error(&mut self, completion: &Completion<Value>) -> Result<(), crate::TclError> {
+        // The child's options replace those of an error this interpreter
+        // raised while the child ran (C's `Tcl_SetReturnOptions`).
+        self.reset_native_error_result();
+        self.reset_native_global_error_episode();
+        self.restore_completion_error_state(completion)?;
+        // The caller owns a fresh command-log frontier in this interpreter.
+        self.forget_error_logged();
+        Ok(())
     }
 
     /// `interp delete path …` — destroy interpreter `id`: unhook it from its

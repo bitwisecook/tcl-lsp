@@ -267,6 +267,7 @@ pub(crate) fn catch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             if let Err(error) = original.check_original_for(interp, 0, argv[index + 1]) {
                 return interp.report_cmd_error(error);
             }
+            let caught = interp.unwinding_error_info();
             let assigned = interp.assign_original_named_variable(argv[index + 1], value);
             if let Err(error) = original.check_original_for(interp, 0, argv[index + 1]) {
                 return interp.report_cmd_error(error);
@@ -277,6 +278,8 @@ pub(crate) fn catch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 }
                 if !jim {
                     if interp.runtime_version() >= tcl_dialect::TclVersion::V8_6 {
+                        // The failed store unwinds with the body's errorInfo.
+                        interp.continue_error_info(caught);
                         return code;
                     }
                     // Before 8.6 `catch` words its own failed store.

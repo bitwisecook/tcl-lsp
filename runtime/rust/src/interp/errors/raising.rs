@@ -261,14 +261,27 @@ impl Interp {
         }
     }
 
-    /// Like [`error`](Self::error) but with an explicit `-errorcode` (the trace
-    /// still builds up as the error unwinds). For commands that mirror C's
-    /// richer error codes (`TCL LOOKUP INDEX …`, `TCL OO …`).
     /// Drop the error in flight, as a command that replaces it with its own.
     pub(crate) fn forget_error(&mut self) {
         drop(self.exc.replace(ExceptionState::default()));
     }
 
+    /// The `errorInfo` gathered so far for the error in flight.
+    pub(crate) fn unwinding_error_info(&self) -> Option<Vec<u8>> {
+        self.exc.borrow().info.clone()
+    }
+
+    /// Let the error in flight add to an earlier error's `errorInfo`.
+    pub(crate) fn continue_error_info(&mut self, info: Option<Vec<u8>>) {
+        if info.is_some() {
+            self.exc.borrow_mut().info = info;
+            self.capture_native_error_objects();
+        }
+    }
+
+    /// Like [`error`](Self::error) but with an explicit `-errorcode` (the trace
+    /// still builds up as the error unwinds). For commands that mirror C's
+    /// richer error codes (`TCL LOOKUP INDEX …`, `TCL OO …`).
     pub(crate) fn error_with_code(&mut self, msg: &[u8], code: &[u8]) -> Code {
         self.error_with_code_using(msg, code, None)
     }

@@ -72,6 +72,10 @@ impl PackageState {
         state
     }
 
+    pub(crate) fn prefer_latest(&mut self) {
+        self.prefer = PackagePrefer::Latest;
+    }
+
     pub(crate) fn provide_core(&mut self, version: TclVersion) {
         self.entry_order.select_recipe(
             tcl_runtime_api::native_hash_abi::supported_backend_hash_abi(Some(0))

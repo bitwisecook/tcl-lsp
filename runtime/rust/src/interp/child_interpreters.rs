@@ -253,9 +253,11 @@ impl Interp {
                 if let Err(error) = self.check_original_child_command(command, arguments) {
                     return self.report_cmd_error(error);
                 }
-                usage.extend_from_slice(
-                    b" invokehidden ?-namespace ns? ?-global? ?--? cmd ?arg ..?",
-                );
+                usage.extend_from_slice(b" invokehidden ");
+                if self.runtime_version() > tcl_dialect::TclVersion::V8_4 {
+                    usage.extend_from_slice(b"?-namespace ns? ");
+                }
+                usage.extend_from_slice(b"?-global? ?--? cmd ?arg ..?");
                 crate::cmd_alias::invokehidden_in(self, &[name.to_vec()], &argv[2..], &usage)
             }
             b"hidden" => {
@@ -562,6 +564,14 @@ impl Interp {
         {
             child.0.debug_frame.set(true);
             child.invalidate_interpreter_policy();
+        }
+        // C reads `TCL_PKG_PREFER_LATEST` as each interpreter is created, so a
+        // child sees an `env` written since its parent began.
+        if self
+            .var_get_elem(b"env", b"TCL_PKG_PREFER_LATEST")
+            .is_some()
+        {
+            child.packages.borrow_mut().prefer_latest();
         }
         if self.host_refusal_pending() {
             return name;

@@ -482,6 +482,9 @@ impl EnteredVariablePlace {
     ) -> Result<TraceHome, JimLinkStoreError> {
         self.check(interpreter, currency)?;
         self.check_retained_value_role()?;
+        if self.place.elem.is_some() && element.is_some() {
+            return Err(VarError::IsScalar.into());
+        }
         let element = self.place.elem.as_deref().or(element).map(<[u8]>::to_vec);
         if let Some(array) = &self.place.array_cell {
             let element = element.as_ref().ok_or(VarError::IsScalar)?;

@@ -52,6 +52,9 @@ fn interp_target_original(
         Ok(path) => path,
         Err(code) => return code,
     };
+    if interp.with_child_path(&path, |_| ()).is_none() {
+        return not_found_original_path(interp, argv[2]);
+    }
     let alias = match arguments.bytes(3) {
         Ok(bytes) => bytes,
         Err(error) => return interp.report_cmd_error(error),
@@ -338,7 +341,8 @@ pub(super) fn not_found_path(interp: &mut Interp, path: &[Vec<u8>]) -> Code {
     let mut m = b"could not find interpreter \"".to_vec();
     m.extend_from_slice(&rendered);
     m.push(b'"');
-    arguments.finish(interp.set_error(&m))
+    let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"INTERP", &rendered]);
+    arguments.finish(interp.error_with_code(&m, &code))
 }
 
 /// `interp limit path limitType ?-option value …?` — query/configure the

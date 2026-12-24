@@ -32,6 +32,9 @@ struct IncrementTarget<'a> {
     root: &'a [u8],
     element: Option<&'a [u8]>,
     originals: Option<(Option<*mut TclObj>, Option<*mut TclObj>, bool)>,
+    /// The array is a compiled local, which a failed lookup does not name in
+    /// its `-errorcode`.
+    slot: bool,
 }
 
 impl Interp {
@@ -85,6 +88,7 @@ impl Interp {
                 root: base,
                 element,
                 originals: None,
+                slot: false,
             },
             (amount, legacy_amount),
             policy,
@@ -152,6 +156,7 @@ impl Interp {
                     root: &captured.root,
                     element: captured.element.as_deref(),
                     originals: Some((Some(original), None, true)),
+                    slot: false,
                 },
                 (amount_owner.as_ref().map(Owned::as_ptr).or(amount), legacy),
                 policy,
@@ -249,6 +254,7 @@ impl Interp {
                         root,
                         element: element.as_deref(),
                         originals: Some(originals),
+                        slot: true,
                     };
                     return self.increment_target_receiver_error(&target, error, policy);
                 }
@@ -299,6 +305,7 @@ impl Interp {
                 root: &captured.root,
                 element: captured.element.as_deref(),
                 originals: Some(originals),
+                slot: slot.is_some(),
             },
             (Some(amount), legacy),
             policy,
@@ -381,8 +388,9 @@ impl Interp {
                 .pending_err
                 .take()
                 .unwrap_or_default();
+            let code = self.var_trace_error(name, b"read", &reason);
+            // From 8.5 the failed read counts as zero, but its error code stays.
             if policy == NativeRmwReadPolicy::RequireContents {
-                let code = self.var_trace_error(name, b"read", &reason);
                 return self.increment_read_error(code);
             }
             None
@@ -539,7 +547,14 @@ impl Interp {
             Ok(name) => name,
             Err(code) => return code,
         };
-        self.increment_receiver_error(&name, target.root, error, policy)
+        let code = self.increment_receiver_error(&name, target.root, error, policy);
+        if target.slot && target.element.is_some() && error == VarError::IsScalar {
+            let message = self.result_bytes();
+            if self.runtime_version() >= tcl_dialect::TclVersion::V8_6 {
+                return self.error_with_code(&message, b"TCL LOOKUP VARNAME");
+            }
+        }
+        code
     }
 
     fn increment_target_read_failure(

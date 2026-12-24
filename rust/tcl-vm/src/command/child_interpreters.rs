@@ -312,16 +312,7 @@ fn interp_hidectl_cmd(vm: &mut Vm, hide: bool, rest: &[Value]) -> Completion<Val
         Ok(bytes) => bytes,
         Err(error) => return completion_from_cmd_error(vm, error),
     };
-    match vm.in_interp(id, |target| {
-        if hide {
-            target.hide_command_bytes(&command, &token)
-        } else {
-            target.expose_own_command_bytes(&command, &token)
-        }
-    }) {
-        Ok(()) => ok(Value::empty()),
-        Err(problem) => problem.into_completion(),
-    }
+    vm.move_command_in_child(id, &command, &token, hide)
 }
 
 pub(crate) struct HiddenInvocationOptions {

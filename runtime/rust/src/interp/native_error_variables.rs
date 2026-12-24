@@ -882,7 +882,12 @@ impl Interp {
         }
         let (info, code) = {
             let exc = self.exc.borrow();
-            (exc.info.clone(), exc.code.clone())
+            let code = if exc.code.is_empty() && !exc.code_explicit {
+                b"NONE".to_vec()
+            } else {
+                exc.code.clone()
+            };
+            (exc.info.clone(), code)
         };
         let Some(info) = info else { return };
         let original = obj::Owned::fresh(new_string(&info));

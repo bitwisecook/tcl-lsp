@@ -576,9 +576,14 @@ fn follow_selected_link_using(
     if link.home == place.home && link.name == place.name && link.elem.is_none() {
         return Ok(None);
     }
-    // An element-on-element chain (`a(b)(c)`) is invalid; keep the outer
-    // element and stop chaining elements (mirrors the frame model).
+    // An array element is never itself an array. A Jim link is a name, whose
+    // outer element is kept.
     let elem = match (place.elem.take(), link.elem) {
+        (Some(_), Some(_))
+            if ns.variable_link_binding == tcl_dialect::VariableLinkBinding::StableCell =>
+        {
+            return Err(VarError::IsScalar);
+        }
         (None, e) => e,
         (outer @ Some(_), _) => outer,
     };

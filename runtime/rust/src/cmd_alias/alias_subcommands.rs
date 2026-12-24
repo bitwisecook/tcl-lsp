@@ -60,14 +60,17 @@ fn interp_alias_original(
     if child.is_some_and(|child| !interp.child_exists(child)) {
         return not_found_original_path(interp, argv[2]);
     }
-    if argv.len() >= 5
-        && !match interp_path(interp, argv[4]) {
+    if let Some(&target) = argv.get(4) {
+        let path = match interp_path(interp, target) {
             Ok(path) => path,
             Err(code) => return code,
+        };
+        if interp.with_child_path(&path, |_| ()).is_none() {
+            return not_found_original_path(interp, target);
         }
-        .is_empty()
-    {
-        return only_single_interp(interp);
+        if !path.is_empty() {
+            return only_single_interp(interp);
+        }
     }
     let Some(recipe) = interp
         .name_policy_protocol()

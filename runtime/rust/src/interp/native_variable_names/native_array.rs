@@ -191,7 +191,9 @@ impl Interp {
         if self.host_refusal_pending() {
             return Err(Code::Error);
         }
-        Ok(captured.element.is_none() && captured.receiver.is_array())
+        Ok(captured.element.is_none()
+            && !captured.receiver.is_element()
+            && captured.receiver.is_array())
     }
     pub(in crate::interp) fn array_make_original_opcode(
         &mut self,

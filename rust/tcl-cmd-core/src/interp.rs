@@ -189,3 +189,33 @@ pub fn child_error_frame(
     (release >= tcl_dialect::TclVersion::V8_6 && line > 1 && !named)
         .then_some(b"\"interp eval\" body".as_slice())
 }
+
+/// The `errorInfo` text 8.4 adds for a hidden command that failed, where later
+/// releases log the call as any other: the words joined as they are, with the
+/// whole text cut at 100 bytes (`TclObjInvoke`).
+#[must_use]
+pub fn hidden_invocation_frame(in_progress: bool, words: &[&[u8]]) -> Vec<u8> {
+    const LIMIT: usize = 100;
+    let mut text = if in_progress {
+        b"\n    invoked from within\n\"".to_vec()
+    } else {
+        b"\n    while invoking\n\"".to_vec()
+    };
+    for (index, word) in words.iter().enumerate() {
+        if index > 0 {
+            text.push(b' ');
+        }
+        text.extend_from_slice(word);
+        if text.len() > LIMIT {
+            let mut end = LIMIT;
+            while text[end] & 0xC0 == 0x80 {
+                end -= 1;
+            }
+            text.truncate(end);
+            text.extend_from_slice(b"...");
+            break;
+        }
+    }
+    text.push(b'"');
+    text
+}

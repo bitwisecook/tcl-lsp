@@ -207,10 +207,10 @@ impl Vm {
             Ok(bytes) => bytes,
             Err(error) => return crate::command::completion_from_cmd_error(self, error),
         };
-        match self.child_hide_by_id(id, &cmd, &token, hide) {
-            Ok(()) => ok(Value::empty()),
-            Err(problem) => problem.into_completion(),
+        if !self.interp_alive(id) {
+            return CommandVisibilityError::InterpreterGone.into_completion();
         }
+        self.move_command_in_child(id, &cmd, &token, hide)
     }
 
     fn child_hidden_names(&self, id: InterpId) -> Completion<Value> {
@@ -375,7 +375,11 @@ impl Vm {
                 .unwrap_or_else(|| self.child_interpreter_not_found(name)),
             None => self.child_wrong_arguments(
                 name,
-                b"invokehidden ?-namespace ns? ?-global? ?--? cmd ?arg ..?",
+                if self.runtime_version() > tcl_dialect::TclVersion::V8_4 {
+                    b"invokehidden ?-namespace ns? ?-global? ?--? cmd ?arg ..?"
+                } else {
+                    b"invokehidden ?-global? ?--? cmd ?arg ..?"
+                },
             ),
         }
     }
@@ -435,24 +439,23 @@ impl Vm {
         }
     }
 
-    /// Hide/expose on the actual reached child command's interpreter identity.
-    fn child_hide_by_id(
+    /// Hide or expose a command of interpreter `id`.
+    pub(crate) fn move_command_in_child(
         &mut self,
         id: InterpId,
         cmd: &[u8],
         token: &[u8],
         hide: bool,
-    ) -> Result<(), CommandVisibilityError> {
-        if !self.interp_alive(id) {
-            return Err(CommandVisibilityError::InterpreterGone);
-        }
-        // This is the `$child hide` spelling of the same public operation.
-        self.in_interp(id, |vm| {
-            if hide {
+    ) -> Completion<Value> {
+        self.call_in_child(id, |vm| {
+            let moved = if hide {
                 vm.hide_command_bytes(cmd, token)
             } else {
                 vm.expose_own_command_bytes(cmd, token)
-            }
+            };
+            moved.map_or_else(CommandVisibilityError::into_completion, |()| {
+                ok(Value::empty())
+            })
         })
     }
 }
