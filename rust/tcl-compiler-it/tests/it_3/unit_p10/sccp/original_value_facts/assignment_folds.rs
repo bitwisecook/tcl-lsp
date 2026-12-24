@@ -170,7 +170,7 @@ fn quoted_expr_with_numeric_var_retains_known_contents() {
 }
 
 #[test]
-fn braced_expr_with_string_var_retains_numeric_comparison_obligations() {
+fn braced_expr_with_string_vars_compares_them_as_strings() {
     crate::install_surfaces();
     let unit = cu("set a alpha; set b beta; set r [expr {$a == $b}]");
     let facts = unit.top_level.semantic_values().unwrap();
@@ -185,13 +185,12 @@ fn braced_expr_with_string_var_retains_numeric_comparison_obligations() {
         [] as [tcl_values::expr::NativeCoercionObligation; 0]
     );
     assert!(
-        !unit
-            .top_level
+        unit.top_level
             .sccp
             .values
             .values()
             .any(|value| { *value == LatticeValue::Const(ConstValue::int(0)) }),
-        "numeric comparison may change shared string representations"
+        "neither operand is a number, so the comparison can be replaced"
     );
 }
 

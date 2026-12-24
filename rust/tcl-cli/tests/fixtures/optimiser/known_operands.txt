@@ -80,6 +80,6 @@ p 5
 === an expression in a called body
 proc p {c} {set x 1; puts [expr {$x + 2}]; puts [expr {$x * 3 + $x}]; return [expr {$x - 9}]}
 puts [p 4]
-=== a variable another file may set
+=== a variable the file never sets
 puts [catch {puts [expr {$requests + 1}]}]; set l [list a b]; puts $l
 set total 2; puts [expr {$requests + $total}]; set l [list a b]; puts $l

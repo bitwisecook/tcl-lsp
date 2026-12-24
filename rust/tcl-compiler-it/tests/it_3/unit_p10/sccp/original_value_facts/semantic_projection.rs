@@ -130,13 +130,13 @@ fn native_result_protocols_do_not_become_contents_only_execution_constants() {
             "tcl8.4",
             "set result [expr {1 / 4.0}]",
             ConstValue::float(0.25),
-            false,
+            true,
         ),
         (
             "jim",
             "set result [expr {1 / 4.0}]",
             ConstValue::float(0.25),
-            false,
+            true,
         ),
         (
             "tcl8.6",
@@ -188,7 +188,7 @@ fn native_result_protocols_do_not_become_contents_only_execution_constants() {
 #[test]
 fn procedure_body_execution_constants_use_retained_preparation() {
     crate::install_surfaces();
-    for (expression, expected_constant) in [("2 + 2", true), ("1 / 4.0", false)] {
+    for (expression, expected_constant) in [("2 + 2", true), ("1 / 4.0", true)] {
         let owner = tcl_registry::model::ingress::static_context_for("tcl8.4");
         let registry = owner.commands();
         let profile = registry.profile().expect("selected profile");

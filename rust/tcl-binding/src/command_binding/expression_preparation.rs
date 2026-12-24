@@ -1389,8 +1389,7 @@ impl SourceCommandBindings {
             && let Some(normal) = outcomes.normal.as_deref()
             && operator_may_raise(proof.witness.tree())
         {
-            let mut failed = super::boxed_source_branch(normal);
-            super::compiled_preflight::materialise_error_storage(&mut failed, context.registry);
+            let failed = super::boxed_source_branch(normal);
             outcomes.add_abrupt(
                 tcl_registry::completion_route::InvocationCompletionRoute::Tcl(
                     tcl_registry::completion::CompletionCode::Error,

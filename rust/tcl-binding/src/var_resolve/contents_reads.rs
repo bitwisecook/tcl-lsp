@@ -29,6 +29,15 @@ use tcl_names::place;
 use tcl_names::place::{CellGeneration, CellOwner, IndexKind, Place, PlaceKind};
 use tcl_registry::facts::FactView;
 
+/// Whether `place` is one of the cells the C core writes while it presents an
+/// error. No other interpreter writes more of them, so no dialect is needed.
+fn is_error_presentation_cell(place: &Place) -> bool {
+    place.cell.is_some()
+        && cell_key(place).is_native_error_storage(tcl_native_model::InvocationDialect::of_profile(
+            tcl_dialect::DialectProfile::plain_tcl(),
+        ))
+}
+
 impl ResolveContext {
     /// Last proved contents write to this binding, independently of root recreation.
     #[must_use]
@@ -185,7 +194,14 @@ impl ResolveContext {
         if place.observed {
             return ContentsPresence::Unknown;
         }
-        self.captured_contents_presence(place)
+        match self.captured_contents_presence(place) {
+            // Any caught error may have bound these cells without a store the
+            // source shows, so they are never proved missing.
+            ContentsPresence::Undefined if is_error_presentation_cell(place) => {
+                ContentsPresence::Unknown
+            }
+            presence => presence,
+        }
     }
 
     /// Actual presence in a captured post-operation world. This does not run a

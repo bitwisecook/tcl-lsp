@@ -40,7 +40,9 @@ fn shadowed_mathfunc_cmd_sub_arg_not_folded() {
     // everywhere in the module — the cmd-sub-argument O101 fold path
     // (try_o101_expr_arg_fold) must not fold `abs(-5)` using builtin
     // semantics.
-    let opts = run_pass("proc ::tcl::mathfunc::abs {x} { return 999 }\nputs [expr {abs(-5)}]");
+    let opts = run_pass_with_mutations(
+        "proc ::tcl::mathfunc::abs {x} { return 999 }\nputs [expr {abs(-5)}]",
+    );
     assert!(
         opts.iter().all(|o| o.code != DiagCode::O101),
         "must not fold a shadowed math function in a cmd-sub argument: {opts:?}",
@@ -48,15 +50,15 @@ fn shadowed_mathfunc_cmd_sub_arg_not_folded() {
 }
 
 #[test]
-fn quoted_expr_cmd_sub_arg_not_folded_under_constants() {
+fn quoted_expr_cmd_sub_arg_folds_under_constants() {
     crate::install_surfaces();
-    // `puts [expr "$a + $b"]` is the quoted form — it uses textual
-    // substitution, so we conservatively never fold it.
+    // `puts [expr "$a + $b"]` substitutes its text first, and the
+    // expression that text spells is constant.
     let opts = run_pass("set a 3\nset b 4\nputs [expr \"$a + $b\"]");
     assert!(
         opts.iter()
-            .all(|o| !(o.code == DiagCode::O101 && o.replacement == "7")),
-        "quoted expr must not fold under constants, got {opts:?}",
+            .any(|o| o.code == DiagCode::O101 && o.replacement == "7"),
+        "expected O101 folding the quoted expr to 7, got {opts:?}",
     );
 }
 

@@ -289,40 +289,43 @@ fn top_level_foreach_inlined() {
     );
 }
 
-// Frozen for/while (command-subst conditions)
+// `for` and `while` with a command as their condition
 
-#[test]
-fn frozen_for_cmd_subst_condition() {
-    crate::install_surfaces();
-    let src = "proc frozen {} { for {set i 0} {[expr {$i < 10}]} {incr i} { puts $i } }";
-    let ir = ir_for(src);
-    let cfg = build_cfg(&ir, false);
-    let proc_cfg = cfg
-        .procedures
-        .get(&fixture_id(&cfg.procedures, "::frozen"))
-        .expect("authored fixture body");
-    let has_barrier = proc_cfg.blocks.values().any(|b| {
-        b.statements.iter().any(
-            |s| matches!(s, Statement::Barrier { reason, .. } if reason.contains("frozen for")),
-        )
-    });
-    assert!(has_barrier);
+/// Whether the body of `::f` in `src` shows no branch: its loop is one opaque
+/// command.
+fn keeps_the_loop_opaque(src: &str) -> bool {
+    let cfg = build_cfg(&ir_for(src), false);
+    !cfg.procedures
+        .get(&fixture_id(&cfg.procedures, "::f"))
+        .expect("authored fixture body")
+        .blocks
+        .values()
+        .any(|block| matches!(block.terminator, Some(Terminator::Branch { .. })))
 }
 
+/// An unbraced `[cond]` runs once, before the loop, so the loop stays opaque.
+/// A braced one runs on every pass, so analysis sees the loop's blocks.
 #[test]
-fn frozen_while_cmd_subst_condition() {
+fn a_loop_is_opaque_when_its_command_condition_runs_once() {
     crate::install_surfaces();
-    let src = "proc frozen_while {} { set i 0; while {[expr {$i < 10}]} { incr i } }";
-    let ir = ir_for(src);
-    let cfg = build_cfg(&ir, false);
-    let proc_cfg = cfg
-        .procedures
-        .get(&fixture_id(&cfg.procedures, "::frozen_while"))
-        .expect("authored fixture body");
-    let has_barrier = proc_cfg.blocks.values().any(|b| {
-        b.statements.iter().any(
-            |s| matches!(s, Statement::Barrier { reason, .. } if reason.contains("frozen while")),
-        )
-    });
-    assert!(has_barrier);
+    for (src, opaque) in [
+        (
+            "proc f {} { for {set i 0} [expr {$i < 10}] {incr i} { puts $i } }",
+            true,
+        ),
+        (
+            "proc f {} { set i 0; while [expr {$i < 10}] { incr i } }",
+            true,
+        ),
+        (
+            "proc f {} { for {set i 0} {[expr {$i < 10}]} {incr i} { puts $i } }",
+            false,
+        ),
+        (
+            "proc f {} { set i 0; while {[expr {$i < 10}]} { incr i } }",
+            false,
+        ),
+    ] {
+        assert_eq!(keeps_the_loop_opaque(src), opaque, "{src}");
+    }
 }

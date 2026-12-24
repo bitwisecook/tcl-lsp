@@ -275,21 +275,7 @@ pub(super) fn unobserved_read_result(
         .source_variables
         .read_is_definitely_missing(access, registry)
     {
-        // A script that sources this file may have set a namespace variable
-        // the file itself never writes.
-        let set_elsewhere = state.baseline.native_entry.is_none()
-            && crate::var_resolve::canonical_binding_value_key(access)
-                .is_some_and(|key| key.is_namespace_storage())
-            && state.source_variables.contents_origin(access)
-                == crate::var_resolve::ContentsOrigin::Incoming;
-        return SourceOutcomes::invocation(
-            state,
-            if set_elsewhere {
-                Route::TclAlternatives(&[CompletionCode::Ok, CompletionCode::Error])
-            } else {
-                Route::Tcl(CompletionCode::Error)
-            },
-        );
+        return SourceOutcomes::invocation(state, Route::Tcl(CompletionCode::Error));
     }
     let mut outcomes = if let Some(value) =
         state.source_variables.literal_contents_at(access, registry)

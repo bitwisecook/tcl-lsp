@@ -301,17 +301,6 @@ fn a_loop_that_never_runs_keeps_the_values_after_it() {
     }
 }
 
-/// A variable the file never sets may come from another file, so what follows
-/// a read of it still runs.
-#[test]
-fn a_read_of_a_variable_the_file_never_sets_keeps_the_values_after_it() {
-    let source = "puts [expr {$requests + 1}]; set x 1; puts $x\n";
-    for release in RELEASES {
-        let rewritten = optimised(source, &format!("tcl{release}")).expect("a rewrite");
-        assert!(rewritten.contains("; puts 1\n"), "{release}: {rewritten}");
-    }
-}
-
 #[test]
 fn loops_that_test_a_command_keep_their_programs_alike() {
     assert_programs_run_alike(include_str!("fixtures/optimiser/command_conditions.txt"));
