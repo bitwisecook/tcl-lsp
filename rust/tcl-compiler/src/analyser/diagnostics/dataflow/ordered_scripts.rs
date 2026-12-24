@@ -21,6 +21,7 @@
 use std::borrow::Cow;
 
 use rustc_hash::{FxHashMap, FxHashSet};
+use std::borrow::Cow;
 use tcl_core_types::Code;
 use tcl_dialect::EscapeSyntax;
 use tcl_lexer::{SourceMap, Span, Token, TokenType, word_parts};
@@ -599,8 +600,9 @@ impl Reads<'_> {
         };
         self.work_left = left;
         let config = self.analyser.lexer_config();
+        let map = map_of(self.map, text, base);
         for seg in segment_commands_with_offset_and_config(text, base, config) {
-            let tokens = CommandTokens::from_segmented(self.map, config, &seg);
+            let tokens = CommandTokens::from_segmented(&map, config, &seg);
             self.command(
                 &tokens.word_exprs,
                 InvocationTokens::Script(seg.arg_tokens()),
@@ -766,7 +768,8 @@ impl Reads<'_> {
         let [segment] = segments.as_slice() else {
             return None;
         };
-        let tokens = CommandTokens::from_segmented(self.map, config, segment);
+        let map = map_of(self.map, script, base + start + 1);
+        let tokens = CommandTokens::from_segmented(&map, config, segment);
         let (head, args) = tokens.word_exprs.split_first()?;
         let lookup = resolved_head(self.analyser, head, 0)?;
         let source_head = effective_invocation_word(head, &config, self.analyser.word_rules());
@@ -1014,7 +1017,10 @@ impl Reads<'_> {
             .map(|(_, (text, token))| {
                 if case.fallthrough_body == Some(text) {
                     Some(None)
-                } else if token.kind == TokenType::Str && self.map.token_text(*token) == text {
+                } else if token.kind == TokenType::Str
+                    && !crate::carried::is_carried(token.span)
+                    && self.map.token_text(*token) == text
+                {
                     Some(Some(CaseScript::Text(
                         text,
                         token.span.start() + u32::from(token.content_offset),
@@ -1379,7 +1385,8 @@ impl Reads<'_> {
         let [command] = commands.as_slice() else {
             return false;
         };
-        let tokens = CommandTokens::from_segmented(self.map, config, command);
+        let map = map_of(self.map, text, start);
+        let tokens = CommandTokens::from_segmented(&map, config, command);
         let [head] = tokens.word_exprs.as_slice() else {
             return false;
         };
@@ -2089,6 +2096,17 @@ fn arguments(words: &[WordExpr]) -> Vec<InvocationWord<'_>> {
         .iter()
         .map(crate::registry_invocation::invocation_word)
         .collect()
+}
+
+/// The buffer the positions in `text`, a script that starts at `base`, are read
+/// from: the document, or `text` itself where the script is carried and no
+/// document holds it ([`crate::carried`]).
+fn map_of<'t>(document: &'t SourceMap<'t>, text: &'t str, base: u32) -> Cow<'t, SourceMap<'t>> {
+    if crate::carried::is_carried_position(base) {
+        Cow::Owned(SourceMap::new(text).with_base(base, 0, 0))
+    } else {
+        Cow::Borrowed(document)
+    }
 }
 
 fn source_literal_word(word: &WordExpr, origin: u32) -> Option<(&str, u32)> {
