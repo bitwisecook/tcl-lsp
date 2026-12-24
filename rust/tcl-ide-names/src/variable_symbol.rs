@@ -23,6 +23,7 @@
 //! naming policy. These helpers issue no cell lifetime, current value, alias
 //! execution, normal-completion or native-compilation capability.
 
+use crate::named_variables::named_occurrences;
 use std::ops::ControlFlow;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::signature_scan::variable_symbol::{
@@ -85,6 +86,9 @@ pub fn select<'a>(
 /// successful store. Refactoring continues to use the original-only selector.
 pub enum NavigationVariable<'a> {
     Original(&'a SignatureSourceVariableOccurrence),
+    /// A word the frame's own rules relate to a variable, where the analysis
+    /// cannot follow the frame's bindings.
+    Named(Box<SignatureSourceVariableOccurrence>),
     LogicalRootSourceReference(LogicalRootSourceReference<'a>),
     NativeRootSourceReference(NativeRootSourceReference<'a>),
     Alias(Box<OriginalVariableAliasTemplate>),
@@ -131,6 +135,7 @@ impl NavigationVariable<'_> {
     pub fn declaration_spans(&self, analysis: &AnalysisResult) -> Vec<Span> {
         match self {
             Self::Original(occurrence) => declaration_spans(analysis, occurrence.symbol()),
+            Self::Named(occurrence) => declaration_spans(analysis, occurrence.symbol()),
             Self::LogicalRootSourceReference(_) | Self::NativeRootSourceReference(_) => Vec::new(),
             Self::Alias(template) => declaration_spans(analysis, template.target_symbol()),
             Self::LogicalFormal { procedure, ordinal } => {
@@ -150,6 +155,12 @@ impl NavigationVariable<'_> {
         match self {
             Self::LogicalRootSourceReference(_) | Self::NativeRootSourceReference(_) => Vec::new(),
             Self::Original(occurrence) => alias_template_reference_spans(
+                source,
+                analysis,
+                occurrence.symbol(),
+                include_declaration,
+            ),
+            Self::Named(occurrence) => alias_template_reference_spans(
                 source,
                 analysis,
                 occurrence.symbol(),
@@ -190,6 +201,7 @@ impl NavigationVariable<'_> {
     pub fn hover_text(&self, analysis: &AnalysisResult) -> Option<String> {
         match self {
             Self::Original(occurrence) => hover_text(analysis, occurrence),
+            Self::Named(occurrence) => hover_text(analysis, occurrence),
             Self::LogicalRootSourceReference(_) | Self::NativeRootSourceReference(_) => None,
             Self::Alias(template) => Some(format!(
                 "**Variable** `{}`\n\nConditional variable alias → `{}`. The original declaration relates these names. Target element, successful alias and binding continuity are unproved.",
@@ -230,6 +242,53 @@ pub fn navigation_reference_spans(
 /// definitive; no display-name or same-named command fallback is permitted.
 /// Logical callers retain their separate authored navigation consumer.
 pub fn select_navigation<'a>(
+    source: &str,
+    analysis: &'a AnalysisResult,
+    line: u32,
+    character: u32,
+    resolution: crate::call_resolution::CallResolution<'_>,
+) -> ControlFlow<Option<NavigationVariable<'a>>> {
+    let proved = select_proved_navigation(source, analysis, line, character, resolution);
+    if matches!(proved, ControlFlow::Break(Some(_))) {
+        return proved;
+    }
+    named_occurrence_at(source, analysis, line, character).map_or(proved, |occurrence| {
+        ControlFlow::Break(Some(NavigationVariable::Named(Box::new(occurrence))))
+    })
+}
+
+/// The by-name occurrence under the cursor whose variable this document
+/// declares.
+fn named_occurrence_at(
+    source: &str,
+    analysis: &AnalysisResult,
+    line: u32,
+    character: u32,
+) -> Option<SignatureSourceVariableOccurrence> {
+    let offset = tcl_ide_model::original_context::CurrentSourcePosition::capture_variable(
+        source, analysis, line, character,
+    )?
+    .offset();
+    let named = named_occurrences(analysis);
+    // Only a named word can declare a variable the proved lookup left out.
+    if !named
+        .iter()
+        .any(SignatureSourceVariableOccurrence::is_declaration)
+    {
+        return None;
+    }
+    named
+        .into_iter()
+        .chain(analysis.original_variable_symbols.iter().cloned())
+        .filter(|occurrence| {
+            occurrence.span().start() <= offset && offset < occurrence.span().end()
+        })
+        // `$k` in `$a($k)` is nearer than `$a`.
+        .min_by_key(|occurrence| occurrence.span().len())
+        .filter(|occurrence| !declaration_spans(analysis, occurrence.symbol()).is_empty())
+}
+
+fn select_proved_navigation<'a>(
     source: &str,
     analysis: &'a AnalysisResult,
     line: u32,
@@ -710,17 +769,44 @@ pub fn declaration_spans(
     analysis: &AnalysisResult,
     symbol: &SignatureSourceVariableSymbol,
 ) -> Vec<Span> {
-    spans(analysis, symbol, true, false)
+    let proved = spans(analysis, symbol, true, false);
+    // The first word that writes or links the name declares it, unless only a
+    // procedure's body holds it and a proved declaration stands outside.
+    let in_body = |span: &Span| analysis.offset_is_inside_any_definition_body(span.start());
+    named_occurrences(analysis)
+        .iter()
+        .find(|occurrence| occurrence.is_declaration() && occurrence.symbol() == symbol)
+        .map(SignatureSourceVariableOccurrence::span)
+        .filter(|named| {
+            proved
+                .iter()
+                .all(|span| named.start() < span.start() && (!in_body(named) || in_body(span)))
+        })
+        .map_or(proved, |named| vec![named])
 }
 
 /// Exact occurrence extents, with an explicit declaration inclusion policy.
+/// Words related by name alone are listed too.
 #[must_use]
 pub fn reference_spans(
     analysis: &AnalysisResult,
     symbol: &SignatureSourceVariableSymbol,
     include_declaration: bool,
 ) -> Vec<Span> {
-    spans(analysis, symbol, include_declaration, true)
+    let declarations = declaration_spans(analysis, symbol);
+    let mut spans = spans(analysis, symbol, include_declaration, true);
+    spans.extend(
+        named_occurrences(analysis)
+            .iter()
+            .filter(|occurrence| {
+                occurrence.symbol() == symbol
+                    && (include_declaration || !declarations.contains(&occurrence.span()))
+            })
+            .map(SignatureSourceVariableOccurrence::span),
+    );
+    spans.sort_by_key(|span| (span.start(), span.end()));
+    spans.dedup();
+    spans
 }
 
 fn spans(

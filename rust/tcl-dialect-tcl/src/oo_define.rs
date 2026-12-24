@@ -311,6 +311,19 @@ pub(crate) fn oo_define_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
     }
 }
 
+/// Every role of an `oo::define` / `oo::objdefine` call. The target names an
+/// existing class or object command (tclsh 8.6.18 / 9.0.4: `oo::define Nope {}`
+/// raises `Nope does not refer to an object`), so it is a command reference.
+pub(crate) fn oo_definer_layout_roles(
+    args: tcl_registry::InvocationArguments<'_>,
+    options: tcl_registry::resolved_invocation::InvocationOptions<'_, '_>,
+) -> Option<Vec<(u8, ArgRole)>> {
+    let mut roles = oo_define_layout_roles(args, options)?;
+    roles.insert(0, (0, ArgRole::CommandName));
+    Some(roles)
+}
+
+/// The definition-script words of such a call.
 pub(crate) fn oo_define_layout_roles(
     args: tcl_registry::InvocationArguments<'_>,
     _options: tcl_registry::resolved_invocation::InvocationOptions<'_, '_>,
@@ -431,8 +444,8 @@ pub fn spec() -> CommandSpec {
         surface: Some(SpecSurface::TCL86_PLUS),
         arity: Arity::at_least(2),
         arg_roles: &[(0, ArgRole::Name)],
-        arg_role_layout_resolver: Some(oo_define_layout_roles),
-        arg_role_resolver_roles: &[ArgRole::Body],
+        arg_role_layout_resolver: Some(oo_definer_layout_roles),
+        arg_role_resolver_roles: &[ArgRole::CommandName, ArgRole::Body],
         return_type: Some(TclType::String),
         // Every body argument that `oo_define_layout_roles`
         // surfaces is a TclOO definition / dispatch body, never a

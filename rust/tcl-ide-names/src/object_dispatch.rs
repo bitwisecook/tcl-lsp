@@ -24,7 +24,7 @@ use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::original_context::CurrentSourcePosition;
 use tcl_lexer::LineIndex;
-use tcl_registry::definer::DeclaredMemberVisibility;
+use tcl_registry::definer::{DeclaredMemberVisibility, MethodReach};
 
 /// Original linked command heads select their retained method declaration.
 /// Constructor and destructor keywords retain their own declaration path.
@@ -348,30 +348,50 @@ fn original_internal_dispatch(
     command: &tcl_source::segment::SegmentedCommand,
     current: &CurrentSourceContext<'_>,
 ) -> bool {
-    use tcl_binding::registry_invocation::source_structure;
-    let context = current.context();
-    source_structure::source_registry_words(source, analysis, command).and_then(|words| {
-        words.with_source_schema(&context, |schema| {
-            schema
-                .semantics
-                .traits
-                .contains(tcl_registry::Traits::TCLOO_SELF_DISPATCH)
-        })
-    }) == Some(true)
+    head_traits(source, analysis, command, current)
+        .contains(tcl_registry::Traits::TCLOO_SELF_DISPATCH)
 }
 
-/// Whether `offset` is in the selector slot of a written self-dispatch
-/// (`my |`, `my na|`), read from the head's registry trait. Syntax only: it
-/// names no receiver.
-#[must_use]
-pub fn at_self_dispatch_selector(source: &str, analysis: &AnalysisResult, offset: u32) -> bool {
-    let Some(current) = CurrentSourceContext::capture(source, analysis) else {
-        return false;
-    };
-    find_self_dispatch_selector(source, analysis, &current, offset, true, |_, internal| {
-        internal.then_some(())
+fn head_traits(
+    source: &str,
+    analysis: &AnalysisResult,
+    command: &tcl_source::segment::SegmentedCommand,
+    current: &CurrentSourceContext<'_>,
+) -> tcl_registry::Traits {
+    tcl_binding::registry_invocation::source_structure::source_registry_words(
+        source, analysis, command,
+    )
+    .and_then(|words| {
+        words.with_source_schema(&current.context(), |schema| schema.semantics.traits)
     })
-    .is_some()
+    .unwrap_or_default()
+}
+
+/// The methods a word at `offset` may name when it is the selector of a
+/// written dispatch on the current object (`my |`, `[self] |`) or of a prefix
+/// that builds one (`callback |`). Syntax only: it names no receiver.
+#[must_use]
+pub fn self_dispatch_selector_reach(
+    source: &str,
+    analysis: &AnalysisResult,
+    offset: u32,
+) -> Option<MethodReach> {
+    let current = CurrentSourceContext::capture(source, analysis)?;
+    find_self_dispatch_selector(
+        source,
+        analysis,
+        &current,
+        offset,
+        true,
+        |command, internal| {
+            if internal {
+                Some(MethodReach::SelfDispatch)
+            } else {
+                command_head_is_self_receiver(source, analysis, command, &current)
+                    .then_some(MethodReach::ObjectCommand)
+            }
+        },
+    )
 }
 
 fn find_self_dispatch_selector<T>(
@@ -383,6 +403,8 @@ fn find_self_dispatch_selector<T>(
     mut select: impl FnMut(&tcl_source::segment::SegmentedCommand, bool) -> Option<T>,
 ) -> Option<T> {
     let mut found = None;
+    let image = tcl_lexer::SourceImage::document(source);
+    let map = tcl_lexer::SourceMap::from_image(&image);
     tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
@@ -392,7 +414,7 @@ fn find_self_dispatch_selector<T>(
                 None if allow_empty => command.argv.first().is_some_and(|head| {
                     crate::original_oo::instance_completion::completion_gap(
                         source,
-                        head.span.end(),
+                        tcl_lexer::word_span(&map, *head).end(),
                         offset,
                         current.config(),
                     )
@@ -402,7 +424,10 @@ fn find_self_dispatch_selector<T>(
             if !at_selector {
                 return false;
             }
-            let internal = original_internal_dispatch(source, analysis, command, current);
+            let internal = head_traits(source, analysis, command, current).intersects(
+                tcl_registry::Traits::TCLOO_SELF_DISPATCH
+                    | tcl_registry::Traits::BUILDS_SELF_METHOD_PREFIX,
+            );
             found = select(command, internal);
             found.is_some()
         },

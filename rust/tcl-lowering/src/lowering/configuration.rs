@@ -24,6 +24,7 @@ use super::{
     OriginalBodyLoweringCache, SourceBodyMode, SourceEntryOrigin, StandaloneSourceInput, WordSpace,
 };
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 use tcl_binding::command_binding::SourceAnalysisOptions;
 use tcl_binding::command_binding::ir::Module;
 use tcl_model::alias::CommandAliasMap;
@@ -91,7 +92,7 @@ impl<'r> Lowerer<'r> {
             original_body_word_source: None,
             module_source_bindings: None,
             compilation_scope: tcl_runtime_api::SourceCompilationScope::WholeModule,
-            trusted_package_loaders: Vec::new(),
+            trusted_package_loaders: Arc::default(),
             trusted_source_modules: Vec::new(),
             unknown_entry: false,
             host_command_table: HostCommandTable::Catalogue,
@@ -445,7 +446,7 @@ impl<'r> Lowerer<'r> {
         self.invocation_realm = options.invocation_realm;
         self.incoming_formals = options.incoming_formals.to_vec();
         self.source_declared_commands = options.declared_commands.cloned();
-        self.trusted_package_loaders = options.trusted_package_loaders.to_vec();
+        self.trusted_package_loaders = options.trusted_package_loaders.into();
         self.trusted_source_modules = options.trusted_source_modules.to_vec();
         self.unknown_entry = options.unknown_entry;
         self.host_command_table = HostCommandTable::of(options.host_extensible_command_table);

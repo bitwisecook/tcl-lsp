@@ -23,6 +23,7 @@
 //! name and converted to a typed IR statement.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
 use tcl_lexer::TokenType;
@@ -357,7 +358,7 @@ pub struct Lowerer<'r> {
     module_source_bindings: Option<Box<RetainedSourceBodyInventory>>,
     compilation_scope: tcl_runtime_api::SourceCompilationScope,
     /// Explicit driver-supplied standard-distribution loader contracts.
-    trusted_package_loaders: Vec<TrustedPackageLoader>,
+    trusted_package_loaders: Arc<[TrustedPackageLoader]>,
     trusted_source_modules: Vec<tcl_model::input::TrustedSourceModuleLoader>,
     /// Whether prior interpreter history prevents a fresh entry proof.
     unknown_entry: bool,

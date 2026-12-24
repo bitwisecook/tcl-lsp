@@ -121,10 +121,12 @@ impl Lowerer<'_> {
         // Static authoring uses a fresh standard-distribution entry. Runtime
         // compilation has no authority to assert an installed package loader.
         if self.source_entry_origin == SourceEntryOrigin::Authoring && !self.target.is_bytecode() {
-            self.trusted_package_loaders = tcl_binding::command_binding::stock_distribution_loaders(
-                self.registry,
-                self.module.dialect_profile,
-            );
+            self.trusted_package_loaders =
+                tcl_binding::command_binding::stock_distribution_loaders(
+                    self.registry,
+                    self.module.dialect_profile,
+                )
+                .into();
         }
         self.module.plain_command_dispatch = self.target.is_trace_visible();
         self.module.facts.source_entry = tcl_binding::command_binding::SourceAnalysisEntry {

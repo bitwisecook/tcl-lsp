@@ -123,7 +123,9 @@ use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::positions::{byte_offset_at, span_to_range};
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_ide_model::{dispatch_regions, executable_regions};
-use tcl_ide_names::{declarations, method_receivers, receiver_identity, variable_queries};
+use tcl_ide_names::{
+    call_resolution, declarations, method_receivers, receiver_identity, variable_queries,
+};
 use tcl_ide_nav::references::{self, collect_member_bodies_scoped, strip_var_decoration};
 use tcl_lexer::{LineIndex, Span, TokenType};
 use tcl_model::class_members::MemberSide;
@@ -326,6 +328,10 @@ fn unproved_definition_member_reference(
     target: MethodRenameTarget<'_>,
     line_index: &LineIndex,
 ) -> Option<RenameRefusal> {
+    // A caller editing by name checks every written mention of the member.
+    if analysis.is_name_advice() {
+        return None;
+    }
     let mut unproved = None;
     for name in target.family {
         let inventory = analysis.all_classes.get(name).and_then(|class| {
@@ -411,6 +417,7 @@ fn computed_method_selector(
         });
     let Some(selector) = selector else {
         return (coverage != executable_regions::PotentialSourceVisit::Complete
+            && !analysis.is_name_advice()
             && !target.family.is_empty())
         .then(|| incomplete_hazard_census(source, line_index, target.method));
     };
@@ -769,6 +776,7 @@ fn dispatch_hazard(
         coverage
     };
     if hazard.is_none()
+        && !analysis.is_name_advice()
         && (coverage != executable_regions::PotentialSourceVisit::Complete
             || self_coverage != executable_regions::PotentialSourceVisit::Complete)
     {
@@ -1087,11 +1095,48 @@ pub fn namespace_variable_rename_hazard(
             return;
         }
     };
-    let coverage = walk_document(source, dialect, analysis, &mut visit);
+    let coverage = executable_regions::visit_checked_analysis_executable_commands_proving(
+        source,
+        analysis,
+        &mut |command, _, _| {
+            visit(command);
+            false
+        },
+        |command| calls_document_procedure(source, analysis, command),
+    );
     if hazard.is_none() && coverage != executable_regions::PotentialSourceVisit::Complete {
         return Some(incomplete_hazard_census(source, line_index, cell));
     }
     namespace_variable_hazard_refusal(source, line_index, cell, hazard)
+}
+
+/// Whether the command at `command` calls a procedure this document declares.
+/// The census walks that procedure's body itself, so the call hides nothing.
+fn calls_document_procedure(source: &str, analysis: &AnalysisResult, command: Span) -> bool {
+    let Some(head) = call_resolution::invocation_head_at(analysis, command.start()) else {
+        return false;
+    };
+    let by_name;
+    let view = if analysis.allows_lexical_declaration_advice() {
+        analysis
+    } else {
+        by_name = analysis.for_name_advice();
+        &by_name
+    };
+    let namespace = call_resolution::namespace_context_at(
+        &view.global_scope,
+        command.start(),
+        &view.namespace_overrides,
+    );
+    call_resolution::resolve_called_proc(
+        view,
+        source,
+        &namespace,
+        &head.name,
+        command.start(),
+        call_resolution::CallResolution::document_only(),
+    )
+    .is_some()
 }
 
 /// A computed namespace word beside a literal cell word spelling the cell's

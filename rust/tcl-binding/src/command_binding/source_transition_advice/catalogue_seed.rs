@@ -29,7 +29,7 @@ pub(super) struct AdviceCatalogueSeed {
     cells: crate::command_binding::SharedSourceInventory<
         rustc_hash::FxHashMap<ByteCommandSlot, AdviceCell>,
     >,
-    namespaces: BTreeSet<ByteNamespacePath>,
+    namespaces: crate::command_binding::SharedSourceInventory<BTreeSet<ByteNamespacePath>>,
     namespace_exports: BTreeMap<ByteNamespacePath, Vec<NameBytes>>,
 }
 
@@ -41,7 +41,9 @@ impl AdviceCatalogueSeed {
     > {
         self.cells.clone()
     }
-    pub(super) fn namespaces(&self) -> BTreeSet<ByteNamespacePath> {
+    pub(super) fn namespaces(
+        &self,
+    ) -> crate::command_binding::SharedSourceInventory<BTreeSet<ByteNamespacePath>> {
         self.namespaces.clone()
     }
     pub(super) fn namespace_exports(&self) -> BTreeMap<ByteNamespacePath, Vec<NameBytes>> {
@@ -50,7 +52,7 @@ impl AdviceCatalogueSeed {
     pub(super) fn build(context: &ContextRegistry, policy: &AdviceNamingPolicy) -> Option<Self> {
         let mut seed = Self {
             cells: rustc_hash::FxHashMap::default().into(),
-            namespaces: BTreeSet::from([ByteNamespacePath::root()]),
+            namespaces: BTreeSet::from([ByteNamespacePath::root()]).into(),
             namespace_exports: BTreeMap::new(),
         };
         for command in context.commands().facts().command_names() {
