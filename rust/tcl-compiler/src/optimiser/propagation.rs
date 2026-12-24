@@ -1140,7 +1140,7 @@ fn oo_method_constants(
             proven_pure_parameters: false,
         }),
     );
-    sccp_constants_from(&sccp, &fu.ssa)
+    without_early_reads(sccp_constants_from(&sccp, &fu.ssa), fu)
 }
 
 /// Fold the command substitutions in every `TclOO` method body that the
@@ -1468,7 +1468,7 @@ fn constants_with_builtin_folds(
     for (name, text) in sccp_constants_from(&rerun, &fu.ssa) {
         constants.entry(name).or_insert(text);
     }
-    constants
+    without_early_reads(constants, fu)
 }
 
 /// Whether any statement in the unit assigns a whole-word `[cmd …]`
@@ -3350,7 +3350,7 @@ pub(super) fn simple_var_ref(text: &str) -> Option<&str> {
 /// decimal-integer-shaped or matches the safe-word grammar.
 /// Rejects anything containing Tcl metacharacters that would
 /// introduce new substitutions.
-fn is_value_safe_bare_word(value: &str) -> bool {
+pub(super) fn is_value_safe_bare_word(value: &str) -> bool {
     if value.is_empty() {
         return false;
     }
@@ -3409,8 +3409,26 @@ fn sccp_value_literal(
     }
 }
 
+/// The variables of `fu` that are one constant wherever they are read. One
+/// that a read may find before it is set is not: that read raises.
 pub(super) fn sccp_constants_for(fu: &FunctionUnit) -> std::collections::HashMap<String, String> {
-    sccp_constants_from(&fu.sccp, &fu.ssa)
+    let constants = sccp_constants_from(&fu.sccp, &fu.ssa);
+    without_early_reads(constants, fu)
+}
+
+/// `constants` but for each variable a read may find before it is set. A
+/// parameter that every call gives one value is set at entry.
+fn without_early_reads(
+    mut constants: std::collections::HashMap<String, String>,
+    fu: &FunctionUnit,
+) -> std::collections::HashMap<String, String> {
+    for key in super::helpers::expr_simplify::read_without_a_value(fu) {
+        let given = matches!(fu.sccp.values.get(&key), Some(LatticeValue::Const(_)));
+        if key.1 == 0 && !given {
+            constants.remove(fu.ssa.var_name(key.0));
+        }
+    }
+    constants
 }
 
 /// [`sccp_constants_for`]'s projection, over an explicitly-supplied lattice.
