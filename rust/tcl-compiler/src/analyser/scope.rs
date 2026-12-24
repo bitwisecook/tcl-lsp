@@ -940,15 +940,6 @@ impl Analyser {
                         event_sites,
                         &mut runtime_eval,
                     );
-                } else if tok.kind == TokenType::ExprSugar {
-                    collect_expr_reads(
-                        &self.source,
-                        *tok,
-                        registry,
-                        lexer_config,
-                        &mut extra,
-                        &mut runtime_eval,
-                    );
                 } else if let Some(capture) = event_sites {
                     capture_array_index_substitutions(
                         &self.source,
@@ -960,18 +951,21 @@ impl Analyser {
                     );
                 }
             }
-            // Braced expr arguments.
-            for (i, arg) in cmd.argv.iter().enumerate().skip(1) {
-                if arg.kind == tcl_lexer::TokenType::Str && expr_idx.contains(&(i - 1)) {
-                    collect_expr_reads(
-                        &self.source,
-                        *arg,
-                        registry,
-                        lexer_config,
-                        &mut extra,
-                        &mut runtime_eval,
-                    );
-                }
+            // Braced expr arguments, and Jim's `$(…)`.
+            let braced = cmd.argv.iter().enumerate().skip(1);
+            let braced = braced
+                .filter(|(i, arg)| arg.kind == TokenType::Str && expr_idx.contains(&(i - 1)))
+                .map(|(_, arg)| arg);
+            let sugar = cmd.all_tokens.iter();
+            for arg in braced.chain(sugar.filter(|tok| tok.kind == TokenType::ExprSugar)) {
+                collect_expr_reads(
+                    &self.source,
+                    *arg,
+                    registry,
+                    lexer_config,
+                    &mut extra,
+                    &mut runtime_eval,
+                );
             }
             // Registry `VarRead`-role name words of this command itself
             // (`info exists m`, `array get m`) — a use site of `m` exactly as
