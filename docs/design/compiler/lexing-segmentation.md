@@ -106,6 +106,12 @@ Key fields:
 **Variable references in texts:**
 `Var` tokens are wrapped in `${…}` form: `$x` → `texts[i] = "${x}"`.
 
+**Names spelled with character codes:**
+a one-token word such as `\x6e` gives `texts[i] = "n"`, the variable or command
+Tcl sees (`decoded_identifier`, #3372). Rewrites print this text without quotes,
+so only a word that decodes to letters, digits, `_`, `:` and parentheses is
+decoded. `a\ b` keeps its source spelling.
+
 ### Argument expansion `{*}` and dialect gating
 
 `{*}` is the Tcl 8.5+ argument-expansion prefix.  When enabled, the
