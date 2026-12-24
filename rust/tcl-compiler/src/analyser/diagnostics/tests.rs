@@ -8029,10 +8029,8 @@ fn the_existence_branch_fact_is_stored_once() {
         .filter(|d| d.code == DiagCode::I230)
         .map(|d| d.message.as_str())
         .collect();
-    assert!(
-        reported.len() == 1 && reported[0].contains("never_set"),
-        "{reported:?}"
-    );
+    // Another iRule on the connection may set either (#3453).
+    assert!(reported.is_empty(), "{reported:?}");
 }
 
 /// I231 on an opaque `switch` reports each arm whose body no member of the

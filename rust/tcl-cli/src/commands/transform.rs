@@ -140,7 +140,10 @@ fn read_all_irules(paths: &[String], recursive: bool) -> anyhow::Result<Option<V
     // The reader takes standard input for an empty list.
     anyhow::ensure!(!files.is_empty(), "--all-irules names no iRules");
     if let Some(missing) = files.iter().find(|file| !file.exists()) {
-        anyhow::bail!("--all-irules: no such file or directory: {}", missing.display());
+        anyhow::bail!(
+            "--all-irules: no such file or directory: {}",
+            missing.display()
+        );
     }
     // A configuration may have any name.
     let bigip = Some(tcl_lsp_core::profile_for_dialect("f5-bigip"));

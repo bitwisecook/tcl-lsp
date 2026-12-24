@@ -599,8 +599,13 @@ pub fn minify_tcl_aggressive_with(
     } else {
         OtherIrules::Unknown
     };
-    let optimisations =
-        tcl_compiler::optimiser::manager::optimise_declaring(source, &[], registry, Some(profile), &beside);
+    let optimisations = tcl_compiler::optimiser::manager::optimise_declaring(
+        source,
+        &[],
+        registry,
+        Some(profile),
+        &beside,
+    );
     let opt_count = optimisations.iter().filter(|o| !o.hint_only).count();
     let opt_edits: Vec<Edit> = optimisations
         .iter()

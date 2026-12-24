@@ -163,7 +163,13 @@ pub fn comment_above(source: &str, stmt: Span, comment: &str) -> Option<(Span, S
     }
     let before = source.get(..start)?;
     let anchor = before.trim_end_matches([' ', '\t']);
-    let opener = anchor.chars().next_back()?;
+    let Some(opener) = anchor.chars().next_back() else {
+        // The first statement of the document: the edit takes its first
+        // character, so that it overlaps an edit of the statement.
+        let first = source[start..].chars().next()?;
+        let end = u32::try_from(start + first.len_utf8()).ok()?;
+        return Some((Span::new(stmt.start(), end), format!("{comment}\n{first}")));
+    };
     let line = &before[before.rfind('\n').map_or(0, |at| at + 1)..];
     let indent = &line[..line.len() - line.trim_start().len()];
     let mut from = anchor.len() - opener.len_utf8();
@@ -333,6 +339,7 @@ mod tests {
             add("  a; set v 1").unwrap(),
             "  a;\n      # c\n      set v 1"
         );
+        assert_eq!(add("set v 1").unwrap(), "# c\nset v 1");
         assert_eq!(add("puts [set v 1]"), None);
         assert_eq!(add("puts \"set v 1\""), None);
     }

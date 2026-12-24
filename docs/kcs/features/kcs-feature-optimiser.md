@@ -45,7 +45,7 @@ O105 propagates values that [constant propagation](../../GLOSSARY.md#sccp) has r
 
 ### O126 — Unused variable removal
 
-O126 removes `set` statements for variables that are never read anywhere in the function. Unlike O109 (dead stores — overwritten before read), O126 targets entirely unused variables. Skipped at top-level to avoid changing observable script results. See [Unused Variable Detection](kcs-feature-unused-variables.md).
+O126 removes `set` statements for variables that are never read anywhere in the function. Unlike O109 (dead stores — overwritten before read), O126 targets entirely unused variables. Skipped at top-level to avoid changing observable script results. In an iRule the variable stays, with a comment, unless `tcl opt --all-irules` supplies [every iRule](../codes/kcs-optimisation-o126-unused-variable-removal.md#in-an-irule). See [Unused Variable Detection](kcs-feature-unused-variables.md).
 
 ### Non-ASCII values and the script encoding
 

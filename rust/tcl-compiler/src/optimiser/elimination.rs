@@ -1421,9 +1421,8 @@ fn left_to_another_irule(
 
 /// Put a comment above an assignment that nothing in this iRule reads.
 fn note_unused(ctx: &mut PassContext<'_>, var: &str, stmt: tcl_lexer::Span) {
-    let note = format!(
-        "'{var}' may be unused, but this can't be determined without access to all iRules"
-    );
+    let note =
+        format!("'{var}' may be unused, but this can't be determined without access to all iRules");
     if let Some((span, text)) = comment_above(ctx.source, stmt, &format!("# O126: {note}")) {
         ctx.report(Optimisation::new(DiagCode::O126, note, span, text));
     }

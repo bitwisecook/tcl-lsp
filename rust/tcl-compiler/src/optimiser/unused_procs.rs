@@ -306,6 +306,7 @@ mod tests {
         .commands();
         let cu = CompilationUnit::build_for(source, registry, false);
         let mut ctx = PassContext::with_dialect(&cu.source, ip, dialect);
+        ctx.other_irules = crate::other_irules::OtherIrules::none();
         run(&mut ctx, &cu);
         ctx.optimisations
     }
