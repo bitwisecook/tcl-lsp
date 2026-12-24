@@ -1330,6 +1330,7 @@ mod tests {
                 tcl_compiler::cfg::LoopNode {
                     entry_block: entry,
                     start: entry,
+                    step: None,
                     span: *span,
                     statement: Statement::Barrier {
                         span: *span,

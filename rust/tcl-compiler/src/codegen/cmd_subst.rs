@@ -1932,7 +1932,7 @@ impl CodegenCtx<'_> {
                 self.emit_inline_dict_get(args);
             }
             Some((InlineCodegenHookId::Catch, _))
-                if self.is_proc
+                if self.compiles_locals()
                     && self.release_admits_arity(cmd, args.len())
                     && Self::catch_inline_args_are_static(args) =>
             {
