@@ -89,37 +89,10 @@ impl Analyser {
         &self,
         invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     ) -> bool {
-        let Some(registry) = self.registry.as_deref().filter(|registry| {
-            registry
-                .get(&invocation.name)
-                .is_some_and(|spec| spec.definition_body.is_some())
-        }) else {
-            return false;
-        };
         let off = invocation.range.start();
-        let Some((command, _)) = self
-            .head_identities
-            .invocation_at_source("", off)
-            .original_recorded_command()
-        else {
-            return false;
-        };
-        let words: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
-        let Some(resolved) = registry.resolve_invocation(&invocation.name, &words, None) else {
-            return false;
-        };
-        resolved.state_transitions().facts().iter().any(|fact| {
-            let StateTransition::ObjectDispatch(ObjectDispatchTransition::Configure {
-                target,
-                layer,
-            }) = &fact.transition
-            else {
-                return false;
-            };
-            let Some(target) = target.argument_index().and_then(|at| words.get(at)) else {
-                return false;
-            };
-            match layer {
+        self.configured_objects(invocation)
+            .iter()
+            .any(|(layer, target)| match layer {
                 ObjectDispatchLayer::Object => {
                     target.starts_with(['$', '['])
                         && self.result.all_classes.values().any(|class| {
@@ -128,8 +101,65 @@ impl Analyser {
                 }
                 ObjectDispatchLayer::Class => super::method_resolution::OO_BASE
                     .contains(&tcl_syntax::naming::normalise_qualified_name(target).as_str()),
-            }
+            })
+    }
+
+    /// Whether this document may add a method to an object or class that a
+    /// package defines: `oo::objdefine $o …`, `oo::define ::pkg::Class …`.
+    pub(in crate::analyser::diagnostics) fn extends_package_objects(&self) -> bool {
+        self.result.command_invocations.iter().any(|invocation| {
+            self.configured_objects(invocation)
+                .iter()
+                .any(|(layer, target)| match layer {
+                    ObjectDispatchLayer::Object => true,
+                    ObjectDispatchLayer::Class => !self
+                        .result
+                        .all_classes
+                        .contains_key(&tcl_syntax::naming::normalise_qualified_name(target)),
+                })
         })
+    }
+
+    /// The objects and classes a definition command written here changes, as
+    /// it spells them.
+    fn configured_objects(
+        &self,
+        invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
+    ) -> Vec<(ObjectDispatchLayer, String)> {
+        let Some(registry) = self.registry.as_deref().filter(|registry| {
+            registry
+                .get(&invocation.name)
+                .is_some_and(|spec| spec.definition_body.is_some())
+        }) else {
+            return Vec::new();
+        };
+        let Some((command, _)) = self
+            .head_identities
+            .invocation_at_source("", invocation.range.start())
+            .original_recorded_command()
+        else {
+            return Vec::new();
+        };
+        let words: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
+        let Some(resolved) = registry.resolve_invocation(&invocation.name, &words, None) else {
+            return Vec::new();
+        };
+        resolved
+            .state_transitions()
+            .facts()
+            .iter()
+            .filter_map(|fact| {
+                let StateTransition::ObjectDispatch(ObjectDispatchTransition::Configure {
+                    target,
+                    layer,
+                }) = &fact.transition
+                else {
+                    return None;
+                };
+                let target = target.argument_index().and_then(|at| words.get(at))?;
+                Some((*layer, (*target).to_owned()))
+            })
+            .collect()
     }
 
     /// `class_q` when it is a `TclOO` class this document declares before

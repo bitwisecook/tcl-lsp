@@ -528,14 +528,26 @@ impl Analyser {
     ///
     /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::InterpDelete`].
     pub fn handle_interp_delete_command(&mut self, args: &[String]) {
-        for word in &args[1..] {
-            if tcl_syntax::naming::is_dynamic_word(word) {
-                self.dynamic_interp_ops = true;
-                continue;
-            }
-            let key = self.qualified_interp_key(word);
+        let (computed, written): (Vec<&String>, Vec<&String>) = args[1..]
+            .iter()
+            .partition(|word| tcl_syntax::naming::is_dynamic_word(word));
+        self.dynamic_interp_ops |= !computed.is_empty();
+        let keys = written
+            .into_iter()
+            .map(|word| self.qualified_interp_key(word))
+            .collect::<Vec<_>>();
+        self.delete_interpreters_in_order(keys);
+    }
+
+    /// Forget the interpreters one `interp delete` names. It deletes them in
+    /// order and fails at the first path that names none, which leaves the
+    /// rest alive.
+    pub(in super::super) fn delete_interpreters_in_order(&mut self, keys: Vec<String>) {
+        for key in keys {
             if self.interpreters.remove(&key).is_some() {
                 *self.interp_epochs.entry(key).or_insert(0) += 1;
+            } else if !self.dynamic_interp_ops && !self.possible_interp_creates.contains(&key) {
+                break;
             }
         }
     }

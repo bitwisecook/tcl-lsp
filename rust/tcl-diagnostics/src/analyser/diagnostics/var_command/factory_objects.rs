@@ -67,7 +67,13 @@ impl Analyser {
                 facts.return_type == Some(tcl_registry::TclType::Object)
                     && registry
                         .get(&facts.canonical_command)
-                        .is_some_and(|spec| spec.required_package.is_none())
+                        .and_then(|spec| spec.required_package)
+                        .is_none_or(|package| {
+                            self.result
+                                .package_requires
+                                .iter()
+                                .any(|required| required.name == package)
+                        })
             }) == Some(true);
         let Some(binding) = &tokens.facts.source_binding else {
             return (object_metadata, None);

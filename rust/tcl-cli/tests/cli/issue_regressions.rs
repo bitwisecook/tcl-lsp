@@ -387,3 +387,104 @@ fn issue_3359_a_quote_inside_a_variable_reference_stays_in_the_word() {
         assert_silent(dialect, "set {o \"p} 12\nputs \"${o \"p}z\"\n", &["E"]);
     }
 }
+
+/// Tcllib 2.0 on tclsh 9.0: `unknown method "nosuch": must be allow, destroy,
+/// disallow, finalize, initialize or watch`, and `wrong # args` for `watch ch`.
+#[test]
+fn issue_3139_methods_of_a_package_class_are_checked() {
+    for (made, receiver) in [
+        ("set e [::tcl::chan::events create ::E1]", "$e"),
+        ("set e [::tcl::chan::events new]", "$e"),
+        ("::tcl::chan::events create ::E1", "::E1"),
+    ] {
+        let script =
+            |rest: &str| format!("package require tcl::chan::events\n{made}\n{receiver} {rest}\n");
+        assert_reported("tcl9.0", &script("nosuch"), "W308", "nosuch");
+        assert_reported("tcl9.0", &script("watch ch"), "E002", "watch");
+        for valid in [
+            "watch ch {read write}",
+            "allow read",
+            "finalize ch",
+            "destroy",
+        ] {
+            assert_silent("tcl9.0", &script(valid), &["W308", "E00"]);
+        }
+    }
+    for extension in [
+        "oo::define ::tcl::chan::events method extra {} {return 1}",
+        "oo::objdefine $e method extra {} {return 1}",
+    ] {
+        assert_silent(
+            "tcl9.0",
+            &format!(
+                "package require tcl::chan::events\nset e [::tcl::chan::events new]\n\
+                 {extension}\n$e extra\n"
+            ),
+            &["W308", "E00"],
+        );
+    }
+}
+
+/// Each script is an error on every tclsh, and stays one after `tcl minify`.
+#[test]
+fn issue_3327_a_script_tcl_rejects_is_not_repaired_by_minify() {
+    let scratch = Scratch::new("issue-3327");
+    for source in ["puts [expr {1 . 5}]\n", "puts \"$a(b\"\n"] {
+        let path = scratch.write("doc.tcl", source);
+        for dialect in ["tcl8.4", "tcl8.6", "tcl9.0", "jim"] {
+            let minified = run_tcl_allow_failure(&[
+                "minify",
+                "--dialect",
+                dialect,
+                path.to_str().expect("utf-8 path"),
+            ]);
+            assert_eq!(
+                String::from_utf8(minified).expect("utf-8 output").trim(),
+                source.trim(),
+                "{dialect}"
+            );
+        }
+    }
+}
+
+/// `%` names itself in the error for a bad operand, so it is rewritten only
+/// where the operand is known to be a number.
+#[test]
+fn issue_3348_an_operator_keeps_its_name_in_the_error_for_an_unknown_operand() {
+    let source =
+        "proc f {x} {expr {$x % 8}}\nproc g {x} {expr {$x ** 2}}\nputs [f $argv][g $argv]\n";
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let output = optimised(dialect, source);
+        assert!(
+            output.contains("$x % 8") && output.contains("$x ** 2"),
+            "{output}"
+        );
+    }
+}
+
+/// `ttk::style theme settings name script` and `theme create … -settings
+/// script` run a script, so its commands are checked and highlighted.
+#[test]
+fn issue_3137_a_ttk_theme_settings_script_is_code() {
+    for head in [
+        "ttk::style theme settings equilux",
+        "ttk::style theme create equilux -parent clam -settings",
+    ] {
+        let source = format!(
+            "package require Tk\n{head} {{\n    ttk::style map Treeview -background {{selected #48596a}}\n    string nosuch x\n}}\n"
+        );
+        assert_reported("tcl8.6", &source, "W001", "nosuch");
+        let html = String::from_utf8(run_tcl(&[
+            "highlight",
+            "--source",
+            &source,
+            "--format",
+            "html",
+        ]))
+        .expect("utf-8 output");
+        assert!(
+            html.matches(">ttk::style</span>").count() == 2,
+            "{head}: {html}"
+        );
+    }
+}

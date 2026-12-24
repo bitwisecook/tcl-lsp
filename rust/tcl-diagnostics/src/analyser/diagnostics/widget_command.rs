@@ -128,17 +128,23 @@ fn source_method_diagnostics(
         Ok(Some(tcl_registry::abbrev::KeywordMatch::Unknown))
             if !factory.object_class.unwrap().allow_unknown_methods =>
         {
-            return vec![
-                Diagnostic::new(
+            let (code, message) = if factory.manufacturer_methods.is_empty() {
+                (
                     DiagCode::W001,
-                    method.span(),
                     format!(
                         "Unknown subcommand '{spelling}' for widget '{}'",
                         factory.name
                     ),
-                    Severity::Warning,
                 )
-                .with_subject(subject(words, Kind::MethodName)),
+            } else {
+                (
+                    DiagCode::W308,
+                    format!("Unknown method '{spelling}' on class '{}'", factory.name),
+                )
+            };
+            return vec![
+                Diagnostic::new(code, method.span(), message, Severity::Warning)
+                    .with_subject(subject(words, Kind::MethodName)),
             ];
         }
         Ok(Some(tcl_registry::abbrev::KeywordMatch::Unique(_))) => {}
@@ -215,6 +221,7 @@ impl Analyser {
         {
             return;
         }
+        let extends_package_objects = self.extends_package_objects();
         for site in sites {
             let Some(words) =
                 tcl_binding::registry_invocation::source_structure::source_registered_instance_words_at(
@@ -225,6 +232,14 @@ impl Analyser {
             else {
                 continue;
             };
+            if extends_package_objects
+                && words
+                    .instance()
+                    .descriptor(&context)
+                    .is_some_and(|factory| !factory.manufacturer_methods.is_empty())
+            {
+                continue;
+            }
             self.result
                 .diagnostics
                 .extend(source_method_diagnostics(&Arc::new(words), &context));
