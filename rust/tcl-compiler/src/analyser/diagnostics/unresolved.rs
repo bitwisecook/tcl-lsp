@@ -1202,7 +1202,10 @@ impl Analyser {
         {
             return knowledge;
         }
-        if known.ensemble_cmds.contains(name) || known.stub_names.contains(name) {
+        if known.ensemble_cmds.contains(name)
+            || known.stub_names.contains(name)
+            || super::utils::names_a_stub(&known.stub_names, resolution_candidates)
+        {
             return BindingKnowledge::Must(BindingTarget::document(name));
         }
         // A bare name matching the tail of a literal `namespace import`

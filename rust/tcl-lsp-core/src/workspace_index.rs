@@ -4836,6 +4836,46 @@ impl WorkspaceIndex {
             .collect()
     }
 
+    /// `symbols` with every other identity their declarations carry.
+    ///
+    /// A file sourced into several namespaces is indexed once per view, so one
+    /// written declaration can define several commands. Renaming one of them
+    /// rewrites that declaration and so renames them all.
+    #[must_use]
+    pub fn identities_sharing_declarations(&self, mut symbols: Vec<String>) -> Vec<String> {
+        let mut at_site: HashMap<(&str, Span), Vec<&str>> = HashMap::new();
+        let mut sites: HashMap<&str, Vec<(&str, Span)>> = HashMap::new();
+        let declarations = self
+            .procs()
+            .map(|p| (p.uri.as_str(), p.name_span, p.qualified_name.as_str()))
+            .chain(
+                self.classes()
+                    .map(|c| (c.uri.as_str(), c.name_span, c.qualified_name.as_str())),
+            );
+        for (uri, span, name) in declarations {
+            let name = name.trim_start_matches("::");
+            at_site.entry((uri, span)).or_default().push(name);
+            sites.entry(name).or_default().push((uri, span));
+        }
+        let mut next = 0;
+        while let Some(symbol) = symbols.get(next) {
+            let shared: Vec<&str> = sites
+                .get(symbol.trim_start_matches("::"))
+                .into_iter()
+                .flatten()
+                .flat_map(|site| &at_site[site])
+                .copied()
+                .collect();
+            for name in shared {
+                if !symbols.iter().any(|s| s.trim_start_matches("::") == name) {
+                    symbols.push(format!("::{name}"));
+                }
+            }
+            next += 1;
+        }
+        symbols
+    }
+
     /// Every indexed invocation site.
     pub fn invocations(&self) -> impl Iterator<Item = &WorkspaceInvocation> {
         self.docs.iter().flat_map(|doc| doc.invocations.iter())
