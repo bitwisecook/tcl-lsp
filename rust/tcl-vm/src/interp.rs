@@ -5996,12 +5996,12 @@ impl Vm {
         words.extend_from_slice(argv);
         let found = self.qualify_alias_target(&mut words[0]);
         let head = words[0].to_str();
-        let args = &words[1..];
+        let arguments = &words[1..];
         let completion = if found {
-            self.invoke_command(&head, args)
+            self.invoke_command(&head, arguments)
         } else {
             self.push_ns(String::new());
-            let completion = self.invoke_command(&head, args);
+            let completion = self.invoke_command(&head, arguments);
             self.pop_ns();
             completion
         };

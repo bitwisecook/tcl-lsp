@@ -196,7 +196,8 @@ struct DictMapPatch {
 }
 
 impl CodegenCtx<'_> {
-    /// The frame-local words of a `catch` the release compiles, its locals made.
+    /// The mask of variable words a `catch` the release compiles binds as
+    /// locals; `None` where the release runs the command instead.
     fn release_compiled_catch(&mut self, command: &str, words: &[ReleaseWord<'_>]) -> Option<u8> {
         let admitted = self.release_admits_arity(command, words.len());
         let mask = admitted
