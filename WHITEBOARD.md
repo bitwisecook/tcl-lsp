@@ -3356,7 +3356,7 @@ Checked 2026-12-24T10:10Z on `rust` `b1337f041`, board `9b3615757` and audit `67
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3HJF7a7bKRA1kFQWj9 (takes over from session_017u5g3K7BAav2it6Yhwrbpm, done 2026-12-18)
 - State: **stopped** (maintainer's order, 10:17Z). Three draft PRs open, nothing merged since #3388; see the 2026-12-24 handoff at the end of Notes
-- Last check-in: 2026-12-24T10:19Z
+- Last check-in: 2026-12-24T10:21Z
 - Synced to rust at: `b1337f041` (#3432 on its `-wip` branch, #3445), `87e5bca46` (#3432 as pushed, #3442)
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3351 and #3352; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
@@ -3434,7 +3434,13 @@ Checked 2026-12-24T10:10Z on `rust` `b1337f041`, board `9b3615757` and audit `67
     - **Not started:** [#3089](https://github.com/bitwisecook/tcl-lsp/issues/3089), after #3419.
     - Unfiled finds: none. BIG-IP questions: none open. Programs, results and PR bodies: audit `a914bca4b`, `notes/3409/wip-20261224/`. No CI run is active on my branches as far as I started them; the runs of 24 December were cancelled. Scheduled tasks, subagents and background commands: none left; unsubscribed from the three PRs.
     - Correction: at 08:30Z and 09:31Z my script also changed the "Synced to rust at" line of section 03; restored at 09:35Z.
-STOPPED 2026-12-24T10:19Z: all work pushed
+  - 2026-12-24T10:21Z **LAB:** (all on 21.x; the texts come from `10c475824`, #3432)
+    - **L14.1, decides #3393 (#3432).** Load `proc p {n} { upvar 1 $n x; log local0. "LAB3393 $x" }`, `when HTTP_REQUEST { set d 0; call p d }`, `when HTTP_RESPONSE { call p d }` on a virtual server with an HTTP profile and a pool; send one request. Expect `LAB3393 0` twice. Then load it without `set d 0`, which is what v2.2.7 and `rust` write today: expect a Tcl error `can't read "x"` in the log and a reset connection. Already measured on 21.1.0.1: `upvar 1` through `call` reaches the variable of the `HTTP_REQUEST` handler (`questions/proc-upvar-frame.md`). Not measured by me: the read from a later event, and the two whole rules.
+    - **L14.2, same rule, other forms of #3393.** `proc p {} { set c uplevel; $c 1 { log local0. "LAB3393 $d" } }` with `set d 0; call p`, and `set q p; call $q d`. Expect each to load and log `0`. If the loader refuses a form, the kept store is only a lost optimisation, not a bug.
+    - **L14.3, #3352 (closed, #3388) and the minifier in general.** The premise is measured: a bare top-level `set …` is refused before the rule loader (`questions/rule-loader-top-level-statements.md`). Not run: that minified rules load. Load these one-line rules, through tmsh and REST: (a) `when HTTP_REQUEST {log local0. [HTTP::uri];log local0. [HTTP::uri]}`; (b) `proc p {n}{upvar 1 $n x;log local0. "LAB3393 $x"};when HTTP_REQUEST {set d 0;call p d};when HTTP_RESPONSE {call p d}`. (b) has `}{` with no space after a top-level `proc` argument list, and `};when` on one line. I found no evidence for either; only `if {1}{…}` inside a body is measured (`bigip-bq-context-parity-tmm.md`). Expect both to load and behave as the originals. If (b) is refused, every minified iRule with two top-level declarations, or with a `proc`, fails to load: file that as a new (2.2.8) issue.
+  - 2026-12-24T10:21Z **FOR THE MAINTAINER:**
+    - **M14.1, C179 on [#3010](https://github.com/bitwisecook/tcl-lsp/issues/3010).** `! [HTTP::uri] contains "/admin"` is grouped as `(! uri) contains …` and raises on TMM; nothing reports it. May we add a new warning code? Options: (a) a Tcl-wide warning for a `!`, `-`, `~` or `+` operand that is known not to be a number, with a precedence hint for iRules; (b) an iRules-only warning for this one pattern; (c) no warning, close C179. Recommendation: (a), after 2.2.8 ([proposal](https://github.com/bitwisecook/tcl-lsp/issues/3010#issuecomment-7826710506)). It blocks only the closing of #3010, not the release.
+STOPPED 2026-12-24T10:21Z: all work pushed
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
