@@ -24,7 +24,7 @@
 
 use tcl_bytecode::EnteredCommandSite;
 use tcl_cmd_core::index::IndexCompiler;
-use tcl_lexer::Span;
+use tcl_lexer::{LexerConfig, Span};
 use tcl_registry::hooks::InlineCodegenHookId;
 
 use crate::ir::{CommandTokens, WordExpr};
@@ -33,7 +33,6 @@ use crate::word_subst::whole_word_command_site;
 
 use super::emitter::bytecoded::applicable_codegen_binding;
 use super::helpers::{SubstPart, parse_subst_template};
-use super::statements::has_unescaped_subst;
 use super::values::{is_qualified, parse_simple_var_ref, split_array_ref};
 use super::{CodegenCtx, INDEX_END, Op, Operand, bytecode_imm, end_relative_imm, str_class_id};
 
@@ -340,46 +339,22 @@ fn word_sites(tokens: Option<&CommandTokens>, parts: &[(String, bool)]) -> Vec<O
         })
 }
 
-/// Return `true` if `text` contains `;` or newline outside quotes/braces.
+/// Return `true` if `text` contains a `;` or newline that ends a command.
 ///
 /// Used to detect multi-command scripts in `[...]` substitutions so
 /// they can be deferred to runtime `EVAL_STK` instead of being
 /// inlined as a single command call.
 #[must_use]
-pub fn has_command_separator(text: &str) -> bool {
-    let inner = if text.starts_with('[') && text.ends_with(']') {
+pub fn has_command_separator(text: &str, config: LexerConfig) -> bool {
+    let inner = if is_pure_cmd_subst(text) {
         &text[1..text.len() - 1]
     } else {
         text
     };
-    let bytes = inner.as_bytes();
-    let mut in_quotes = false;
-    let mut brace_depth: i32 = 0;
-    let mut i = 0;
-    while i < bytes.len() {
-        let ch = bytes[i];
-        if ch == b'\\' && i + 1 < bytes.len() {
-            i += 2; // skip escaped character
-            continue;
-        }
-        if ch == b'[' && brace_depth == 0 {
-            i = skip_cmd_subst(inner, i);
-            continue;
-        }
-        if ch == b'"' && brace_depth == 0 {
-            in_quotes = !in_quotes;
-        } else if !in_quotes {
-            if ch == b'{' {
-                brace_depth += 1;
-            } else if ch == b'}' && brace_depth > 0 {
-                brace_depth -= 1;
-            } else if (ch == b';' || ch == b'\n') && brace_depth == 0 {
-                return true;
-            }
-        }
-        i += 1;
-    }
-    false
+    // The lexer closes the stream with an empty end-of-command token.
+    tcl_lexer::Lexer::with_config(inner, config)
+        .map_while(Result::ok)
+        .any(|token| token.kind == tcl_lexer::TokenType::Eol && !token.span.is_empty())
 }
 
 /// Split `[cmd arg1 ...]` into `(text, was_braced)` tuples.
@@ -412,15 +387,27 @@ fn skip_cmd_subst(text: &str, i: usize) -> usize {
     tcl_lexer::command_substitution_end(text, i).unwrap_or(text.len())
 }
 
+/// Skip past the variable reference whose `$` is at *i*, or past that `$`
+/// where it starts none. A blank or quote inside `$a(…)` or `${…}` is part of
+/// the reference.
+fn skip_var_ref(bytes: &[u8], i: usize, config: LexerConfig) -> usize {
+    tcl_lexer::var_ref_extent(bytes, i, config)
+        .filter(tcl_lexer::VarRefExtent::is_complete)
+        .map_or(i + 1, |extent| extent.end)
+}
+
 /// Parse one quoted-string `"..."` part starting at *i* (which
 /// points at the opening `"`).  Returns `(part_text, new_i)`.
-fn parse_quoted_part(text: &str, bytes: &[u8], n: usize, mut i: usize) -> (String, usize) {
+fn parse_quoted_part(text: &str, mut i: usize, config: LexerConfig) -> (String, usize) {
+    let bytes = text.as_bytes();
+    let n = bytes.len();
     i += 1;
     let start = i;
     while i < n && bytes[i] != b'"' {
         i = match bytes[i] {
             b'\\' => (i + 2).min(n),
             b'[' => skip_cmd_subst(text, i),
+            b'$' => skip_var_ref(bytes, i, config),
             _ => i + 1,
         };
     }
@@ -457,14 +444,18 @@ fn parse_braced_part(text: &str, bytes: &[u8], n: usize, mut i: usize) -> (Strin
     (part, i)
 }
 
-/// Parse one bare word or `[cmd]`-substitution-rooted word starting
+/// Parse one word that starts with neither a quote nor a brace, starting
 /// at *i*.  Bare-word handling reads non-whitespace bytes;
 /// `[cmd]` mid-word is consumed as an opaque substitution.
-fn parse_bareword_part(text: &str, bytes: &[u8], n: usize, mut i: usize) -> (String, usize) {
+fn parse_bareword_part(text: &str, mut i: usize, config: LexerConfig) -> (String, usize) {
+    let bytes = text.as_bytes();
+    let n = bytes.len();
     let start = i;
     while i < n && !is_word_sep(bytes[i]) {
         if bytes[i] == b'[' {
             i = skip_cmd_subst(text, i);
+        } else if bytes[i] == b'$' {
+            i = skip_var_ref(bytes, i, config);
         } else if bytes[i] == b'\\' {
             // A backslash escapes the next character, and an escaped blank is
             // *word content*, not a separator: `a\ b` is one word whose value
@@ -550,7 +541,7 @@ pub fn is_single_command_body(body: &str, config: tcl_lexer::LexerConfig) -> boo
     if body.trim().is_empty() {
         return true;
     }
-    if has_command_separator(body) || body.contains("{*}") {
+    if has_command_separator(body, config) || body.contains("{*}") {
         return false;
     }
     let segments = crate::segmenter::segment_commands_with_offset_and_config(body, 0, config);
@@ -570,9 +561,9 @@ pub(super) fn lone_spelled_expression(args: &[(String, bool)]) -> bool {
 /// `braced=true` means the text was a `{...}` literal — the caller
 /// should not interpolate it.  Strips the outer `[...]` if present.
 #[must_use]
-pub fn parse_cmd_parts(text: &str) -> Vec<(String, bool)> {
+pub fn parse_cmd_parts(text: &str, config: LexerConfig) -> Vec<(String, bool)> {
     let text = text.trim();
-    let text = if text.starts_with('[') && text.ends_with(']') {
+    let text = if is_pure_cmd_subst(text) {
         text[1..text.len() - 1].trim()
     } else {
         text
@@ -589,7 +580,7 @@ pub fn parse_cmd_parts(text: &str) -> Vec<(String, bool)> {
         }
         match bytes[i] {
             b'"' => {
-                let (part, new_i) = parse_quoted_part(text, bytes, n, i);
+                let (part, new_i) = parse_quoted_part(text, i, config);
                 parts.push((part, false));
                 i = new_i;
             }
@@ -598,21 +589,8 @@ pub fn parse_cmd_parts(text: &str) -> Vec<(String, bool)> {
                 parts.push((part, true));
                 i = new_i;
             }
-            b'[' => {
-                let start = i;
-                i = skip_cmd_subst(text, i);
-                // Continue past trailing non-ws (e.g. ``[ns current]::foo``).
-                while i < n && !is_word_sep(bytes[i]) {
-                    if bytes[i] == b'[' {
-                        i = skip_cmd_subst(text, i);
-                    } else {
-                        i += 1;
-                    }
-                }
-                parts.push((text[start..i].to_owned(), false));
-            }
             _ => {
-                let (part, new_i) = parse_bareword_part(text, bytes, n, i);
+                let (part, new_i) = parse_bareword_part(text, i, config);
                 parts.push((part, false));
                 i = new_i;
             }
@@ -672,9 +650,9 @@ pub(super) fn names_builtin(cmd: &str, name: &str) -> bool {
 /// word content (`{*}` then a space / end) is a literal braced `*`, not an
 /// expansion — matching Tcl's `{*}` rule.
 #[must_use]
-pub fn parse_cmd_parts_expand(text: &str) -> Vec<(String, bool, bool)> {
+pub fn parse_cmd_parts_expand(text: &str, config: LexerConfig) -> Vec<(String, bool, bool)> {
     let text = text.trim();
-    let text = if text.starts_with('[') && text.ends_with(']') {
+    let text = if is_pure_cmd_subst(text) {
         text[1..text.len() - 1].trim()
     } else {
         text
@@ -697,27 +675,15 @@ pub fn parse_cmd_parts_expand(text: &str) -> Vec<(String, bool, bool)> {
         }
         let (part, braced, new_i) = match bytes[i] {
             b'"' => {
-                let (p, ni) = parse_quoted_part(text, bytes, n, i);
+                let (p, ni) = parse_quoted_part(text, i, config);
                 (p, false, ni)
             }
             b'{' => {
                 let (p, ni) = parse_braced_part(text, bytes, n, i);
                 (p, true, ni)
             }
-            b'[' => {
-                let start = i;
-                let mut j = skip_cmd_subst(text, i);
-                while j < n && !is_word_sep(bytes[j]) {
-                    if bytes[j] == b'[' {
-                        j = skip_cmd_subst(text, j);
-                    } else {
-                        j += 1;
-                    }
-                }
-                (text[start..j].to_owned(), false, j)
-            }
             _ => {
-                let (p, ni) = parse_bareword_part(text, bytes, n, i);
+                let (p, ni) = parse_bareword_part(text, i, config);
                 (p, false, ni)
             }
         };
@@ -818,6 +784,10 @@ impl CodegenCtx<'_> {
             self.push_lit_verbatim(arg);
             return;
         }
+        if arg.contains('\\') && !self.has_unescaped_subst(arg) {
+            self.push_escaped_word(arg);
+            return;
+        }
         // A composite unbraced arg with an embedded substitution (`$opt*`,
         // `x$y`, `${a}b`, `pre[cmd]post`) decomposes into more than one part:
         // build the string by concatenating the substituted parts rather than
@@ -866,11 +836,11 @@ impl CodegenCtx<'_> {
             }
             // Fallback: push as literal
             self.push_lit(arg);
-        } else if !braced && arg.starts_with('[') && arg.ends_with(']') {
+        } else if !braced && is_pure_cmd_subst(arg) {
             // An earlier word can rebind this nested command before it
             // starts. Releases that revalidate running bytecode need a
             // continuation for the nested word, including an inline expr.
-            let inner_parts = parse_cmd_parts(arg);
+            let inner_parts = parse_cmd_parts(arg, self.word_config());
             let needs_sc = !inner_parts.is_empty()
                 && (self.vm_release().revalidates_running_bytecode()
                     || (self.is_proc
@@ -887,8 +857,6 @@ impl CodegenCtx<'_> {
         } else if arg.contains('$') || arg.contains('[') {
             // Interpolated string — delegate to emit_value with interpolation
             self.emit_value(arg, true);
-        } else if !braced && arg.contains('\\') {
-            self.push_escaped_word(arg);
         } else {
             // A de-quoted or plain arg is the finished value, so it must not be
             // re-substituted: `[string index "{}" 0]` answered empty because
@@ -1043,7 +1011,11 @@ impl CodegenCtx<'_> {
     /// words that still hold substitutions wrapped for runtime handling, and
     /// otherwise push the literal (backslash-decoded).
     pub(crate) fn emit_cmd_word(&mut self, word: &str, braced: bool) {
-        if !braced && word.starts_with('[') && word.ends_with(']') {
+        if !braced && word.contains('\\') && !self.has_unescaped_subst(word) {
+            // Decoded here, so the result is this word's value: substituted
+            // again, a decoded `\{\}` would lose its braces.
+            self.push_escaped_word(word);
+        } else if !braced && is_pure_cmd_subst(word) {
             self.emit_nested_command_word(word, None, None);
         } else if !braced && word.starts_with('$') {
             if let Some(var_name) = parse_simple_var_ref(word, self.braced_var) {
@@ -1083,13 +1055,6 @@ impl CodegenCtx<'_> {
             // pushed raw and a nested `[set be(a:$a)]` read the literal element
             // `be(a:$a)` (set-1.26).
             self.emit_value(word, true);
-        } else if !braced && word.contains('\\') {
-            // Decoded here, so the result is this word's value — the same arm,
-            // and the same rule, as `emit_cmd_subst_arg`'s. Left substituting,
-            // the decoded `\{\}` is read back as a braced literal and stripped
-            // to nothing: `set w [dict get [dict create k \{\}] k]` then
-            // measures 0 where both oracles say 2.
-            self.push_escaped_word(word);
         } else if braced {
             // A braced word is already de-braced here, so its content is the
             // finished value: push it verbatim or the VM's `subst_word` strips
@@ -1204,7 +1169,7 @@ impl CodegenCtx<'_> {
         if self.plain_command_dispatch || !(value.starts_with("[list ") && value.ends_with(']')) {
             return false;
         }
-        let parts = parse_cmd_parts(value);
+        let parts = parse_cmd_parts(value, self.word_config());
         if parts.first().map(|(n, _)| n.as_str()) != Some("list") {
             return false;
         }
@@ -1719,7 +1684,7 @@ impl CodegenCtx<'_> {
     ) {
         let start = self.instructions.len();
         self.emit_inline_cmd_subst_with_tokens_unstamped(text, tokens, site);
-        if has_command_separator(text) {
+        if has_command_separator(text, self.word_config()) {
             self.stamp_substitution_script(start);
         } else {
             self.stamp_substitution_error_info(start, text, tokens, site);
@@ -1748,7 +1713,7 @@ impl CodegenCtx<'_> {
     /// run-time expansion has been emitted as the expanded generic form.
     fn cmd_subst_parts(&mut self, text: &str) -> Option<(Vec<(String, bool)>, bool)> {
         if self.recognises_expand_syntax() && text.contains("{*}") {
-            let expand_parts = parse_cmd_parts_expand(text);
+            let expand_parts = parse_cmd_parts_expand(text, self.word_config());
             if expand_parts.iter().any(|(_, _, expand)| *expand) {
                 let words = expand_parts
                     .iter()
@@ -1760,7 +1725,7 @@ impl CodegenCtx<'_> {
                 return None;
             }
         }
-        Some((parse_cmd_parts(text), false))
+        Some((parse_cmd_parts(text, self.word_config()), false))
     }
 
     /// An inline `[expr word]`. A simple word is the expression and compiles
@@ -1807,7 +1772,7 @@ impl CodegenCtx<'_> {
     /// A substitution of several commands, evaluated as a script of its own
     /// whose lines count from where its `[` is.
     fn emit_cmd_subst_script(&mut self, text: &str, site: Option<Span>) {
-        let inner = if text.starts_with('[') && text.ends_with(']') {
+        let inner = if is_pure_cmd_subst(text) {
             &text[1..text.len() - 1]
         } else {
             text
@@ -1832,7 +1797,7 @@ impl CodegenCtx<'_> {
         {
             return false;
         }
-        if has_unescaped_subst(name) {
+        if self.has_unescaped_subst(name) {
             let Some(target) = self.local_store_target(name, *braced) else {
                 return false;
             };
@@ -1854,7 +1819,7 @@ impl CodegenCtx<'_> {
         // fall back to runtime eval — checked *before* the `{*}` form below so a
         // body that has both (`[set y 1; list {*}$a]`) runs as two commands
         // rather than being mis-parsed as one expanded command.
-        if has_command_separator(text) {
+        if has_command_separator(text, self.word_config()) {
             self.emit_cmd_subst_script(text, site);
             return;
         }
@@ -2906,34 +2871,55 @@ mod tests {
 
     #[test]
     fn separator_semicolon() {
-        assert!(has_command_separator("set x 1; set y 2"));
+        assert!(has_command_separator(
+            "set x 1; set y 2",
+            LexerConfig::default()
+        ));
     }
 
     #[test]
     fn separator_newline() {
-        assert!(has_command_separator("set x 1\nset y 2"));
+        assert!(has_command_separator(
+            "set x 1\nset y 2",
+            LexerConfig::default()
+        ));
     }
 
     #[test]
     fn separator_in_braces_ignored() {
-        assert!(!has_command_separator("{set x 1; set y 2}"));
+        assert!(!has_command_separator(
+            "{set x 1; set y 2}",
+            LexerConfig::default()
+        ));
     }
 
     #[test]
     fn separator_in_quotes_ignored() {
-        assert!(!has_command_separator("\"set x 1; set y 2\""));
+        assert!(!has_command_separator(
+            "\"set x 1; set y 2\"",
+            LexerConfig::default()
+        ));
+    }
+
+    #[test]
+    fn a_quote_or_brace_inside_a_word_groups_nothing() {
+        let separates = |text| has_command_separator(text, LexerConfig::default());
+        assert!(separates("id x\"a; id z"));
+        assert!(separates("id $\"a; id z"));
+        assert!(separates("id x{a; id z}"));
+        assert!(!separates("id {*}{a;b} ${o;p} $a(x;y) x\\;y"));
     }
 
     #[test]
     fn no_separator() {
-        assert!(!has_command_separator("set x 1"));
+        assert!(!has_command_separator("set x 1", LexerConfig::default()));
     }
 
     // parse_cmd_parts.
 
     #[test]
     fn parse_simple_cmd() {
-        let parts = parse_cmd_parts("[set x 42]");
+        let parts = parse_cmd_parts("[set x 42]", LexerConfig::default());
         assert_eq!(parts.len(), 3);
         assert_eq!(parts[0], ("set".into(), false));
         assert_eq!(parts[1], ("x".into(), false));
@@ -2942,7 +2928,7 @@ mod tests {
 
     #[test]
     fn parse_braced_arg() {
-        let parts = parse_cmd_parts("[expr {1+2}]");
+        let parts = parse_cmd_parts("[expr {1+2}]", LexerConfig::default());
         assert_eq!(parts.len(), 2);
         assert_eq!(parts[0], ("expr".into(), false));
         assert_eq!(parts[1], ("1+2".into(), true));
@@ -2950,7 +2936,7 @@ mod tests {
 
     #[test]
     fn parse_quoted_arg() {
-        let parts = parse_cmd_parts("[puts \"hello world\"]");
+        let parts = parse_cmd_parts("[puts \"hello world\"]", LexerConfig::default());
         assert_eq!(parts.len(), 2);
         assert_eq!(parts[0], ("puts".into(), false));
         assert_eq!(parts[1], ("hello world".into(), false));
@@ -2958,7 +2944,7 @@ mod tests {
 
     #[test]
     fn parse_nested_cmd() {
-        let parts = parse_cmd_parts("[set x [expr {1+2}]]");
+        let parts = parse_cmd_parts("[set x [expr {1+2}]]", LexerConfig::default());
         assert_eq!(parts.len(), 3);
         assert_eq!(parts[0], ("set".into(), false));
         assert_eq!(parts[1], ("x".into(), false));
