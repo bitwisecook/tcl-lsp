@@ -36,12 +36,13 @@ use crate::analyser::state::Analyser;
 use crate::cfg::BlockId;
 use crate::compilation_unit::FunctionUnit;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
-use crate::expr_ast::{ExprNode, UnaryOp};
+use crate::expr_ast::ExprNode;
 use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
 use crate::naming::{bareword_resolution_candidates, qualify};
 use crate::realm::HeadVerdict;
 use crate::registry_invocation::effective_invocation_word;
 use crate::segmenter::segment_commands_with_offset_and_config;
+use crate::ssa::Version;
 use crate::tcl_expr_eval::{
     ConditionReading, EdgeFacts, EnvValue, PlaceFact, condition_edge_facts,
     eval_tcl_expr_with_policy,
@@ -355,28 +356,24 @@ impl Reads<'_> {
         Some(flow.stopped.swap_remove(index).1)
     }
 
+    /// Applies the existence facts a condition's edge proves.
     fn refine_existence(&self, flow: &mut Option<Facts>, edge: &[PlaceFact]) {
-        let [
-            PlaceFact {
-                place,
-                fact: FactView::Domain(DomainFact::Existence(expected)),
-                ..
-            },
-        ] = edge
-        else {
-            return;
-        };
-        let Some(facts) = flow.as_mut() else { return };
-        match (self.at(facts, place), expected) {
-            (Existence::Bound(_), Existence::Unbound)
-            | (Existence::Unbound, Existence::Bound(_)) => {
-                *flow = None;
+        for PlaceFact { place, fact, .. } in edge {
+            let FactView::Domain(DomainFact::Existence(expected)) = fact else {
+                continue;
+            };
+            let Some(facts) = flow.as_mut() else { return };
+            match (self.at(facts, place), expected) {
+                (Existence::Bound(_), Existence::Unbound)
+                | (Existence::Unbound, Existence::Bound(_)) => {
+                    *flow = None;
+                }
+                (Existence::Pending | Existence::MayBound, _) => {
+                    let place = facts.place(place).to_owned();
+                    facts.places.insert(place, *expected);
+                }
+                _ => {}
             }
-            (Existence::Pending | Existence::MayBound, _) => {
-                let place = facts.place(place).to_owned();
-                facts.places.insert(place, *expected);
-            }
-            _ => {}
         }
     }
 
@@ -573,18 +570,17 @@ impl Reads<'_> {
             .normal
             .as_ref()
             .is_none_or(|facts| facts.opaque || facts.dispatch_uncertain);
-        let bracket = predicate_bracket_offset(&expr);
+        let brackets = bracket_offsets(&expr);
         let analyser = self.analyser;
         let trusted = |head: &str| {
             !dispatch_uncertain
-                && matches!(
-                    analyser.head_identities.verdict_at(
-                        head,
-                        base + bracket.map_or(0, |start| start + 1),
-                    ),
-                    HeadVerdict::Builtin(target)
-                        if target.trim_start_matches("::") == head.trim_start_matches("::")
-                )
+                && brackets.iter().all(|start| {
+                    matches!(
+                        analyser.head_identities.verdict_at(head, base + start + 1),
+                        HeadVerdict::Builtin(target)
+                            if target.trim_start_matches("::") == head.trim_start_matches("::")
+                    )
+                })
         };
         let reading = ConditionReading {
             registry: self.registry,
@@ -652,7 +648,7 @@ impl Reads<'_> {
         Condition {
             truth: constant_condition(&expr, policy),
             first: self.first_truth(&expr, policy, flow.normal.as_ref()),
-            edges: local_predicate_edges(&expr, reading, bracket, flow.normal.as_ref()),
+            edges: local_predicate_edges(&expr, reading, flow.normal.as_ref()),
             truthy_outputs: self.truthy_outputs(&expr, base, flow),
         }
     }
@@ -1908,42 +1904,47 @@ fn completion_paths(flow: Flow) -> impl Iterator<Item = (Option<Code>, Facts)> {
         .chain(flow.stopped)
 }
 
+/// The existence facts `expr` proves of the frame's own variables.
 fn local_predicate_edges(
     expr: &ExprNode,
     reading: ConditionReading<'_>,
-    bracket: Option<u32>,
     facts: Option<&Facts>,
 ) -> EdgeFacts {
     let Some(facts) = facts.filter(|facts| !facts.opaque && !facts.dispatch_uncertain) else {
         return EdgeFacts::default();
     };
-    if bracket.is_none() {
-        return EdgeFacts::default();
-    }
-    let edges = condition_edge_facts(expr, reading);
-    if let ([on_true], [on_false]) = (&edges.on_true[..], &edges.on_false[..])
-        && on_true.place == on_false.place
-        && tcl_syntax::naming::is_bare_var_name(&on_true.place)
-        && !tcl_syntax::naming::is_qualified(facts.place(&on_true.place).as_bytes())
-    {
-        edges
-    } else {
-        EdgeFacts::default()
-    }
+    let own = |fact: &PlaceFact| {
+        let place = facts.place(&fact.place);
+        let base = crate::naming::split_element_ref(place).map_or(place, |(array, _)| array);
+        matches!(fact.fact, FactView::Domain(DomainFact::Existence(_)))
+            && tcl_syntax::naming::is_bare_var_name(base)
+            && !tcl_syntax::naming::is_qualified(base.as_bytes())
+    };
+    let mut edges = condition_edge_facts(expr, reading);
+    edges.on_true.retain(own);
+    edges.on_false.retain(own);
+    edges
 }
 
-fn predicate_bracket_offset(mut expr: &ExprNode) -> Option<u32> {
-    while let ExprNode::Unary {
-        op: UnaryOp::Not | UnaryOp::WordNot,
-        operand,
-    } = expr
-    {
-        expr = operand;
+/// Where each command substitution of `expr` starts.
+fn bracket_offsets(expr: &ExprNode) -> Vec<u32> {
+    let mut offsets = Vec::new();
+    let mut pending = vec![expr];
+    while let Some(node) = pending.pop() {
+        match node {
+            ExprNode::Command { start, .. } => offsets.push(*start),
+            ExprNode::Unary { operand, .. } => pending.push(operand),
+            ExprNode::Binary { left, right, .. } => pending.extend([&**left, &**right]),
+            ExprNode::Ternary {
+                condition,
+                true_branch,
+                false_branch,
+            } => pending.extend([&**condition, &**true_branch, &**false_branch]),
+            ExprNode::Call { args, .. } => pending.extend(args),
+            _ => {}
+        }
     }
-    match expr {
-        ExprNode::Command { start, .. } => Some(*start),
-        _ => None,
-    }
+    offsets
 }
 
 fn absolute_span(span: Span, base: u32) -> Span {
@@ -2284,13 +2285,93 @@ fn projection_calls<'a>(
     (calls, host_count)
 }
 
+/// What the replays of a function's ordered scripts say of its other reads.
+#[derive(Default)]
+pub(super) struct Replays {
+    /// The calls whose own reads the replay reported.
+    pub projected: FxHashSet<(BlockId, i32)>,
+    /// The places each script that a constraint cannot skip leaves.
+    completed: Vec<((BlockId, i32), Facts)>,
+}
+
+impl Replays {
+    /// Whether a script on every path to `at` of the root frame bound `name`,
+    /// which no statement there binds or unsets and no other script may unset.
+    /// The host may skip a script, so this is a possible binding, not a proof.
+    pub fn may_have_bound(
+        &self,
+        fu: &FunctionUnit,
+        (block, index): (BlockId, i32),
+        (name, version): (&str, Version),
+    ) -> bool {
+        if !fu.cfg.root_frame
+            || self.completed.is_empty()
+            || fu
+                .ssa
+                .var_symbol(name)
+                .is_some_and(|symbol| fu.ssa.binding_version(symbol, version) != 0)
+        {
+            return false;
+        }
+        let ends = |leaves: EarlierScript| {
+            self.completed
+                .iter()
+                .filter(move |(_, facts)| facts.leave(name, false) == leaves)
+                .map(|(at, _)| *at)
+        };
+        ends(EarlierScript::Unbinds).next().is_none()
+            && ends(EarlierScript::Binds).any(|(from, at)| {
+                if from == block {
+                    index < 0 || at < index
+                } else {
+                    !reaches_without(fu, block, from)
+                }
+            })
+    }
+}
+
+/// The version of `name` that reaches statement `index` of `block`.
+fn version_before(fu: &FunctionUnit, (block, index): (BlockId, i32), name: &str) -> Version {
+    let (Some(symbol), Some(body), Ok(index)) = (
+        fu.ssa.var_symbol(name),
+        fu.ssa.blocks.get(&block),
+        usize::try_from(index),
+    ) else {
+        return 0;
+    };
+    body.statements[..index]
+        .iter()
+        .rev()
+        .find_map(|statement| statement.defs.get(&symbol))
+        .or_else(|| body.entry_versions.get(&symbol))
+        .copied()
+        .unwrap_or_default()
+}
+
+/// Whether an executable path reaches `to` without entering `avoided`.
+fn reaches_without(fu: &FunctionUnit, to: BlockId, avoided: BlockId) -> bool {
+    let mut seen = FxHashSet::default();
+    let mut work = vec![fu.ssa.entry];
+    while let Some(block) = work.pop() {
+        if block == avoided || !seen.insert(block) {
+            continue;
+        }
+        if block == to {
+            return true;
+        }
+        let edges = fu.sccp.executable_edges.iter();
+        work.extend(edges.filter(|(from, _)| *from == block).map(|(_, to)| *to));
+    }
+    false
+}
+
 pub(super) fn collect(
     analyser: &Analyser,
     fu: &FunctionUnit,
     frame: &ReadFrame<'_>,
     first: &mut std::collections::HashMap<String, Span>,
-) -> FxHashSet<(BlockId, i32)> {
-    let mut projected = FxHashSet::default();
+) -> Replays {
+    let mut projected = Replays::default();
     let Some(registry) = analyser.registry.as_deref() else {
         return projected;
     };
@@ -2307,7 +2388,12 @@ pub(super) fn collect(
         .collect();
     let (mut calls, host_count) =
         projection_calls(analyser, registry, &declared_heads, fu, frame, base);
-    calls.sort_unstable_by_key(|call| (call.block, call.index));
+    // In execution order: a block's scripts see those of the blocks before it.
+    let order: FxHashMap<BlockId, usize> = crate::cell_reads::rpo(&fu.cfg)
+        .into_iter()
+        .zip(0..)
+        .collect();
+    calls.sort_unstable_by_key(|call| (order.get(&call.block), call.block, call.index));
     // Other selected scripts may have installed a trace beyond this replay.
     let trace_possible = !frame.initial_global
         || frame.trace_evidence != TraceEvidence::TopLevelTraceFree
@@ -2333,7 +2419,15 @@ pub(super) fn collect(
             });
         let entry = |name: &str| {
             let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed);
-            if fact == Existence::Unbound && inherited.contains(name) {
+            if fact == Existence::Unbound
+                && (inherited.contains(name)
+                    || (selected_script
+                        && projected.may_have_bound(
+                            fu,
+                            (block, index),
+                            (name, version_before(fu, (block, index), name)),
+                        )))
+            {
                 Existence::Pending
             } else {
                 fact
@@ -2368,8 +2462,11 @@ pub(super) fn collect(
         };
         if let Some(flow) = call.replay(&mut reads, base) {
             keep_first(first, ordered);
-            projected.insert((block, index));
+            projected.projected.insert((block, index));
             if let Projection::Phases(phases) = projection {
+                if let (Some(facts), None) = (&flow.normal, phases.guard) {
+                    projected.completed.push(((block, index), facts.clone()));
+                }
                 if let (Some(facts), Ok(at)) = (&flow.normal, usize::try_from(index)) {
                     replayed.insert((block, at), (facts.clone(), phases.guard.is_some()));
                 }
@@ -2422,7 +2519,17 @@ fn prior_script_writes(
     }
     let from = usize::try_from(prior_index + 1).expect("projection index");
     let to = usize::try_from(index).expect("projection index");
-    let between = &fu.ssa.blocks[&block].statements[from..to];
+    let statements = &fu.ssa.blocks[&block].statements;
+    let host = statements[from - 1].statement.span();
+    // The effects lowering gives the host itself, whose replay says more
+    // (#3146).
+    let own = statements[from..to]
+        .iter()
+        .take_while(|entry| {
+            entry.statement.synthetic_marker().is_some() && entry.statement.span() == host
+        })
+        .count();
+    let between = &statements[from + own..to];
     names
         .iter()
         .filter(|name| {

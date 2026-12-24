@@ -1015,7 +1015,7 @@ fn is_scalar(name: &str) -> bool {
     !name.contains('(')
 }
 
-fn rpo(func: &CfgFunction) -> Vec<BlockId> {
+pub(crate) fn rpo(func: &CfgFunction) -> Vec<BlockId> {
     let mut order = Vec::new();
     let mut seen = HashSet::new();
     let mut stack = vec![(func.entry, false)];
