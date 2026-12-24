@@ -525,7 +525,11 @@ impl ModuleCommandBindings {
                     .namespace_resolution
                     .opaque_namespaces
                     .contains(lookup_namespace)
-                || self.namespace_resolution.rebound_names.contains(&key));
+                || self.namespace_resolution.rebound_names.contains(&key)
+                || self
+                    .namespace_resolution
+                    .rebound_names
+                    .contains(&tcl_syntax::naming::qualify(lookup_namespace, name)));
         let rebound = |key: String| HeadVerdict::Rebound {
             key,
             resolvable: true,
@@ -4756,8 +4760,20 @@ fn collect_namespace_resolution(
         } => (namespace, Some(patterns)),
         NamespaceTransition::SetPath { namespace, .. }
         | NamespaceTransition::SetUnknown { namespace, .. }
-        | NamespaceTransition::Ensemble { namespace }
         | NamespaceTransition::Delete { namespace } => (namespace, None),
+        NamespaceTransition::Ensemble { namespace, command } => {
+            *resolution = true;
+            let Some(target) = transition_namespace(namespace, site) else {
+                return false;
+            };
+            match ensemble_command_names(command, &target) {
+                Some(names) => rebound.extend(names),
+                None => {
+                    opaque.insert(target);
+                }
+            }
+            return true;
+        }
         // Creating a namespace, or changing its export list, resolves nothing
         // differently for a caller in it.
         NamespaceTransition::Ensure { .. } | NamespaceTransition::Export { .. } => return true,
@@ -4782,6 +4798,35 @@ fn collect_namespace_resolution(
         }
     }
     true
+}
+
+/// The names an ensemble operation run in `namespace` may rebind: only the
+/// ensemble command's, never another command of the namespace (#3412). `None`
+/// when its words do not say which command.
+fn ensemble_command_names(
+    command: &tcl_registry::EnsembleCommand,
+    namespace: &str,
+) -> Option<Vec<String>> {
+    use tcl_registry::EnsembleCommand;
+
+    let qualified = |name: &str| {
+        if name.starts_with("::") {
+            nqn(name)
+        } else {
+            nqn(&join_ns(namespace, name))
+        }
+    };
+    match command {
+        EnsembleCommand::NamespaceName => Some(vec![nqn(namespace)]),
+        EnsembleCommand::Created(name) => Some(vec![qualified(literal_subject(name)?)]),
+        // The namespace path can also reach it, so a relative name says too
+        // little there; the global command is the usual one.
+        EnsembleCommand::Existing(name) => {
+            let name = literal_subject(name)?;
+            Some(vec![qualified(name), nqn(name)])
+        }
+        EnsembleCommand::Unknown => None,
+    }
 }
 
 /// The namespace a [`NamespaceTransitionTarget`] denotes: the invocation's own
@@ -5366,7 +5411,7 @@ pub struct ModuleCommandMutations {
     resolution_changed: bool,
     /// Namespaces whose command resolution was changed in a way this scan
     /// cannot enumerate — a globbed or non-literal `namespace import`, a
-    /// `namespace path`/`unknown`/`ensemble`, or a namespace delete. A name
+    /// `namespace path`/`unknown`, or a namespace delete. A name
     /// *in* one of these is no longer trustworthy; a name outside them is
     /// unaffected, which is what keeps `namespace import ::lib::*` into
     /// `::app` from distrusting `::lib::helper` itself.

@@ -410,6 +410,19 @@ pub enum NamespaceTransitionTarget {
     Named(TransitionSubject),
 }
 
+/// The command an ensemble operation creates or changes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EnsembleCommand {
+    /// The command named after the namespace, in the namespace's parent.
+    NamespaceName,
+    /// A new command named by an operand, relative to the current namespace.
+    Created(TransitionSubject),
+    /// An existing command, looked up from the current namespace.
+    Existing(TransitionSubject),
+    /// The words do not say which.
+    Unknown,
+}
+
 /// A mutation of namespace-owned state.
 ///
 /// These are deliberately semantic operations, rather than command names or
@@ -471,6 +484,8 @@ pub enum NamespaceTransition {
     Ensemble {
         /// Namespace owning the ensemble dispatch state.
         namespace: NamespaceTransitionTarget,
+        /// The one command whose dispatch changes.
+        command: EnsembleCommand,
     },
 }
 
