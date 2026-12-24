@@ -2109,6 +2109,40 @@ impl CompilationUnit {
         Self::build_with(source, options, Some(cache), Some(body_cache))
     }
 
+    /// The top level solved as it stands before the document stores a
+    /// callback whose writes are unknown, and the offset that ends at. The
+    /// module-wide lattices drop every variable for such a callback.
+    /// `None` when there is no such callback or it may be stored anywhere.
+    pub(crate) fn top_level_before_unread_callback(
+        &self,
+        registry: &CommandRegistry,
+        config: tcl_lexer::LexerConfig,
+    ) -> Option<(FunctionUnit, u32)> {
+        let writes = &self.ir_module.deferred_writes;
+        if !writes.any || self.top_level.complexity_guarded {
+            return None;
+        }
+        let until = crate::deferred_writes::first_unread_callback(&self.ir_module, registry)?;
+        let facts = ModuleWideFacts::collect(&self.source, &self.ir_module, registry);
+        let known_writes = crate::ir::DeferredWrites {
+            any: false,
+            ..writes.clone()
+        };
+        let unit = FunctionUnit::build_top_level(
+            self.cfg_module.top_level.clone(),
+            registry,
+            (&facts.known_class_set, &facts.top_level_extra_escaping),
+            ModuleTraceFacts {
+                deferred_writes: &known_writes,
+                ..ModuleTraceFacts::of(&self.ir_module)
+            },
+            config,
+            &self.command_mutations,
+            None,
+        );
+        Some((unit, until))
+    }
+
     fn build_with(
         source: &str,
         options: UnitBuildOptions<'_>,
