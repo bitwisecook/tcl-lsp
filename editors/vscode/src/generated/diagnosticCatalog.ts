@@ -80,6 +80,18 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     defaultEnabled: true,
   },
   {
+    code: "E208",
+    section: "error",
+    description: "Invalid literal regular expression.",
+    defaultEnabled: true,
+  },
+  {
+    code: "E209",
+    section: "error",
+    description: "Malformed literal iRules expression.",
+    defaultEnabled: true,
+  },
+  {
     code: "W001",
     section: "warning",
     description: "Unknown subcommand.",
@@ -483,6 +495,31 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     defaultEnabled: true,
   },
   {
+    code: "W316",
+    section: "warning",
+    description: "Wildcard separator or bracket expression in an address regex.",
+    defaultEnabled: true,
+  },
+  {
+    code: "W317",
+    section: "warning",
+    description:
+      "Regular-expression replacement refers to a capture group that does not exist or can never participate.",
+    defaultEnabled: true,
+  },
+  {
+    code: "W318",
+    section: "warning",
+    description: "A regular-expression assertion cannot hold in its branch.",
+    defaultEnabled: true,
+  },
+  {
+    code: "W320",
+    section: "warning",
+    description: "Every subject matched by this switch regex arm is matched by an earlier arm.",
+    defaultEnabled: true,
+  },
+  {
     code: "W210",
     section: "variable",
     description: "Variable read before set.",
@@ -587,7 +624,7 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
   {
     code: "W303",
     section: "security",
-    description: "Regexp vulnerable to catastrophic backtracking (ReDoS).",
+    description: "Ambiguous unbounded regex repetition merits a matching-cost review (ReDoS).",
     defaultEnabled: true,
   },
   {
@@ -671,6 +708,12 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     description:
       "Loop termination cannot be proven — counter not provably modified by the loop body or step.",
     defaultEnabled: false,
+  },
+  {
+    code: "W319",
+    section: "hint",
+    description: "A regular-expression alternation includes an explicitly empty branch.",
+    defaultEnabled: true,
   },
   {
     code: "S100",
@@ -831,8 +874,19 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
   {
     code: "IRULE2101",
     section: "irules",
-    description:
-      "Heavy `regexp` in a high-frequency event — consider `string match` or data-group.",
+    description: "Regular-expression performance or simplification in a high-frequency event.",
+    defaultEnabled: true,
+  },
+  {
+    code: "IRULE2102",
+    section: "irules",
+    description: "Separate iRules switch pattern and body arguments.",
+    defaultEnabled: false,
+  },
+  {
+    code: "IRULE2201",
+    section: "irules",
+    description: "iRule source exceeds the BIG-IP size limit.",
     defaultEnabled: true,
   },
   {
@@ -937,6 +991,12 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     section: "irules_variable",
     description:
       "Potential race — `static::` variable written outside `RULE_INIT` and read in another event.",
+    defaultEnabled: true,
+  },
+  {
+    code: "IRULE4006",
+    section: "irules_variable",
+    description: "Per-request handler decodes the same value twice.",
     defaultEnabled: true,
   },
   {

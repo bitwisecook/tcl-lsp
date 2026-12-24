@@ -142,7 +142,7 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-ir/src/statement.rs` | 2 |
 | `rust/tcl-irules/src/ilx.rs` | 2 |
 | `rust/tcl-irules/src/irules_checks.rs` | 3 |
-| `rust/tcl-irules/src/irules_event_checks.rs` | 2 |
+| `rust/tcl-irules/src/irules_event_checks.rs` | 1 |
 | `rust/tcl-irules/src/lib.rs` | 26 |
 | `rust/tcl-lowering/src/lowering/mod.rs` | 9 |
 | `rust/tcl-lowering/src/lowering_hooks.rs` | 2 |

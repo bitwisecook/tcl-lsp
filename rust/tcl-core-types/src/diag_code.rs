@@ -413,6 +413,8 @@ diagnostic_codes! {
     E205 => "E205", diag_internal(Error, true, "Extra characters after the close quote in a variable name.");
     E206 => "E206", diag_internal(Error, true, "Missing close brace for a `${name}` variable reference.");
     E207 => "E207", diag_internal(Error, true, "Nesting depth exceeds the analysis limit — diagnostics past this point are not collected (matches Tcl's own `interp recursionlimit` error, but reported as a diagnostic rather than a runtime error).");
+    E208 => "E208", diag(Error, true, "Invalid literal regular expression.");
+    E209 => "E209", diag(Error, true, "Malformed literal iRules expression.");
     H300 => "H300", diag(Hint, true, "Possible paste error — repeated assignment to same variable with same value.");
     H301 => "H301", diag(Hint, true, "Command used above the `package require` that provides it — the file reads top-down as if the package were not yet loaded, though Tcl only resolves the name when the call runs.");
     I230 => "I230", diag(Hint, true, "Constant branch condition — the alternate branch is provably unreachable.");
@@ -432,7 +434,9 @@ diagnostic_codes! {
     Irule2002 => "IRULE2002", diag(Irules, true, "Deprecated iRules command.", tag: Deprecated);
     Irule2003 => "IRULE2003", diag(Irules, true, "Unsafe iRules command.");
     Irule2004 => "IRULE2004", diag(Irules, true, "Command refused by the iRules rule compiler at load — present in TMM's interpreter and reachable via `eval` at runtime.");
-    Irule2101 => "IRULE2101", diag(Irules, true, "Heavy `regexp` in a high-frequency event — consider `string match` or data-group.");
+    Irule2101 => "IRULE2101", diag(Irules, true, "Regular-expression performance or simplification in a high-frequency event.");
+    Irule2102 => "IRULE2102", diag(Irules, false, "Separate iRules switch pattern and body arguments.");
+    Irule2201 => "IRULE2201", diag(Irules, true, "iRule source exceeds the BIG-IP size limit.");
     Irule3001 => "IRULE3001", diag(IrulesSecurity, true, "Tainted data in HTTP response body.");
     Irule3002 => "IRULE3002", diag(IrulesSecurity, true, "Tainted data in HTTP header or cookie value.");
     Irule3003 => "IRULE3003", diag(IrulesSecurity, true, "Tainted data in `log` command — log injection risk.");
@@ -501,6 +505,7 @@ diagnostic_codes! {
     Irule4003 => "IRULE4003", diag(IrulesVariable, true, "Variable scoping concern across events.");
     Irule4004 => "IRULE4004", diag(IrulesVariable, true, "Constant `set` in per-request event could be hoisted to an earlier once-per-connection event.");
     Irule4005 => "IRULE4005", diag(IrulesVariable, true, "Potential race — `static::` variable written outside `RULE_INIT` and read in another event.");
+    Irule4006 => "IRULE4006", diag(IrulesVariable, true, "Per-request handler decodes the same value twice.");
     Irule5001 => "IRULE5001", diag(Irules, true, "Ungated `log` in a high-frequency event.");
     Irule5002 => "IRULE5002", diag(Irules, true, "`drop`/`reject`/`discard` without `event disable all` or `return`.");
     Irule5003 => "IRULE5003", diag_internal(Irules, true, "Loop condition `$x != 0` can skip zero when decremented past it — use `$x > 0`.");
@@ -658,7 +663,7 @@ diagnostic_codes! {
     W300 => "W300", diag(Security, true, "`source` with variable argument — code execution risk.");
     W301 => "W301", diag(Security, true, "`uplevel` with string-built script — injection risk.");
     W302 => "W302", diag(Security, true, "`catch` without result variable — errors are silently swallowed.");
-    W303 => "W303", diag(Security, true, "Regexp vulnerable to catastrophic backtracking (ReDoS).");
+    W303 => "W303", diag(Security, true, "Ambiguous unbounded regex repetition merits a matching-cost review (ReDoS).");
     W304 => "W304", diag(Security, true, "Missing option terminator `--` on option-bearing commands.");
     W305 => "W305", diag(Security, true, "Bidirectional formatting control character in source (Trojan Source) — the code renders to a reviewer in a different order from the one it is parsed and executed in.");
     W306 => "W306", diag(Security, true, "Substitution in literal-expected argument position.");
@@ -671,6 +676,11 @@ diagnostic_codes! {
     W313 => "W313", diag(Security, true, "Destructive file operation with variable path — path-traversal risk.");
     W314 => "W314", diag(Warning, true, "Definition has no absolute (fully-qualified) name — an all-colon name or namespace segment (e.g. a proc or namespace named `:`) is reachable only by relative lookup.");
     W315 => "W315", diag(Warning, true, "Class or object definition cannot run — a `deletemethod`/`renamemethod` names a member that does not exist on the side it is scoped to (for `oo::objdefine`, on the object's own table), or renames onto a name already taken, which aborts the whole definition.");
+    W316 => "W316", diag(Warning, true, "Wildcard separator or bracket expression in an address regex.");
+    W317 => "W317", diag(Warning, true, "Regular-expression replacement refers to a capture group that does not exist or can never participate.");
+    W318 => "W318", diag(Warning, true, "A regular-expression assertion cannot hold in its branch.");
+    W319 => "W319", diag(Hint, true, "A regular-expression alternation includes an explicitly empty branch.");
+    W320 => "W320", diag(Warning, true, "Every subject matched by this switch regex arm is matched by an earlier arm.");
 }
 
 impl DiagCode {

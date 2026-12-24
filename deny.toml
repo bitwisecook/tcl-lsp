@@ -273,7 +273,8 @@ deny = [
     { name = "tcl-expr", wrappers = [
         "bpf-tcl-ir", "tcl-analysis", "tcl-binding", "tcl-codegen", "tcl-codegen-it",
         "tcl-compile", "tcl-compiler-it", "tcl-diagnostics", "tcl-diagram", "tcl-ide-format",
-        "tcl-ir", "tcl-lowering", "tcl-optimiser", "tcl-syntax", "tcl-unit", "tcl-values"
+        "tcl-ir", "tcl-irules", "tcl-lowering", "tcl-optimiser", "tcl-syntax", "tcl-unit",
+        "tcl-values"
     ] },
     { name = "tcl-f5mku", wrappers = ["bigip-report-gen-py", "bigip-report-gen-rust", "f5-cli"] },
     { name = "tcl-host-c-abi", wrappers = [
@@ -685,8 +686,8 @@ deny = [
     ] },
     { name = "tcl-regex", wrappers = [
         "tcl-binding", "tcl-diagnostics", "tcl-dialect-tcl", "tcl-ide-assist", "tcl-ide-model",
-        "tcl-ide-tokens", "tcl-ide-workspace", "tcl-lsp-it", "tcl-registry", "tcl-runtime",
-        "tcl-unit", "tcl-vm"
+        "tcl-ide-tokens", "tcl-ide-workspace", "tcl-irules", "tcl-lsp-it", "tcl-registry",
+        "tcl-runtime", "tcl-unit", "tcl-vm"
     ] },
     { name = "tcl-registry", wrappers = [
         "bigip-query-wasm", "bigip-report-gen-py", "bigip-report-gen-rust", "bigip-report-wasm",

@@ -440,6 +440,7 @@ impl Analyser {
             // segmented command before dispatch — chunked analysis keeps
             // the original snapshot copies untouched so re-runs are
             // deterministic.
+            self.note_detached_braced_body(commands, cmd_idx);
             let mut cmd = cmd_ref.clone();
             self.recover_stray_close_bracket(&mut cmd);
             let consumed = self.recover_missing_open_brace(&mut cmd, commands, cmd_idx);

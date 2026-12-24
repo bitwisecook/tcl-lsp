@@ -418,7 +418,7 @@ Vec::new()));
 /// Recognition context for operator availability assistance, never native
 /// syntax acceptance. The warning compares each recognised operator with the
 /// actual profile separately; lexical and numeral rules remain source-selected.
-fn gated_operator_assistance_context(
+pub(super) fn gated_operator_assistance_context(
     mut context: tcl_syntax::expr::parser::ExprParseContext,
 ) -> tcl_syntax::expr::parser::ExprParseContext {
     context.expr_grammar_base = Some(tcl_dialect::TclVersion::V9_1);
