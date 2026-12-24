@@ -317,16 +317,11 @@ fn bad_list(interp: &mut Interp, e: crate::parse::ListError) -> Code {
 /// hard-coded `"-1"`), and the result-capacity multiply is `saturating_mul`
 /// rather than an overflowing `count * values.len()`.
 fn lrepeat(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    // Before 8.6 at least one value is needed.
-    let least = if interp.runtime_version() < TclVersion::V8_6 {
-        3
-    } else {
-        2
-    };
-    if argv.len() < least {
-        return interp.wrong_args(b"lrepeat count ?value ...?");
+    let release = interp.runtime_version();
+    if let Some(usage) = list_core::lrepeat_usage(argv.len() - 1, release) {
+        return interp.wrong_args(usage.as_bytes());
     }
-    let r = list_core::lrepeat(interp, &argv[1], &argv[2..]);
+    let r = list_core::lrepeat(interp, &argv[1], &argv[2..], release);
     adapt(interp, r)
 }
 
@@ -530,7 +525,7 @@ fn lsearch(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Code::Ok
         }
         Err(e) => match e.code {
-            Some(code) => interp.error_with_code(&e.message, code),
+            Some(code) => interp.error_with_code(&e.message, &code),
             None => interp.set_error(&e.message),
         },
     }

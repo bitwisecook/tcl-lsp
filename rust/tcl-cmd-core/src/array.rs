@@ -45,6 +45,8 @@ use tcl_syntax::glob::utf_case_match_in;
 use tcl_syntax::value::ValueOps;
 
 use crate::error::{CmdError, VarLookup, VarMiss, VarOp};
+use crate::prefix::OptionTable;
+use crate::regex::{RegexEngine, RegexFlags, RegexpPrecision, compile_error, decode_utf8};
 
 pub mod search;
 
@@ -55,8 +57,8 @@ pub mod search;
 ///
 /// A bad or ambiguous option uses Tcl's option lookup diagnostic.
 pub fn default_option(word: &[u8]) -> Result<&'static str, CmdError> {
-    const OPTIONS: crate::prefix::OptionTable<'static> =
-        crate::prefix::OptionTable::abbreviating("option", &["get", "set", "exists", "unset"]);
+    const OPTIONS: OptionTable<'static> =
+        OptionTable::abbreviating("option", &["get", "set", "exists", "unset"]);
     OPTIONS
         .index_of_cmd(word)
         .map(|index| OPTIONS.names()[index])
@@ -122,7 +124,8 @@ pub fn arity_error(member: &str, count: usize, release: TclVersion) -> Option<&'
         // Tcl 8.4 and 8.5 ignore surplus arguments.
         "statistics" if release < TclVersion::V8_6 => (1, usize::MAX),
         "exists" | "size" | "startsearch" | "statistics" => (1, 1),
-        "names" | "get" | "unset" => (1, 2),
+        "names" => (1, 3),
+        "get" | "unset" => (1, 2),
         "set" | "anymore" | "donesearch" | "nextelement" => (2, 2),
         "for" => (3, 3),
         "default" => (2, 3),
@@ -177,8 +180,9 @@ pub fn resolve_member<T: AsRef<[u8]>>(
 ) -> Result<usize, CmdError> {
     if !release.has_array_ensemble() {
         return match word {
-            Some(word) if args >= 2 => crate::prefix::OptionTable::abbreviating("option", members)
-                .index_of_in(word, release),
+            Some(word) if args >= 2 => {
+                OptionTable::abbreviating("option", members).index_of_in(word, release)
+            }
             _ => Err(wrong_args(invoked, "option arrayName ?arg ...?")),
         };
     }
@@ -198,26 +202,31 @@ pub fn resolve_member<T: AsRef<[u8]>>(
 /// ```compile_fail
 /// # use tcl_runtime_api::{Frames, VarStore};
 /// # use tcl_syntax::value::ValueOps;
-/// fn lossy<O, V>(ops: &mut O, sub: &str, rest: &[V]) -> V
+/// # use tcl_cmd_core::regex::RegexEngine;
+/// # use tcl_dialect::TclVersion;
+/// fn lossy<O, V, E>(ops: &mut O, sub: &str, rest: &[V]) -> V
 /// where
 ///     O: ValueOps<Value = V> + VarStore<Value = V> + Frames,
 ///     V: Clone,
+///     E: RegexEngine,
 /// {
-///     tcl_cmd_core::array::dispatch(ops, sub, rest)
+///     tcl_cmd_core::array::dispatch::<O, V, E>(ops, sub, rest, TclVersion::V9_0)
 ///         .expect("handled")
 ///         .expect("success")
 /// }
 /// ```
-pub fn dispatch<O, V>(
+pub fn dispatch<O, V, E>(
     ops: &mut O,
     sub: &str,
     rest: &[V],
+    release: TclVersion,
 ) -> Option<Result<ArrayCommandResult<V>, CmdError>>
 where
     O: ValueOps<Value = V> + VarStore<Value = V> + Frames,
     V: Clone,
+    E: RegexEngine,
 {
-    dispatch_at(ops, sub, rest, None)
+    dispatch_at::<O, V, E>(ops, sub, rest, None, release)
 }
 
 /// A shared `array` result plus any options retained by swallowed element
@@ -244,15 +253,17 @@ impl<V> ArrayCommandResult<V> {
 /// [`dispatch`] with an array target located before the operation trace fired.
 /// Tcl retains that cell for existence/key enumeration, while value reads and
 /// whole-array mutation deliberately continue through the live spelling.
-pub fn dispatch_at<O, V>(
+pub fn dispatch_at<O, V, E>(
     ops: &mut O,
     sub: &str,
     rest: &[V],
     located: Option<&ArrayTarget>,
+    release: TclVersion,
 ) -> Option<Result<ArrayCommandResult<V>, CmdError>>
 where
     O: ValueOps<Value = V> + VarStore<Value = V> + Frames,
     V: Clone,
+    E: RegexEngine,
 {
     match sub {
         "exists" => Some(match rest {
@@ -277,8 +288,9 @@ where
             _ => Err(wrong_args("array size", operands(sub))),
         }),
         "names" => Some(match rest {
-            [n] => Ok(ArrayCommandResult::plain(names(ops, n, None, located))),
-            [n, p] => Ok(ArrayCommandResult::plain(names(ops, n, Some(p), located))),
+            [n] => names::<O, V, E>(ops, n, None, None, located, release),
+            [n, p] => names::<O, V, E>(ops, n, None, Some(p), located, release),
+            [n, mode, p] => names::<O, V, E>(ops, n, Some(mode), Some(p), located, release),
             _ => Err(wrong_args("array names", operands(sub))),
         }),
         "get" => Some(match rest {
@@ -301,26 +313,71 @@ fn locate<O: VarStore + Frames>(ops: &O, name: &str, located: Option<&ArrayTarge
         .unwrap_or_else(|| ops.array_target(Frames::current(ops), name))
 }
 
-/// `array names arrayName ?pattern?` — element names (glob-filtered).
-fn names<O, V>(ops: &mut O, name: &V, pattern: Option<&V>, located: Option<&ArrayTarget>) -> V
+/// `array names arrayName ?mode? ?pattern?` — the element names the pattern
+/// selects, a glob unless `mode` says otherwise.
+fn names<O, V, E>(
+    ops: &mut O,
+    name: &V,
+    mode: Option<&V>,
+    pattern: Option<&V>,
+    located: Option<&ArrayTarget>,
+    release: TclVersion,
+) -> Result<ArrayCommandResult<V>, CmdError>
 where
     O: ValueOps<Value = V> + VarStore<Value = V> + Frames,
+    E: RegexEngine,
 {
+    const MODES: OptionTable<'static> =
+        OptionTable::abbreviating("option", &["-exact", "-glob", "-regexp"]);
     let name = ops.as_str(name);
-    let pattern = pattern.map(|p| ops.as_str(p).to_string());
-    let model = ops.string_character_model();
     let target = locate(ops, &name, located);
-    let keys = ops.array_keys_at(&target).unwrap_or_default();
-    let items: Vec<V> = keys
-        .iter()
-        .filter(|k| {
-            pattern
-                .as_deref()
-                .is_none_or(|p| utf_case_match_in(p, k, false, model))
-        })
-        .map(|k| ops.new_str(k))
-        .collect();
-    ops.new_list(items)
+    let keys = ops.array_keys_at(&target);
+    // Before 8.6 a variable that is no array answers before the mode is read.
+    if keys.is_none() && !release.has_array_ensemble() {
+        return Ok(ArrayCommandResult::plain(ops.empty()));
+    }
+    let mode = mode
+        .map(|mode| MODES.index_of_in(ops.as_str(mode).as_bytes(), release))
+        .transpose()?
+        .map_or("-glob", |index| MODES.names()[index]);
+    let mut keys = keys.unwrap_or_default();
+    if let Some(pattern) = pattern {
+        let pattern = ops.as_str(pattern).to_string();
+        match mode {
+            "-exact" => keys.retain(|key| *key == pattern),
+            "-regexp" => keys = matching_keys::<E>(keys, &pattern, release)?,
+            _ => {
+                let model = ops.string_character_model();
+                keys.retain(|key| utf_case_match_in(&pattern, key, false, model));
+            }
+        }
+    }
+    let items: Vec<V> = keys.iter().map(|key| ops.new_str(key)).collect();
+    Ok(ArrayCommandResult::plain(ops.new_list(items)))
+}
+
+/// The `keys` the regular expression `pattern` matches. C compiles it at the
+/// first element, so an empty array accepts any pattern.
+fn matching_keys<E: RegexEngine>(
+    keys: Vec<String>,
+    pattern: &str,
+    release: TclVersion,
+) -> Result<Vec<String>, CmdError> {
+    if keys.is_empty() {
+        return Ok(keys);
+    }
+    let mut regex = E::compile(pattern.as_bytes(), RegexFlags::for_release(release))
+        .map_err(|detail| compile_error(release, &detail))?;
+    let mut matched = Vec::new();
+    for key in keys {
+        let (subject, _) = decode_utf8(key.as_bytes());
+        match E::exec(&mut regex, &subject, 0, false) {
+            RegexpPrecision::Exact { .. } => matched.push(key),
+            RegexpPrecision::NoMatch => {}
+            RegexpPrecision::Declined(decline) => return Err(decline.into_error().into()),
+        }
+    }
+    Ok(matched)
 }
 
 /// `array get arrayName ?pattern?` — a flat `key value …` list (glob-filtered on

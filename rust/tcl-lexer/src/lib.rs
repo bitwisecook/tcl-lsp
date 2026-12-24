@@ -57,6 +57,7 @@
 
 #![deny(missing_docs)]
 
+mod completeness;
 mod expr_lexer;
 #[cfg(feature = "html")]
 mod highlight;
@@ -72,6 +73,7 @@ mod substitution;
 mod tokens;
 pub mod word_parts;
 
+pub use completeness::{script_is_complete, script_is_complete_in, stdin_chunk_ends};
 pub use expr_lexer::{
     ExprLexError, ExprToken, ExprTokenType, math_functions as expr_math_functions, tokenise_expr,
     tokenise_expr_checked, tokenise_expr_checked_for_profile, tokenise_expr_checked_with_grammar,
@@ -100,7 +102,6 @@ pub use source_map::SourceMap;
 pub use span::Span;
 pub use structural_index::{
     BraceIndex, BracketIndex, ExprParenIndex, ParenBalance, command_boundaries, reparse_window,
-    script_is_complete, stdin_chunk_ends,
 };
 pub use substitution::decode_escape_bytes;
 pub use substitution::{

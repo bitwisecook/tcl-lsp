@@ -230,7 +230,13 @@ fn array_op_after_trace(
         return result.map_or_else(|error| vm.cmd_error(error), ok);
     }
     // The read-side + `unset` live in the shared core.
-    if let Some(result) = array::dispatch_at(vm, sub, rest, target) {
+    if let Some(result) = array::dispatch_at::<_, _, crate::cmd_regexp::CrateEngine>(
+        vm,
+        sub,
+        rest,
+        target,
+        vm.runtime_version(),
+    ) {
         return match result {
             Ok(result) => {
                 let Some(miss) = result.read_miss else {

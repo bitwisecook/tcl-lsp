@@ -136,6 +136,12 @@ pub struct CharSet {
 }
 
 impl CharSet {
+    /// The heap bytes the set holds.
+    pub(crate) fn heap_bytes(&self) -> usize {
+        self.ranges.capacity() * std::mem::size_of::<(Chr, Chr)>()
+            + self.classes.capacity() * std::mem::size_of::<ClassKind>()
+    }
+
     /// A `.`-style set: matches everything (minus newline under `-linestop`).
     #[must_use]
     pub fn any(exclude_newline: bool) -> CharSet {

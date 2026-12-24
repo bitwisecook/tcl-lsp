@@ -74,7 +74,12 @@ impl TypedError {
         let bytes = obj::bytes_of(obj);
         let text = String::from_utf8_lossy(&bytes);
         let mut message = format!("expected {what} but got ").into_bytes();
-        message.extend_from_slice(tcl_syntax::list::describe_bad_value(&text).as_bytes());
+        let described = if what == "integer" {
+            tcl_syntax::list::describe_bad_integer(&text)
+        } else {
+            tcl_syntax::list::describe_bad_number(&text, tcl_syntax::number::runtime_release())
+        };
+        message.extend_from_slice(described.as_bytes());
         TypedError {
             message,
             code: b"TCL VALUE NUMBER",
@@ -126,14 +131,18 @@ pub(crate) fn held_double(obj: *mut TclObj) -> Option<TypedError> {
     if obj::obj_type_ptr(obj) != &obj::TCL_DOUBLE_TYPE {
         return None;
     }
-    let bytes = obj::bytes_of(obj);
+    Some(no_integer(obj))
+}
+
+/// `expected integer but got "<value>"`, the value whole.
+fn no_integer(obj: *mut TclObj) -> TypedError {
     let mut message = b"expected integer but got \"".to_vec();
-    message.extend_from_slice(&bytes);
+    message.extend_from_slice(&obj::bytes_of(obj));
     message.push(b'"');
-    Some(TypedError {
+    TypedError {
         message,
         code: HELD_DOUBLE_CODE,
-    })
+    }
 }
 
 /// Read `obj` as C Tcl reads a 64-bit `long` (`Tcl_GetLongFromObj` on an LP64
@@ -183,14 +192,34 @@ pub(crate) fn integer(obj: *mut TclObj) -> Result<(), TypedError> {
     }
 }
 
-/// Check `obj` is an `incr` operand the way `TclIncrObj` checks one: it reads
-/// the value as a number first, so a non-integer number is refused as the
-/// double it then holds (`TCL VALUE INTEGER`) and anything else as unparsable.
-pub(crate) fn incr_operand(obj: *mut TclObj) -> Result<(), TypedError> {
-    integer(obj).or_else(|error| match double(obj) {
-        Ok(_) => integer(obj),
-        Err(_) => Err(error),
+/// Check `incr`'s stored value and `increment` as `TclIncrObj` checks them: a
+/// non-number is refused before a non-integer, the stored value before the
+/// increment at each step. The refusal says whether it is of the increment.
+pub(crate) fn incr_operands(
+    current: Option<*mut TclObj>,
+    increment: Option<*mut TclObj>,
+) -> Result<(), (TypedError, bool)> {
+    let operands = || {
+        let current = current.map(|obj| (obj, false));
+        current.into_iter().chain(increment.map(|obj| (obj, true)))
+    };
+    let is_number = |obj| integer(obj).is_ok() || double(obj).is_ok();
+    let refused = operands()
+        .find(|&(obj, _)| !is_number(obj))
+        .or_else(|| operands().find(|&(obj, _)| integer(obj).is_err()));
+    refused.map_or(Ok(()), |(obj, is_increment)| {
+        Err((incr_refusal(obj), is_increment))
     })
+}
+
+/// Why `TclIncrObj` refuses the operand `obj`: a number that is no integer is
+/// refused as the double it then holds (`TCL VALUE INTEGER`) and anything
+/// else as unparsable. 8.6 rereads either with `Tcl_GetIntFromObj`.
+fn incr_refusal(obj: *mut TclObj) -> TypedError {
+    if tcl_syntax::number::runtime_release() == Some(tcl_dialect::TclVersion::V8_6) {
+        return no_integer(obj);
+    }
+    integer(obj).expect_err("a refused operand is no integer")
 }
 
 impl From<TypedError> for tcl_cmd_core::CmdError {
@@ -252,9 +281,17 @@ pub(crate) fn boolean(obj: *mut TclObj) -> Result<bool, TypedError> {
         // integer rounds to zero under widening.
         Some(value) => Ok(value != 0.0),
         // 8.4 refuses a range spelling as a number but its boolean read
-        // takes the double `strtod` rounded it to.
+        // takes the double `strtod` rounded it to, or reads a bad octal in
+        // decimal.
         None => {
-            tcl_syntax::number::refused_range_double(&text, tcl_syntax::number::runtime_syntax())
+            let syntax = tcl_syntax::number::runtime_syntax();
+            tcl_syntax::number::refused_range_double(&text, syntax)
+                .or_else(|| {
+                    let release = tcl_syntax::number::runtime_release();
+                    (release == Some(tcl_dialect::TclVersion::V8_4))
+                        .then(|| tcl_syntax::number::reads::NumberRead::for_runtime())
+                        .and_then(|reader| reader.double_word(&text).ok())
+                })
                 .map(|value| value != 0.0)
                 .ok_or_else(|| TypedError::expected("boolean value", obj))
         }
@@ -269,7 +306,10 @@ pub(crate) fn boolean_bytes(bytes: &[u8]) -> Result<bool, TypedError> {
     let text = String::from_utf8_lossy(bytes);
     tcl_syntax::boolean::truthiness(&text).ok_or_else(|| {
         let mut message = b"expected boolean value but got ".to_vec();
-        message.extend_from_slice(tcl_syntax::list::describe_bad_value(&text).as_bytes());
+        message.extend_from_slice(
+            tcl_syntax::list::describe_bad_number(&text, tcl_syntax::number::runtime_release())
+                .as_bytes(),
+        );
         TypedError {
             message,
             code: b"TCL VALUE NUMBER",

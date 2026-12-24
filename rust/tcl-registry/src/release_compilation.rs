@@ -364,9 +364,8 @@ pub struct CompileWord<'w> {
 ///
 /// Modelled from each release's `TclCompileIfCmd`, `TclCompileWhileCmd`,
 /// `TclCompileForCmd`, `TclCompileForeachCmd` (and 8.6's `lmap`),
-/// `TclCompileDictForCmd` (and 8.6's `dict map` and `dict with`),
-/// `TclCompileDictUpdateCmd` and
-/// `TclCompileSwitchCmd`; 8.4 has no compile procedure for `switch` or
+/// `TclCompileDictForCmd` (and 8.6's `dict map`), `TclCompileDictUpdateCmd`,
+/// `TclCompileDictWithCmd` and `TclCompileSwitchCmd`; 8.4 has no compile procedure for `switch` or
 /// `dict`.
 #[must_use]
 pub fn compiles_control(
@@ -386,7 +385,7 @@ pub fn compiles_control(
         "lfilter" => version >= TclVersion::V9_1 && in_procedure && compiles_each_loop(words),
         "dict" => {
             let sub = words.first().filter(|word| word.literal)?;
-            compiles_dict_script(
+            compiles_dict_body(
                 version,
                 dict_member(version, sub.text),
                 &words[1..],
@@ -394,10 +393,10 @@ pub fn compiles_control(
             )?
         }
         // The ensemble's implementation commands share its compile procedures.
-        "tcl::dict::for" => compiles_dict_script(version, "for", words, in_procedure)?,
-        "tcl::dict::map" => compiles_dict_script(version, "map", words, in_procedure)?,
-        "tcl::dict::update" => compiles_dict_script(version, "update", words, in_procedure)?,
-        "tcl::dict::with" => compiles_dict_script(version, "with", words, in_procedure)?,
+        "tcl::dict::for" => compiles_dict_body(version, "for", words, in_procedure)?,
+        "tcl::dict::map" => compiles_dict_body(version, "map", words, in_procedure)?,
+        "tcl::dict::update" => compiles_dict_body(version, "update", words, in_procedure)?,
+        "tcl::dict::with" => compiles_dict_body(version, "with", words, in_procedure)?,
         "switch" => compiled_switch_arms(version, words).is_some(),
         _ => return None,
     })
@@ -420,54 +419,55 @@ fn dict_member(version: TclVersion, word: &str) -> &str {
     }
 }
 
-/// A `dict` subcommand that runs a script, compiled in a procedure body with a
-/// literal script: `for` and `map` (`TclCompileDictForCmd`, 8.6's
-/// `CompileDictEachCmd`) with a literal pair of local scalar names, `update`
-/// (`TclCompileDictUpdateCmd`) with literal local scalars throughout, and 8.6's
-/// `with` (`TclCompileDictWithCmd`). `None` for another subcommand.
-fn compiles_dict_script(
+/// The `dict` subcommands that run a body, `None` for another subcommand.
+///
+/// - `for` and `map` (`TclCompileDictForCmd`, 8.6's `CompileDictEachCmd`) in a
+///   procedure body: a literal pair of local scalar names and a literal body.
+/// - `update` (`TclCompileDictUpdateCmd`) in a procedure body: a literal local
+///   scalar for the dictionary and for each value, and a literal body.
+/// - `with` (8.6's `TclCompileDictWithCmd`): a literal body, which has to be
+///   blank outside a procedure body.
+fn compiles_dict_body(
     version: TclVersion,
     sub: &str,
     words: &[CompileWord<'_>],
     in_procedure: bool,
 ) -> Option<bool> {
     let local = |word: &CompileWord<'_>| word.literal && is_local_scalar(word.text);
-    let since = match sub {
+    let body = words.last().filter(|body| body.literal);
+    Some(match sub {
+        "for" | "map" => {
+            let since = if sub == "for" {
+                TclVersion::V8_5
+            } else {
+                TclVersion::V8_6
+            };
+            version >= since
+                && in_procedure
+                && words.len() == 3
+                && words[0].literal
+                && body.is_some()
+                && tcl_syntax::list::split_list(words[0].text).is_ok_and(|names| {
+                    names.len() == 2 && names.iter().all(|name| is_local_scalar(name))
+                })
+        }
         "update" => {
-            return Some(match words {
-                [dict, pairs @ .., body] => {
-                    in_procedure
-                        && body.literal
-                        && local(dict)
-                        && !pairs.is_empty()
-                        && pairs.len().is_multiple_of(2)
-                        && pairs.iter().skip(1).step_by(2).all(local)
-                }
-                _ => false,
-            });
+            version >= TclVersion::V8_5
+                && in_procedure
+                && words.len() >= 4
+                && words.len().is_multiple_of(2)
+                && body.is_some()
+                && words[..words.len() - 1].iter().step_by(2).all(local)
         }
         "with" => {
-            return Some(
-                version >= TclVersion::V8_6
-                    && in_procedure
-                    && words.len() >= 2
-                    && words.last().is_some_and(|body| body.literal),
-            );
+            version >= TclVersion::V8_6
+                && words.len() >= 2
+                && body.is_some_and(|body| {
+                    in_procedure || body.text.bytes().all(|byte| b" \t\n\r".contains(&byte))
+                })
         }
-        "for" => TclVersion::V8_5,
-        "map" => TclVersion::V8_6,
         _ => return None,
-    };
-    Some(
-        version >= since
-            && in_procedure
-            && words.len() == 3
-            && words[0].literal
-            && words[2].literal
-            && tcl_syntax::list::split_list(words[0].text).is_ok_and(|names| {
-                names.len() == 2 && names.iter().all(|name| is_local_scalar(name))
-            }),
-    )
+    })
 }
 
 /// Whether `version` compiles an `array set` of `words`, the array name and
@@ -491,38 +491,26 @@ pub fn compiles_array_set(
             && tcl_syntax::list::split_list(list.text).is_ok_and(|items| items.len() % 2 == 1))
 }
 
-/// The words that name the variables of the `dict` script subcommand `sub`.
-fn dict_script_variables<'a>(sub: &str, words: &[CompileWord<'a>]) -> Vec<&'a str> {
-    let dictionary = words.first().map(|word| word.text);
-    let bound = words
-        .iter()
-        .skip(2)
-        .step_by(2)
-        .map(|word| word.text)
-        .take(if sub == "update" {
-            words.len().saturating_sub(2) / 2
-        } else {
-            0
-        });
-    dictionary.into_iter().chain(bound).collect()
-}
-
-/// The loop variables of an each-loop `version` compiles in a procedure body
-/// (see [`compiles_control`]): each variable list's names for `foreach` and
-/// `lmap`, the key and value names for `dict for` and `dict map`, and the
-/// variables `dict update` and `dict with` name.
+/// The variables of a loop or `dict` body `version` compiles in a procedure
+/// body (see [`compiles_control`]): each variable list's names for `foreach`
+/// and `lmap`, the key and value names for `dict for` and `dict map`, the
+/// dictionary for `dict with` and `dict update`, and the latter's values.
 #[must_use]
-pub fn compiled_loop_variables(command: &str, words: &[CompileWord<'_>]) -> Vec<String> {
+pub fn compiled_loop_variables(
+    version: TclVersion,
+    command: &str,
+    words: &[CompileWord<'_>],
+) -> Vec<String> {
     let command = command.strip_prefix("::").unwrap_or(command);
     let lists: Vec<&str> = match command {
         "foreach" | "lmap" | "lfilter" => words
             .split_last()
             .map_or_default(|(_, pairs)| pairs.iter().step_by(2).map(|word| word.text).collect()),
-        "dict" => words
-            .split_first()
-            .map_or_default(|(sub, words)| dict_script_variables(sub.text, words)),
-        "tcl::dict::for" | "tcl::dict::map" | "tcl::dict::update" | "tcl::dict::with" => {
-            dict_script_variables(&command["tcl::dict::".len()..], words)
+        "dict" => words.split_first().map_or_default(|(sub, words)| {
+            compiled_dict_variables(dict_member(version, sub.text), words)
+        }),
+        _ if let Some(sub) = command.strip_prefix("tcl::dict::") => {
+            compiled_dict_variables(sub, words)
         }
         _ => Vec::new(),
     };
@@ -531,6 +519,22 @@ pub fn compiled_loop_variables(command: &str, words: &[CompileWord<'_>]) -> Vec<
         .filter_map(|list| tcl_syntax::list::split_list(list).ok())
         .flatten()
         .map(|name| name.to_string())
+        .collect()
+}
+
+/// The words that list the variables of a compiled `dict` subcommand.
+fn compiled_dict_variables<'w>(sub: &str, words: &[CompileWord<'w>]) -> Vec<&'w str> {
+    let names = match sub {
+        "for" | "map" | "with" => words.get(..1),
+        "update" => words.split_last().map(|(_, names)| names),
+        _ => None,
+    };
+    names
+        .unwrap_or_default()
+        .iter()
+        .step_by(2)
+        .filter(|word| word.literal && (sub != "with" || is_local_scalar(word.text)))
+        .map(|word| word.text)
         .collect()
 }
 

@@ -1371,12 +1371,17 @@ fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// the integer tower (`i128`, then an arbitrary-precision bignum), matching
 /// tclsh, instead of wrapping or erroring.
 fn cmd_incr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let evaluation = if vm.pending.release_compiled.take().is_some() {
+        CommandEvaluation::Compiled
+    } else {
+        CommandEvaluation::Direct
+    };
     let (name, amount) = match args {
         [name] => (name.to_str(), Value::int(1)),
         [name, inc] => (name.to_str(), inc.clone()),
         _ => return err("wrong # args: should be \"incr varName ?increment?\""),
     };
-    match vm.incr_by(&name, &amount) {
+    match vm.incr_by(&name, &amount, evaluation) {
         Ok(stored) => ok(stored),
         Err(e) => e,
     }

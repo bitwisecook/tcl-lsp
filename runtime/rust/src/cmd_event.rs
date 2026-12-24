@@ -153,17 +153,11 @@ fn after_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         _ => {
             // `after ms ?script?`: a wide-integer delay, a negative one taken as 0.
-            let ms = match crate::typed_value::wide_int(argv[1]) {
+            let read = tcl_syntax::value::ValueOps::as_int(interp, &argv[1]);
+            let word = String::from_utf8_lossy(&first);
+            let ms = match event::after_delay(&word, read, interp.runtime_version()) {
                 Ok(ms) => u64::try_from(ms).unwrap_or(0),
-                Err(_) => {
-                    let mut m = b"bad argument \"".to_vec();
-                    m.extend_from_slice(&first);
-                    m.extend_from_slice(b"\": must be cancel, idle, info, or an integer");
-                    let word = String::from_utf8_lossy(&first);
-                    let code =
-                        tcl_syntax::list::join_list(["TCL", "LOOKUP", "INDEX", "argument", &word]);
-                    return interp.error_with_code(&m, code.as_bytes());
-                }
+                Err(error) => return interp.report_cmd_error(error),
             };
             if argv.len() == 2 {
                 // Bare delay: process events until `ms` elapses (Tcl blocks the

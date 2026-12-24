@@ -849,12 +849,15 @@ impl CommandSemantics for ListRepeatSemantics {
             let n = ops
                 .as_int(count)
                 .map_err(|error| ops.decline_value(&error))?;
-            let release = ops.target().release;
-            let from_8_6 = release.is_some_and(|release| release >= tcl_dialect::TclVersion::V8_6);
+            // An unknown release may be the strictest that has the command.
+            let release = ops
+                .target()
+                .release
+                .unwrap_or(tcl_dialect::TclVersion::V8_5);
+            let from_8_6 = release >= tcl_dialect::TclVersion::V8_6;
             // Before 9.0 the count is a C `int`: 2147483648 wraps to a bad
             // count and 4294967296 is too large to represent.
-            let wide_count =
-                release.is_some_and(|release| release >= tcl_dialect::TclVersion::V9_0);
+            let wide_count = release >= tcl_dialect::TclVersion::V9_0;
             if n < 0
                 || ((n == 0 || values.is_empty()) && !from_8_6)
                 || (n > i64::from(i32::MAX) && !wide_count)
@@ -871,7 +874,8 @@ impl CommandSemantics for ListRepeatSemantics {
                 .fold(0u64, u64::saturating_add);
             ops.charge(times.saturating_mul(width(values.len())))?;
             ops.charge_bytes(times.saturating_mul(once))?;
-            tcl_cmd_core::list::lrepeat(ops, count, values).map_err(|error| ops.decline(&error))
+            tcl_cmd_core::list::lrepeat(ops, count, values, release)
+                .map_err(|error| ops.decline(&error))
         }) {
             Ok((value, target)) => pure_outcome(
                 id,

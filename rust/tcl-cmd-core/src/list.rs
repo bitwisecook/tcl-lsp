@@ -30,7 +30,7 @@
 
 use tcl_dialect::TclVersion;
 use tcl_syntax::text::TclText;
-use tcl_syntax::value::ValueOps;
+use tcl_syntax::value::{ValueError, ValueOps};
 
 use crate::error::CmdError;
 use crate::index::{self, IndexReading};
@@ -176,13 +176,26 @@ pub fn lreverse<O: ValueOps>(ops: &mut O, value: &O::Value) -> Result<O::Value, 
     Ok(ops.new_list(elems))
 }
 
+/// The usage text for an `lrepeat` of `args` operands when they are too few.
+#[must_use]
+pub fn lrepeat_usage(args: usize, release: TclVersion) -> Option<&'static str> {
+    if release < TclVersion::V8_6 {
+        return (args < 2).then_some("lrepeat positiveCount value ?value ...?");
+    }
+    (args < 1).then_some("lrepeat count ?value ...?")
+}
+
 /// `lrepeat count ?value ...?` — `count` copies of the value sequence.
 pub fn lrepeat<O: ValueOps>(
     ops: &mut O,
     count: &O::Value,
     values: &[O::Value],
+    release: TclVersion,
 ) -> Result<O::Value, CmdError> {
-    let n = ops.as_int(count)?;
+    let n = ops.as_int(count).map_err(ValueError::of_int_read)?;
+    if release < TclVersion::V8_6 && n < 1 {
+        return Err(CmdError::new("must have a count of at least 1"));
+    }
     if n < 0 {
         return Err(CmdError::with_error_code(
             format!("bad count \"{n}\": must be integer >= 0"),

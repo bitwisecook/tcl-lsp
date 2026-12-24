@@ -292,6 +292,8 @@ fn each_loop(vm: &mut Vm, args: &[Value], mode: EachLoopMode) -> Completion<Valu
         EachLoopMode::Plain => "foreach",
         EachLoopMode::Map => "lmap",
         EachLoopMode::Filter => "lfilter",
+        EachLoopMode::DictFor => "dict for",
+        EachLoopMode::DictMap => "dict map",
     };
     // (name-stripped) N×(varlist, list) pairs + body ⇒ an odd arg count ≥ 3.
     if args.len() < 3 || args.len() % 2 != 1 {
@@ -348,6 +350,7 @@ fn each_loop(vm: &mut Vm, args: &[Value], mode: EachLoopMode) -> Completion<Valu
         groups,
         iterations,
         body: script,
+        fatal_tail: None,
         invocation: None,
         compiled,
     });

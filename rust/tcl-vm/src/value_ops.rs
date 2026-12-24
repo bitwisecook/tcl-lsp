@@ -93,10 +93,13 @@ pub(crate) fn incr_refused_operand<'v>(
 
 /// Why `TclIncrObj` refuses a non-integer operand: it reads the value as a
 /// number first, so a number that is no integer is refused as the double it
-/// then holds (`TCL VALUE INTEGER`), and anything else as unparsable.
+/// then holds (`TCL VALUE INTEGER`), and anything else as unparsable. 8.6
+/// rereads either with `Tcl_GetIntFromObj`.
 pub(crate) fn incr_refusal(v: &Value) -> ValueError {
     let text = v.to_str().to_string();
-    if v.as_double().is_ok() {
+    if tcl_syntax::number::runtime_release() == Some(tcl_dialect::TclVersion::V8_6) {
+        ValueError::NotLong(text)
+    } else if v.as_double().is_ok() {
         ValueError::DoubleNotInteger(text)
     } else {
         ValueError::NotInteger(text)

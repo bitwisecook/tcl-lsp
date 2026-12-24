@@ -748,7 +748,10 @@ impl<'ctx> ConstOps<'ctx> {
                     "NONE"
                 };
                 (
-                    format!("bad index \"{text}\": must be {wording}"),
+                    format!(
+                        "bad index \"{text}\": must be {wording}{}",
+                        tcl_cmd_core::index::index_octal_note(&text, release)
+                    ),
                     code.to_owned(),
                 )
             });
@@ -787,6 +790,7 @@ impl<'ctx> ConstOps<'ctx> {
             | ValueError::DoubleNotInteger(_)
             | ValueError::NotDouble(_)
             | ValueError::InvalidOctalDouble(_)
+            | ValueError::NotLong(_)
             | ValueError::DoubleNaN(_)
             | ValueError::NotBoolean(_)
             | ValueError::FloatRange(..) => self.decline_raising(Raised::unproven()),

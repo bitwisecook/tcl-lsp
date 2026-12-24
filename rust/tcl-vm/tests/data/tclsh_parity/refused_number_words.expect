@@ -1,0 +1,2118 @@
+==== 8.4 file ====
+format %d $x|1e3|expected integer but got "1e3"|NONE
+format %c $x|1e3|expected integer but got "1e3"|NONE
+format %*d $x 1|1e3|expected integer but got "1e3"|NONE
+format %.*f $x 1.0|1e3|expected integer but got "1e3"|NONE
+binary format i $x|1e3|expected integer but got "1e3"|NONE
+binary format w $x|1e3|expected integer but got "1e3"|NONE
+binary format i* [list $x]|1e3|expected integer but got "1e3"|NONE
+string repeat a $x|1e3|expected integer but got "1e3"|NONE
+after $x|1e3|expected integer but got "1e3"|NONE
+after $x list|1e3|expected integer but got "1e3"|NONE
+format %d $x|abc|expected integer but got "abc"|NONE
+format %c $x|abc|expected integer but got "abc"|NONE
+format %*d $x 1|abc|expected integer but got "abc"|NONE
+format %.*f $x 1.0|abc|expected integer but got "abc"|NONE
+format %f $x|abc|expected floating-point number but got "abc"|NONE
+binary format i $x|abc|expected integer but got "abc"|NONE
+binary format w $x|abc|expected integer but got "abc"|NONE
+binary format i* [list $x]|abc|expected integer but got "abc"|NONE
+binary format d $x|abc|expected floating-point number but got "abc"|NONE
+string repeat a $x|abc|expected integer but got "abc"|NONE
+after $x|abc|bad argument "abc": must be cancel, idle, info, or a number|NONE
+after $x list|abc|bad argument "abc": must be cancel, idle, info, or a number|NONE
+if $x {}|abc|syntax error in expression "abc": variable references require preceding $|NONE
+expr {$x ? 1 : 2}|abc|expected boolean value but got "abc"|NONE
+expr {sin($x)}|abc|argument to math function didn't have numeric value|NONE
+expr {int($x)}|abc|argument to math function didn't have numeric value|NONE
+expr {$x + 1}|abc|can't use non-numeric string as operand of "+"|NONE
+format %d $x|1 2|expected integer but got "1 2"|NONE
+format %c $x|1 2|expected integer but got "1 2"|NONE
+format %*d $x 1|1 2|expected integer but got "1 2"|NONE
+format %.*f $x 1.0|1 2|expected integer but got "1 2"|NONE
+format %f $x|1 2|expected floating-point number but got "1 2"|NONE
+binary format i $x|1 2|expected integer but got "1 2"|NONE
+binary format w $x|1 2|expected integer but got "1 2"|NONE
+binary format i* [list $x]|1 2|expected integer but got "1 2"|NONE
+binary format d $x|1 2|expected floating-point number but got "1 2"|NONE
+string repeat a $x|1 2|expected integer but got "1 2"|NONE
+after $x|1 2|expected integer but got "1 2"|NONE
+after $x list|1 2|expected integer but got "1 2"|NONE
+if $x {}|1 2|syntax error in expression "1 2": extra tokens at end of expression|NONE
+expr {$x ? 1 : 2}|1 2|expected boolean value but got "1 2"|NONE
+expr {sin($x)}|1 2|argument to math function didn't have numeric value|NONE
+expr {int($x)}|1 2|argument to math function didn't have numeric value|NONE
+expr {$x + 1}|1 2|can't use non-numeric string as operand of "+"|NONE
+format %d $x|08|expected integer but got "08" (looks like invalid octal number)|NONE
+format %c $x|08|expected integer but got "08" (looks like invalid octal number)|NONE
+format %*d $x 1|08|expected integer but got "08" (looks like invalid octal number)|NONE
+format %.*f $x 1.0|08|expected integer but got "08" (looks like invalid octal number)|NONE
+binary format i $x|08|expected integer but got "08" (looks like invalid octal number)|NONE
+binary format w $x|08|expected integer but got "08" (looks like invalid octal number)|NONE
+binary format i* [list $x]|08|expected integer but got "08" (looks like invalid octal number)|NONE
+string repeat a $x|08|expected integer but got "08" (looks like invalid octal number)|NONE
+after $x|08|expected integer but got "08" (looks like invalid octal number)|NONE
+after $x list|08|expected integer but got "08" (looks like invalid octal number)|NONE
+if $x {}|08|expected integer but got "08" (looks like invalid octal number)|NONE
+expr {sin($x)}|08|argument to math function was an invalid octal number|NONE
+expr {int($x)}|08|argument to math function was an invalid octal number|NONE
+expr {$x + 1}|08|can't use invalid octal number as operand of "+"|NONE
+format %d $x|08x|expected integer but got "08x"|NONE
+format %c $x|08x|expected integer but got "08x"|NONE
+format %*d $x 1|08x|expected integer but got "08x"|NONE
+format %.*f $x 1.0|08x|expected integer but got "08x"|NONE
+format %f $x|08x|expected floating-point number but got "08x"|NONE
+binary format i $x|08x|expected integer but got "08x"|NONE
+binary format w $x|08x|expected integer but got "08x"|NONE
+binary format i* [list $x]|08x|expected integer but got "08x"|NONE
+binary format d $x|08x|expected floating-point number but got "08x"|NONE
+string repeat a $x|08x|expected integer but got "08x"|NONE
+after $x|08x|expected integer but got "08x"|NONE
+after $x list|08x|expected integer but got "08x"|NONE
+if $x {}|08x|expected integer but got "08" (looks like invalid octal number)|NONE
+expr {$x ? 1 : 2}|08x|expected boolean value but got "08x"|NONE
+expr {sin($x)}|08x|argument to math function didn't have numeric value|NONE
+expr {int($x)}|08x|argument to math function didn't have numeric value|NONE
+expr {$x + 1}|08x|can't use non-numeric string as operand of "+"|NONE
+format %d $x|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+format %c $x|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+format %*d $x 1|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+format %.*f $x 1.0|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+binary format i $x|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+binary format w $x|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+binary format i* [list $x]|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+string repeat a $x|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+after $x|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+after $x list|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+if $x {}|-08|expected integer but got "08" (looks like invalid octal number)|NONE
+expr {sin($x)}|-08|argument to math function was an invalid octal number|NONE
+expr {int($x)}|-08|argument to math function was an invalid octal number|NONE
+expr {$x + 1}|-08|can't use invalid octal number as operand of "+"|NONE
+format %d $x|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+format %c $x|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+format %*d $x 1|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+format %.*f $x 1.0|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+binary format i $x|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+binary format w $x|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+binary format i* [list $x]|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+string repeat a $x|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+after $x|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+after $x list|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+if $x {}|08 |expected integer but got "08" (looks like invalid octal number)|NONE
+expr {sin($x)}|08 |argument to math function was an invalid octal number|NONE
+expr {int($x)}|08 |argument to math function was an invalid octal number|NONE
+expr {$x + 1}|08 |can't use invalid octal number as operand of "+"|NONE
+format %d $x|0o9|expected integer but got "0o9"|NONE
+format %c $x|0o9|expected integer but got "0o9"|NONE
+format %*d $x 1|0o9|expected integer but got "0o9"|NONE
+format %.*f $x 1.0|0o9|expected integer but got "0o9"|NONE
+format %f $x|0o9|expected floating-point number but got "0o9"|NONE
+binary format i $x|0o9|expected integer but got "0o9"|NONE
+binary format w $x|0o9|expected integer but got "0o9"|NONE
+binary format i* [list $x]|0o9|expected integer but got "0o9"|NONE
+binary format d $x|0o9|expected floating-point number but got "0o9"|NONE
+string repeat a $x|0o9|expected integer but got "0o9"|NONE
+after $x|0o9|expected integer but got "0o9"|NONE
+after $x list|0o9|expected integer but got "0o9"|NONE
+if $x {}|0o9|syntax error in expression "0o9": extra tokens at end of expression|NONE
+expr {$x ? 1 : 2}|0o9|expected boolean value but got "0o9"|NONE
+expr {sin($x)}|0o9|argument to math function didn't have numeric value|NONE
+expr {int($x)}|0o9|argument to math function didn't have numeric value|NONE
+expr {$x + 1}|0o9|can't use non-numeric string as operand of "+"|NONE
+format %d $x||expected integer but got ""|NONE
+format %c $x||expected integer but got ""|NONE
+format %*d $x 1||expected integer but got ""|NONE
+format %.*f $x 1.0||expected integer but got ""|NONE
+format %f $x||expected floating-point number but got ""|NONE
+binary format i $x||expected integer but got ""|NONE
+binary format w $x||expected integer but got ""|NONE
+binary format i* [list $x]||expected integer but got ""|NONE
+binary format d $x||expected floating-point number but got ""|NONE
+string repeat a $x||expected integer but got ""|NONE
+after $x||bad argument "": must be cancel, idle, info, or a number|NONE
+after $x list||bad argument "": must be cancel, idle, info, or a number|NONE
+if $x {}||syntax error in expression "": premature end of expression|NONE
+expr {$x ? 1 : 2}||expected boolean value but got ""|NONE
+expr {sin($x)}||argument to math function didn't have numeric value|NONE
+expr {int($x)}||argument to math function didn't have numeric value|NONE
+expr {$x + 1}||can't use empty string as operand of "+"|NONE
+format %d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+format %c $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+format %*d $x 1|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+format %.*f $x 1.0|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+format %f $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+binary format i $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+binary format w $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+binary format i* [list $x]|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+binary format d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+string repeat a $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+after $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or a number|NONE
+after $x list|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or a number|NONE
+if $x {}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|syntax error in expression "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": variable references require preceding $|NONE
+expr {$x ? 1 : 2}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected boolean value but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+expr {sin($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|argument to math function didn't have numeric value|NONE
+expr {int($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|argument to math function didn't have numeric value|NONE
+expr {$x + 1}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|can't use non-numeric string as operand of "+"|NONE
+lindex {a b} $x|08|bad index "08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|08|bad index "08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string index abc $x|08|bad index "08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|08|bad index "08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|08|bad index "08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string range abc $x end|08|bad index "08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|08|bad index "08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|end-08|bad index "end-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|end-08|bad index "end-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string index abc $x|end-08|bad index "end-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|end-08|bad index "end-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|end-08|bad index "end-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string range abc $x end|end-08|bad index "end-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|end-08|bad index "end-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|0+08|bad index "0+08": must be integer or end?-integer?|NONE
+lrange {a b} 0 $x|0+08|bad index "0+08": must be integer or end?-integer?|NONE
+string index abc $x|0+08|bad index "0+08": must be integer or end?-integer?|NONE
+linsert {a b} $x c|0+08|bad index "0+08": must be integer or end?-integer?|NONE
+lsearch -start $x {a b} a|0+08|bad index "0+08": must be integer or end?-integer?|NONE
+string range abc $x end|0+08|bad index "0+08": must be integer or end?-integer?|NONE
+lreplace {a b} $x end|0+08|bad index "0+08": must be integer or end?-integer?|NONE
+lindex {a b} $x|end+08|bad index "end+08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|end+08|bad index "end+08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string index abc $x|end+08|bad index "end+08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|end+08|bad index "end+08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|end+08|bad index "end+08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string range abc $x end|end+08|bad index "end+08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|end+08|bad index "end+08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|-08|bad index "-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|-08|bad index "-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string index abc $x|-08|bad index "-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|-08|bad index "-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|-08|bad index "-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string range abc $x end|-08|bad index "-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|-08|bad index "-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|08x|bad index "08x": must be integer or end?-integer?|NONE
+lrange {a b} 0 $x|08x|bad index "08x": must be integer or end?-integer?|NONE
+string index abc $x|08x|bad index "08x": must be integer or end?-integer?|NONE
+linsert {a b} $x c|08x|bad index "08x": must be integer or end?-integer?|NONE
+lsearch -start $x {a b} a|08x|bad index "08x": must be integer or end?-integer?|NONE
+string range abc $x end|08x|bad index "08x": must be integer or end?-integer?|NONE
+lreplace {a b} $x end|08x|bad index "08x": must be integer or end?-integer?|NONE
+lindex {a b} $x|0o9|bad index "0o9": must be integer or end?-integer?|NONE
+lrange {a b} 0 $x|0o9|bad index "0o9": must be integer or end?-integer?|NONE
+string index abc $x|0o9|bad index "0o9": must be integer or end?-integer?|NONE
+linsert {a b} $x c|0o9|bad index "0o9": must be integer or end?-integer?|NONE
+lsearch -start $x {a b} a|0o9|bad index "0o9": must be integer or end?-integer?|NONE
+string range abc $x end|0o9|bad index "0o9": must be integer or end?-integer?|NONE
+lreplace {a b} $x end|0o9|bad index "0o9": must be integer or end?-integer?|NONE
+lindex {a b} $x|end--08|bad index "end--08": must be integer or end?-integer?|NONE
+lrange {a b} 0 $x|end--08|bad index "end--08": must be integer or end?-integer?|NONE
+string index abc $x|end--08|bad index "end--08": must be integer or end?-integer?|NONE
+linsert {a b} $x c|end--08|bad index "end--08": must be integer or end?-integer?|NONE
+lsearch -start $x {a b} a|end--08|bad index "end--08": must be integer or end?-integer?|NONE
+string range abc $x end|end--08|bad index "end--08": must be integer or end?-integer?|NONE
+lreplace {a b} $x end|end--08|bad index "end--08": must be integer or end?-integer?|NONE
+lindex {a b} $x|end-end|bad index "end-end": must be integer or end?-integer?|NONE
+lrange {a b} 0 $x|end-end|bad index "end-end": must be integer or end?-integer?|NONE
+string index abc $x|end-end|bad index "end-end": must be integer or end?-integer?|NONE
+linsert {a b} $x c|end-end|bad index "end-end": must be integer or end?-integer?|NONE
+lsearch -start $x {a b} a|end-end|bad index "end-end": must be integer or end?-integer?|NONE
+string range abc $x end|end-end|bad index "end-end": must be integer or end?-integer?|NONE
+lreplace {a b} $x end|end-end|bad index "end-end": must be integer or end?-integer?|NONE
+lindex {a b} $x| 08|bad index "08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x| 08|bad index " 08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string index abc $x| 08|bad index " 08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c| 08|bad index " 08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a| 08|bad index " 08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string range abc $x end| 08|bad index " 08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end| 08|bad index " 08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+bad index "08": must be integer or end?-integer? (looks like invalid octal number)
+bad index "08": must be integer or end?-integer? (looks like invalid octal number)
+==== 8.4 stdin ====
+format %d $x|1e3|expected integer but got "1e3"|NONE
+format %c $x|1e3|expected integer but got "1e3"|NONE
+format %*d $x 1|1e3|expected integer but got "1e3"|NONE
+format %.*f $x 1.0|1e3|expected integer but got "1e3"|NONE
+binary format i $x|1e3|expected integer but got "1e3"|NONE
+binary format w $x|1e3|expected integer but got "1e3"|NONE
+binary format i* [list $x]|1e3|expected integer but got "1e3"|NONE
+string repeat a $x|1e3|expected integer but got "1e3"|NONE
+after $x|1e3|expected integer but got "1e3"|NONE
+after $x list|1e3|expected integer but got "1e3"|NONE
+format %d $x|abc|expected integer but got "abc"|NONE
+format %c $x|abc|expected integer but got "abc"|NONE
+format %*d $x 1|abc|expected integer but got "abc"|NONE
+format %.*f $x 1.0|abc|expected integer but got "abc"|NONE
+format %f $x|abc|expected floating-point number but got "abc"|NONE
+binary format i $x|abc|expected integer but got "abc"|NONE
+binary format w $x|abc|expected integer but got "abc"|NONE
+binary format i* [list $x]|abc|expected integer but got "abc"|NONE
+binary format d $x|abc|expected floating-point number but got "abc"|NONE
+string repeat a $x|abc|expected integer but got "abc"|NONE
+after $x|abc|bad argument "abc": must be cancel, idle, info, or a number|NONE
+after $x list|abc|bad argument "abc": must be cancel, idle, info, or a number|NONE
+if $x {}|abc|syntax error in expression "abc": variable references require preceding $|NONE
+expr {$x ? 1 : 2}|abc|expected boolean value but got "abc"|NONE
+expr {sin($x)}|abc|argument to math function didn't have numeric value|NONE
+expr {int($x)}|abc|argument to math function didn't have numeric value|NONE
+expr {$x + 1}|abc|can't use non-numeric string as operand of "+"|NONE
+format %d $x|1 2|expected integer but got "1 2"|NONE
+format %c $x|1 2|expected integer but got "1 2"|NONE
+format %*d $x 1|1 2|expected integer but got "1 2"|NONE
+format %.*f $x 1.0|1 2|expected integer but got "1 2"|NONE
+format %f $x|1 2|expected floating-point number but got "1 2"|NONE
+binary format i $x|1 2|expected integer but got "1 2"|NONE
+binary format w $x|1 2|expected integer but got "1 2"|NONE
+binary format i* [list $x]|1 2|expected integer but got "1 2"|NONE
+binary format d $x|1 2|expected floating-point number but got "1 2"|NONE
+string repeat a $x|1 2|expected integer but got "1 2"|NONE
+after $x|1 2|expected integer but got "1 2"|NONE
+after $x list|1 2|expected integer but got "1 2"|NONE
+if $x {}|1 2|syntax error in expression "1 2": extra tokens at end of expression|NONE
+expr {$x ? 1 : 2}|1 2|expected boolean value but got "1 2"|NONE
+expr {sin($x)}|1 2|argument to math function didn't have numeric value|NONE
+expr {int($x)}|1 2|argument to math function didn't have numeric value|NONE
+expr {$x + 1}|1 2|can't use non-numeric string as operand of "+"|NONE
+format %d $x|08|expected integer but got "08" (looks like invalid octal number)|NONE
+format %c $x|08|expected integer but got "08" (looks like invalid octal number)|NONE
+format %*d $x 1|08|expected integer but got "08" (looks like invalid octal number)|NONE
+format %.*f $x 1.0|08|expected integer but got "08" (looks like invalid octal number)|NONE
+binary format i $x|08|expected integer but got "08" (looks like invalid octal number)|NONE
+binary format w $x|08|expected integer but got "08" (looks like invalid octal number)|NONE
+binary format i* [list $x]|08|expected integer but got "08" (looks like invalid octal number)|NONE
+string repeat a $x|08|expected integer but got "08" (looks like invalid octal number)|NONE
+after $x|08|expected integer but got "08" (looks like invalid octal number)|NONE
+after $x list|08|expected integer but got "08" (looks like invalid octal number)|NONE
+if $x {}|08|expected integer but got "08" (looks like invalid octal number)|NONE
+expr {sin($x)}|08|argument to math function was an invalid octal number|NONE
+expr {int($x)}|08|argument to math function was an invalid octal number|NONE
+expr {$x + 1}|08|can't use invalid octal number as operand of "+"|NONE
+format %d $x|08x|expected integer but got "08x"|NONE
+format %c $x|08x|expected integer but got "08x"|NONE
+format %*d $x 1|08x|expected integer but got "08x"|NONE
+format %.*f $x 1.0|08x|expected integer but got "08x"|NONE
+format %f $x|08x|expected floating-point number but got "08x"|NONE
+binary format i $x|08x|expected integer but got "08x"|NONE
+binary format w $x|08x|expected integer but got "08x"|NONE
+binary format i* [list $x]|08x|expected integer but got "08x"|NONE
+binary format d $x|08x|expected floating-point number but got "08x"|NONE
+string repeat a $x|08x|expected integer but got "08x"|NONE
+after $x|08x|expected integer but got "08x"|NONE
+after $x list|08x|expected integer but got "08x"|NONE
+if $x {}|08x|expected integer but got "08" (looks like invalid octal number)|NONE
+expr {$x ? 1 : 2}|08x|expected boolean value but got "08x"|NONE
+expr {sin($x)}|08x|argument to math function didn't have numeric value|NONE
+expr {int($x)}|08x|argument to math function didn't have numeric value|NONE
+expr {$x + 1}|08x|can't use non-numeric string as operand of "+"|NONE
+format %d $x|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+format %c $x|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+format %*d $x 1|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+format %.*f $x 1.0|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+binary format i $x|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+binary format w $x|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+binary format i* [list $x]|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+string repeat a $x|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+after $x|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+after $x list|-08|expected integer but got "-08" (looks like invalid octal number)|NONE
+if $x {}|-08|expected integer but got "08" (looks like invalid octal number)|NONE
+expr {sin($x)}|-08|argument to math function was an invalid octal number|NONE
+expr {int($x)}|-08|argument to math function was an invalid octal number|NONE
+expr {$x + 1}|-08|can't use invalid octal number as operand of "+"|NONE
+format %d $x|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+format %c $x|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+format %*d $x 1|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+format %.*f $x 1.0|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+binary format i $x|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+binary format w $x|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+binary format i* [list $x]|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+string repeat a $x|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+after $x|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+after $x list|08 |expected integer but got "08 " (looks like invalid octal number)|NONE
+if $x {}|08 |expected integer but got "08" (looks like invalid octal number)|NONE
+expr {sin($x)}|08 |argument to math function was an invalid octal number|NONE
+expr {int($x)}|08 |argument to math function was an invalid octal number|NONE
+expr {$x + 1}|08 |can't use invalid octal number as operand of "+"|NONE
+format %d $x|0o9|expected integer but got "0o9"|NONE
+format %c $x|0o9|expected integer but got "0o9"|NONE
+format %*d $x 1|0o9|expected integer but got "0o9"|NONE
+format %.*f $x 1.0|0o9|expected integer but got "0o9"|NONE
+format %f $x|0o9|expected floating-point number but got "0o9"|NONE
+binary format i $x|0o9|expected integer but got "0o9"|NONE
+binary format w $x|0o9|expected integer but got "0o9"|NONE
+binary format i* [list $x]|0o9|expected integer but got "0o9"|NONE
+binary format d $x|0o9|expected floating-point number but got "0o9"|NONE
+string repeat a $x|0o9|expected integer but got "0o9"|NONE
+after $x|0o9|expected integer but got "0o9"|NONE
+after $x list|0o9|expected integer but got "0o9"|NONE
+if $x {}|0o9|syntax error in expression "0o9": extra tokens at end of expression|NONE
+expr {$x ? 1 : 2}|0o9|expected boolean value but got "0o9"|NONE
+expr {sin($x)}|0o9|argument to math function didn't have numeric value|NONE
+expr {int($x)}|0o9|argument to math function didn't have numeric value|NONE
+expr {$x + 1}|0o9|can't use non-numeric string as operand of "+"|NONE
+format %d $x||expected integer but got ""|NONE
+format %c $x||expected integer but got ""|NONE
+format %*d $x 1||expected integer but got ""|NONE
+format %.*f $x 1.0||expected integer but got ""|NONE
+format %f $x||expected floating-point number but got ""|NONE
+binary format i $x||expected integer but got ""|NONE
+binary format w $x||expected integer but got ""|NONE
+binary format i* [list $x]||expected integer but got ""|NONE
+binary format d $x||expected floating-point number but got ""|NONE
+string repeat a $x||expected integer but got ""|NONE
+after $x||bad argument "": must be cancel, idle, info, or a number|NONE
+after $x list||bad argument "": must be cancel, idle, info, or a number|NONE
+if $x {}||syntax error in expression "": premature end of expression|NONE
+expr {$x ? 1 : 2}||expected boolean value but got ""|NONE
+expr {sin($x)}||argument to math function didn't have numeric value|NONE
+expr {int($x)}||argument to math function didn't have numeric value|NONE
+expr {$x + 1}||can't use empty string as operand of "+"|NONE
+format %d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+format %c $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+format %*d $x 1|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+format %.*f $x 1.0|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+format %f $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+binary format i $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+binary format w $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+binary format i* [list $x]|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+binary format d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+string repeat a $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+after $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or a number|NONE
+after $x list|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or a number|NONE
+if $x {}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|syntax error in expression "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": variable references require preceding $|NONE
+expr {$x ? 1 : 2}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected boolean value but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|NONE
+expr {sin($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|argument to math function didn't have numeric value|NONE
+expr {int($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|argument to math function didn't have numeric value|NONE
+expr {$x + 1}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|can't use non-numeric string as operand of "+"|NONE
+lindex {a b} $x|08|bad index "08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|08|bad index "08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string index abc $x|08|bad index "08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|08|bad index "08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|08|bad index "08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string range abc $x end|08|bad index "08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|08|bad index "08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|end-08|bad index "end-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|end-08|bad index "end-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string index abc $x|end-08|bad index "end-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|end-08|bad index "end-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|end-08|bad index "end-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string range abc $x end|end-08|bad index "end-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|end-08|bad index "end-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|0+08|bad index "0+08": must be integer or end?-integer?|NONE
+lrange {a b} 0 $x|0+08|bad index "0+08": must be integer or end?-integer?|NONE
+string index abc $x|0+08|bad index "0+08": must be integer or end?-integer?|NONE
+linsert {a b} $x c|0+08|bad index "0+08": must be integer or end?-integer?|NONE
+lsearch -start $x {a b} a|0+08|bad index "0+08": must be integer or end?-integer?|NONE
+string range abc $x end|0+08|bad index "0+08": must be integer or end?-integer?|NONE
+lreplace {a b} $x end|0+08|bad index "0+08": must be integer or end?-integer?|NONE
+lindex {a b} $x|end+08|bad index "end+08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|end+08|bad index "end+08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string index abc $x|end+08|bad index "end+08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|end+08|bad index "end+08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|end+08|bad index "end+08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string range abc $x end|end+08|bad index "end+08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|end+08|bad index "end+08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|-08|bad index "-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|-08|bad index "-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string index abc $x|-08|bad index "-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|-08|bad index "-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|-08|bad index "-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string range abc $x end|-08|bad index "-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|-08|bad index "-08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|08x|bad index "08x": must be integer or end?-integer?|NONE
+lrange {a b} 0 $x|08x|bad index "08x": must be integer or end?-integer?|NONE
+string index abc $x|08x|bad index "08x": must be integer or end?-integer?|NONE
+linsert {a b} $x c|08x|bad index "08x": must be integer or end?-integer?|NONE
+lsearch -start $x {a b} a|08x|bad index "08x": must be integer or end?-integer?|NONE
+string range abc $x end|08x|bad index "08x": must be integer or end?-integer?|NONE
+lreplace {a b} $x end|08x|bad index "08x": must be integer or end?-integer?|NONE
+lindex {a b} $x|0o9|bad index "0o9": must be integer or end?-integer?|NONE
+lrange {a b} 0 $x|0o9|bad index "0o9": must be integer or end?-integer?|NONE
+string index abc $x|0o9|bad index "0o9": must be integer or end?-integer?|NONE
+linsert {a b} $x c|0o9|bad index "0o9": must be integer or end?-integer?|NONE
+lsearch -start $x {a b} a|0o9|bad index "0o9": must be integer or end?-integer?|NONE
+string range abc $x end|0o9|bad index "0o9": must be integer or end?-integer?|NONE
+lreplace {a b} $x end|0o9|bad index "0o9": must be integer or end?-integer?|NONE
+lindex {a b} $x|end--08|bad index "end--08": must be integer or end?-integer?|NONE
+lrange {a b} 0 $x|end--08|bad index "end--08": must be integer or end?-integer?|NONE
+string index abc $x|end--08|bad index "end--08": must be integer or end?-integer?|NONE
+linsert {a b} $x c|end--08|bad index "end--08": must be integer or end?-integer?|NONE
+lsearch -start $x {a b} a|end--08|bad index "end--08": must be integer or end?-integer?|NONE
+string range abc $x end|end--08|bad index "end--08": must be integer or end?-integer?|NONE
+lreplace {a b} $x end|end--08|bad index "end--08": must be integer or end?-integer?|NONE
+lindex {a b} $x|end-end|bad index "end-end": must be integer or end?-integer?|NONE
+lrange {a b} 0 $x|end-end|bad index "end-end": must be integer or end?-integer?|NONE
+string index abc $x|end-end|bad index "end-end": must be integer or end?-integer?|NONE
+linsert {a b} $x c|end-end|bad index "end-end": must be integer or end?-integer?|NONE
+lsearch -start $x {a b} a|end-end|bad index "end-end": must be integer or end?-integer?|NONE
+string range abc $x end|end-end|bad index "end-end": must be integer or end?-integer?|NONE
+lreplace {a b} $x end|end-end|bad index "end-end": must be integer or end?-integer?|NONE
+lindex {a b} $x| 08|bad index "08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x| 08|bad index " 08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string index abc $x| 08|bad index " 08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c| 08|bad index " 08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a| 08|bad index " 08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+string range abc $x end| 08|bad index " 08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end| 08|bad index " 08": must be integer or end?-integer? (looks like invalid octal number)|NONE
+bad index "08": must be integer or end?-integer? (looks like invalid octal number)
+bad index "08": must be integer or end?-integer? (looks like invalid octal number)
+==== 8.5 file ====
+format %d $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %c $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %*d $x 1|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %.*f $x 1.0|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format i $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format w $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format i* [list $x]|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+string repeat a $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+after $x|1e3|bad argument "1e3": must be cancel, idle, info, or an integer|NONE
+after $x list|1e3|bad argument "1e3": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %d $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %c $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %*d $x 1|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %.*f $x 1.0|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %f $x|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+binary format i $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format w $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format i* [list $x]|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format d $x|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+string repeat a $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+after $x|abc|bad argument "abc": must be cancel, idle, info, or an integer|NONE
+after $x list|abc|bad argument "abc": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|abc|expected integer but got "abc"|TCL VALUE NUMBER
+if $x {}|abc|invalid bareword "abc"
+in expression "abc";
+should be "$abc" or "{abc}" or "abc(...)" or ...|NONE
+expr {$x ? 1 : 2}|abc|expected boolean value but got "abc"|TCL VALUE NUMBER
+expr {sin($x)}|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+expr {int($x)}|abc|expected number but got "abc"|TCL VALUE NUMBER
+expr {$x + 1}|abc|can't use non-numeric string as operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+format %c $x|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+format %*d $x 1|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+format %.*f $x 1.0|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+format %f $x|1 2|expected floating-point number but got "1 2"|TCL VALUE NUMBER
+binary format i $x|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+binary format w $x|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+binary format i* [list $x]|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+binary format d $x|1 2|expected floating-point number but got "1 2"|TCL VALUE NUMBER
+string repeat a $x|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+after $x|1 2|bad argument "1 2": must be cancel, idle, info, or an integer|NONE
+after $x list|1 2|bad argument "1 2": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+if $x {}|1 2|missing operator at _@_
+in expression "1 _@_2"|NONE
+expr {$x ? 1 : 2}|1 2|expected boolean value but got "1 2"|TCL VALUE NUMBER
+expr {sin($x)}|1 2|expected floating-point number but got "1 2"|TCL VALUE NUMBER
+expr {int($x)}|1 2|expected number but got "1 2"|TCL VALUE NUMBER
+expr {$x + 1}|1 2|can't use non-numeric string as operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|08|expected integer but got "08"|TCL VALUE NUMBER
+format %c $x|08|expected integer but got "08"|TCL VALUE NUMBER
+format %*d $x 1|08|expected integer but got "08"|TCL VALUE NUMBER
+format %.*f $x 1.0|08|expected integer but got "08"|TCL VALUE NUMBER
+format %f $x|08|expected floating-point number but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+binary format i $x|08|expected integer but got "08"|TCL VALUE NUMBER
+binary format w $x|08|expected integer but got "08"|TCL VALUE NUMBER
+binary format i* [list $x]|08|expected integer but got "08"|TCL VALUE NUMBER
+binary format d $x|08|expected floating-point number but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+string repeat a $x|08|expected integer but got "08"|TCL VALUE NUMBER
+after $x|08|bad argument "08": must be cancel, idle, info, or an integer|NONE
+after $x list|08|bad argument "08": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|08|expected integer but got "08"|TCL VALUE NUMBER
+if $x {}|08|invalid bareword "08"
+in expression "08";
+should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)|NONE
+expr {$x ? 1 : 2}|08|expected boolean value but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {sin($x)}|08|expected floating-point number but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {int($x)}|08|expected number but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {$x + 1}|08|can't use invalid octal number as operand of "+"|ARITH DOMAIN {invalid octal number}
+format %d $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %c $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %*d $x 1|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %.*f $x 1.0|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %f $x|08x|expected floating-point number but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+binary format i $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format w $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format i* [list $x]|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format d $x|08x|expected floating-point number but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+string repeat a $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+after $x|08x|bad argument "08x": must be cancel, idle, info, or an integer|NONE
+after $x list|08x|bad argument "08x": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|08x|expected integer but got "08x"|TCL VALUE NUMBER
+if $x {}|08x|invalid bareword "08x"
+in expression "08x";
+should be "$08x" or "{08x}" or "08x(...)" or ... (invalid octal number?)|NONE
+expr {$x ? 1 : 2}|08x|expected boolean value but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {sin($x)}|08x|expected floating-point number but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {int($x)}|08x|expected number but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {$x + 1}|08x|can't use non-numeric string as operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|-08|expected integer but got "-08"|TCL VALUE NUMBER
+format %c $x|-08|expected integer but got "-08"|TCL VALUE NUMBER
+format %*d $x 1|-08|expected integer but got "-08"|TCL VALUE NUMBER
+format %.*f $x 1.0|-08|expected integer but got "-08"|TCL VALUE NUMBER
+format %f $x|-08|expected floating-point number but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+binary format i $x|-08|expected integer but got "-08"|TCL VALUE NUMBER
+binary format w $x|-08|expected integer but got "-08"|TCL VALUE NUMBER
+binary format i* [list $x]|-08|expected integer but got "-08"|TCL VALUE NUMBER
+binary format d $x|-08|expected floating-point number but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+string repeat a $x|-08|expected integer but got "-08"|TCL VALUE NUMBER
+after $x|-08|bad argument "-08": must be cancel, idle, info, or an integer|NONE
+after $x list|-08|bad argument "-08": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|-08|expected integer but got "-08"|TCL VALUE NUMBER
+if $x {}|-08|invalid bareword "08"
+in expression "-08";
+should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)|NONE
+expr {$x ? 1 : 2}|-08|expected boolean value but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {sin($x)}|-08|expected floating-point number but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {int($x)}|-08|expected number but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {$x + 1}|-08|can't use invalid octal number as operand of "+"|ARITH DOMAIN {invalid octal number}
+format %d $x|08 |expected integer but got "08 "|TCL VALUE NUMBER
+format %c $x|08 |expected integer but got "08 "|TCL VALUE NUMBER
+format %*d $x 1|08 |expected integer but got "08 "|TCL VALUE NUMBER
+format %.*f $x 1.0|08 |expected integer but got "08 "|TCL VALUE NUMBER
+format %f $x|08 |expected floating-point number but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+binary format i $x|08 |expected integer but got "08 "|TCL VALUE NUMBER
+binary format w $x|08 |expected integer but got "08 "|TCL VALUE NUMBER
+binary format i* [list $x]|08 |expected integer but got "08 "|TCL VALUE NUMBER
+binary format d $x|08 |expected floating-point number but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+string repeat a $x|08 |expected integer but got "08 "|TCL VALUE NUMBER
+after $x|08 |bad argument "08 ": must be cancel, idle, info, or an integer|NONE
+after $x list|08 |bad argument "08 ": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|08 |expected integer but got "08 "|TCL VALUE NUMBER
+if $x {}|08 |invalid bareword "08"
+in expression "08 ";
+should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)|NONE
+expr {$x ? 1 : 2}|08 |expected boolean value but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+expr {sin($x)}|08 |expected floating-point number but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+expr {int($x)}|08 |expected number but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+expr {$x + 1}|08 |can't use invalid octal number as operand of "+"|ARITH DOMAIN {invalid octal number}
+format %d $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %c $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %*d $x 1|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %.*f $x 1.0|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %f $x|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+binary format i $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format w $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format i* [list $x]|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format d $x|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+string repeat a $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+after $x|0o9|bad argument "0o9": must be cancel, idle, info, or an integer|NONE
+after $x list|0o9|bad argument "0o9": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+if $x {}|0o9|invalid bareword "0o9"
+in expression "0o9";
+should be "$0o9" or "{0o9}" or "0o9(...)" or ... (invalid octal number?)|NONE
+expr {$x ? 1 : 2}|0o9|expected boolean value but got "0o9"|TCL VALUE NUMBER
+expr {sin($x)}|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+expr {int($x)}|0o9|expected number but got "0o9"|TCL VALUE NUMBER
+expr {$x + 1}|0o9|can't use invalid octal number as operand of "+"|ARITH DOMAIN {invalid octal number}
+format %d $x||expected integer but got ""|TCL VALUE NUMBER
+format %c $x||expected integer but got ""|TCL VALUE NUMBER
+format %*d $x 1||expected integer but got ""|TCL VALUE NUMBER
+format %.*f $x 1.0||expected integer but got ""|TCL VALUE NUMBER
+format %f $x||expected floating-point number but got ""|TCL VALUE NUMBER
+binary format i $x||expected integer but got ""|TCL VALUE NUMBER
+binary format w $x||expected integer but got ""|TCL VALUE NUMBER
+binary format i* [list $x]||expected integer but got ""|TCL VALUE NUMBER
+binary format d $x||expected floating-point number but got ""|TCL VALUE NUMBER
+string repeat a $x||expected integer but got ""|TCL VALUE NUMBER
+after $x||bad argument "": must be cancel, idle, info, or an integer|NONE
+after $x list||bad argument "": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a||expected integer but got ""|TCL VALUE NUMBER
+if $x {}||empty expression
+in expression ""|NONE
+expr {$x ? 1 : 2}||expected boolean value but got ""|TCL VALUE NUMBER
+expr {sin($x)}||expected floating-point number but got ""|TCL VALUE NUMBER
+expr {int($x)}||expected number but got ""|TCL VALUE NUMBER
+expr {$x + 1}||can't use empty string as operand of "+"|ARITH DOMAIN {empty string}
+format %d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %c $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %*d $x 1|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %.*f $x 1.0|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %f $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format i $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format w $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format i* [list $x]|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+string repeat a $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+after $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or an integer|NONE
+after $x list|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+if $x {}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|invalid bareword "xxxxxxxxxxxxxxxxxxxxxx..."
+in expression "xxxxxxxxxxxxxxxxxxxxxx...";
+should be "$xxxxxxxxxxxxxxxxxxxxxx..." or "{xxxxxxxxxxxxxxxxxxxxxx...}" or "xxxxxxxxxxxxxxxxxxxxxx...(...)" or ...|NONE
+expr {$x ? 1 : 2}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected boolean value but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {sin($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {int($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {$x + 1}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|can't use non-numeric string as operand of "+"|ARITH DOMAIN {non-numeric string}
+lindex {a b} $x|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string index abc $x|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string range abc $x end|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string index abc $x|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string range abc $x end|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lrange {a b} 0 $x|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+string index abc $x|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+linsert {a b} $x c|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lsearch -start $x {a b} a|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+string range abc $x end|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lreplace {a b} $x end|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lindex {a b} $x|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lrange {a b} 0 $x|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+string index abc $x|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+linsert {a b} $x c|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lsearch -start $x {a b} a|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+string range abc $x end|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lreplace {a b} $x end|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lindex {a b} $x|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string index abc $x|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string range abc $x end|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lrange {a b} 0 $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|NONE
+string index abc $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|NONE
+linsert {a b} $x c|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lsearch -start $x {a b} a|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|NONE
+string range abc $x end|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lreplace {a b} $x end|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lindex {a b} $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string index abc $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string range abc $x end|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string index abc $x|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string range abc $x end|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lrange {a b} 0 $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|NONE
+string index abc $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|NONE
+linsert {a b} $x c|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lsearch -start $x {a b} a|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|NONE
+string range abc $x end|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lreplace {a b} $x end|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lindex {a b} $x| 08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string index abc $x| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string range abc $x end| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)
+bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)
+==== 8.5 stdin ====
+format %d $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %c $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %*d $x 1|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %.*f $x 1.0|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format i $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format w $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format i* [list $x]|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+string repeat a $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+after $x|1e3|bad argument "1e3": must be cancel, idle, info, or an integer|NONE
+after $x list|1e3|bad argument "1e3": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %d $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %c $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %*d $x 1|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %.*f $x 1.0|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %f $x|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+binary format i $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format w $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format i* [list $x]|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format d $x|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+string repeat a $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+after $x|abc|bad argument "abc": must be cancel, idle, info, or an integer|NONE
+after $x list|abc|bad argument "abc": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|abc|expected integer but got "abc"|TCL VALUE NUMBER
+if $x {}|abc|invalid bareword "abc"
+in expression "abc";
+should be "$abc" or "{abc}" or "abc(...)" or ...|NONE
+expr {$x ? 1 : 2}|abc|expected boolean value but got "abc"|TCL VALUE NUMBER
+expr {sin($x)}|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+expr {int($x)}|abc|expected number but got "abc"|TCL VALUE NUMBER
+expr {$x + 1}|abc|can't use non-numeric string as operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+format %c $x|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+format %*d $x 1|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+format %.*f $x 1.0|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+format %f $x|1 2|expected floating-point number but got "1 2"|TCL VALUE NUMBER
+binary format i $x|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+binary format w $x|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+binary format i* [list $x]|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+binary format d $x|1 2|expected floating-point number but got "1 2"|TCL VALUE NUMBER
+string repeat a $x|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+after $x|1 2|bad argument "1 2": must be cancel, idle, info, or an integer|NONE
+after $x list|1 2|bad argument "1 2": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+if $x {}|1 2|missing operator at _@_
+in expression "1 _@_2"|NONE
+expr {$x ? 1 : 2}|1 2|expected boolean value but got "1 2"|TCL VALUE NUMBER
+expr {sin($x)}|1 2|expected floating-point number but got "1 2"|TCL VALUE NUMBER
+expr {int($x)}|1 2|expected number but got "1 2"|TCL VALUE NUMBER
+expr {$x + 1}|1 2|can't use non-numeric string as operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|08|expected integer but got "08"|TCL VALUE NUMBER
+format %c $x|08|expected integer but got "08"|TCL VALUE NUMBER
+format %*d $x 1|08|expected integer but got "08"|TCL VALUE NUMBER
+format %.*f $x 1.0|08|expected integer but got "08"|TCL VALUE NUMBER
+format %f $x|08|expected floating-point number but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+binary format i $x|08|expected integer but got "08"|TCL VALUE NUMBER
+binary format w $x|08|expected integer but got "08"|TCL VALUE NUMBER
+binary format i* [list $x]|08|expected integer but got "08"|TCL VALUE NUMBER
+binary format d $x|08|expected floating-point number but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+string repeat a $x|08|expected integer but got "08"|TCL VALUE NUMBER
+after $x|08|bad argument "08": must be cancel, idle, info, or an integer|NONE
+after $x list|08|bad argument "08": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|08|expected integer but got "08"|TCL VALUE NUMBER
+if $x {}|08|invalid bareword "08"
+in expression "08";
+should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)|NONE
+expr {$x ? 1 : 2}|08|expected boolean value but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {sin($x)}|08|expected floating-point number but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {int($x)}|08|expected number but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {$x + 1}|08|can't use invalid octal number as operand of "+"|ARITH DOMAIN {invalid octal number}
+format %d $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %c $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %*d $x 1|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %.*f $x 1.0|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %f $x|08x|expected floating-point number but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+binary format i $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format w $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format i* [list $x]|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format d $x|08x|expected floating-point number but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+string repeat a $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+after $x|08x|bad argument "08x": must be cancel, idle, info, or an integer|NONE
+after $x list|08x|bad argument "08x": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|08x|expected integer but got "08x"|TCL VALUE NUMBER
+if $x {}|08x|invalid bareword "08x"
+in expression "08x";
+should be "$08x" or "{08x}" or "08x(...)" or ... (invalid octal number?)|NONE
+expr {$x ? 1 : 2}|08x|expected boolean value but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {sin($x)}|08x|expected floating-point number but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {int($x)}|08x|expected number but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {$x + 1}|08x|can't use non-numeric string as operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|-08|expected integer but got "-08"|TCL VALUE NUMBER
+format %c $x|-08|expected integer but got "-08"|TCL VALUE NUMBER
+format %*d $x 1|-08|expected integer but got "-08"|TCL VALUE NUMBER
+format %.*f $x 1.0|-08|expected integer but got "-08"|TCL VALUE NUMBER
+format %f $x|-08|expected floating-point number but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+binary format i $x|-08|expected integer but got "-08"|TCL VALUE NUMBER
+binary format w $x|-08|expected integer but got "-08"|TCL VALUE NUMBER
+binary format i* [list $x]|-08|expected integer but got "-08"|TCL VALUE NUMBER
+binary format d $x|-08|expected floating-point number but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+string repeat a $x|-08|expected integer but got "-08"|TCL VALUE NUMBER
+after $x|-08|bad argument "-08": must be cancel, idle, info, or an integer|NONE
+after $x list|-08|bad argument "-08": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|-08|expected integer but got "-08"|TCL VALUE NUMBER
+if $x {}|-08|invalid bareword "08"
+in expression "-08";
+should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)|NONE
+expr {$x ? 1 : 2}|-08|expected boolean value but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {sin($x)}|-08|expected floating-point number but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {int($x)}|-08|expected number but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {$x + 1}|-08|can't use invalid octal number as operand of "+"|ARITH DOMAIN {invalid octal number}
+format %d $x|08 |expected integer but got "08 "|TCL VALUE NUMBER
+format %c $x|08 |expected integer but got "08 "|TCL VALUE NUMBER
+format %*d $x 1|08 |expected integer but got "08 "|TCL VALUE NUMBER
+format %.*f $x 1.0|08 |expected integer but got "08 "|TCL VALUE NUMBER
+format %f $x|08 |expected floating-point number but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+binary format i $x|08 |expected integer but got "08 "|TCL VALUE NUMBER
+binary format w $x|08 |expected integer but got "08 "|TCL VALUE NUMBER
+binary format i* [list $x]|08 |expected integer but got "08 "|TCL VALUE NUMBER
+binary format d $x|08 |expected floating-point number but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+string repeat a $x|08 |expected integer but got "08 "|TCL VALUE NUMBER
+after $x|08 |bad argument "08 ": must be cancel, idle, info, or an integer|NONE
+after $x list|08 |bad argument "08 ": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|08 |expected integer but got "08 "|TCL VALUE NUMBER
+if $x {}|08 |invalid bareword "08"
+in expression "08 ";
+should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)|NONE
+expr {$x ? 1 : 2}|08 |expected boolean value but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+expr {sin($x)}|08 |expected floating-point number but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+expr {int($x)}|08 |expected number but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+expr {$x + 1}|08 |can't use invalid octal number as operand of "+"|ARITH DOMAIN {invalid octal number}
+format %d $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %c $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %*d $x 1|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %.*f $x 1.0|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %f $x|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+binary format i $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format w $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format i* [list $x]|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format d $x|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+string repeat a $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+after $x|0o9|bad argument "0o9": must be cancel, idle, info, or an integer|NONE
+after $x list|0o9|bad argument "0o9": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+if $x {}|0o9|invalid bareword "0o9"
+in expression "0o9";
+should be "$0o9" or "{0o9}" or "0o9(...)" or ... (invalid octal number?)|NONE
+expr {$x ? 1 : 2}|0o9|expected boolean value but got "0o9"|TCL VALUE NUMBER
+expr {sin($x)}|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+expr {int($x)}|0o9|expected number but got "0o9"|TCL VALUE NUMBER
+expr {$x + 1}|0o9|can't use invalid octal number as operand of "+"|ARITH DOMAIN {invalid octal number}
+format %d $x||expected integer but got ""|TCL VALUE NUMBER
+format %c $x||expected integer but got ""|TCL VALUE NUMBER
+format %*d $x 1||expected integer but got ""|TCL VALUE NUMBER
+format %.*f $x 1.0||expected integer but got ""|TCL VALUE NUMBER
+format %f $x||expected floating-point number but got ""|TCL VALUE NUMBER
+binary format i $x||expected integer but got ""|TCL VALUE NUMBER
+binary format w $x||expected integer but got ""|TCL VALUE NUMBER
+binary format i* [list $x]||expected integer but got ""|TCL VALUE NUMBER
+binary format d $x||expected floating-point number but got ""|TCL VALUE NUMBER
+string repeat a $x||expected integer but got ""|TCL VALUE NUMBER
+after $x||bad argument "": must be cancel, idle, info, or an integer|NONE
+after $x list||bad argument "": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a||expected integer but got ""|TCL VALUE NUMBER
+if $x {}||empty expression
+in expression ""|NONE
+expr {$x ? 1 : 2}||expected boolean value but got ""|TCL VALUE NUMBER
+expr {sin($x)}||expected floating-point number but got ""|TCL VALUE NUMBER
+expr {int($x)}||expected number but got ""|TCL VALUE NUMBER
+expr {$x + 1}||can't use empty string as operand of "+"|ARITH DOMAIN {empty string}
+format %d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %c $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %*d $x 1|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %.*f $x 1.0|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %f $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format i $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format w $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format i* [list $x]|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+string repeat a $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+after $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or an integer|NONE
+after $x list|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or an integer|NONE
+lrepeat $x a|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+if $x {}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|invalid bareword "xxxxxxxxxxxxxxxxxxxxxx..."
+in expression "xxxxxxxxxxxxxxxxxxxxxx...";
+should be "$xxxxxxxxxxxxxxxxxxxxxx..." or "{xxxxxxxxxxxxxxxxxxxxxx...}" or "xxxxxxxxxxxxxxxxxxxxxx...(...)" or ...|NONE
+expr {$x ? 1 : 2}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected boolean value but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {sin($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {int($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {$x + 1}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|can't use non-numeric string as operand of "+"|ARITH DOMAIN {non-numeric string}
+lindex {a b} $x|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string index abc $x|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string range abc $x end|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string index abc $x|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string range abc $x end|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lrange {a b} 0 $x|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+string index abc $x|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+linsert {a b} $x c|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lsearch -start $x {a b} a|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+string range abc $x end|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lreplace {a b} $x end|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lindex {a b} $x|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lrange {a b} 0 $x|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+string index abc $x|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+linsert {a b} $x c|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lsearch -start $x {a b} a|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+string range abc $x end|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lreplace {a b} $x end|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lindex {a b} $x|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string index abc $x|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string range abc $x end|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lrange {a b} 0 $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|NONE
+string index abc $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|NONE
+linsert {a b} $x c|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lsearch -start $x {a b} a|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|NONE
+string range abc $x end|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lreplace {a b} $x end|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lindex {a b} $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string index abc $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string range abc $x end|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string index abc $x|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string range abc $x end|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lindex {a b} $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lrange {a b} 0 $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|NONE
+string index abc $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|NONE
+linsert {a b} $x c|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lsearch -start $x {a b} a|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|NONE
+string range abc $x end|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lreplace {a b} $x end|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|NONE
+lindex {a b} $x| 08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lrange {a b} 0 $x| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string index abc $x| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+linsert {a b} $x c| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lsearch -start $x {a b} a| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+string range abc $x end| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+lreplace {a b} $x end| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|NONE
+bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)
+bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)
+==== 8.6 file ====
+format %d $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %c $x|1e3|expected integer but got "1e3"|TCL VALUE INTEGER
+format %*d $x 1|1e3|expected integer but got "1e3"|TCL VALUE INTEGER
+format %.*f $x 1.0|1e3|expected integer but got "1e3"|TCL VALUE INTEGER
+binary format i $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format w $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format i* [list $x]|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+string repeat a $x|1e3|expected integer but got "1e3"|TCL VALUE INTEGER
+after $x|1e3|bad argument "1e3": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 1e3
+after $x list|1e3|bad argument "1e3": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 1e3
+lrepeat $x a|1e3|expected integer but got "1e3"|TCL VALUE INTEGER
+format %d $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %c $x|abc|expected integer but got "abc"|TCL VALUE INTEGER
+format %*d $x 1|abc|expected integer but got "abc"|TCL VALUE INTEGER
+format %.*f $x 1.0|abc|expected integer but got "abc"|TCL VALUE INTEGER
+format %f $x|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+binary format i $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format w $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format i* [list $x]|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format d $x|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+string repeat a $x|abc|expected integer but got "abc"|TCL VALUE INTEGER
+after $x|abc|bad argument "abc": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument abc
+after $x list|abc|bad argument "abc": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument abc
+lrepeat $x a|abc|expected integer but got "abc"|TCL VALUE INTEGER
+if $x {}|abc|invalid bareword "abc"
+in expression "abc";
+should be "$abc" or "{abc}" or "abc(...)" or ...|TCL PARSE EXPR BAREWORD
+expr {$x ? 1 : 2}|abc|expected boolean value but got "abc"|TCL VALUE NUMBER
+expr {sin($x)}|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+expr {int($x)}|abc|expected number but got "abc"|TCL VALUE NUMBER
+expr {$x + 1}|abc|can't use non-numeric string as operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+format %c $x|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+format %*d $x 1|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+format %.*f $x 1.0|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+format %f $x|1 2|expected floating-point number but got "1 2"|TCL VALUE NUMBER
+binary format i $x|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+binary format w $x|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+binary format i* [list $x]|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+binary format d $x|1 2|expected floating-point number but got "1 2"|TCL VALUE NUMBER
+string repeat a $x|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+after $x|1 2|bad argument "1 2": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {1 2}
+after $x list|1 2|bad argument "1 2": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {1 2}
+lrepeat $x a|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+if $x {}|1 2|missing operator at _@_
+in expression "1 _@_2"|TCL PARSE EXPR MISSING
+expr {$x ? 1 : 2}|1 2|expected boolean value but got "1 2"|TCL VALUE NUMBER
+expr {sin($x)}|1 2|expected floating-point number but got "1 2"|TCL VALUE NUMBER
+expr {int($x)}|1 2|expected number but got "1 2"|TCL VALUE NUMBER
+expr {$x + 1}|1 2|can't use non-numeric string as operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|08|expected integer but got "08"|TCL VALUE NUMBER
+format %c $x|08|expected integer but got "08"|TCL VALUE INTEGER
+format %*d $x 1|08|expected integer but got "08"|TCL VALUE INTEGER
+format %.*f $x 1.0|08|expected integer but got "08"|TCL VALUE INTEGER
+format %f $x|08|expected floating-point number but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+binary format i $x|08|expected integer but got "08"|TCL VALUE NUMBER
+binary format w $x|08|expected integer but got "08"|TCL VALUE NUMBER
+binary format i* [list $x]|08|expected integer but got "08"|TCL VALUE NUMBER
+binary format d $x|08|expected floating-point number but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+string repeat a $x|08|expected integer but got "08"|TCL VALUE INTEGER
+after $x|08|bad argument "08": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 08
+after $x list|08|bad argument "08": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 08
+lrepeat $x a|08|expected integer but got "08"|TCL VALUE INTEGER
+if $x {}|08|invalid bareword "08"
+in expression "08";
+should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)|TCL PARSE EXPR BADNUMBER OCTAL
+expr {$x ? 1 : 2}|08|expected boolean value but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {sin($x)}|08|expected floating-point number but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {int($x)}|08|expected number but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {$x + 1}|08|can't use invalid octal number as operand of "+"|ARITH DOMAIN {invalid octal number}
+format %d $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %c $x|08x|expected integer but got "08x"|TCL VALUE INTEGER
+format %*d $x 1|08x|expected integer but got "08x"|TCL VALUE INTEGER
+format %.*f $x 1.0|08x|expected integer but got "08x"|TCL VALUE INTEGER
+format %f $x|08x|expected floating-point number but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+binary format i $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format w $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format i* [list $x]|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format d $x|08x|expected floating-point number but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+string repeat a $x|08x|expected integer but got "08x"|TCL VALUE INTEGER
+after $x|08x|bad argument "08x": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 08x
+after $x list|08x|bad argument "08x": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 08x
+lrepeat $x a|08x|expected integer but got "08x"|TCL VALUE INTEGER
+if $x {}|08x|invalid bareword "08x"
+in expression "08x";
+should be "$08x" or "{08x}" or "08x(...)" or ... (invalid octal number?)|TCL PARSE EXPR BADNUMBER OCTAL
+expr {$x ? 1 : 2}|08x|expected boolean value but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {sin($x)}|08x|expected floating-point number but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {int($x)}|08x|expected number but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {$x + 1}|08x|can't use non-numeric string as operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|-08|expected integer but got "-08"|TCL VALUE NUMBER
+format %c $x|-08|expected integer but got "-08"|TCL VALUE INTEGER
+format %*d $x 1|-08|expected integer but got "-08"|TCL VALUE INTEGER
+format %.*f $x 1.0|-08|expected integer but got "-08"|TCL VALUE INTEGER
+format %f $x|-08|expected floating-point number but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+binary format i $x|-08|expected integer but got "-08"|TCL VALUE NUMBER
+binary format w $x|-08|expected integer but got "-08"|TCL VALUE NUMBER
+binary format i* [list $x]|-08|expected integer but got "-08"|TCL VALUE NUMBER
+binary format d $x|-08|expected floating-point number but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+string repeat a $x|-08|expected integer but got "-08"|TCL VALUE INTEGER
+after $x|-08|bad argument "-08": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument -08
+after $x list|-08|bad argument "-08": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument -08
+lrepeat $x a|-08|expected integer but got "-08"|TCL VALUE INTEGER
+if $x {}|-08|invalid bareword "08"
+in expression "-08";
+should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)|TCL PARSE EXPR BADNUMBER OCTAL
+expr {$x ? 1 : 2}|-08|expected boolean value but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {sin($x)}|-08|expected floating-point number but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {int($x)}|-08|expected number but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {$x + 1}|-08|can't use invalid octal number as operand of "+"|ARITH DOMAIN {invalid octal number}
+format %d $x|08 |expected integer but got "08 "|TCL VALUE NUMBER
+format %c $x|08 |expected integer but got "08 "|TCL VALUE INTEGER
+format %*d $x 1|08 |expected integer but got "08 "|TCL VALUE INTEGER
+format %.*f $x 1.0|08 |expected integer but got "08 "|TCL VALUE INTEGER
+format %f $x|08 |expected floating-point number but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+binary format i $x|08 |expected integer but got "08 "|TCL VALUE NUMBER
+binary format w $x|08 |expected integer but got "08 "|TCL VALUE NUMBER
+binary format i* [list $x]|08 |expected integer but got "08 "|TCL VALUE NUMBER
+binary format d $x|08 |expected floating-point number but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+string repeat a $x|08 |expected integer but got "08 "|TCL VALUE INTEGER
+after $x|08 |bad argument "08 ": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {08 }
+after $x list|08 |bad argument "08 ": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {08 }
+lrepeat $x a|08 |expected integer but got "08 "|TCL VALUE INTEGER
+if $x {}|08 |invalid bareword "08"
+in expression "08 ";
+should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)|TCL PARSE EXPR BADNUMBER OCTAL
+expr {$x ? 1 : 2}|08 |expected boolean value but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+expr {sin($x)}|08 |expected floating-point number but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+expr {int($x)}|08 |expected number but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+expr {$x + 1}|08 |can't use invalid octal number as operand of "+"|ARITH DOMAIN {invalid octal number}
+format %d $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %c $x|0o9|expected integer but got "0o9"|TCL VALUE INTEGER
+format %*d $x 1|0o9|expected integer but got "0o9"|TCL VALUE INTEGER
+format %.*f $x 1.0|0o9|expected integer but got "0o9"|TCL VALUE INTEGER
+format %f $x|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+binary format i $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format w $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format i* [list $x]|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format d $x|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+string repeat a $x|0o9|expected integer but got "0o9"|TCL VALUE INTEGER
+after $x|0o9|bad argument "0o9": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 0o9
+after $x list|0o9|bad argument "0o9": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 0o9
+lrepeat $x a|0o9|expected integer but got "0o9"|TCL VALUE INTEGER
+if $x {}|0o9|invalid bareword "0o9"
+in expression "0o9";
+should be "$0o9" or "{0o9}" or "0o9(...)" or ... (invalid octal number?)|TCL PARSE EXPR BADNUMBER OCTAL
+expr {$x ? 1 : 2}|0o9|expected boolean value but got "0o9"|TCL VALUE NUMBER
+expr {sin($x)}|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+expr {int($x)}|0o9|expected number but got "0o9"|TCL VALUE NUMBER
+expr {$x + 1}|0o9|can't use invalid octal number as operand of "+"|ARITH DOMAIN {invalid octal number}
+format %d $x||expected integer but got ""|TCL VALUE NUMBER
+format %c $x||expected integer but got ""|TCL VALUE INTEGER
+format %*d $x 1||expected integer but got ""|TCL VALUE INTEGER
+format %.*f $x 1.0||expected integer but got ""|TCL VALUE INTEGER
+format %f $x||expected floating-point number but got ""|TCL VALUE NUMBER
+binary format i $x||expected integer but got ""|TCL VALUE NUMBER
+binary format w $x||expected integer but got ""|TCL VALUE NUMBER
+binary format i* [list $x]||expected integer but got ""|TCL VALUE NUMBER
+binary format d $x||expected floating-point number but got ""|TCL VALUE NUMBER
+string repeat a $x||expected integer but got ""|TCL VALUE INTEGER
+after $x||bad argument "": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {}
+after $x list||bad argument "": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {}
+lrepeat $x a||expected integer but got ""|TCL VALUE INTEGER
+if $x {}||empty expression
+in expression ""|TCL PARSE EXPR EMPTY
+expr {$x ? 1 : 2}||expected boolean value but got ""|TCL VALUE NUMBER
+expr {sin($x)}||expected floating-point number but got ""|TCL VALUE NUMBER
+expr {int($x)}||expected number but got ""|TCL VALUE NUMBER
+expr {$x + 1}||can't use empty string as operand of "+"|ARITH DOMAIN {empty string}
+format %d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %c $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE INTEGER
+format %*d $x 1|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE INTEGER
+format %.*f $x 1.0|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE INTEGER
+format %f $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format i $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format w $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format i* [list $x]|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+string repeat a $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE INTEGER
+after $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+after $x list|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+lrepeat $x a|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE INTEGER
+if $x {}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|invalid bareword "xxxxxxxxxxxxxxxxxxxxxx..."
+in expression "xxxxxxxxxxxxxxxxxxxxxx...";
+should be "$xxxxxxxxxxxxxxxxxxxxxx..." or "{xxxxxxxxxxxxxxxxxxxxxx...}" or "xxxxxxxxxxxxxxxxxxxxxx...(...)" or ...|TCL PARSE EXPR BAREWORD
+expr {$x ? 1 : 2}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected boolean value but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {sin($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {int($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {$x + 1}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|can't use non-numeric string as operand of "+"|ARITH DOMAIN {non-numeric string}
+lindex {a b} $x|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lrange {a b} 0 $x|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string index abc $x|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+linsert {a b} $x c|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lsearch -start $x {a b} a|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string range abc $x end|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lreplace {a b} $x end|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lindex {a b} $x|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lrange {a b} 0 $x|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string index abc $x|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+linsert {a b} $x c|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lsearch -start $x {a b} a|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string range abc $x end|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lreplace {a b} $x end|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lindex {a b} $x|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lindex {a b} $x|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lindex {a b} $x|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lrange {a b} 0 $x|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string index abc $x|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+linsert {a b} $x c|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lsearch -start $x {a b} a|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string range abc $x end|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lreplace {a b} $x end|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lindex {a b} $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lindex {a b} $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lrange {a b} 0 $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string index abc $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+linsert {a b} $x c|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lsearch -start $x {a b} a|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string range abc $x end|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lreplace {a b} $x end|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lindex {a b} $x|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lrange {a b} 0 $x|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string index abc $x|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+linsert {a b} $x c|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lsearch -start $x {a b} a|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string range abc $x end|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lreplace {a b} $x end|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lindex {a b} $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lindex {a b} $x| 08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lrange {a b} 0 $x| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string index abc $x| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+linsert {a b} $x c| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lsearch -start $x {a b} a| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string range abc $x end| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lreplace {a b} $x end| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)
+bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)
+==== 8.6 stdin ====
+format %d $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %c $x|1e3|expected integer but got "1e3"|TCL VALUE INTEGER
+format %*d $x 1|1e3|expected integer but got "1e3"|TCL VALUE INTEGER
+format %.*f $x 1.0|1e3|expected integer but got "1e3"|TCL VALUE INTEGER
+binary format i $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format w $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format i* [list $x]|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+string repeat a $x|1e3|expected integer but got "1e3"|TCL VALUE INTEGER
+after $x|1e3|bad argument "1e3": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 1e3
+after $x list|1e3|bad argument "1e3": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 1e3
+lrepeat $x a|1e3|expected integer but got "1e3"|TCL VALUE INTEGER
+format %d $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %c $x|abc|expected integer but got "abc"|TCL VALUE INTEGER
+format %*d $x 1|abc|expected integer but got "abc"|TCL VALUE INTEGER
+format %.*f $x 1.0|abc|expected integer but got "abc"|TCL VALUE INTEGER
+format %f $x|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+binary format i $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format w $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format i* [list $x]|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format d $x|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+string repeat a $x|abc|expected integer but got "abc"|TCL VALUE INTEGER
+after $x|abc|bad argument "abc": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument abc
+after $x list|abc|bad argument "abc": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument abc
+lrepeat $x a|abc|expected integer but got "abc"|TCL VALUE INTEGER
+if $x {}|abc|invalid bareword "abc"
+in expression "abc";
+should be "$abc" or "{abc}" or "abc(...)" or ...|TCL PARSE EXPR BAREWORD
+expr {$x ? 1 : 2}|abc|expected boolean value but got "abc"|TCL VALUE NUMBER
+expr {sin($x)}|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+expr {int($x)}|abc|expected number but got "abc"|TCL VALUE NUMBER
+expr {$x + 1}|abc|can't use non-numeric string as operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+format %c $x|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+format %*d $x 1|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+format %.*f $x 1.0|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+format %f $x|1 2|expected floating-point number but got "1 2"|TCL VALUE NUMBER
+binary format i $x|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+binary format w $x|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+binary format i* [list $x]|1 2|expected integer but got "1 2"|TCL VALUE NUMBER
+binary format d $x|1 2|expected floating-point number but got "1 2"|TCL VALUE NUMBER
+string repeat a $x|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+after $x|1 2|bad argument "1 2": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {1 2}
+after $x list|1 2|bad argument "1 2": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {1 2}
+lrepeat $x a|1 2|expected integer but got "1 2"|TCL VALUE INTEGER
+if $x {}|1 2|missing operator at _@_
+in expression "1 _@_2"|TCL PARSE EXPR MISSING
+expr {$x ? 1 : 2}|1 2|expected boolean value but got "1 2"|TCL VALUE NUMBER
+expr {sin($x)}|1 2|expected floating-point number but got "1 2"|TCL VALUE NUMBER
+expr {int($x)}|1 2|expected number but got "1 2"|TCL VALUE NUMBER
+expr {$x + 1}|1 2|can't use non-numeric string as operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|08|expected integer but got "08"|TCL VALUE NUMBER
+format %c $x|08|expected integer but got "08"|TCL VALUE INTEGER
+format %*d $x 1|08|expected integer but got "08"|TCL VALUE INTEGER
+format %.*f $x 1.0|08|expected integer but got "08"|TCL VALUE INTEGER
+format %f $x|08|expected floating-point number but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+binary format i $x|08|expected integer but got "08"|TCL VALUE NUMBER
+binary format w $x|08|expected integer but got "08"|TCL VALUE NUMBER
+binary format i* [list $x]|08|expected integer but got "08"|TCL VALUE NUMBER
+binary format d $x|08|expected floating-point number but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+string repeat a $x|08|expected integer but got "08"|TCL VALUE INTEGER
+after $x|08|bad argument "08": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 08
+after $x list|08|bad argument "08": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 08
+lrepeat $x a|08|expected integer but got "08"|TCL VALUE INTEGER
+if $x {}|08|invalid bareword "08"
+in expression "08";
+should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)|TCL PARSE EXPR BADNUMBER OCTAL
+expr {$x ? 1 : 2}|08|expected boolean value but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {sin($x)}|08|expected floating-point number but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {int($x)}|08|expected number but got "08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {$x + 1}|08|can't use invalid octal number as operand of "+"|ARITH DOMAIN {invalid octal number}
+format %d $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %c $x|08x|expected integer but got "08x"|TCL VALUE INTEGER
+format %*d $x 1|08x|expected integer but got "08x"|TCL VALUE INTEGER
+format %.*f $x 1.0|08x|expected integer but got "08x"|TCL VALUE INTEGER
+format %f $x|08x|expected floating-point number but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+binary format i $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format w $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format i* [list $x]|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format d $x|08x|expected floating-point number but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+string repeat a $x|08x|expected integer but got "08x"|TCL VALUE INTEGER
+after $x|08x|bad argument "08x": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 08x
+after $x list|08x|bad argument "08x": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 08x
+lrepeat $x a|08x|expected integer but got "08x"|TCL VALUE INTEGER
+if $x {}|08x|invalid bareword "08x"
+in expression "08x";
+should be "$08x" or "{08x}" or "08x(...)" or ... (invalid octal number?)|TCL PARSE EXPR BADNUMBER OCTAL
+expr {$x ? 1 : 2}|08x|expected boolean value but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {sin($x)}|08x|expected floating-point number but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {int($x)}|08x|expected number but got "08x" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {$x + 1}|08x|can't use non-numeric string as operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|-08|expected integer but got "-08"|TCL VALUE NUMBER
+format %c $x|-08|expected integer but got "-08"|TCL VALUE INTEGER
+format %*d $x 1|-08|expected integer but got "-08"|TCL VALUE INTEGER
+format %.*f $x 1.0|-08|expected integer but got "-08"|TCL VALUE INTEGER
+format %f $x|-08|expected floating-point number but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+binary format i $x|-08|expected integer but got "-08"|TCL VALUE NUMBER
+binary format w $x|-08|expected integer but got "-08"|TCL VALUE NUMBER
+binary format i* [list $x]|-08|expected integer but got "-08"|TCL VALUE NUMBER
+binary format d $x|-08|expected floating-point number but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+string repeat a $x|-08|expected integer but got "-08"|TCL VALUE INTEGER
+after $x|-08|bad argument "-08": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument -08
+after $x list|-08|bad argument "-08": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument -08
+lrepeat $x a|-08|expected integer but got "-08"|TCL VALUE INTEGER
+if $x {}|-08|invalid bareword "08"
+in expression "-08";
+should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)|TCL PARSE EXPR BADNUMBER OCTAL
+expr {$x ? 1 : 2}|-08|expected boolean value but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {sin($x)}|-08|expected floating-point number but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {int($x)}|-08|expected number but got "-08" (looks like invalid octal number)|TCL VALUE NUMBER
+expr {$x + 1}|-08|can't use invalid octal number as operand of "+"|ARITH DOMAIN {invalid octal number}
+format %d $x|08 |expected integer but got "08 "|TCL VALUE NUMBER
+format %c $x|08 |expected integer but got "08 "|TCL VALUE INTEGER
+format %*d $x 1|08 |expected integer but got "08 "|TCL VALUE INTEGER
+format %.*f $x 1.0|08 |expected integer but got "08 "|TCL VALUE INTEGER
+format %f $x|08 |expected floating-point number but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+binary format i $x|08 |expected integer but got "08 "|TCL VALUE NUMBER
+binary format w $x|08 |expected integer but got "08 "|TCL VALUE NUMBER
+binary format i* [list $x]|08 |expected integer but got "08 "|TCL VALUE NUMBER
+binary format d $x|08 |expected floating-point number but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+string repeat a $x|08 |expected integer but got "08 "|TCL VALUE INTEGER
+after $x|08 |bad argument "08 ": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {08 }
+after $x list|08 |bad argument "08 ": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {08 }
+lrepeat $x a|08 |expected integer but got "08 "|TCL VALUE INTEGER
+if $x {}|08 |invalid bareword "08"
+in expression "08 ";
+should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)|TCL PARSE EXPR BADNUMBER OCTAL
+expr {$x ? 1 : 2}|08 |expected boolean value but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+expr {sin($x)}|08 |expected floating-point number but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+expr {int($x)}|08 |expected number but got "08 " (looks like invalid octal number)|TCL VALUE NUMBER
+expr {$x + 1}|08 |can't use invalid octal number as operand of "+"|ARITH DOMAIN {invalid octal number}
+format %d $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %c $x|0o9|expected integer but got "0o9"|TCL VALUE INTEGER
+format %*d $x 1|0o9|expected integer but got "0o9"|TCL VALUE INTEGER
+format %.*f $x 1.0|0o9|expected integer but got "0o9"|TCL VALUE INTEGER
+format %f $x|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+binary format i $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format w $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format i* [list $x]|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format d $x|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+string repeat a $x|0o9|expected integer but got "0o9"|TCL VALUE INTEGER
+after $x|0o9|bad argument "0o9": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 0o9
+after $x list|0o9|bad argument "0o9": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 0o9
+lrepeat $x a|0o9|expected integer but got "0o9"|TCL VALUE INTEGER
+if $x {}|0o9|invalid bareword "0o9"
+in expression "0o9";
+should be "$0o9" or "{0o9}" or "0o9(...)" or ... (invalid octal number?)|TCL PARSE EXPR BADNUMBER OCTAL
+expr {$x ? 1 : 2}|0o9|expected boolean value but got "0o9"|TCL VALUE NUMBER
+expr {sin($x)}|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+expr {int($x)}|0o9|expected number but got "0o9"|TCL VALUE NUMBER
+expr {$x + 1}|0o9|can't use invalid octal number as operand of "+"|ARITH DOMAIN {invalid octal number}
+format %d $x||expected integer but got ""|TCL VALUE NUMBER
+format %c $x||expected integer but got ""|TCL VALUE INTEGER
+format %*d $x 1||expected integer but got ""|TCL VALUE INTEGER
+format %.*f $x 1.0||expected integer but got ""|TCL VALUE INTEGER
+format %f $x||expected floating-point number but got ""|TCL VALUE NUMBER
+binary format i $x||expected integer but got ""|TCL VALUE NUMBER
+binary format w $x||expected integer but got ""|TCL VALUE NUMBER
+binary format i* [list $x]||expected integer but got ""|TCL VALUE NUMBER
+binary format d $x||expected floating-point number but got ""|TCL VALUE NUMBER
+string repeat a $x||expected integer but got ""|TCL VALUE INTEGER
+after $x||bad argument "": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {}
+after $x list||bad argument "": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {}
+lrepeat $x a||expected integer but got ""|TCL VALUE INTEGER
+if $x {}||empty expression
+in expression ""|TCL PARSE EXPR EMPTY
+expr {$x ? 1 : 2}||expected boolean value but got ""|TCL VALUE NUMBER
+expr {sin($x)}||expected floating-point number but got ""|TCL VALUE NUMBER
+expr {int($x)}||expected number but got ""|TCL VALUE NUMBER
+expr {$x + 1}||can't use empty string as operand of "+"|ARITH DOMAIN {empty string}
+format %d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %c $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE INTEGER
+format %*d $x 1|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE INTEGER
+format %.*f $x 1.0|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE INTEGER
+format %f $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format i $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format w $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format i* [list $x]|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+string repeat a $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE INTEGER
+after $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+after $x list|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+lrepeat $x a|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE INTEGER
+if $x {}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|invalid bareword "xxxxxxxxxxxxxxxxxxxxxx..."
+in expression "xxxxxxxxxxxxxxxxxxxxxx...";
+should be "$xxxxxxxxxxxxxxxxxxxxxx..." or "{xxxxxxxxxxxxxxxxxxxxxx...}" or "xxxxxxxxxxxxxxxxxxxxxx...(...)" or ...|TCL PARSE EXPR BAREWORD
+expr {$x ? 1 : 2}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected boolean value but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {sin($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {int($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {$x + 1}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|can't use non-numeric string as operand of "+"|ARITH DOMAIN {non-numeric string}
+lindex {a b} $x|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lrange {a b} 0 $x|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string index abc $x|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+linsert {a b} $x c|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lsearch -start $x {a b} a|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string range abc $x end|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lreplace {a b} $x end|08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lindex {a b} $x|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lrange {a b} 0 $x|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string index abc $x|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+linsert {a b} $x c|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lsearch -start $x {a b} a|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string range abc $x end|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lreplace {a b} $x end|end-08|bad index "end-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lindex {a b} $x|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|0+08|bad index "0+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lindex {a b} $x|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|end+08|bad index "end+08": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lindex {a b} $x|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lrange {a b} 0 $x|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string index abc $x|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+linsert {a b} $x c|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lsearch -start $x {a b} a|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string range abc $x end|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lreplace {a b} $x end|-08|bad index "-08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lindex {a b} $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lindex {a b} $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lrange {a b} 0 $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string index abc $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+linsert {a b} $x c|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lsearch -start $x {a b} a|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string range abc $x end|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lreplace {a b} $x end|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lindex {a b} $x|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lrange {a b} 0 $x|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string index abc $x|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+linsert {a b} $x c|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lsearch -start $x {a b} a|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string range abc $x end|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lreplace {a b} $x end|end--08|bad index "end--08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lindex {a b} $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lindex {a b} $x| 08|bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lrange {a b} 0 $x| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string index abc $x| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+linsert {a b} $x c| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lsearch -start $x {a b} a| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+string range abc $x end| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+lreplace {a b} $x end| 08|bad index " 08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)|TCL VALUE INDEX
+bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)
+bad index "08": must be integer?[+-]integer? or end?[+-]integer? (looks like invalid octal number)
+==== 9.0 file ====
+format %d $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %c $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %*d $x 1|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %.*f $x 1.0|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format i $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format w $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format i* [list $x]|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+string repeat a $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+after $x|1e3|bad argument "1e3": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 1e3
+after $x list|1e3|bad argument "1e3": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 1e3
+lrepeat $x a|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %d $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %c $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %*d $x 1|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %.*f $x 1.0|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %f $x|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+binary format i $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format w $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format i* [list $x]|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format d $x|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+string repeat a $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+after $x|abc|bad argument "abc": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument abc
+after $x list|abc|bad argument "abc": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument abc
+lrepeat $x a|abc|expected integer but got "abc"|TCL VALUE NUMBER
+if $x {}|abc|invalid bareword "abc"
+in expression "abc";
+should be "$abc" or "{abc}" or "abc(...)" or ...|TCL PARSE EXPR BAREWORD
+expr {$x ? 1 : 2}|abc|expected boolean value but got "abc"|TCL VALUE NUMBER
+expr {sin($x)}|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+expr {int($x)}|abc|expected number but got "abc"|TCL VALUE NUMBER
+expr {$x + 1}|abc|cannot use non-numeric string "abc" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+format %c $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+format %*d $x 1|1 2|expected integer but got a list|TCL VALUE NUMBER
+format %.*f $x 1.0|1 2|expected integer but got a list|TCL VALUE NUMBER
+format %f $x|1 2|expected floating-point number but got a list|TCL VALUE NUMBER
+binary format i $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+binary format w $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+binary format i* [list $x]|1 2|expected integer but got a list|TCL VALUE NUMBER
+binary format d $x|1 2|expected floating-point number but got a list|TCL VALUE NUMBER
+string repeat a $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+after $x|1 2|bad argument "1 2": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {1 2}
+after $x list|1 2|bad argument "1 2": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {1 2}
+lrepeat $x a|1 2|expected integer but got a list|TCL VALUE NUMBER
+if $x {}|1 2|missing operator at _@_
+in expression "1 _@_2"|TCL PARSE EXPR MISSING
+expr {$x ? 1 : 2}|1 2|expected boolean value but got a list|TCL VALUE NUMBER
+expr {sin($x)}|1 2|expected floating-point number but got a list|TCL VALUE NUMBER
+expr {int($x)}|1 2|expected number but got a list|TCL VALUE NUMBER
+expr {$x + 1}|1 2|cannot use a list as left operand of "+"|ARITH DOMAIN list
+format %d $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %c $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %*d $x 1|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %.*f $x 1.0|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %f $x|08x|expected floating-point number but got "08x"|TCL VALUE NUMBER
+binary format i $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format w $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format i* [list $x]|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format d $x|08x|expected floating-point number but got "08x"|TCL VALUE NUMBER
+string repeat a $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+after $x|08x|bad argument "08x": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 08x
+after $x list|08x|bad argument "08x": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 08x
+lrepeat $x a|08x|expected integer but got "08x"|TCL VALUE NUMBER
+if $x {}|08x|invalid bareword "08x"
+in expression "08x";
+should be "$08x" or "{08x}" or "08x(...)" or ...|TCL PARSE EXPR BAREWORD
+expr {$x ? 1 : 2}|08x|expected boolean value but got "08x"|TCL VALUE NUMBER
+expr {sin($x)}|08x|expected floating-point number but got "08x"|TCL VALUE NUMBER
+expr {int($x)}|08x|expected number but got "08x"|TCL VALUE NUMBER
+expr {$x + 1}|08x|cannot use non-numeric string "08x" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+lrepeat $x a|-08|bad count "-8": must be integer >= 0|TCL OPERATION LREPEAT NEGARG
+format %d $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %c $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %*d $x 1|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %.*f $x 1.0|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %f $x|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+binary format i $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format w $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format i* [list $x]|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format d $x|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+string repeat a $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+after $x|0o9|bad argument "0o9": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 0o9
+after $x list|0o9|bad argument "0o9": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 0o9
+lrepeat $x a|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+if $x {}|0o9|invalid bareword "0o9"
+in expression "0o9";
+should be "$0o9" or "{0o9}" or "0o9(...)" or ... (invalid octal number?)|TCL PARSE EXPR BADNUMBER OCTAL
+expr {$x ? 1 : 2}|0o9|expected boolean value but got "0o9"|TCL VALUE NUMBER
+expr {sin($x)}|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+expr {int($x)}|0o9|expected number but got "0o9"|TCL VALUE NUMBER
+expr {$x + 1}|0o9|cannot use non-numeric string "0o9" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x||expected integer but got ""|TCL VALUE NUMBER
+format %c $x||expected integer but got ""|TCL VALUE NUMBER
+format %*d $x 1||expected integer but got ""|TCL VALUE NUMBER
+format %.*f $x 1.0||expected integer but got ""|TCL VALUE NUMBER
+format %f $x||expected floating-point number but got ""|TCL VALUE NUMBER
+binary format i $x||expected integer but got ""|TCL VALUE NUMBER
+binary format w $x||expected integer but got ""|TCL VALUE NUMBER
+binary format i* [list $x]||expected integer but got ""|TCL VALUE NUMBER
+binary format d $x||expected floating-point number but got ""|TCL VALUE NUMBER
+string repeat a $x||expected integer but got ""|TCL VALUE NUMBER
+after $x||bad argument "": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {}
+after $x list||bad argument "": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {}
+lrepeat $x a||expected integer but got ""|TCL VALUE NUMBER
+if $x {}||empty expression
+in expression ""|TCL PARSE EXPR EMPTY
+expr {$x ? 1 : 2}||expected boolean value but got ""|TCL VALUE NUMBER
+expr {sin($x)}||expected floating-point number but got ""|TCL VALUE NUMBER
+expr {int($x)}||expected number but got ""|TCL VALUE NUMBER
+expr {$x + 1}||cannot use non-numeric string "" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %c $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %*d $x 1|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %.*f $x 1.0|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %f $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format i $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format w $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format i* [list $x]|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+string repeat a $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+after $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+after $x list|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+lrepeat $x a|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+if $x {}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|invalid bareword "xxxxxxxxxxxxxxxxxxxxxx..."
+in expression "xxxxxxxxxxxxxxxxxxxxxx...";
+should be "$xxxxxxxxxxxxxxxxxxxxxx..." or "{xxxxxxxxxxxxxxxxxxxxxx...}" or "xxxxxxxxxxxxxxxxxxxxxx...(...)" or ...|TCL PARSE EXPR BAREWORD
+expr {$x ? 1 : 2}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected boolean value but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {sin($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {int($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {$x + 1}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|cannot use non-numeric string "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+lindex {a b} $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lindex {a b} $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lindex {a b} $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+
+
+==== 9.0 stdin ====
+format %d $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %c $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %*d $x 1|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %.*f $x 1.0|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format i $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format w $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format i* [list $x]|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+string repeat a $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+after $x|1e3|bad argument "1e3": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 1e3
+after $x list|1e3|bad argument "1e3": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 1e3
+lrepeat $x a|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %d $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %c $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %*d $x 1|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %.*f $x 1.0|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %f $x|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+binary format i $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format w $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format i* [list $x]|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format d $x|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+string repeat a $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+after $x|abc|bad argument "abc": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument abc
+after $x list|abc|bad argument "abc": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument abc
+lrepeat $x a|abc|expected integer but got "abc"|TCL VALUE NUMBER
+if $x {}|abc|invalid bareword "abc"
+in expression "abc";
+should be "$abc" or "{abc}" or "abc(...)" or ...|TCL PARSE EXPR BAREWORD
+expr {$x ? 1 : 2}|abc|expected boolean value but got "abc"|TCL VALUE NUMBER
+expr {sin($x)}|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+expr {int($x)}|abc|expected number but got "abc"|TCL VALUE NUMBER
+expr {$x + 1}|abc|cannot use non-numeric string "abc" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+format %c $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+format %*d $x 1|1 2|expected integer but got a list|TCL VALUE NUMBER
+format %.*f $x 1.0|1 2|expected integer but got a list|TCL VALUE NUMBER
+format %f $x|1 2|expected floating-point number but got a list|TCL VALUE NUMBER
+binary format i $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+binary format w $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+binary format i* [list $x]|1 2|expected integer but got a list|TCL VALUE NUMBER
+binary format d $x|1 2|expected floating-point number but got a list|TCL VALUE NUMBER
+string repeat a $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+after $x|1 2|bad argument "1 2": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {1 2}
+after $x list|1 2|bad argument "1 2": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {1 2}
+lrepeat $x a|1 2|expected integer but got a list|TCL VALUE NUMBER
+if $x {}|1 2|missing operator at _@_
+in expression "1 _@_2"|TCL PARSE EXPR MISSING
+expr {$x ? 1 : 2}|1 2|expected boolean value but got a list|TCL VALUE NUMBER
+expr {sin($x)}|1 2|expected floating-point number but got a list|TCL VALUE NUMBER
+expr {int($x)}|1 2|expected number but got a list|TCL VALUE NUMBER
+expr {$x + 1}|1 2|cannot use a list as left operand of "+"|ARITH DOMAIN list
+format %d $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %c $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %*d $x 1|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %.*f $x 1.0|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %f $x|08x|expected floating-point number but got "08x"|TCL VALUE NUMBER
+binary format i $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format w $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format i* [list $x]|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format d $x|08x|expected floating-point number but got "08x"|TCL VALUE NUMBER
+string repeat a $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+after $x|08x|bad argument "08x": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 08x
+after $x list|08x|bad argument "08x": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 08x
+lrepeat $x a|08x|expected integer but got "08x"|TCL VALUE NUMBER
+if $x {}|08x|invalid bareword "08x"
+in expression "08x";
+should be "$08x" or "{08x}" or "08x(...)" or ...|TCL PARSE EXPR BAREWORD
+expr {$x ? 1 : 2}|08x|expected boolean value but got "08x"|TCL VALUE NUMBER
+expr {sin($x)}|08x|expected floating-point number but got "08x"|TCL VALUE NUMBER
+expr {int($x)}|08x|expected number but got "08x"|TCL VALUE NUMBER
+expr {$x + 1}|08x|cannot use non-numeric string "08x" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+lrepeat $x a|-08|bad count "-8": must be integer >= 0|TCL OPERATION LREPEAT NEGARG
+format %d $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %c $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %*d $x 1|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %.*f $x 1.0|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %f $x|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+binary format i $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format w $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format i* [list $x]|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format d $x|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+string repeat a $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+after $x|0o9|bad argument "0o9": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 0o9
+after $x list|0o9|bad argument "0o9": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 0o9
+lrepeat $x a|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+if $x {}|0o9|invalid bareword "0o9"
+in expression "0o9";
+should be "$0o9" or "{0o9}" or "0o9(...)" or ... (invalid octal number?)|TCL PARSE EXPR BADNUMBER OCTAL
+expr {$x ? 1 : 2}|0o9|expected boolean value but got "0o9"|TCL VALUE NUMBER
+expr {sin($x)}|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+expr {int($x)}|0o9|expected number but got "0o9"|TCL VALUE NUMBER
+expr {$x + 1}|0o9|cannot use non-numeric string "0o9" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x||expected integer but got ""|TCL VALUE NUMBER
+format %c $x||expected integer but got ""|TCL VALUE NUMBER
+format %*d $x 1||expected integer but got ""|TCL VALUE NUMBER
+format %.*f $x 1.0||expected integer but got ""|TCL VALUE NUMBER
+format %f $x||expected floating-point number but got ""|TCL VALUE NUMBER
+binary format i $x||expected integer but got ""|TCL VALUE NUMBER
+binary format w $x||expected integer but got ""|TCL VALUE NUMBER
+binary format i* [list $x]||expected integer but got ""|TCL VALUE NUMBER
+binary format d $x||expected floating-point number but got ""|TCL VALUE NUMBER
+string repeat a $x||expected integer but got ""|TCL VALUE NUMBER
+after $x||bad argument "": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {}
+after $x list||bad argument "": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {}
+lrepeat $x a||expected integer but got ""|TCL VALUE NUMBER
+if $x {}||empty expression
+in expression ""|TCL PARSE EXPR EMPTY
+expr {$x ? 1 : 2}||expected boolean value but got ""|TCL VALUE NUMBER
+expr {sin($x)}||expected floating-point number but got ""|TCL VALUE NUMBER
+expr {int($x)}||expected number but got ""|TCL VALUE NUMBER
+expr {$x + 1}||cannot use non-numeric string "" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %c $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %*d $x 1|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %.*f $x 1.0|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %f $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format i $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format w $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format i* [list $x]|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+string repeat a $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+after $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+after $x list|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+lrepeat $x a|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+if $x {}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|invalid bareword "xxxxxxxxxxxxxxxxxxxxxx..."
+in expression "xxxxxxxxxxxxxxxxxxxxxx...";
+should be "$xxxxxxxxxxxxxxxxxxxxxx..." or "{xxxxxxxxxxxxxxxxxxxxxx...}" or "xxxxxxxxxxxxxxxxxxxxxx...(...)" or ...|TCL PARSE EXPR BAREWORD
+expr {$x ? 1 : 2}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected boolean value but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {sin($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {int($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {$x + 1}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|cannot use non-numeric string "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+lindex {a b} $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lindex {a b} $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lindex {a b} $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+
+
+==== 9.1 file ====
+format %d $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %c $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %*d $x 1|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %.*f $x 1.0|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format i $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format w $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format i* [list $x]|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+string repeat a $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+after $x|1e3|bad argument "1e3": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 1e3
+after $x list|1e3|bad argument "1e3": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 1e3
+lrepeat $x a|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %d $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %c $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %*d $x 1|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %.*f $x 1.0|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %f $x|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+binary format i $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format w $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format i* [list $x]|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format d $x|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+string repeat a $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+after $x|abc|bad argument "abc": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument abc
+after $x list|abc|bad argument "abc": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument abc
+lrepeat $x a|abc|expected integer but got "abc"|TCL VALUE NUMBER
+if $x {}|abc|invalid bareword "abc"
+in expression "abc";
+should be "$abc" or "{abc}" or "abc(...)" or ...|TCL PARSE EXPR BAREWORD
+expr {$x ? 1 : 2}|abc|expected boolean value but got "abc"|TCL VALUE NUMBER
+expr {sin($x)}|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+expr {int($x)}|abc|expected number but got "abc"|TCL VALUE NUMBER
+expr {$x + 1}|abc|cannot use non-numeric string "abc" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+format %c $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+format %*d $x 1|1 2|expected integer but got a list|TCL VALUE NUMBER
+format %.*f $x 1.0|1 2|expected integer but got a list|TCL VALUE NUMBER
+format %f $x|1 2|expected floating-point number but got a list|TCL VALUE NUMBER
+binary format i $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+binary format w $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+binary format i* [list $x]|1 2|expected integer but got a list|TCL VALUE NUMBER
+binary format d $x|1 2|expected floating-point number but got a list|TCL VALUE NUMBER
+string repeat a $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+after $x|1 2|bad argument "1 2": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {1 2}
+after $x list|1 2|bad argument "1 2": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {1 2}
+lrepeat $x a|1 2|expected integer but got a list|TCL VALUE NUMBER
+if $x {}|1 2|missing operator at _@_
+in expression "1 _@_2"|TCL PARSE EXPR MISSING
+expr {$x ? 1 : 2}|1 2|expected boolean value but got a list|TCL VALUE NUMBER
+expr {sin($x)}|1 2|expected floating-point number but got a list|TCL VALUE NUMBER
+expr {int($x)}|1 2|expected number but got a list|TCL VALUE NUMBER
+expr {$x + 1}|1 2|cannot use a list as left operand of "+"|ARITH DOMAIN list
+format %d $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %c $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %*d $x 1|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %.*f $x 1.0|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %f $x|08x|expected floating-point number but got "08x"|TCL VALUE NUMBER
+binary format i $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format w $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format i* [list $x]|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format d $x|08x|expected floating-point number but got "08x"|TCL VALUE NUMBER
+string repeat a $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+after $x|08x|bad argument "08x": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 08x
+after $x list|08x|bad argument "08x": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 08x
+lrepeat $x a|08x|expected integer but got "08x"|TCL VALUE NUMBER
+if $x {}|08x|invalid bareword "08x"
+in expression "08x";
+should be "$08x" or "{08x}" or "08x(...)" or ...|TCL PARSE EXPR BAREWORD
+expr {$x ? 1 : 2}|08x|expected boolean value but got "08x"|TCL VALUE NUMBER
+expr {sin($x)}|08x|expected floating-point number but got "08x"|TCL VALUE NUMBER
+expr {int($x)}|08x|expected number but got "08x"|TCL VALUE NUMBER
+expr {$x + 1}|08x|cannot use non-numeric string "08x" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+lrepeat $x a|-08|bad count "-8": must be integer >= 0|TCL OPERATION LREPEAT NEGARG
+format %d $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %c $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %*d $x 1|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %.*f $x 1.0|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %f $x|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+binary format i $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format w $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format i* [list $x]|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format d $x|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+string repeat a $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+after $x|0o9|bad argument "0o9": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 0o9
+after $x list|0o9|bad argument "0o9": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 0o9
+lrepeat $x a|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+if $x {}|0o9|invalid bareword "0o9"
+in expression "0o9";
+should be "$0o9" or "{0o9}" or "0o9(...)" or ... (invalid octal number?)|TCL PARSE EXPR BADNUMBER OCTAL
+expr {$x ? 1 : 2}|0o9|expected boolean value but got "0o9"|TCL VALUE NUMBER
+expr {sin($x)}|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+expr {int($x)}|0o9|expected number but got "0o9"|TCL VALUE NUMBER
+expr {$x + 1}|0o9|cannot use non-numeric string "0o9" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x||expected integer but got ""|TCL VALUE NUMBER
+format %c $x||expected integer but got ""|TCL VALUE NUMBER
+format %*d $x 1||expected integer but got ""|TCL VALUE NUMBER
+format %.*f $x 1.0||expected integer but got ""|TCL VALUE NUMBER
+format %f $x||expected floating-point number but got ""|TCL VALUE NUMBER
+binary format i $x||expected integer but got ""|TCL VALUE NUMBER
+binary format w $x||expected integer but got ""|TCL VALUE NUMBER
+binary format i* [list $x]||expected integer but got ""|TCL VALUE NUMBER
+binary format d $x||expected floating-point number but got ""|TCL VALUE NUMBER
+string repeat a $x||expected integer but got ""|TCL VALUE NUMBER
+after $x||bad argument "": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {}
+after $x list||bad argument "": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {}
+lrepeat $x a||expected integer but got ""|TCL VALUE NUMBER
+if $x {}||empty expression
+in expression ""|TCL PARSE EXPR EMPTY
+expr {$x ? 1 : 2}||expected boolean value but got ""|TCL VALUE NUMBER
+expr {sin($x)}||expected floating-point number but got ""|TCL VALUE NUMBER
+expr {int($x)}||expected number but got ""|TCL VALUE NUMBER
+expr {$x + 1}||cannot use non-numeric string "" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %c $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %*d $x 1|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %.*f $x 1.0|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %f $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format i $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format w $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format i* [list $x]|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+string repeat a $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+after $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+after $x list|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+lrepeat $x a|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+if $x {}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|invalid bareword "xxxxxxxxxxxxxxxxxxxxxx..."
+in expression "xxxxxxxxxxxxxxxxxxxxxx...";
+should be "$xxxxxxxxxxxxxxxxxxxxxx..." or "{xxxxxxxxxxxxxxxxxxxxxx...}" or "xxxxxxxxxxxxxxxxxxxxxx...(...)" or ...|TCL PARSE EXPR BAREWORD
+expr {$x ? 1 : 2}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected boolean value but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {sin($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {int($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {$x + 1}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|cannot use non-numeric string "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+lindex {a b} $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lindex {a b} $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lindex {a b} $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+
+
+==== 9.1 stdin ====
+format %d $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %c $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %*d $x 1|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %.*f $x 1.0|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format i $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format w $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+binary format i* [list $x]|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+string repeat a $x|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+after $x|1e3|bad argument "1e3": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 1e3
+after $x list|1e3|bad argument "1e3": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 1e3
+lrepeat $x a|1e3|expected integer but got "1e3"|TCL VALUE NUMBER
+format %d $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %c $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %*d $x 1|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %.*f $x 1.0|abc|expected integer but got "abc"|TCL VALUE NUMBER
+format %f $x|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+binary format i $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format w $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format i* [list $x]|abc|expected integer but got "abc"|TCL VALUE NUMBER
+binary format d $x|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+string repeat a $x|abc|expected integer but got "abc"|TCL VALUE NUMBER
+after $x|abc|bad argument "abc": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument abc
+after $x list|abc|bad argument "abc": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument abc
+lrepeat $x a|abc|expected integer but got "abc"|TCL VALUE NUMBER
+if $x {}|abc|invalid bareword "abc"
+in expression "abc";
+should be "$abc" or "{abc}" or "abc(...)" or ...|TCL PARSE EXPR BAREWORD
+expr {$x ? 1 : 2}|abc|expected boolean value but got "abc"|TCL VALUE NUMBER
+expr {sin($x)}|abc|expected floating-point number but got "abc"|TCL VALUE NUMBER
+expr {int($x)}|abc|expected number but got "abc"|TCL VALUE NUMBER
+expr {$x + 1}|abc|cannot use non-numeric string "abc" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+format %c $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+format %*d $x 1|1 2|expected integer but got a list|TCL VALUE NUMBER
+format %.*f $x 1.0|1 2|expected integer but got a list|TCL VALUE NUMBER
+format %f $x|1 2|expected floating-point number but got a list|TCL VALUE NUMBER
+binary format i $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+binary format w $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+binary format i* [list $x]|1 2|expected integer but got a list|TCL VALUE NUMBER
+binary format d $x|1 2|expected floating-point number but got a list|TCL VALUE NUMBER
+string repeat a $x|1 2|expected integer but got a list|TCL VALUE NUMBER
+after $x|1 2|bad argument "1 2": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {1 2}
+after $x list|1 2|bad argument "1 2": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {1 2}
+lrepeat $x a|1 2|expected integer but got a list|TCL VALUE NUMBER
+if $x {}|1 2|missing operator at _@_
+in expression "1 _@_2"|TCL PARSE EXPR MISSING
+expr {$x ? 1 : 2}|1 2|expected boolean value but got a list|TCL VALUE NUMBER
+expr {sin($x)}|1 2|expected floating-point number but got a list|TCL VALUE NUMBER
+expr {int($x)}|1 2|expected number but got a list|TCL VALUE NUMBER
+expr {$x + 1}|1 2|cannot use a list as left operand of "+"|ARITH DOMAIN list
+format %d $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %c $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %*d $x 1|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %.*f $x 1.0|08x|expected integer but got "08x"|TCL VALUE NUMBER
+format %f $x|08x|expected floating-point number but got "08x"|TCL VALUE NUMBER
+binary format i $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format w $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format i* [list $x]|08x|expected integer but got "08x"|TCL VALUE NUMBER
+binary format d $x|08x|expected floating-point number but got "08x"|TCL VALUE NUMBER
+string repeat a $x|08x|expected integer but got "08x"|TCL VALUE NUMBER
+after $x|08x|bad argument "08x": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 08x
+after $x list|08x|bad argument "08x": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 08x
+lrepeat $x a|08x|expected integer but got "08x"|TCL VALUE NUMBER
+if $x {}|08x|invalid bareword "08x"
+in expression "08x";
+should be "$08x" or "{08x}" or "08x(...)" or ...|TCL PARSE EXPR BAREWORD
+expr {$x ? 1 : 2}|08x|expected boolean value but got "08x"|TCL VALUE NUMBER
+expr {sin($x)}|08x|expected floating-point number but got "08x"|TCL VALUE NUMBER
+expr {int($x)}|08x|expected number but got "08x"|TCL VALUE NUMBER
+expr {$x + 1}|08x|cannot use non-numeric string "08x" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+lrepeat $x a|-08|bad count "-8": must be integer >= 0|TCL OPERATION LREPEAT NEGARG
+format %d $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %c $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %*d $x 1|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %.*f $x 1.0|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+format %f $x|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+binary format i $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format w $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format i* [list $x]|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+binary format d $x|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+string repeat a $x|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+after $x|0o9|bad argument "0o9": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 0o9
+after $x list|0o9|bad argument "0o9": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument 0o9
+lrepeat $x a|0o9|expected integer but got "0o9"|TCL VALUE NUMBER
+if $x {}|0o9|invalid bareword "0o9"
+in expression "0o9";
+should be "$0o9" or "{0o9}" or "0o9(...)" or ... (invalid octal number?)|TCL PARSE EXPR BADNUMBER OCTAL
+expr {$x ? 1 : 2}|0o9|expected boolean value but got "0o9"|TCL VALUE NUMBER
+expr {sin($x)}|0o9|expected floating-point number but got "0o9"|TCL VALUE NUMBER
+expr {int($x)}|0o9|expected number but got "0o9"|TCL VALUE NUMBER
+expr {$x + 1}|0o9|cannot use non-numeric string "0o9" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x||expected integer but got ""|TCL VALUE NUMBER
+format %c $x||expected integer but got ""|TCL VALUE NUMBER
+format %*d $x 1||expected integer but got ""|TCL VALUE NUMBER
+format %.*f $x 1.0||expected integer but got ""|TCL VALUE NUMBER
+format %f $x||expected floating-point number but got ""|TCL VALUE NUMBER
+binary format i $x||expected integer but got ""|TCL VALUE NUMBER
+binary format w $x||expected integer but got ""|TCL VALUE NUMBER
+binary format i* [list $x]||expected integer but got ""|TCL VALUE NUMBER
+binary format d $x||expected floating-point number but got ""|TCL VALUE NUMBER
+string repeat a $x||expected integer but got ""|TCL VALUE NUMBER
+after $x||bad argument "": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {}
+after $x list||bad argument "": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument {}
+lrepeat $x a||expected integer but got ""|TCL VALUE NUMBER
+if $x {}||empty expression
+in expression ""|TCL PARSE EXPR EMPTY
+expr {$x ? 1 : 2}||expected boolean value but got ""|TCL VALUE NUMBER
+expr {sin($x)}||expected floating-point number but got ""|TCL VALUE NUMBER
+expr {int($x)}||expected number but got ""|TCL VALUE NUMBER
+expr {$x + 1}||cannot use non-numeric string "" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+format %d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %c $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %*d $x 1|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %.*f $x 1.0|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+format %f $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format i $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format w $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format i* [list $x]|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+binary format d $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+string repeat a $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+after $x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+after $x list|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|bad argument "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": must be cancel, idle, info, or an integer|TCL LOOKUP INDEX argument xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+lrepeat $x a|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected integer but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+if $x {}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|invalid bareword "xxxxxxxxxxxxxxxxxxxxxx..."
+in expression "xxxxxxxxxxxxxxxxxxxxxx...";
+should be "$xxxxxxxxxxxxxxxxxxxxxx..." or "{xxxxxxxxxxxxxxxxxxxxxx...}" or "xxxxxxxxxxxxxxxxxxxxxx...(...)" or ...|TCL PARSE EXPR BAREWORD
+expr {$x ? 1 : 2}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected boolean value but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {sin($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected floating-point number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {int($x)}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|expected number but got "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"|TCL VALUE NUMBER
+expr {$x + 1}|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|cannot use non-numeric string "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" as left operand of "+"|ARITH DOMAIN {non-numeric string}
+lindex {a b} $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|08x|bad index "08x": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lindex {a b} $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|0o9|bad index "0o9": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lindex {a b} $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lrange {a b} 0 $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string index abc $x|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+linsert {a b} $x c|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lsearch -start $x {a b} a|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+string range abc $x end|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+lreplace {a b} $x end|end-end|bad index "end-end": must be integer?[+-]integer? or end?[+-]integer?|TCL VALUE INDEX
+
+

@@ -1,0 +1,560 @@
+==== 8.4 file ====
+regexp a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+regsub a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+lsearch a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+switch a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+array a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+regexp ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regsub ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+lsearch ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+switch ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+array ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regexp {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regsub {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+lsearch {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+switch {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+array {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regexp a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regexp a\{ 0 0 NONE
+regsub a\{ 0 x NONE
+lsearch a\{ 0 -1 NONE
+switch a\{ 0 {} NONE
+array a\{ 0 {} NONE
+regexp \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regsub \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+lsearch \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+switch \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+array \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regexp {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regsub {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+lsearch {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+switch {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+array {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regexp {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regsub {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+lsearch {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+switch {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+array {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regexp {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regsub {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+lsearch {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+switch {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+array {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regexp (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regsub (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+lsearch (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+switch (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+array (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regexp a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+==== 8.4 stdin ====
+regexp a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+regsub a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+lsearch a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+switch a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+array a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+regexp ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regsub ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+lsearch ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+switch ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+array ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regexp {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regsub {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+lsearch {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+switch {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+array {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regexp a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regexp a\{ 0 0 NONE
+regsub a\{ 0 x NONE
+lsearch a\{ 0 -1 NONE
+switch a\{ 0 {} NONE
+array a\{ 0 {} NONE
+regexp \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regsub \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+lsearch \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+switch \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+array \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regexp {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regsub {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+lsearch {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+switch {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+array {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regexp {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regsub {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+lsearch {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+switch {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+array {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regexp {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regsub {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+lsearch {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+switch {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+array {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regexp (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regsub (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+lsearch (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+switch (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+array (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regexp a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+==== 8.5 file ====
+regexp a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+regsub a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+lsearch a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+switch a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+array a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+regexp ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regsub ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+lsearch ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+switch ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+array ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regexp {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regsub {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+lsearch {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+switch {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+array {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regexp a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regexp a\{ 0 0 NONE
+regsub a\{ 0 x NONE
+lsearch a\{ 0 -1 NONE
+switch a\{ 0 {} NONE
+array a\{ 0 {} NONE
+regexp \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regsub \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+lsearch \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+switch \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+array \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regexp {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regsub {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+lsearch {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+switch {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+array {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regexp {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regsub {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+lsearch {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+switch {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+array {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regexp {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regsub {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+lsearch {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+switch {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+array {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regexp (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regsub (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+lsearch (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+switch (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+array (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regexp a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+==== 8.5 stdin ====
+regexp a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+regsub a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+lsearch a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+switch a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+array a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+regexp ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regsub ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+lsearch ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+switch ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+array ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regexp {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regsub {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+lsearch {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+switch {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+array {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regexp a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regexp a\{ 0 0 NONE
+regsub a\{ 0 x NONE
+lsearch a\{ 0 -1 NONE
+switch a\{ 0 {} NONE
+array a\{ 0 {} NONE
+regexp \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regsub \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+lsearch \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+switch \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+array \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regexp {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regsub {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+lsearch {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+switch {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+array {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regexp {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regsub {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+lsearch {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+switch {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+array {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regexp {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regsub {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+lsearch {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+switch {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+array {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regexp (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regsub (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+lsearch (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+switch (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+array (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regexp a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+==== 8.6 file ====
+regexp a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+regsub a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+lsearch a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+switch a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+array a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+regexp ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regsub ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+lsearch ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+switch ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+array ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regexp {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regsub {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+lsearch {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+switch {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+array {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regexp a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regexp a\{ 0 0 NONE
+regsub a\{ 0 x NONE
+lsearch a\{ 0 -1 NONE
+switch a\{ 0 {} NONE
+array a\{ 0 {} NONE
+regexp \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regsub \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+lsearch \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+switch \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+array \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regexp {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regsub {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+lsearch {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+switch {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+array {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regexp {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regsub {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+lsearch {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+switch {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+array {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regexp {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regsub {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+lsearch {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+switch {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+array {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regexp (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regsub (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+lsearch (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+switch (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+array (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regexp a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+==== 8.6 stdin ====
+regexp a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+regsub a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+lsearch a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+switch a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+array a** 1 {couldn't compile regular expression pattern: quantifier operand invalid} {REGEXP REG_BADRPT {quantifier operand invalid}}
+regexp ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regsub ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+lsearch ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+switch ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+array ( 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regexp {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regsub {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+lsearch {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+switch {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+array {[} 1 {couldn't compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regexp a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{2,1} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regexp a\{ 0 0 NONE
+regsub a\{ 0 x NONE
+lsearch a\{ 0 -1 NONE
+switch a\{ 0 {} NONE
+array a\{ 0 {} NONE
+regexp \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regsub \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+lsearch \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+switch \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+array \\ 1 {couldn't compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regexp {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regsub {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+lsearch {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+switch {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+array {[[:nope:]]} 1 {couldn't compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regexp {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regsub {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+lsearch {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+switch {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+array {[b-a]} 1 {couldn't compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regexp {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regsub {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+lsearch {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+switch {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+array {(a)\2} 1 {couldn't compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regexp (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regsub (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+lsearch (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+switch (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+array (?z)a 1 {couldn't compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regexp a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{1,999} 1 {couldn't compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+==== 9.0 file ====
+regexp a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+regsub a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+lsearch a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+switch a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+array a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+regexp ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regsub ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+lsearch ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+switch ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+array ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regexp {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regsub {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+lsearch {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+switch {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+array {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regexp a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regexp a\{ 0 0 NONE
+regsub a\{ 0 x NONE
+lsearch a\{ 0 -1 NONE
+switch a\{ 0 {} NONE
+array a\{ 0 {} NONE
+regexp \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regsub \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+lsearch \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+switch \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+array \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regexp {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regsub {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+lsearch {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+switch {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+array {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regexp {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regsub {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+lsearch {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+switch {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+array {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regexp {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regsub {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+lsearch {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+switch {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+array {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regexp (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regsub (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+lsearch (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+switch (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+array (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regexp a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+==== 9.0 stdin ====
+regexp a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+regsub a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+lsearch a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+switch a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+array a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+regexp ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regsub ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+lsearch ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+switch ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+array ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regexp {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regsub {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+lsearch {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+switch {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+array {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regexp a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regexp a\{ 0 0 NONE
+regsub a\{ 0 x NONE
+lsearch a\{ 0 -1 NONE
+switch a\{ 0 {} NONE
+array a\{ 0 {} NONE
+regexp \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regsub \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+lsearch \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+switch \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+array \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regexp {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regsub {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+lsearch {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+switch {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+array {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regexp {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regsub {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+lsearch {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+switch {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+array {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regexp {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regsub {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+lsearch {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+switch {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+array {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regexp (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regsub (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+lsearch (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+switch (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+array (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regexp a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+==== 9.1 file ====
+regexp a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+regsub a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+lsearch a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+switch a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+array a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+regexp ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regsub ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+lsearch ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+switch ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+array ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regexp {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regsub {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+lsearch {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+switch {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+array {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regexp a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regexp a\{ 0 0 NONE
+regsub a\{ 0 x NONE
+lsearch a\{ 0 -1 NONE
+switch a\{ 0 {} NONE
+array a\{ 0 {} NONE
+regexp \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regsub \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+lsearch \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+switch \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+array \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regexp {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regsub {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+lsearch {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+switch {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+array {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regexp {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regsub {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+lsearch {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+switch {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+array {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regexp {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regsub {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+lsearch {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+switch {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+array {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regexp (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regsub (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+lsearch (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+switch (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+array (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regexp a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+==== 9.1 stdin ====
+regexp a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+regsub a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+lsearch a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+switch a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+array a** 1 {cannot compile regular expression pattern: invalid quantifier operand} {REGEXP REG_BADRPT {invalid quantifier operand}}
+regexp ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regsub ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+lsearch ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+switch ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+array ( 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+regexp {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regsub {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+lsearch {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+switch {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+array {[} 1 {cannot compile regular expression pattern: brackets [] not balanced} {REGEXP REG_EBRACK {brackets [] not balanced}}
+regexp a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{2,1} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regexp a\{ 0 0 NONE
+regsub a\{ 0 x NONE
+lsearch a\{ 0 -1 NONE
+switch a\{ 0 {} NONE
+array a\{ 0 {} NONE
+regexp \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regsub \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+lsearch \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+switch \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+array \\ 1 {cannot compile regular expression pattern: invalid escape \ sequence} {REGEXP REG_EESCAPE {invalid escape \ sequence}}
+regexp {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regsub {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+lsearch {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+switch {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+array {[[:nope:]]} 1 {cannot compile regular expression pattern: invalid character class} {REGEXP REG_ECTYPE {invalid character class}}
+regexp {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regsub {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+lsearch {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+switch {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+array {[b-a]} 1 {cannot compile regular expression pattern: invalid character range} {REGEXP REG_ERANGE {invalid character range}}
+regexp {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regsub {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+lsearch {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+switch {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+array {(a)\2} 1 {cannot compile regular expression pattern: invalid backreference number} {REGEXP REG_ESUBREG {invalid backreference number}}
+regexp (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regsub (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+lsearch (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+switch (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+array (?z)a 1 {cannot compile regular expression pattern: invalid embedded option} {REGEXP REG_BADOPT {invalid embedded option}}
+regexp a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+regsub a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+lsearch a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+switch a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}
+array a{1,999} 1 {cannot compile regular expression pattern: invalid repetition count(s)} {REGEXP REG_BADBR {invalid repetition count(s)}}

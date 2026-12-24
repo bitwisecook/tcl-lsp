@@ -279,6 +279,18 @@ impl CodegenCtx<'_> {
         let binding = self
             .command_binding_identity(command, resolved.spec.name)
             .with_member(literal_member_word(resolved.spec.name, &arg_refs));
+        if resolved.lowering_hook == Some(LoweringHookId::Incr) {
+            if !self.release_admits_arity(command, args.len()) {
+                return None;
+            }
+            let shape = self.invocation_shape(&arg_refs, |index| args[index].1);
+            self.require_invocation_binding(&binding, &shape);
+            return Some(tcl_bytecode::ReleaseCompiled {
+                script_word: None,
+                frame_local_words: 0,
+                in_procedure_only: false,
+            });
+        }
         let mut in_procedure_only = false;
         let frame_local_words = match resolved.lowering_hook {
             Some(LoweringHookId::Catch) => self.release_compiled_catch(command, &words),
@@ -402,9 +414,11 @@ impl CodegenCtx<'_> {
         if !self.is_proc || in_same_frame_eval {
             return Some(true);
         }
-        for name in
-            tcl_registry::release_compilation::compiled_loop_variables(command, &compile_words)
-        {
+        for name in tcl_registry::release_compilation::compiled_loop_variables(
+            self.vm_release(),
+            command,
+            &compile_words,
+        ) {
             self.intern_compiled_local(&name);
         }
         if let Some(body) = words.last() {

@@ -1908,11 +1908,44 @@ impl CodegenCtx<'_> {
                 let options_var = args.get(2).map(|(s, _)| s.as_str());
                 self.emit_catch_inline(body_text, result_var, options_var);
             }
+            _ if self.emit_inline_element_unset(cmd, args) => {}
             _ => {
                 self.used_inline_cmd_subst = false;
                 self.emit_generic_cmd_subst_at(cmd, args, &sites);
             }
         }
+    }
+
+    /// An inline `[unset a(k)]`, compiled from 9.0, whose bytecode names the
+    /// array and the key apart to a trace callback.
+    fn emit_inline_element_unset(&mut self, cmd: &str, args: &[(String, bool)]) -> bool {
+        if self.vm_release() < tcl_dialect::TclVersion::V9_0
+            || !args.iter().any(|(word, _)| word.ends_with(')'))
+        {
+            return false;
+        }
+        let words: Vec<String> = args.iter().map(|(word, _)| word.clone()).collect();
+        let refs: Vec<&str> = words.iter().map(String::as_str).collect();
+        let hook = self
+            .registry
+            .resolve_call(cmd, &refs, self.registry.own_surface_query())
+            .and_then(|resolved| resolved.codegen_hook);
+        if hook != Some(tcl_registry::hooks::CodegenHookId::Unset) {
+            return false;
+        }
+        let braced = args.iter().map(|&(_, braced)| braced).collect();
+        let outer = std::mem::replace(&mut self.cmd_arg_braced, braced);
+        let mut used_generic_invoke = false;
+        let emitted =
+            super::emitter::bytecoded::try_bytecoded(self, cmd, &words, &mut used_generic_invoke);
+        self.cmd_arg_braced = outer;
+        if emitted {
+            // The statement form discards the result this one yields.
+            let discard = self.instructions.pop();
+            debug_assert!(discard.is_some_and(|instr| instr.op == Op::POP));
+            self.used_inline_cmd_subst = true;
+        }
+        emitted
     }
 
     /// Emit a `{*}`-expanded command substitution in value position:
