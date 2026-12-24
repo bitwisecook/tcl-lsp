@@ -91,7 +91,7 @@ impl IndexReading {
 pub fn resolve_with(spec: &str, len: usize, numbers: NumberSyntax) -> Result<i64, CmdError> {
     read_with(spec, len, numbers)
         .on_this_host()
-        .ok_or_else(|| bad_index_with(spec.trim(), numbers))
+        .ok_or_else(|| bad_index_with(spec, numbers))
 }
 
 /// [`resolve_with`] under the grammar this thread's interpreter installed
