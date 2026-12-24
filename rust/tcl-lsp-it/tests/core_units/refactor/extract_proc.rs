@@ -868,3 +868,23 @@ fn original_extract_name_search_refuses_unknown_or_fully_occupied_slots() {
         action.disabled
     );
 }
+
+/// Oracle, tclsh 8.5.19 to 9.1.0: the stack query prints 2 as written and 3
+/// from an extracted procedure. A procedure defined by the selection runs
+/// under its own later call, so its body says nothing about the move.
+#[test]
+fn a_stack_query_in_an_opened_frame_is_not_extracted_issue_3170() {
+    crate::install_surfaces();
+    let source =
+        "proc g {} {\n    set x 1\n    puts [apply {{} {info level}}]\n    puts $x\n}\ng\n";
+    let reason = outcome(source, "puts [apply {{} {info level}}]").unwrap_err();
+    assert!(reason.contains("call stack"), "{reason}");
+
+    let source =
+        "proc g {} {\n    set x 1\n    proc h {} {puts [info level]}\n    puts $x\n}\ng\nh\n";
+    let extracted = outcome(source, "proc h {} {puts [info level]}");
+    assert!(
+        !matches!(&extracted, Err(reason) if reason.contains("call stack")),
+        "{extracted:?}"
+    );
+}

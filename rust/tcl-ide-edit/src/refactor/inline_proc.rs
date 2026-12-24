@@ -247,6 +247,14 @@ fn plan_inline(
         };
         return Err(reason.to_owned());
     }
+    for command in std::iter::once(&body.command).chain(&nested) {
+        if let Some(reach) = walk.frame_reach_in_opened_frame(source, command) {
+            return Err(format!(
+                "the body calls '{}' in a frame of its own, whose depth on the call stack would change",
+                reach.name()
+            ));
+        }
+    }
     if !analysis.allows_lexical_declaration_advice() {
         return original_inline_body(
             source,

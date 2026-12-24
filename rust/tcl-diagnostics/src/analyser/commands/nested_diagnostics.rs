@@ -115,6 +115,9 @@ impl Analyser {
                             }
                         }
                     }
+                    TokenType::Var => {
+                        collect_index_segments(&sm, &self.result, *arg_tok, config, &mut nested, 0);
+                    }
                     _ => {}
                 }
             }
@@ -438,6 +441,35 @@ fn collect_substitution_segments_at(
     }
 }
 
+/// The commands substituted in an array element's index, `$a([cmd])`.  Inside
+/// `${…}` the index is literal text.
+fn collect_index_segments(
+    sm: &SourceMap<'_>,
+    analysis: &super::super::types::AnalysisResult,
+    var_tok: Token,
+    config: LexerConfig,
+    out: &mut Vec<SegmentedCommand>,
+    depth: u32,
+) {
+    let Some(text) = sm.source().get(var_tok.span.as_range()) else {
+        return;
+    };
+    if text.starts_with("${") {
+        return;
+    }
+    for (offset, inner) in top_level_cmd_subst_regions(text) {
+        let base = var_tok.span.start()
+            + u32::try_from(offset).expect("byte offset fits in u32 for in-memory source");
+        for seg in tcl_source::segment::segment_commands_with_offset_and_config(
+            inner,
+            base,
+            config.nested(),
+        ) {
+            collect_segment_recursive(sm, analysis, seg, config, out, depth);
+        }
+    }
+}
+
 pub(super) fn collect_segment_recursive(
     sm: &SourceMap<'_>,
     analysis: &super::super::types::AnalysisResult,
@@ -451,8 +483,12 @@ pub(super) fn collect_segment_recursive(
         return;
     }
     for tok in &seg.all_tokens {
-        if tok.kind == TokenType::Cmd {
-            collect_substitution_segments_at(sm, analysis, *tok, config, out, depth + 1);
+        match tok.kind {
+            TokenType::Cmd => {
+                collect_substitution_segments_at(sm, analysis, *tok, config, out, depth + 1);
+            }
+            TokenType::Var => collect_index_segments(sm, analysis, *tok, config, out, depth + 1),
+            _ => {}
         }
     }
     for inner in nested_source_bodies(

@@ -893,3 +893,76 @@ fn procedure_names_in_callbacks_are_kept() {
         ],
     );
 }
+
+/// #2627, #2629, #2665, #2668, #2669, #2670: names that a later word, call or
+/// alias still spells keep their meaning in every tier.
+#[test]
+fn renamed_and_aliased_names_agree_with_every_reader() {
+    assert_same_behaviour(
+        EVERY,
+        &[
+            (
+                TclVersion::V8_4,
+                "proc p {} {set longname 4; q longname}; proc q {var} {upvar 1 $var a; puts $a}; p\n",
+            ),
+            (
+                TclVersion::V8_4,
+                "proc count {args} {llength $args}\nputs [count 1 2]\n",
+            ),
+            (
+                TclVersion::V8_5,
+                "namespace eval N {proc if {args} {puts [lindex $args 1]}; if 1 {\n put  x   y\n}}\n",
+            ),
+            (
+                TclVersion::V8_4,
+                "proc p {{変数名}} {\n return ${変数名}\n}\nputs [p value]\n",
+            ),
+            (
+                TclVersion::V8_4,
+                "namespace eval 日本語 {variable データ yes; proc 取得 {} {variable データ; return ${データ}}}\nputs [日本語::取得]\n",
+            ),
+            (
+                TclVersion::V8_4,
+                "proc p {} {\n set {משתנה} A\n append {משתנה} B\n puts ${משתנה}\n}\np\n",
+            ),
+            (
+                TclVersion::V8_4,
+                "set literal {0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣}\nset quoted \"0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣\"\nputs [list $literal $quoted [string length $literal]]\n",
+            ),
+        ],
+    );
+}
+
+/// #2667: a `$` before a character that starts no C Tcl name is text.
+#[test]
+fn a_dollar_before_a_non_ascii_letter_stays_literal() {
+    assert_same_behaviour(
+        EVERY,
+        &[(
+            TclVersion::V8_4,
+            "proc p {} {\n set 変数 local\n puts $変数\n}\np\n",
+        )],
+    );
+}
+
+/// #3301: a conditional used as the test of another keeps its parentheses.
+#[test]
+fn a_conditional_test_keeps_its_parentheses() {
+    assert_same_behaviour(
+        EVERY,
+        &[
+            (
+                TclVersion::V8_4,
+                "proc p {x} {if {($x ? 0 : 1) ? 0 : 1} {puts yes} else {puts no}}\np 1\n",
+            ),
+            (
+                TclVersion::V8_4,
+                "proc p {a b x} {\n    return [expr {(1 ? $x : 1) ? 1 : 1}]\n}\nputs [catch {p 2 0 3} m]:$m\n",
+            ),
+            (
+                TclVersion::V8_4,
+                "proc p {a b} {if {(5 ? 1 : 1) ? !($a && $b) : 1} {return bad}; return ok}\nputs [p 1 1]\n",
+            ),
+        ],
+    );
+}

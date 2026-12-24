@@ -254,6 +254,8 @@ fn every_minimal_prefix_round_trips_to_its_keyword() {
 fn words_compared_in_full_have_no_abbreviation() {
     crate::install_surfaces();
     let reg = static_context_for("tcl9.0").commands();
+    let dialect =
+        tcl_dialect::DialectProfile::find("tcl9.0").map(tcl_dialect::DialectProfile::surface_query);
     for (command, subcommand, option) in [
         ("puts", None, "-nonewline"),
         ("read", None, "-nonewline"),
@@ -270,11 +272,11 @@ fn words_compared_in_full_have_no_abbreviation() {
     ] {
         let spec = reg.get(command).expect(command);
         let table = match subcommand {
-            None => spec.option_table(None, None, None),
+            None => spec.option_table(dialect, None, None),
             Some(name) => spec
                 .resolve_subcommand(name)
                 .expect(name)
-                .option_table(None, None, None),
+                .option_table(dialect, None, None),
         };
         assert!(
             table.names().any(|name| name == option),
@@ -294,7 +296,7 @@ fn words_compared_in_full_have_no_abbreviation() {
         let table = reg
             .get(command)
             .expect(command)
-            .subcommand_table(None, None, None);
+            .subcommand_table(dialect, None, None);
         assert_eq!(
             table.minimal_unique_prefix(method),
             None,

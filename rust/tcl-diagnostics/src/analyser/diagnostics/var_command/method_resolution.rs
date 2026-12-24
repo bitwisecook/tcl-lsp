@@ -360,4 +360,4 @@ impl Analyser {
 /// superclasses / mixins for W308 / W308-related gates, as
 /// [`tcl_syntax::naming::normalise_qualified_name`] spells them: a written
 /// `oo::object` and `::oo::object` both name the root class.
-const OO_BASE: [&str; 2] = ["::oo::object", "::oo::class"];
+pub(super) const OO_BASE: [&str; 2] = ["::oo::object", "::oo::class"];

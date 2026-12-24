@@ -57,13 +57,18 @@ impl Analyser {
     ) -> (bool, Option<BodyFrameId>) {
         use tcl_binding::registry_invocation::registry_invocation_assistance_in_context;
         let context = self.analysis_context();
-        let object_metadata = registry_invocation_assistance_in_context(&context, tokens)
-            .is_some_and(|assistance| {
+        let object_metadata =
+            registry_invocation_assistance_in_context(&context, tokens).is_some_and(|assistance| {
                 assistance
                     .candidates
                     .iter()
                     .any(|shape| shape.nominal_return_type == Some(tcl_registry::TclType::Object))
-            });
+            }) || original_source_facts(module, registry, tokens, |facts| {
+                facts.return_type == Some(tcl_registry::TclType::Object)
+                    && registry
+                        .get(&facts.canonical_command)
+                        .is_some_and(|spec| spec.required_package.is_none())
+            }) == Some(true);
         let Some(binding) = &tokens.facts.source_binding else {
             return (object_metadata, None);
         };

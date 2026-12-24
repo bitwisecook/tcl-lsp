@@ -133,7 +133,7 @@ fn diag_honours_noqa_directives_the_way_the_editor_does() {
 }
 
 /// Every diagnostic message a `diag --json` run reports, across all its files.
-fn diag_messages(args: &[&str]) -> Vec<String> {
+pub(super) fn diag_messages(args: &[&str]) -> Vec<String> {
     let report: serde_json::Value =
         serde_json::from_slice(&run_tcl_allow_failure(args)).expect("diag JSON");
     report

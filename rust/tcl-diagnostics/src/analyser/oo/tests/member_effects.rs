@@ -513,7 +513,9 @@ fn property_subcommand_records_multiple_names() {
     ];
     apply_oo_subcommand(tcloo(), &texts, &argv, &mut cd);
     assert_eq!(cd.properties.len(), 2);
-    assert_eq!(cd.properties["x"].kind, "writable");
+    // tclsh 9.0.4: `$o configure -x` reads, and `configure -y` raises
+    // `property "-y" is write only`.
+    assert_eq!(cd.properties["x"].kind, "readwrite");
     assert_eq!(cd.properties["y"].kind, "writable");
 }
 

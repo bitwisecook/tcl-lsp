@@ -24,6 +24,7 @@ use tcl_model::class_def::MetaclassProvenance;
 mod computed_names;
 mod cross_file;
 mod deferred_creations;
+mod defined_by_then;
 mod load_time_paths;
 mod reflective_members;
 mod unknown_dispatch;

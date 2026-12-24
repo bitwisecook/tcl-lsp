@@ -26,12 +26,17 @@
 use crate::analyser::state::Analyser;
 use rustc_hash::FxHashMap;
 use tcl_registry::definer::DefinerFamily;
+use tcl_registry::{ObjectDispatchLayer, ObjectDispatchTransition, StateTransition};
 
 /// Where this document calls the `TclOO` classes it declares.
 #[derive(Default)]
 pub(super) struct DeclaredClasses {
     called_at: FxHashMap<u32, String>,
     destroyed_at: FxHashMap<String, u32>,
+    /// Some configuration reaches objects by more than their written class:
+    /// the root class is redefined, or a class body reconfigures an object it
+    /// computes, as `oo::objdefine [self] class B` does.
+    open: bool,
 }
 
 impl DeclaredClasses {
@@ -48,6 +53,7 @@ impl Analyser {
             return declared;
         }
         for invocation in &self.result.command_invocations {
+            declared.open |= self.configures_beyond_its_class(invocation);
             let Some(class_q) = invocation
                 .resolved_qualified_name
                 .as_ref()
@@ -79,6 +85,53 @@ impl Analyser {
         declared
     }
 
+    fn configures_beyond_its_class(
+        &self,
+        invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
+    ) -> bool {
+        let Some(registry) = self.registry.as_deref().filter(|registry| {
+            registry
+                .get(&invocation.name)
+                .is_some_and(|spec| spec.definition_body.is_some())
+        }) else {
+            return false;
+        };
+        let off = invocation.range.start();
+        let Some((command, _)) = self
+            .head_identities
+            .invocation_at_source("", off)
+            .original_recorded_command()
+        else {
+            return false;
+        };
+        let words: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
+        let Some(resolved) = registry.resolve_invocation(&invocation.name, &words, None) else {
+            return false;
+        };
+        resolved.state_transitions().facts().iter().any(|fact| {
+            let StateTransition::ObjectDispatch(ObjectDispatchTransition::Configure {
+                target,
+                layer,
+            }) = &fact.transition
+            else {
+                return false;
+            };
+            let Some(target) = target.argument_index().and_then(|at| words.get(at)) else {
+                return false;
+            };
+            match layer {
+                ObjectDispatchLayer::Object => {
+                    target.starts_with(['$', '['])
+                        && self.result.all_classes.values().any(|class| {
+                            class.body_span.start() <= off && off < class.body_span.end()
+                        })
+                }
+                ObjectDispatchLayer::Class => super::method_resolution::OO_BASE
+                    .contains(&tcl_syntax::naming::normalise_qualified_name(target).as_str()),
+            }
+        })
+    }
+
     /// `class_q` when it is a `TclOO` class this document declares before
     /// `off` (or `off` runs later, inside a body) and nothing in the
     /// document rebinds the name or has destroyed the class by then.
@@ -88,6 +141,9 @@ impl Analyser {
         class_q: &str,
         off: u32,
     ) -> Option<&str> {
+        if declared.open {
+            return None;
+        }
         let (class_q, class) = self.result.all_classes.get_key_value(class_q)?;
         let in_body = self.result.offset_is_inside_any_definition_body(off);
         ((in_body || class.name_span.start() < off)
@@ -105,7 +161,7 @@ impl Analyser {
 
     /// Whether this document renames, aliases, deletes or defines a proc
     /// over the command `name` anywhere.
-    fn command_name_disturbed(&self, name: &str) -> bool {
+    pub(in super::super) fn command_name_disturbed(&self, name: &str) -> bool {
         let bare = name.trim_start_matches("::");
         let qualified = format!("::{bare}");
         [bare, qualified.as_str()].iter().any(|name| {

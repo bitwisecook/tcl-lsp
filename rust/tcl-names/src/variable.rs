@@ -214,6 +214,23 @@ impl VariableCellKey {
             }
         }
     }
+    /// The name as the script spells it, for messages and for facts keyed by
+    /// source spelling. A local's activation and lifetime are storage identity,
+    /// not part of its name; every other cell keeps
+    /// [`Self::compatibility_name`].
+    #[must_use]
+    pub fn written_name(&self) -> String {
+        match self {
+            Self::Activation { simple, .. } => byte_label(simple),
+            Self::Lifetime { cell, .. } if matches!(cell.root(), Self::Activation { .. }) => {
+                cell.written_name()
+            }
+            Self::Element { cell, index } => {
+                format!("{}({})", cell.written_name(), byte_label(index))
+            }
+            _ => self.compatibility_name(),
+        }
+    }
     /// Symbolic authored key, excluding every native or allocated slot.
     #[must_use]
     pub fn authored_spelling(&self) -> Option<&str> {

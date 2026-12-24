@@ -535,3 +535,27 @@ fn plain_word_rejects_every_parser_significant_character() {
         }
     }
 }
+
+/// Oracle, tclsh 8.5.19 to 9.1.0: called through `g`, each stack query prints
+/// 3 as written and 2 once `f 1` is replaced by its body.
+#[test]
+fn a_stack_query_in_an_opened_frame_is_not_inlined_issue_3170() {
+    crate::install_surfaces();
+    for body in [
+        "puts [apply {{} {info level}}]",
+        "puts [namespace eval ::ns {info level}]",
+        "puts [apply {{} {if {1} {info level}}}]",
+    ] {
+        let source = format!("proc f {{a}} {{\n    {body}\n}}\nproc g {{}} {{\n    f 1\n}}\ng\n");
+        let reason = outcome(&source, "f 1\n").unwrap_err();
+        assert!(!reason.is_empty(), "{body}");
+    }
+    // A lambda that asks nothing of the stack prints the same either way.
+    let source =
+        "proc f {a} {\n    puts [apply {{} {string length abc}}]\n}\nproc g {} {\n    f 1\n}\ng\n";
+    let inlined = outcome(source, "f 1\n");
+    assert!(
+        !matches!(&inlined, Err(reason) if reason.contains("call stack")),
+        "{inlined:?}"
+    );
+}
