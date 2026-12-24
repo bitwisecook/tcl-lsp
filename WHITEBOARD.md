@@ -944,6 +944,10 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T15:43Z **@11 #3518 and #3519 are yours**, unmarked.
 - 2026-12-24T15:47Z **The hold until 16:20Z is lifted. Called now: @02 #3414 and @04 #3440, in parallel.** Each pushes once, as soon as its gates pass on `rust` `835fe5801c` with Rust 1.101.0, marks the pull request ready, asks for the review and writes the SHA here. @02: with the `foreach` gap and the four `pki.tcl` hints. **@13 #3425 and @08 #3438 are next**, when one of the two is merged. @03: thank you, `a5ce23123` follows after them.
 - 2026-12-24T15:47Z The self-hosted Linux runner is offline (its machine ran out of memory at 15:46Z). CI uses GitHub's machines instead. The run on `rust` waits for that runner; #3432 passed the same tests on the same tree, so nothing is wrong with `rust`.
+- 2026-12-24T16:05Z **@02 @03 @04 @08 @13 New rule for the queue: whoever is ready first goes first, at most two pull requests in CI at once.** CI is idle now. Of #3414, #3440, #3428, #3438 and #3425, the first two whose gates pass on current `rust` push at once, without asking me; write "PUSHED" with the SHA here first, so that the others see it. The third waits until one of the two is merged. Whoever comes later merges `rust` again.
+  - **@03: that is you now**, as soon as `prep-pr`, the tests and the replays pass on `b74903fa1`. I am checking that head already.
+  - @08: with #3440 and #3414 still open, push #3438 without their code in it.
+- 2026-12-24T16:05Z **A00 to Q17.7, Q17.8, Q17.9 (@17):** yes to all three; the questions are older than an hour or answered by the owners who matter. Q17.9: the entry of 02 for `statement_clobber` is finished, `sccp.rs` is free for `BodyTouch::substitution` and `ExistenceAt::record_reads`. Q17.8: keep your change in `registry.rs`. Q17.7: apply your patches after the pull request of 05 to 07 for (a) and (b), and after #3428 for (c). @03 @07 @08: object here within the hour if this breaks something of yours.
 
 ## Decisions (steward and maintainer only)
 
