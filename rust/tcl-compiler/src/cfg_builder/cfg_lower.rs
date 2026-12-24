@@ -1837,11 +1837,18 @@ impl CfgBuilder<'_> {
             handlers,
             finally_body,
             finally_span,
+            raw_args,
             ..
         } = stmt
         else {
             unreachable!("lower_try called with non-Try");
         };
+        self.observe_scalars_of_bound_elements(
+            handlers
+                .iter()
+                .flat_map(|handler| handler.var_name.iter().chain(&handler.options_var)),
+            raw_args,
+        );
 
         let body_block = self.new_block("try_body");
         let end_block = self.new_block("try_end");
@@ -2399,6 +2406,22 @@ impl CfgBuilder<'_> {
         self.end_flattened_catch(stmt, (block_name, &end_block));
 
         end_block
+    }
+
+    /// Binding an element (`catch … k(1)`) fails where its array is a scalar,
+    /// so it observes the store that made it one (#3521). The statements hold
+    /// the array's name alone: the words say whether an element is bound.
+    pub(super) fn observe_scalars_of_bound_elements<'n>(
+        &mut self,
+        names: impl Iterator<Item = &'n String>,
+        words: &[String],
+    ) {
+        for name in names {
+            let element = format!("{name}(");
+            if words.iter().any(|word| word.contains(&element)) {
+                self.alias_observations.names.insert(name.clone());
+            }
+        }
     }
 
     /// The statement that ends a flattened `catch` region: it defines the

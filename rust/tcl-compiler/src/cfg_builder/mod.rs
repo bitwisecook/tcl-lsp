@@ -3949,6 +3949,7 @@ impl<'a> CfgBuilder<'a> {
         }
         self.record_caught_steps(stmt);
         let mut catch_defs: Vec<String> = result_var.iter().chain(options_var).cloned().collect();
+        self.observe_scalars_of_bound_elements(catch_defs.iter(), raw_args);
         dedup_preserve_order(&mut catch_defs);
         // Preserve ``tokens`` on the synthetic ``Statement::Call``
         // so the codegen's eval-fallback can detect the braced

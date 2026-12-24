@@ -812,3 +812,17 @@ fn a_shadowed_builtin_keeps_the_store_before_it() {
         assert_rewrites("8.4", &[(&source, output, "::set n 41")]);
     }
 }
+
+/// #3521: binding an element fails where its array is a scalar.
+#[test]
+fn a_scalar_a_handler_binds_an_element_of_is_kept() {
+    for (since, script) in [
+        ("8.4", "catch {error x} k(1)"),
+        ("8.5", "catch {set z 1} r k(1)"),
+        ("8.4", "set i 1; catch {error x} k($i)"),
+        ("8.6", "try {error x} on error {k(1)} {}"),
+    ] {
+        let source = format!("proc p {{}} {{set k 1; {script}; return x}}\nputs [catch {{p}}]\n");
+        assert_rewrites(since, &[(&source, "1\n", "set k 1")]);
+    }
+}
