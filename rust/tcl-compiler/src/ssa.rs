@@ -3594,7 +3594,9 @@ impl RenameWalk {
             while let Some(&before) = self.before_merge.get(&key) {
                 key.1 = before;
             }
-            self.out.plain_call_versions.push(key);
+            if key.1 > 0 {
+                self.out.plain_call_versions.push(key);
+            }
         }
     }
 
