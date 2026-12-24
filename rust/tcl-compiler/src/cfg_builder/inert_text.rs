@@ -225,7 +225,74 @@ impl CfgBuilder<'_> {
 
     /// Whether `text` is its own value and holds nothing an expression runs.
     fn is_plain(&self, text: &str) -> bool {
-        !text.contains(['$', '[', '\\']) && !(text.contains('(') && self.defines_math_functions())
+        !(text.contains(['$', '[', '\\']) || text.contains('(') && self.defines_math_functions())
+    }
+
+    /// The value of the unbraced word `text` where only backslashes are
+    /// substituted in it (`"\[f\]"`).
+    pub(super) fn escaped_text(&self, text: &str) -> Option<String> {
+        let mut chars = text.chars();
+        let mut escapes = false;
+        while let Some(c) = chars.next() {
+            match c {
+                '\\' => {
+                    escapes = true;
+                    chars.next();
+                }
+                '$' | '[' => return None,
+                _ => {}
+            }
+        }
+        escapes.then(|| tcl_lexer::backslash_subst_in(text, self.config.escapes).into_owned())
+    }
+
+    /// Whether the expression `text` runs only commands of the registry that
+    /// run no script and neither read nor write a variable.
+    pub(super) fn runs_no_variable_command(&self, text: &str) -> bool {
+        if text.contains('(') && self.defines_math_functions() {
+            return false;
+        }
+        if !text.contains('[') {
+            return true;
+        }
+        let resolve = self.embedded_head_resolver();
+        let embedded = crate::ir_helpers::expression_command_substitutions(
+            &crate::parse_expr_for_profile(text, self.registry.profile()),
+            self.registry,
+            Some(&resolve),
+        );
+        let commands: Vec<Vec<CommandWord>> = embedded.all_commands().cloned().collect();
+        let writes =
+            crate::ir_helpers::variable_write_effects_from_commands(&commands, self.registry);
+        let reads =
+            crate::ir_helpers::variable_read_effects_from_commands(&commands, self.registry);
+        !(embedded.opaque || commands.is_empty() || writes.opaque || reads.opaque)
+            && writes.names.is_empty()
+            && writes.read_names.is_empty()
+            && reads.names.is_empty()
+            && commands.iter().all(|words| {
+                let Some(head) = words.first().and_then(CommandWord::literal) else {
+                    return false;
+                };
+                let spellings: Vec<&str> = words
+                    .iter()
+                    .skip(1)
+                    .map(|word| word.literal().unwrap_or_default())
+                    .collect();
+                self.registry.get(head).is_some()
+                    && !self.is_redefined(head)
+                    && [
+                        ArgRole::Body,
+                        ArgRole::LambdaLiteral,
+                        ArgRole::CommandPrefix,
+                    ]
+                    .into_iter()
+                    .all(|role| {
+                        self.registry
+                            .arg_indices_for_role(head, &spellings, role)
+                            .is_empty()
+                    })
+            })
     }
 
     /// The commands the words and conditions of `stmt` substitute.
@@ -297,9 +364,19 @@ impl CfgBuilder<'_> {
                 }
             }
             Statement::Call { .. } => {
-                let Some(written) = self.init_written_names(stmt) else {
+                let Some(mut written) = self.init_written_names(stmt) else {
                     return false;
                 };
+                // What only a substituted `incr` writes is given below.
+                if self.direct_rebound_effects(stmt).is_none() {
+                    let own = self.direct_call_extras(stmt, &self.direct_upvar_effects(stmt));
+                    let commands = self.commands_of(stmt);
+                    let counted: HashSet<&str> = commands
+                        .iter()
+                        .filter_map(|words| self.counted_name(words))
+                        .collect();
+                    written.retain(|name| own.contains(name) || !counted.contains(name.as_str()));
+                }
                 values.lose(&written);
                 // The link's own name writes the variable it names.
                 for alias in crate::interprocedural::alias_facts(stmt, self.registry) {
@@ -319,8 +396,13 @@ impl CfgBuilder<'_> {
             _ => {}
         }
         let commands = self.commands_of(stmt);
-        let writes =
-            crate::ir_helpers::variable_write_effects_from_commands(commands.iter(), self.registry);
+        let (counted, others): (Vec<_>, Vec<_>) = commands
+            .iter()
+            .partition(|words| self.counted_name(words).is_some());
+        for name in counted.iter().filter_map(|words| self.counted_name(words)) {
+            values.give(name, Value::Number);
+        }
+        let writes = crate::ir_helpers::variable_write_effects_from_commands(others, self.registry);
         values.lose(&writes.names);
         let called = self.upvar_effects_from_commands(commands.iter());
         values.lose(&called.defs);
@@ -337,6 +419,16 @@ impl CfgBuilder<'_> {
                         .and_then(CommandWord::literal)
                         .is_some_and(|head| self.is_known_head(head))
             })
+    }
+
+    /// The name the command `words` gives a number (`incr n`).
+    fn counted_name<'w>(&self, words: &'w [CommandWord]) -> Option<&'w str> {
+        let head = words.first()?.literal()?;
+        let counts = self.registry.get(head)?.lowering_hook
+            == Some(tcl_registry::hooks::LoweringHookId::Incr);
+        let name = words.get(1)?;
+        (counts && !name.substituted && !name.expanded && !self.is_redefined(head))
+            .then_some(name.text.as_str())
     }
 
     /// Whether the command `words` may run an event handler (`vwait`,

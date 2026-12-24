@@ -1349,7 +1349,16 @@ impl<'a> CfgBuilder<'a> {
     /// substitutes from a value this function does not show to be inert: the
     /// value can name any variable and run any command (`expr $c`).
     fn evaluates_unread_text(&self, words: &[crate::ir_helpers::CommandWord]) -> bool {
-        self.expression_words(words).iter().any(|word| {
+        let words = self.expression_words(words);
+        words.iter().any(|word| {
+            if !word.expanded
+                && !word.braced_literal
+                && let Some(text) = self.escaped_text(&word.text)
+            {
+                // `expr \[incr n\]` spells one command in two words.
+                return (words.len() > 1 && text.contains('['))
+                    || !self.runs_no_variable_command(&text);
+            }
             word.expanded
                 || (word.substituted
                     && !self.word_is_inert(&word.text, &|name| {

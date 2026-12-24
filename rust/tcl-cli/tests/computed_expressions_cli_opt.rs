@@ -137,7 +137,34 @@ fn text_that_becomes_active_may_touch_any_name() {
                 "rename incr old\nproc incr {{v}} {{upvar 1 $v x; set x {{$n}}}}\n{}",
                 body("set c 1; incr c; set r [expr $c]")
             ),
+            body("set c 1; lassign [list [incr c] {$n}] r c; set r [expr $c]"),
         ] {
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+}
+
+/// A word that escapes its `$` and `[` is known text the expression evaluates.
+#[test]
+fn an_escaped_command_touches_the_names_it_spells() {
+    let bump = "proc bump {} {upvar 1 n n; incr n 4}";
+    for (series, tclsh) in tclshs_from("8.4") {
+        for used in [
+            r#"set r [expr "\[incr n\]"]"#,
+            r#"set r [expr "\[set n 9\]"]"#,
+            r#"set r 1; expr "\[incr n\]""#,
+            r#"set r 0; if "\[incr n\] > 1" {set r 1}"#,
+            r#"set r 0; while "\[incr n\] < 9" {incr r}"#,
+            r#"set r [expr "\[bump\]"]"#,
+            r"set r [expr \[incr n\]]",
+            r#"set r [expr "\[incr" "n\]"]"#,
+            r#"set r [expr "\[eval {incr n}\]"]"#,
+            r#"set r [expr "\133incr n\135"]"#,
+            r#"set r [expr "\$n + 1"]"#,
+        ] {
+            let source = format!(
+                "{bump}\nproc p {{}} {{set n 5; {used}; puts $n; set n 8; return $r,$n}}\nputs [p]\n"
+            );
             rewrite_behaves_alike(&source, series, &tclsh);
         }
     }
@@ -154,6 +181,8 @@ fn an_expression_over_numbers_keeps_no_store() {
         "foreach x {1 2 3} {puts [expr $x * 2]}",
         "set y [expr {$l * 2}]; puts [expr $y + 1]",
         "set t yes; if $t {puts y}",
+        "set i 1; puts [expr \"$i + [incr i]\"]",
+        r#"puts [expr "\[llength {a b}\]"]"#,
     ] {
         let source = format!("proc p {{l}} {{set n 1; {used}; set n 5; puts $n}}\np 4\n");
         let optimised = statements_of(&opt_under(&source, "8.6"));
