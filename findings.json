@@ -47,9 +47,9 @@
   {
     "key": "P4",
     "github_issue": 2962,
-    "status": "investigating",
+    "status": "performance ok",
     "title": "Element-shape recovery searches every SSA block for a reaching definition",
-    "evidence": "The fallback in type_infer.rs rescans blocks and statements on each recursive hop. The function already has SSA definition information that may give direct lookup. A redundant parse on the substitution fallback was removed in the #2504 working patch."
+    "evidence": "The fallback in type_infer.rs rescans blocks and statements on each recursive hop. The function already has SSA definition information that may give direct lookup. A redundant parse on the substitution fallback was removed in the #2504 working patch. Chunk 17, 24 December: No change needed: the search is on none of 108 stack samples of `tcl diag` with 400 loops over joined lists. [Measurements](https://github.com/bitwisecook/tcl-lsp/issues/2962#issuecomment-8048031540). Issue closed."
   },
   {
     "key": "P5",
@@ -203,9 +203,9 @@
   {
     "key": "P17",
     "github_issue": 2962,
-    "status": "investigating",
+    "status": "performance ok",
     "title": "W313 rescans SSA definitions per file mutation argument",
-    "evidence": "The compiler calls is_normalised_def in its mutation-site loop when type or colour facts cannot answer. The helper scans every SSA statement and uses a literal command spelling. Measure repeated mutation sites and reuse existing SSA definition and registry argument facts."
+    "evidence": "The compiler calls is_normalised_def in its mutation-site loop when type or colour facts cannot answer. The helper scans every SSA statement and uses a literal command spelling. Measure repeated mutation sites and reuse existing SSA definition and registry argument facts. Chunk 17, 24 December: No change needed: the scan is on none of 107 stack samples of `tcl diag` with 1,600 `file delete` calls. [Measurements](https://github.com/bitwisecook/tcl-lsp/issues/2962#issuecomment-8048031540). Issue closed."
   },
   {
     "key": "C15",
@@ -245,9 +245,9 @@
   {
     "key": "P19",
     "github_issue": 2970,
-    "status": "investigating",
+    "status": "performance ok",
     "title": "O122 rescans every procedure even without a tail candidate",
-    "evidence": "After collecting tail sites, the optimiser always counts self-calls across the full procedure, although the conversion is gated on having a tail site. The counter also revisits expression source. Measure on a non-recursive corpus and reuse the existing call-site results where they have the right context."
+    "evidence": "After collecting tail sites, the optimiser always counts self-calls across the full procedure, although the conversion is gated on having a tail site. The counter also revisits expression source. Measure on a non-recursive corpus and reuse the existing call-site results where they have the right context. Chunk 17, 24 December: No change needed: the tail-call pass is on none of 108 stack samples of `tcl opt` on 1,000 non-recursive procs. [Measurements](https://github.com/bitwisecook/tcl-lsp/issues/2970#issuecomment-8048032157). Issue closed."
   },
   {
     "key": "P20",
@@ -810,9 +810,9 @@
   {
     "key": "P46",
     "github_issue": 2981,
-    "status": "investigating",
+    "status": "performance ok",
     "title": "Expression command span lookup also collects variable spans",
-    "evidence": "The shared syntax helper currently runs command and variable extraction, including the lexer work for variable contexts, even where interest is only in command substitutions. Measure the cost on many expression-bearing methods once correctness lands, then assess a shared command-only projection that retains the same grammar validation. Found while reviewing #2728."
+    "evidence": "The shared syntax helper currently runs command and variable extraction, including the lexer work for variable contexts, even where interest is only in command substitutions. Measure the cost on many expression-bearing methods once correctness lands, then assess a shared command-only projection that retains the same grammar validation. Found while reviewing #2728. Chunk 17, 24 December: No change needed: the steps only variables need are on 1 of 65 stack samples of a 72 ms references request (`rust` `835fe5801`). [Measurements](https://github.com/bitwisecook/tcl-lsp/issues/2981#issuecomment-8048212197). Issue closed."
   },
   {
     "key": "C77",
@@ -947,9 +947,9 @@
   {
     "key": "P53",
     "github_issue": 2985,
-    "status": "performance test",
+    "status": "performance ok",
     "title": "Source decoder candidate repeats scans of unchanged input",
-    "evidence": "The #2330 shared decoder draft checks EOF, validates UTF-8, and checks CR separately, with an additional Tcl 8.4 and 8.5 high-byte scan. The revised draft combines the metadata scan while preserving borrowing and uses the existing UTF-8 validator once in the decoder. Compare warmed source loads with valid and malformed inputs before taking the change. Converted Rc-backed text still requires owned bytes. No timing result yet. A later typed draft passes the validated UTF-8 borrow through the runtime boundary and retains converted TclText. An isolated 192 MiB scan comparison measured the 1 MiB ASCII workload at 249 ms scalar, 205 ms separate and 61 ms in cache-local chunks. For the UTF-8 workload it measured 403, 370 and 253 ms respectively. At 1 MiB the CRLF case took 636, 384 and 427 ms, so report source load impact separately. These are elapsed microbenchmarks, with no product timing claim. Captured in notes/2330/typed-decoder. Luna confirmed the VM passes this borrow to compilation and retains the original bytes for persistent artifact identity. The standalone byte-oriented evaluator still validates it again in parse_script_with_config. Guard the borrow with pointer equality, and measure the full source path. A typed parser entry can reuse the validated text. One pilot with fresh baseline/candidate binaries, 20 repeated source loads of a 1 MiB ASCII/UTF-8 comment fixture, measured child CPU of 1.30 to 1.70 and 1.15 to 1.37 seconds in standalone, and 3.06 to 3.09 and 2.53 to 2.65 seconds in VM. The pilot shared the machine with a build and each median has one sample. Investigating the duplicate validation and will compare a paired multirun before calling a performance regression. A five-pair rerun did not repeat the pilot standalone slowdown. Medians for 20 loads were 1.80 to 1.71 seconds on ASCII and 1.52 to 1.30 on UTF-8. TclVM changed 3.19 to 2.99 and 2.86 to 2.93. The run overlapped a build. A typed standalone entry now carries validated source directly and also reuses the lexer’s line index. Focused runtime tests pass. A final paired run is pending. On the typed standalone build, five paired child-CPU medians for 20 loads were 1.34 to 1.45 seconds ASCII and 1.110 to 1.115 seconds UTF-8, with a build running concurrently. The small ASCII change is still open for a quiet retest and comparison with decoder scan cost. See source-typed-benchmark.json."
+    "evidence": "The #2330 shared decoder draft checks EOF, validates UTF-8, and checks CR separately, with an additional Tcl 8.4 and 8.5 high-byte scan. The revised draft combines the metadata scan while preserving borrowing and uses the existing UTF-8 validator once in the decoder. Compare warmed source loads with valid and malformed inputs before taking the change. Converted Rc-backed text still requires owned bytes. No timing result yet. A later typed draft passes the validated UTF-8 borrow through the runtime boundary and retains converted TclText. An isolated 192 MiB scan comparison measured the 1 MiB ASCII workload at 249 ms scalar, 205 ms separate and 61 ms in cache-local chunks. For the UTF-8 workload it measured 403, 370 and 253 ms respectively. At 1 MiB the CRLF case took 636, 384 and 427 ms, so report source load impact separately. These are elapsed microbenchmarks, with no product timing claim. Captured in notes/2330/typed-decoder. Luna confirmed the VM passes this borrow to compilation and retains the original bytes for persistent artifact identity. The standalone byte-oriented evaluator still validates it again in parse_script_with_config. Guard the borrow with pointer equality, and measure the full source path. A typed parser entry can reuse the validated text. One pilot with fresh baseline/candidate binaries, 20 repeated source loads of a 1 MiB ASCII/UTF-8 comment fixture, measured child CPU of 1.30 to 1.70 and 1.15 to 1.37 seconds in standalone, and 3.06 to 3.09 and 2.53 to 2.65 seconds in VM. The pilot shared the machine with a build and each median has one sample. Investigating the duplicate validation and will compare a paired multirun before calling a performance regression. A five-pair rerun did not repeat the pilot standalone slowdown. Medians for 20 loads were 1.80 to 1.71 seconds on ASCII and 1.52 to 1.30 on UTF-8. TclVM changed 3.19 to 2.99 and 2.86 to 2.93. The run overlapped a build. A typed standalone entry now carries validated source directly and also reuses the lexer’s line index. Focused runtime tests pass. A final paired run is pending. On the typed standalone build, five paired child-CPU medians for 20 loads were 1.34 to 1.45 seconds ASCII and 1.110 to 1.115 seconds UTF-8, with a build running concurrently. The small ASCII change is still open for a quiet retest and comparison with decoder scan cost. See source-typed-benchmark.json. Chunk 17, 24 December: No change needed: decoding 4 MB takes at most 2.6 ms, and the combined scan is already in `scan_source`. [Measurements](https://github.com/bitwisecook/tcl-lsp/issues/2985#issuecomment-8048034529). Issue closed."
   },
   {
     "key": "C90",
@@ -967,9 +967,9 @@
   {
     "key": "P55",
     "github_issue": 2986,
-    "status": "performance test",
+    "status": "performance ok",
     "title": "Completion candidate walks root command bindings again during incremental analysis",
-    "evidence": "The #2733 candidate uses original positioned binding evidence, but the host per-item path does not currently return that evidence. The opt-in path traverses existing root segments again and may resegment namespace scripts. The staged Salsa counter checks that this work stays off warm requests. Measure the added per-revision traversal and reuse an equivalent existing realm proof where possible."
+    "evidence": "The #2733 candidate uses original positioned binding evidence, but the host per-item path does not currently return that evidence. The opt-in path traverses existing root segments again and may resegment namespace scripts. The staged Salsa counter checks that this work stays off warm requests. Measure the added per-revision traversal and reuse an equivalent existing realm proof where possible. Chunk 17, 24 December: No change needed: the completion body analysis is on 2 of 116 stack samples with every body changed. [Measurements](https://github.com/bitwisecook/tcl-lsp/issues/2986#issuecomment-8048033910). Issue closed."
   },
   {
     "key": "C91",
@@ -994,9 +994,9 @@
   {
     "key": "P56",
     "github_issue": 2986,
-    "status": "investigating",
+    "status": "performance ok",
     "title": "Completion syntax retrieval allocates through a Salsa accumulator",
-    "evidence": "The deterministic #2733 test proves zero tracked re-executions and Arc reuse on warm requests. Salsa 0.28.7 still fetches the root memo again and uses a temporary reference list, stack and visited set. When no dependency has an accumulator, it stops at that root. If expanded to registries where SpecTcl hooks run, it may traverse the input query graph. Benchmark the current constant work and carry the syntax directly in the existing bounded memo before broadening its use."
+    "evidence": "The deterministic #2733 test proves zero tracked re-executions and Arc reuse on warm requests. Salsa 0.28.7 still fetches the root memo again and uses a temporary reference list, stack and visited set. When no dependency has an accumulator, it stops at that root. If expanded to registries where SpecTcl hooks run, it may traverse the input query graph. Benchmark the current constant work and carry the syntax directly in the existing bounded memo before broadening its use. Chunk 17, 24 December: No change needed: a warm completion takes 19 ms with 50 procs and 29 ms with 400, on a busy machine. [Measurements](https://github.com/bitwisecook/tcl-lsp/issues/2986#issuecomment-8048033910). Issue closed."
   },
   {
     "key": "C94",
@@ -1048,9 +1048,9 @@
   {
     "key": "P59",
     "github_issue": 2986,
-    "status": "performance test",
+    "status": "performance ok",
     "title": "Ordinary Tcl completion can retain extra literal substitution candidates during analysis",
-    "evidence": "C93 collects source spans during the existing substitution traversal and reuses the file-analysis memo for warm completion. It also widens cold capture to ordinary Tcl root scripts, and each written literal candidate can be retained and sorted even when its registry specification has no subcommands. Measure cold analysis and retained rows on representative Tcl and deep control scripts. Any registry-only pruning must preserve nearest substitution boundaries."
+    "evidence": "C93 collects source spans during the existing substitution traversal and reuses the file-analysis memo for warm completion. It also widens cold capture to ordinary Tcl root scripts, and each written literal candidate can be retained and sorted even when its registry specification has no subcommands. Measure cold analysis and retained rows on representative Tcl and deep control scripts. Any registry-only pruning must preserve nearest substitution boundaries. Chunk 17, 24 December: No change needed: a retained row is at most 48 bytes. [Measurements](https://github.com/bitwisecook/tcl-lsp/issues/2986#issuecomment-8048033910). Issue closed."
   },
   {
     "key": "C99",
@@ -1076,9 +1076,9 @@
   {
     "key": "P61",
     "github_issue": 2987,
-    "status": "investigating",
+    "status": "performance ok",
     "title": "Scoped wildcard imports could repeat a full registry command scan",
-    "evidence": "The existing realm highlighting path scans CommandRegistry::command_names for wildcard imports once per document. Applying the same helper per namespace body for #2287 would multiply full enumeration by the number of bodies. Measure the registry scan and retained state on namespaced scripts. One lazily built exported-command index per sealed registry generation can serve wildcard source lookup and candidate-only collision tracking during the existing ordered walk. No new timing measured. See notes/2287/owner.md. Assert zero full enumerations for no-import and exact-only fixtures and at most one wildcard export-index build across repeated scope bodies. Preserve declarations before the first wildcard without a second parse. See notes/2287/follow-up-review.md."
+    "evidence": "The existing realm highlighting path scans CommandRegistry::command_names for wildcard imports once per document. Applying the same helper per namespace body for #2287 would multiply full enumeration by the number of bodies. Measure the registry scan and retained state on namespaced scripts. One lazily built exported-command index per sealed registry generation can serve wildcard source lookup and candidate-only collision tracking during the existing ordered walk. No new timing measured. See notes/2287/owner.md. Assert zero full enumerations for no-import and exact-only fixtures and at most one wildcard export-index build across repeated scope bodies. Preserve declarations before the first wildcard without a second parse. See notes/2287/follow-up-review.md. Chunk 17, 24 December: No change needed: the export index is built once per document, and the first tokens request grows a little less than the file. [Measurements](https://github.com/bitwisecook/tcl-lsp/issues/2987#issuecomment-8048032719). Issue closed."
   },
   {
     "key": "C101",
@@ -1095,9 +1095,9 @@
   {
     "key": "P62",
     "github_issue": 2988,
-    "status": "investigating",
+    "status": "performance ok",
     "title": "BPF cycle detection converts dense block IDs to names and back",
-    "evidence": "The BPF lowerer clones and hashes display names during its CFG scan, then resolves them back to the dense IDs already present on the edges. Benchmark acyclic handlers and early or late back edges against typed traversal. Keep the positioned #2378 controls and inspect the existing successor owner before changing the traversal. See notes/2378/traversal-cost.md."
+    "evidence": "The BPF lowerer clones and hashes display names during its CFG scan, then resolves them back to the dense IDs already present on the edges. Benchmark acyclic handlers and early or late back edges against typed traversal. Keep the positioned #2378 controls and inspect the existing successor owner before changing the traversal. See notes/2378/traversal-cost.md. Chunk 17, 24 December: No change needed: whole BPF compiles of 1,600 branches take under 34 ms. [Measurements](https://github.com/bitwisecook/tcl-lsp/issues/2988#issuecomment-8048035154). Issue closed."
   },
   {
     "key": "C103",
@@ -1109,9 +1109,9 @@
   {
     "key": "P63",
     "github_issue": 2989,
-    "status": "investigating",
+    "status": "performance ok",
     "title": "Bytecode return emission revisits the CFG before checking whether it needs the answer",
-    "evidence": "emit_proc_return checks for branches across the block map for every return, though only the final marked return uses the result. Conditional returns also look forward through layout names for their join. Measure generated procedures with many return arms and preserve bytecode parity before moving or retaining any query. No timing attribution yet. See notes/2291/emitter-perf."
+    "evidence": "emit_proc_return checks for branches across the block map for every return, though only the final marked return uses the result. Conditional returns also look forward through layout names for their join. Measure generated procedures with many return arms and preserve bytecode parity before moving or retaining any query. No timing attribution yet. See notes/2291/emitter-perf. Chunk 17, 24 December: No change needed: the function is on none of 104 stack samples of `tcl dis` with 1,600 returns. [Measurements](https://github.com/bitwisecook/tcl-lsp/issues/2989#issuecomment-8048033323). Issue closed."
   },
   {
     "key": "C104",
