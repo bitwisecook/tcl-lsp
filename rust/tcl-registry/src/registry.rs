@@ -7158,6 +7158,10 @@ impl std::fmt::Debug for CommandRegistry {
                 "construction_specs_cached",
                 &self.construction_specs.get().is_some(),
             )
+            .field(
+                "object_surface_specs_cached",
+                &self.object_surface_specs.get().is_some(),
+            )
             .field("availability_windows", &self.availability_windows)
             .field("overlay", &self.overlay)
             .field("pack_origins", &self.pack_origins.len())
