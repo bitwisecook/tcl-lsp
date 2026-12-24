@@ -38,7 +38,7 @@ use tcl_registry::{CommandRegistry, EffectiveRegistrySemantics, Traits};
 use crate::cfg::{AliasObservations, Block, BlockId, CfgModule, Function, LoopNode, Terminator};
 use crate::command_binding::ModuleCommandBindings;
 use crate::expr_ast::ExprNode;
-use crate::ir::{CommandBindingSite, CommandTokens, Module, Script, Statement};
+use crate::ir::{CommandBindingSite, CommandTokens, Module, Script, Statement, TryHandler};
 use crate::ir_helpers::CommandWord;
 use crate::naming::normalise_var_name;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
@@ -535,7 +535,7 @@ pub(crate) struct CfgBuilder<'a> {
     /// [`crate::cfg::Function::arm_unbinds`].
     arm_unbinds: FxHashMap<Span, BTreeSet<String>>,
     /// [`crate::cfg::Function::computed_binders`].
-    computed_binders: rustc_hash::FxHashSet<Span>,
+    computed_binders: FxHashMap<Span, crate::dynamic_names::DynamicNameBarrier>,
     /// [`crate::cfg::Function::condition_body_writes`].
     condition_body_writes: FxHashMap<Span, BTreeSet<String>>,
     /// User-procedure dependencies retained by executable IR inlining.
@@ -705,7 +705,7 @@ impl<'a> CfgBuilder<'a> {
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
-            computed_binders: rustc_hash::FxHashSet::default(),
+            computed_binders: FxHashMap::default(),
             condition_body_writes: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
@@ -3416,6 +3416,42 @@ impl<'a> CfgBuilder<'a> {
         }
     }
 
+    /// State what the substituting `words` of a loop's or a `try`'s variable
+    /// lists and selectors read, and what they may bind, where Tcl evaluates
+    /// them: once, before the statement dispatches.
+    fn push_binder_words(&mut self, stmt: &Statement, words: Vec<&str>, current: &str) {
+        if words.is_empty() {
+            return;
+        }
+        let commands = crate::dynamic_names::Commands {
+            registry: self.registry,
+            declared: &self.command_bindings.declared_frame_effects(),
+            global_frame: !self.is_proc_body,
+        };
+        let barrier = crate::dynamic_names::binder_words_barrier(stmt, commands, self.config);
+        let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
+            crate::var_refs::VarScanOptions {
+                include_var_read_roles: true,
+                recurse_cmd_substitutions: true,
+                include_reads_before_write: false,
+                element_qualified: true,
+            },
+            self.config,
+        );
+        let reads: BTreeSet<String> = words
+            .into_iter()
+            .flat_map(|word| scanner.scan_word(word, self.registry))
+            .collect();
+        self.computed_binders.insert(stmt.span(), barrier);
+        self.block_mut(current)
+            .statements
+            .push(Statement::word_effects(
+                stmt.span(),
+                (Vec::new(), reads.into_iter().collect()),
+                crate::ir::WordEffectsHost::Dispatch,
+            ));
+    }
+
     fn lower_script_statement(&mut self, stmt: &Statement, current: &str) -> Option<String> {
         self.mark_command_boundary(current, stmt);
         self.record_body_error_sites(stmt);
@@ -3728,6 +3764,8 @@ impl<'a> CfgBuilder<'a> {
             current,
             "foreach list runs an unreadable script at the global frame",
         );
+        let words = iterators.iter().filter_map(|it| it.vars_word.as_deref());
+        self.push_binder_words(stmt, words.collect(), current);
 
         // `array for {k v} arr body` (Tcl 9.0): the body runs in the caller's
         // frame, so the analysis CFG inlines it (shared reaching-defs / const
@@ -3972,6 +4010,8 @@ impl<'a> CfgBuilder<'a> {
         else {
             unreachable!();
         };
+        let words = handlers.iter().flat_map(TryHandler::substituted_words);
+        self.push_binder_words(stmt, words.collect(), current);
 
         let defer = !self.inline_loops
             && !raw_args.is_empty()
@@ -6406,13 +6446,13 @@ mod tests {
             iterators: vec![
                 ForeachIterator {
                     vars: vec!["a".into(), "b".into()],
-                    vars_computed: false,
+                    vars_word: None,
                     list_arg: "L1".into(),
                     list_braced: false,
                 },
                 ForeachIterator {
                     vars: vec!["c".into()],
-                    vars_computed: false,
+                    vars_word: None,
                     list_arg: "L2".into(),
                     list_braced: false,
                 },

@@ -2866,6 +2866,9 @@ fn reads_in_stmt(
             iterators, body, ..
         } => {
             for it in iterators {
+                if let Some(word) = &it.vars_word {
+                    reads.substituted.extend(scanner.scan_word(word, registry));
+                }
                 // A braced value word is literal list text — `foreach n {a $b
                 // c}` iterates the three characters `$b`, it does not read
                 // `b`. The name is still *recorded*, as `Quoted`: dropping it
@@ -2892,6 +2895,9 @@ fn reads_in_stmt(
         } => {
             reads.merge(reads_in_script(body, scanner, registry));
             for handler in handlers {
+                for word in handler.substituted_words() {
+                    reads.substituted.extend(scanner.scan_word(word, registry));
+                }
                 reads.merge(reads_in_script(&handler.body, scanner, registry));
             }
             if let Some(fb) = finally_body {
@@ -5198,7 +5204,7 @@ mod tests {
             span: Span::new(0, 20),
             iterators: vec![crate::ir::ForeachIterator {
                 vars: vec!["n".into()],
-                vars_computed: false,
+                vars_word: None,
                 list_arg: "a $y c".into(),
                 list_braced: true,
             }],
@@ -5224,7 +5230,7 @@ mod tests {
             span: Span::new(0, 20),
             iterators: vec![crate::ir::ForeachIterator {
                 vars: vec!["n".into()],
-                vars_computed: false,
+                vars_word: None,
                 list_arg: "a $y c".into(),
                 list_braced: false,
             }],

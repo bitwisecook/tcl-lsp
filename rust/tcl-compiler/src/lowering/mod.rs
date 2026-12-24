@@ -465,6 +465,25 @@ fn seg_word_substitutes(seg: &SegmentedCommand, idx: usize) -> bool {
     }
 }
 
+/// The names a loop's or a handler's variable list `word` spells out, of the
+/// `names` it splits into, and the word itself when it substitutes: `"$v q"`
+/// names `q`, and `[list e o]` nothing that can be read off it.
+fn spelled_binders(
+    seg: &SegmentedCommand,
+    idx: usize,
+    word: &str,
+    mut names: Vec<String>,
+) -> (Vec<String>, Option<String>) {
+    if !seg_word_substitutes(seg, idx) {
+        return (names, None);
+    }
+    if word.contains('[') {
+        names.clear();
+    }
+    names.retain(|name| !name.contains('$'));
+    (names, Some(word.to_owned()))
+}
+
 /// True iff `nm` is a static instance-variable name (not a `$var` /
 /// `[cmd]` substitution and not an option flag). Dynamic names are
 /// skipped — conservative.
@@ -3363,11 +3382,12 @@ impl<'r> Lowerer<'r> {
             // regex-source / taint), while codegen barriers it to the byte-
             // identical `::tcl::array::for` invoke — see `lower_foreach_dispatch`.
             let body = self.lower_body_from_tok(&args[3], Some(body_tok), namespace);
+            let (vars, vars_word) = spelled_binders(seg, 2, &args[1], vars);
             return Statement::Foreach {
                 span: seg.span,
                 iterators: vec![ForeachIterator {
                     vars,
-                    vars_computed: seg_word_substitutes(seg, 2),
+                    vars_word,
                     list_arg: args[2].clone(),
                     // `array for {k v} {arr} …` — a braced array-name word
                     // is a literal name, not a substitution.

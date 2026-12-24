@@ -842,8 +842,13 @@ fn collect_control_command_substitution_surfaces<'a>(
             collect_expr_command_surface_refs(condition, surfaces, opaque, conditional, policy);
         }
         Statement::Foreach { iterators, .. } => {
-            for iterator in iterators.iter().filter(|iterator| !iterator.list_braced) {
-                push_command_substitution_text(&iterator.list_arg, surfaces);
+            for iterator in iterators {
+                if let Some(word) = &iterator.vars_word {
+                    push_command_substitution_text(word, surfaces);
+                }
+                if !iterator.list_braced {
+                    push_command_substitution_text(&iterator.list_arg, surfaces);
+                }
             }
         }
         Statement::Catch {
@@ -3011,7 +3016,7 @@ mod tests {
             span: Span::new(0, 30),
             iterators: vec![ForeachIterator {
                 vars: vec!["k".into(), "v".into()],
-                vars_computed: false,
+                vars_word: None,
                 list_arg: "$d".into(),
                 list_braced: false,
             }],

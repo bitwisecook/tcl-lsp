@@ -138,7 +138,7 @@
 //!   over-broad fact kills real diagnostics just as surely as a wrong one
 //!   invents false positives.
 
-use tcl_lexer::LexerConfig;
+use tcl_lexer::{Lexer, LexerConfig, SourceMap, TokenType};
 use tcl_registry::frame_effect::{FrameArgLayout, FrameEffectSpec, FrameLevel};
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 use tcl_syntax::naming::split_written_element_ref;
@@ -527,8 +527,40 @@ pub(crate) fn statement_barrier_in_cfg(
         global_frame: cfg.top_level,
     };
     let mut barrier = scan_statement_barrier(stmt, commands, config, !dispatches_to_procedure);
-    barrier.writes |= cfg.computed_binders.contains(&stmt.span());
+    if let Some(binders) = cfg.computed_binders.get(&stmt.span()) {
+        barrier = barrier.union(*binders);
+    }
     barrier
+}
+
+/// What the words of a loop or a `try` may do through a computed name, its
+/// variable lists' own writes included.
+pub(crate) fn binder_words_barrier(
+    stmt: &Statement,
+    commands: Commands<'_>,
+    config: LexerConfig,
+) -> DynamicNameBarrier {
+    let mut barrier = DynamicNameBarrier {
+        writes: binds_a_computed_list(stmt),
+        ..DynamicNameBarrier::default()
+    };
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, commands.registry);
+    scan_commands(&embedded, commands, &mut barrier, config);
+    barrier
+}
+
+/// Whether a word that lists the variables `stmt`, a loop or a `try`, binds
+/// substitutes.
+fn binds_a_computed_list(stmt: &Statement) -> bool {
+    match stmt {
+        Statement::Foreach { iterators, .. } => {
+            iterators.iter().any(|group| group.vars_word.is_some())
+        }
+        Statement::Try { handlers, .. } => {
+            handlers.iter().any(|handler| handler.vars_word.is_some())
+        }
+        _ => false,
+    }
 }
 
 fn scan_statement_barrier(
@@ -552,8 +584,7 @@ fn scan_statement_barrier(
 
 /// The computed-name facts a block's terminator raises: a branch
 /// condition's substitutions, or a returned word's — `return [set $n]`
-/// lowers to a terminator, not a statement. `declared` is the function's
-/// [`CfgFunction::declared_frame_effects`].
+/// lowers to a terminator, not a statement.
 #[must_use]
 pub fn terminator_barrier(
     terminator: &Terminator,
@@ -575,12 +606,12 @@ pub fn terminator_barrier(
     if let Some(value) = value {
         scan_text(value, commands, &mut barrier, 0, config);
         let embedded = crate::ir_helpers::text_command_substitutions(value, registry);
-        scan_in_frame_commands(&embedded, commands, &mut barrier, config);
+        scan_commands(&embedded, commands, &mut barrier, config);
     }
     if let Some(expr) = expr {
         scan_expr(expr, commands, &mut barrier, config);
         let embedded = crate::ir_helpers::expression_command_substitutions(expr, registry, None);
-        scan_in_frame_commands(&embedded, commands, &mut barrier, config);
+        scan_commands(&embedded, commands, &mut barrier, config);
     }
     barrier
 }
@@ -703,33 +734,29 @@ fn scan_statement(
         Statement::Switch { subject, .. } => {
             scan_text(subject, commands, barrier, 0, config);
         }
-        Statement::Foreach { iterators, .. } => {
-            barrier.writes |= iterators.iter().any(|group| group.vars_computed);
-        }
-        Statement::Try { handlers, .. } => {
-            barrier.writes |= handlers.iter().any(|handler| handler.vars_computed);
-        }
         // `Incr` names its target literally: `try_lower_incr` declines the
-        // specialisation for a computed name word — as `lower_set` does —
-        // and falls back to `Call`, which the arm above already scans. Every
-        // remaining statement carries no word text.
+        // specialisation for a computed name word, as `lower_set` does, and
+        // falls back to `Call`. The commands its amount runs, and those of
+        // the other statements' words, are walked below.
         _ => {}
     }
-    // The commands of the bodies those substitutions run in this frame
-    // (`[catch {foreach $v …}]`), which the text scans above do not open.
+    barrier.writes |= binds_a_computed_list(stmt);
+    // Every command the statement's words run, those of the bodies they run
+    // in this frame (`[catch {foreach $v …}]`) included, wherever the words
+    // stand: an `incr` amount, a quoted operand of an expression.
     let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, commands.registry);
-    scan_in_frame_commands(&embedded, commands, barrier, config);
+    scan_commands(&embedded, commands, barrier, config);
     let own = crate::ir_helpers::own_script_commands(stmt, commands.registry);
-    scan_in_frame_commands(&own, commands, barrier, config);
+    scan_commands(&own, commands, barrier, config);
 }
 
-fn scan_in_frame_commands(
+fn scan_commands(
     embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
     commands: Commands<'_>,
     barrier: &mut DynamicNameBarrier,
     config: LexerConfig,
 ) {
-    for words in &embedded.in_frame_commands {
+    for words in embedded.all_commands() {
         *barrier = barrier.union(invocation_barrier(words, commands, config));
     }
 }
@@ -838,25 +865,23 @@ pub(crate) fn invocation_barrier(
 /// Raise the flags a frame-crossing command imposes on the frame it is
 /// *written in*.
 ///
-/// Only two of the four layouts do:
-///
 /// * [`FrameArgLayout::ScriptInCurrentFrame`] — `eval $body` runs unreadable
 ///   code right here.
 /// * [`FrameArgLayout::OpaqueCallerVars`] — `argparse` creates locals in the
 ///   frame that called it, which *is* this one.
-///
-/// [`FrameArgLayout::AliasPairs`] (`upvar`) binds a statically named local,
-/// and [`FrameArgLayout::ScriptInSelectedFrame`] (`uplevel`) runs its script
-/// somewhere else — unless the level word selects this very frame
-/// (`uplevel 0 $body`), or the global frame (`uplevel #0 $body`), whose
-/// names a proc cannot separate from its own bare locals.  Both of those
-/// land here.
+/// * [`FrameArgLayout::ScriptInSelectedFrame`] (`uplevel`) runs its script
+///   somewhere else, unless the level word selects this very frame
+///   (`uplevel 0 $body`), or the global frame (`uplevel #0 $body`), whose
+///   names a proc cannot separate from its own bare locals.
+/// * [`FrameArgLayout::AliasPairs`] (`upvar`) binds a statically named local,
+///   which stands for any variable of this frame when the level selects it and
+///   the source is computed (`upvar 0 $name x`).
 fn scan_frame_effect(
     frame: FrameEffectSpec,
     args: &[&str],
     arg_braced: Option<&[bool]>,
-    global_frame: bool,
     barrier: &mut DynamicNameBarrier,
+    (global_frame, config): (bool, LexerConfig),
 ) {
     match frame.layout {
         // Every caller-frame variable `argparse` creates is named from its
@@ -893,14 +918,36 @@ fn scan_frame_effect(
             if (level.is_current_frame()
                 || (global_frame && level.is_global_frame())
                 || computed_level)
-                && pairs.iter().enumerate().step_by(2).any(|(index, _)| {
-                    script_words_are_opaque(&pairs[index..=index], arg_braced, taken + index)
+                && pairs.iter().enumerate().step_by(2).any(|(index, source)| {
+                    let braced = arg_braced.and_then(|braced| braced.get(taken + index));
+                    braced != Some(&true) && may_name_a_local(source, global_frame, config)
                 })
             {
                 *barrier = barrier.union(DynamicNameBarrier::OPAQUE_SCRIPT);
             }
         }
     }
+}
+
+/// Whether the alias source `word` may name any plain variable of the frame.
+///
+/// An element (`a($i)`) belongs to an array the word spells out. A name with a
+/// written `::` (`::http::$token`) is a namespace variable, which is no local
+/// of a procedure, and in the global frame may be one of its own.
+fn may_name_a_local(word: &str, global_frame: bool, config: LexerConfig) -> bool {
+    let base = split_written_element_ref(word).map_or(word, |(base, _)| base);
+    if !base.contains('$') && !base.contains('[') {
+        return false;
+    }
+    let source_map = SourceMap::new(base);
+    let qualified = Lexer::with_config(base, config.nested().normalized())
+        .tokenise_all()
+        .is_ok_and(|tokens| {
+            tokens.iter().any(|token| {
+                token.kind == TokenType::Esc && source_map.token_text(*token).contains("::")
+            })
+        });
+    global_frame || !qualified
 }
 
 /// Whether a script assembled from `words` is code this analysis cannot
@@ -976,7 +1023,13 @@ fn scan_command(
         || commands.declared_frame_effect(command),
         |spec| spec.frame_effect,
     ) {
-        scan_frame_effect(frame, &arg_strs, arg_braced, commands.global_frame, barrier);
+        scan_frame_effect(
+            frame,
+            &arg_strs,
+            arg_braced,
+            barrier,
+            (commands.global_frame, at.1),
+        );
     }
     let Some(spec) = spec else {
         return;

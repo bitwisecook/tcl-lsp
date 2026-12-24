@@ -696,7 +696,7 @@ impl CfgBuilder<'_> {
         // group's vars; ``foreach_groups`` records the size of
         // each group so the codegen can reconstruct the original
         // ``var-list`` ↔ ``list-arg`` pairing.
-        let all_vars = self.foreach_definitions(iterators, *span);
+        let all_vars = self.foreach_definitions(iterators);
         let group_sizes: Vec<usize> = iterators.iter().map(|it| it.vars.len()).collect();
         let list_args: Vec<String> = iterators.iter().map(|it| it.list_arg.clone()).collect();
 
@@ -808,14 +808,7 @@ impl CfgBuilder<'_> {
         end_block
     }
 
-    fn foreach_definitions(
-        &mut self,
-        iterators: &[crate::ir::ForeachIterator],
-        span: Span,
-    ) -> Vec<String> {
-        if iterators.iter().any(|group| group.vars_computed) {
-            self.computed_binders.insert(span);
-        }
+    fn foreach_definitions(&self, iterators: &[crate::ir::ForeachIterator]) -> Vec<String> {
         let mut all_vars: Vec<String> = iterators.iter().flat_map(|it| it.vars.clone()).collect();
         if self.faithful_exceptions
             && !self.is_proc_body
@@ -1783,9 +1776,8 @@ impl CfgBuilder<'_> {
             );
 
             let var_defs = handler_var_defs(handler, &mut pending_fallthrough_defs);
-            self.push_handler_var_defs(&handler_block, var_defs, *span);
-            if handler.vars_computed {
-                self.computed_binders.insert(*span);
+            if !var_defs.is_empty() || handler.vars_word.is_some() {
+                self.push_handler_var_defs(&handler_block, var_defs, *span);
             }
 
             if let Some(tail) = self.lower_script(&handler.body, &handler_block) {
@@ -2512,7 +2504,7 @@ mod tests {
             span: Span::new(0, 30),
             iterators: vec![ForeachIterator {
                 vars: vec!["x".into()],
-                vars_computed: false,
+                vars_word: None,
                 list_arg: "$list".into(),
                 list_braced: false,
             }],
@@ -2894,7 +2886,7 @@ mod tests {
                 trap_pattern: None,
                 var_name: Some("e".into()),
                 options_var: None,
-                vars_computed: false,
+                vars_word: None,
                 body: Script::new(),
                 body_span: Span::new(30, 35),
                 fallthrough: false,

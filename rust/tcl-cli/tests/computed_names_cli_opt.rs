@@ -39,6 +39,7 @@ fn programs(body: &str) -> Vec<String> {
     for after in [
         "puts \"$n $n\"",
         "puts [info exists n]; set n 8; puts $n",
+        "set v 5; set names 6; puts $v$names",
         "",
     ] {
         out.push(format!(
@@ -155,6 +156,46 @@ fn an_unset_or_alias_may_reach_any_variable() {
     );
 }
 
+/// A command in an `incr` amount, a `switch` subject or a quoted operand of an
+/// expression is evaluated like any other.
+#[test]
+fn a_command_in_any_word_may_reach_any_variable() {
+    assert_each_behaves_alike(
+        "8.4",
+        &[
+            "set t 0; incr t [set $v]; puts $t",
+            "set t 0; incr t 1[foreach $v 77 {}]; puts $t",
+            "set t 0; incr t [unset $v]1; puts $t",
+            "switch [set $v] {41 {puts yes}}",
+            "switch [foreach $v 77 {}] {{} {puts $n}}",
+            "switch [unset $v] {{} {puts gone}}",
+            "if {\"[set $v]\" eq \"41\"} {puts y}",
+            "if {0} {} elseif {\"[set $v]\" eq \"41\"} {puts y}",
+            "while {\"x[foreach $v 77 {}]\" ne \"x\"} {}",
+            "puts [expr {\"[set $v]\" + 1}]",
+            "expr {\"[set $v]\" + 1}",
+        ],
+    );
+}
+
+/// The word that lists a handler's variables, and a computed selector, are
+/// read before the body runs, and name no variable of their own spelling.
+#[test]
+fn the_word_that_names_a_handlers_variables_is_read() {
+    let programs = [
+        "proc p {} {set v n; try {error a} on error $v {}; puts [info exists v]; puts $v$n}\np\n",
+        "proc p {} {set v n; try {} on error $v {}; set v 5; puts $v}\np\n",
+        "proc p {} {set c X; try {error a b X} trap $c {} {puts hit}; set c 3; puts $c}\np\n",
+        "proc p {} {set v n; set w v; try {error 5} on error [set $w] {}; puts $n}\np\n",
+        "set v n\ntry {error a} on error $v {}\nputs [catch {foo x}]\nputs $v\n",
+    ];
+    for (series, tclsh) in tclshs_from("8.6") {
+        for source in programs {
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+    }
+}
+
 /// #3381
 #[test]
 fn a_nested_script_may_reach_any_variable() {
@@ -191,7 +232,8 @@ fn a_computed_loop_variable_replaces_a_constant() {
     }
 }
 
-/// A name written out, or braced, is no computed name.
+/// A name written out, or braced, is no computed name, and an element or a
+/// namespace variable is no plain local.
 #[test]
 fn a_literal_name_blocks_nothing() {
     for bind in [
@@ -199,6 +241,9 @@ fn a_literal_name_blocks_nothing() {
         "foreach {$v} {1 2} {puts ${$v}}",
         "try {error a} on error m {puts $m}",
         "upvar 0 other m; incr m",
+        "upvar 0 a($v) m; set m 1",
+        "upvar 0 ::http::$v state; set state 1",
+        "upvar 0 [namespace current]::$v state; set state 1",
     ] {
         let source = format!("proc p {{v}} {{\nset n 41\n{bind}\nputs $n\n}}\n");
         assert!(opt_under(&source, "8.6").contains("puts 41"), "{source}");
