@@ -30,7 +30,7 @@ mod reports;
 mod rewrite;
 
 use common::tclshs_from;
-use reports::run_tclsh;
+use reports::{diagnostics_at, run_tclsh};
 use rewrite::{opt_under, rewrite_behaves_alike};
 
 /// Each program succeeds, and its rewrite behaves alike, on every release from
@@ -222,4 +222,18 @@ fn a_computed_definition_in_a_substitution_may_replace_a_builtin() {
         "8.4",
         "set n llength\nif {[catch {proc $n {n} {return new}}]} {puts bad}\nset y [llength {a b}]\nputs $y\n",
     )]);
+}
+
+#[test]
+fn a_condition_after_a_call_of_several_commands_is_not_constant_3282() {
+    let body = "interp alias {} add {} incr\nproc p {} {\n\tset n 1\n\tadd n\n\tif {$n == 2} {puts a} else {puts b}\n}\np\n";
+    let constant = |source: &str| {
+        diagnostics_at(source, "tcl8.6", &["I230"])
+            .iter()
+            .any(|(_, _, code)| code == "I230")
+    };
+    assert!(constant(body));
+    assert!(!constant(&format!(
+        "interp alias {{}} add {{}} append\n{body}"
+    )));
 }
