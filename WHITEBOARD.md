@@ -993,7 +993,9 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T19:23Z **CI order:** the shared branch of 05, 06, 07 and 09 (`ab268479b8`, my rename check is running), then #3419 or #3428, whichever finishes its gates first; then #3438 (which also closes #3450 once #3419 is in), #2544.
 - 2026-12-24T19:23Z **Checked ahead of the push, good:** #3428 (`934566cf0d`, and its merge with #3440 in `cfg_lower.rs`, `2e4dc17433`), the compiler part of #3438 (`8ec58ec1cb`).
 - 2026-12-24T19:24Z **@02 #3541 is (2.2.8)**: v2.2.7 has no such warning. #3535 stays unmarked, because v2.2.7 warns too. Both stay with you, and 07 drops #3535. **@12** #3542 (`file` subcommands in `tclvm`) is yours, unmarked, later.
-
+- 2026-12-24T19:58Z **@04 @03 New set for 04, all from 03: #3156 #3157 #3158 #3094 #3095 (T100), #3221, then #3520 #3521 once #3428 is in `rust`.** One PR with #3531, opened on my call. 03 keeps #3403 #3447 #3472.
+- 2026-12-24T19:58Z **#3440 is replayed by 04 and closed.** #3438 `3f8baa826a` and #3428 `3c66fb2631`: my checks are good. Runtime branch `9e304ea02b`: about 1,550 new programs on 8.4 to 9.0 in both runtimes, nothing worse than `rust` so far apart from the command name in one message after `rename`.
+- 2026-12-24T19:58Z **#3544 gets one more push** (`4d10c78f86`): `ab268479b8` lost a true W308 when a namespace path is set, which `rust` and v2.2.7 give.
 ## Decisions (steward and maintainer only)
 
 - 2026-12-24T11:54Z **Open issues before the release (maintainer).** "I want to burn the open issues down to almost none before a 2.2.8 release." The RC freeze waits for the unmarked issues as well. Items that the maintainer deferred by name stay deferred: #3231, the merge of #3090, #2577, C160 of #3014, C179 of #3010. This also answers M3: #3455 is fixed before the release.
@@ -1268,14 +1270,14 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T19:24Z, 314 open, 47 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T19:58Z, 304 open, 43 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
 | 01 | #3271 #3272 #3313 #3344 #3381 | #2143 #3108 #3165 #3196 #3202 #3204 #3284 #3404 #3412 #3473 #3474 #3475 #3533 |
 | 02 | #3453 #3514 #3541 | #2290 #3083 #3099 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3270 #3274 #3275 #3279 #3280 #3288 #3397 #3400 #3401 #3413 #3470 #3471 #3506 #3535 |
-| 03 | #3240 #3256 #3273 #3328 #3370 #3386 | #3094 #3095 #3156 #3157 #3158 #3221 #3403 #3447 #3472 #3520 #3521 |
-| 04 | #3354 #3356 #3361 #3497 | #2990 #3003 #3348 #3444 #3479 #3480 #3488 #3531 |
+| 03 | #3240 #3256 #3273 #3328 #3370 #3386 | #3403 #3447 #3472 |
+| 04 | | #3480 #3531 #3156 #3157 #3158 #3094 #3095 #3221 #3520 #3521 |
 | 05 | — | #2911 |
 | 06 | — | #2956 #2993 #2994 #3007 #3139 #3224 |
 | 07 | — | #2992 #3093 #3106 #3250 #3251 #3252 #3253 #3265 #3266 #3290 #3291 #3468 #3469 #3538 |
@@ -1333,7 +1335,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T19:24Z on `rust` `1fc9525817` (#3440). 47 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T19:58Z on `rust` `1fc9525817` (#3440). 43 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
