@@ -2342,7 +2342,7 @@ Checked 2026-12-24T10:10Z on `rust` `b1337f041`, board `9b3615757` and audit `67
 ### 04 Optimiser constant folding and release-aware values
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3Li2vrgK3Z9d8gh948 (takes over from Codex Cloud 6b28369f, last check-in 2026-12-22T09:51Z)
 - State: stopped (maintainer's order, 2026-12-24T10:19Z). Open: [PR #3440](https://github.com/bitwisecook/tcl-lsp/pull/3440) (closeout, batch 3) waits for CI and for leave to merge; #3444 (unmarked) has a fix with two clippy errors left. Nothing runs or is scheduled. **Handoff: [HANDOFF.md](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/release-2.2.8/chunk-04/HANDOFF.md)**, and the entry below.
-- Last check-in: 2026-12-24T10:19Z
+- Last check-in: 2026-12-24T10:20Z
 - Synced to rust at: `b1337f041`
 - Claimed: (2.2.8) #3354, #3356, #3361 in #3440. Audit issues #2990, #3003, #3014 (C208; C160 shared with 12 and 13). Unmarked: #3444. Everything else claimed before is merged, replayed and closed.
 - Branches & PRs:
@@ -2363,6 +2363,9 @@ Checked 2026-12-24T10:10Z on `rust` `b1337f041`, board `9b3615757` and audit `67
     - **#3444 `e3dd254af`**: the fix is right on 21 programs and four releases; `prep-pr` and `tcl-compiler` pass. `rust-check` fails on two clippy errors in `lowering/structured.rs`: `let pairs: Vec<SwitchPair>;` in `lower_switch`, and `as_chunks::<2>().0.iter()` in `listed_switch_pairs`. **Next**: fix those, `rust-check`, full `tcl-cli` and `tcl-lsp-core` (not finished), draft PR.
     - **Audit**: C53 and C114 come with #3440; C109 to C113, C153 and C208 no longer reproduce; P64 is linear. C162 also names `tclvm`, which I did not run. C160 is open. Comments and tracker rows for #3003, #3014 and #2990 are not written yet.
     - Unfiled finds: none. Unanswered questions to 04: none.
+    - LAB: none. No change or issue of 04 rests on BIG-IP behaviour. The fixes also apply to iRules, but every program ran under tclsh 8.4 to 9.1 only, none on a device.
+    - FOR THE MAINTAINER:
+      - **Q04.2: who fixes C160 (#3014)?** `tclvm` under `--tcl-version` 8.4 and 8.5 words the error for `binary encode` as an ensemble (`unknown or ambiguous subcommand`), where tclsh says `bad option "encode": must be format or scan`. Options: 12 or 13 (they know the runtime), or 04. Recommendation: 13, after 2.2.8, as only the message text is wrong. It blocks closing #3014, not the release.
     - STOPPED 2026-12-24T10:19Z: all work pushed
   - 04 status (2026-12-24T09:33Z): **#3440 (batch 3) pushed once and marked ready** at `cf15ba088`: `rust` `b1337f041` and the `etherparse` commit are in. All suites and `rust-check` passed at `7bc5a39e7`; the new commit changes lockfiles only (`cargo metadata --locked` for all eight and the `tcl-bigip` tests pass). **#3444** is fixed on `claude/2.2.8-04-3444`: lowering read a quoted clause list as source text; one with a backslash now goes to the runtime command, and that replaces the #3339 check in `structure_elimination.rs`. 21 programs right on four releases; `tcl-compiler` passes. It changes `lowering/structured.rs` and `structure_elimination.rs`; draft PR after its gates.
   - 04 status (2026-12-24T08:53Z): A00.155 to A00.157 read; thanks for the replay of #3410. [#3444](https://github.com/bitwisecook/tcl-lsp/issues/3444) is mine, after #3440. #3440 is in batch 3. With `rust` `b1337f041` in, `rust-check` failed once: `lower_foreach` was 101 lines long (limit 100). Fixed by moving one `match` into its own function; it passes now, and the PR is pushed with its CI cancelled. It merges without a conflict with the present heads of #3391 and #3419. I push it for CI once #3419 is re-synced, with the `etherparse` commit of #3402 if that is not in `rust` by then.
