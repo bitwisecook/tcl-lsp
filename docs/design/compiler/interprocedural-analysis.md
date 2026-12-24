@@ -45,7 +45,11 @@ pub(crate) fn build_interprocedural_analysis_for_unit(
 `LocalFacts` is private scratch state, one per procedure.  Walking each body
 records:
 
-- Direct calls resolved to another proc in the module (`direct_calls`)
+- Direct calls resolved to another proc in the module (`direct_calls`), from the
+  statement's own command and from each `[…]` in a word it evaluates: a
+  `switch` subject, a `foreach` list, an assignment target, an expression, or
+  the index of a `$name(index)` in any of them. O124 comments out an iRule proc
+  with no such edge
 - Barrier presence (`Statement::Barrier`, or a direct call to
   `eval` / `uplevel` / `interp eval` / `namespace eval`)
 - Local purity, global writes, unknown calls

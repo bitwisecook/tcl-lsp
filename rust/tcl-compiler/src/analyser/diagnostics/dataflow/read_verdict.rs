@@ -226,6 +226,9 @@ impl Analyser {
         {
             return Existence::Pending;
         }
+        if let Some(fact) = root_twin_existence(fu, frame, block, index, name) {
+            return fact;
+        }
         match place_fact_at(fu, block, index, name) {
             FactView::Domain(DomainFact::Existence(fact)) => fact,
             FactView::Pending if fu.ssa.var_symbol(name).is_none() => Existence::Unbound,
@@ -788,6 +791,55 @@ fn place_fact_at(fu: &FunctionUnit, block: BlockId, index: i32, name: &str) -> F
         Err(_) => ExistencePoint::Exit(block),
     };
     fu.existence(symbol, point)
+}
+
+/// What the root frame's `::name` says of `name` before `index` of `block`:
+/// `None` when nothing there has written, unset or tested it.
+fn root_twin_existence(
+    fu: &FunctionUnit,
+    frame: &ReadFrame<'_>,
+    block: BlockId,
+    index: i32,
+    name: &str,
+) -> Option<Existence> {
+    if !fu.cfg.root_frame {
+        return None;
+    }
+    let base = crate::naming::split_element_ref(name).map(|(base, _)| base);
+    let mut found = None;
+    for name in [Some(name), base].into_iter().flatten() {
+        let Some(twin) = crate::cell_reads::root_twin(name) else {
+            continue;
+        };
+        let Some(symbol) = fu.ssa.var_symbol(&twin) else {
+            continue;
+        };
+        let body = fu.ssa.blocks.get(&block)?;
+        let before = usize::try_from(index).unwrap_or(body.statements.len());
+        let version = body.statements[..before]
+            .iter()
+            .rev()
+            .find_map(|statement| statement.defs.get(&symbol))
+            .or_else(|| body.entry_versions.get(&symbol))
+            .copied()
+            .unwrap_or_default();
+        let binding = fu.ssa.binding_version(symbol, version);
+        let key = (twin, binding);
+        // A merge some path reaches without a write says no more than none.
+        let written = binding != 0
+            && (frame.supp.killed.contains(&key) || !frame.supp.can_undef.contains(&key));
+        if !written {
+            if !fu.sccp.guard_tests(&fu.ssa, &key.0, block).is_empty() {
+                return Some(Existence::Pending);
+            }
+            continue;
+        }
+        if !frame.supp.killed.contains(&key) {
+            return Some(Existence::Pending);
+        }
+        found = Some(Existence::Unbound);
+    }
+    found
 }
 
 /// Whether one of the `info exists` tests guarding `block` found `name`

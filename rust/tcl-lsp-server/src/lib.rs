@@ -4113,6 +4113,7 @@ async fn run_diagnostics_f5_dialect(
     {
         return None;
     }
+    let started = crate::rt::Instant::now();
     let encoding_abstains =
         tcl_lsp_core::source_decode::should_abstain(inputs.decode_report.as_ref());
     // A non-text byte signature makes every parser/model verdict untrustworthy.
@@ -4151,7 +4152,11 @@ async fn run_diagnostics_f5_dialect(
     // guard the analyser path applies before publishing), and keep the
     // pull-diagnostic cache in lock-step so `textDocument/diagnostic`
     // returns the same set.
-    delivery.deliver_if_current(diags).await;
+    let diag_count = diags.len();
+    if delivery.deliver_if_current(diags).await {
+        let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
+        log_deep_diagnostics(delivery, elapsed_ms, diag_count).await;
+    }
     Some(true)
 }
 
@@ -7777,6 +7782,24 @@ async fn publish_diagnostics_result(
     true
 }
 
+/// Log that the full diagnostic pass for this document has been published.
+///
+/// Every route that publishes a complete set must reach this line. Tooling
+/// that waits for a document to settle (`tcl_probe.py --settle`, the VS Code
+/// harness' `waitForDeepDiagnostics`) keys on this exact text and `uri=`.
+async fn log_deep_diagnostics(delivery: &DeliveryCtx<'_>, elapsed_ms: f64, diag_count: usize) {
+    delivery
+        .client
+        .log_message(
+            MessageType::LOG,
+            format!(
+                "[timing] deep diagnostics {elapsed_ms:.0}ms (uri={uri}, diags={diag_count})",
+                uri = delivery.uri.as_str(),
+            ),
+        )
+        .await;
+}
+
 /// Emit the two compatibility timing markers after diagnostic publication.
 async fn log_publish_timing(
     delivery: &DeliveryCtx<'_>,
@@ -7784,23 +7807,7 @@ async fn log_publish_timing(
     diag_count: usize,
 ) {
     let elapsed_ms = timing.started.elapsed().as_secs_f64() * 1000.0;
-    // The analyser runs a single, full ("deep") pass per publish — there is
-    // no separate fast/deep split.  Emit the
-    // `[timing] deep diagnostics` marker anyway so tooling that waits for the
-    // deep pass to finish (the VS Code test harness' `waitForDeepDiagnostics`,
-    // which keys on this exact line + `uri=`) has a reliable signal that O1xx /
-    // analysis-level diagnostics for this URI have been published.
-    delivery
-        .client
-        .log_message(
-            MessageType::LOG,
-            format!(
-                "[timing] deep diagnostics {elapsed_ms:.0}ms \
-                 (uri={uri_str}, diags={diag_count})",
-                uri_str = timing.uri_str,
-            ),
-        )
-        .await;
+    log_deep_diagnostics(delivery, elapsed_ms, diag_count).await;
     delivery
         .client
         .log_message(
@@ -12306,7 +12313,9 @@ impl Backend {
             let config = self.resolved_db_config(uri).await;
             let snapshot = self.db.snapshot("event_substitution_completion").await;
             let read = crate::rt::spawn_blocking(move || {
-                salsa::Cancelled::catch(|| {
+                use salsa::Database as _;
+
+                let read = salsa::Cancelled::catch(|| {
                     let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
                     let sites = if config.spec_pack_key(&*snapshot) == overlay {
                         tcl_lsp_db::file_event_substitutions(&*snapshot, file, config, generation)
@@ -12314,7 +12323,20 @@ impl Backend {
                         Arc::default()
                     };
                     (analysis, sites)
-                })
+                });
+                // A peer query unwinding for a pending write can propagate a
+                // panic to its waiters. This snapshot keeps that write pending
+                // until it drops, so probe it before deciding to retry.
+                if matches!(&read, Err(salsa::Cancelled::PropagatedPanic))
+                    && matches!(
+                        salsa::Cancelled::catch(|| snapshot.unwind_if_revision_cancelled()),
+                        Err(salsa::Cancelled::PendingWrite)
+                    )
+                {
+                    Err(salsa::Cancelled::PendingWrite)
+                } else {
+                    read
+                }
             })
             .await
             .ok()?;
@@ -39658,17 +39680,27 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn substitution_completion_retries_a_pending_salsa_write() {
-        use salsa::Database as _;
+        assert_substitution_completion_retries_pending_write(false).await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn substitution_completion_retries_a_peer_cancelled_by_pending_write() {
+        assert_substitution_completion_retries_pending_write(true).await;
+    }
+
+    async fn assert_substitution_completion_retries_pending_write(peer_owns_analysis: bool) {
         use std::sync::atomic::{AtomicUsize, Ordering};
         use std::time::Duration;
 
         let timeout = Duration::from_secs(30);
         let read_started = Arc::new(tokio::sync::Notify::new());
+        let waiting_for_peer = Arc::new(tokio::sync::Notify::new());
         let (pending_write, release_reader) = std::sync::mpsc::channel();
         let release_reader = std::sync::Mutex::new(release_reader);
         let analyses = Arc::new(AtomicUsize::new(0));
         let db = tcl_lsp_db::TclDatabase::with_salsa_events({
             let read_started = Arc::clone(&read_started);
+            let waiting_for_peer = Arc::clone(&waiting_for_peer);
             let analyses = Arc::clone(&analyses);
             move |event| match event.kind {
                 salsa::EventKind::WillExecute { database_key }
@@ -39681,6 +39713,11 @@ mod tests {
                         .unwrap()
                         .recv_timeout(timeout)
                         .expect("the writer must raise Salsa's cancellation flag");
+                }
+                salsa::EventKind::WillBlockOn { database_key, .. }
+                    if format!("{database_key:?}").contains("file_analysis_incremental") =>
+                {
+                    waiting_for_peer.notify_one();
                 }
                 // Salsa emits this event after setting its flag and before
                 // waiting for the completion snapshot to drop.
@@ -39704,20 +39741,14 @@ mod tests {
             .db_set_source(&uri, source, dialect.to_owned())
             .await;
         let params = substitution_completion_params(uri, 1, 18);
-        let request = crate::rt::spawn({
-            let backend = Arc::clone(&backend);
-            let params = params.clone();
-            async move { backend.completion(params).await.unwrap().unwrap() }
-        });
-        crate::rt::timeout(timeout, read_started.notified())
-            .await
-            .expect("completion must reach incremental analysis");
-        backend
-            .db
-            .lock()
-            .await
-            .synthetic_write(salsa::Durability::LOW);
-        let first = crate::rt::timeout(timeout, request).await.unwrap().unwrap();
+        let first = complete_during_salsa_write(
+            &backend,
+            &params,
+            &read_started,
+            peer_owns_analysis.then_some(waiting_for_peer.as_ref()),
+            timeout,
+        )
+        .await;
         let CompletionResponse::Array(items) = &first else {
             panic!("expected completion items, got {first:?}");
         };
@@ -39735,6 +39766,46 @@ mod tests {
             analyses.load(Ordering::Relaxed),
             analyses_before_warm_completion
         );
+    }
+
+    async fn complete_during_salsa_write(
+        backend: &Arc<Backend>,
+        params: &CompletionParams,
+        read_started: &tokio::sync::Notify,
+        waiting_for_peer: Option<&tokio::sync::Notify>,
+        timeout: std::time::Duration,
+    ) -> CompletionResponse {
+        use salsa::Database as _;
+
+        let owner = if waiting_for_peer.is_some() {
+            let owner = backend
+                .db_file_analysis_handle(&params.text_document_position.text_document.uri)
+                .await
+                .unwrap();
+            crate::rt::timeout(timeout, read_started.notified())
+                .await
+                .expect("the peer must own the analysis before completion requests it");
+            Some(owner)
+        } else {
+            None
+        };
+        let request = crate::rt::spawn({
+            let backend = Arc::clone(backend);
+            let params = params.to_owned();
+            async move { backend.completion(params).await.unwrap().unwrap() }
+        });
+        crate::rt::timeout(timeout, waiting_for_peer.unwrap_or(read_started).notified())
+            .await
+            .expect("completion must reach incremental analysis");
+        backend
+            .db
+            .lock()
+            .await
+            .synthetic_write(salsa::Durability::LOW);
+        if let Some(owner) = owner {
+            assert!(owner.await.unwrap().is_none(), "the peer must be cancelled");
+        }
+        crate::rt::timeout(timeout, request).await.unwrap().unwrap()
     }
 
     /// The inline closed-file republish must not memoise the deep compiler
@@ -41598,10 +41669,12 @@ mod tests {
             }),
         };
         // `did_change_configuration` ends by pulling config from the client,
-        // which errors fast against the test's detached socket; the timeout is
-        // a backstop so a future transport change can't hang the suite.
+        // which errors fast against the test's detached socket, then loading
+        // the bundled packs, which takes seconds in an unoptimised build. The
+        // timeout is a backstop so a future transport change can't hang the
+        // suite.
         crate::rt::timeout(
-            std::time::Duration::from_secs(10),
+            std::time::Duration::from_secs(60),
             backend.did_change_configuration(params),
         )
         .await

@@ -2311,14 +2311,26 @@ impl Analyser {
         true
     }
 
-    /// Root definitions and definitions in a captured namespace script have
-    /// a source-mapped command frame for completion.
+    /// Root definitions, and definitions in a captured namespace script or
+    /// procedure body, have a source-mapped command frame for completion. A
+    /// procedure defined under a method has the receiver's namespace, which
+    /// the source does not name.
     fn proc_completion_scope(&self, path: &[usize], qualified: &str, namespace: &str) -> bool {
         if path.is_empty() {
             namespace == "::" && crate::naming::key_segments(qualified).len() == 1
         } else {
-            super::scope::scope_at(&self.result.global_scope, path)
-                .is_some_and(|scope| scope.kind == super::types::ScopeKind::Namespace)
+            use super::types::ScopeKind;
+            let kind_at = |depth: usize| {
+                super::scope::scope_at(&self.result.global_scope, &path[..depth])
+                    .map(|scope| scope.kind)
+            };
+            match kind_at(path.len()) {
+                Some(ScopeKind::Namespace) => true,
+                Some(ScopeKind::Proc) => (1..path.len()).all(|depth| {
+                    matches!(kind_at(depth), Some(ScopeKind::Namespace | ScopeKind::Proc))
+                }),
+                _ => false,
+            }
         }
     }
 
@@ -2977,6 +2989,21 @@ impl Analyser {
         )
     }
 
+    fn lambda_completion_owners(
+        &self,
+        owner: Option<Span>,
+        arg_tokens: &[Token],
+        elements: &[(Token, String)],
+    ) -> Option<std::sync::Arc<[Span]>> {
+        owner?;
+        let body = super::scope::written_lambda_body(&self.source, *arg_tokens.first()?)?;
+        let (walked, text) = elements.get(1)?;
+        (walked.span == body.span
+            && super::scope::inner_of(&self.source, body).is_some_and(|(inner, _)| inner == text))
+        .then(|| self.written_body_completion_owners(owner, body))
+        .flatten()
+    }
+
     /// Handle an `apply {{params} body ?ns?} ?arg ...?` invocation.
     ///
     /// `apply`'s first argument is a *lambda* (an anonymous procedure), **not**
@@ -3008,6 +3035,7 @@ impl Analyser {
         args: &[String],
         arg_tokens: &[Token],
         scope_path: &[usize],
+        completion_owner: Option<Span>,
     ) -> bool {
         // A literal braced lambda parses directly; a dynamic one (`apply
         // $lambda`, `apply [list {params} $body ns]`) gets one hop through
@@ -3025,6 +3053,8 @@ impl Analyser {
             };
             elements
         };
+        let completion_owners =
+            self.lambda_completion_owners(completion_owner, arg_tokens, &elements);
         // A lambda needs at least a parameter list and a body.
         if elements.len() < 2 {
             return true;
@@ -3144,7 +3174,7 @@ impl Analyser {
                 namespace: body_ns,
                 scope_name,
                 params,
-                completion_owner: None,
+                completion_owner: completion_owners,
                 seeded_variables: Vec::new(),
                 // Attached later by `fill_deferred_bodies` for bodies with a
                 // fold candidate.
@@ -3155,7 +3185,9 @@ impl Analyser {
                 safe_interp_ctx,
             });
         } else {
+            let enclosing = self.replace_event_control_body(body_tok, completion_owners);
             self.analyse_body(&body_text, body_tok, &child_path);
+            self.event_control_body = enclosing;
         }
         self.last_comment = saved_comment;
         true

@@ -324,6 +324,38 @@ ltm rule /Common/route {
     assert!(!has_code(&revised, "W316"), "{revised:?}");
 }
 
+/// The model validators publish through their own path, so each revision needs
+/// the settling marker the analyser path logs.
+#[test]
+fn f5_model_diagnostics_log_the_deep_marker_3006() {
+    let timeout = std::time::Duration::from_secs(20);
+    for (extension, language, source, code) in [
+        (
+            "conf",
+            "tcl-bigip",
+            "ltm rule /Common/r {\n  when HTTP_REQUEST {\n    pool /Common/no_such_pool\n  }\n}\n",
+            "BIGIP6002",
+        ),
+        (
+            "apl",
+            "tcl-apl",
+            "#include \"missing.apl\"\nsection basic {\n  string addr\n}\n",
+            "IAPP7003",
+        ),
+    ] {
+        let mut lsp = Lsp::tcl();
+        let uri = unique_uri(extension);
+        lsp.open_document_lang(&uri, source, language, 1);
+        let opened = lsp.await_deep_diagnostics(&uri, timeout, 0);
+        assert!(has_code(&opened, code), "{language}: {opened:?}");
+
+        let since = lsp.notification_cursor();
+        lsp.replace_document(&uri, 2, "");
+        let cleared = lsp.await_deep_diagnostics(&uri, timeout, since);
+        assert!(!has_code(&cleared, code), "{language}: {cleared:?}");
+    }
+}
+
 #[test]
 fn w316_repeated_grouped_ipv4_octet_keeps_utf16_range_in_embedded_bigip_rule() {
     let source = r"#TMSH-VERSION: 21.1.0.1
@@ -2524,6 +2556,19 @@ fn w210_follows_ordered_loops_and_condition_outputs_3153_3154() {
     assert_w210_reads(
         &source("puts $a\nforeach {a b} $sub break"),
         &[("Variable 'a' is read before it is set", 2, 5)],
+    );
+}
+
+#[test]
+fn w210_keeps_a_caught_helper_write_unproven_3084() {
+    let helper = "proc h {l x} {foreach n $l {upvar 1 $n v; set v $x}}\n";
+    assert_w210_reads(
+        &format!("{helper}proc q {{}} {{catch {{h {{a b}} 1}}; puts $a}}\nq\n"),
+        &[],
+    );
+    assert_w210_reads(
+        &format!("{helper}proc q {{}} {{catch {{h {{a b}} 1}}; puts $c}}\nq\n"),
+        &[("Variable 'c' is read before it is set", 1, 35)],
     );
 }
 

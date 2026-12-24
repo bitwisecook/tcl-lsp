@@ -33,6 +33,7 @@ use crate::word_subst::whole_word_command_site;
 
 use super::emitter::bytecoded::applicable_codegen_binding;
 use super::helpers::{SubstPart, parse_subst_template};
+use super::statements::has_unescaped_subst;
 use super::values::{is_qualified, parse_simple_var_ref, split_array_ref};
 use super::{CodegenCtx, INDEX_END, Op, Operand, bytecode_imm, end_relative_imm, str_class_id};
 
@@ -833,7 +834,7 @@ impl CodegenCtx<'_> {
                     // A decoded fragment is finished text, never source — see
                     // `push_word_value`, whose fragment rule this is.
                     SubstPart::Lit(text) => self.push_lit_exact(text),
-                    SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
+                    SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd) => self.emit_cmd_subst_arg(cmd, false),
                     SubstPart::Var(name) => self.load_var(name),
                 }
@@ -887,16 +888,7 @@ impl CodegenCtx<'_> {
             // Interpolated string — delegate to emit_value with interpolation
             self.emit_value(arg, true);
         } else if !braced && arg.contains('\\') {
-            // Decoded once here, so the result is the value. The two arms this
-            // replaces both pushed `processed` the same way, so the distinction
-            // their comment drew was written down but never made; the marker
-            // test in `push_word_value` makes it, and only it. A decode that
-            // *re-creates* a `${` / `[` (`"\$\{x}"`) therefore keeps the
-            // substituting push it already had — that vector is wrong on both
-            // sides of this change (the escaped-marker double-decode the VM's
-            // `subst_word` records as living in the compiler's literal
-            // emission), and closing it is not this fix.
-            self.push_escaped_word(arg, false);
+            self.push_escaped_word(arg);
         } else {
             // A de-quoted or plain arg is the finished value, so it must not be
             // re-substituted: `[string index "{}" 0]` answered empty because
@@ -1097,7 +1089,7 @@ impl CodegenCtx<'_> {
             // the decoded `\{\}` is read back as a braced literal and stripped
             // to nothing: `set w [dict get [dict create k \{\}] k]` then
             // measures 0 where both oracles say 2.
-            self.push_escaped_word(word, false);
+            self.push_escaped_word(word);
         } else if braced {
             // A braced word is already de-braced here, so its content is the
             // finished value: push it verbatim or the VM's `subst_word` strips
@@ -1342,7 +1334,7 @@ impl CodegenCtx<'_> {
                     // A decoded fragment is finished text, never source — see
                     // `push_word_value`, whose fragment rule this is.
                     SubstPart::Lit(text) => self.push_lit_exact(text),
-                    SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
+                    SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd_text) => self.emit_cmd_subst_arg(cmd_text, false),
                     SubstPart::Var(name) => {
                         self.load_var(name);
@@ -1374,7 +1366,7 @@ impl CodegenCtx<'_> {
             for part in &parts {
                 match part {
                     SubstPart::Lit(text) => self.push_lit_exact(text),
-                    SubstPart::EscapedLit(text) => self.push_escaped_word(text, true),
+                    SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd_text) => self.emit_cmd_subst_arg(cmd_text, false),
                     SubstPart::Var(name) => self.load_var(name),
                 }
@@ -1553,7 +1545,7 @@ impl CodegenCtx<'_> {
         }
         match source_local_name {
             NestedLocalName::Direct(name) => {
-                parts[2].0 = name;
+                parts[2] = (name, true);
                 false
             }
             // The specialised emitters place their final name value on the
@@ -1643,7 +1635,7 @@ impl CodegenCtx<'_> {
                 self.emit_inline_lindex(&inline_args, tokens);
             }
             InlineCodegenHookId::InfoExists if inline_args.len() == 2 && local_name.is_some() => {
-                inline_args[1].0 = local_name.expect("guard proved a source local name");
+                inline_args[1] = (local_name.expect("guard proved a source local name"), true);
                 self.emit_inline_info_exists(&inline_args);
             }
             InlineCodegenHookId::Array
@@ -1651,7 +1643,7 @@ impl CodegenCtx<'_> {
                     && inline_args[0].0 == "exists"
                     && local_name.is_some() =>
             {
-                inline_args[1].0 = local_name.expect("guard proved a source local name");
+                inline_args[1] = (local_name.expect("guard proved a source local name"), true);
                 self.emit_inline_array(&inline_args);
             }
             InlineCodegenHookId::String => {
@@ -1828,6 +1820,30 @@ impl CodegenCtx<'_> {
         );
     }
 
+    /// The one-word `set` as a load (`TclCompileSetCmd`), for a name known at
+    /// compile time.
+    fn try_inline_set_load(&mut self, args: &[(String, bool)]) -> bool {
+        let [(name, braced)] = args else {
+            return false;
+        };
+        if self.in_direct_command()
+            || name.contains('\\')
+            || tcl_syntax::naming::word_is_dynamic(name, *braced)
+        {
+            return false;
+        }
+        if has_unescaped_subst(name) {
+            let Some(target) = self.local_store_target(name, *braced) else {
+                return false;
+            };
+            self.load_target(&target);
+        } else {
+            self.load_var(name);
+        }
+        self.used_inline_cmd_subst = true;
+        true
+    }
+
     fn emit_inline_cmd_subst_with_tokens_unstamped(
         &mut self,
         text: &str,
@@ -1873,16 +1889,7 @@ impl CodegenCtx<'_> {
             Some((InlineCodegenHookId::InfoExists, _)) if args.len() == 2 => {
                 self.emit_inline_info_exists(args);
             }
-            Some((InlineCodegenHookId::Set, _))
-                if matches!(args, [(name, braced)]
-                    if !self.in_direct_command()
-                        && !tcl_syntax::naming::word_is_dynamic(name, *braced)
-                        && !name.contains('\\')) =>
-            {
-                // `TclCompileSetCmd`: the one-word form is a load.
-                self.used_inline_cmd_subst = true;
-                self.load_var(&args[0].0);
-            }
+            Some((InlineCodegenHookId::Set, _)) if self.try_inline_set_load(args) => {}
             Some((InlineCodegenHookId::String, binding)) if args.len() >= 2 => {
                 if let Some(canonical) = self.canonical_subcommand_args(cmd, args) {
                     self.emit_inline_string(cmd, &binding, &canonical);
@@ -1925,7 +1932,7 @@ impl CodegenCtx<'_> {
                 self.emit_inline_dict_get(args);
             }
             Some((InlineCodegenHookId::Catch, _))
-                if self.is_proc
+                if self.compiles_locals()
                     && self.release_admits_arity(cmd, args.len())
                     && Self::catch_inline_args_are_static(args) =>
             {
@@ -1961,47 +1968,26 @@ impl CodegenCtx<'_> {
 
     fn emit_inline_incr(&mut self, args: &[(String, bool)], name_site: Option<Span>) {
         let (var_name, braced) = &args[0];
-        let name_needs_evaluation =
-            !*braced && (tcl_syntax::naming::is_dynamic_word(var_name) || var_name.contains('\\'));
-        if self.compiles_locals() && !name_needs_evaluation && !is_qualified(var_name) {
-            let slot = bytecode_imm(self.lvt.intern(var_name));
-            if args.len() == 1 {
-                self.emit_comment(
-                    Op::INCR_SCALAR1_IMM,
-                    vec![Operand::Imm(slot), Operand::Imm(1)],
-                    &format!("var \"{var_name}\""),
-                );
-            } else {
-                let amt_str = &args[1].0;
-                if let Some(amt) = self.parse_int_operand(amt_str) {
-                    if (-128..=127).contains(&amt) {
-                        self.emit_comment(
-                            Op::INCR_SCALAR1_IMM,
-                            vec![
-                                Operand::Imm(slot),
-                                Operand::Imm(
-                                    i32::try_from(amt)
-                                        .expect("incr literal fits in i32 after range check"),
-                                ),
-                            ],
-                            &format!("var \"{var_name}\""),
-                        );
-                    } else {
-                        self.push_lit(amt_str);
-                        self.emit_comment(
-                            Op::INCR_SCALAR1,
-                            vec![Operand::Imm(slot)],
-                            &format!("var \"{var_name}\""),
-                        );
-                    }
-                } else {
-                    self.emit_cmd_subst_arg(amt_str, args[1].1);
-                    self.emit_comment(
-                        Op::INCR_SCALAR1,
-                        vec![Operand::Imm(slot)],
-                        &format!("var \"{var_name}\""),
-                    );
+        if let Some(target) = self.local_store_target(var_name, *braced) {
+            match args.get(1) {
+                Some((amount, braced)) if self.parse_int_operand(amount).is_none() => {
+                    let (var, op) = match split_array_ref(&target.name) {
+                        Some((base, _)) => {
+                            self.push_var_ref(&target.name, target.key_is_literal);
+                            (base, Op::INCR_ARRAY1)
+                        }
+                        None => (target.name.as_str(), Op::INCR_SCALAR1),
+                    };
+                    self.emit_cmd_subst_arg(amount, *braced);
+                    let slot = bytecode_imm(self.lvt.intern(var));
+                    self.emit_comment(op, vec![Operand::Imm(slot)], &format!("var \"{var}\""));
                 }
+                amount => self.emit_incr(
+                    &target.name,
+                    target.key_is_literal,
+                    amount.map(|(text, _)| text.as_str()),
+                    false,
+                ),
             }
         } else {
             // A computed name may select a scalar or an array element. The
@@ -2042,31 +2028,30 @@ impl CodegenCtx<'_> {
 
     fn emit_inline_info_exists(&mut self, args: &[(String, bool)]) {
         self.used_inline_cmd_subst = true;
-        let var_name = &args[1].0;
-        if self.compiles_locals()
-            && !is_qualified(var_name)
-            && let Some((base, key)) = split_array_ref(var_name)
-        {
+        let (word, braced) = &args[1];
+        let Some(target) = self.local_store_target(word, *braced) else {
+            self.emit_cmd_subst_arg(word, *braced);
+            self.emit(Op::EXIST_STK, vec![]);
+            return;
+        };
+        if let Some((base, _)) = split_array_ref(&target.name) {
             // `TclCompileInfoExistsCmd` names the array's compiled local and
             // pushes the key.
             let slot = bytecode_imm(self.lvt.intern(base));
-            self.push_array_key(key);
+            self.push_var_ref(&target.name, target.key_is_literal);
             self.emit_comment(
                 Op::EXIST_ARRAY,
                 vec![Operand::Imm(slot)],
                 &format!("var \"{base}\""),
             );
-        } else if self.compiles_locals() && !is_qualified(var_name) {
-            let slot = bytecode_imm(self.lvt.intern(var_name));
+        } else {
+            let slot = bytecode_imm(self.lvt.intern(&target.name));
             self.emit_comment(
                 Op::EXIST_SCALAR,
                 vec![Operand::Imm(slot)],
-                &format!("var \"{var_name}\""),
+                &format!("var \"{}\"", target.name),
             );
             self.emit(Op::NOP, vec![]);
-        } else {
-            self.push_lit_exact(var_name);
-            self.emit(Op::EXIST_STK, vec![]);
         }
     }
 
@@ -2731,7 +2716,14 @@ impl CodegenCtx<'_> {
                 vec![Operand::Imm(slot)],
                 &format!("var \"{}\"", rest[0].0),
             );
-        } else if (sub == "names" || sub == "size") && !rest.is_empty() {
+        } else if (sub == "names" || sub == "size")
+            && u16::try_from(rest.len()).is_ok_and(|count| {
+                self.registry
+                    .get("array")
+                    .and_then(|spec| spec.subcommand(sub))
+                    .is_some_and(|sub| sub.arity.accepts(count))
+            })
+        {
             let sc_end = self.fresh_label("subcmd_end");
             self.emit_comment(
                 Op::START_CMD,

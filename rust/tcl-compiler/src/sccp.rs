@@ -3693,7 +3693,9 @@ pub(crate) fn is_externally_mutable(
     escaping: &HashSet<String>,
     has_dynamic_variable_trace: bool,
 ) -> bool {
-    has_dynamic_variable_trace || name.starts_with("::") || escaping.contains(name)
+    has_dynamic_variable_trace
+        || crate::naming::names_namespace_variable(name)
+        || escaping.contains(name)
 }
 
 /// Join phi values from edge-executable predecessors for one block. Returns
@@ -5203,7 +5205,8 @@ pub(crate) fn evaluate_branch<S: std::hash::BuildHasher>(
     fold: BranchFold<'_>,
 ) -> Option<bool> {
     // A substituted condition word reads as the word written as the
-    // expression, which agrees with C whenever its value is a number.
+    // expression, which agrees with C whenever each value it reads is one
+    // operand ([`reads_only_plain_operands`]).
     let written = condition
         .substituted_word_source()
         .map(|word| tcl_syntax::expr::parser::parse_expr_with_grammar(&word, &fold.grammar));
@@ -5214,14 +5217,48 @@ pub(crate) fn evaluate_branch<S: std::hash::BuildHasher>(
         .map(|(&sym, &ver)| (sym, ver))
         .collect();
     let config = tcl_lexer::LexerConfig::from_grammar(fold.grammar);
+    let mut reads: Vec<ValueKey> = Vec::new();
     for name in condition.vars_element_qualified_with_config(config) {
         if let Some(sym) = ssa.var_symbol(&name) {
-            uses.entry(sym).or_insert(0);
+            reads.push((sym, *uses.entry(sym).or_insert(0)));
         }
+    }
+    if written.is_some()
+        && !reads_only_plain_operands(condition, reads.iter().filter_map(|key| values.get(key)))
+    {
+        return None;
     }
     let resolved = with_whole_variable_operands(condition, config);
     fold.driver
         .evaluate_condition(resolved.as_ref().unwrap_or(condition), &uses, values, ssa)
+}
+
+/// Whether every known value the substituted condition word reads is one
+/// operand once its text stands in the expression: a number, or a boolean word
+/// that is the whole condition. `if $m==1` with `m` holding `1 + 0` compares
+/// `1 + 0==1`, not the string `1 + 0`.
+fn reads_only_plain_operands<'a>(
+    condition: &ExprNode,
+    mut values: impl Iterator<Item = &'a LatticeValue>,
+) -> bool {
+    let whole = matches!(condition, ExprNode::Var { .. });
+    let plain = |value: &ConstValue| match value {
+        ConstValue::Int(_) | ConstValue::Float(_) | ConstValue::Bool(_) => true,
+        ConstValue::String(text) => {
+            tcl_syntax::number::NumberSyntax::every(|syntax| {
+                tcl_syntax::number::parse_whole_with(
+                    text,
+                    tcl_syntax::number::ParseFlags::for_syntax(syntax),
+                )
+                .is_some()
+            }) || (whole && tcl_syntax::boolean::is_boolean_full_word(text))
+        }
+    };
+    values.all(|value| match value {
+        LatticeValue::Const(value) => plain(value),
+        LatticeValue::ConstSet(set) => set.iter().all(plain),
+        LatticeValue::Unknown | LatticeValue::Overdefined => true,
+    })
 }
 
 /// `condition` with every `Raw` *operand* the variable-name owner proves is
@@ -5302,7 +5339,7 @@ fn with_whole_variable_operands(
 }
 
 /// Extract iteration-variable elements from a foreach list arg
-/// that is a literal (no `$` / `[` substitution).
+/// that is a literal: a braced word, or one that substitutes nothing.
 ///
 /// `list_text` must already be delimiter-stripped by the segmenter (the shape
 /// `Statement::Foreach`'s `list_arg` is built in, and the shape every caller
@@ -5314,20 +5351,21 @@ fn with_whole_variable_operands(
 /// Behaviour:
 /// - Strip whitespace.
 /// - Split on Tcl list semantics (`Tcl_SplitList`), not ASCII whitespace.
-/// - Returns `None` for anything that starts with `$` or `[` so
+/// - Returns `None` for an unbraced word with a `$`, `[` or `\\` anywhere, so
 ///   callers fall through to
 ///   [`resolve_foreach_list_via_lattice`].
 #[must_use]
 pub fn extract_foreach_elements(
     list_text: &str,
+    braced: bool,
     rules: tcl_syntax::word_rules::WordValueRules,
 ) -> Option<Vec<String>> {
+    if !braced && list_text.contains(['$', '[', '\\']) {
+        return None;
+    }
     let stripped = list_text.trim();
     if stripped.is_empty() {
         return Some(Vec::new());
-    }
-    if stripped.starts_with('[') || stripped.starts_with('$') {
-        return None;
     }
     // List-aware split (Tcl_SplitList semantics): a nested-brace list like
     // `a {b c} d` yields the three elements `a`, `b c`, `d` — not the four
@@ -7721,7 +7759,7 @@ mod tests {
         // the shape `foreach v {a b c}`'s `list_arg` is built in: the word's
         // own `{…}` is gone, leaving plain whitespace-separated text.
         assert_eq!(
-            extract_foreach_elements("a b c", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements("a b c", true, tcl_syntax::word_rules::WordValueRules::TCL),
             Some(vec!["a".into(), "b".into(), "c".into()])
         );
     }
@@ -7729,13 +7767,24 @@ mod tests {
     #[test]
     fn extract_foreach_elements_rejects_substitutions() {
         assert_eq!(
-            extract_foreach_elements("$lst", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements("$lst", false, tcl_syntax::word_rules::WordValueRules::TCL),
             None
         );
         assert_eq!(
-            extract_foreach_elements("[list a b c]", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements(
+                "[list a b c]",
+                false,
+                tcl_syntax::word_rules::WordValueRules::TCL
+            ),
             None
         );
+        for text in ["{$q}", "a $q", "{[x]}", "a\\x20b"] {
+            let elements = |braced| {
+                extract_foreach_elements(text, braced, tcl_syntax::word_rules::WordValueRules::TCL)
+            };
+            assert_eq!(elements(false), None, "{text}");
+            assert!(elements(true).is_some(), "{text}");
+        }
     }
 
     #[test]
@@ -7744,13 +7793,17 @@ mod tests {
         // four whitespace runs `a`, `{b`, `c}`, `d`. A naive `split_ascii_whitespace`
         // corrupted the CONSTSET; the list-aware split fixes it.
         assert_eq!(
-            extract_foreach_elements("a {b c} d", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements(
+                "a {b c} d",
+                true,
+                tcl_syntax::word_rules::WordValueRules::TCL
+            ),
             Some(vec!["a".into(), "b c".into(), "d".into()])
         );
         // Backslash-escaped whitespace groups an element too: `a\ b c` is two
         // elements `a b` and `c`.
         assert_eq!(
-            extract_foreach_elements("a\\ b c", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements("a\\ b c", true, tcl_syntax::word_rules::WordValueRules::TCL),
             Some(vec!["a b".into(), "c".into()])
         );
     }
@@ -7758,7 +7811,7 @@ mod tests {
     #[test]
     fn extract_foreach_elements_empty_list_returns_empty() {
         assert_eq!(
-            extract_foreach_elements("", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements("", true, tcl_syntax::word_rules::WordValueRules::TCL),
             Some(Vec::new())
         );
     }
@@ -7776,7 +7829,7 @@ mod tests {
         // `a b c`, not the three whitespace-separated words `a`, `b`, `c`
         // a second brace-strip-then-split would wrongly produce.
         assert_eq!(
-            extract_foreach_elements("{a b c}", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements("{a b c}", true, tcl_syntax::word_rules::WordValueRules::TCL),
             Some(vec!["a b c".into()])
         );
     }
@@ -7788,7 +7841,11 @@ mod tests {
         // yielding the corrupted split `a`, `b}`, `{c`, `d` (lenient split of
         // `a b} {c d`). The correct split is the two nested-list elements.
         assert_eq!(
-            extract_foreach_elements("{a b} {c d}", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements(
+                "{a b} {c d}",
+                true,
+                tcl_syntax::word_rules::WordValueRules::TCL
+            ),
             Some(vec!["a b".into(), "c d".into()])
         );
     }
@@ -7799,7 +7856,7 @@ mod tests {
         // `"…"` delimiters the same way it strips `{…}`, so `list_text` is
         // plain `a b c` — no quote handling is needed (or wanted) here.
         assert_eq!(
-            extract_foreach_elements("a b c", tcl_syntax::word_rules::WordValueRules::TCL),
+            extract_foreach_elements("a b c", true, tcl_syntax::word_rules::WordValueRules::TCL),
             Some(vec!["a".into(), "b".into(), "c".into()])
         );
     }

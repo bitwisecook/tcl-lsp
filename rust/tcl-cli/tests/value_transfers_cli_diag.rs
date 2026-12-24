@@ -22,11 +22,15 @@
 
 mod common;
 
+#[path = "common/reports.rs"]
+mod reports;
+
 #[path = "common/program_four.rs"]
 mod program_four;
 
-use common::{RELEASES, diagnostics_at, run_tcl, run_tclsh, tcl, tclshs_from};
+use common::{RELEASES, run_tcl, tcl, tclshs_from};
 use program_four::{PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, scratch_workspace};
+use reports::{diagnostics_at, run_tclsh};
 
 #[test]
 fn same_frame_alias_reads_follow_word_evaluation_2658() {
@@ -1854,6 +1858,175 @@ fn w210_shapes_the_five_fixes_left_untested() {
 }
 
 #[test]
+fn w210_caught_helper_writes_are_not_proven_missing_3084() {
+    let helpers = "proc h {l x} {foreach n $l {upvar 1 $n v; set v $x}}\n\
+proc one {n x} {upvar 1 $n v; set v $x}\n\
+proc bad {n x} {error no; upvar 1 $n v; set v $x}\n";
+    let q = |body: &str| format!("{helpers}proc q {{}} {{\n{body}\n}}\nq\n");
+    let silent = [
+        q("catch {h {a b} 1}\nputs $a$b"),
+        q("catch {h {a b} 1} m\nputs $a"),
+        q("catch {puts x; h {a b} 1}\nputs $a"),
+        q("catch {catch {h {a b} 1}}\nputs $a"),
+        q("catch {set r [one a 1]}\nputs $a"),
+        q("foreach i {1 2} {catch {h {a b} $i}}\nputs $a"),
+        format!("{helpers}catch {{h {{a b}} 1}}\nputs $a\n"),
+    ];
+    let warns = [
+        (q("catch {h {a b} 1}\nputs $c"), (6, 6)),
+        (q("puts $a\ncatch {h {a b} 1}"), (5, 6)),
+        (q("catch {error x; h {a b} 1}\nputs $a"), (6, 6)),
+        (q("catch {return; h {a b} 1}\nputs $a"), (6, 6)),
+        (q("catch {h {a b} 1; unset a}\nputs $a"), (6, 6)),
+        (q("catch {bad a 1}\nputs $a"), (6, 6)),
+        (q("catch {puts x; set a 1}\nputs $a"), (6, 6)),
+        (
+            format!("{helpers}catch {{h {{a b}} 1; unset a}}\nputs $a\n"),
+            (5, 6),
+        ),
+    ];
+    let cases: Vec<_> = silent
+        .into_iter()
+        .map(|source| (source, vec![]))
+        .chain(warns.into_iter().map(|(source, at)| (source, vec![at])))
+        .collect();
+    check_w210(&cases);
+}
+
+#[test]
+fn w210_a_helper_write_in_a_try_body_is_not_proven_missing_3084() {
+    let helper = "proc h {l x} {foreach n $l {upvar 1 $n v; set v $x}}\n";
+    let q = |body: &str| format!("{helper}proc q {{}} {{\n{body}\n}}\nq\n");
+    check_w210_on(
+        &["8.6", "9.0", "9.1"],
+        &[
+            (q("try {h {a b} 1} finally {}\nputs $a"), vec![]),
+            (q("try {h {a b} 1} on error {} {}\nputs $a"), vec![]),
+            (q("try {h {a b} 1} on error {} {}\nputs $c"), vec![(4, 6)]),
+            // A handler runs only when the body leaves with its code.
+            (q("try {} on error {} {h {a b} 1}\nputs $a"), vec![(4, 6)]),
+            (
+                q("catch {try {} on error {} {h {a b} 1}}\nputs $a"),
+                vec![(4, 6)],
+            ),
+            (
+                q("try {h {a b} 1} on error {} {} on ok {} {unset a}\nputs $a"),
+                vec![(4, 6)],
+            ),
+            (q("try {error x} on error {} {h {a b} 1}\nputs $a"), vec![]),
+            (
+                q("catch {try {puts x} on ok {} {h {a b} 1}}\nputs $a"),
+                vec![],
+            ),
+            (
+                q("try {error x} on ok {} - on error {} {h {a b} 1}\nputs $a"),
+                vec![],
+            ),
+            (
+                q("try {} on error {} {} finally {h {a b} 1}\nputs $a"),
+                vec![],
+            ),
+            (
+                q("catch {try {error x} on error {} {h {a b} 1}}\nputs $a"),
+                vec![],
+            ),
+            (
+                q("catch {try {error x} on return {} {h {a b} 1}}\nputs $a"),
+                vec![(4, 6)],
+            ),
+            (
+                q("catch {try {error x} trap X {} {h {a b} 1}}\nputs $a"),
+                vec![(4, 6)],
+            ),
+            (
+                q("catch {try {return} on error {} {h {a b} 1}}\nputs $a"),
+                vec![(4, 6)],
+            ),
+            (
+                q("catch {try {error x} on return {} {} on error {} {h {a b} 1}}\nputs $a"),
+                vec![],
+            ),
+            (
+                q("catch {try {error x} on return {} {}; h {a b} 1}\nputs $a"),
+                vec![(4, 6)],
+            ),
+            (
+                q("catch {try {error x} on return {} {} finally {h {a b} 1}}\nputs $a"),
+                vec![],
+            ),
+        ],
+    );
+}
+
+#[test]
+fn w210_a_caught_helper_that_writes_nothing_still_warns_3084() {
+    let sets = "proc h n {upvar 1 $n v; set v 1}\n";
+    let mut cases = Vec::new();
+    for (procs, caught) in [
+        ("proc h n {upvar 1 $n v; puts $v}\n", "h a"),
+        ("proc h n {upvar 1 $n v; unset -nocomplain v}\n", "h a"),
+        ("proc h n {upvar 1 $n v; error no; set v 1}\n", "h a"),
+        ("proc h n {upvar 1 $n v; return; set v 1}\n", "h a"),
+        (
+            "proc h n {set m [string length $n]; upvar 1 $n v; error $m; set v 1}\n",
+            "h a",
+        ),
+        (
+            "proc h n {return -code error x; upvar 1 $n v; set v 1}\n",
+            "h a",
+        ),
+        (sets, "h a; catch {unset a}"),
+        (sets, "h a; if {[clock seconds]} {unset a}"),
+        (sets, "if {[clock seconds]} {h a}"),
+        (sets, "switch [clock seconds] 1 {h a}"),
+        (sets, "for {set i 0} {$i < 1} {unset a; incr i} {h a}"),
+        (sets, "for {} {1} {h a} {break}"),
+        (sets, "while {1} {return}; h a"),
+        (sets, "foreach i {1 2} {return}; h a"),
+        (sets, "for {set i 0} {$i < 1} {incr i} {return}; h a"),
+    ] {
+        let line = u64::try_from(procs.lines().count()).unwrap() + 2;
+        cases.push((
+            format!("{procs}catch {{{caught}}}\nputs $a\n"),
+            vec![(line, 6)],
+        ));
+        cases.push((
+            format!("{procs}proc q {{}} {{catch {{{caught}}}\nputs $a}}\nq\n"),
+            vec![(line, 6)],
+        ));
+    }
+    let undone = format!("{sets}proc u n {{upvar 1 $n v; unset v}}\n");
+    cases.push((
+        format!("{undone}catch {{h a; u a}}\nputs $a\n"),
+        vec![(4, 6)],
+    ));
+    cases.push((
+        format!("{sets}catch {{if {{[clock seconds]}} {{h a}} else {{h a}}}}\nputs $a\n"),
+        vec![],
+    ));
+    cases.push((
+        format!("{sets}catch {{foreach x [list 1] {{h a}}}}\nputs $a\n"),
+        vec![],
+    ));
+    for caught in [
+        "foreach i {1 2} {if {$i} {continue} else {continue}}; h a",
+        "for {set i 0} {$i < 1} {h a; incr i} {continue}",
+        "foreach i [list] {return}; h a",
+        "while {1} {if {[clock seconds]} {break}; return}; h a",
+        "catch {if {[clock seconds]} {error a} else {error b}}; h a",
+    ] {
+        cases.push((format!("{sets}catch {{{caught}}}\nputs $a\n"), vec![]));
+    }
+    let fails = "proc h n {upvar 1 $n v; set v 1; error no}\n";
+    cases.push((format!("{fails}catch {{h a}}\nputs $a\n"), vec![]));
+    cases.push((
+        format!("{sets}catch {{unset -nocomplain a; h a}}\nputs $a\n"),
+        vec![],
+    ));
+    check_w210(&cases);
+}
+
+#[test]
 fn w210_a_constraint_about_something_else_still_warns_3144() {
     let guarded = |setup: &str, constraint: &str, body: &str| {
         format!(
@@ -2726,6 +2899,84 @@ fn w210_guarded_test_bodies_wait_on_their_constraint_3144() {
         .map(|source| (source, vec![]))
         .chain(warns.into_iter().map(|source| (source, vec![(4, 6)])))
         .chain([(later, vec![(4, 33)])])
+        .collect();
+    check_w210(&cases);
+}
+
+#[test]
+fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
+    let tests = |setup: &str| {
+        format!("package require tcltest\n{setup}\n::tcltest::test t d -body {{\nputs $x\n}}\n")
+    };
+    let earlier = |body: &str| tests(&format!("::tcltest::test s d -body {{{body}}}"));
+    let silent = [
+        tests("set ::x 1"),
+        tests("incr ::x"),
+        tests("if {$argc} {set ::x 1} else {set ::x 2}"),
+        tests("set x 1; if {$argc} {set ::x 2}"),
+        tests("if {![info exists ::x]} return"),
+        tests("::tcltest::test s d -setup {set ::x 1} -body {}"),
+        tests("namespace import ::tcltest::*\ntest s d {set ::x 1} 1"),
+        earlier("set ::x 1"),
+        earlier("set ::x 0; incr ::x"),
+        earlier("if {1} {set ::x 1}"),
+        earlier("catch {set ::x 1}"),
+        earlier("set ::x 1; unset x; set ::x 2"),
+    ];
+    let warns = [
+        tests(""),
+        tests("set ::y 1"),
+        tests("set ::q::x 1"),
+        tests("if {$argc} {set ::x 1}"),
+        tests("set ::x 1; unset ::x"),
+        tests("set ::x 1; if {$argc} {unset ::x}"),
+        earlier("set ::y 1"),
+        earlier("set ::x 1; unset ::x"),
+        earlier("set ::x 1; unset x"),
+        earlier("set x 1; unset ::x"),
+        tests("::tcltest::test s d -body {set ::x 1}\nunset ::x").replacen(
+            "package require tcltest\n",
+            "package require tcltest;",
+            1,
+        ),
+    ];
+    let body = |body: &str, at: Vec<(u64, u64)>| {
+        (
+            format!("package require tcltest\n::tcltest::test t d -body {{\n{body}\n}}\n"),
+            at,
+        )
+    };
+    let cases: Vec<_> = silent
+        .into_iter()
+        .map(|source| (source, vec![]))
+        .chain(warns.into_iter().map(|source| (source, vec![(4, 6)])))
+        .chain([
+            body("set ::x 1; puts $x", vec![]),
+            body("set ::x(a) 1; puts $x(a)", vec![]),
+            body("set x 1; puts $::x", vec![]),
+            body("if {[info exists ::x]} {puts $x}", vec![]),
+            body("if {![info exists ::x]} {puts $x}", vec![(3, 31)]),
+            body("set :::x 1; puts $x", vec![]),
+            body("puts $x; set ::x 1", vec![(3, 6)]),
+            body("set ::x 1; unset ::x; puts $x", vec![(3, 28)]),
+            body("set ::x 1; if {$argc} {unset ::x}; puts $::x", vec![(3, 41)]),
+            body("set x 1; if {$argc} {unset x}; puts $::x", vec![(3, 37)]),
+            body("set ::x 1; if {$argc} {unset ::x; set ::x 2}; puts $::x", vec![]),
+            body("if {$argc} {set ::x 1}; puts $::x", vec![]),
+            body("set ::a(k) 1; if {$argc} {unset ::a}; puts $::a(k)", vec![(3, 44)]),
+            body("set ::a(k) 1; if {$argc} {unset ::a; set ::a(k) 2}; puts $::a(k)", vec![]),
+            // A loop condition reads either spelling's value.
+            body("set ::go 0; while {$::go} {set z 1}; puts $z", vec![(3, 43)]),
+            body("set go 0; while {$::go} {set z 1}; puts $z", vec![(3, 41)]),
+            body("for {set ::i 5} {$::i < 3} {incr ::i} {set z 1}; puts $z", vec![(3, 55)]),
+            body("for {set ::i 0} {$::i < 3} {incr ::i} {set z 1}; puts $z", vec![]),
+            // A procedure's `x` is its own.
+            (
+                "package require tcltest\nproc p {} {\nset ::x 1\n::tcltest::test t d -body {puts $x}\n}\np\n"
+                    .to_owned(),
+                vec![(4, 33)],
+            ),
+        ])
         .collect();
     check_w210(&cases);
 }

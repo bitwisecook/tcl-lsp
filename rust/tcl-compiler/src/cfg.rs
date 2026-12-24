@@ -64,6 +64,10 @@ pub struct BlockId(pub u32);
 
 // Terminators
 
+/// The condition text of a `foreach` header or latch: whether an element is
+/// left. It is no Tcl expression, and its span is the whole command.
+pub(crate) const FOREACH_HAS_NEXT: &str = "<foreach_has_next>";
+
 /// How control leaves a basic block.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Terminator {
@@ -190,6 +194,9 @@ pub struct LoopNode {
     /// Id of the block whose exit state the loop's passes start from: where
     /// a `for`'s start script ends, the entry block for any other loop.
     pub start: BlockId,
+    /// Id of the block a `for`'s step script starts in; `None` for any other
+    /// loop.
+    pub step: Option<BlockId>,
     /// Source span of the original loop statement.
     pub span: Span,
     /// The original loop statement ([`Statement::For`], [`Statement::While`]
@@ -352,6 +359,40 @@ pub(crate) enum DiagnosticCallFrame {
     Caller,
 }
 
+/// One step of a script kept opaque ([`Function::caught_steps`]).
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum CaughtStep {
+    /// A call, with its [`Function::callee_writes`].
+    Call(
+        Box<crate::ir::Statement>,
+        std::collections::BTreeSet<String>,
+    ),
+    /// The script destroys these names.
+    Destroy(Vec<String>),
+    /// One of these scripts runs, or, unless `exhaustive`, none.
+    Arms {
+        /// What each script does.
+        arms: Vec<Vec<CaughtStep>>,
+        /// Whether one is certain to run.
+        exhaustive: bool,
+    },
+    /// The script leaves here.
+    Leave,
+}
+
+impl CaughtStep {
+    /// Make every way out of `steps` lead past them, as a loop or a nested
+    /// `catch` does.
+    pub(crate) fn stay(steps: &mut Vec<Self>) {
+        steps.retain(|step| *step != Self::Leave);
+        for step in steps {
+            if let Self::Arms { arms, .. } = step {
+                arms.iter_mut().for_each(Self::stay);
+            }
+        }
+    }
+}
+
 /// A complete control-flow graph for a single procedure or top-level script.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Function {
@@ -414,6 +455,12 @@ pub struct Function {
     pub(crate) rebound_command_bindings: FxHashSet<Span>,
     /// Post-dispatch effects of literal calls for the read-before-set verdict.
     pub(crate) diagnostic_call_frames: FxHashMap<Span, DiagnosticCallFrame>,
+    /// The names of this frame that a procedure each statement reaches writes
+    /// through `upvar`.
+    pub(crate) callee_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// For each `catch` or `try` kept opaque whose scripts reach such a
+    /// procedure, what they do to those names, in order.
+    pub(crate) caught_steps: FxHashMap<Span, Vec<CaughtStep>>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
@@ -506,6 +553,8 @@ impl Function {
             command_binding_sites: Vec::new(),
             rebound_command_bindings: FxHashSet::default(),
             diagnostic_call_frames: FxHashMap::default(),
+            callee_writes: FxHashMap::default(),
+            caught_steps: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),
@@ -1142,6 +1191,7 @@ mod tests {
             LoopNode {
                 entry_block: for_header,
                 start: for_header,
+                step: None,
                 span: Span::new(0, 30),
                 statement: Statement::For {
                     span: Span::new(0, 30),
