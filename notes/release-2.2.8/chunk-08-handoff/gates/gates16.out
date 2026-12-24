@@ -1,0 +1,9 @@
+rust-check exit 0 03:24Z
+id 900 runs 0 bad
+cc 180 runs 0 bad
+tr 480 runs 10 bad
+nx 980 runs 0 bad
+tcl-registry exit 0 1497 passed 0 failed 03:47Z
+tcl-compiler exit 0 10865 passed 0 failed 03:52Z
+tcl-cli exit 101 651 passed 1 failed 04:24Z
+test an_operand_that_is_nan_keeps_its_error ... FAILED

@@ -1,0 +1,21 @@
+exec(open('cases1.py').read().split('C={')[0])
+C={
+'emptyns':T("proc c {} {apply {{} {incr ::g} {}}}"),
+'badlist':T("proc c {} {catch {apply {{} {incr ::g} a b c}}}"),
+'badlam':T("proc c {} {catch {apply \"\\{\"}}"),
+'badpfx':T("proc c {} {catch {lsort -command \"\\{ x\" {a b}}}"),
+'emptypfx':T("proc c {} {catch {lsort -command {} {a b}}}"),
+'multil':T("proc cmp {a b} {incr ::g; string compare $a $b}\nproc c {} {lsort -command {cmp\n} {a b}}"),
+'semi':T("proc c {} {catch {lsort -command {string compare; incr ::g; #} {a b}}}"),
+'backsl':T("proc cmp {a b} {incr ::g; string compare $a $b}\nproc c {} {lsort -command c\\x6dp {a b}}"),
+'unic':T("proc cmpé {a b} {incr ::g; string compare $a $b}\nproc c {} {lsort -command cmpé {é ü}}"),
+'renlsort':T("rename lsort srt\nproc cmp {a b} {incr ::g; string compare $a $b}\nproc c {} {srt -command cmp {a b}}"),
+'alilsort':T("proc cmp {a b} {incr ::g; string compare $a $b}\ninterp alias {} srt {} lsort -command cmp\nproc c {} {srt {a b}}"),
+'aliapply':T("interp alias {} lam {} apply {{} {incr ::g}}\nproc c {} {lam}"),
+'ownlsort':T("proc lsort {args} {incr ::g}\nproc c {} {lsort -command zz {a b}}"),
+'abslsort':T("proc cmp {a b} {incr ::g; string compare $a $b}\nproc c {} {::lsort -command cmp {a b}}"),
+'abbrev':T("proc cmp {a b} {incr ::g; string compare $a $b}\nproc c {} {lsort -comm cmp {a b}}"),
+'optvar':T("proc cmp {a b} {incr ::g; string compare $a $b}\nproc c {o} {lsort $o cmp {a b}}",'c -command'),
+'optvar2':T("proc cmp {a b} {incr ::g; string compare $a $b}\nproc c {o} {lsort -$o cmp {a b}}",'c command'),
+'optcompv':T("proc cmp {a b} {incr ::g; string compare $a $b}\nproc c {i} {lsort -index $i -command cmp {a b}}",'c 0'),
+}

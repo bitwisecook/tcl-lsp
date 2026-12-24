@@ -1,0 +1,8 @@
+import sys; sys.path.insert(0,'/tmp/claude-0/s/409314351984/scratchpad/review3')
+from lsp import *
+c=L(sys.argv[1]);U="set c [string le| abc]\n"
+for s in ["if {1$a([string le|} {}\n","if {$x$a([string le|} {}\n","if {$x$a([string le|])} {}\n","if {1$a([string le|])} {}\n","if {$x == 1$a([string le|} {}\n","if {$x(1)$a([string le|} {}\n","if {1.$a([string le|} {}\n","if {abc\"$a([string le|} {}\n","if {$x\"$a([string le|} {}\n","if {tru$a([string le|} {}\n","if {true$a([string le|} {}\n","if {$x ? 1 : $a([string le|} {}\n","if {$x::$a([string le|} {}\n","if {1 +$a([string le|} {}\n","if {$x eq$a([string le|} {}\n",
+ "oo::class create C {method m {} {uplevel 1 $x}}\n"+U,"oo::class create C {method m {} {$obj foo}\nmethod n {} {set c [string le| abc]}}\n","proc p {x} {uplevel 1 $x}\noo::class create C {method n {} {set c [string le| abc]}}\n","proc p {x} {uplevel 1 $x}\nputs [uplevel 1 {set c [string le| abc]}]\n","proc p {x} {uplevel 1 $x}\nnamespace eval n {proc q {} {set c [string le| abc]}}\n","rename foo bar\n"+U,"namespace eval n {namespace path ::m}\n"+U,"namespace import ::m::*\n"+U,"namespace eval n {namespace import ::m::*}\n"+U,"namespace eval n {namespace import ::m::*}\nputs [apply {{} {set c [string le| abc]}}]\n",
+ "puts [eval {rename string {}; set c [string le| abc]}]\n","puts [namespace eval n {proc string {a b} {}}]\nnamespace eval n {set c [string le| abc]}\n","puts [eval {rename string mystr}]\n"+U,"if {$a([rename string {}]) > 1} {}\n"+U,
+ "eval {set c [string le| abc]\n","eval {if {$a([string le|} {}}\n","if {1} {eval {if {$a([string le|} {}}}\n"]:
+    print(comp(c,s)[0],repr(s))

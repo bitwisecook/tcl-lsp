@@ -1,0 +1,12 @@
+head 03ecd48036 08:28Z
+rust-check exit 0 09:00Z
+id 900 runs 0 bad
+cc 180 runs 0 bad
+tr 480 runs 0 bad
+nx 980 runs 0 bad
+tw 180 runs 0 bad
+ch 200 runs 0 bad
+run 4720 runs 0 bad
+F 300 runs 0 bad
+tcl-registry exit 0 1497 passed 0 failed 09:50Z
+tcl-compiler exit 0 10870 passed 0 failed 09:56Z

@@ -1,0 +1,27 @@
+exec(open('cases1.py').read().split('C={')[0])
+def F(p,call='c 1'): return p+f"\nproc main {{}} {{set ::g 1; {call}; return $::g}}\nset g 1\n{call}\nputs $g\nputs [main]\n"
+C={
+'F_helper':F("proc init {vn} {upvar 1 $vn v; set v 0}\nproc c {x} {init total; incr total $x; return $total}"),
+'F_opts':F("proc parse {vn args} {upvar 1 $vn o; array set o $args}\nproc c {x} {parse opts -a 1; return $opts(-a)}"),
+'F_optsexp':F("proc parse {vn args} {upvar 1 $vn o; array set o $args}\nproc c {args} {parse opts {*}$args; return [array size opts]}"),
+'F_lsortexp':F("proc c {args} {lsort {*}$args {b a}}",'c -unique'),
+'F_forward':F("proc get {vn} {upvar 1 $vn v; return $v}\nproc c {vn} {upvar 1 $vn x; return [get x]}",'set k 3; c k'),
+'F_foreach':F("proc init {vn} {upvar 1 $vn v; set v 0}\nproc c {x} {foreach n {a b} {init $n}; return $a$b}"),
+'F_readonly':F("proc get {vn} {upvar 1 $vn v; return $v}\nproc c {x} {set loc 4; set n loc; return [get $n]}"),
+'F_coro':F("proc gen {} {yield; return 1}\nproc c {x} {coroutine co gen; co}"),
+'F_apply':F("proc c {x} {apply {{a} {set b $a; incr b}} $x}"),
+'F_applyc':F("proc c {x} {set k 2; apply [list {a} {incr a}] $x}"),
+'F_after':F("proc tick {} {set x 1}\nproc c {x} {after 1000000 tick}"),
+'F_afterl':F("proc tick {n} {set x $n}\nproc c {x} {after 1000000 [list tick $x]}"),
+'F_dict':F("proc c {x} {dict for {k v} {a 1} {set $k $v}; return $a}"),
+'F_ns':"namespace eval ns {variable n 0}\nset ns::n 1\nputs $ns::n\nproc q {} {set ns::m 2; return $ns::m}\nputs [q]\n",
+'F_ns2':"namespace eval ns {}\nset ns::a 3\nset ns::b 4\nputs [expr {$ns::a*$ns::b}]\n",
+'F_ns3':"namespace eval ns {}\nset ::ns::a 3\nset ::ns::b 4\nputs [expr {$::ns::a*$::ns::b}]\n",
+'F_lsortint':F("proc c {x} {lsort -integer -decreasing {3 1}}"),
+'F_regsub':F("proc up {m} {string toupper $m}\nproc c {x} {regsub -all -command {a} abca up}"),
+'regsubcmd':T("proc up {m} {incr ::g; string toupper $m}\nproc c {} {regsub -all -command {a} abca up}"),
+'regsubcmdr':"proc up {m} {return $::g}\nproc q {} {set ::g 1; set x [regsub -command a abc up]; set ::g 2; return $x}\nputs [q]\n",
+'regsubcmdl':T("proc c {} {regsub -all -command {a} abca {apply {{m} {incr ::g; return x}}}}"),
+'regsubcmdn':T("proc up {n m} {bump $n; return $m}\nproc c {} {regsub -all -command {a} abca {up ::g}}"),
+'regsubcmdns':N+"proc up {m} {ns::inc}\nproc q {} {set ns::n 1; regsub -command a a up; return $ns::n}\nputs [q]\n",
+}

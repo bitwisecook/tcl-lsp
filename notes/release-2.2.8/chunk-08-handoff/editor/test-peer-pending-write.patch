@@ -1,0 +1,119 @@
+--- a/rust/tcl-lsp-server/src/lib.rs
++++ b/rust/tcl-lsp-server/src/lib.rs
+@@ -38980,17 +38980,27 @@
+
+     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+     async fn substitution_completion_retries_a_pending_salsa_write() {
+-        use salsa::Database as _;
++        assert_substitution_completion_retries_pending_write(false).await;
++    }
++
++    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
++    async fn substitution_completion_retries_a_peer_cancelled_by_pending_write() {
++        assert_substitution_completion_retries_pending_write(true).await;
++    }
++
++    async fn assert_substitution_completion_retries_pending_write(peer_owns_analysis: bool) {
+         use std::sync::atomic::{AtomicUsize, Ordering};
+         use std::time::Duration;
+
+         let timeout = Duration::from_secs(30);
+         let read_started = Arc::new(tokio::sync::Notify::new());
++        let waiting_for_peer = Arc::new(tokio::sync::Notify::new());
+         let (pending_write, release_reader) = std::sync::mpsc::channel();
+         let release_reader = std::sync::Mutex::new(release_reader);
+         let analyses = Arc::new(AtomicUsize::new(0));
+         let db = tcl_lsp_db::TclDatabase::with_salsa_events({
+             let read_started = Arc::clone(&read_started);
++            let waiting_for_peer = Arc::clone(&waiting_for_peer);
+             let analyses = Arc::clone(&analyses);
+             move |event| match event.kind {
+                 salsa::EventKind::WillExecute { database_key }
+@@ -39003,6 +39013,11 @@
+                         .unwrap()
+                         .recv_timeout(timeout)
+                         .expect("the writer must raise Salsa's cancellation flag");
++                }
++                salsa::EventKind::WillBlockOn { database_key, .. }
++                    if format!("{database_key:?}").contains("file_analysis_incremental") =>
++                {
++                    waiting_for_peer.notify_one();
+                 }
+                 // Salsa emits this event after setting its flag and before
+                 // waiting for the completion snapshot to drop.
+@@ -39034,20 +39049,14 @@
+             partial_result_params: PartialResultParams::default(),
+             context: None,
+         };
+-        let request = crate::rt::spawn({
+-            let backend = Arc::clone(&backend);
+-            let params = params.clone();
+-            async move { backend.completion(params).await.unwrap().unwrap() }
+-        });
+-        crate::rt::timeout(timeout, read_started.notified())
+-            .await
+-            .expect("completion must reach incremental analysis");
+-        backend
+-            .db
+-            .lock()
+-            .await
+-            .synthetic_write(salsa::Durability::LOW);
+-        let first = crate::rt::timeout(timeout, request).await.unwrap().unwrap();
++        let first = complete_during_salsa_write(
++            &backend,
++            &params,
++            &read_started,
++            peer_owns_analysis.then_some(waiting_for_peer.as_ref()),
++            timeout,
++        )
++        .await;
+         let CompletionResponse::Array(items) = &first else {
+             panic!("expected completion items, got {first:?}");
+         };
+@@ -39065,6 +39074,46 @@
+             analyses.load(Ordering::Relaxed),
+             analyses_before_warm_completion
+         );
++    }
++
++    async fn complete_during_salsa_write(
++        backend: &Arc<Backend>,
++        params: &CompletionParams,
++        read_started: &tokio::sync::Notify,
++        waiting_for_peer: Option<&tokio::sync::Notify>,
++        timeout: std::time::Duration,
++    ) -> CompletionResponse {
++        use salsa::Database as _;
++
++        let owner = if waiting_for_peer.is_some() {
++            let owner = backend
++                .db_file_analysis_handle(&params.text_document_position.text_document.uri)
++                .await
++                .unwrap();
++            crate::rt::timeout(timeout, read_started.notified())
++                .await
++                .expect("the peer must own the analysis before completion requests it");
++            Some(owner)
++        } else {
++            None
++        };
++        let request = crate::rt::spawn({
++            let backend = Arc::clone(backend);
++            let params = params.to_owned();
++            async move { backend.completion(params).await.unwrap().unwrap() }
++        });
++        crate::rt::timeout(timeout, waiting_for_peer.unwrap_or(read_started).notified())
++            .await
++            .expect("completion must reach incremental analysis");
++        backend
++            .db
++            .lock()
++            .await
++            .synthetic_write(salsa::Durability::LOW);
++        if let Some(owner) = owner {
++            assert!(owner.await.unwrap().is_none(), "the peer must be cancelled");
++        }
++        crate::rt::timeout(timeout, request).await.unwrap().unwrap()
+     }
+
+     /// The inline closed-file republish must not memoise the deep compiler

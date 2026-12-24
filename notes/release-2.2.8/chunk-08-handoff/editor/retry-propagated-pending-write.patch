@@ -1,0 +1,35 @@
+--- a/rust/tcl-lsp-server/src/lib.rs
++++ b/rust/tcl-lsp-server/src/lib.rs
+@@ -12158,7 +12158,9 @@
+             let config = self.resolved_db_config(uri).await;
+             let snapshot = self.db.snapshot("event_substitution_completion").await;
+             let read = crate::rt::spawn_blocking(move || {
+-                salsa::Cancelled::catch(|| {
++                use salsa::Database as _;
++
++                let read = salsa::Cancelled::catch(|| {
+                     let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
+                     let sites = if config.spec_pack_key(&*snapshot) == overlay {
+                         tcl_lsp_db::file_event_substitutions(&*snapshot, file, config, generation)
+@@ -12166,7 +12168,20 @@
+                         Arc::default()
+                     };
+                     (analysis, sites)
+-                })
++                });
++                // A peer query unwinding for a pending write can propagate a
++                // panic to its waiters. This snapshot keeps that write pending
++                // until it drops, so probe it before deciding to retry.
++                if matches!(&read, Err(salsa::Cancelled::PropagatedPanic))
++                    && matches!(
++                        salsa::Cancelled::catch(|| snapshot.unwind_if_revision_cancelled()),
++                        Err(salsa::Cancelled::PendingWrite)
++                    )
++                {
++                    Err(salsa::Cancelled::PendingWrite)
++                } else {
++                    read
++                }
+             })
+             .await
+             .ok()?;

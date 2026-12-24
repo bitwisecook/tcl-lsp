@@ -1,0 +1,2 @@
+source scripts/dev/agent-build-env.sh
+export CARGO_PROFILE_DEV_OPT_LEVEL=1 CARGO_PROFILE_TEST_OPT_LEVEL=1 CARGO_INCREMENTAL=0

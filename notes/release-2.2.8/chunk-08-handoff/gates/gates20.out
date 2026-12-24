@@ -1,0 +1,9 @@
+head a92f4a9a45
+test a_store_moves_into_a_branch_past_a_condition_that_only_reads ... ok
+test an_unbraced_later_condition_reads_what_was_set_before_the_first_test ... ok
+test a_condition_that_only_reads_keeps_the_clauses ... ok
+test an_unbraced_later_condition_runs_before_the_first_test ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.68s
+
+rust-check exit 0 06:31Z
