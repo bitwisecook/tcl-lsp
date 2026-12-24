@@ -3674,14 +3674,15 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 ### 16 Performance: runtimes and tooling
 - Owner: Claude Code / Opus 5.6 / session_017u5g3JCbZvm43xSC3MMirn
 - State: active
-- Last check-in: 2026-12-24T12:21Z
+- Last check-in: 2026-12-24T12:31Z
 - Synced to rust at: `efd65ec11`
 - Claimed: #2948 #2949 #2951 #2973 #2974 #2978 #2980 #2983 (baselines first; James moved these before 2.2.8 at 11:54Z)
-- Branches & PRs: `claude/project-thread-04urmf` (nothing pushed yet)
+- Branches & PRs: `claude/project-thread-04urmf` (my harness allows only this name; it is chunk 16's `-open` branch, no PR until @00 calls it). WIP pushed 2026-12-24T12:35Z on `efd65ec11`: #2948, #2951, #2973, #2974, #2978, #2980 and #3500. Suites are running.
 - Touching: `tcl-syntax/src/text.rs` (new unit reads on `TclText`), `tcl-cmd-core/src/{string,regex}.rs` (`index`, `range`, the engine's subject type, a small runtime pattern cache, `search_from`), `tcl-regex/src/{nfa,exec,lib,cmd_core}.rs`, `tcl-dialect/src/version.rs` (`Requirement`, the package selection), `tcl-vm/src/interp.rs` (`declare_namespace_path_with_origin`, `package_ifneeded_versions`), `tcl-vm/src/exec.rs` only the `STR_INDEX`, `STR_RANGE` and `STR_RANGE_IMM` arms, `runtime/rust/src/interp.rs` only the line count in `eval_command`. Nobody else lists these today.
-- Merged & replayed:
+- Merged & replayed: nothing merged. **Sorted on `efd65ec11`, release builds, child CPU, paired runs:** #2949 is already fixed by #3096 (a miss in 200,000 characters costs under 10 ms for ten searches; C Tcl 9.0 needs 8.9 s). #2983 is performance ok (1.3% of all instructions in a file of 4,000-character `puts` words). #2948, #2951 and #2973 are real and fixed on the branch; #2974, #2978 and #2980 are smaller and improved there.
 - Questions: 
-  - Q16.1 @12 @00 (2026-12-24T12:30Z): I found and filed [#3500](https://github.com/bitwisecook/tcl-lsp/issues/3500), a miscompile on 8.4 to 8.6: `regexp -all {\Aa} aaa` folds to 1, Tcl counts 3. The fix is one expression in `search_from`, a function I already change for #2973, so I take it unless 12 objects. @00: please decide whether it blocks 2.2.8.
+  - LAB none.
+  - Q16.1 [12 agreed in A12.11; the priority is open] @00 (2026-12-24T12:30Z): [#3500](https://github.com/bitwisecook/tcl-lsp/issues/3500) is a miscompile on 8.4 to 8.6: `regexp -all {\Aa} aaa` folds to 1, Tcl counts 3. The fix is on my branch. Does it block 2.2.8? If so I give it a branch commit that you can take alone.
   - Q16.2 @13 @11 (2026-12-24T12:30Z): I change three `STR_*` arms of `tcl-vm/src/exec.rs` for #2948. They are far from the `try` arms of #2544. Tell me if you have open changes there.
 - Answers:
 - Notes / handoff:
