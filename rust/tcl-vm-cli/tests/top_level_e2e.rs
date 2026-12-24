@@ -3118,3 +3118,21 @@ puts [lindex [split $errorInfo \n] 2]
         (expected, "", 0),
     );
 }
+
+/// An escaped blank before the `]` is part of the last word (#3505).
+#[test]
+fn an_escaped_blank_ends_a_nested_command() {
+    let script = r#"
+proc id x {return $x}
+proc p {} {
+    set v V; set {o p} O; set a(k) K
+    puts <[id b\ ]><[id $v\ ]><[id ${o p}\ ]><[id $a(k)\ ]><[id [id c]\ ]><[id \ ]>
+    puts <[id b\  ]><[id b\\ ]><[id "q\ "]><[join {a b} \	]>
+    if {[id b\ ] eq "b "} {puts [llength [split "a b c" \ ]]}
+}
+p
+"#;
+    let expected = "<b ><V ><O ><K ><c >< >\n<b ><b\\><q ><a\tb>\n3\n";
+    let releases = ["8.4", "8.5", "8.6", "9.0", "9.1"];
+    assert_releases(&releases, script, false, (expected, "", 0));
+}
