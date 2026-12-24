@@ -2436,6 +2436,16 @@ fn socket_server_form_counts_only_its_port_as_positional() {
         has_code("socket -server accept", "tcl8.6", "E002"),
         "the server form still requires its port"
     );
+    // tclsh 8.4.20 to 9.1.0 read the options of a server socket in any order.
+    assert!(
+        !has_code("socket -myaddr h -server accept 1234", "tcl8.6", "E002"),
+        "the option selects the form wherever it stands"
+    );
+    assert!(has_code(
+        "socket -myaddr h -server accept",
+        "tcl8.6",
+        "E002"
+    ));
     assert!(
         !has_code("socket example.com 80", "tcl8.6", "E002"),
         "the client form still accepts host and port"

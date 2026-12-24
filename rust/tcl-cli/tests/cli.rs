@@ -6119,3 +6119,42 @@ fn diag_interval_w230_reads_only_substituted_words_in_order_2954() {
         );
     }
 }
+
+/// `-dict` takes the place of the name and value words of `set_property` and
+/// `add_hw_probe_enum`, and of the objects of `apply_bd_automation` (UG835).
+/// The calls are the guide's own (#3546).
+#[test]
+fn a_vivado_dict_option_replaces_positional_words_3546() {
+    let missing = |call: &str| {
+        let out = run_tcl_allow_failure(&[
+            "diag",
+            "--json",
+            "--dialect",
+            "xilinx-eda-tcl",
+            "--source",
+            call,
+        ]);
+        String::from_utf8_lossy(&out).contains("\"E002\"")
+    };
+    for call in [
+        "set_property -dict \"POST_CRC enable POST_CRC_ACTION correct_and_continue\" [current_design]",
+        "set_property -dict {PACKAGE_PIN W5 IOSTANDARD LVCMOS33} [get_ports clk]",
+        "set_property -quiet -dict {PACKAGE_PIN W5} [get_ports clk]",
+        "set_property internal_vref {0.75} [get_iobanks 0]",
+        "add_hw_probe_enum -dict {ZERO eq5'h00 RED eq5'h12} [get_hw_probes op1]",
+        "add_hw_probe_enum -no_gui_update -dict {ZERO eq5'h00} [get_hw_probes op1]",
+        "apply_bd_automation -rule xilinx.com:bd_rule:board -dict {/net1 {WIDTH 32}}",
+    ] {
+        assert!(!missing(call), "{call}");
+    }
+    for call in [
+        "set_property -dict {PACKAGE_PIN W5}",
+        "set_property PACKAGE_PIN [get_ports clk]",
+        "set_property -quiet PACKAGE_PIN W5",
+        "add_hw_probe_enum -dict {ZERO eq5'h00}",
+        "add_hw_probe_enum ZERO [get_hw_probes op1]",
+        "apply_bd_automation -rule xilinx.com:bd_rule:board",
+    ] {
+        assert!(missing(call), "{call}");
+    }
+}

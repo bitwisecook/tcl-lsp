@@ -244,6 +244,12 @@ command add_hw_probe_enum {
     option -quiet -detail {Ignore command errors.}
     option -verbose -detail {Suspend message limits during command execution.}
 
+    refine dict {
+        # UG835: -dict stands in place of the name and value arguments.
+        selector {-dict} -exact
+        arity 1..
+    }
+
     form Default {add_hw_probe_enum ?-no_gui_update? ?-dict name_value_pairs? ?-quiet? ?-verbose? name value hw_probe}
 
     hover {
@@ -629,6 +635,12 @@ command apply_bd_automation {
            -detail {A list of settings that apply to all objects in this rule.}
     option -quiet -detail {Ignore command errors.}
     option -verbose -detail {Suspend message limits during command execution.}
+
+    refine dict {
+        # UG835: -dict stands in place of the objects argument.
+        selector {-dict} -exact
+        arity 0..
+    }
 
     form Default {apply_bd_automation -rule rule_id ?-config param_value_pairs? ?-dict object_param_pairs? ?-opts settings? ?-quiet? ?-verbose? objects}
 
@@ -18085,6 +18097,12 @@ command set_property {
            -detail {A list of name and value pairs of properties to set on the object with a single command, enclosed in quotes or braces; not valid with the name and value arguments.}
     option -quiet -detail {Ignore command errors.}
     option -verbose -detail {Suspend message limits during command execution.}
+
+    refine dict {
+        # UG835: the name and value arguments are not valid with -dict.
+        selector {-dict} -exact
+        arity 1..
+    }
 
     form Default {set_property ?-dict name_value_pairs? ?-quiet? ?-verbose? name value objects}
 
