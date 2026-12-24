@@ -5857,6 +5857,7 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
                     let trace_facts = crate::compilation_unit::ModuleTraceFacts {
                         traced_variables: &traced_variables,
                         has_dynamic_variable_trace: req.has_dynamic_variable_trace,
+                        has_computed_variable_trace: req.has_dynamic_variable_trace,
                         deferred_writes: &req.analysis_context.deferred_writes,
                     };
                     let fu = FunctionUnit::build_with_param_constants_and_classes(
