@@ -293,6 +293,19 @@ fn a_nested_script_that_replaces_a_value_first_reads_no_taint() {
     }
 }
 
+/// Check the taint warnings of each `(before, line, codes)`.
+fn assert_taints<const N: usize>(cases: [(&str, &str, Vec<&str>); N]) {
+    for (held, line, expected) in cases {
+        let source = format!("proc p {{c}} {{\n{held}\n{line}\n}}\n");
+        let found: Vec<_> = diagnostics_at(&source, "tcl8.6", &[])
+            .into_iter()
+            .map(|(_, _, code)| code)
+            .filter(|code| code.starts_with("T10"))
+            .collect();
+        assert_eq!(found, expected, "{source}");
+    }
+}
+
 /// Each word of a statement is judged by what its place holds when the word is
 /// read, before or after the statement's scripts, and a name keeps what the
 /// scripts and the statement's own command leave in it.
@@ -353,6 +366,15 @@ fn a_statements_own_words_are_judged_beside_its_scripts() {
             "list $a [if 1 {set x(2) 1; list 1}]\neval $x(1)",
             vec![],
         ),
+    ];
+    assert_taints(cases);
+}
+
+/// The same where the script is inside another, or in the words of a
+/// condition, a loop or a `switch`, and for names with two spellings.
+#[test]
+fn a_script_is_judged_wherever_it_stands() {
+    let cases = [
         // A script in a script.
         (
             "gets stdin a; gets stdin b",
@@ -407,15 +429,7 @@ fn a_statements_own_words_are_judged_beside_its_scripts() {
         // A name only a quoted word can spell.
         (r"gets stdin {b\c}", r"puts [if 1 {set {b\c} 1}]", vec![]),
     ];
-    for (held, line, expected) in cases {
-        let source = format!("proc p {{c}} {{\n{held}\n{line}\n}}\n");
-        let found: Vec<_> = diagnostics_at(&source, "tcl8.6", &[])
-            .into_iter()
-            .map(|(_, _, code)| code)
-            .filter(|code| code.starts_with("T10"))
-            .collect();
-        assert_eq!(found, expected, "{source}");
-    }
+    assert_taints(cases);
 }
 
 /// A procedure or alias with the builtin's name takes the script as data, and
