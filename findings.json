@@ -3008,9 +3008,9 @@
   {
     "key": "C368",
     "github_issue": 3254,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive: `set` with a backslash-escaped variable name does not count as setting it",
-    "evidence": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3254)"
+    "evidence": "PR #3414 merged at `rust` `37afd8cec2`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-37afd8cec/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3254#issuecomment-8043198503). Issue closed."
   },
   {
     "key": "C369",
@@ -3106,9 +3106,9 @@
   {
     "key": "C382",
     "github_issue": 3337,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Miscompile and false W220: a variable read in the array index of a `return` value is not counted as read",
-    "evidence": "Filed by chunk 02 from the independent review of #3295. Miscompiles when unreachable code after the `return` returns the same variable (O109), also in v2.2.7; otherwise a wrong hint. Milestone asked in Q02.17. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3337)"
+    "evidence": "PR #3414 merged at `rust` `37afd8cec2`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-37afd8cec/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3337#issuecomment-8043195549). Issue closed."
   },
   {
     "key": "C383",
@@ -3141,9 +3141,9 @@
   {
     "key": "C387",
     "github_issue": 3368,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Miscompile: O109 deletes a store that is read only in `return [proc [expr {…}]]`",
-    "evidence": "(2.2.8), A00.113. One PR with #3337, branch `claude/2.2.8-02-3337`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3368)"
+    "evidence": "PR #3414 merged at `rust` `37afd8cec2`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-37afd8cec/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3368#issuecomment-8043196250). Issue closed."
   },
   {
     "key": "C388",
@@ -3155,9 +3155,9 @@
   {
     "key": "C389",
     "github_issue": 3372,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Miscompile: `set \\x6e 5` is not seen as writing `n`",
-    "evidence": "(2.2.8), A00.113. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3372)"
+    "evidence": "Duplicate of #3383. PR #3414 merged at `rust` `37afd8cec2`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-37afd8cec/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3383). Issue closed."
   },
   {
     "key": "C390",
@@ -3197,16 +3197,16 @@
   {
     "key": "C395",
     "github_issue": 3375,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "O126 deletes an array element that is read through an escaped index",
-    "evidence": "(2.2.8). Chunk 02, with #3372; fix on `claude/2.2.8-02-3372`, not yet in a PR. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3375)"
+    "evidence": "PR #3414 merged at `rust` `37afd8cec2`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-37afd8cec/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3375#issuecomment-8043196976). Issue closed."
   },
   {
     "key": "C396",
     "github_issue": 3383,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "A variable name written with a backslash escape is not seen as that variable (O100, O109)",
-    "evidence": "(2.2.8). Chunk 02, with #3372; fix on `claude/2.2.8-02-3372`, not yet in a PR. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3383)"
+    "evidence": "PR #3414 merged at `rust` `37afd8cec2`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-37afd8cec/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3383#issuecomment-8043197779). Issue closed."
   },
   {
     "key": "C397",
@@ -3246,16 +3246,16 @@
   {
     "key": "C402",
     "github_issue": 3422,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "A store is deleted (O108) while the store that reads it is kept, because of a rewrite in another procedure",
-    "evidence": "Unmarked, agreed by the steward (A00.140, A00.144); same in v2.2.7. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3422)"
+    "evidence": "PR #3414 merged at `rust` `37afd8cec2`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-37afd8cec/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3422#issuecomment-8043201658). Issue closed."
   },
   {
     "key": "C403",
     "github_issue": 3423,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "O109 deletes a store read only in a braced word of a multi-word `expr` (`expr {$k} + 1`)",
-    "evidence": "Unmarked, agreed by the steward (A00.140, A00.144); same in v2.2.7. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3423)"
+    "evidence": "PR #3414 merged at `rust` `37afd8cec2`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-37afd8cec/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3423#issuecomment-8043200936). Issue closed."
   },
   {
     "key": "C404",
@@ -3393,16 +3393,16 @@
   {
     "key": "C423",
     "github_issue": 3463,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Miscompile: a write in a brace group after a space in a `subst` template is not seen (`subst {x {[set i 7]}}`)",
-    "evidence": "Reproduced on Tcl 8.4 to 9.1. Unmarked until the steward decides. Found by chunk 02. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3463)"
+    "evidence": "PR #3414 merged at `rust` `37afd8cec2`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-37afd8cec/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3463#issuecomment-8043199284). Issue closed."
   },
   {
     "key": "C424",
     "github_issue": 3464,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Miscompile: O109 deletes a store read in the array index of `return -code … $a([expr {$k}])` when dead code after it reads the variable",
-    "evidence": "Reproduced on Tcl 8.4 to 9.1. Unmarked until the steward decides. Found by chunk 02. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3464)"
+    "evidence": "PR #3414 merged at `rust` `37afd8cec2`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-37afd8cec/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3464#issuecomment-8043200092). Issue closed."
   },
   {
     "key": "C425",
@@ -3414,16 +3414,16 @@
   {
     "key": "C426",
     "github_issue": 3466,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false negative: `subst -nocommands` is read as if it ran the commands in its template",
-    "evidence": "Reproduced on Tcl 8.4 to 9.1. Unmarked until the steward decides. Found by chunk 02. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3466)"
+    "evidence": "PR #3414 merged at `rust` `37afd8cec2`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-37afd8cec/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3466#issuecomment-8043203292). Issue closed."
   },
   {
     "key": "C427",
     "github_issue": 3467,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive: `catch {info exists x}` counts as a read of `x`",
-    "evidence": "Reproduced on Tcl 8.4 to 9.1. Unmarked until the steward decides. Found by chunk 02. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3467)"
+    "evidence": "PR #3414 merged at `rust` `37afd8cec2`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-37afd8cec/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3467#issuecomment-8043204154). Issue closed."
   },
   {
     "key": "C428",
@@ -3557,5 +3557,19 @@
     "status": "verified complete",
     "title": "TclVM miscompile: an escaped space at the end of a nested command is read as a backslash (`[split $line \\ ]`) (2.2.8)",
     "evidence": "PR #3522 merged at `rust` `693f14fdf`. Clean merge build: 260 of 260 runs match (74 were wrong before the merge). [Receipts](notes/3439/chunk13/merged-693f14fdf/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3505#issuecomment-8040499952). Issue closed."
+  },
+  {
+    "key": "C447",
+    "github_issue": 3373,
+    "status": "verified complete",
+    "title": "W210 false negative: `regsub b $n X n` and `lassign $n n` read an unset variable",
+    "evidence": "PR #3414 merged at `rust` `37afd8cec2`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-37afd8cec/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3373#issuecomment-8043202463). Issue closed."
+  },
+  {
+    "key": "C448",
+    "github_issue": 3513,
+    "status": "verified complete",
+    "title": "False W210 since #3391: a loop variable set by an object method (`$t walk root n {…}`) (2.2.8)",
+    "evidence": "PR #3414 merged at `rust` `37afd8cec2`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-37afd8cec/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3513#issuecomment-8043204893). Issue closed."
   }
 ]

@@ -1,0 +1,46 @@
+3337 ok  ('one\n', '') 
+3368 ok  ('6\n', '') 
+3372 ok  ('5\n', '') 
+3375 ok  ('1\n', '') 
+3383 ok  ('5\n', '') 
+3383 ok  ('4\n', '') 
+3383 ok  ('3\n4\n', '') 
+3383 ok  ('1\n', '') 
+3383 ok  ('5\n', '') 
+3383 ok  ('5\n', '') 
+3463 ok  ('7\n', '') 
+3463 ok  ('1\n', '') 
+3463 ok  ('7\n', '') 
+3463 ok  ('1\n', '') 
+3463 ok  ('x {1}\n1\n', '') 
+3463 ok  ('a;1\n1\n', '') 
+3463 ok  ('x #1\n1\n', '') 
+3464 ok  ('x\n', '') 
+3464 ok  ('x\n', '') 
+3464 ok  ('x\n', '') 
+3423 ok  ('2\n\n', '') 
+3423 ok  ('2\n\n', '') 
+3423 ok  ('3\n\n', '') 
+3423 ok  ('2\n\n', '') 
+3423 ok  ('x2\n', '') 
+3423 ok  ('2\n', '') 
+3423 ok  ('1\n\n', '') 
+3422 ok  ('z\n', '') 
+3337 tcl8.6 ok  [] expected []
+3337 tcl8.6 ok  [] expected []
+3337 tcl8.6 ok  [] expected []
+3337 tcl8.6 ok  ['W210 u'] expected ['W210 u']
+3337 tcl8.6 ok  [] expected []
+3254 tcl8.6 ok  [] expected []
+3375 tcl8.6 ok  [] expected []
+3373 tcl8.6 ok  ['W210 n'] expected ['W210 n']
+3373 tcl8.6 ok  ['W210 n'] expected ['W210 n']
+3373 tcl8.6 ok  ['W210 n'] expected ['W210 n']
+3466 tcl8.6 ok  ['W210 i'] expected ['W210 i']
+3466 tcl8.6 ok  ['W210 i'] expected ['W210 i']
+3466 tcl8.6 ok  [] expected []
+3467 tcl8.6 ok  [] expected []
+3467 tcl8.6 ok  [] expected []
+3513 tcl8.6 ok  [] expected []
+3513 tcl8.6 ok  [] expected []
+all right
