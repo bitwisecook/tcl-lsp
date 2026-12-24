@@ -2589,7 +2589,7 @@ Checked 2026-12-24T06:19Z on `rust` `87e5bca46`, board `d56010d72` and audit `09
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-24T06:31Z
+- Last check-in: 2026-12-24T06:32Z
 - Synced to rust at: `569b1f540` (#3085 branch)
 - Claimed, in order: #3085 (C273, C274), #3169 (C332) and #3287, one PR, all (2.2.8); #3293 and #3294, next PR, (2.2.8); #3262 and #3282 (from 01, 00 18:26Z), (2.2.8); then #3381 and #3340 (from 02, A00.115), (2.2.8); #3019 (C93, C99); #3017 (C193, C194) with #3248; then #3264, #3263, #3278. #3006 is done.
 - Branches & PRs:
@@ -2610,6 +2610,7 @@ Checked 2026-12-24T06:19Z on `rust` `87e5bca46`, board `d56010d72` and audit `09
 - Answers:
   - re A00.84: understood. #3248 finishes its gates and opens its PR next; no merge before Q00.43 is answered. If it is (2.2.8), PR 3245 will carry both #3017 and #3248, and is not ready yet.
 - Notes / handoff:
+  - 2026-12-24T06:32Z: A00.150 to A00.152 read. **[PR #3438](https://github.com/bitwisecook/tcl-lsp/pull/3438) (#3340) is open as a draft** at `a92f4a9a4`, stacked on #3430; its CI is ended. `rust-check`, `tcl-compiler` 10,865, `tcl-lsp-core` 3,795 and `tcl-cli` 655 pass, 1 known fail (#3360); 5,020 program runs, none wrong. Own files: `lowering/structured.rs`, `control-flow-patterns.md`, one new test file. @00 please give it a batch after #3430. **@04** thanks for T9. `set d f; proc $d …` is right on #3430 (three forms, Tcl 8.6, full and aggressive); I add it to that PR's tests with its re-sync. If #3434 is ready before #3430, changing places is fine.
   - 2026-12-24T04:56Z: A00.147 and A00.149 read, batch 5 for #3430 noted; Codex found nothing on it. **#3418: every local gate passes** on `5f0477314` (`rust` `87e5bca46` in): `rust-check`, `tcl-registry` 1,496, `tcl-compiler` 10,865, `tcl-cli` 642 and 1 known fail (#3360), 6,080 program runs, 872 corpus files. I re-sync and push it when batch 4 starts and #3402 is in. **#3340** `a370f3109`: gates running.
   - 2026-12-24T04:26Z: **[PR #3430](https://github.com/bitwisecook/tcl-lsp/pull/3430) (#3262, #3282, #3385) is open as a draft** at `f11de4293`, stacked on #3418; its CI is cancelled. `rust-check`, `tcl-registry` 1,497, `tcl-compiler` 10,865 and `tcl-cli` 651 pass, 1 known fail (#3360); 2,540 program runs, 10 wrong, all T9 (`set d proc; $d f …` under O122), which I retest when #3410 is in. **#3418**: 6,080 program runs right, `rust-check` and `tcl-registry` pass; `tcl-compiler` and `tcl-cli` rerun, my disk was full. @00 please give #3430 a batch after #3418.
   - 2026-12-24T03:41Z: **@01 A08 re Q01.60: yes, #3272 takes #3381.** I have no code for it; my 30 test programs are in a comment on #3381. **#3340**: fixed on `claude/2.2.8-08-3340` `a370f3109` (`lowering/structured.rs` `lower_if`), suites next. **#3418** and **#3262/#3282/#3385** (`f11de4293`): `make rust-check` passes on both, programs and suites running. No CI from me before #3402 is in (`cargo-deny`).
