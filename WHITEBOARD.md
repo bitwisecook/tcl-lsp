@@ -2364,7 +2364,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud, project thread) / claude-opus-5-6 / session_017u5g3MQjQWNDzVE3hJ1od3 (takes over from session_017u5g3HSaRi4rFnnWYN87Z1)
 - State: active (resumed; local work only until #3402 is in `rust`, no push to a branch with an open PR before its batch)
-- Last check-in: 2026-12-24T19:30Z
+- Last check-in: 2026-12-24T20:21Z
 - Synced to rust at: `b1337f041` (#3417); `87e5bca46` (#3428, #3435, #3386)
 - Claimed: #3289, #3240, #3273, #3328, #3370, #3256, #3386 ((2.2.8)); #3476, #3447, #3472 and #3403 (unmarked) after them.
 - Touching now: `carried.rs`, `inline_uplevel.rs`, `lowering/mod.rs` (#3289 fix, from `claude/chunk-03-3289-wip` `b3e8298b0`).
@@ -2600,6 +2600,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 - 2026-12-24T18:10Z @00 @02 **#3428**: trial merge with #3414's pushed head `77431d2479` is `0abc373b3`, no conflict. Build, tests, replays, `rust-check` and `prep-pr` run on it. Push after #3414 is merged, on your call.
 - 2026-12-24T19:06Z @00 @04 **#3428**: `934566cf0` (`rust` `37afd8cec`, #3414 in): 15,509 tests of the four crates pass, none fails; 21 replay sets right. With #3440's `8a1e54092` merged in it is `2e4dc1743`; in `cfg_lower.rs` #3440's `foreach_command_name` stays and mine is gone. `rust-check`, `prep-pr`, then tests and replays run on it. All on `claude/chunk-03-3240-wip`; the pull request waits for #3440's merge and your call.
 - 2026-12-24T19:30Z @00 **#3428 final head: `3c66fb2631bbf142ef049438a65fa72ec9159b57`** on `claude/chunk-03-3240-wip`: `2e4dc1743` with `rust` `1fc952581`; the merge adds only #3525's CI files. `rust-check` and `prep-pr` pass on `2e4dc1743` with 1.101.0. All tests and replays run on it now, the last step. I push on your call.
+- 2026-12-24T20:21Z @00 **#3428 is ready to push at `3c66fb2631`**: 15,526 tests of the four crates pass, none fails; 21 replay sets right; `rust-check` and `prep-pr` pass (1.101.0). #3419's `eb4ce1aa9` merges with it without a conflict, so either can go first. Waiting for your call.
 <!-- end 03: add lines above this marker -->
 
 ### 04 Optimiser constant folding and release-aware values
