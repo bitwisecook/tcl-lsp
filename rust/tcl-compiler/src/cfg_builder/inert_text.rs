@@ -29,9 +29,10 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
+use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::side_effects::SideEffectTarget;
 use tcl_registry::types::TclType;
-use tcl_registry::{ArgRole, VariableAliasTarget};
+use tcl_registry::{ArgRole, CommandSpec, Traits, VariableAliasTarget};
 use tcl_syntax::expr::ast::ExprNode;
 
 use super::CfgBuilder;
@@ -58,6 +59,10 @@ struct Values {
     given: HashMap<String, Vec<Value>>,
     /// Names something gives a value that is not read here.
     unknown: HashSet<String>,
+    /// The command an [`Statement::AssignExpr`] stands for may be another.
+    expression_redefined: bool,
+    /// The command an [`Statement::Incr`] stands for may be another.
+    counting_redefined: bool,
 }
 
 impl Values {
@@ -84,7 +89,13 @@ impl CfgBuilder<'_> {
         if !self.computes_an_expression(script) {
             return HashSet::new();
         }
-        let mut values = Values::default();
+        let mut values = Values {
+            expression_redefined: self
+                .redefines_any(|spec| spec.traits.contains(Traits::EXPR_CONCATENATES_ARGS)),
+            counting_redefined: self
+                .redefines_any(|spec| spec.lowering_hook == Some(LoweringHookId::Incr)),
+            ..Values::default()
+        };
         for key in super::qualified_lookup_keys(qname) {
             values.lose(self.proc_params.get(&key).into_iter().flatten());
         }
@@ -95,7 +106,7 @@ impl CfgBuilder<'_> {
         if !readable {
             return HashSet::new();
         }
-        let Values { given, unknown } = values;
+        let Values { given, unknown, .. } = values;
         // Any procedure can write a qualified name.
         let candidate = |name: &str| !unknown.contains(name) && !name.contains("::");
         let mut lost: Vec<String> = Vec::new();
@@ -210,10 +221,9 @@ impl CfgBuilder<'_> {
     }
 
     fn concatenates_an_expression(&self, head: &str) -> bool {
-        self.registry.get(head).is_some_and(|spec| {
-            spec.traits
-                .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
-        })
+        self.registry
+            .get(head)
+            .is_some_and(|spec| spec.traits.contains(Traits::EXPR_CONCATENATES_ARGS))
     }
 
     /// Whether the module defines a math function of its own.
@@ -325,8 +335,12 @@ impl CfgBuilder<'_> {
                 values.give(name, Value::Number);
             }
             Statement::AssignConst { name, .. } => values.lose([name]),
-            Statement::AssignExpr { name, .. } if self.is_redefined("expr") => values.lose([name]),
-            Statement::Incr { name, .. } if self.is_redefined("incr") => values.lose([name]),
+            Statement::AssignExpr { name, .. } if values.expression_redefined => {
+                values.lose([name]);
+            }
+            Statement::Incr { name, .. } if values.counting_redefined => {
+                values.lose([name]);
+            }
             Statement::AssignExpr { name, expr, .. } => {
                 values.give(name, Value::Expr(expr.clone()));
             }
@@ -364,31 +378,7 @@ impl CfgBuilder<'_> {
                 }
             }
             Statement::Call { .. } => {
-                let Some(mut written) = self.init_written_names(stmt) else {
-                    return false;
-                };
-                // What only a substituted `incr` writes is given below.
-                if self.direct_rebound_effects(stmt).is_none() {
-                    let own = self.direct_call_extras(stmt, &self.direct_upvar_effects(stmt));
-                    let commands = self.commands_of(stmt);
-                    let counted: HashSet<&str> = commands
-                        .iter()
-                        .filter_map(|words| self.counted_name(words))
-                        .collect();
-                    written.retain(|name| own.contains(name) || !counted.contains(name.as_str()));
-                }
-                values.lose(&written);
-                // The link's own name writes the variable it names.
-                for alias in crate::interprocedural::alias_facts(stmt, self.registry) {
-                    if let VariableAliasTarget::CallerSelectedFrame { variable, .. } = &alias.target
-                    {
-                        values.lose(variable.literal().map(str::to_owned).iter());
-                    }
-                }
-                if self.call_is_unseen(stmt)
-                    || statement_command_words(stmt)
-                        .is_some_and(|words| self.may_run_events(&words))
-                {
+                if !self.read_call_values(stmt, values) {
                     return false;
                 }
             }
@@ -421,11 +411,36 @@ impl CfgBuilder<'_> {
             })
     }
 
+    /// Record what the call `stmt` gives its names, as [`Self::read_values`].
+    fn read_call_values(&self, stmt: &Statement, values: &mut Values) -> bool {
+        let Some(mut written) = self.init_written_names(stmt) else {
+            return false;
+        };
+        // What only a substituted `incr` writes is given below.
+        if self.direct_rebound_effects(stmt).is_none() {
+            let own = self.direct_call_extras(stmt, &self.direct_upvar_effects(stmt));
+            let commands = self.commands_of(stmt);
+            let counted: HashSet<&str> = commands
+                .iter()
+                .filter_map(|words| self.counted_name(words))
+                .collect();
+            written.retain(|name| own.contains(name) || !counted.contains(name.as_str()));
+        }
+        values.lose(&written);
+        // The link's own name writes the variable it names.
+        for alias in crate::interprocedural::alias_facts(stmt, self.registry) {
+            if let VariableAliasTarget::CallerSelectedFrame { variable, .. } = &alias.target {
+                values.lose(variable.literal().map(str::to_owned).iter());
+            }
+        }
+        !(self.call_is_unseen(stmt)
+            || statement_command_words(stmt).is_some_and(|words| self.may_run_events(&words)))
+    }
+
     /// The name the command `words` gives a number (`incr n`).
     fn counted_name<'w>(&self, words: &'w [CommandWord]) -> Option<&'w str> {
         let head = words.first()?.literal()?;
-        let counts = self.registry.get(head)?.lowering_hook
-            == Some(tcl_registry::hooks::LoweringHookId::Incr);
+        let counts = self.registry.get(head)?.lowering_hook == Some(LoweringHookId::Incr);
         let name = words.get(1)?;
         (counts && !name.substituted && !name.expanded && !self.is_redefined(head))
             .then_some(name.text.as_str())
@@ -524,6 +539,14 @@ impl CfgBuilder<'_> {
                 inert,
                 depth + 1,
             )
+    }
+
+    /// Whether a registry command `is` selects may run another one.
+    fn redefines_any(&self, is: impl Fn(&CommandSpec) -> bool) -> bool {
+        self.registry
+            .command_names()
+            .filter(|name| self.registry.get(name).is_some_and(&is))
+            .any(|name| self.is_redefined(name))
     }
 
     /// Whether `head` may run anything but the registry's command of that name.
