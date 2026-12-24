@@ -573,9 +573,13 @@ impl Analyser {
         );
         let mut mentions = |text: &str| scanner.scan_word(text, registry).contains(read.name);
         !mentions(command)
-            && args.iter().zip(unread).enumerate().all(|(index, (arg, unread))| {
-                (unread && tokens.arg_is_braced_literal(index)) || !mentions(arg)
-            })
+            && args
+                .iter()
+                .zip(unread)
+                .enumerate()
+                .all(|(index, (arg, unread))| {
+                    (unread && tokens.arg_is_braced_literal(index)) || !mentions(arg)
+                })
     }
 
     /// The registry's by-name role belongs to the command the head reaches.

@@ -22,6 +22,7 @@ use std::borrow::Cow;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_core_types::Code;
+use tcl_dialect::EscapeSyntax;
 use tcl_lexer::{SourceMap, Span, Token, TokenType, word_parts};
 use tcl_registry::registry::{ExactInvocationCompletion, InvocationCompletionKnowledge};
 use tcl_registry::spec::OrderedCallerScripts;
@@ -66,6 +67,8 @@ struct Facts {
     values: FxHashMap<String, String>,
     opaque: bool,
     dispatch_uncertain: bool,
+    /// Whether the first run of the script may not come this way.
+    conditional: bool,
     /// The variable links made so far.
     links: Links,
     /// The scripts run in the root frame, where `x` and `::x` are one place.
@@ -195,6 +198,22 @@ impl Flow {
         }
     }
 
+    /// Whether the first run of the script may not come this way.
+    fn is_conditional(&self) -> bool {
+        self.normal.as_ref().is_some_and(|facts| facts.conditional)
+    }
+
+    fn set_conditional(&mut self, conditional: bool) {
+        if let Some(facts) = self.normal.as_mut() {
+            facts.conditional = conditional;
+        }
+    }
+
+    /// Whether a path leaves the script here.
+    fn leaves(&self) -> bool {
+        self.normal.is_none() || self.stopped.iter().any(|(code, _)| code.is_some())
+    }
+
     fn dispatch_is_certain(&self) -> bool {
         self.normal
             .iter()
@@ -241,6 +260,8 @@ struct Reads<'a> {
     unbind_evidence: UnbindEvidence,
     work_left: usize,
     guards: &'a Guards<'a>,
+    /// Whether an earlier pass of a loop around the host binds a name.
+    rebinds: &'a dyn Fn(&str) -> bool,
     /// The guard of the scripts being replayed.
     guard: Option<Span>,
     /// [`Facts::root`].
@@ -362,6 +383,7 @@ impl Reads<'_> {
             values: std::mem::take(&mut current.values),
             opaque: current.opaque || incoming.opaque,
             dispatch_uncertain: current.dispatch_uncertain || incoming.dispatch_uncertain,
+            conditional: current.conditional || incoming.conditional,
             root: current.root,
         };
     }
@@ -421,14 +443,24 @@ impl Reads<'_> {
     }
 
     fn read(&mut self, flow: &mut Flow, name: &str, span: Span) {
-        let Some(facts) = flow.normal.as_ref() else {
+        let Some(facts) = flow.normal.as_mut() else {
             return;
         };
         let fact = self.at(facts, name);
+        let place = facts.place(name).into_owned();
         // Code the module cannot see is taken to set a global by its full name,
         // unless the script itself unset it on some path.
-        let shared = tcl_syntax::naming::is_qualified(facts.place(name).as_bytes())
-            && !facts.unset_on_some_path(name);
+        let shared =
+            tcl_syntax::naming::is_qualified(place.as_bytes()) && !facts.unset_on_some_path(name);
+        if facts.conditional && (self.rebinds)(&place) {
+            // The path that goes on found it bound.
+            if matches!(fact, Existence::Unbound | Existence::MayBound) {
+                facts
+                    .places
+                    .insert(place, Existence::Bound(BindingKind::Either));
+            }
+            return;
+        }
         if fact == Existence::Unbound || (fact == Existence::MayBound && !shared) {
             self.first
                 .entry(name.to_owned())
@@ -560,6 +592,7 @@ impl Reads<'_> {
         if let Some(facts) = &flow.normal {
             let unknown = Some(Facts {
                 links: facts.links.clone(),
+                conditional: facts.conditional,
                 opaque: true,
                 dispatch_uncertain: true,
                 root: self.root,
@@ -641,12 +674,14 @@ impl Reads<'_> {
             config,
         );
         let mut branches = Vec::new();
+        let entered = flow.is_conditional();
         crate::var_refs::visit_expression_paths_before_error(&expr, policy, &mut |step| {
             match step {
                 ExpressionStep::Operand {
                     node, conditional, ..
                 } => {
                     let bypass = conditional.then(|| flow.normal.clone()).flatten();
+                    flow.set_conditional(entered || conditional || !branches.is_empty());
                     match node {
                         ExprNode::Var { text, start, .. } => {
                             let name = tcl_syntax::naming::element_var_name_for_style(
@@ -668,6 +703,7 @@ impl Reads<'_> {
                         _ => {}
                     }
                     self.join(&mut flow.normal, bypass);
+                    flow.set_conditional(entered);
                     return flow.normal.is_none();
                 }
                 ExpressionStep::Fork => branches.push((flow.normal.clone(), None)),
@@ -1026,12 +1062,16 @@ impl Reads<'_> {
             && case.keyword_patterns.len() == 1
             && final_pattern.is_some_and(|pattern| case.keyword_patterns.contains(&pattern));
         flow.normal = (!has_default).then(|| entry.clone());
+        let mut conditional = entry.conditional;
         for script in scripts.iter().flatten() {
             let mut path = Flow::continuing(entry.clone());
+            path.set_conditional(true);
             self.case_script(script, &mut path, depth);
+            conditional |= path.leaves();
             self.join(&mut flow.normal, path.normal);
             self.join_stopped(flow, path.stopped);
         }
+        flow.set_conditional(conditional);
     }
 
     fn case_script(&mut self, script: &CaseScript<'_>, flow: &mut Flow, depth: u32) {
@@ -1089,6 +1129,7 @@ impl Reads<'_> {
             }),
             tcl_syntax::number::Numbers::of_profile(self.registry.profile()),
         );
+        let entered = flow.is_conditional();
         let mut protected = Flow {
             normal: flow.normal.take(),
             ..Flow::default()
@@ -1102,6 +1143,7 @@ impl Reads<'_> {
                     continue;
                 }
                 let mut path = Flow::continuing(facts.clone());
+                path.set_conditional(true);
                 self.bind_name_lists(call, handler.variable_list_index, &mut path, true);
                 let owner = &handlers[chain.owner(index)];
                 self.script_word(&args[owner.body_index], base, &mut path, depth);
@@ -1118,12 +1160,14 @@ impl Reads<'_> {
         }
         for (code, facts) in completion_paths(handled) {
             let mut path = Flow::continuing(facts);
+            path.set_conditional(entered);
             if let Some(word) = finally {
                 self.script_word(word, base, &mut path, depth);
             }
             self.join_completion(flow, code, path.normal);
             self.join_stopped(flow, path.stopped);
         }
+        flow.set_conditional(entered || flow.leaves());
         Some(())
     }
 
@@ -1149,6 +1193,10 @@ impl Reads<'_> {
         let mut alternative = None;
         let mut loop_condition = Condition::default();
         let mut loop_next = None;
+        let entered = flow.is_conditional();
+        let mut leaves = false;
+        // Whether the first run is known to have passed over each clause so far.
+        let mut passed_over = true;
         for clause in &plan.clauses {
             if clause.timing == ClauseTiming::Always {
                 Self::widen_conditional_bindings(call, clause, flow);
@@ -1183,7 +1231,17 @@ impl Reads<'_> {
             if clause.timing == ClauseTiming::PerIteration {
                 self.refine_true(&mut body.normal, &loop_condition);
                 self.bind_loop_names(call, &mut body);
+                body.set_conditional(
+                    entered
+                        || (list_loop_runs != Some(true)
+                            && loop_condition.truth.or(loop_condition.first) != Some(true)),
+                );
             } else if clause.timing == ClauseTiming::Selected {
+                let known = condition.truth.or(condition.first);
+                body.set_conditional(
+                    entered || !passed_over || !(clause.is_default || known == Some(true)),
+                );
+                passed_over &= known == Some(false);
                 self.refine_true(&mut body.normal, &condition);
                 self.refine_existence(&mut flow.normal, &condition.edges.on_false);
                 self.bind_name_lists(call, clause.operands(ArgRole::LoopVarList), &mut body, true);
@@ -1208,6 +1266,7 @@ impl Reads<'_> {
                 }
                 self.join(&mut body.normal, breaking);
             }
+            leaves |= clause.timing != ClauseTiming::Protected && body.leaves();
             match clause.timing {
                 ClauseTiming::Protected => {
                     self.observe_completion(&mut body);
@@ -1244,6 +1303,7 @@ impl Reads<'_> {
             }
         }
         self.join(&mut flow.normal, alternative);
+        flow.set_conditional(entered || leaves);
     }
 
     /// A loop that may run is taken to run, as for a loop in the CFG
@@ -1903,6 +1963,7 @@ impl Reads<'_> {
             self.script_word(&args[index], base, &mut scripts, 0);
         }
         self.observe_completion(&mut scripts);
+        scripts.set_conditional(false);
         if let Some(index) = phases.cleanup {
             self.script_word(&args[index], base, &mut scripts, 0);
         }
@@ -2231,8 +2292,14 @@ impl ProjectionCall<'_> {
         (may_have_trace, unbind)
     }
 
-    fn replay(&self, reads: &mut Reads<'_>, links: Links, base: u32) -> Option<Flow> {
+    fn replay(
+        &self,
+        reads: &mut Reads<'_>,
+        (links, values): (Links, FxHashMap<String, String>),
+        base: u32,
+    ) -> Option<Flow> {
         let mut flow = Flow::continuing(Facts {
+            values,
             links,
             root: reads.root,
             ..Facts::default()
@@ -2423,7 +2490,7 @@ pub(super) fn collect(
     frame: &ReadFrame<'_>,
     first: &mut std::collections::HashMap<String, Span>,
 ) -> Replays {
-    let mut projected = Replays::default();
+    let projected = Replays::default();
     let Some(registry) = analyser.registry.as_deref() else {
         return projected;
     };
@@ -2450,111 +2517,333 @@ pub(super) fn collect(
     let trace_possible = !frame.initial_global
         || frame.trace_evidence != TraceEvidence::TopLevelTraceFree
         || host_count != 1;
-    let map = analyser.cached_source_map();
-    let guards = Guards::new(analyser, registry, frame);
-    let mut previous = None;
-    let mut replayed = FxHashMap::default();
-    let made = statement_links(fu, registry);
-    for call in calls {
-        let ProjectionCall {
-            block,
-            index,
-            args,
-            projection,
-            ..
-        } = call;
-        let selected_script = matches!(projection, Projection::Phases(_));
-        let inherited = previous
-            .as_ref()
-            .filter(|_| selected_script)
-            .map_or_else(FxHashSet::default, |prior| {
-                prior_script_writes(analyser, fu, registry, (block, index), prior)
-            });
-        let mut links = projected.links.clone();
-        for (_, link) in made
+    let hosts = Hosts {
+        analyser,
+        registry,
+        declared_heads: &declared_heads,
+        fu,
+        frame,
+        base,
+        calls: &calls,
+        host_count,
+        trace_possible,
+        made: statement_links(fu, registry),
+        loops: calls
             .iter()
-            .filter(|(at, _)| selected_script && may_follow(*at, (block, index)))
-        {
-            links.follow(link);
-        }
-        let entry = |name: &str| {
-            let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed);
-            if fact == Existence::Unbound
-                && (inherited.contains(name)
-                    || links.may_have_written(fu, registry, (block, index), name)
-                    || (selected_script
-                        && projected.may_have_bound(
-                            fu,
-                            registry,
-                            (block, index),
-                            (name, version_before(fu, (block, index), name)),
-                        )))
-            {
-                Existence::Pending
-            } else {
-                fact
-            }
-        };
-        let mut ordered = std::collections::HashMap::new();
-        // Charge every traversal of a source script, including replays
-        // of a finally clause reached by multiple completion paths.
-        let work_left = args
-            .iter()
-            .map(|word| word.source().span.as_range().len())
-            .sum::<usize>()
-            .saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize);
-        let (may_have_trace, unbind_evidence) =
-            call.trace_evidence(trace_possible, frame.trace_evidence, host_count);
-        let mut reads = Reads {
-            analyser,
-            registry,
-            declared_heads: &declared_heads,
-            execution_namespace: frame.execution_namespace,
-            command_mutations: frame.command_mutations,
-            map: &map,
-            entry: &entry,
-            first: &mut ordered,
-            complete: true,
-            may_have_trace,
-            unbind_evidence,
-            work_left,
-            guards: &guards,
-            guard: None,
-            root: fu.cfg.root_frame,
-        };
-        if let Some(flow) = call.replay(&mut reads, links.clone(), base) {
-            keep_first(first, ordered);
-            projected.projected.insert((block, index));
-            if let Projection::Phases(phases) = projection {
-                if let (Some(facts), None) = (&flow.normal, phases.guard) {
-                    projected.completed.push(((block, index), facts.clone()));
-                }
-                if let (Some(facts), Ok(at)) = (&flow.normal, usize::try_from(index)) {
-                    replayed.insert((block, at), (facts.clone(), phases.guard.is_some()));
-                }
-                if let Some(facts) = &flow.normal {
-                    let mut left = facts.links.clone();
-                    if phases.guard.is_some() {
-                        left.join(&projected.links);
-                    }
-                    projected.links = left;
-                }
-                previous = flow
-                    .normal
-                    .filter(|facts| !facts.opaque && !facts.dispatch_uncertain)
-                    .map(|facts| {
-                        (
-                            block,
-                            index,
-                            completed_script_writes(inherited, facts, phases),
-                        )
-                    });
-            }
-        } else if selected_script {
-            previous = None;
+            .filter(|call| matches!(call.projection, Projection::Phases(_)))
+            .map(|call| {
+                (
+                    call.block,
+                    HostLoop::around(fu, call.block, analyser.lexer_config().escapes),
+                )
+            })
+            .collect(),
+    };
+    // A loop's earlier pass may bind what a later one reads, so what the
+    // scripts leave is needed before their reads are.
+    let mut rebound = FxHashMap::default();
+    if hosts.loops.values().any(HostLoop::repeats) {
+        let mut unread = std::collections::HashMap::new();
+        let (_, replayed) = hosts.replay(None, &mut unread);
+        for (&block, around) in &hosts.loops {
+            rebound.insert(block, around.rebinds(fu, frame, &replayed));
         }
     }
-    projected
+    hosts.replay(Some(&rebound), first).0
+}
+
+/// What each replayed host leaves, and whether a constraint may skip it.
+type Replayed = FxHashMap<(BlockId, usize), (Facts, bool)>;
+
+/// The loops around a host, which run its scripts more than once.
+#[derive(Default)]
+struct HostLoop {
+    blocks: FxHashSet<BlockId>,
+    /// The first value of each variable only a loop command sets.
+    first_values: FxHashMap<String, String>,
+}
+
+impl HostLoop {
+    fn around(fu: &FunctionUnit, host: BlockId, escapes: EscapeSyntax) -> Self {
+        let walk = |from: BlockId, forward: bool| {
+            let mut seen = FxHashSet::default();
+            let mut work = vec![from];
+            while let Some(at) = work.pop() {
+                for &(source, target) in &fu.sccp.executable_edges {
+                    let (near, far) = if forward {
+                        (source, target)
+                    } else {
+                        (target, source)
+                    };
+                    if near == at && seen.insert(far) {
+                        work.push(far);
+                    }
+                }
+            }
+            seen
+        };
+        let after = walk(host, true);
+        if !after.contains(&host) {
+            return Self::default();
+        }
+        let before = walk(host, false);
+        let mut around = Self {
+            blocks: after.intersection(&before).copied().collect(),
+            ..Self::default()
+        };
+        around.first_values = around.loop_values(fu, escapes);
+        around
+    }
+
+    fn repeats(&self) -> bool {
+        !self.blocks.is_empty()
+    }
+
+    fn loop_values(&self, fu: &FunctionUnit, escapes: EscapeSyntax) -> FxHashMap<String, String> {
+        let mut found = FxHashMap::default();
+        for statement in self
+            .blocks
+            .iter()
+            .filter_map(|block| fu.cfg.blocks.get(block))
+            .flat_map(|block| &block.statements)
+        {
+            let Statement::Call {
+                args,
+                defs,
+                foreach_groups: Some(groups),
+                tokens: Some(tokens),
+                ..
+            } = statement
+            else {
+                continue;
+            };
+            let mut names = defs.iter();
+            for (index, (&size, list)) in groups.iter().zip(args).enumerate() {
+                let group: Vec<_> = names.by_ref().take(size).collect();
+                if !tokens.arg_is_braced_literal(index) {
+                    continue;
+                }
+                let Ok(values) = tcl_syntax::list::split_list_in(list, escapes) else {
+                    continue;
+                };
+                found.extend(
+                    group
+                        .into_iter()
+                        .cloned()
+                        .zip(values.into_iter().map(Cow::into_owned)),
+                );
+            }
+        }
+        let writes = |name: &str| {
+            let symbol = fu.ssa.var_symbol(name);
+            let statements = fu.ssa.blocks.values().flat_map(|block| &block.statements);
+            statements
+                .filter(|statement| {
+                    symbol.is_some_and(|symbol| statement.defs.contains_key(&symbol))
+                })
+                .count()
+        };
+        found.retain(|name, _| writes(name) == 1);
+        found
+    }
+
+    /// The names a pass of the loops leaves bound, or `None` where a script
+    /// may bind any.
+    fn rebinds(
+        &self,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        replayed: &Replayed,
+    ) -> Option<FxHashSet<String>> {
+        let mut bound = FxHashSet::default();
+        let mut unbound = FxHashSet::default();
+        for block in &self.blocks {
+            let Some(body) = fu.ssa.blocks.get(block) else {
+                continue;
+            };
+            for (&symbol, &version) in body.statements.iter().flat_map(|entry| &entry.defs) {
+                let key = (fu.ssa.var_name(symbol).to_owned(), version);
+                if frame.supp.killed.contains(&key) {
+                    unbound.insert(key.0);
+                } else {
+                    bound.insert(key.0);
+                }
+            }
+        }
+        let scripts = replayed
+            .iter()
+            .filter(|((block, _), _)| self.blocks.contains(block));
+        for (_, (facts, _)) in scripts {
+            if facts.opaque {
+                return None;
+            }
+            for name in &facts.written {
+                match facts.leave(name, false) {
+                    EarlierScript::Binds => bound.insert(name.clone()),
+                    _ => unbound.insert(name.clone()),
+                };
+            }
+        }
+        bound.retain(|name| !unbound.contains(name));
+        Some(bound)
+    }
+}
+
+/// The calls of one function whose scripts are replayed.
+struct Hosts<'a> {
+    analyser: &'a Analyser,
+    registry: &'a CommandRegistry,
+    declared_heads: &'a FxHashSet<String>,
+    fu: &'a FunctionUnit,
+    frame: &'a ReadFrame<'a>,
+    base: u32,
+    /// In execution order.
+    calls: &'a [ProjectionCall<'a>],
+    host_count: usize,
+    trace_possible: bool,
+    /// The links the function's own statements make.
+    made: Vec<((BlockId, i32), Links)>,
+    loops: FxHashMap<BlockId, HostLoop>,
+}
+
+impl Hosts<'_> {
+    /// Replays every host. `rebound` holds the names the loops around each
+    /// block bind; without it, every name counts as one.
+    fn replay(
+        &self,
+        rebound: Option<&FxHashMap<BlockId, Option<FxHashSet<String>>>>,
+        first: &mut std::collections::HashMap<String, Span>,
+    ) -> (Replays, Replayed) {
+        let Self {
+            analyser,
+            registry,
+            declared_heads,
+            fu,
+            frame,
+            base,
+            host_count,
+            trace_possible,
+            ..
+        } = *self;
+        let map = analyser.cached_source_map();
+        let guards = Guards::new(analyser, registry, frame);
+        let mut projected = Replays::default();
+        let mut previous = None;
+        let mut replayed = Replayed::default();
+        for call in self.calls {
+            let ProjectionCall {
+                block,
+                index,
+                args,
+                projection,
+                ..
+            } = *call;
+            let selected_script = matches!(projection, Projection::Phases(_));
+            let inherited = previous
+                .as_ref()
+                .filter(|_| selected_script)
+                .map_or_else(FxHashSet::default, |prior| {
+                    prior_script_writes(analyser, fu, registry, (block, index), prior)
+                });
+            let mut links = projected.links.clone();
+            for (_, link) in self
+                .made
+                .iter()
+                .filter(|(at, _)| selected_script && may_follow(*at, (block, index)))
+            {
+                links.follow(link);
+            }
+            let entry = |name: &str| {
+                let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed);
+                if fact == Existence::Unbound
+                    && (inherited.contains(name)
+                        || links.may_have_written(fu, registry, (block, index), name)
+                        || (selected_script
+                            && projected.may_have_bound(
+                                fu,
+                                registry,
+                                (block, index),
+                                (name, version_before(fu, (block, index), name)),
+                            )))
+                {
+                    Existence::Pending
+                } else {
+                    fact
+                }
+            };
+            let around = self.loops.get(&block).filter(|_| selected_script);
+            let rebinds = |name: &str| {
+                around.is_some_and(HostLoop::repeats)
+                    && rebound.is_none_or(|bound| {
+                        bound.get(&block).is_some_and(|names| {
+                            names.as_ref().is_none_or(|names| names.contains(name))
+                        })
+                    })
+            };
+            let values =
+                around.map_or_else(FxHashMap::default, |around| around.first_values.clone());
+            let mut ordered = std::collections::HashMap::new();
+            // Charge every traversal of a source script, including replays
+            // of a finally clause reached by multiple completion paths.
+            let work_left = args
+                .iter()
+                .map(|word| word.source().span.as_range().len())
+                .sum::<usize>()
+                .saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize);
+            let (may_have_trace, unbind_evidence) =
+                call.trace_evidence(trace_possible, frame.trace_evidence, host_count);
+            let mut reads = Reads {
+                analyser,
+                registry,
+                declared_heads,
+                execution_namespace: frame.execution_namespace,
+                command_mutations: frame.command_mutations,
+                map: &map,
+                entry: &entry,
+                first: &mut ordered,
+                complete: true,
+                may_have_trace,
+                unbind_evidence,
+                work_left,
+                guards: &guards,
+                rebinds: &rebinds,
+                guard: None,
+                root: fu.cfg.root_frame,
+            };
+            if let Some(flow) = call.replay(&mut reads, (links.clone(), values), base) {
+                keep_first(first, ordered);
+                projected.projected.insert((block, index));
+                if let Projection::Phases(phases) = projection {
+                    if let (Some(facts), None) = (&flow.normal, phases.guard) {
+                        projected.completed.push(((block, index), facts.clone()));
+                    }
+                    if let (Some(facts), Ok(at)) = (&flow.normal, usize::try_from(index)) {
+                        replayed.insert((block, at), (facts.clone(), phases.guard.is_some()));
+                    }
+                    if let Some(facts) = &flow.normal {
+                        let mut left = facts.links.clone();
+                        if phases.guard.is_some() {
+                            left.join(&projected.links);
+                        }
+                        projected.links = left;
+                    }
+                    previous = flow
+                        .normal
+                        .filter(|facts| !facts.opaque && !facts.dispatch_uncertain)
+                        .map(|facts| {
+                            (
+                                block,
+                                index,
+                                completed_script_writes(inherited, facts, phases),
+                            )
+                        });
+                }
+            } else if selected_script {
+                previous = None;
+            }
+        }
+        (projected, replayed)
+    }
 }
 
 /// `name` without the marker of the global namespace, where test scripts run.
