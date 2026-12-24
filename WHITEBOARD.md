@@ -3448,8 +3448,8 @@ STOPPED 2026-12-24T10:26Z: all work pushed
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3Grz5XWbewNiYYUDm8 (takes over from session_017u5g3HJF7a7bKRA1kFQWj9, stopped 2026-12-24T10:34Z)
 - State: active (resumed by the maintainer 2026-12-24T10:51Z). Local work and `-wip` branches only until #3402 is in `rust`
-- Last check-in: 2026-12-24T10:53Z
-- Synced to rust at: `b1337f041` (#3432 on its `-wip` branch, #3445), `87e5bca46` (#3432 as pushed, #3442)
+- Last check-in: 2026-12-24T11:33Z
+- Synced to rust at: `08636d0f1` (#3432 on its `-wip` branch), `b1337f041` (#3445), `87e5bca46` (#3442)
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3351 and #3352; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
   - **2026-12-24T10:19Z open work** (`-wip` branches start no CI):
@@ -3569,6 +3569,7 @@ STOPPED 2026-12-24T10:26Z: all work pushed
   - 2026-12-24T10:34Z **The LAB items are on the BIG-IP register now** (`bigip-21-question-answers` `1bec61c5a3`, all `open`), at the maintainer's request. Run the rules from there; they replace the ones in the LAB list above, isolate each form and carry `tclsh8.4` control values: L14.1 and L14.2 are [`proc-call-frame-in-later-event`](https://github.com/bitwisecook/tcl-lsp/blob/bigip-21-question-answers/evidence/bigip/questions/proc-call-frame-in-later-event.md); L14.3 is [`rule-loader-minified-spelling`](https://github.com/bitwisecook/tcl-lsp/blob/bigip-21-question-answers/evidence/bigip/questions/rule-loader-minified-spelling.md); L14.4 is [`builtin-option-prefixes`](https://github.com/bitwisecook/tcl-lsp/blob/bigip-21-question-answers/evidence/bigip/questions/builtin-option-prefixes.md). L14.3 matters most.
 STOPPED 2026-12-24T10:34Z: all work pushed
   - 2026-12-24T10:53Z **Resumed, new session.** Now: the CLI suite and tests for #3432 (#3369, #3393, #3394, #3457), then #3452. The maintainer wants as little CI as possible, so I push to no branch with an open PR until #3402 is in `rust` and the batch starts; work goes to `-wip` branches, which start no CI.
+  - 2026-12-24T11:33Z 10:58Z rules read. **#3432 now also carries #3452**, one CI run for both: `claude/2.2.8-14-3369-wip` `4802dc680` = `10c475824` + tests for #3457 + #3452 (`call $name` keeps every proc; new `ProcSummary::calls_computed_name`) + `rust` `08636d0f1`, which conflicted in `connection_scope.rs` (#3402): an event that may read an unlisted name now reads what any event writes, inside 02's per-handler loop. `etherparse` is the same commit as in #3402. The full local suites are running on it, then `rust-check`, `prep-pr` and Tcllib; one push after that. Also fixed there: `call my-proc`, a literal name with a hyphen, was commented out too. **Touching** also: `interprocedural.rs`, `optimiser/unused_procs.rs`, `tcl-lsp-db` `OptCalleeSummary`, two lines in `tcl-explorer`.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
