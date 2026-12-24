@@ -48,6 +48,16 @@ mod tests {
     }
 
     #[test]
+    fn an_argument_that_is_a_command_keeps_both_brackets() {
+        crate::support::install_surfaces();
+        let facts = commands("when HTTP_REQUEST { class match [HTTP::uri] starts_with /Common/g }");
+        assert_eq!(
+            facts[0].args,
+            ["match", "[HTTP::uri]", "starts_with", "/Common/g"]
+        );
+    }
+
+    #[test]
     fn event_closure_selects_every_matching_handler_and_only_registry_call_edges() {
         crate::support::install_surfaces();
         let source = concat!(

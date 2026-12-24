@@ -9,7 +9,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | Axis | Waived sites |
 |---|---|
 | command | 6 |
-| subcommands | 12 |
+| subcommands | 13 |
 | clause_grammar | 2 |
 | definition_body | 11 |
 | options | 12 |
@@ -72,6 +72,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | subcommands | the resolved invocation's selected subcommand is read | `rust/tcl-diagnostics/src/analyser/handlers/interpreters.rs` | 1 | site | a namespace eval wrapper's subcommand |
 | subcommands | the resolved invocation's selected subcommand is read | `rust/tcl-lowering/src/lowering/structured.rs` | 3 | site | dict's iterating and scoping subcommands |
 | subcommands | the resolver reads its typed configuration layout | `rust/tcl-irules/src/source_object.rs` | 2 | site | iRules source-object resolver selectors |
+| subcommands | timer cancellation is represented in the registry | `rust/tcl-irules/src/timer_context.rs` | 1 | site | the iRules timer spec models body roles but has no cancellation subcommand row |
 
 ## The ratchet
 

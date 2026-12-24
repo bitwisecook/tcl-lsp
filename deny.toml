@@ -273,7 +273,8 @@ deny = [
     { name = "tcl-expr", wrappers = [
         "bpf-tcl-ir", "tcl-analysis", "tcl-binding", "tcl-codegen", "tcl-codegen-it",
         "tcl-compile", "tcl-compiler-it", "tcl-diagnostics", "tcl-diagram", "tcl-ide-format",
-        "tcl-ir", "tcl-lowering", "tcl-optimiser", "tcl-syntax", "tcl-unit", "tcl-values"
+        "tcl-ir", "tcl-irules", "tcl-lowering", "tcl-optimiser", "tcl-syntax", "tcl-unit",
+        "tcl-values"
     ] },
     { name = "tcl-f5mku", wrappers = ["bigip-report-gen-py", "bigip-report-gen-rust", "f5-cli"] },
     { name = "tcl-host-c-abi", wrappers = [
@@ -343,7 +344,7 @@ deny = [
     ] },
     { name = "tcl-ir", wrappers = [
         "bpf-tcl-ir", "tcl-analysis", "tcl-binding", "tcl-compile", "tcl-compiler-it",
-        "tcl-diagnostics", "tcl-lowering", "tcl-optimiser", "tcl-unit"
+        "tcl-diagnostics", "tcl-irules", "tcl-lowering", "tcl-optimiser", "tcl-unit"
     ] },
     { name = "tcl-irule-test", wrappers = ["f5-cli", "tcl-irule-test-it", "tcl-mcp"] },
     { name = "tcl-irules", wrappers = [

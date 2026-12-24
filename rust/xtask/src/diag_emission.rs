@@ -78,6 +78,19 @@ const SEARCH_ROOTS: &[&str] = &[
     "rust/tcl-sslictcl/src",
 ];
 
+/// Codes that bigip-conf-rs constructs from the analyses in `tcl-irules`; the
+/// in-tree `tcl-bigip` has no producer for them.
+const PRODUCED_BY_BIGIP_CONF: &[DiagCode] = &[
+    DiagCode::Bigip6040,
+    DiagCode::Bigip6041,
+    DiagCode::Bigip6042,
+    DiagCode::Bigip6043,
+    DiagCode::Bigip6044,
+    DiagCode::Bigip6045,
+    DiagCode::Bigip6046,
+    DiagCode::Bigip6047,
+];
+
 /// Recursively collect `.rs` files under `dir`, skipping `target/`, test
 /// trees (`/tests/`, `tests.rs`), and the FP regression-test module (`/fp/`
 /// — pure `#[test]` fixtures, not emission sites; see `analyser/diagnostics/fp/`).
@@ -171,7 +184,7 @@ pub fn run() -> ExitCode {
 
     let mut missing: Vec<&'static str> = Vec::new();
     for code in DiagCode::ALL {
-        if code.is_internal() || code.is_reserved() {
+        if code.is_internal() || code.is_reserved() || PRODUCED_BY_BIGIP_CONF.contains(code) {
             continue;
         }
         let found = sources

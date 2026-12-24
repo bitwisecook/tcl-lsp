@@ -114,6 +114,7 @@ pub mod implementation_hash;
 pub mod intrinsic;
 pub mod invocation_words;
 pub mod irules_policy;
+pub mod irules_response;
 pub mod iteration_entry;
 pub mod knowledge;
 pub mod lambda_invocation;

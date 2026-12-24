@@ -172,6 +172,11 @@ pub const fn spec() -> CommandSpec {
     CommandSpec {
         name: "LB::server",
         surface: Some(SpecSurface::IRULES),
+        irules_pool_selection: Some(tcl_registry::events::IrulesPoolSelection::ReadSelected {
+            pool_field: "pool",
+            address_field: "addr",
+            port_field: "port",
+        }),
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {
             summary: "Returns information about the currently selected server.",

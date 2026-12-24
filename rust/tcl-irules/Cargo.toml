@@ -32,6 +32,8 @@ regex = "1"
 rustc-hash = "2"
 tcl-names = { path = "../tcl-names" }
 tcl-lowering = { path = "../tcl-lowering" }
+tcl-expr = { path = "../tcl-expr" }
+tcl-ir = { path = "../tcl-ir" }
 tcl-analysis = { path = "../tcl-analysis" }
 tcl-binding = { path = "../tcl-binding" }
 tcl-model = { path = "../tcl-model" }

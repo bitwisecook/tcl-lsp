@@ -118,6 +118,7 @@ impl CommandSpec {
         side_switch_target: None,
         event_handler_priority: None,
         irules_top_level_effect: None,
+        irules_pool_selection: None,
         options: &[],
         option_prefix_words: 0,
         option_relations: &[],
