@@ -403,7 +403,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `throw` | shipped-builtin | builtin | builtin |  |
 | `time` | shipped-builtin | builtin | builtin |  |
 | `timer` | shipped-builtin | builtin | builtin |  |
-| `timerate` | shipped-builtin | builtin | absent |  |
+| `timerate` | shipped-builtin | builtin | builtin |  |
 | `trace` | shipped-builtin | builtin | builtin |  |
 | `try` | shipped-builtin | builtin | builtin |  |
 | `unicode` | shipped-builtin | builtin | builtin |  |

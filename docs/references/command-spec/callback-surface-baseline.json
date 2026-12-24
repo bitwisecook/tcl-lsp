@@ -22,6 +22,10 @@
       "location": "dynamic-arg-role"
     },
     {
+      "owner": "::tcl::unsupported::timerate",
+      "location": "arg[0]"
+    },
+    {
       "owner": "after idle",
       "location": "dynamic-arg-role"
     },
@@ -1004,6 +1008,10 @@
     {
       "owner": "tcl::chan::halfpipe",
       "location": "option -empty-command value"
+    },
+    {
+      "owner": "tcl::unsupported::timerate",
+      "location": "arg[0]"
     },
     {
       "owner": "tcltest::configure",
