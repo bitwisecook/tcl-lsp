@@ -9,7 +9,7 @@ rust/.deps/bigip-conf-rs/crates/bigip-conf
 rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree
 rust/.deps/bigip-conf-tree-rs/crates/bigip-object
 rust/.deps/f5q-rs/crates/f5q-query
-rust/f5-xc
+rust/.deps/f5-xc-rs/crates/f5-xc
 rust/tcl-bytecode
 rust/tcl-cache
 rust/tcl-cmd-core

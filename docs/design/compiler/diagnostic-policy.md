@@ -271,7 +271,7 @@ type, which is why `Producer` and the type are separate axes.
 | `tcl_lsp_core::source_style::StyleDiagnostic` | `rust/tcl-lsp-core/src/source_style.rs` | conversion, not `From`: its `LspRange` needs the document's line index to become a `Span` |
 | `tcl_lsp_core::source_decode` findings | `rust/tcl-lsp-core/src/source_decode.rs` | the same conversion — `encoding_integrity_diagnostics` returns `StyleDiagnostic` with `producer: SourceDecode` |
 | `tcl_sslictcl::dsl::DslDiagnostic` | projected by `rust/tcl-lsp-core/src/sslictcl_diagnostics.rs` | the projection keeps its span and gains `producer: SslicTcl`; it filters nothing |
-| `f5_xc::XcDiagnostic` | `rust/f5-xc/src/diagnostics.rs` | conversion on the XC side: `tcl-lsp-core` does not depend on `f5-xc`, and must not, so `f5-xc` holds the conversion and the shared crate stays below it |
+| `f5_xc::XcDiagnostic` | `crates/f5-xc/src/diagnostics.rs` in `f5-xc-rs` | conversion on the XC side: `tcl-lsp-core` does not depend on `f5-xc`, and must not, so `f5-xc` holds the conversion and the shared crate stays below it |
 | `bigip_conf::validator::ConfigDiagnostic` | [`bigip-conf/src/validator.rs`](https://github.com/bitwisecook/bigip-conf-rs/blob/main/crates/bigip-conf/src/validator.rs) | conversion in `tcl-lsp-core`, which already depends on `bigip-conf`; its inclusive range end is normalised here rather than at each lift |
 
 One of those carries a `String` code rather than a `DiagCode`:
@@ -868,7 +868,7 @@ row records one.
 1. **`Finding`, `Outcome`, `Reason`, `Report` in `tcl-lsp-core`**, with the
    conversions from every producer type in § The conversions: the module
    `rust/tcl-lsp-core/src/diagnostic_policy.rs`, with the `From` impls
-   beside it except the XC one in `rust/f5-xc/src/diagnostics.rs`.
+   beside it except the XC one in `crates/f5-xc/src/diagnostics.rs` in `f5-xc-rs`.
    `XC100`–`XC301` are in the `diagnostic_codes!` table in
    `rust/tcl-core-types/src/diag_code.rs`, with their own `DiagSection`.
 2. **The INI parse and the three-layer merge** in
@@ -1042,7 +1042,7 @@ row records one.
 - `rust/tcl-core-types/src/diag_code.rs` — `DiagCode`, `DiagSection`,
   `DiagTag`, `diagnostic_codes!`, `is_optimisation`, `lsp_tag`,
   `refined_by_workspace`
-- `rust/f5-xc/src/diagnostics.rs` — `XcDiagnostic`, `XcSeverity`,
+- `crates/f5-xc/src/diagnostics.rs` in `f5-xc-rs` — `XcDiagnostic`, `XcSeverity`,
   `get_xc_diagnostics`
 - [`bigip-conf/src/validator.rs`](https://github.com/bitwisecook/bigip-conf-rs/blob/main/crates/bigip-conf/src/validator.rs) — `ConfigDiagnostic`, `DiagSeverity`
 

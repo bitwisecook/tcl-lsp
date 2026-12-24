@@ -285,7 +285,7 @@ point: reshape the design, rename things, split or merge modules.
   paraphrase the code, don't add banner dividers. Every public item gets one;
   `#![deny(missing_docs)]` makes that a build error in the crates that carry it
   (`tcl-lexer`, `tcl-dialect`, `tcl-registry`, `tcl-compiler`, `tcl-lsp-core`,
-  `tcl-lsp-server`, `f5-xc`).
+  `tcl-lsp-server`).
 
 ### Tests
 
@@ -339,7 +339,6 @@ rust/
   bpf-tcl-ir/ bpf-tcl-codegen/ bpf-tcl/                       eBPF backend
   # --- F5 dialect crates ---
   tcl-irules/             object-ref extractor
-  f5-xc/                  BIG-IP → F5-XC translator + XC diagnostics
   # --- LSP ---
   tcl-lsp-core/           pure LSP feature providers (folding, symbols, diagnostics, inlay_hints)
   tcl-lsp-db/             salsa incremental DB (file_analysis_incremental, semantic_tokens, lattices)
@@ -353,7 +352,6 @@ rust/
   tcl-sandbox/            sandboxed execution seam
   tcl-mcp/                native MCP server (the binary the Claude skills call)
   tcl-fuzz/               differential fuzzer (seeded generator + any-backend-pair harness + findings)
-  tcl-irule-test/         iRule TMM-sim: SCF→orchestrator topology + LiveSession over tcl-vm
   tcl-debugger/           record-and-replay step debugger over tcl-vm + the `tcl-debug` CLI + DAP
   xtask/                  cargo-xtask build/release verbs (kcs-index-links, diag-tables, …)
 runtime/

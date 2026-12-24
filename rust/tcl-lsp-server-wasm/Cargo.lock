@@ -371,7 +371,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "tcl-compiler 0.1.0 (git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1)",
+ "tcl-compiler",
  "thiserror 2.0.21",
 ]
 
@@ -920,7 +920,7 @@ name = "f5-xc"
 version = "0.1.0"
 dependencies = [
  "serde_json",
- "tcl-compiler 0.1.0",
+ "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
@@ -2589,20 +2589,7 @@ dependencies = [
  "serde",
  "tcl-dialect",
  "tcl-lexer",
- "tcl-runtime-api 0.1.0",
- "tcl-syntax",
-]
-
-[[package]]
-name = "tcl-bytecode"
-version = "0.1.0"
-source = "git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1#6bf8b9079231beea1c0cc0eca2de1bcfe1e994dd"
-dependencies = [
- "postcard",
- "serde",
- "tcl-dialect",
- "tcl-lexer",
- "tcl-runtime-api 0.1.0 (git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1)",
+ "tcl-runtime-api",
  "tcl-syntax",
 ]
 
@@ -2633,29 +2620,11 @@ dependencies = [
  "sha1",
  "sha2",
  "tcl-dialect",
- "tcl-platform 0.1.0",
- "tcl-runtime-api 0.1.0",
+ "tcl-platform",
+ "tcl-runtime-api",
  "tcl-syntax",
  "unicode-normalization",
- "unicode-segmentation 1.13.3",
-]
-
-[[package]]
-name = "tcl-cmd-core"
-version = "0.1.0"
-source = "git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1#6bf8b9079231beea1c0cc0eca2de1bcfe1e994dd"
-dependencies = [
- "jiff",
- "libm",
- "md-5",
- "sha1",
- "sha2",
- "tcl-dialect",
- "tcl-platform 0.1.0 (git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1)",
- "tcl-runtime-api 0.1.0 (git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1)",
- "tcl-syntax",
- "unicode-normalization",
- "unicode-segmentation 1.13.3 (git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1)",
+ "unicode-segmentation",
 ]
 
 [[package]]
@@ -2669,40 +2638,14 @@ dependencies = [
  "regex",
  "rustc-hash",
  "serde",
- "tcl-bytecode 0.1.0",
- "tcl-cmd-core 0.1.0",
+ "tcl-bytecode",
+ "tcl-cmd-core",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
- "tcl-regex 0.1.0",
+ "tcl-regex",
  "tcl-registry",
- "tcl-runtime-api 0.1.0",
- "tcl-syntax",
- "thiserror 2.0.21",
- "unicode-general-category",
- "xxhash-rust",
-]
-
-[[package]]
-name = "tcl-compiler"
-version = "0.1.0"
-source = "git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1#6bf8b9079231beea1c0cc0eca2de1bcfe1e994dd"
-dependencies = [
- "bitflags",
- "num-bigint 0.5.1",
- "num-integer",
- "num-traits",
- "regex",
- "rustc-hash",
- "serde",
- "tcl-bytecode 0.1.0 (git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1)",
- "tcl-cmd-core 0.1.0 (git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1)",
- "tcl-core-types",
- "tcl-dialect",
- "tcl-lexer",
- "tcl-regex 0.1.0 (git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1)",
- "tcl-registry",
- "tcl-runtime-api 0.1.0 (git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1)",
+ "tcl-runtime-api",
  "tcl-syntax",
  "thiserror 2.0.21",
  "unicode-general-category",
@@ -2718,7 +2661,7 @@ name = "tcl-diagram"
 version = "0.1.0"
 dependencies = [
  "serde_json",
- "tcl-compiler 0.1.0",
+ "tcl-compiler",
  "tcl-dialect",
  "tcl-lexer",
  "tcl-registry",
@@ -2737,10 +2680,10 @@ version = "0.1.0"
 name = "tcl-engine-tclvm"
 version = "0.1.0"
 dependencies = [
- "tcl-compiler 0.1.0",
+ "tcl-compiler",
  "tcl-engine-api",
  "tcl-registry",
- "tcl-runtime-api 0.1.0",
+ "tcl-runtime-api",
  "tcl-syntax",
  "tcl-vm",
 ]
@@ -2751,7 +2694,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
- "tcl-compiler 0.1.0",
+ "tcl-compiler",
  "tcl-dialect",
  "tcl-lexer",
  "tcl-registry",
@@ -2764,7 +2707,7 @@ name = "tcl-host-native"
 version = "0.1.0"
 dependencies = [
  "nix",
- "tcl-platform 0.1.0",
+ "tcl-platform",
 ]
 
 [[package]]
@@ -2773,7 +2716,7 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
- "tcl-compiler 0.1.0",
+ "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
@@ -2803,14 +2746,14 @@ dependencies = [
  "serde-reflection",
  "serde_json",
  "tcl-cache",
- "tcl-cmd-core 0.1.0",
- "tcl-compiler 0.1.0",
+ "tcl-cmd-core",
+ "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-irules",
  "tcl-lexer",
  "tcl-pkg-model",
- "tcl-regex 0.1.0",
+ "tcl-regex",
  "tcl-registry",
  "tcl-sslictcl",
  "tcl-syntax",
@@ -2822,7 +2765,7 @@ name = "tcl-lsp-db"
 version = "0.1.0"
 dependencies = [
  "salsa",
- "tcl-compiler 0.1.0",
+ "tcl-compiler",
  "tcl-dialect",
  "tcl-lexer",
  "tcl-lsp-core",
@@ -2844,7 +2787,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "tcl-compiler 0.1.0",
+ "tcl-compiler",
  "tcl-core-types",
  "tcl-diagram",
  "tcl-dialect",
@@ -2896,27 +2839,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "tcl-platform"
-version = "0.1.0"
-source = "git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1#6bf8b9079231beea1c0cc0eca2de1bcfe1e994dd"
-dependencies = [
- "jiff",
-]
-
-[[package]]
 name = "tcl-regex"
 version = "0.1.0"
 dependencies = [
- "tcl-cmd-core 0.1.0",
- "tcl-core-types",
-]
-
-[[package]]
-name = "tcl-regex"
-version = "0.1.0"
-source = "git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1#6bf8b9079231beea1c0cc0eca2de1bcfe1e994dd"
-dependencies = [
- "tcl-cmd-core 0.1.0 (git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1)",
+ "tcl-cmd-core",
  "tcl-core-types",
 ]
 
@@ -2928,28 +2854,18 @@ dependencies = [
  "rustc-hash",
  "sha2",
  "smallvec",
- "tcl-cmd-core 0.1.0",
+ "tcl-cmd-core",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
- "tcl-regex 0.1.0",
- "tcl-runtime-api 0.1.0",
+ "tcl-regex",
+ "tcl-runtime-api",
  "tcl-syntax",
 ]
 
 [[package]]
 name = "tcl-runtime-api"
 version = "0.1.0"
-dependencies = [
- "serde",
- "tcl-core-types",
- "tcl-dialect",
-]
-
-[[package]]
-name = "tcl-runtime-api"
-version = "0.1.0"
-source = "git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1#6bf8b9079231beea1c0cc0eca2de1bcfe1e994dd"
 dependencies = [
  "serde",
  "tcl-core-types",
@@ -2975,14 +2891,14 @@ dependencies = [
  "rustc-hash",
  "serde",
  "tcl-cache",
- "tcl-compiler 0.1.0",
+ "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
  "tcl-lsp-core",
  "tcl-pkg-model",
  "tcl-registry",
- "tcl-runtime-api 0.1.0",
+ "tcl-runtime-api",
  "tcl-spec-hooks",
  "tcl-syntax",
  "tcl-userdirs",
@@ -3002,7 +2918,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "tcl-compiler 0.1.0",
+ "tcl-compiler",
  "tcl-core-types",
  "tcl-lexer",
  "tcl-syntax",
@@ -3039,16 +2955,16 @@ dependencies = [
  "num-bigint 0.5.1",
  "num-integer",
  "num-traits",
- "tcl-bytecode 0.1.0",
- "tcl-cmd-core 0.1.0",
+ "tcl-bytecode",
+ "tcl-cmd-core",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-host-native",
  "tcl-lexer",
- "tcl-platform 0.1.0",
- "tcl-regex 0.1.0",
+ "tcl-platform",
+ "tcl-regex",
  "tcl-registry",
- "tcl-runtime-api 0.1.0",
+ "tcl-runtime-api",
  "tcl-syntax",
 ]
 
@@ -3359,11 +3275,6 @@ dependencies = [
 [[package]]
 name = "unicode-segmentation"
 version = "1.13.3"
-
-[[package]]
-name = "unicode-segmentation"
-version = "1.13.3"
-source = "git+https://github.com/bitwisecook/tcl-lsp?tag=bigip-integration-v1#6bf8b9079231beea1c0cc0eca2de1bcfe1e994dd"
 
 [[package]]
 name = "unsafe-libyaml"

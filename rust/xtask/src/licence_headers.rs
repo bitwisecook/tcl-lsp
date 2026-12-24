@@ -285,7 +285,7 @@ mod tests {
             Some(Rule::Always)
         );
         assert_eq!(
-            rule("rust/tcl-irule-test/data/_event_data.tcl"),
+            rule("samples/generated/_event_data.tcl"),
             Some(Rule::WhenGenerated)
         );
         assert_eq!(rule("editors/vscode/src/generated/iruleEvents.json"), None);

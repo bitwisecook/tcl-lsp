@@ -39,7 +39,7 @@
 # scope; otherwise it uses user scope.  Claude Code skills remain optional.
 #
 # The `f5` CLI (f5-query) is released by its own repository,
-# github.com/bitwisecook/f5q-rs; this installer fetches it from there and
+# github.com/bitwisecook/f5-cli; this installer fetches it from there and
 # verifies it against that release's checksums.
 #
 # Downloaded release artefacts are verified against the release's
@@ -59,7 +59,7 @@
 #   TCL_LSP_INSTALLER_BRANCH - source branch shown in re-run instructions (default: rust)
 #   TCL_LSP_ONLY            - "tcl", "f5", or "both" (default: both)
 #   TCL_LSP_F5Q_VERSION     - f5-query release tag (default: latest)
-#   TCL_LSP_F5Q_REPO        - GitHub owner/repo for f5-query (default: bitwisecook/f5q-rs)
+#   TCL_LSP_F5Q_REPO        - GitHub owner/repo for f5-query (default: bitwisecook/f5-cli)
 #   TCL_LSP_OS              - bypass /etc/os-release: debian|rhel|fedora|arch|alpine|macos
 #   TCL_LSP_NO_DEPS         - 1 to skip OS-package install (curl, unzip)
 #   TCL_LSP_NO_PATH         - 1 to skip PATH/rc modification
@@ -132,7 +132,7 @@ select_release_version() {
     fi
 }
 VERSION="$(select_release_version "${TCL_LSP_VERSION:-}" "$INSTALLER_VERSION_TAG")"
-DEFAULT_F5Q_REPO="bitwisecook/f5q-rs"
+DEFAULT_F5Q_REPO="bitwisecook/f5-cli"
 F5Q_REPO="${TCL_LSP_F5Q_REPO:-$DEFAULT_F5Q_REPO}"
 F5Q_VERSION="${TCL_LSP_F5Q_VERSION:-latest}"
 SOURCE_BUILD_GUIDE="https://github.com/${REPO}/blob/rust/docs/kcs/kcs-howto-build-and-install-on-an-unsupported-platform.md"

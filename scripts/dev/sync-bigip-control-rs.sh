@@ -86,3 +86,4 @@ fetch_pinned_dependency bigip-control-rs
 fetch_pinned_dependency bigip-conf-rs
 fetch_pinned_dependency f5q-rs
 fetch_pinned_dependency bigip-irule-testing
+fetch_pinned_dependency f5-xc-rs

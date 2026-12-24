@@ -250,7 +250,7 @@ report-side TLS grade policy is a centralisation boundary of its own.
 The gate scans every analysis tier (`ANALYSIS_TIER_ROOTS` in
 `rust/xtask/src/util.rs`): `rust/tcl-compiler`, `rust/tcl-lsp-core`,
 `rust/tcl-mcp`, `rust/tcl-cli`, `rust/tcl-diagram`, `rust/tcl-irules`,
-`rust/tcl-irule-test`, `rust/.deps/bigip-conf-rs/crates/bigip-conf`,
+`rust/.deps/bigip-irule-testing/crates/tcl-irule-test`, `rust/.deps/bigip-conf-rs/crates/bigip-conf`,
 `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree`, `rust/tcl-sslictcl`,
 and `rust/tcl-syntax`. A reviewed site carries its waiver, and
 `docs/generated/value-transfers.md` lists every one by axis (§ *Hand-written

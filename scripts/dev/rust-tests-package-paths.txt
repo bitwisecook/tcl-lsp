@@ -8,12 +8,12 @@ rust/.deps/bigip-archive-rs/crates/bigip-archive-input
 rust/.deps/bigip-conf-rs/crates/bigip-conf
 rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree
 rust/.deps/bigip-conf-tree-rs/crates/bigip-object
-rust/.deps/f5q-rs/crates/f5q-cli
+rust/.deps/bigip-irule-testing/crates/bigip-explain
 rust/.deps/f5q-rs/crates/f5q-query
 rust/bpf-tcl
 rust/bpf-tcl-codegen
 rust/bpf-tcl-ir
-rust/f5-xc
+rust/.deps/f5-xc-rs/crates/f5-xc
 rust/tcl-bytecode
 rust/tcl-cache
 rust/tcl-cli
@@ -31,7 +31,7 @@ rust/tcl-engine-wasm
 rust/tcl-explorer
 rust/tcl-fuzz
 rust/tcl-host-native
-rust/tcl-irule-test
+rust/.deps/bigip-irule-testing/crates/tcl-irule-test
 rust/tcl-irules
 rust/tcl-lexer
 rust/tcl-lsp-core

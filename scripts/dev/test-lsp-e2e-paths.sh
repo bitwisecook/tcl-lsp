@@ -68,7 +68,7 @@ expect_unrelated README.md
 expect_unrelated docs/design/compiler/wasm-native-lowering-plan.md
 expect_unrelated editors/vscode/src/test/runTest.ts
 expect_unrelated rust/tcl-lsp-server-wasm/src/lib.rs
-expect_unrelated rust/tcl-irule-test/src/lib.rs
+expect_unrelated rust/tcl-fuzz/src/lib.rs
 expect_invalid ""
 
 # A missing or malformed committed closure must never classify a path as

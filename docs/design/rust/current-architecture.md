@@ -40,10 +40,9 @@ Dependency direction is consumer → provider, and no edge may point back up.
 Below the lexer sit the dependency-free vocabulary crates (`tcl-core-types`,
 `tcl-version`, `tcl-dialect`) and the host seam (`tcl-platform`,
 `tcl-host-native`); beside the compiler sit the execution backends (`tcl-vm`,
-`tcl-bytecode`, `bpf-tcl*`, `runtime/rust`), the F5 stack (`tcl-irules`,
-`f5-xc`), and the tooling crates (`tcl-explorer`, `tcl-cli*`, `tcl-pkg`,
-`tcl-mcp`, `tcl-fuzz`, `tcl-debugger`, `tcl-irule-test`, `xtask`). The BIG-IP
-configuration and query crates are companion projects fetched under
+`tcl-bytecode`, `bpf-tcl*`, `runtime/rust`), the F5 stack (`tcl-irules`), and the tooling crates (`tcl-explorer`, `tcl-cli*`, `tcl-pkg`,
+`tcl-mcp`, `tcl-fuzz`, `tcl-debugger`, `xtask`). The BIG-IP
+configuration, query, iRule simulation and Distributed Cloud translation crates are companion projects fetched under
 `rust/.deps/` (see [project-layout.md](../contracts/project-layout.md)).
 `Cargo.toml` is the authoritative member list, and its `exclude` block records
 why each excluded crate (wasm32 cdylibs, `runtime/rust`, `editors/zed`) is out

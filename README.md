@@ -1699,7 +1699,7 @@ The iRules-specific assistant (`@irule`) and the F5 skills are documented in [RE
 
 All CLI tools are distributed as native binaries — no runtime required. `tcl`
 ships in tcl-lsp releases and `f5-query` in
-[F5Q releases](https://github.com/bitwisecook/f5q-rs/releases); the
+[F5 CLI releases](https://github.com/bitwisecook/f5-cli/releases); the
 [installer](INSTALL-cli.md) offers both.
 
 ### Unified Tcl tool (`tcl`)

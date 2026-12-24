@@ -27,8 +27,8 @@
 //! - `_mock_stubs.tcl` — fallback actions for commands without handwritten mocks.
 //! - `_expr_prefixes.tcl` — measured prefix precedence from the F5 grammar.
 //!
-//! The embedded host uses the projections under `rust/tcl-irule-test/data`.
-//! Pass `--harness-dir` to refresh a standalone checkout instead.
+//! The assets and the simulator live in the companion `bigip-irule-testing`
+//! repository. Its `tcl/` directory is the argument, and its CI runs the check.
 
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -41,10 +41,8 @@ use tcl_registry::events::{EventRegistry, FlowChain, OrderEntry};
 use tcl_registry::model::ResolvedContext;
 use tcl_registry::{CommandRegistry, RuntimeBacking};
 
-use crate::util::{DISABLED_SENTINEL, license_banner, repo_root, write_if_changed};
+use crate::util::{DISABLED_SENTINEL, license_banner, write_if_changed};
 
-const EMBEDDED_MOCKS: &str = include_str!("../../.deps/bigip-irule-testing/tcl/command_mocks.tcl");
-const EMBEDDED_DATA_DIR: &str = "rust/tcl-irule-test/data";
 const GENERATED_BY: &str = "cargo xtask gen-irule-test-data";
 /// The canonical id of the environment the iRules harness simulates — the
 /// one dialect name this generator resolves through the ingress seam.
@@ -302,19 +300,13 @@ fn generated_files(mocks: &str) -> Result<Vec<(&'static str, String)>> {
 }
 
 /// Update or verify the registry-backed iRule-test Tcl data.
-pub fn run(check: bool, harness_dir: Option<&Path>) -> Result<ExitCode> {
-    let default_dir = repo_root().join(EMBEDDED_DATA_DIR);
-    let output_dir = harness_dir.unwrap_or(&default_dir);
-    let standalone_mocks = harness_dir
-        .map(|dir| {
-            let path = dir.join("command_mocks.tcl");
-            fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))
-        })
-        .transpose()?;
-    let mocks = standalone_mocks.as_deref().unwrap_or(EMBEDDED_MOCKS);
+pub fn run(check: bool, harness_dir: &Path) -> Result<ExitCode> {
+    let mocks_path = harness_dir.join("command_mocks.tcl");
+    let mocks = fs::read_to_string(&mocks_path)
+        .with_context(|| format!("reading {}", mocks_path.display()))?;
     let mut drift = Vec::new();
-    for (name, content) in generated_files(mocks)? {
-        let path = output_dir.join(name);
+    for (name, content) in generated_files(&mocks)? {
+        let path = harness_dir.join(name);
         if check {
             let current =
                 fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
@@ -411,13 +403,5 @@ mod tests {
         // dispatch; hand-written mocks are filtered separately by the caller.
         assert!(names.contains("access_session"));
         assert!(names.contains("aaa_acct_result"));
-    }
-
-    #[test]
-    fn committed_files_match_registry_generation() {
-        assert_eq!(
-            run(true, None).expect("verify iRule-test data"),
-            ExitCode::SUCCESS
-        );
     }
 }

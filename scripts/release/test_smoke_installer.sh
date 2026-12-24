@@ -122,7 +122,7 @@ case "$output" in
     *) printf '%s\n' "$output" >&2; echo "missing MCP protocol/version success" >&2; exit 1 ;;
 esac
 case "$output" in
-    *"[ok]   f5 sha256 present in bitwisecook/f5q-rs v2.2.8 SHA256SUMS"*"[ok]   f5 --version reports 2.2.8"*) ;;
+    *"[ok]   f5 sha256 present in bitwisecook/f5-cli v2.2.8 SHA256SUMS"*"[ok]   f5 --version reports 2.2.8"*) ;;
     *) printf '%s\n' "$output" >&2; echo "missing f5-query release verification" >&2; exit 1 ;;
 esac
 case "$output" in

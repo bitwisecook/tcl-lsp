@@ -16,15 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! BIG-IP–specific MCP tools backed by the `bigip-conf` / `f5q-cli` engines.
+//! BIG-IP–specific MCP tools backed by the `bigip-conf` / `bigip-explain` engines.
 
 use std::path::{Path, PathBuf};
 
+use bigip_conf::input::PassphraseOptions;
 use bigip_conf::irule_context::{
     build_irule_context, context_bundle_to_json, context_bundle_to_text,
 };
 use bigip_conf::model::ModelObject;
 use bigip_conf::parser::{BigipConfig, parse_bigip_conf};
+use bigip_explain::flow::{self, ExplainFlowOptions};
 use serde_json::{Value, json};
 
 /// `irule_with_context` — bundle each iRule in a BIG-IP config with the objects
@@ -114,7 +116,7 @@ pub fn irule_with_context(args: &Value) -> Value {
 
 /// `explain_flow` — narrate a captured session against a BIG-IP config: matched
 /// virtual server, profiles, HTTP/TLS, ordered iRule events, pool decision, and
-/// (optionally) a simulated outcome. Over `f5q_cli::explain_flow_value`.
+/// (optionally) a simulated outcome. Over `bigip_explain::flow::explain_flow`.
 pub fn explain_flow(args: &Value) -> Value {
     let pcap_path = args.get("pcap_path").and_then(Value::as_str).unwrap_or("");
     if pcap_path.is_empty() {
@@ -148,8 +150,12 @@ pub fn explain_flow(args: &Value) -> Value {
         .get("tshark_filter")
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty());
-    let options = f5q_cli::ExplainFlowOptions {
+    let options = ExplainFlowOptions {
         paths: &paths,
+        passphrase: PassphraseOptions {
+            prompt: Some(tcl_cli_support::prompt::read_ucs_passphrase),
+            ..PassphraseOptions::default()
+        },
         tshark: args
             .get("use_tshark")
             .and_then(Value::as_bool)
@@ -168,9 +174,9 @@ pub fn explain_flow(args: &Value) -> Value {
             .unwrap_or(8),
     };
 
-    let result = f5q_cli::explain_flow_value(Path::new(pcap_path), &options);
+    let result = flow::explain_flow(Path::new(pcap_path), &options);
     if let Some(p) = tempfile {
         let _ = std::fs::remove_file(p);
     }
-    result.unwrap_or_else(|e| json!({ "error": e }))
+    result.map_or_else(|e| json!({ "error": e }), |report| report.to_value())
 }

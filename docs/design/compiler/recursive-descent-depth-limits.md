@@ -264,7 +264,7 @@ Standout tests:
   real extension host against the packaged server, on the committed fixture
   `testFixture/issue996DeepNesting.tcl` (300 levels).
 - `rust/tcl-debugger/src/backend.rs`'s `launch_survives_deeply_nested_control_flow`.
-- [`f5q-cli/tests/irule.rs`](https://github.com/bitwisecook/f5q-rs/blob/main/crates/f5q-cli/tests/irule.rs)'s `minify_aggressive_survives_deeply_nested_irule`
+- [`f5q-cli/tests/irule.rs`](https://github.com/bitwisecook/f5-cli/blob/main/crates/f5q-cli/tests/irule.rs)'s `minify_aggressive_survives_deeply_nested_irule`
   — the packaged `f5-query` binary on a deeply nested `.irule`.
 
 ## Rules

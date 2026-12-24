@@ -86,4 +86,5 @@ tests/fixtures/spec-packs
 .github/workflows/github-pages.yml
 rust/bigip-conf-tree-rs.rev
 rust/bigip-irule-testing.rev
+rust/f5-xc-rs.rev
 rust/bigip-archive-rs.rev

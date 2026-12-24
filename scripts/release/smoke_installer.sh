@@ -31,7 +31,7 @@
 #   TCL_LSP_INSTALLER_URL / TCL_LSP_SUMS_URL / TCL_LSP_F5Q_SUMS_URL
 #                       override published assets (fixture testing only)
 #   TCL_LSP_F5Q_VERSION f5-query release the installer selects
-#                       (default: f5q-rs's latest release)
+#                       (default: f5-cli's latest release)
 #   KEEP_PREFIX=1       retain the isolated home, log, and install prefix
 #                       when poking at a failure
 #   MIN_SKILLS          floor on count of Claude skills the installer
@@ -70,7 +70,7 @@ MIN_SKILLS="${MIN_SKILLS:-22}"
 SUMS_URL="${TCL_LSP_SUMS_URL:-https://github.com/$OWNER_REPO/releases/download/$tag/SHA256SUMS}"
 INSTALLER_URL="${TCL_LSP_INSTALLER_URL:-https://github.com/$OWNER_REPO/releases/download/$tag/install.sh}"
 # `f5` comes from the f5-query release, not this one.
-F5Q_REPO="bitwisecook/f5q-rs"
+F5Q_REPO="bitwisecook/f5-cli"
 f5q_tag="${TCL_LSP_F5Q_VERSION:-}"
 if [ -z "$f5q_tag" ]; then
     f5q_tag=$(curl -fsSLI -o /dev/null -w '%{url_effective}' \

@@ -1371,7 +1371,7 @@ An implementation body reaches the engine three ways and no others:
 `source` and `package` stay off `SANDBOX_COMMANDS`, so no body can widen
 this at query time; every path is resolved at load, never because a
 workspace file was opened during analysis. The iRules test simulator's
-registry-generated stubs in `rust/tcl-irule-test/data/_mock_stubs.tcl`
+registry-generated stubs in `rust/.deps/bigip-irule-testing/tcl/_mock_stubs.tcl`
 dispatch through one `_stub` proc that logs a decision and returns the
 empty string; they are a simulator's fallbacks and are not evaluators.
 
@@ -2250,7 +2250,7 @@ implementation against the library's real behaviour.
 - `rust/tcl-mcp/src/spectcl.rs` — `spectcl_check`, `CtxScan`, `shape_cacheability`, `declaration_conflict`
 - `rust/tcl-lsp-db/src/lib.rs` — `FnLatticeKey`, `compilation_unit`, `function_lattice`
 - `rust/tcl-compiler/src/command_binding.rs` — `CommandTrustSnapshot`
-- `rust/tcl-irule-test/data/_mock_stubs.tcl` — the generated simulator stubs, which are not evaluators
+- `rust/.deps/bigip-irule-testing/tcl/_mock_stubs.tcl` — the generated simulator stubs, which are not evaluators
 - `docs/references/command-spec/fields.md` — the generated field reference, the three route statements included
 - `ai/claude/skills/spec-author/SKILL.md` — the inference surface
 

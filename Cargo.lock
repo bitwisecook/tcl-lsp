@@ -525,6 +525,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "bigip-explain"
+version = "0.1.0"
+dependencies = [
+ "bigip-conf",
+ "indexmap",
+ "regex",
+ "serde_json",
+ "tcl-irule-test",
+ "tcl-irules",
+]
+
+[[package]]
 name = "bigip-object"
 version = "0.1.0"
 dependencies = [
@@ -1657,21 +1669,6 @@ dependencies = [
  "tcl-lsp-core",
  "tcl-registry",
  "tcl-syntax",
-]
-
-[[package]]
-name = "f5q-cli"
-version = "2.2.8"
-dependencies = [
- "bigip-archive",
- "bigip-conf",
- "indexmap",
- "regex",
- "serde",
- "serde_json",
- "tcl-cli-support",
- "tcl-irule-test",
- "tcl-irules",
 ]
 
 [[package]]
@@ -4800,7 +4797,6 @@ dependencies = [
  "tcl-lexer",
  "tcl-registry",
  "tcl-syntax",
- "tcl-test-support",
  "tcl-vm",
 ]
 
@@ -4910,9 +4906,9 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "bigip-conf",
+ "bigip-explain",
  "clap",
  "f5-xc",
- "f5q-cli",
  "jsonwebtoken",
  "regex",
  "ring",

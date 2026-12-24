@@ -47,7 +47,7 @@ bigip-object = { path = "../.deps/bigip-conf-tree-rs/crates/bigip-object" }
 # Without `probes`: those builtins pull a socket and TLS stack the server has
 # no use for and the wasm hosts cannot link. The rename rewrite is offline.
 f5q-query = { path = "../.deps/f5q-rs/crates/f5q-query", default-features = false }
-f5-xc = { path = "../f5-xc" }
+f5-xc = { path = "../.deps/f5-xc-rs/crates/f5-xc" }
 tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-lsp-db = { path = "../tcl-lsp-db" }
 # Powers the `tcl-lsp.compilerExplorer` workspace command (same pipeline +

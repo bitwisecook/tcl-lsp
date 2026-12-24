@@ -5,16 +5,17 @@ persistence, logging, and connection control — is exercised without a BIG-IP
 device. Read it before changing the simulation, its mocks, or the Rust harness
 that drives them.
 
-The Tcl simulator, standalone runner and examples live in
+The Tcl simulator, standalone runner, examples and Rust driver live in
 [bigip-irule-testing](https://github.com/bitwisecook/bigip-irule-testing). Test scripts source `tcl/harness.tcl`
 from that checkout and run under `tclsh`.
 
-`rust/tcl-irule-test` is the Rust side: it embeds those Tcl assets, stands the
+`crates/tcl-irule-test` in that repository is the Rust side: it embeds those Tcl assets, stands the
 orchestrator up **in-process on the bytecode VM** (no `tclsh` subprocess),
 loads an iRule, fires events, and reads back the pool/node decisions, captured
 logs, and assertion results. `make ensure-bigip-control-rs` fetches the
-external scripts at the commit in `rust/bigip-irule-testing.rev`. The workspace's
-f5q-rs build uses this adapter through its local Cargo patch.
+repository at the commit in `rust/bigip-irule-testing.rev`. The root `[patch]`
+table points f5q-rs at that driver, and the driver at this workspace's Tcl crates.
+The driver's tests run in its own repository.
 
 ## Architecture
 
@@ -50,10 +51,10 @@ The Rust modules are:
    `runtime_backing` is `None` or `HostNative`: a shipped builtin or a Tcl
    body is supplied by the interpreter, so it needs no mock and the table
    holds none. `_expr_prefixes.tcl` comes from the F5 core expression grammar.
-   `cargo xtask gen-irule-test-data` writes the files under
-   `rust/tcl-irule-test/data/`. Pass `--harness-dir /path/to/bigip-irule-testing/tcl`
-   to refresh a standalone checkout from the same registry. `make xtask-check`
-   detects drift in the embedded tables.
+   `cargo xtask gen-irule-test-data --harness-dir /path/to/bigip-irule-testing/tcl`
+   writes the files into a `bigip-irule-testing` checkout. That repository's CI
+   runs the same command with `--check` at the tcl-lsp revision it pins, so a
+   registry change here reaches the simulator when its pin moves.
    `_mock_stubs.tcl` is a single data table consumed by one generic
    `::itest::cmd::_stub` proc rather than ~1500 individual stub procs, because
    defining that many proc bodies cost seconds of compilation on every fresh
@@ -130,14 +131,14 @@ The Rust modules are:
 - [Simulator scripts](https://github.com/bitwisecook/bigip-irule-testing/tree/main/tcl) — application protocol state, command mocks, event orchestration and the SCF loader
 - [Standalone tests and examples](https://github.com/bitwisecook/bigip-irule-testing#generate-and-run-tests)
 
-### Generated data (Tcl)
+### Generated data (Tcl, in `bigip-irule-testing`)
 
-- `rust/tcl-irule-test/data/_event_data.tcl` — `MASTER_ORDER`, `FLOW_CHAINS`
-- `rust/tcl-irule-test/data/_mock_stubs.tcl` — generic stub action table
-- `rust/tcl-irule-test/data/_expr_prefixes.tcl` — operators that bind before word comparisons
+- `tcl/_event_data.tcl` — `MASTER_ORDER`, `FLOW_CHAINS`
+- `tcl/_mock_stubs.tcl` — generic stub action table
+- `tcl/_expr_prefixes.tcl` — operators that bind before word comparisons
 
-### Rust driver
-- `rust/tcl-irule-test/src/{embedded,live,session,sim,topology}.rs`
+### Rust driver (in `bigip-irule-testing`)
+- `crates/tcl-irule-test/src/{embedded,live,session,sim,topology}.rs`
 
 ### AI and editor integration
 - `rust/tcl-mcp/src/irule_gen.rs` — the `generate_irule_test` MCP tool

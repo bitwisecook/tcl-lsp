@@ -15,7 +15,7 @@ How do I bulk-readdress virtual servers into a new subnet?
 
 - A `bigip.conf` / SCF text file (e.g. extracted from a UCS with `f5 extract`).
 - The target network in CIDR form, for example `192.168.9.0/24`.
-- The `f5` CLI on your `PATH`; available from [F5Q releases](https://github.com/bitwisecook/f5q-rs/releases).
+- The `f5` CLI on your `PATH`; available from [F5 CLI releases](https://github.com/bitwisecook/f5-cli/releases).
 
 ## Answer
 

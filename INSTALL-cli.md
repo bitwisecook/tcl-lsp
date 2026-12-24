@@ -2,7 +2,7 @@
 
 The `tcl` and `f5` CLIs are self-contained native binaries: download one
 file per tool and run it. `f5` (`f5-query`) is released by
-[F5Q](https://github.com/bitwisecook/f5q-rs/releases); this installer still
+[F5 CLI](https://github.com/bitwisecook/f5-cli/releases); this installer still
 offers it and fetches it from there, verified against that release's
 `SHA256SUMS`. F5Q also publishes an installer for `f5` alone.
 
@@ -48,7 +48,7 @@ old install.
 ## Manual install
 
 Release assets are named `<tool>-<target-triple>`, with no version in the
-filename. For `f5-query`, use the standalone [F5Q releases](https://github.com/bitwisecook/f5q-rs/releases).
+filename. For `f5-query`, use the standalone [F5 CLI releases](https://github.com/bitwisecook/f5-cli/releases).
 
 | Platform | Target triple |
 |---|---|

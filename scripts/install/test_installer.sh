@@ -397,7 +397,7 @@ if ! (
     have() { [ "$1" != cosign ] && command -v "$1" >/dev/null 2>&1; }
     fetch() {
         case "$1" in
-            https://github.com/bitwisecook/f5q-rs/releases/download/v2.2.8/*)
+            https://github.com/bitwisecook/f5-cli/releases/download/v2.2.8/*)
                 cp "$f5q_root/release/${1##*/}" "$2" ;;
             *) printf 'unexpected download: %s\n' "$1" >&2; return 1 ;;
         esac
@@ -424,7 +424,7 @@ if (
     fail "a tampered f5-query binary was installed"
 fi
 assert_eq "$(F5Q_RESOLVED_TAG=v2.2.8; asset_url SHA256SUMS f5q)" \
-    "https://github.com/bitwisecook/f5q-rs/releases/download/v2.2.8/SHA256SUMS" \
+    "https://github.com/bitwisecook/f5-cli/releases/download/v2.2.8/SHA256SUMS" \
     "f5-query checksum URL"
 assert_eq "$(RESOLVED_TAG=v9.9.9; asset_url SHA256SUMS)" \
     "https://github.com/bitwisecook/tcl-lsp/releases/download/v9.9.9/SHA256SUMS" \

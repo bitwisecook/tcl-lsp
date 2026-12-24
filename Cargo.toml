@@ -79,9 +79,7 @@ members = [
     "rust/tcl-pkg-model",
     "rust/tcl-sandbox",
     "rust/tcl-mcp",
-    "rust/f5-xc",
     "rust/tcl-fuzz",
-    "rust/tcl-irule-test",
     "rust/tcl-debugger",
     "rust/xtask",
 ]
@@ -91,6 +89,8 @@ exclude = [
     "rust/.deps/bigip-control-rs",
     "rust/.deps/bigip-conf-rs",
     "rust/.deps/f5q-rs",
+    "rust/.deps/bigip-irule-testing",
+    "rust/.deps/f5-xc-rs",
     "editors/zed",
     "rust/vendor/unicode-segmentation",
     # The compiler-explorer WASM facade is a cdylib for wasm32-unknown-unknown;
@@ -221,14 +221,18 @@ opt-level = 3
 
 # Keep the BIG-IP libraries on the workspace's Tcl types.
 [patch."https://github.com/bitwisecook/tcl-lsp"]
+tcl-bytecode = { path = "rust/tcl-bytecode" }
 tcl-cli-support = { path = "rust/tcl-cli-support" }
+tcl-cmd-core = { path = "rust/tcl-cmd-core" }
 tcl-compiler = { path = "rust/tcl-compiler" }
 tcl-core-types = { path = "rust/tcl-core-types" }
 tcl-dialect = { path = "rust/tcl-dialect" }
-tcl-irule-test = { path = "rust/tcl-irule-test" }
+tcl-irule-test = { path = "rust/.deps/bigip-irule-testing/crates/tcl-irule-test" }
 tcl-irules = { path = "rust/tcl-irules" }
 tcl-lexer = { path = "rust/tcl-lexer" }
 tcl-lsp-core = { path = "rust/tcl-lsp-core" }
 tcl-registry = { path = "rust/tcl-registry" }
 tcl-sslictcl = { path = "rust/tcl-sslictcl" }
 tcl-syntax = { path = "rust/tcl-syntax" }
+tcl-test-support = { path = "rust/tcl-test-support" }
+tcl-vm = { path = "rust/tcl-vm" }

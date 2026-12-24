@@ -19,14 +19,14 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `tcl-engine-api`, `tcl-engine-tclvm`, `tcl-engine-wasm`, `tcl-cshim` | The engine-neutral Tcl extension interface, the `tcl-vm` engine behind it, the runtime compiled to `wasm32` as an engine under wasmtime (with the C extensions built for it), and the C Tcl extension shim over it. |
 | `tcl-spectcl`, `tcl-spec-hooks`, `tcl-spec-studio` | SpecTcl runtime pack support (`.tclspec` loader, pack discovery, compiled-pack cache, registry insertion), the sandboxed hook host, and the spec-studio field schema / draft model / renderers behind the web UI. |
 | `tcl-regex` | Tcl regex engine port. |
-| `tcl-irules`, `f5-xc`, `tcl-diagram` | iRules metadata + analysis, the iRules → F5 Distributed Cloud translator, and the LSP-independent structural / control-flow diagram extractor. |
+| `tcl-irules`, `tcl-diagram` | iRules metadata + analysis, and the LSP-independent structural / control-flow diagram extractor. |
 | `tcl-lsp-core`, `tcl-lsp-db` | Pure LSP feature providers (folding, symbols, diagnostics projection, …) + the LSP-side doc/registry DB. |
 | `tcl-cache` | Native redb storage, integrity, executable authentication, recovery, and retention shared by the LSP, SpecTcl, and TclVM. |
 | `tcl-lsp-server` | Native LSP server binary (`tcl-lsp-server`), on `tower-lsp-server` 0.23. |
 | `tcl-cli`, `tcl-cli-support` | The unified `tcl` CLI binary + shared CLI plumbing. |
 | `tcl-mcp` | Native MCP server binary (`tcl-mcp`) — the tool surface Claude skills / Codex call. |
 | `tcl-explorer` | Compiler-explorer verbs behind `tcl explore` (and the embedded web GUI's `tcl explore --serve`). |
-| `tcl-pkg`, `tcl-debugger`, `tcl-fuzz`, `tcl-irule-test`, `tcl-sandbox`, `tcl-host-native` | Tcl package manager, interactive debugger, differential fuzzer, iRule simulation adapter, sandbox, and native host bridge. |
+| `tcl-pkg`, `tcl-debugger`, `tcl-fuzz`, `tcl-sandbox`, `tcl-host-native` | Tcl package manager, interactive debugger, differential fuzzer, sandbox, and native host bridge. |
 | `tcl-pkg-model` | The `tclpkg` data model — manifest, lockfile, versions, errors, and a package's dependency tier. Split from `tcl-pkg` because the pack loader (`tcl-spectcl`) reads it and must not depend on the package manager, whose network, archive and sandbox code does not build for the browser hosts. `tcl-pkg` re-exports its modules. |
 | `tcl-sslictcl` | SslicTcl — declarative offline TLS configuration, certificate, trust, and assessment model. |
 | `tcl-test-support` | Shared tclsh discovery and source-tree location for the conformance suites. |
@@ -45,10 +45,13 @@ workspace, so every build links one set of Tcl types.
 | Project | Owns | Used here by |
 | --- | --- | --- |
 | [bigip-conf-tree-rs](https://github.com/bitwisecook/bigip-conf-tree-rs) | Typed BIG-IP configuration, parsing, object references and configured profile stacks | `bigip-conf` |
-| [bigip-archive-rs](https://github.com/bitwisecook/bigip-archive-rs) | UCS, SCF and QKView archive reading | `bigip-conf`, `f5q-cli` |
+| [bigip-archive-rs](https://github.com/bitwisecook/bigip-archive-rs) | UCS, SCF and QKView archive reading | `bigip-conf`, `f5q-query` |
 | [bigip-conf-rs](https://github.com/bitwisecook/bigip-conf-rs) | Configuration validation, transformation and SecureVault (`bigip-conf`, `bigip-f5mku`) | `tcl-lsp-core`, `tcl-lsp-server`, `tcl-mcp`, `tcl-irule-test` |
-| [bigip-control-rs](https://github.com/bitwisecook/bigip-control-rs) | iControl REST, tmsh and SSH connections and the managed appliance adapter | `f5q-cli` |
-| [f5q-rs](https://github.com/bitwisecook/f5q-rs) | The F5Q query engine (`f5q-query`), the `f5-query` CLI (`f5q-cli`), its manual and its releases | `tcl-lsp-server` (**Rename Partition**), `tcl-mcp` (offline flow explanation) |
+| [bigip-control-rs](https://github.com/bitwisecook/bigip-control-rs) | iControl REST, tmsh and SSH connections and the managed appliance adapter | `f5q-query` |
+| [f5q-rs](https://github.com/bitwisecook/f5q-rs) | The F5Q query engine (`f5q-query`) and its language reference | `tcl-lsp-server` (**Rename Partition**) |
+| [f5-cli](https://github.com/bitwisecook/f5-cli) | The `f5-query` CLI, its manual and its releases | Nothing in tcl-lsp |
+| [bigip-irule-testing](https://github.com/bitwisecook/bigip-irule-testing) | The iRule simulator (Tcl) and its Rust driver (`tcl-irule-test`), flow explanation (`bigip-explain`) | `tcl-mcp` |
+| [f5-xc-rs](https://github.com/bitwisecook/f5-xc-rs) | The iRule to F5 Distributed Cloud translator and its diagnostics (`f5-xc`) | `tcl-lsp-server`, `tcl-mcp` |
 | [bigip-report](https://github.com/bitwisecook/bigip-report) | The estate report generator, its browser build and its Pages site | Nothing in tcl-lsp |
 
 Outside the Cargo workspace:

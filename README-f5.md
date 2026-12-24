@@ -99,15 +99,15 @@ the `tcl` CLI. Verbs:
 | `irule` | iRules-specific analysis (events, commands, references) |
 | `extract` / `convert` | Read UCS/SCF archives, including passphrase-protected ones |
 
-`f5` is released from [F5Q](https://github.com/bitwisecook/f5q-rs/releases).
+`f5` is released from [F5 CLI](https://github.com/bitwisecook/f5-cli/releases).
 Install it with the F5Q installer, or pick `f5` in the tcl-lsp installer, which
 fetches the same verified release:
 
 ```sh
-curl -fsSL https://github.com/bitwisecook/f5q-rs/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/bitwisecook/f5-cli/releases/latest/download/install.sh | sh
 ```
 
-To build it yourself, follow the [F5Q source build instructions](https://github.com/bitwisecook/f5q-rs/blob/main/README.md#build-from-source).
+To build it yourself, follow the [source build instructions](https://github.com/bitwisecook/f5-cli/blob/main/README.md#build-from-source).
 
 ### The verbs in detail
 
@@ -436,7 +436,7 @@ named `/Common/web-pool` becomes a derived name that keeps the partition and
 stays distinct from the same pool name in another partition. Every rendering
 derives the name the same way and records the BIG-IP path in the object's
 description, so nothing about the original is lost. The
-[output contract](docs/design/f5/xc-translation-output-contract.md) has the
+[output contract](https://github.com/bitwisecook/f5-xc-rs/blob/main/docs/translation-output-contract.md) has the
 details.
 
 ## iRule Event Orchestrator (test framework)

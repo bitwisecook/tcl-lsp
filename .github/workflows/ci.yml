@@ -296,7 +296,7 @@ jobs:
                   ext_changed=true ;;
               esac
               case "$f" in
-                rust/f5-xc/* | rust/bigip-conf-rs.rev | rust/bigip-conf-tree-rs.rev | rust/f5q-rs.rev | scripts/dev/sync-bigip-control-rs.sh | rust/tcl-bytecode/* | rust/tcl-cache/* | rust/tcl-cmd-core/* | rust/tcl-compiler/* | rust/tcl-core-types/* | rust/tcl-diagram/* | rust/tcl-dialect/* | rust/tcl-engine-api/* | rust/tcl-engine-tclvm/* | rust/tcl-explorer/* | rust/tcl-host-native/* | rust/tcl-irules/* | rust/tcl-lexer/* | rust/tcl-lsp-core/* | rust/tcl-lsp-db/* | rust/tcl-lsp-server/* | rust/tcl-lsp-server-wasm/* | rust/tcl-lsp-server-wasi/* | rust/tcl-platform/* | rust/tcl-regex/* | rust/tcl-registry/* | rust/tcl-runtime-api/* | rust/tcl-spec-hooks/* | rust/tcl-spectcl/* | rust/tcl-sslictcl/* | rust/tcl-syntax/* | rust/tcl-userdirs/* | rust/tcl-version/* | rust/tcl-vm/* | rust/vendor/unicode-segmentation/* | .cargo/config.toml | scripts/verify-wasm-externref.mjs | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
+                rust/f5-xc-rs.rev | rust/bigip-conf-rs.rev | rust/bigip-conf-tree-rs.rev | rust/f5q-rs.rev | scripts/dev/sync-bigip-control-rs.sh | rust/tcl-bytecode/* | rust/tcl-cache/* | rust/tcl-cmd-core/* | rust/tcl-compiler/* | rust/tcl-core-types/* | rust/tcl-diagram/* | rust/tcl-dialect/* | rust/tcl-engine-api/* | rust/tcl-engine-tclvm/* | rust/tcl-explorer/* | rust/tcl-host-native/* | rust/tcl-irules/* | rust/tcl-lexer/* | rust/tcl-lsp-core/* | rust/tcl-lsp-db/* | rust/tcl-lsp-server/* | rust/tcl-lsp-server-wasm/* | rust/tcl-lsp-server-wasi/* | rust/tcl-platform/* | rust/tcl-regex/* | rust/tcl-registry/* | rust/tcl-runtime-api/* | rust/tcl-spec-hooks/* | rust/tcl-spectcl/* | rust/tcl-sslictcl/* | rust/tcl-syntax/* | rust/tcl-userdirs/* | rust/tcl-version/* | rust/tcl-vm/* | rust/vendor/unicode-segmentation/* | .cargo/config.toml | scripts/verify-wasm-externref.mjs | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
                   lsp_wasm_changed=true ;;
               esac
               case "$f" in
@@ -1163,11 +1163,10 @@ jobs:
   # checks on `rust` are:
   #
   #   rust-tests-shard   five binary-aware consumers of the workspace suite
-  #                     (minus VM-sim heavies and tcl-lsp-server)
+  #                     (minus tcl-fuzz and tcl-lsp-server)
   #   rust-tests-doctest all workspace doctests, independently concurrent with
   #                     the direct nextest consumers
-  #   rust-tests-heavy  the VM-sim heavies (`tcl-irule-test`) plus
-  #                     `tcl-fuzz`'s plumbing unit tests (excluded from
+  #   rust-tests-heavy  `tcl-fuzz`'s plumbing unit tests (excluded from
   #                     rust-tests-shard so wasmtime/cranelift stay out of the main
   #                     partition's build graph; fuzz campaigns themselves are
   #                     manual-only, never CI).  Measured 2026-08-13: ~44 s
@@ -1454,9 +1453,9 @@ jobs:
           if [ "$ALREADY_GREEN" = "true" ]; then
             echo "tree already green on its PR run — building test binaries (cache warmth) without re-running them"
             if [ "$RUST_TESTS_RUNNER" = tank ]; then
-              bash scripts/dev/persistent-cargo-target.sh with-lock "$CARGO_TARGET_DIR" cargo nextest run --no-run --workspace --exclude tcl-irule-test --exclude tcl-lsp-server --exclude tcl-fuzz --exclude tcl-engine-wasm --all-features
+              bash scripts/dev/persistent-cargo-target.sh with-lock "$CARGO_TARGET_DIR" cargo nextest run --no-run --workspace --exclude tcl-lsp-server --exclude tcl-fuzz --exclude tcl-engine-wasm --all-features
             else
-              cargo nextest run --no-run --workspace --exclude tcl-irule-test --exclude tcl-lsp-server --exclude tcl-fuzz --exclude tcl-engine-wasm --all-features
+              cargo nextest run --no-run --workspace --exclude tcl-lsp-server --exclude tcl-fuzz --exclude tcl-engine-wasm --all-features
             fi
             exit 0
           fi
@@ -1736,7 +1735,7 @@ jobs:
             sccache --show-stats || true
           fi
 
-  # The heavy VM-simulation suites, split out to run concurrently with
+  # `tcl-fuzz`'s plumbing tests, split out to run concurrently with
   # `rust-tests-shard` (see that job's header). Doctests are covered there.
   rust-tests-heavy:
     # Deliberately hosted.  The self-hosted box has a single runner, so jobs
@@ -1772,7 +1771,7 @@ jobs:
       # would otherwise sit in the main partition's build graph.  Only the
       # fuzzer's own fast plumbing unit tests run — fuzz CAMPAIGNS are
       # manual-only (`make fuzz`), never CI.
-      - name: cargo nextest run (VM-sim heavies + tcl-fuzz plumbing)
+      - name: cargo nextest run (tcl-fuzz plumbing)
         if: needs.channel.outputs.docs_only != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
         env:
           ALREADY_GREEN: ${{ needs.channel.outputs.already_green }}
@@ -1782,7 +1781,7 @@ jobs:
             echo "tree already green on its PR run — building test binaries (cache warmth) without re-running them"
             extra="--no-run"
           fi
-          cargo nextest run $extra -p tcl-irule-test -p tcl-fuzz --all-features
+          cargo nextest run $extra -p tcl-fuzz --all-features
 
   # The standalone `runtime/rust` unit suite.
   #

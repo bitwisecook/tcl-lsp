@@ -87,7 +87,7 @@ release. Directives in an embedded rule apply to that rule's source diagnostics.
 ## Operational context
 
 - Crate: `rust/tcl-cli` (produces the `tcl` binary); the iRules `event-order` /
-  `event-info` verbs are available in [F5Q](https://github.com/bitwisecook/f5q-rs/releases).
+  `event-info` verbs are available in [F5 CLI](https://github.com/bitwisecook/f5-cli/releases).
 - Build command: `cargo build --release -p tcl-cli`
 - Make target: `make rust-tcl`
 - The KCS help database is indexed into the binary at build time by
