@@ -977,7 +977,16 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         propagated: false,
         propagated_code: Code::Error,
     };
+    // A procedure compiles a literal expression with its body, whose lines a
+    // `[cmd]` in it then counts.
+    let line_base = cached_on
+        .filter(|_| ctx.interp.in_proc())
+        .and_then(|word| ctx.interp.arg_location(word))
+        .and_then(|(_, line)| ctx.interp.push_cond_line_base(line));
     let result = crate::expr::eval_expr(&node, &mut ctx);
+    if let Some(old) = line_base {
+        ctx.interp.restore_line_base(old);
+    }
     let propagated = ctx.propagated;
     let propagated_code = ctx.propagated_code;
     match result {

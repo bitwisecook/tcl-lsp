@@ -931,17 +931,17 @@ impl CodegenCtx<'_> {
 
     /// Emit a generic command substitution as `push cmd; <args>; invokeStk`.
     pub fn emit_generic_cmd_subst(&mut self, cmd: &str, args: &[(String, bool)]) {
-        self.emit_generic_cmd_subst_at(cmd, args, None);
+        self.emit_generic_cmd_subst_at(cmd, args, &[]);
     }
 
     fn emit_generic_cmd_subst_at(
         &mut self,
         cmd: &str,
         args: &[(String, bool)],
-        last_word_site: Option<Span>,
+        sites: &[Option<Span>],
     ) {
         let entered_binding = self.entered_command_surrogate(cmd, args);
-        self.emit_generic_cmd_subst_with_binding(cmd, args, entered_binding, last_word_site);
+        self.emit_generic_cmd_subst_with_binding(cmd, args, entered_binding, sites);
     }
 
     /// Emit the generic-invoke body with an entered binding already selected
@@ -957,7 +957,7 @@ impl CodegenCtx<'_> {
         cmd: &str,
         args: &[(String, bool)],
         entered_binding: Option<tcl_runtime_api::CommandBindingIdentity>,
-        last_word_site: Option<Span>,
+        sites: &[Option<Span>],
     ) {
         let body_start = self.instructions.len();
         let words: Vec<(&str, bool)> = args
@@ -981,7 +981,7 @@ impl CodegenCtx<'_> {
         };
         let invoke = self.emit(op, vec![Operand::Imm(arg_count)]);
         if release_compiled.is_some()
-            && let Some(site) = last_word_site
+            && let Some(&Some(site)) = sites.get(1 + self.release_script_index(cmd, &words))
         {
             self.instructions[invoke].nested_script_line = self.source_line(site);
         }
@@ -1909,7 +1909,7 @@ impl CodegenCtx<'_> {
             }
             _ => {
                 self.used_inline_cmd_subst = false;
-                self.emit_generic_cmd_subst_at(cmd, args, sites.last().copied().flatten());
+                self.emit_generic_cmd_subst_at(cmd, args, &sites);
             }
         }
     }
@@ -2417,7 +2417,7 @@ impl CodegenCtx<'_> {
             entered_command,
             &all_args,
             Some(entered_binding.clone()),
-            None,
+            &[],
         );
     }
 

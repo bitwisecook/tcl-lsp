@@ -1368,6 +1368,8 @@ pub struct InterpState {
     /// `errorInfo` trace (C's `iPtr->errorLine`) — the line the `(procedure …
     /// line N)` / `("while" body line N)` frames report.
     error_line: u32,
+    /// Whether a command of the current error set [`Self::error_line`].
+    error_line_logged: bool,
     /// The word a builtin was invoked under (the source `objv[0]`, before
     /// namespace-path resolution). Lets a builtin report its invocation name in
     /// error messages — e.g. `::tcl::mathop::!` reached via `namespace path` says
@@ -2462,6 +2464,7 @@ impl InterpState {
             error_logged: ErrorLogged::No,
             error_stack: ErrorStack::default(),
             error_line: 1,
+            error_line_logged: false,
             invoked_name: None,
             invoked_sidecar: None,
             channels: HashMap::new(),
@@ -13925,6 +13928,7 @@ impl Vm {
         // line N)` / `("while" body line N)` frames (C's `iPtr->errorLine`).
         if line != 0 {
             self.error_line = line;
+            self.error_line_logged = true;
         }
         let started = self.error_info.is_some();
         let info = self.error_info.get_or_insert_with(|| msg.to_string());
@@ -14120,9 +14124,13 @@ impl Vm {
         self.error_line
     }
 
-    /// Set the innermost error line directly — the proc epilogue's
-    /// break/continue→error transform pins the offending command's line before
-    /// the `(procedure …)` frame is appended.
+    /// Whether a command of the current error set the error line, which
+    /// otherwise is a previous error's.
+    pub(crate) fn error_line_logged(&self) -> bool {
+        self.error_line_logged
+    }
+
+    /// Set the innermost error line directly.
     pub(crate) fn set_error_line(&mut self, line: u32) {
         self.error_line = line;
     }
@@ -14182,6 +14190,7 @@ impl Vm {
             self.error_logged = ErrorLogged::No;
             if tail.line != 0 {
                 self.error_line = tail.line;
+                self.error_line_logged = true;
             }
         } else if tail.command_text.is_empty() {
             self.seed_error_info(tail.message.clone());
@@ -14209,6 +14218,7 @@ impl Vm {
     pub(crate) fn seed_error_info(&mut self, info: String) {
         self.error_info = Some(info);
         self.error_logged = ErrorLogged::Yes;
+        self.error_line_logged = false;
     }
 
     /// Borrow the accumulated `errorInfo` without consuming the error episode.
@@ -14291,12 +14301,14 @@ impl Vm {
         self.error_info = None;
         self.error_logged = ErrorLogged::No;
         self.error_line = 1;
+        self.error_line_logged = false;
     }
 
     /// Take the accumulated `errorInfo` trace (if any) and reset it for the next
     /// error — used when `catch` reports an error.
     pub(crate) fn take_error_info(&mut self) -> Option<String> {
         self.error_logged = ErrorLogged::No;
+        self.error_line_logged = false;
         self.error_stack.mark_reset();
         self.error_info.take()
     }

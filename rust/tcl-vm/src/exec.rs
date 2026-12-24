@@ -2176,12 +2176,12 @@ impl Vm {
                         if instruction.error_origin == tcl_bytecode::ErrorOrigin::ConstantFold {
                             fold_failure = true;
                         }
-                        let (source_text, line) = instruction.error_info_text();
+                        let (source_text, line, enclosing) = frame.asm.error_info(instruction);
                         let text = match instruction.error_stack_context.as_ref() {
                             Some(ErrorStackContext::CommandResult {
                                 error_info_command, ..
                             }) => error_info_command.clone(),
-                            None => source_text.to_owned(),
+                            None => source_text,
                         };
                         let context = Self::inner_context(
                             instruction,
@@ -2190,12 +2190,7 @@ impl Vm {
                             &text,
                             wide,
                         );
-                        (
-                            text,
-                            line,
-                            context,
-                            instruction.error_info_enclosing().to_vec(),
-                        )
+                        (text, line, context, enclosing)
                     })
             })
         {
@@ -2306,7 +2301,11 @@ impl Vm {
         // Each appends its body frame then its enclosing command's `invoked from
         // within` frame, whose line drives the next-outer frame.
         for r in crate::cmd_frames::separate_evaluations(&act.asm, failing, act.part_of_procedure) {
-            let body_line = self.error_line().saturating_sub(r.line_base).max(1);
+            let body_line = self
+                .error_line()
+                .saturating_add(act.asm.body_base_line.max(1) - 1)
+                .saturating_sub(r.line_base)
+                .max(1);
             match &r.frame {
                 ErrorRegionFrame::Body(label) => self.append_body_frame_line(label, body_line),
                 ErrorRegionFrame::Line(text) => {
@@ -2317,7 +2316,7 @@ impl Vm {
             }
             // C evaluates the body as a script of its own, so the enclosing
             // command is a logged command in the error stack too.
-            self.log_command_info(&r.cmd_text, "", r.cmd_line);
+            self.log_command_info(&r.cmd_text, "", act.asm.body_line(r.cmd_line));
         }
     }
 
@@ -2420,8 +2419,16 @@ impl Vm {
         } else if let Some(label) = act.body_label {
             self.append_body_frame(label);
         } else {
-            if act.script_line_base > 0 {
-                self.set_error_line(self.error_line() + act.script_line_base);
+            if self.error_line_logged() && act.script_line_base > 0 {
+                // A loop's own activation has no code.
+                let base = acts
+                    .iter()
+                    .rev()
+                    .find(|holder| !holder.asm.instructions.is_empty())
+                    .map_or(act.script_line_base, |holder| {
+                        holder.asm.body_line(act.script_line_base + 1) - 1
+                    });
+                self.set_error_line(self.error_line() + base);
             }
             // A command substitution's script in a directly evaluated
             // statement is logged again by the commands enclosing it.
@@ -2458,14 +2465,7 @@ impl Vm {
             .asm
             .instructions
             .get(frame.pc.saturating_sub(1))
-            .map(|instruction| {
-                let (text, line) = instruction.error_info_text();
-                (
-                    text.to_owned(),
-                    line,
-                    instruction.error_info_enclosing().to_vec(),
-                )
-            })
+            .map(|instruction| frame.asm.error_info(instruction))
     }
 
     /// Log an instruction's command and, when that logs it, the commands
@@ -2827,24 +2827,11 @@ impl Vm {
             }
             self.seed_error_info(format!("invoked \"{word}\" outside of a loop"));
         }
-        // The `(procedure … line N)` frame reports the body-relative line of the
-        // failing command. A runtime-compiled proc body (the common case) carries
-        // body-relative instruction lines with `body_base_line == 0`, so the line
-        // is used as-is; a proc compiled inside a module carries absolute lines, so
-        // subtract its definition line (`absolute − base + 1`).
         let mut lambda_call = None;
         if c.code == Code::Error
             && let Some(name) = self.current_proc_name()
         {
-            let base = act.asm.body_base_line;
-            let n = if base == 0 {
-                self.error_line().max(1)
-            } else {
-                self.error_line()
-                    .saturating_sub(base)
-                    .saturating_add(1)
-                    .max(1)
-            };
+            let n = self.error_line().max(1);
             if std::mem::take(&mut self.pending.body_compile_failed) {
                 // C names the procedure by the word that invoked it.
                 let invoked = call_words
@@ -3608,13 +3595,12 @@ impl Vm {
                         // C logs only an error; a `TCL_RETURN` carrying `-code error` is
                         // raised at the procedure boundary, which logs the call instead.
                         if c.code == Code::Error && f.role != ActivationRole::AliasTarget {
-                            let (cmd_text, line) = instr.error_info_text();
-                            let cmd_text = cmd_text.to_owned();
+                            let (cmd_text, line, enclosing) = f.asm.error_info(instr);
                             let msg = c.result.to_str().to_string();
                             self.log_command_with_enclosing(
                                 &cmd_text,
                                 Value::string(cmd_text.as_str()),
-                                instr.error_info_enclosing(),
+                                &enclosing,
                                 &msg,
                                 line,
                             );
@@ -3692,6 +3678,12 @@ impl Vm {
                         // loop's exception range / a proc boundary handles it).
                         Err(e) => {
                             let code = e.code.unwrap_or(Code::Error);
+                            if instr.evaluation == CommandEvaluation::Compiled
+                                && word_line.is_some()
+                                && self.error_logged()
+                            {
+                                self.set_error_line(f.asm.body_line(self.error_line()));
+                            }
                             // Evaluated directly, the commands enclosing the
                             // substitution are levels of their own, which log
                             // after the command inside it logged; 8.4's
@@ -3703,12 +3695,12 @@ impl Vm {
                                 {
                                     self.mark_error_logged_through_frames();
                                 } else {
-                                    let (text, line) = instr.error_info_text();
+                                    let (text, line, enclosing) = f.asm.error_info(instr);
                                     self.clear_error_logged();
                                     self.log_command_with_enclosing(
-                                        text,
-                                        Value::string(text),
-                                        instr.error_info_enclosing(),
+                                        &text,
+                                        Value::string(text.as_str()),
+                                        &enclosing,
                                         &e.message,
                                         line,
                                     );
@@ -5271,8 +5263,7 @@ impl Vm {
                         // C logs only an error; a `TCL_RETURN` carrying `-code error` is
                         // raised at the procedure boundary, which logs the call instead.
                         if c.code == Code::Error && f.role != ActivationRole::AliasTarget {
-                            let (cmd_text, line) = instr.error_info_text();
-                            let cmd_text = cmd_text.to_owned();
+                            let (cmd_text, line, enclosing) = f.asm.error_info(instr);
                             let msg = c.result.to_str().to_string();
                             self.log_command_with_enclosing(
                                 &cmd_text,
@@ -5282,7 +5273,7 @@ impl Vm {
                                     &cmd_text,
                                     self.runtime_version().emits_wide_instructions_only(),
                                 ),
-                                instr.error_info_enclosing(),
+                                &enclosing,
                                 &msg,
                                 line,
                             );
@@ -5341,8 +5332,7 @@ impl Vm {
                             // C logs only an error; a `TCL_RETURN` carrying `-code error` is
                             // raised at the procedure boundary, which logs the call instead.
                             if c.code == Code::Error {
-                                let (cmd_text, line) = instr.error_info_text();
-                                let cmd_text = cmd_text.to_owned();
+                                let (cmd_text, line, enclosing) = f.asm.error_info(instr);
                                 let msg = c.result.to_str().to_string();
                                 self.log_command_with_enclosing(
                                     &cmd_text,
@@ -5352,7 +5342,7 @@ impl Vm {
                                         &cmd_text,
                                         self.runtime_version().emits_wide_instructions_only(),
                                     ),
-                                    instr.error_info_enclosing(),
+                                    &enclosing,
                                     &msg,
                                     line,
                                 );
@@ -5410,8 +5400,7 @@ impl Vm {
                         // C logs only an error; a `TCL_RETURN` carrying `-code error` is
                         // raised at the procedure boundary, which logs the call instead.
                         if c.code == Code::Error && f.role != ActivationRole::AliasTarget {
-                            let (cmd_text, line) = instr.error_info_text();
-                            let cmd_text = cmd_text.to_owned();
+                            let (cmd_text, line, enclosing) = f.asm.error_info(instr);
                             let msg = c.result.to_str().to_string();
                             self.log_command_with_enclosing(
                                 &cmd_text,
@@ -5421,7 +5410,7 @@ impl Vm {
                                     &cmd_text,
                                     self.runtime_version().emits_wide_instructions_only(),
                                 ),
-                                instr.error_info_enclosing(),
+                                &enclosing,
                                 &msg,
                                 line,
                             );

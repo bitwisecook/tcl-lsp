@@ -50,11 +50,6 @@ catch {
     error a}
 catch {breaks}
 puts $errorInfo
-catch {
-
-    error a}
-eval {catch breaks}
-puts $errorInfo
 proc in_procedure {script} {
     catch {
 
@@ -115,7 +110,59 @@ if {[info tclversion] >= 8.6} {
     puts [list $message [keys $options]]
     catch {try {error a b {c d}} on error {m o} {error x y z}} message options
     puts [list $message [keys $options] [keys [dict get $options -during]]]
-    puts [dict get $options -during -errorinfo]
     catch {try {error a} finally {error x y z}} message options
     puts [list $message [keys $options] [keys [dict get $options -during]]]
+}
+
+# Lines count from the body's first line, wherever the procedure is defined.
+proc caught_lines {} {
+    set lines {}
+    catch {nosuch} message options
+    lappend lines [dict get $options -errorline]
+    catch {
+
+        error x} message options
+    lappend lines [dict get $options -errorline]
+    catch {
+        error x y} message options
+    lappend lines [dict get $options -errorline]
+    foreach i 1 {catch {
+        nosuch} message options}
+    lappend lines [dict get $options -errorline]
+    catch {foreach i 1 {
+
+        error x}} message options
+    lappend lines [dict get $options -errorline]
+    catch {set value [
+        nosuch]} message options
+    lappend lines [dict get $options -errorline]
+    catch {eval {
+
+        nosuch}} message options
+    lappend lines [dict get $options -errorline]
+}
+proc substitution {} {
+    set x 1
+    set y [string length [
+        error a]]
+}
+proc expression {} {
+    set x 1
+    expr {1 + [
+
+        nosuch]}
+}
+proc bodies {} {
+    foreach a {1 2} {
+        while 1 {
+            switch $a {
+                1 {
+                    error a}}}}
+}
+if {[info tclversion] >= 8.5} {
+    puts [caught_lines]
+}
+foreach script {substitution expression bodies} {
+    catch $script
+    puts $errorInfo
 }

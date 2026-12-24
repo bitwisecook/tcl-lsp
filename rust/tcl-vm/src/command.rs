@@ -2369,8 +2369,14 @@ fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // and yields the status code). Mirrors `cmd_eval`'s pending request, but
     // catch's completion is caught rather than propagated.
     let evaluation = vm.script_evaluation(std::slice::from_ref(script));
+    let error_line = vm.error_line();
     match vm.prepare_script_commands_as(&script.to_str(), evaluation) {
         Ok(prepared) if prepared.prefix.is_some() => {
+            // A literal script was compiled with the code that holds it, and
+            // only compiling a script of its own resets the line.
+            if compiled.is_some() && !evaluates_word {
+                vm.set_error_line(error_line);
+            }
             vm.pending.catch = Some(crate::exec::CatchReq {
                 script: prepared.prefix.expect("checked above"),
                 resvar: resvar.map(|v| (*v).clone()),

@@ -1344,9 +1344,9 @@ pub struct Instruction {
     /// Original command text for `errorInfo`.
     pub source_cmd_text: String,
     /// The source line of a nested script or substituting word, counted like
-    /// [`Self::source_line`]. A generic compiled invoke records its last
-    /// argument for loops that run that word as their body. Zero when the
-    /// site is unavailable.
+    /// [`Self::source_line`]. A generic compiled invoke records the script a
+    /// `catch` runs, or its last argument for the loops that run that word as
+    /// their body. Zero when the site is unavailable.
     #[serde(rename = "substitution_line")]
     pub nested_script_line: u32,
     /// Runtime-only recipe for structured error-stack logging.
@@ -1764,6 +1764,31 @@ pub struct FunctionAsm {
 }
 
 impl FunctionAsm {
+    /// An instruction line of this function counted from its body's first
+    /// line, as an error reports it.
+    #[must_use]
+    pub const fn body_line(&self, line: u32) -> u32 {
+        if self.body_base_line == 0 || line == 0 {
+            line
+        } else {
+            line.saturating_sub(self.body_base_line).saturating_add(1)
+        }
+    }
+
+    /// The command `errorInfo` names for `instruction`, its line, and the
+    /// commands logged after it ([`Instruction::error_info_enclosing`]), the
+    /// lines counted as [`Self::body_line`] does.
+    #[must_use]
+    pub fn error_info(&self, instruction: &Instruction) -> (String, u32, Vec<(String, u32)>) {
+        let (text, line) = instruction.error_info_text();
+        let enclosing = instruction
+            .error_info_enclosing()
+            .iter()
+            .map(|(text, line)| (text.clone(), self.body_line(*line)))
+            .collect();
+        (text.to_owned(), self.body_line(line), enclosing)
+    }
+
     /// The rungs this function's sites rest on, read off what it records.
     ///
     /// Generic dispatch, rung 0, is always among them: every function's words

@@ -405,6 +405,21 @@ impl CodegenCtx<'_> {
         Some(false)
     }
 
+    /// Which of `args` is the script whose line a compiled invoke of `command`
+    /// records ([`tcl_bytecode::Instruction::nested_script_line`]).
+    pub(crate) fn release_script_index(&self, command: &str, args: &[(&str, bool)]) -> usize {
+        let words: Vec<&str> = args.iter().map(|&(text, _)| text).collect();
+        let hook = self
+            .registry
+            .resolve_call(command, &words, self.registry.own_surface_query())
+            .and_then(|call| call.lowering_hook);
+        if hook == Some(LoweringHookId::Catch) {
+            0
+        } else {
+            args.len().saturating_sub(1)
+        }
+    }
+
     /// Whether the release's signature of `command` admits `count` arguments.
     pub(crate) fn release_admits_arity(&self, command: &str, count: usize) -> bool {
         self.registry.get(command).is_none_or(|spec| {

@@ -255,7 +255,11 @@ fn switch_list_form(
     let code = match (&loc, body_elem.literal) {
         (Some((file, bline)), true) => {
             let line = bline + count_newlines(&list_str[..body_elem.start()]);
-            interp.eval_located_body(file.clone(), line, &body)
+            if compiled {
+                interp.eval_shared_located_body(&body, line)
+            } else {
+                interp.eval_located_body(file.clone(), line, &body)
+            }
         }
         _ => interp.eval_unlocated_body(&body),
     };

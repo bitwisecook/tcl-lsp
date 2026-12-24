@@ -8637,7 +8637,7 @@ impl Interp {
             // runs evaluates the body as its own frame (`TclEvalObjEx`),
             // matching tclsh's `info frame` depth.
             if inline {
-                return self.eval_shared_located_body(body, line);
+                return self.eval_shared_located_body(&obj_bytes(body), line);
             }
             let mut frame = self.inherited_cmd_frame();
             frame.kind = FrameKind::Source;
@@ -8669,7 +8669,7 @@ impl Interp {
     /// the body's commands report their own file-absolute lines, then restored.
     /// The body literal lives in the same source as the enclosing frame, so the
     /// frame's `kind`/`file` already match — only the line mapping changes.
-    fn eval_shared_located_body(&mut self, body: *mut TclObj, line: u32) -> Code {
+    pub(crate) fn eval_shared_located_body(&mut self, body: &[u8], line: u32) -> Code {
         let saved = {
             let mut frames = self.cmd_frames.borrow_mut();
             frames.last_mut().map(|top| {
@@ -8681,10 +8681,9 @@ impl Interp {
         let Some((line_base, line, cmd)) = saved else {
             // No enclosing frame to share (shouldn't happen under `in_proc`) —
             // fall back to a body-relative eval rather than panic.
-            return self.eval_unlocated_body(&obj_bytes(body));
+            return self.eval_unlocated_body(body);
         };
-        let bytes = obj_bytes(body);
-        let code = self.eval_script_mode(&bytes, None, true);
+        let code = self.eval_script_mode(body, None, true);
         if let Some(top) = self.cmd_frames.borrow_mut().last_mut() {
             top.line_base = line_base;
             top.line = line;
@@ -11648,9 +11647,7 @@ impl Interp {
         // 3, not the loop error (namespace-47.4).
         let from_return = code == Code::Return;
         let settled = match self.settle_return(code) {
-            Code::Break if !meta.keep_loop_codes && !from_return => {
-                self.escaped_loop_code("break")
-            }
+            Code::Break if !meta.keep_loop_codes && !from_return => self.escaped_loop_code("break"),
             Code::Continue if !meta.keep_loop_codes && !from_return => {
                 self.escaped_loop_code("continue")
             }
