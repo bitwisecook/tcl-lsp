@@ -39,7 +39,7 @@ impl Analyser {
         let Some(text) = self
             .source
             .get(body.as_range())
-            .filter(|text| text.contains(BinOp::MatchesRegex.as_str()) || text.contains('('))
+            .filter(|text| self.rules.is_some() || text.contains(BinOp::MatchesRegex.as_str()))
         else {
             return;
         };

@@ -491,28 +491,7 @@ impl SourceCommandBindings {
         let Some(binding) =
             Self::prepare_original_source_binding(words, segment.span.start(), state, context)
         else {
-            let possible = (self.possible_builtin_depth < MAX_POSSIBLE_BUILTIN_DEPTH)
-                .then(|| Self::possible_builtin_after_unknown_code(input, state, context))
-                .flatten();
-            state.mark_opaque_binding_mutation();
-            outcomes.join(&SourceOutcomes::invocation(
-                state,
-                tcl_registry::completion_route::InvocationCompletionRoute::Unknown,
-            ));
-            let incoming = boxed_source_branch(state);
-            if let Some(target) = &possible {
-                let mut alternative = boxed_source_branch(&incoming);
-                self.possible_builtin_depth += 1;
-                outcomes.join(&self.walk_source_target(
-                    segment,
-                    words,
-                    effective,
-                    &mut alternative,
-                    target,
-                    context,
-                ));
-                self.possible_builtin_depth -= 1;
-            }
+            self.walk_unresolved_command(input, state, context, outcomes);
             outcomes.publish(state);
             return;
         };
@@ -586,6 +565,40 @@ impl SourceCommandBindings {
             outcomes.join(&result);
         }
         outcomes.publish(state);
+    }
+
+    /// A command whose binding is unknown: it may do anything, and may also be
+    /// the builtin it names.
+    #[inline(never)]
+    fn walk_unresolved_command(
+        &mut self,
+        input: SourceCommandInput<'_>,
+        state: &mut ModuleCommandBindings,
+        context: &SourceExecutionContext<'_>,
+        outcomes: &mut SourceOutcomes,
+    ) {
+        let possible = (self.possible_builtin_depth < MAX_POSSIBLE_BUILTIN_DEPTH)
+            .then(|| Self::possible_builtin_after_unknown_code(input, state, context))
+            .flatten();
+        state.mark_opaque_binding_mutation();
+        outcomes.join(&SourceOutcomes::invocation(
+            state,
+            tcl_registry::completion_route::InvocationCompletionRoute::Unknown,
+        ));
+        let Some(target) = possible else {
+            return;
+        };
+        let mut alternative = boxed_source_branch(state);
+        self.possible_builtin_depth += 1;
+        outcomes.join(&self.walk_source_target(
+            input.segment,
+            input.words,
+            input.effective,
+            &mut alternative,
+            &target,
+            context,
+        ));
+        self.possible_builtin_depth -= 1;
     }
 
     /// The builtin a handler's literal command may still reach once unknown
