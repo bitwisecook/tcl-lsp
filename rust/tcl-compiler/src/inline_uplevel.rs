@@ -534,21 +534,13 @@ fn namespace_of(qname: &str) -> String {
     "::".to_string()
 }
 
-fn rewrite_script_in_place(
-    script: &mut Script,
-    inlining: &Inlining<'_>,
-    namespace: &str,
-) {
+fn rewrite_script_in_place(script: &mut Script, inlining: &Inlining<'_>, namespace: &str) {
     for stmt in &mut script.statements {
         rewrite_statement_in_place(stmt, inlining, namespace);
     }
 }
 
-fn rewrite_statement_in_place(
-    stmt: &mut Statement,
-    inlining: &Inlining<'_>,
-    namespace: &str,
-) {
+fn rewrite_statement_in_place(stmt: &mut Statement, inlining: &Inlining<'_>, namespace: &str) {
     // First recurse into nested scripts so the inner-most rewrites
     // happen before the outer one.
     walk_nested_scripts(

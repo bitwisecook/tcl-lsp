@@ -222,8 +222,7 @@ pub(super) fn body_jumps(
             found.run(target, words.arguments(), 1, 0);
         });
         if let Some(words) = crate::ir_helpers::statement_command_words(stmt) {
-            let resolve =
-                |head: &str| bindings.resolved_embedded_head(head, &execution_namespace);
+            let resolve = |head: &str| bindings.resolved_embedded_head(head, &execution_namespace);
             let scripts = crate::ir_helpers::commands_of_scripts(&words, registry, Some(&resolve));
             for words in scripts.all_commands() {
                 found.run_words(words, 1, 0);
@@ -668,7 +667,10 @@ impl CfgBuilder<'_> {
             let block = self.block_mut(&after);
             block.statements = stored;
             block.terminator = terminator;
-            if let Some(last) = self.throw_blocks.as_mut().and_then(|blocks| blocks.last_mut())
+            if let Some(last) = self
+                .throw_blocks
+                .as_mut()
+                .and_then(|blocks| blocks.last_mut())
                 && last == current
             {
                 last.clone_from(&after);
