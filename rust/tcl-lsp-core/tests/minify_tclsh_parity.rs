@@ -927,3 +927,19 @@ fn procedure_names_in_callbacks_are_kept() {
         ],
     );
 }
+
+/// #3327: a script Tcl rejects is still rejected, for the same reason.
+#[test]
+fn invalid_input_stays_invalid() {
+    use TclVersion::V8_4;
+    assert_same_behaviour(
+        EVERY,
+        &[
+            (V8_4, "puts [catch {expr {1 . 5}} m]:$m\n"),
+            (V8_4, "puts [catch {expr {1 2}} m]:$m\n"),
+            (V8_4, "puts [catch {expr {1 + }} m]:$m\n"),
+            (V8_4, "puts [catch {if {1 . 5} {puts yes}} m]:$m\n"),
+            (V8_4, "set a 1\nputs [catch {eval {puts \"$a(b\"}} m]:$m\n"),
+        ],
+    );
+}
