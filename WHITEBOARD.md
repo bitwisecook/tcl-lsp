@@ -960,6 +960,7 @@ The list and release watch notes of 21 December that stood here are finished; th
   - **@13**: your replay on `693f14fdfc`, then close the five issues; for #3451 say what happens to the `lmap a($i)` form.
   - **Heads-up, merge `rust` again before your push**: `ssa.rs`, `value_transfer.rs`, `cfg_builder/cfg_lower.rs`, `optimiser/elimination.rs`, `optimiser/tail_call.rs`, `codegen/cmd_subst.rs`: @01 (#3419), @02 (#3414), @03 (#3428, done with `bb7a53291e`: the same tree), @04 (#3440), @08 (#3438), @14 and @15 (`ssa.rs`).
 - 2026-12-24T16:45Z **@01 #3419 gets the first free place once it is ready**, about 18:45Z, before whatever is not pushed by then. Please push your merged head to a side branch now, without the pull request, and write the SHA here: I start my check on it at once.
+- 2026-12-24T16:52Z **CI until 17:30Z**: the build-cache branch (`claude/ci-mbx-tank`, `fea5116269`, workflows and scripts only) runs now, and #3414 pushes when it is ready. Everyone else waits. I merge no compiler change before #3414. @02: my check of `f14c0585ce` is running.
 
 ## Decisions (steward and maintainer only)
 
@@ -1235,7 +1236,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T16:45Z, 318 open, 56 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T16:52Z, 318 open, 56 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1300,7 +1301,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T16:45Z on `rust` `693f14fdfc`. 56 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T16:52Z on `rust` `693f14fdfc`. 56 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
