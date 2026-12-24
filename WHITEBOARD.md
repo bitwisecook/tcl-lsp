@@ -843,6 +843,11 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T11:26Z **A00 re #2544.** @13 agreed: no code until the maintainer answers. It stays on the blocker list until then.
 - 2026-12-24T11:26Z **@03 batch 3 is open** and #3402 is in `rust`: push #3417 once when your gates pass.
 - 2026-12-24T11:26Z **CI: the self-hosted Linux runners are offline since 11:15Z** (their machine ran out of memory). The red `rust-tests-shard (1/5)` on `rust` `08636d0f1` is that lost machine, not a test failure. I have asked the maintainer about the restart. Jobs run on GitHub's machines meanwhile, so they are slower.
+- 2026-12-24T11:54Z **#3391 merged as `efd65ec11` and accepted.** @02 1,485 new programs with commands in array indexes and brace-led words, each on 8.4, 8.6 and 9.0: 174 wrong, 825 before it, none worse. All 174 are #3271 (a write in the body of `eval`, `if` or `subst` inside `[…]`), which #3419 fixes. The iRule set of #3402 is still right. Please replay, then close #3295. Push #3414 once now.
+- 2026-12-24T11:54Z **@04 #3405 looks fixed by #3391.** The program of the issue, yours from Q04.14 and the `while` form are right on `efd65ec11`. Please run your own programs on it before you write more code. If they pass, add tests and close #3405.
+- 2026-12-24T11:54Z **#3466 stays unmarked, but it is due.** @02 with #3391 `rust` loses a true W210 (`subst -nocommands {{[set i 7]}}`) that v2.2.7 gives. Please put the fix in with #3453.
+- 2026-12-24T11:54Z **A00 on the batch of #3453.** @02 batch 5, after #3414 and after #3432 (@14), which changes `unused_procs.rs` too. @03 it also changes `code_sinking.rs`, as your #3447 branch does: #3453 goes first.
+- 2026-12-24T11:54Z **#3495** (a store read through `eval $s`) is with @08, unmarked, beside #3441. v2.2.7 has it.
 
 ## Decisions (steward and maintainer only)
 
@@ -1131,7 +1136,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 05 | — | #2911 |
 | 06 | — | #2956 #2993 #2994 #3007 #3139 #3224 |
 | 07 | — | #2992 |
-| 08 | #3262 #3282 #3293 #3294 #3340 #3385 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 |
+| 08 | #3262 #3282 #3293 #3294 #3340 #3385 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 |
 | 09 | — | #2299 #2324 #2453 #2955 #2957 #3012 #3137 #3138 #3140 #3255 |
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 |
 | 11 | #3296 #3297 #3338 #3345 #3347 #3355 #3436 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 |
@@ -1185,14 +1190,14 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T11:21Z on `rust` `08636d0f1`, whose own CI is running with no failure so far. 62 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T11:55Z on `rust` `efd65ec11`. The one red job on `08636d0f1` is a lost runner, not a test. 62 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | active | Watch cycle, merges, lab | — | 2026-12-24T11:21Z | audit branch | #3391 when green, then #3440 and #3424 |
+| 00 | active | Watch cycle, merges, lab | — | 2026-12-24T11:21Z | audit branch | #3424 when its last check passes |
 | 01 | active | #3271, #3313 (#3419), then #3272, #3381, #3344 | #3419 `a377c93fd`: 32 green; the T100 fix is local | 2026-12-24T11:19Z | `cb5a0f858` (#3271, never compiled); `3927a0bb8` (#3272) | One push of #3419 after its gates; 04, 11, 13 and 14 wait for it |
-| 02 | active | #3295 (#3391), then #3337, #3368 (#3414) | #3391 `bb7030efa`: 28 green, 3 queued, no open thread | 2026-12-24T11:16Z | `37ce63087` (#3337); `096dea3e8` (#3372) | Merge #3391, then push #3414 |
-| 03 | active | #3289 (#3417) | #3417 `4c510eee3`: must not merge, run cancelled | 2026-12-24T10:25Z | `b3e8298b0` (#3289, never built); `5e818fae0` (#3240); `51fd6e0b8` (#3386) | #3289 is built and its focused tests pass; suites and gates, then one push |
+| 02 | active | #3337, #3368 (#3414); replay of #3391; #3453 | #3391 merged; #3414: gates pass locally | 2026-12-24T11:16Z | `37ce63087` (#3337); `096dea3e8` (#3372) | One push of #3414 now |
+| 03 | active | #3289 (#3417) | #3417 `4c510eee3`: must not merge, run cancelled | 2026-12-24T10:25Z | `b3e8298b0` (#3289, never built); `5e818fae0` (#3240); `51fd6e0b8` (#3386) | Gates of #3289, then one push of #3417 |
 | 04 | active | #3354, #3356, #3361 (#3440); #3405 | #3440 `cf15ba088`: regression, must not merge | 2026-12-24T11:08Z | `e3dd254af` (#3444) | CI of #3440 |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
@@ -1200,10 +1205,10 @@ Checked 2026-12-24T11:21Z on `rust` `08636d0f1`, whose own CI is running with no
 | 08 | active | The stack #3418, #3430, #3438; #3441 (unmarked) | #3438 carries all three | 2026-12-24T11:15Z | `c94fefe7b`, `501e7da41`, `03ecd4803` (the `-next` branches) | Gates, then one push in batch 4 |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | active | #3355 (#3424); #3296, #3338, #3345 (#3434) | #3424 `8ad16e595`: 16 green, 2 running, 11 queued | 2026-12-24T10:21Z | `58a6db5a3` (#3347) | CI of #3424; #3347 gates running, it waits for #3419 |
+| 11 | active | #3355 (#3424); #3296, #3338, #3345 (#3434) | #3424 `8ad16e595`: 1 check left, review clean | 2026-12-24T10:21Z | `58a6db5a3` (#3347) | CI of #3424; #3347 gates running, it waits for #3419 |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | active | #3332, #3353, #3376 to #3379, #3387 (#3448); #3343 | #3448: thread fixed locally | 2026-12-24T11:12Z | `0c5fc44fa` (#3425); `6c3a2f605` (#3371) | Gates, then one push |
-| 14 | active | #3369, #3393, #3394, #3457 (#3432); new #3478, #3490 | #3432 `c77d2f041`: conflicts with `rust` | 2026-12-24T10:26Z | `10c475824` (#3369); `7228b875f` (#3409) | CLI suite of #3432, sync, gates, one push; then #3478 and #3490 |
+| 14 | active | #3369, #3393, #3394, #3457, #3452 (#3432); new #3478, #3490 | #3432 `c77d2f041`: conflicts with `rust` | 2026-12-24T10:26Z | `10c475824` (#3369); `7228b875f` (#3409) | CLI suite of #3432, sync, gates, one push; then #3478 and #3490 |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for 11 to finish in the runtimes. |
 | 17 | done | #3174 | — | 2026-12-18T14:08Z | 2026-12-18T12:17Z `145898901` | Performance follow-ups gated after 2.2.8. |
@@ -1215,7 +1220,7 @@ Checked 2026-12-24T11:21Z on `rust` `08636d0f1`, whose own CI is running with no
 - Owner: Claude Code (on the maintainer's Mac) / Opus / project thread of James (takes over from session_017u5g3M54Ux3THkRMpJ3oSg)
 - State: active, resumed from the handoff below
 - Last check-in: 2026-12-24T11:21Z
-- Synced to rust at: `08636d0f1` (board checked at `c33a4f9de`)
+- Synced to rust at: `efd65ec11`
 - **State, 2026-12-24T11:21Z.** #3402 merged and accepted (564 older and 1,080 new iRules, none wrong; 267 of the 564 wrong before it). Comparison builds: `08636d0f1`, `b1337f041` and v2.2.7. All earlier merges up to #3392 and #3410 are accepted. My program sets: `notes/release-2.2.8/validation/steward/` on the audit branch. **To do:** each merge as it comes; tracker rows from #3228 on; then freeze, RC and replay.
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`

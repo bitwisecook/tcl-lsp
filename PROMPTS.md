@@ -4,7 +4,7 @@ Each prompt below stands alone. Paste one into a fresh agent session, on any har
 
 ## Resume order (24 December 2026)
 
-This replaces the launch waves of 16 December. All chunks stopped on 24 December at 10:25Z and resumed from 10:58Z. `rust` is `08636d0f1` (batch 1 is merged). **62 issues block 2.2.8.** Most have a finished fix on a branch. The complete list of issues by chunk is the owners table on the board ("Unassigned pool"); it wins over the lists in the prompts.
+This replaces the launch waves of 16 December. All chunks stopped on 24 December at 10:25Z and resumed from 10:58Z. `rust` is `efd65ec11` (#3402 and #3391 are merged). **62 issues block 2.2.8.** Most have a finished fix on a branch. The complete list of issues by chunk is the owners table on the board ("Unassigned pool"); it wins over the lists in the prompts.
 
 To resume a chunk, paste its prompt into a new session, or tell the old session "resume, and read your prompt in PROMPTS.md again".
 
@@ -24,13 +24,13 @@ CI machines are the limit: a PR run needs about 30 jobs and can wait for hours. 
 | Batch | PRs |
 | --- | --- |
 | 1 | #3402 (02: #3358, #3390), merged |
-| 2 | #3391 (02: #3295), #3419 (01: #3271, #3313) |
+| 2 | #3391 (02: #3295), merged; #3419 (01: #3271, #3313) |
 | 3 | #3440 (04: #3354, #3356, #3361), #3424 (11: #3355), #3432 (14: #3369, #3393, #3394, #3457), #3417 (03: #3289), #3448 (13: #3332, #3353, #3376–#3379, #3387) |
 | 4 | #3428 (03: #3240, #3273, #3328, #3370), #3438 with #3418 and #3430 in it (08: #3293, #3294, #3262, #3282, #3385, #3340), #3442 (14: #3409, #3420), `claude/2.2.8-13-3425` (13: #3425, #3439, #3446, #3451), #3445 (14: #3327, unmarked) |
-| 5 | #3435 (03: #3256), `claude/chunk-03-3386` (03: #3386) |
+| 5 | #3435 (03: #3256), `claude/2.2.8-02-3453` (02: #3453, #3466), `claude/chunk-03-3386` (03: #3386) |
 | 6 | #3434 (11: #3296, #3338, #3345) |
 | After their base | #3414 (02: #3337, #3368), then `claude/2.2.8-02-3372` (02: #3375, #3383); `claude/2.2.8-01-3272` (01: #3272, #3381); `claude/2.2.8-13-3371` (13: #3371, #3283, #3346, #3411); `claude/2.2.8-11-3347` (11: #3347, #3297, #3436) |
-| Not started | #3453 (02); #3452, #3089, #3478, #3490 (14); #3344 (01); #3343, #2544 (13); #3405 (04, in progress) |
+| Not started | #3452, #3089, #3478, #3490 (14); #3344 (01); #3343, #2544 (13); #3405 (04, in progress) |
 
 #3455 joins the list if the maintainer says that it blocks (board, Decisions, M3).
 
