@@ -1177,12 +1177,13 @@ impl<'r> CodegenCtx<'r> {
         self.instructions[instruction].completion_option_scope = Some(policy.activation);
     }
 
-    /// Generate a unique label name with the given prefix.
+    /// Generate a unique label name with the given prefix. The `.` keeps it apart
+    /// from the CFG's block names, `<prefix>_<n>`, which are labels too.
     #[must_use]
     pub fn fresh_label(&mut self, prefix: &str) -> String {
         let n = self.label_counter;
         self.label_counter += 1;
-        format!("{prefix}_{n}")
+        format!("{prefix}.{n}")
     }
 
     /// Record that a label points to the *next* instruction to be emitted.

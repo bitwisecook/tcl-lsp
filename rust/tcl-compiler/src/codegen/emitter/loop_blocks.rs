@@ -172,9 +172,9 @@ pub fn detect_complex_foreach(
         if is_simple {
             continue;
         }
-        let step_label = format!("foreach_continue_{}", *label_counter);
+        let step_label = format!("foreach_continue.{}", *label_counter);
         *label_counter += 1;
-        let break_label = format!("foreach_break_{}", *label_counter);
+        let break_label = format!("foreach_break.{}", *label_counter);
         *label_counter += 1;
 
         // Collect body blocks (reachable from body, excluding end).
