@@ -2091,8 +2091,8 @@
     "note": "Tracks P64, C109, C110, C111, C112, C113, C114. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2991": {
-    "status": "performance test",
-    "note": "Tracks P67. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "out of scope",
+    "note": "Tracks P67. Not reproducible on efd65ec11, closed 2026-12-24; see notes/2991/chunk15-measurements.md. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2992": {
     "status": "partly fixed",
