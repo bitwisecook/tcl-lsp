@@ -34,6 +34,7 @@ use tcl_bytecode::{
     Instruction, ModuleAsm, Op, Operand,
 };
 use tcl_cmd_core::{CmdError, VarLookup, VarMiss, VarOp};
+use tcl_registry::usage::CompiledCall;
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, FatalTail, ScriptCompileTarget};
 use tcl_syntax::expr::{BinOp, UnaryOp};
 
@@ -3996,7 +3997,12 @@ impl Vm {
                 let name = lvt_name(imm0(instr));
                 let amount = pop(f);
                 let key = pop(f).to_str();
-                try_op!(self.incr_element_lookup(&name, &key));
+                // 8.4 refuses the increment before it looks for the element.
+                let refused =
+                    self.runtime_version().incr_reads_increment_first() && amount.as_int().is_err();
+                if !refused {
+                    try_op!(self.incr_element_lookup(&name, &key));
+                }
                 try_op!(self.incr_var(f, &format!("{name}({key})"), &amount, instr));
             }
             Op::INCR_ARRAY1_IMM => {
@@ -6657,6 +6663,27 @@ impl Vm {
         Self::deliver_sync(f, res)
     }
 
+    /// How the script `f` runs wrote `name`, the command that answered `res`.
+    /// Only an argument-count error asks.
+    fn compiled_call(f: &Frame, name: &str, res: &Completion<Value>) -> CompiledCall {
+        let instruction = f.asm.instructions.get(f.pc.saturating_sub(1));
+        let compiled = res.code == Code::Error
+            && res.result.to_str().starts_with("wrong # args")
+            && instruction.is_some_and(|at| at.evaluation == CommandEvaluation::Compiled)
+            && Self::current_command_text(f).is_some_and(|(text, ..)| {
+                text.split_ascii_whitespace()
+                    .next()
+                    .is_some_and(|word| word.trim_matches(['{', '}', '"']) == name)
+            });
+        if !compiled {
+            CompiledCall::No
+        } else if f.is_proc || f.part_of_procedure {
+            CompiledCall::InProcedure
+        } else {
+            CompiledCall::InScript
+        }
+    }
+
     /// The untraced dispatch body — see [`Self::dispatch_words`].
     fn dispatch_words_inner(
         &mut self,
@@ -6705,13 +6732,15 @@ impl Vm {
             Some(Command::Builtin(bf)) => {
                 self.set_invoked_name(&name);
                 let res = bf(self, &words[1..]);
-                let res = self.builtin_answer(&name, &words[1..], res);
+                let compiled = Self::compiled_call(f, &name, &res);
+                let res = self.builtin_answer(&name, &words[1..], compiled, res);
                 self.settle_native_dispatch(f, res)
             }
             Some(Command::Native(cmd)) => {
                 self.set_invoked_name(&name);
                 let res = cmd.invoke(self, &words[1..]);
-                let res = self.builtin_answer(&name, &words[1..], res);
+                let compiled = Self::compiled_call(f, &name, &res);
+                let res = self.builtin_answer(&name, &words[1..], compiled, res);
                 self.settle_native_dispatch(f, res)
             }
             Some(Command::Alias(target)) => self.dispatch_alias(f, &target, words),
@@ -7169,7 +7198,7 @@ impl Vm {
                 let saved = std::mem::replace(&mut self.invoked_sidecar, sidecar);
                 let res = bf(self, argv);
                 self.invoked_sidecar = saved;
-                let res = self.builtin_answer(name, argv, res);
+                let res = self.builtin_answer(name, argv, CompiledCall::No, res);
                 self.settle_native_invoke(res)
             }
             Command::Native(cmd) => {
@@ -7177,7 +7206,7 @@ impl Vm {
                 let saved = std::mem::replace(&mut self.invoked_sidecar, sidecar);
                 let res = cmd.invoke(self, argv);
                 self.invoked_sidecar = saved;
-                let res = self.builtin_answer(name, argv, res);
+                let res = self.builtin_answer(name, argv, CompiledCall::No, res);
                 self.settle_native_invoke(res)
             }
             Command::Proc(p) => {

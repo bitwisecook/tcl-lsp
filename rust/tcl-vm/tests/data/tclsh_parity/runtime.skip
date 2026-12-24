@@ -14,3 +14,6 @@ double_string_reread_precision
 dict_body_and_alias_frames
 # Unset traces: the WASM runtime divides an element name whose parenthesis or key is escaped otherwise (#3519).
 escaped_element_traces
+# Compiled calls: the WASM runtime names a renamed command as it was called where Tcl 8.4
+# compiled the call and prints the original name (#3519).
+compiled_command_names
