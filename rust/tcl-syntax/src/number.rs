@@ -275,6 +275,13 @@ pub fn print_wide(i: i64) -> String {
     }
 }
 
+/// Whether a wide integer's string rep under the runtime's release reads back
+/// as the integer: a garbled `INT64_MIN` ([`print_wide`]) does not.
+#[must_use]
+pub fn wide_reads_back(i: i64) -> bool {
+    i != i64::MIN || !ambient::release().is_some_and(tcl_dialect::TclVersion::garbles_wide_min)
+}
+
 /// Whether a double read (`Tcl_GetDoubleFromObj`) under the runtime's
 /// release widens a held integer. 8.4 parses the object's spelling instead
 /// ([`tcl_dialect::TclVersion::double_reads_int_spelling`]): `-8` for a

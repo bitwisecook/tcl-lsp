@@ -233,6 +233,14 @@ impl CodegenCtx<'_> {
         self.instructions[pos].literal_rep = tcl_bytecode::LiteralRep::Verbatim;
     }
 
+    /// Push the integer a constant expression folded to, spelt `value`.
+    pub(crate) fn push_lit_integer(&mut self, value: &str) {
+        self.push_lit_exact(value);
+        if let Some(push) = self.instructions.last_mut() {
+            push.literal_rep = tcl_bytecode::LiteralRep::Integer;
+        }
+    }
+
     /// Decode a literal word's escapes. Preserve the source spelling for the
     /// VM if the decoded Tcl text cannot be stored in the Rust literal table.
     ///
@@ -785,22 +793,20 @@ impl CodegenCtx<'_> {
                 self.push_incr_target(name, key_is_literal);
                 step(self, 1);
             }
-            Some(amt) if is_integer_literal(amt) => {
-                match self.parse_int_operand(amt) {
-                    Some(imm) if INCR_IMMEDIATES.contains(&imm) => {
-                        self.push_incr_target(name, key_is_literal);
-                        step(
-                            self,
-                            i32::try_from(imm).expect("incr literal fits in i32 after range check"),
-                        );
-                    }
-                    _ => {
-                        self.push_incr_target(name, key_is_literal);
-                        self.emit_word(amt, amount_braced);
-                        self.emit(stk_op, vec![]);
-                    }
+            Some(amt) if is_integer_literal(amt) => match self.parse_int_operand(amt) {
+                Some(imm) if INCR_IMMEDIATES.contains(&imm) => {
+                    self.push_incr_target(name, key_is_literal);
+                    step(
+                        self,
+                        i32::try_from(imm).expect("incr literal fits in i32 after range check"),
+                    );
                 }
-            }
+                _ => {
+                    self.push_incr_target(name, key_is_literal);
+                    self.emit_word(amt, amount_braced);
+                    self.emit(stk_op, vec![]);
+                }
+            },
             Some(amt) => {
                 let var_ref = parse_simple_var_ref(amt, self.braced_var);
                 if let (false, false, Some(vr)) = (is_array, amount_braced, var_ref) {

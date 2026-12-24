@@ -657,12 +657,6 @@ enum EachLoopMode {
     Filter,
 }
 
-/// Take a reference on a live object or a fresh one.
-fn hold(obj: *mut TclObj) -> Owned {
-    // SAFETY: every caller passes a list's element, the result or a new object.
-    unsafe { Owned::retain_live(obj) }
-}
-
 fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> Code {
     use tcl_runtime_api::completion_options::ControlOptionPolicy;
 
@@ -704,7 +698,7 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
         }
         // The list's own elements, so each keeps the value it holds.
         let vals: Vec<Owned> = match crate::list::list_elements(pair[1]) {
-            Ok(elements) => elements.into_iter().map(hold).collect(),
+            Ok(elements) => elements.into_iter().map(Owned::share).collect(),
             Err(e) => return interp.set_error(e.message()),
         };
         iterations = iterations.max(vals.len().div_ceil(vars.len()));
@@ -746,12 +740,12 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
         match interp.eval_compiled_control_body(body, compiled) {
             Code::Ok => match mode {
                 EachLoopMode::Plain => {}
-                EachLoopMode::Map => collected.push(hold(interp.get_obj_result())),
+                EachLoopMode::Map => collected.push(Owned::share(interp.get_obj_result())),
                 EachLoopMode::Filter => {
                     match crate::typed_value::boolean(interp.get_obj_result()) {
                         Ok(true) => {
                             let (vars, vals) = &groups[0];
-                            collected.push(hold(
+                            collected.push(Owned::share(
                                 vals.get(it * vars.len())
                                     .map_or_else(|| new_string(b""), Owned::as_ptr),
                             ));

@@ -135,7 +135,30 @@ impl ValueOps for Interp {
         self.runtime_version().string_character_model()
     }
 
+    fn pure_bytes(&mut self, value: &*mut TclObj) -> Option<Rc<[u8]>> {
+        crate::bytearray::pure_bytes(*value).map(Rc::from)
+    }
+
+    fn as_counted_text(&mut self, value: &*mut TclObj) -> tcl_syntax::text::TclText {
+        if obj::has_string_rep(*value) && obj_bytes(*value).len() < 2 {
+            self.as_text(value)
+        } else {
+            self.as_character_text(value)
+        }
+    }
+
+    fn new_byte_array(&mut self, bytes: &[u8]) -> *mut TclObj {
+        crate::bytearray::new_byte_array(bytes)
+    }
+
+    fn new_characters(&mut self, text: tcl_syntax::text::TclText) -> *mut TclObj {
+        obj::new_string_typed(text.as_bytes())
+    }
+
     fn as_character_text(&mut self, value: &*mut TclObj) -> tcl_syntax::text::TclText {
+        if let Some(bytes) = crate::bytearray::pure_bytes(*value) {
+            return tcl_syntax::text::TclText::from_codepoints(bytes.into_iter().map(u32::from));
+        }
         list::read_as_string(*value);
         self.as_text(value)
     }
@@ -178,7 +201,7 @@ impl ValueOps for Interp {
     }
 
     fn char_len(&mut self, v: &*mut TclObj) -> usize {
-        self.as_character_text(v)
+        self.as_counted_text(v)
             .char_len(self.string_character_model())
     }
 

@@ -118,10 +118,17 @@ fn noop(interp: &mut Interp, _argv: &[*mut TclObj]) -> Code {
 }
 
 /// `encoding`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it.
-/// 9.0's table also carries `profiles` and `user`, which need the encoding
-/// machinery this runtime does not model. `dirs` arrives in 8.5, so the table
-/// is filtered to the emulated release before the scan.
-const ENCODING_SUBS: &[&[u8]] = &[b"convertfrom", b"convertto", b"dirs", b"names", b"system"];
+/// `dirs` arrives in 8.5, `profiles` and `user` in 9.0, so the table is
+/// filtered to the emulated release before the scan.
+const ENCODING_SUBS: &[&[u8]] = &[
+    b"convertfrom",
+    b"convertto",
+    b"dirs",
+    b"names",
+    b"profiles",
+    b"system",
+    b"user",
+];
 
 fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
@@ -134,13 +141,14 @@ fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         "encoding",
         ENCODING_SUBS,
     );
-    let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(subs, &word, true) else {
-        return interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            subs,
-            &word,
-            true,
-            b"::tcl::encoding",
-        ));
+    let index = match tcl_cmd_core::ensemble::release_subcommand_index(
+        interp.runtime_version(),
+        subs,
+        &word,
+        b"::tcl::encoding",
+    ) {
+        Ok(index) => index,
+        Err(error) => return interp.report_cmd_error(error),
     };
     match subs[index] {
         // `encoding dirs ?list?` — we don't search encoding files; accept + ignore.
@@ -150,13 +158,16 @@ fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         b"system" => match argv {
             [_, _] => {
-                interp.set_result_bytes(interp.system_encoding().as_str().as_bytes());
+                interp.set_result_bytes(interp.system_encoding().name().as_bytes());
                 Code::Ok
             }
             [_, _, value] => {
                 let value = obj_bytes(*value);
                 let value = String::from_utf8_lossy(&value);
-                match tcl_cmd_core::channel::resolve_system_encoding(&value) {
+                match tcl_cmd_core::channel::resolve_system_encoding(
+                    interp.runtime_version(),
+                    &value,
+                ) {
                     Ok(encoding) => {
                         interp.set_system_encoding(encoding);
                         interp.set_result_bytes(b"");
@@ -167,6 +178,18 @@ fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
             _ => interp.wrong_args(b"encoding system ?encoding?"),
         },
+        b"profiles" if argv.len() != 2 => interp.wrong_args(b"encoding profiles"),
+        // C declares an empty argument name here.
+        b"user" if argv.len() != 2 => interp.wrong_args(b"encoding user "),
+        b"profiles" => {
+            interp.set_result_bytes(tcl_cmd_core::encoding::PROFILES.as_bytes());
+            Code::Ok
+        }
+        b"user" => {
+            let user = interp.host().system_encoding();
+            interp.set_result_bytes(user.as_str().as_bytes());
+            Code::Ok
+        }
         b"names" => {
             let names = tcl_cmd_core::encoding::names(interp.runtime_version());
             interp.set_result_bytes(names.as_bytes());
@@ -205,7 +228,7 @@ fn encoding_convert(
     };
     let name = parsed
         .encoding
-        .unwrap_or_else(|| interp.system_encoding().into());
+        .unwrap_or_else(|| interp.system_encoding());
     // The result is set only after `-failindex` is written, as C does.
     enum Output {
         Text(tcl_syntax::text::TclText),
@@ -260,8 +283,7 @@ mod tests {
     /// `encoding` is a `TclMakeEnsemble` command, so its
     /// exact-then-unique-prefix scan and its miss sentence belong to
     /// `tcl_cmd_core::ensemble` rather than an exact match with the sentence
-    /// spelled out by hand. The list still names only what this runtime
-    /// implements (9.0's table also carries `profiles` and `user`).
+    /// spelled out by hand.
     ///
     /// tclsh 8.6.16 / 9.0.4 (the verdicts, not the shortened list):
     ///   encoding s  -> the system encoding
@@ -270,7 +292,8 @@ mod tests {
     ///   encoding {} -> unknown or ambiguous subcommand "": must be …
     #[test]
     fn encoding_ensemble_resolves_like_tclsh() {
-        const MUST: &str = "must be convertfrom, convertto, dirs, names, or system";
+        const MUST: &str = 
+            "must be convertfrom, convertto, dirs, names, profiles, system, or user";
         let mut i = Interp::new();
         // The default system encoding is locale-dependent; pin it so the prefix
         // lookup is what is measured.

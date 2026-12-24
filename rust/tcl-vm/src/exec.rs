@@ -3654,6 +3654,14 @@ impl Vm {
                         .push(Value::text(tcl_syntax::text::TclText::from_bytes(bytes)));
                     return Tick::Continue;
                 }
+                if instr.literal_rep == tcl_bytecode::LiteralRep::Integer {
+                    let values = &f.literal_values.integers;
+                    let value = crate::compiled::LiteralValues::get_or(values, index, || {
+                        raw.parse().map_or_else(|_| Value::string(raw), Value::int)
+                    });
+                    f.stack.push(value);
+                    return Tick::Continue;
+                }
                 let verbatim = instr.literal_rep == tcl_bytecode::LiteralRep::Verbatim;
                 // A compiled command pushes the one object its literal is,
                 // which a later push of the same text, here or in another
@@ -3755,7 +3763,8 @@ impl Vm {
                     return Tick::Return(err("strcat: stack underflow"));
                 }
                 let parts = f.stack.split_off(f.stack.len() - n);
-                f.stack.push(Value::concatenate(&parts));
+                let release = self.runtime_version();
+                f.stack.push(Value::concatenate(&parts, release));
             }
             Op::START_CMD => {
                 let current_epoch = self.trace_deopt_epoch();
@@ -4921,7 +4930,8 @@ impl Vm {
                 let to = pop(f);
                 let from = pop(f);
                 let model = self.runtime_version().string_character_model();
-                let chars = pop(f).to_char_text().index_units(model);
+                let source = pop(f);
+                let chars = source.to_char_text().index_units(model);
                 let lo = match checked_index_value(self, &from, chars.len()) {
                     Ok(i) => i,
                     Err(c) => return Tick::Return(c),
@@ -4930,30 +4940,26 @@ impl Vm {
                     Ok(i) => i,
                     Err(c) => return Tick::Return(c),
                 };
-                f.stack.push(Value::text(tcl_cmd_core::string::range_units(
-                    &chars, lo as i64, hi as i64,
-                )));
+                f.stack.push(tcl_cmd_core::string::range_value(
+                    self, &source, &chars, lo as i64, hi as i64,
+                ));
             }
             Op::STR_RANGE_IMM => {
                 let model = self.runtime_version().string_character_model();
-                let chars = pop(f).to_char_text().index_units(model);
+                let source = pop(f);
+                let chars = source.to_char_text().index_units(model);
                 let lo = imm_index(imm0(instr), chars.len());
                 let hi = imm_index(imm_at(instr, 1), chars.len());
-                f.stack.push(Value::text(tcl_cmd_core::string::range_units(
-                    &chars, lo as i64, hi as i64,
-                )));
+                f.stack.push(tcl_cmd_core::string::range_value(
+                    self, &source, &chars, lo as i64, hi as i64,
+                ));
             }
             Op::STR_FIND | Op::STR_RFIND => {
-                let hay = pop(f).to_char_text();
-                let needle = pop(f).to_char_text();
-                let index = tcl_cmd_core::string::search_text(
-                    &hay,
-                    &needle,
-                    None,
-                    self.runtime_version().string_character_model(),
-                    instr.op == Op::STR_RFIND,
-                );
-                f.stack.push(Value::int(index));
+                let hay = pop(f);
+                let needle = pop(f);
+                let last = instr.op == Op::STR_RFIND;
+                f.stack
+                    .push(tcl_cmd_core::string::find(self, &needle, &hay, last));
             }
             // `INST_STR_MATCH` reads both by character units only where
             // either is already a string, converting the other; otherwise
@@ -5007,9 +5013,8 @@ impl Vm {
                 f.stack.push(Value::string(out));
             }
             Op::STR_REVERSE => {
-                let s = pop(f).to_char_str();
-                f.stack
-                    .push(Value::string(s.chars().rev().collect::<String>()));
+                let s = pop(f);
+                f.stack.push(tcl_cmd_core::string::reverse(self, &s));
             }
             // `strmap` is the one-pair, always-case-sensitive `string map` C
             // compiles a two-element literal charMap to (`INST_STR_MAP`). The
@@ -5024,7 +5029,8 @@ impl Vm {
                 else {
                     return Tick::Return(self.exceed_limit_inner(crate::LimitKind::ValueSize));
                 };
-                f.stack.push(Value::string(out));
+                let out = tcl_syntax::text::TclText::utf8(out);
+                f.stack.push(Value::characters(out));
             }
             // `string repeat`'s core, which reads the count as the release
             // does and charges the value-size limit before it allocates: this

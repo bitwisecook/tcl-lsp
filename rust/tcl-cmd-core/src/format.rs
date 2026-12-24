@@ -66,7 +66,12 @@ pub fn format_cmd_for_release<O: ValueOps>(
     };
     let fmt = ops.as_text(fmt);
     let rendered = render(ops, fmt.as_bytes(), rest, release)?;
-    Ok(ops.new_text(TclText::from_bytes(rendered)))
+    let text = TclText::from_bytes(rendered);
+    if release < TclVersion::V9_0 {
+        Ok(ops.new_characters(text))
+    } else {
+        Ok(ops.new_text(text))
+    }
 }
 
 const MAX_RUNTIME_FIELD: usize = i32::MAX as usize;

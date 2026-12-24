@@ -27,7 +27,7 @@
 //! intends.
 
 use tcl_dialect::TclVersion;
-use tcl_platform::{ChildExit, ExecOutput, Host, HostError, StderrMode, SystemEncoding};
+use tcl_platform::{ChildExit, ExecOutput, Host, HostError, StderrMode};
 use tcl_syntax::value::ValueOps;
 
 use crate::channel::EncodingProfile;
@@ -94,13 +94,13 @@ pub fn exec<O: ValueOps>(
     host: &dyn Host,
     args: &[O::Value],
     release: TclVersion,
-    system_encoding: SystemEncoding,
+    system_encoding: Encoding,
 ) -> Result<O::Value, CmdError> {
     let words: Vec<String> = args.iter().map(|a| ops.as_str(a).to_string()).collect();
     let options = exec_options(release);
     let mut keep_newline = false;
     let mut ignore_stderr = false;
-    let mut encoding = Encoding::from(system_encoding);
+    let mut encoding = system_encoding;
     let mut skip = 0;
     while let Some(word) = words.get(skip) {
         if !word.starts_with('-') {

@@ -55,7 +55,7 @@ use tcl_cmd_core::array::search::ArrayState;
 use tcl_runtime_api::{FrameLinkOrigin, VarId};
 
 use crate::namespace::NsId;
-use crate::obj::{self, TclObj};
+use crate::obj::{self, Owned, TclObj};
 
 static NEXT_VAR_ID: AtomicU32 = AtomicU32::new(1);
 
@@ -1089,7 +1089,7 @@ struct Frame {
     ns: NsId,
     /// The command words that invoked this frame (`info level N`): the proc name
     /// followed by its arguments. Empty for the global frame.
-    words: Vec<Vec<u8>>,
+    words: Rc<[Owned]>,
     /// Whether this is a *proc* call frame (its own local variables) versus a
     /// *namespace* frame (`namespace eval`/`inscope` — unqualified names resolve
     /// to the namespace, not frame-local). The global frame is non-proc.
@@ -1111,7 +1111,7 @@ impl Frame {
             compiled_slots: Vec::new(),
             level,
             ns,
-            words: Vec::new(),
+            words: Rc::from([]),
             is_proc: false,
             saved_active: 0,
             unit: None,
@@ -1287,7 +1287,7 @@ impl FrameStack {
     }
 
     /// Record the invoking command words on the top frame (`info level N`).
-    pub(crate) fn set_words(&mut self, words: Vec<Vec<u8>>) {
+    pub(crate) fn set_words(&mut self, words: Rc<[Owned]>) {
         if let Some(f) = self.frames.last_mut() {
             f.words = words;
         }
@@ -1295,9 +1295,9 @@ impl FrameStack {
 
     /// The command words that invoked frame `level` (`info level N`); empty if
     /// the level has none (e.g. the global frame).
-    pub(crate) fn words_at(&self, level: usize) -> Option<&[Vec<u8>]> {
+    pub(crate) fn words_at(&self, level: usize) -> Option<&Rc<[Owned]>> {
         let i = self.index_of_level(level)?;
-        Some(self.frames[i].words.as_slice())
+        Some(&self.frames[i].words)
     }
 
     /// The namespace frame `level` runs in (for `uplevel` ns restoration).

@@ -35,7 +35,7 @@ use tcl_runtime_api::{
 use crate::frame::Link;
 use crate::interp::{new_string, Interp};
 use crate::list::new_list_obj;
-use crate::obj::{self, TclObj};
+use crate::obj::{self, Owned, TclObj};
 
 /// The Family-B variable store, honouring `FrameId` (the absolute frame level,
 /// `GLOBAL_FRAME` = 0). Like the bytecode VM's impl, a `FrameId` naming the
@@ -208,7 +208,7 @@ impl Introspect for Interp {
 
     fn level_argv(&self, level: usize) -> Option<*mut TclObj> {
         let words = self.level_words(level)?;
-        let objs: Vec<*mut TclObj> = words.iter().map(|w| new_string(w)).collect();
+        let objs: Vec<*mut TclObj> = words.iter().map(Owned::as_ptr).collect();
         Some(new_list_obj(&objs))
     }
 }
@@ -650,7 +650,7 @@ mod tests {
             i.frames.borrow_mut().push(crate::namespace::GLOBAL);
             i.frames
                 .borrow_mut()
-                .set_words(vec![b"p".to_vec(), b"x".to_vec()]);
+                .set_words([&b"p"[..], b"x"].map(|word| Owned::fresh(new_string(word))).into());
             assert_eq!(Introspect::level(i), 1);
             // `level_argv` builds a fresh (rc-0) list; the result slot adopts it
             // via `set_result`, so the leak gate stays balanced.

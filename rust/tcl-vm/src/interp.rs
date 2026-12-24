@@ -550,7 +550,7 @@ pub struct Vm {
     /// Mutable `encoding system` state shared by the interpreter tree. The
     /// host supplies its initial value; changing it affects only channels
     /// opened afterwards.
-    system_encoding: tcl_platform::SystemEncoding,
+    system_encoding: tcl_cmd_core::encoding::Encoding,
     /// Cross-interp alias records for the target-death sweep. Appended when a
     /// [`Command::CrossAlias`] registers; entries are validated lazily at
     /// sweep time (a stale entry — alias since removed or source dead — is
@@ -2270,7 +2270,7 @@ impl Vm {
             state.runtime_version,
             state.host.system_encoding(),
         ));
-        let system_encoding = state.host.system_encoding();
+        let system_encoding = state.host.system_encoding().into();
         let mut vm = Self {
             owner_nonce: NEXT_VM_OWNER.fetch_add(1, Ordering::Relaxed),
             state,
@@ -3105,7 +3105,7 @@ impl Vm {
     /// [`NativeHost::sandboxed`](crate::host_native::NativeHost::sandboxed) to exercise
     /// the WASM-posture "unsupported" paths natively.
     pub fn set_host(&mut self, host: Rc<dyn Host>) {
-        let system_encoding = host.system_encoding();
+        let system_encoding = host.system_encoding().into();
         self.host = host;
         // A child has its own host capability object but shares the VM's
         // standard channel handles. Replacing a child's host therefore must
@@ -14314,13 +14314,13 @@ impl Vm {
     /// The current `encoding system` value shared by this VM's interpreter
     /// tree.
     #[must_use]
-    pub(crate) const fn system_encoding(&self) -> tcl_platform::SystemEncoding {
+    pub(crate) const fn system_encoding(&self) -> tcl_cmd_core::encoding::Encoding {
         self.system_encoding
     }
 
     /// Set the system encoding used by channels opened in the future. Existing
     /// standard and file channel handles retain their current configuration.
-    pub(crate) fn set_system_encoding(&mut self, encoding: tcl_platform::SystemEncoding) {
+    pub(crate) fn set_system_encoding(&mut self, encoding: tcl_cmd_core::encoding::Encoding) {
         self.system_encoding = encoding;
     }
 
@@ -14679,6 +14679,30 @@ impl Vm {
     /// leaving one is settled as C settles one at `numLevels == 0`.
     pub fn eval_file(&mut self, path: &str, src: &str, top_level: bool) -> Completion<Value> {
         self.eval_file_with_input(path, Value::string(path), src, top_level, None)
+    }
+
+    /// Run the script file `tclsh` is given, from its bytes, in the encoding
+    /// the release reads scripts in.
+    pub fn eval_main_file(&mut self, path: &str, bytes: &[u8]) -> Completion<Value> {
+        let text = tcl_cmd_core::channel::decode_source_text(
+            bytes,
+            path,
+            self.runtime_version(),
+            self.system_encoding(),
+            None,
+        );
+        match text {
+            Ok(text) => text.with_unicode(|text| self.eval_file(path, text, true)),
+            Err(error) => crate::command::completion_from_cmd_error(error),
+        }
+    }
+
+    /// Decode a line of standard input; `None` when the system encoding
+    /// refuses it.
+    #[must_use]
+    pub fn decode_stdin(&self, bytes: &[u8]) -> Option<String> {
+        tcl_cmd_core::channel::decode_stdin(bytes, self.runtime_version(), self.system_encoding())
+            .map(|text| text.to_unicode().to_string())
     }
 
     pub(crate) fn eval_sourced_file(

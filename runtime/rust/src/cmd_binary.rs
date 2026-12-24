@@ -64,13 +64,14 @@ fn binary_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         "binary",
         BINARY_SUBS,
     );
-    let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(subs, &word, true) else {
-        return interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            subs,
-            &word,
-            true,
-            b"::tcl::binary",
-        ));
+    let index = match tcl_cmd_core::ensemble::release_subcommand_index(
+        interp.runtime_version(),
+        subs,
+        &word,
+        b"::tcl::binary",
+    ) {
+        Ok(index) => index,
+        Err(error) => return interp.report_cmd_error(error),
     };
     match subs[index] {
         b"format" => binary_format(interp, argv),

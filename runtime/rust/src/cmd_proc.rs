@@ -25,7 +25,7 @@
 //! see `proc-call-and-stack-traces.md`. `puts` writes to stdout/stderr.
 
 use crate::interp::{obj_bytes, CallMeta, Code, Interp, Param, ProcFrame};
-use crate::obj::TclObj;
+use crate::obj::{Owned, TclObj};
 use crate::parse::split_list;
 use tcl_syntax::formal_params::parse_formal_parameters;
 
@@ -141,7 +141,7 @@ fn apply_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // `info level N` of a lambda reports the actual invocation words
     // (`apply <lambdaExpr> ?arg ...?`), not the `apply lambdaExpr` usage prefix
     // used for `wrong # args` (C records `objv` verbatim for the lambda frame).
-    let level_words: Vec<Vec<u8>> = argv.iter().map(|&a| obj_bytes(a)).collect();
+    let level_words = argv.iter().map(|&a| Owned::share(a)).collect();
     interp.run_proc(
         &params,
         &parts[1],

@@ -534,6 +534,26 @@ pub fn subcommand_choices<T: AsRef<[u8]>>(subs: &[T]) -> Vec<u8> {
     out
 }
 
+/// Resolve a subcommand word of `encoding` or `binary` against the names
+/// `version` has: an option table until 8.6 made these commands ensembles.
+///
+/// # Errors
+/// A word that names no one subcommand.
+pub fn release_subcommand_index<T: AsRef<[u8]>>(
+    version: TclVersion,
+    names: &[T],
+    word: &[u8],
+    namespace: &[u8],
+) -> Result<usize, CmdError> {
+    if version < TclVersion::V8_6 {
+        return OptionTable::abbreviating("option", names).index_of_cmd(word);
+    }
+    resolve_subcommand(names, word, true).ok_or_else(|| {
+        let message = unknown_subcommand_message(names, word, true, namespace);
+        CmdError::new(String::from_utf8_lossy(&message).into_owned())
+    })
+}
+
 /// The full ensemble dispatch miss message for `sub` against `subs`
 /// (`NsEnsembleImplementationCmd`, `tclEnsemble.c:1941-1966`):
 ///

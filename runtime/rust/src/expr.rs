@@ -120,7 +120,7 @@ pub(crate) fn cached_expr(
 /// the cache from destroying a list/dict/numeric rep another holder still wants
 /// — the same "may we cache" reasoning as the numeric write-back, one rung up.
 pub(crate) fn cache_expr(obj: *mut TclObj, version: tcl_dialect::TclVersion, node: &Rc<ExprNode>) {
-    if !obj::obj_type_ptr(obj).is_null() || !obj::has_string_rep(obj) {
+    if !obj::is_plain_string(obj) || !obj::has_string_rep(obj) {
         return;
     }
     let boxed = Box::new(CachedExpr {

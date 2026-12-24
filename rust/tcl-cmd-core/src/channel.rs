@@ -24,12 +24,14 @@
 //! the mutable configuration beside their handles and supply only the raw byte
 //! sink.
 
-use tcl_dialect::{StringCharacterModel, TclVersion};
+use tcl_dialect::TclVersion;
 use tcl_platform::SystemEncoding;
 use tcl_syntax::text::TclText;
 
 use crate::CmdError;
-use crate::encoding::{Encoding, TableEncoding};
+use crate::encoding::{Encoding, encode_point};
+
+pub mod input;
 
 /// Tcl's structured POSIX identity for a channel conversion failure.
 pub const EILSEQ_ERROR_CODE: &str =
@@ -50,17 +52,12 @@ pub enum ConfigOption {
     Translation,
 }
 
-/// Encodings implemented by the native runtimes' channel boundary.
+/// The encoding of a channel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChannelEncoding {
-    Utf8,
-    Iso88591,
-    Ascii,
-    Unicode,
+    Named(Encoding),
     /// Tcl 8's `binary` pseudo-encoding (low eight bits of each character).
     Tcl8Binary,
-    /// A single-byte table from C Tcl's catalogue.
-    Table(TableEncoding),
 }
 
 impl ChannelEncoding {
@@ -68,21 +65,8 @@ impl ChannelEncoding {
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::Utf8 => "utf-8",
-            Self::Iso88591 => "iso8859-1",
-            Self::Ascii => "ascii",
-            Self::Unicode => "unicode",
+            Self::Named(encoding) => encoding.name(),
             Self::Tcl8Binary => "binary",
-            Self::Table(table) => table.name(),
-        }
-    }
-
-    fn from_system(encoding: SystemEncoding) -> Self {
-        match encoding {
-            SystemEncoding::Utf8 => Self::Utf8,
-            SystemEncoding::Iso88591 => Self::Iso88591,
-            SystemEncoding::Ascii => Self::Ascii,
-            SystemEncoding::Unicode => Self::Unicode,
         }
     }
 
@@ -90,30 +74,31 @@ impl ChannelEncoding {
     /// reads each byte as the character of the same value.
     const fn conversion(self) -> Encoding {
         match self {
-            Self::Utf8 => Encoding::System(SystemEncoding::Utf8),
-            Self::Ascii => Encoding::System(SystemEncoding::Ascii),
-            Self::Unicode => Encoding::System(SystemEncoding::Unicode),
-            Self::Iso88591 | Self::Tcl8Binary => Encoding::System(SystemEncoding::Iso88591),
-            Self::Table(table) => Encoding::Table(table),
+            Self::Named(encoding) => encoding,
+            Self::Tcl8Binary => Encoding::ISO8859_1,
+        }
+    }
+
+    /// The encoding `-translation binary` selects.
+    fn binary(version: TclVersion) -> Self {
+        if version >= TclVersion::V9_0 {
+            Self::Named(Encoding::ISO8859_1)
+        } else {
+            Self::Tcl8Binary
         }
     }
 }
 
-/// Resolve an exact supported name for `encoding system`.
+/// Resolve an exact name for `encoding system`; the empty name restores C's
+/// default.
 ///
 /// # Errors
-/// An unknown encoding, with Tcl's structured lookup identity.
-pub fn resolve_system_encoding(value: &str) -> Result<SystemEncoding, CmdError> {
-    match value {
-        "utf-8" => Ok(SystemEncoding::Utf8),
-        "" | "iso8859-1" => Ok(SystemEncoding::Iso88591),
-        "ascii" => Ok(SystemEncoding::Ascii),
-        "unicode" => Ok(SystemEncoding::Unicode),
-        _ => Err(CmdError::with_error_code(
-            format!("unknown encoding \"{value}\""),
-            tcl_syntax::list::join_list(["TCL", "LOOKUP", "ENCODING", value]),
-        )),
+/// An encoding `version` does not have, with Tcl's structured lookup identity.
+pub fn resolve_system_encoding(version: TclVersion, value: &str) -> Result<Encoding, CmdError> {
+    if value.is_empty() {
+        return Ok(Encoding::ISO8859_1);
     }
+    crate::encoding::resolve_encoding(version, value)
 }
 
 fn resolve_channel_encoding(version: TclVersion, value: &str) -> Result<ChannelEncoding, CmdError> {
@@ -122,10 +107,7 @@ fn resolve_channel_encoding(version: TclVersion, value: &str) -> Result<ChannelE
         "" | "binary" => Err(CmdError::new(format!(
             "unknown encoding \"{value}\": No longer supported.\n\tplease use either \"-translation binary\" or \"-encoding iso8859-1\""
         ))),
-        _ => match crate::encoding::resolve_encoding(version, value)? {
-            Encoding::System(encoding) => Ok(ChannelEncoding::from_system(encoding)),
-            Encoding::Table(table) => Ok(ChannelEncoding::Table(table)),
-        },
+        _ => crate::encoding::resolve_encoding(version, value).map(ChannelEncoding::Named),
     }
 }
 
@@ -168,18 +150,15 @@ pub fn decode_source_text<'a>(
     bytes: &'a [u8],
     path: &str,
     version: TclVersion,
-    system_encoding: SystemEncoding,
+    system_encoding: Encoding,
     explicit: Option<&str>,
 ) -> Result<SourceText<'a>, CmdError> {
     let encoding = match explicit {
         Some(name) => resolve_channel_encoding(version, name)?.conversion(),
-        None if version < TclVersion::V9_0 => system_encoding.into(),
-        None => SystemEncoding::Utf8.into(),
+        None if version < TclVersion::V9_0 => system_encoding,
+        None => Encoding::UTF8,
     };
-    let strip_bom = matches!(
-        encoding,
-        Encoding::System(SystemEncoding::Utf8 | SystemEncoding::Unicode)
-    );
+    let strip_bom = matches!(encoding, Encoding::UTF8 | Encoding::UNICODE);
     let scan = scan_source(bytes, encoding, version);
     if !scan.needs_conversion
         && let Ok(text) = std::str::from_utf8(scan.bytes)
@@ -196,11 +175,7 @@ pub fn decode_source_text<'a>(
         });
     }
 
-    let profile = if version < TclVersion::V9_0 {
-        EncodingProfile::Tcl8
-    } else {
-        EncodingProfile::Strict
-    };
+    let profile = default_profile(version);
     let converted = crate::encoding::convert_text_from(scan.bytes, encoding, version, profile);
     if converted.failure.is_some() {
         return Err(CmdError::with_error_code(
@@ -214,6 +189,23 @@ pub fn decode_source_text<'a>(
     )))
 }
 
+/// Decode script text read from standard input, which every release reads in
+/// the system encoding; `None` where Tcl 9 refuses the bytes.
+#[must_use]
+pub fn decode_stdin(bytes: &[u8], version: TclVersion, system: Encoding) -> Option<TclText> {
+    let profile = default_profile(version);
+    let converted = crate::encoding::convert_text_from(bytes, system, version, profile);
+    converted.failure.is_none().then_some(converted.value)
+}
+
+/// The profile a file channel starts with.
+const fn default_profile(version: TclVersion) -> EncodingProfile {
+    match version {
+        TclVersion::V8_4 | TclVersion::V8_5 | TclVersion::V8_6 => EncodingProfile::Tcl8,
+        TclVersion::V9_0 | TclVersion::V9_1 => EncodingProfile::Strict,
+    }
+}
+
 struct SourceScan<'a> {
     bytes: &'a [u8],
     has_cr: bool,
@@ -222,7 +214,7 @@ struct SourceScan<'a> {
 
 fn scan_source(bytes: &[u8], encoding: Encoding, version: TclVersion) -> SourceScan<'_> {
     const CHUNK_BYTES: usize = 256;
-    if encoding == Encoding::System(SystemEncoding::Unicode) {
+    if encoding == Encoding::UNICODE {
         let end = bytes
             .as_chunks::<2>()
             .0
@@ -239,7 +231,7 @@ fn scan_source(bytes: &[u8], encoding: Encoding, version: TclVersion) -> SourceS
     // The EOF character is U+001A after decoding, not the raw byte 0x1a.
     let eof = match encoding {
         Encoding::Table(table) => table.table().eof_byte(),
-        Encoding::System(_) => Some(0x1a),
+        Encoding::System(_) | Encoding::Identity => Some(0x1a),
     };
     let mut end = bytes.len();
     let mut has_cr = false;
@@ -261,11 +253,11 @@ fn scan_source(bytes: &[u8], encoding: Encoding, version: TclVersion) -> SourceS
     }
     let bytes = &bytes[..end];
     let needs_conversion = match encoding {
-        Encoding::System(SystemEncoding::Utf8) => {
-            version < TclVersion::V8_6 && bytes.iter().any(|&byte| byte >= 0xf0)
+        Encoding::UTF8 => version < TclVersion::V8_6 && bytes.iter().any(|&byte| byte >= 0xf0),
+        Encoding::System(SystemEncoding::Iso88591 | SystemEncoding::Ascii) | Encoding::Identity => {
+            !bytes.is_ascii()
         }
-        Encoding::System(SystemEncoding::Iso88591 | SystemEncoding::Ascii) => !bytes.is_ascii(),
-        Encoding::System(SystemEncoding::Unicode) => true,
+        Encoding::UNICODE => true,
         Encoding::Table(table) => !(table.table().keeps_ascii() && bytes.is_ascii()),
     };
     SourceScan {
@@ -346,40 +338,6 @@ fn normalise_converted_source(text: TclText, strip_bom: bool) -> TclText {
             },
         );
         TclText::from_bytes(normalised)
-    }
-}
-
-/// Decode bytes leniently under the specified system encoding.
-///
-/// UTF-8 is read leniently, an invalid byte becoming U+FFFD; ISO-8859-1 maps
-/// each byte to the scalar of the same value; ASCII keeps the low seven bits'
-/// scalars and reads anything above as `?`, the character the encoding's table
-/// substitutes; Unicode is native-endian UTF-16, a trailing odd byte and an
-/// unpaired surrogate each becoming U+FFFD.
-#[must_use]
-pub fn decode_text(bytes: &[u8], encoding: SystemEncoding) -> String {
-    match encoding {
-        SystemEncoding::Utf8 => String::from_utf8_lossy(bytes).into_owned(),
-        SystemEncoding::Iso88591 => bytes.iter().copied().map(char::from).collect(),
-        SystemEncoding::Ascii => bytes
-            .iter()
-            .map(|&byte| if byte < 0x80 { char::from(byte) } else { '?' })
-            .collect(),
-        SystemEncoding::Unicode => {
-            let units = bytes
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .copied()
-                .map(u16::from_ne_bytes);
-            let mut text: String = char::decode_utf16(units)
-                .map(|unit| unit.unwrap_or(char::REPLACEMENT_CHARACTER))
-                .collect();
-            if bytes.len() % 2 == 1 {
-                text.push(char::REPLACEMENT_CHARACTER);
-            }
-            text
-        }
     }
 }
 
@@ -538,9 +496,8 @@ pub struct ChannelConfig {
     pub input_translation: OutputTranslation,
     /// The output direction consumed by [`encode_output`].
     pub translation: OutputTranslation,
-    /// How the release addresses characters: a single-byte encoding replaces
-    /// each one, so an 8.6 supplementary character takes two fallbacks.
-    pub characters: StringCharacterModel,
+    /// The release whose conversions the channel applies.
+    pub version: TclVersion,
 }
 
 impl ChannelConfig {
@@ -548,16 +505,14 @@ impl ChannelConfig {
     /// Tcl 9's other standard channels are strict.  Input retains `auto`
     /// translation while output channels are normalised to the platform EOL.
     #[must_use]
-    pub fn standard(version: TclVersion, system: SystemEncoding, name: &str) -> Self {
-        let profile = if version < TclVersion::V9_0 {
-            EncodingProfile::Tcl8
-        } else if name == "stderr" {
+    pub fn standard(version: TclVersion, system: impl Into<Encoding>, name: &str) -> Self {
+        let profile = if version >= TclVersion::V9_0 && name == "stderr" {
             EncodingProfile::Replace
         } else {
-            EncodingProfile::Strict
+            default_profile(version)
         };
         Self {
-            encoding: ChannelEncoding::from_system(system),
+            encoding: ChannelEncoding::Named(system.into()),
             profile,
             direction: if name == "stdin" {
                 ChannelDirection::Input
@@ -570,24 +525,24 @@ impl ChannelConfig {
             } else {
                 platform_translation()
             },
-            characters: version.string_character_model(),
+            version,
         }
     }
 
     /// Tcl defaults for a newly opened file channel.
     #[must_use]
-    pub fn file(version: TclVersion, system: SystemEncoding, direction: ChannelDirection) -> Self {
+    pub fn file(
+        version: TclVersion,
+        system: impl Into<Encoding>,
+        direction: ChannelDirection,
+    ) -> Self {
         Self {
-            encoding: ChannelEncoding::from_system(system),
-            profile: if version >= TclVersion::V9_0 {
-                EncodingProfile::Strict
-            } else {
-                EncodingProfile::Tcl8
-            },
+            encoding: ChannelEncoding::Named(system.into()),
+            profile: default_profile(version),
             direction,
             input_translation: OutputTranslation::Auto,
             translation: platform_translation(),
-            characters: version.string_character_model(),
+            version,
         }
     }
 
@@ -595,7 +550,7 @@ impl ChannelConfig {
     #[must_use]
     pub fn for_open_access(
         version: TclVersion,
-        system: SystemEncoding,
+        system: impl Into<Encoding>,
         access: OpenAccess,
     ) -> Self {
         let mut config = Self::file(version, system, access.direction);
@@ -664,11 +619,7 @@ impl ChannelConfig {
         {
             self.input_translation = parse_translation(input, true)?;
             if input == "binary" {
-                self.encoding = if version >= TclVersion::V9_0 {
-                    ChannelEncoding::Iso88591
-                } else {
-                    ChannelEncoding::Tcl8Binary
-                };
+                self.encoding = ChannelEncoding::binary(version);
             }
         }
         if let Some(output) = output
@@ -676,11 +627,7 @@ impl ChannelConfig {
         {
             self.translation = parse_translation(output, false)?;
             if output == "binary" {
-                self.encoding = if version >= TclVersion::V9_0 {
-                    ChannelEncoding::Iso88591
-                } else {
-                    ChannelEncoding::Tcl8Binary
-                };
+                self.encoding = ChannelEncoding::binary(version);
             }
         }
         Ok(())
@@ -827,7 +774,8 @@ pub struct StandardChannelConfigs {
 impl StandardChannelConfigs {
     /// Construct the standard handles for one Tcl release and system encoding.
     #[must_use]
-    pub fn new(version: TclVersion, system: SystemEncoding) -> Self {
+    pub fn new(version: TclVersion, system: impl Into<Encoding>) -> Self {
+        let system = system.into();
         Self {
             stdin: ChannelConfig::standard(version, system, "stdin"),
             stdout: ChannelConfig::standard(version, system, "stdout"),
@@ -968,7 +916,7 @@ pub struct EncodedOutput {
 /// embedded line feeds and is omitted if conversion fails first.
 #[must_use]
 pub fn encode_output(text: &str, newline: bool, config: ChannelConfig) -> EncodedOutput {
-    if config.encoding == ChannelEncoding::Utf8 {
+    if config.encoding.conversion() == Encoding::UTF8 {
         return translate_utf8_bytes(text.as_bytes(), newline, config.translation);
     }
     encode_points(text.chars().map(u32::from), newline, config)
@@ -982,7 +930,7 @@ pub fn encode_text_output(
     newline: bool,
     config: ChannelConfig,
 ) -> EncodedOutput {
-    if config.encoding == ChannelEncoding::Utf8 {
+    if config.encoding.conversion() == Encoding::UTF8 {
         return encode_output_bytes(text.as_bytes(), newline, config);
     }
     encode_points(text.codepoints(), newline, config)
@@ -995,10 +943,8 @@ fn encode_points(
 ) -> EncodedOutput {
     let mut ending = config.translation.line_ending().bytes().map(u32::from);
     let line = [ending.next(), ending.next()];
-    let single_byte = !matches!(
-        config.encoding,
-        ChannelEncoding::Utf8 | ChannelEncoding::Unicode
-    );
+    let encoding = config.encoding.conversion();
+    let model = config.version.string_character_model();
     let translated = points
         .into_iter()
         .chain(newline.then_some(u32::from('\n')))
@@ -1012,50 +958,22 @@ fn encode_points(
         .flatten()
         .flat_map(|point| {
             let mut units = [point, 0, 0, 0];
-            let count = if single_byte {
-                config.characters.address_codepoint(point, &mut units)
-            } else {
+            let count = if encoding.takes_whole_characters() {
                 1
+            } else {
+                model.address_codepoint(point, &mut units)
             };
             units.into_iter().take(count)
         });
     let mut bytes = Vec::new();
     for point in translated {
-        match config.encoding {
-            ChannelEncoding::Utf8 => {
-                let ch = char::from_u32(point).unwrap_or(char::REPLACEMENT_CHARACTER);
-                bytes.extend_from_slice(ch.encode_utf8(&mut [0; 4]).as_bytes());
-            }
-            ChannelEncoding::Iso88591 if point <= 0xff => {
-                bytes.push(u8::try_from(point).expect("checked Latin-1 scalar"));
-            }
-            ChannelEncoding::Ascii if point <= 0x7f => {
-                bytes.push(u8::try_from(point).expect("checked ASCII scalar"));
-            }
-            ChannelEncoding::Tcl8Binary => bytes.push(point.to_le_bytes()[0]),
-            ChannelEncoding::Unicode => {
-                if let Ok(unit) = u16::try_from(point) {
-                    bytes.extend_from_slice(&unit.to_ne_bytes());
-                } else {
-                    let ch = char::from_u32(point).unwrap_or(char::REPLACEMENT_CHARACTER);
-                    for unit in ch.encode_utf16(&mut [0; 2]) {
-                        bytes.extend_from_slice(&unit.to_ne_bytes());
-                    }
-                }
-            }
-            ChannelEncoding::Table(table) if let Some(byte) = table.table().encode(point) => {
-                bytes.push(byte);
-            }
-            ChannelEncoding::Iso88591 | ChannelEncoding::Ascii | ChannelEncoding::Table(_)
-                if config.profile == EncodingProfile::Strict =>
-            {
-                return EncodedOutput {
-                    bytes,
-                    error: Some(CmdError::with_error_code(EILSEQ_REASON, EILSEQ_ERROR_CODE)),
-                };
-            }
-            ChannelEncoding::Iso88591 | ChannelEncoding::Ascii => bytes.push(b'?'),
-            ChannelEncoding::Table(table) => bytes.push(table.table().fallback()),
+        if config.encoding == ChannelEncoding::Tcl8Binary {
+            bytes.push(point.to_le_bytes()[0]);
+        } else if !encode_point(&mut bytes, point, encoding, config.version, config.profile) {
+            return EncodedOutput {
+                bytes,
+                error: Some(CmdError::with_error_code(EILSEQ_REASON, EILSEQ_ERROR_CODE)),
+            };
         }
     }
     EncodedOutput { bytes, error: None }
@@ -1072,7 +990,7 @@ pub fn encode_output_bytes(bytes: &[u8], newline: bool, config: ChannelConfig) -
     if let Ok(text) = core::str::from_utf8(bytes) {
         return encode_output(text, newline, config);
     }
-    if config.encoding != ChannelEncoding::Utf8 {
+    if config.encoding.conversion() != Encoding::UTF8 {
         if tcl_syntax::text::TclText::is_text(bytes) {
             let text = tcl_syntax::text::TclText::from_bytes(bytes.to_vec());
             return encode_text_output(&text, newline, config);
@@ -1107,6 +1025,15 @@ fn translate_utf8_bytes(
     }
 }
 
+/// `error reading "…"`, for input its channel's `strict` profile refuses.
+#[must_use]
+pub fn channel_input_error(name: &str) -> CmdError {
+    CmdError::with_error_code(
+        format!("error reading \"{name}\": {EILSEQ_REASON}"),
+        EILSEQ_ERROR_CODE,
+    )
+}
+
 /// Add the channel identity to a conversion failure after its representable
 /// prefix has been written, preserving the structured error code.
 #[must_use]
@@ -1131,7 +1058,7 @@ mod tests {
                 source.as_bytes(),
                 "source.tcl",
                 version,
-                SystemEncoding::Utf8,
+                Encoding::UTF8,
                 None,
             )
             .unwrap();
@@ -1145,7 +1072,7 @@ mod tests {
                 source.as_bytes(),
                 "source.tcl",
                 version,
-                SystemEncoding::Utf8,
+                Encoding::UTF8,
                 None,
             )
             .unwrap();
@@ -1166,7 +1093,7 @@ mod tests {
                 &bytes,
                 "source.tcl",
                 version,
-                SystemEncoding::Utf8,
+                Encoding::UTF8,
                 Some("ebcdic"),
             )
             .unwrap();
@@ -1181,7 +1108,7 @@ mod tests {
                 bytes,
                 "source.tcl",
                 version,
-                SystemEncoding::Utf8,
+                Encoding::UTF8,
                 Some("unicode"),
             )
             .map(|text| text.as_bytes().to_vec())
@@ -1214,31 +1141,6 @@ mod tests {
     }
 
     #[test]
-    fn a_files_bytes_decode_under_the_encoding_it_is_read_as() {
-        let latin1 = [b'a', 0xe9, b'z'];
-        assert_eq!(decode_text(&latin1, SystemEncoding::Iso88591), "a\u{e9}z");
-        assert_eq!(decode_text(&latin1, SystemEncoding::Utf8), "a\u{fffd}z");
-        assert_eq!(decode_text(&latin1, SystemEncoding::Ascii), "a?z");
-        assert_eq!(
-            decode_text("a\u{e9}z".as_bytes(), SystemEncoding::Utf8),
-            "a\u{e9}z"
-        );
-        let wide: Vec<u8> = "h\u{e9}\u{1f600}"
-            .encode_utf16()
-            .flat_map(u16::to_ne_bytes)
-            .collect();
-        assert_eq!(
-            decode_text(&wide, SystemEncoding::Unicode),
-            "h\u{e9}\u{1f600}"
-        );
-        assert_eq!(
-            decode_text(&wide[..wide.len() - 1], SystemEncoding::Unicode),
-            "h\u{e9}\u{fffd}\u{fffd}"
-        );
-        assert_eq!(decode_text(b"", SystemEncoding::Unicode), "");
-    }
-
-    #[test]
     fn binary_translation_is_release_aware() {
         let mut nine = ChannelConfig::file(
             TclVersion::V9_0,
@@ -1262,12 +1164,12 @@ mod tests {
     #[test]
     fn strict_conversion_returns_the_written_prefix_and_eilseq() {
         let config = ChannelConfig {
-            encoding: ChannelEncoding::Iso88591,
+            encoding: ChannelEncoding::Named(Encoding::ISO8859_1),
             profile: EncodingProfile::Strict,
             direction: ChannelDirection::Output,
             input_translation: OutputTranslation::Auto,
             translation: OutputTranslation::Lf,
-            characters: StringCharacterModel::UnicodeScalars,
+            version: TclVersion::V9_0,
         };
         let output = encode_output("A\u{178}B", true, config);
         assert_eq!(output.bytes, b"A");
@@ -1291,8 +1193,15 @@ mod tests {
 
     #[test]
     fn system_and_channel_encoding_errors_retain_tcl_identity() {
-        assert_eq!(resolve_system_encoding(""), Ok(SystemEncoding::Iso88591));
-        let system = resolve_system_encoding("bogus").expect_err("unknown system encoding");
+        let nine = |name| resolve_system_encoding(TclVersion::V9_0, name);
+        assert_eq!(nine(""), Ok(Encoding::ISO8859_1));
+        assert_eq!(nine("cp1252").map(Encoding::name), Ok("cp1252"));
+        assert!(nine("identity").is_err());
+        assert_eq!(
+            resolve_system_encoding(TclVersion::V8_6, "identity"),
+            Ok(Encoding::Identity)
+        );
+        let system = nine("bogus").expect_err("unknown system encoding");
         assert_eq!(system.message(), "unknown encoding \"bogus\"");
         assert_eq!(system.error_code(), Some("TCL LOOKUP ENCODING bogus"));
 
@@ -1386,12 +1295,12 @@ mod tests {
     #[test]
     fn replace_profile_and_crlf_translation_apply_to_all_newlines() {
         let config = ChannelConfig {
-            encoding: ChannelEncoding::Ascii,
+            encoding: ChannelEncoding::Named(SystemEncoding::Ascii.into()),
             profile: EncodingProfile::Replace,
             direction: ChannelDirection::Output,
             input_translation: OutputTranslation::Auto,
             translation: OutputTranslation::CrLf,
-            characters: StringCharacterModel::UnicodeScalars,
+            version: TclVersion::V9_0,
         };
         assert_eq!(
             encode_output("A\u{178}\nB", true, config).bytes,
@@ -1446,12 +1355,12 @@ mod tests {
     #[test]
     fn unicode_uses_native_endian_utf16() {
         let config = ChannelConfig {
-            encoding: ChannelEncoding::Unicode,
+            encoding: ChannelEncoding::Named(Encoding::UNICODE),
             profile: EncodingProfile::Strict,
             direction: ChannelDirection::Output,
             input_translation: OutputTranslation::Auto,
             translation: OutputTranslation::Lf,
-            characters: StringCharacterModel::UnicodeScalars,
+            version: TclVersion::V9_0,
         };
         let mut expected = Vec::new();
         expected.extend_from_slice(&u16::from(b'A').to_ne_bytes());
@@ -1473,7 +1382,7 @@ mod tests {
             .set_translation(TclVersion::V9_0, "binary {}")
             .unwrap();
         assert_eq!(config.translation_value(), "lf lf");
-        assert_eq!(config.encoding, ChannelEncoding::Iso88591);
+        assert_eq!(config.encoding, ChannelEncoding::Named(Encoding::ISO8859_1));
     }
 
     #[test]

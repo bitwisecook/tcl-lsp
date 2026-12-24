@@ -67,7 +67,7 @@ pub use profile::{DialectFileExtension, DialectProfile, EvaluationEvidence};
 pub use source_reading::{SourceEncoding, SourceReading};
 pub use version::{
     ByteStringEncoding, CharacterUnits, CorePackage, PackageDiagnostic, PackagePrefer,
-    RequirementValidationError, RegexEscapes, StringCharacterModel, TclVersion, Ternary, UnitRun,
+    RegexEscapes, RequirementValidationError, StringCharacterModel, TclVersion, Ternary, UnitRun,
     compare_versions, compare_versions_for, exact_requirement, package_loader_version_matches_for,
     package_unknown_requirements, package_version_key_for, select_package_version,
     select_package_version_exact_for, select_package_version_for, validate_requirement,

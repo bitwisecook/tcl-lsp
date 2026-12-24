@@ -2138,46 +2138,47 @@ fn cmd_time(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// (`runtime/rust`): `convertto`/`convertfrom` convert through
 /// `tcl_cmd_core::encoding` for the encodings `names` lists, `system` reports
 /// the host's typed locale fact, and `dirs` is accepted and ignored (no
-/// encoding-file search). Other codepages (cp1252, shiftjis, …) are not
-/// implemented on either side.
+/// encoding-file search).
 ///
 /// `encoding`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it.
-/// 9.0's table also carries `profiles` and `user`, which need the encoding
-/// machinery this engine does not model; like its other ensembles it names
-/// only what it dispatches.
-const ENCODING_SUBS: &[&str] = &["convertfrom", "convertto", "dirs", "names", "system"];
+/// `dirs` arrives in 8.5, `profiles` and `user` in 9.0.
+const ENCODING_SUBS: &[&str] = &[
+    "convertfrom",
+    "convertto",
+    "dirs",
+    "names",
+    "profiles",
+    "system",
+    "user",
+];
 
 fn cmd_encoding(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some(sub) = args.first() else {
         return err("wrong # args: should be \"encoding subcommand ?arg ...?\"");
     };
-    // `dirs` arrives in 8.5, so the table follows the emulated release.
     let subs = crate::environment::release_subcommands(
         vm.command_surface_profile(),
         vm.runtime_version(),
         "encoding",
         ENCODING_SUBS,
     );
-    let canon =
-        match tcl_cmd_core::ensemble::resolve_subcommand(subs, sub.to_str().as_bytes(), true) {
-            Some(index) => subs[index],
-            None => {
-                return err(String::from_utf8_lossy(
-                    &tcl_cmd_core::ensemble::unknown_subcommand_message(
-                        subs,
-                        sub.to_str().as_bytes(),
-                        true,
-                        b"::tcl::encoding",
-                    ),
-                )
-                .into_owned());
-            }
-        };
+    let canon = match tcl_cmd_core::ensemble::release_subcommand_index(
+        vm.runtime_version(),
+        subs,
+        sub.to_str().as_bytes(),
+        b"::tcl::encoding",
+    ) {
+        Ok(index) => subs[index],
+        Err(error) => return completion_from_cmd_error(error),
+    };
     match canon {
         "dirs" => ok(Value::empty()),
         "system" => match args {
-            [_] => ok(Value::string(vm.system_encoding().as_str())),
-            [_, value] => match tcl_cmd_core::channel::resolve_system_encoding(&value.to_str()) {
+            [_] => ok(Value::string(vm.system_encoding().name())),
+            [_, value] => match tcl_cmd_core::channel::resolve_system_encoding(
+                vm.runtime_version(),
+                &value.to_str(),
+            ) {
                 Ok(encoding) => {
                     vm.set_system_encoding(encoding);
                     ok(Value::empty())
@@ -2186,6 +2187,11 @@ fn cmd_encoding(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             },
             _ => err_wrong_args("encoding system ?encoding?"),
         },
+        "profiles" if args.len() != 1 => err_wrong_args("encoding profiles"),
+        // C declares an empty argument name here.
+        "user" if args.len() != 1 => err_wrong_args("encoding user "),
+        "profiles" => ok(Value::string(tcl_cmd_core::encoding::PROFILES)),
+        "user" => ok(Value::string(vm.host().system_encoding().as_str())),
         "names" => ok(Value::string(tcl_cmd_core::encoding::names(
             vm.runtime_version(),
         ))),
@@ -2208,9 +2214,7 @@ fn encoding_convert(
         Ok(parsed) => parsed,
         Err(error) => return completion_from_cmd_error(error),
     };
-    let name = parsed
-        .encoding
-        .unwrap_or_else(|| vm.system_encoding().into());
+    let name = parsed.encoding.unwrap_or_else(|| vm.system_encoding());
     let data = words[parsed.data];
     let (value, failure) = match direction {
         encoding::Direction::From => {
@@ -2228,8 +2232,7 @@ fn encoding_convert(
                 version,
                 parsed.profile,
             );
-            let text: String = converted.value.iter().copied().map(char::from).collect();
-            (Value::string(text), converted.failure)
+            (Value::byte_array(&converted.value), converted.failure)
         }
     };
     match (parsed.fail_var, failure) {

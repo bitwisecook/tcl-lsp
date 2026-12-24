@@ -626,11 +626,13 @@ fn int_field_value(e: &str) -> Result<i64, CmdError> {
     let read = NumberRead::for_runtime();
     match read.whole_integer(e) {
         Some(Number::Int(value)) => Ok(value),
-        Some(ref number @ Number::Big {
-            negative,
-            radix,
-            ref digits,
-        }) => {
+        Some(
+            ref number @ Number::Big {
+                negative,
+                radix,
+                ref digits,
+            },
+        ) => {
             if !tcl_syntax::number::runtime_syntax().is_tcl9_or_later() && !read.fits_wide(number) {
                 return Err(ValueError::IntegerOverflow.into());
             }
@@ -671,9 +673,7 @@ fn next_arg<'a>(args: &[&'a [u8]], ai: &mut usize) -> Result<&'a [u8], CmdError>
 /// A float field's value read from its spelling: 8.4 refuses one `strtod`
 /// reads only with `ERANGE`.
 fn float_field_value(e: &str) -> Result<f64, CmdError> {
-    NumberRead::for_runtime()
-        .double_word(e)
-        .map_err(Into::into)
+    NumberRead::for_runtime().double_word(e).map_err(Into::into)
 }
 
 /// Allocate `n` bytes filled with `fill`, returning a catchable [`CmdError`]
@@ -1018,12 +1018,7 @@ pub struct Scanned {
 
 #[allow(clippy::cast_sign_loss)] // the unsigned-mask path reinterprets the value's bits
 #[allow(clippy::too_many_lines)] // one match arm per Tcl field type — a flat dispatch reads best
-fn scan_into(
-    data: &[u8],
-    fmt: &[u8],
-    vars: usize,
-    out: &mut Vec<Vec<u8>>,
-) -> Result<(), CmdError> {
+fn scan_into(data: &[u8], fmt: &[u8], vars: usize, out: &mut Vec<Vec<u8>>) -> Result<(), CmdError> {
     let mut cur = 0usize;
     let mut i = 0usize;
     while let Some(field) = next_field(fmt, &mut i) {
@@ -1106,7 +1101,7 @@ fn scan_into(
                 if !fits {
                     break;
                 }
-                let mut vals: Vec<Vec<u8>> = Vec::with_capacity(n);
+                let mut numbers: Vec<Vec<u8>> = Vec::with_capacity(n);
                 for k in 0..n {
                     let off = cur + k * size;
                     let v = read_int(&data[off..off + size], size, end);
@@ -1116,13 +1111,13 @@ fn scan_into(
                         } else {
                             (1u64 << (size * 8)) - 1
                         };
-                        vals.push(((v as u64) & mask).to_string().into_bytes());
+                        numbers.push(((v as u64) & mask).to_string().into_bytes());
                     } else {
-                        vals.push(v.to_string().into_bytes());
+                        numbers.push(v.to_string().into_bytes());
                     }
                 }
                 cur += n * size;
-                out.push(scan_field_result(&count, vals));
+                out.push(scan_field_result(&count, numbers));
             }
             b'f' | b'r' | b'R' | b'd' | b'q' | b'Q' => {
                 let (size, end) = float_kind(ty);
@@ -1141,14 +1136,14 @@ fn scan_into(
                 if !fits {
                     break;
                 }
-                let mut vals: Vec<Vec<u8>> = Vec::with_capacity(n);
+                let mut numbers: Vec<Vec<u8>> = Vec::with_capacity(n);
                 for k in 0..n {
                     let off = cur + k * size;
                     let v = read_float(&data[off..off + size], size, end);
-                    vals.push(tcl_syntax::number::print_double(v).into_bytes());
+                    numbers.push(tcl_syntax::number::print_double(v).into_bytes());
                 }
                 cur += n * size;
-                out.push(scan_field_result(&count, vals));
+                out.push(scan_field_result(&count, numbers));
             }
             b'x' => {
                 let n = match count {
@@ -1224,7 +1219,7 @@ mod tests {
     /// Scan with enough variables for every field.
     fn read(data: &[u8], fmt: &[u8]) -> Vec<Vec<u8>> {
         let scanned = scan(data, fmt, usize::MAX);
-        assert_eq!(scanned.error.map(|e| e.message), None);
+        assert_eq!(scanned.error, None);
         scanned.values
     }
 

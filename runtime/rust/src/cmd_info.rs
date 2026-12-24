@@ -59,6 +59,11 @@ fn representation_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 .to_str()
                 .unwrap_or("?")
         });
+        let type_name = if crate::list::is_string_typed(value) {
+            Some("string")
+        } else {
+            type_name
+        };
         let internal = if obj.type_ptr.is_null() {
             Internal::None
         } else if core::ptr::eq(obj.type_ptr, &crate::obj::TCL_DOUBLE_TYPE) {

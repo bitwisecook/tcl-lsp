@@ -85,6 +85,7 @@ pub(crate) struct CompiledUnit {
 pub(crate) struct LiteralValues {
     pub(crate) strings: std::cell::RefCell<Vec<Option<crate::value::Value>>>,
     pub(crate) lists: std::cell::RefCell<Vec<Option<crate::value::Value>>>,
+    pub(crate) integers: std::cell::RefCell<Vec<Option<crate::value::Value>>>,
     /// The values a script evaluated directly runs as its words, which a push
     /// of a word with the same text pushes (`Tcl_EvalObjv` over a canonical
     /// list's elements).

@@ -224,7 +224,7 @@ pub(crate) struct CallMeta<'a> {
     /// differ from the default `usage_called` + supplied args. Set for a TclOO
     /// constructor (the `create`/`new` invocation, e.g. `oo::object create foo`)
     /// so `info level 0` reflects the instantiation, not `<constructor>`.
-    pub level_words: Option<Vec<Vec<u8>>>,
+    pub level_words: Option<Vec<Owned>>,
     /// List-quote the command name in a `wrong # args` message (Bug 942757) — a
     /// genuine single-word proc name (`a b  c` → `{a b  c}`, `` → `{}`). Off for
     /// `apply`/TclOO whose `usage_called`/`usage_prefix` is a pre-joined
@@ -1527,7 +1527,7 @@ impl Interp {
         events: Rc<RefCell<crate::cmd_event::EventQueue>>,
     ) -> Interp {
         let result = obj::new_obj();
-        let system_encoding = host.system_encoding();
+        let system_encoding = host.system_encoding().into();
         // SAFETY: `result` is freshly created; the interp takes the owning ref.
         unsafe { obj::incr_ref_count(result) };
         let mut guards = GuardManager::default();
@@ -1658,7 +1658,7 @@ impl Interp {
     /// a restricted one). Interior-mutable since the interp is shared via `Rc`.
     pub fn set_host(&self, host: Rc<dyn tcl_platform::Host>) {
         self.invalidate_interpreter_policy();
-        let system_encoding = host.system_encoding();
+        let system_encoding = host.system_encoding().into();
         *self.0.host.borrow_mut() = host;
         self.channels
             .borrow()
@@ -1802,6 +1802,7 @@ impl Interp {
     }
 
     /// Install this interpreter's release and precision as the thread's.
+    #[cfg(feature = "engine")]
     pub(crate) fn claim_numbers(&self) {
         install_ambient_release(self.runtime_version());
         self.claim_print();
@@ -1816,13 +1817,13 @@ impl Interp {
 
     /// The mutable `encoding system` value shared by this interpreter tree.
     #[must_use]
-    pub(crate) fn system_encoding(&self) -> tcl_platform::SystemEncoding {
+    pub(crate) fn system_encoding(&self) -> tcl_cmd_core::encoding::Encoding {
         self.channels.borrow().system_encoding()
     }
 
     /// Replace the system encoding used to initialise subsequently opened
     /// channels. Existing channel handles retain their own configuration.
-    pub(crate) fn set_system_encoding(&self, encoding: tcl_platform::SystemEncoding) {
+    pub(crate) fn set_system_encoding(&self, encoding: tcl_cmd_core::encoding::Encoding) {
         self.channels.borrow().set_system_encoding(encoding);
     }
 
@@ -3969,9 +3970,23 @@ impl Interp {
         script: &[u8],
         name: &[u8],
     ) -> tcl_runtime_api::ScriptCompletion {
+        let text = tcl_cmd_core::channel::decode_source_text(
+            script,
+            &String::from_utf8_lossy(name),
+            self.runtime_version(),
+            self.system_encoding(),
+            None,
+        );
+        let text = match text {
+            Ok(text) => text,
+            Err(error) => {
+                let code = self.report_cmd_error(error);
+                return crate::completion::capture_bytes(self, code);
+            }
+        };
         self.next_top_level_file.set(true);
         self.eval_sourced_boundary(
-            ScriptSource::Bytes(script),
+            ScriptSource::Bytes(text.as_bytes()),
             Owned::fresh(new_string(name)),
             CommandEvaluation::Direct,
             crate::completion::capture_bytes,
@@ -6646,12 +6661,12 @@ impl Interp {
 
     /// The invoking command words at call `level` (`info level N`), or `None`
     /// when the level has none.
-    pub(crate) fn level_words(&self, level: usize) -> Option<Vec<Vec<u8>>> {
+    pub(crate) fn level_words(&self, level: usize) -> Option<Rc<[Owned]>> {
         self.frames
             .borrow()
             .words_at(level)
             .filter(|w| !w.is_empty())
-            .map(<[Vec<u8>]>::to_vec)
+            .cloned()
     }
 
     /// Simple command names in the namespace named `qualifier` (absolute or
@@ -7926,7 +7941,7 @@ impl Interp {
         &self,
         body_code: Code,
         settled_code: Code,
-        words: &[Vec<u8>],
+        words: &[Owned],
     ) {
         if !self.runtime_version().has_error_stack() {
             return;
@@ -7936,7 +7951,7 @@ impl Interp {
             if i > 0 {
                 value.push(b' ');
             }
-            crate::list::append_list_element(&mut value, w, i == 0);
+            crate::list::append_list_element(&mut value, &obj_bytes(w.as_ptr()), i == 0);
         }
         let _ = self.error_stack.borrow_mut().push_proc_call(
             shared_code(body_code),
@@ -8174,6 +8189,14 @@ impl Interp {
             Vec::new(),
             b"-code 0 -level 0".to_vec(),
         );
+        let Some(text) = tcl_cmd_core::channel::decode_stdin(
+            script,
+            self.runtime_version(),
+            self.system_encoding(),
+        ) else {
+            return completion;
+        };
+        let script = text.as_bytes();
         let mut start = 0;
         for end in tcl_lexer::stdin_chunk_ends(script) {
             completion = self.eval_top_level_chunk(&script[start..end]);
@@ -11257,11 +11280,11 @@ impl Interp {
         // invoked name plus the supplied arguments.
         let words = meta.level_words.unwrap_or_else(|| {
             let mut w = Vec::with_capacity(call_args.len() + 1);
-            w.push(usage_called.to_vec());
-            w.extend(call_args.iter().map(|&a| obj_bytes(a)));
+            w.push(Owned::fresh(new_string(usage_called)));
+            w.extend(call_args.iter().map(|&a| Owned::share(a)));
             w
         });
-        self.frames.borrow_mut().set_words(words);
+        self.frames.borrow_mut().set_words(words.into());
         if tcl_registry::release_compilation::compile_procedures_modelled(self.runtime_version()) {
             let unit = crate::compiled_locals::ProcUnit::new(
                 body,

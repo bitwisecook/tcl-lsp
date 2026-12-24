@@ -1,0 +1,290 @@
+==== 8.4 file ====
+1
+to 616263
+to 636166c3a9
+to e282ac
+to c3b0c29fc298c280
+to 61c08062
+from 616263 61.62.63. 3
+from 636166c3a9 63.61.66.e9. 4
+from 80e9 80.e9. 2
+from c0 c0. 1
+from e282 e2.82. 2
+from eda0bd d83d. 1
+from c080 0. 1
+0identity
+identity
+636166c3a9e282ac0a
+63.61.66.e9.20ac.a.
+cp1252 0  cp1252
+iso8859-2 0  iso8859-2
+koi8-r 0  koi8-r
+0
+profiles 1 {bad option "profiles": must be convertfrom, convertto, names, or system} utf-8
+{user x} 1 {bad option "user": must be convertfrom, convertto, names, or system} utf-8
+{profiles x} 1 {bad option "profiles": must be convertfrom, convertto, names, or system} utf-8
+d 1 {bad option "d": must be convertfrom, convertto, names, or system} utf-8
+zz 1 {bad option "zz": must be convertfrom, convertto, names, or system} utf-8
+{system bogus} 1 {unknown encoding "bogus"} utf-8
+{system unicode} 0 {} unicode
+==== 8.4 stdin ====
+1
+to 616263
+to 636166c3a9
+to e282ac
+to c3b0c29fc298c280
+to 61c08062
+from 616263 61.62.63. 3
+from 636166c3a9 63.61.66.e9. 4
+from 80e9 80.e9. 2
+from c0 c0. 1
+from e282 e2.82. 2
+from eda0bd d83d. 1
+from c080 0. 1
+0identity
+identity
+636166c3a9e282ac0a
+63.61.66.e9.20ac.a.
+cp1252 0  cp1252
+iso8859-2 0  iso8859-2
+koi8-r 0  koi8-r
+0
+profiles 1 {bad option "profiles": must be convertfrom, convertto, names, or system} utf-8
+{user x} 1 {bad option "user": must be convertfrom, convertto, names, or system} utf-8
+{profiles x} 1 {bad option "profiles": must be convertfrom, convertto, names, or system} utf-8
+d 1 {bad option "d": must be convertfrom, convertto, names, or system} utf-8
+zz 1 {bad option "zz": must be convertfrom, convertto, names, or system} utf-8
+{system bogus} 1 {unknown encoding "bogus"} utf-8
+{system unicode} 0 {} unicode
+==== 8.5 file ====
+1
+to 616263
+to 636166c3a9
+to e282ac
+to c3b0c29fc298c280
+to 61c08062
+from 616263 61.62.63. 3
+from 636166c3a9 63.61.66.e9. 4
+from 80e9 80.e9. 2
+from c0 c0. 1
+from e282 e2.82. 2
+from eda0bd d83d. 1
+from c080 0. 1
+0identity
+identity
+636166c3a9e282ac0a
+63.61.66.e9.20ac.a.
+cp1252 0  cp1252
+iso8859-2 0  iso8859-2
+koi8-r 0  koi8-r
+0
+profiles 1 {bad option "profiles": must be convertfrom, convertto, dirs, names, or system} utf-8
+{user x} 1 {bad option "user": must be convertfrom, convertto, dirs, names, or system} utf-8
+{profiles x} 1 {bad option "profiles": must be convertfrom, convertto, dirs, names, or system} utf-8
+d 0 {} utf-8
+zz 1 {bad option "zz": must be convertfrom, convertto, dirs, names, or system} utf-8
+{system bogus} 1 {unknown encoding "bogus"} utf-8
+{system unicode} 0 {} unicode
+==== 8.5 stdin ====
+1
+to 616263
+to 636166c3a9
+to e282ac
+to c3b0c29fc298c280
+to 61c08062
+from 616263 61.62.63. 3
+from 636166c3a9 63.61.66.e9. 4
+from 80e9 80.e9. 2
+from c0 c0. 1
+from e282 e2.82. 2
+from eda0bd d83d. 1
+from c080 0. 1
+0identity
+identity
+636166c3a9e282ac0a
+63.61.66.e9.20ac.a.
+cp1252 0  cp1252
+iso8859-2 0  iso8859-2
+koi8-r 0  koi8-r
+0
+profiles 1 {bad option "profiles": must be convertfrom, convertto, dirs, names, or system} utf-8
+{user x} 1 {bad option "user": must be convertfrom, convertto, dirs, names, or system} utf-8
+{profiles x} 1 {bad option "profiles": must be convertfrom, convertto, dirs, names, or system} utf-8
+d 0 {} utf-8
+zz 1 {bad option "zz": must be convertfrom, convertto, dirs, names, or system} utf-8
+{system bogus} 1 {unknown encoding "bogus"} utf-8
+{system unicode} 0 {} unicode
+==== 8.6 file ====
+1
+to 616263
+to 636166c3a9
+to e282ac
+to eda0bdedb880
+to 61c08062
+from 616263 61.62.63. 3
+from 636166c3a9 63.61.66.e9. 4
+from 80e9 80.e9. 2
+from c0 c0. 1
+from e282 e2.82. 2
+from eda0bd d83d. 1
+from c080 0. 1
+0identity
+identity
+636166c3a9e282ac0a
+63.61.66.e9.20ac.a.
+cp1252 0  cp1252
+iso8859-2 0  iso8859-2
+koi8-r 0  koi8-r
+0
+profiles 1 {unknown or ambiguous subcommand "profiles": must be convertfrom, convertto, dirs, names, or system} utf-8
+{user x} 1 {unknown or ambiguous subcommand "user": must be convertfrom, convertto, dirs, names, or system} utf-8
+{profiles x} 1 {unknown or ambiguous subcommand "profiles": must be convertfrom, convertto, dirs, names, or system} utf-8
+d 0 {} utf-8
+zz 1 {unknown or ambiguous subcommand "zz": must be convertfrom, convertto, dirs, names, or system} utf-8
+{system bogus} 1 {unknown encoding "bogus"} utf-8
+{system unicode} 0 {} unicode
+==== 8.6 stdin ====
+1
+to 616263
+to 636166c3a9
+to e282ac
+to eda0bdedb880
+to 61c08062
+from 616263 61.62.63. 3
+from 636166c3a9 63.61.66.e9. 4
+from 80e9 80.e9. 2
+from c0 c0. 1
+from e282 e2.82. 2
+from eda0bd d83d. 1
+from c080 0. 1
+0identity
+identity
+636166c3a9e282ac0a
+63.61.66.e9.20ac.a.
+cp1252 0  cp1252
+iso8859-2 0  iso8859-2
+koi8-r 0  koi8-r
+0
+profiles 1 {unknown or ambiguous subcommand "profiles": must be convertfrom, convertto, dirs, names, or system} utf-8
+{user x} 1 {unknown or ambiguous subcommand "user": must be convertfrom, convertto, dirs, names, or system} utf-8
+{profiles x} 1 {unknown or ambiguous subcommand "profiles": must be convertfrom, convertto, dirs, names, or system} utf-8
+d 0 {} utf-8
+zz 1 {unknown or ambiguous subcommand "zz": must be convertfrom, convertto, dirs, names, or system} utf-8
+{system bogus} 1 {unknown encoding "bogus"} utf-8
+{system unicode} 0 {} unicode
+==== 9.0 file ====
+0
+E:unknown encoding "identity"
+E:unknown encoding "identity"
+E:unknown encoding "identity"
+E:unknown encoding "identity"
+E:unknown encoding "identity"
+from 616263 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from 636166c3a9 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from 80e9 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from c0 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from e282 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from eda0bd 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from c080 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+1unknown encoding "identity"utf-8
+utf-8
+636166c3a9e282ac0a
+63.61.66.c3.a9.e2.82.ac.a.
+cp1252 0  cp1252
+iso8859-2 0  iso8859-2
+koi8-r 0  koi8-r
+1
+profiles 0 {replace strict tcl8} utf-8
+{user x} 1 {wrong # args: should be "encoding user "} utf-8
+{profiles x} 1 {wrong # args: should be "encoding profiles"} utf-8
+d 0 {} utf-8
+zz 1 {unknown or ambiguous subcommand "zz": must be convertfrom, convertto, dirs, names, profiles, system, or user} utf-8
+{system bogus} 1 {unknown encoding "bogus"} utf-8
+{system unicode} 0 {} unicode
+==== 9.0 stdin ====
+0
+E:unknown encoding "identity"
+E:unknown encoding "identity"
+E:unknown encoding "identity"
+E:unknown encoding "identity"
+E:unknown encoding "identity"
+from 616263 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from 636166c3a9 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from 80e9 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from c0 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from e282 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from eda0bd 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from c080 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+1unknown encoding "identity"utf-8
+utf-8
+636166c3a9e282ac0a
+63.61.66.c3.a9.e2.82.ac.a.
+cp1252 0  cp1252
+iso8859-2 0  iso8859-2
+koi8-r 0  koi8-r
+1
+profiles 0 {replace strict tcl8} utf-8
+{user x} 1 {wrong # args: should be "encoding user "} utf-8
+{profiles x} 1 {wrong # args: should be "encoding profiles"} utf-8
+d 0 {} utf-8
+zz 1 {unknown or ambiguous subcommand "zz": must be convertfrom, convertto, dirs, names, profiles, system, or user} utf-8
+{system bogus} 1 {unknown encoding "bogus"} utf-8
+{system unicode} 0 {} unicode
+==== 9.1 file ====
+0
+E:unknown encoding "identity"
+E:unknown encoding "identity"
+E:unknown encoding "identity"
+E:unknown encoding "identity"
+E:unknown encoding "identity"
+from 616263 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from 636166c3a9 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from 80e9 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from c0 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from e282 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from eda0bd 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from c080 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+1unknown encoding "identity"utf-8
+utf-8
+636166c3a9e282ac0a
+63.61.66.c3.a9.e2.82.ac.a.
+cp1252 0  cp1252
+iso8859-2 0  iso8859-2
+koi8-r 0  koi8-r
+1
+profiles 0 {replace strict tcl8} utf-8
+{user x} 1 {wrong # args: should be "encoding user "} utf-8
+{profiles x} 1 {wrong # args: should be "encoding profiles"} utf-8
+d 0 {} utf-8
+zz 1 {unknown or ambiguous subcommand "zz": must be convertfrom, convertto, dirs, names, profiles, system, or user} utf-8
+{system bogus} 1 {unknown encoding "bogus"} utf-8
+{system unicode} 0 {} unicode
+==== 9.1 stdin ====
+0
+E:unknown encoding "identity"
+E:unknown encoding "identity"
+E:unknown encoding "identity"
+E:unknown encoding "identity"
+E:unknown encoding "identity"
+from 616263 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from 636166c3a9 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from 80e9 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from c0 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from e282 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from eda0bd 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+from c080 75.6e.6b.6e.6f.77.6e.20.65.6e.63.6f.64.69.6e.67.20.22.69.64.65.6e.74.69.74.79.22. 27
+1unknown encoding "identity"utf-8
+utf-8
+636166c3a9e282ac0a
+63.61.66.c3.a9.e2.82.ac.a.
+cp1252 0  cp1252
+iso8859-2 0  iso8859-2
+koi8-r 0  koi8-r
+1
+profiles 0 {replace strict tcl8} utf-8
+{user x} 1 {wrong # args: should be "encoding user "} utf-8
+{profiles x} 1 {wrong # args: should be "encoding profiles"} utf-8
+d 0 {} utf-8
+zz 1 {unknown or ambiguous subcommand "zz": must be convertfrom, convertto, dirs, names, profiles, system, or user} utf-8
+{system bogus} 1 {unknown encoding "bogus"} utf-8
+{system unicode} 0 {} unicode

@@ -440,7 +440,7 @@ impl CodegenCtx<'_> {
                 eval_tcl_expr_with_policy(node, &Env::new(), self.fold_policy())
             && let Some(text) = tcl_syntax::number::spell_wide(i, self.fold_policy().spelling())
         {
-            self.push_lit(&text);
+            self.push_lit_integer(&text);
             return true;
         }
         // A constant operator subexpression left unfolded may still be one C

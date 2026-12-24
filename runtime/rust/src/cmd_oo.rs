@@ -52,7 +52,7 @@ use tcl_registry::commands::tcl::{
 };
 use tcl_runtime_api::guard::NamespaceEvent;
 
-use crate::interp::{
+use crate::interp::{new_string, 
     obj_bytes, CallMeta, Code, Command, Interp, MethodFrameWhat, Param, ProcFrame,
 };
 use crate::list;
@@ -362,12 +362,11 @@ impl<'a> MethodInvocation<'a> {
         }
     }
 
-    fn into_level_words(self) -> Option<Vec<Vec<u8>>> {
+    fn into_level_words(self) -> Option<Vec<Owned>> {
         let args = self.level_args?;
-        let mut words = self.level_prefix;
-        words.reserve(args.len());
-        words.extend(args.iter().map(|&arg| obj_bytes(arg)));
-        Some(words)
+        let prefix = self.level_prefix.iter();
+        let words = prefix.map(|word| Owned::fresh(new_string(word)));
+        Some(words.chain(args.iter().map(|&arg| Owned::share(arg))).collect())
     }
 }
 
@@ -5857,7 +5856,14 @@ impl Interp {
         } else {
             None
         };
-        let level_words = ctor_words.or_else(|| invocation.into_level_words());
+        let level_words = ctor_words
+            .map(|words| {
+                let words = words.iter();
+                words
+                    .map(|word| Owned::fresh(new_string(word)))
+                    .collect()
+            })
+            .or_else(|| invocation.into_level_words());
         // A filter step (its method differs from the invoked target) runs with
         // `filter_handling` set, so its own `my` calls — and everything they
         // call — are not re-wrapped by the same filters. A `next` from the filter
