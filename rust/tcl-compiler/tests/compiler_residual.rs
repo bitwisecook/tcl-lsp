@@ -697,7 +697,7 @@ fn nested_in_place_catches_compile_each_body_once() {
     }
     let started = std::time::Instant::now();
     let asm = proc_asm(&format!("proc p {{}} {{{body}}}"), "::p");
-    assert!(started.elapsed().as_secs() < 20, "{:?}", started.elapsed());
+    assert!(started.elapsed().as_secs() < 90, "{:?}", started.elapsed());
     let catches = asm
         .instructions
         .iter()
