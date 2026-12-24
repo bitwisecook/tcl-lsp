@@ -194,8 +194,28 @@ impl<'a> HeadWords<'a> {
     }
 }
 
+/// The head identities one procedure or method body sees, for an analysis of
+/// that body on its own: per spelling the body mentions, what it is bound to
+/// from each offset in the body where that changes. Sorted.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct BodyIdentities(Vec<(String, Vec<(u32, FactBinding)>)>);
+
+impl BodyIdentities {
+    /// The realm of a document that is just the body's text.
+    #[must_use]
+    pub fn realm(&self) -> CommandBindingRealm {
+        let mut realm = CommandBindingRealm::default();
+        for (head, bindings) in &self.0 {
+            for &(from, binding) in bindings {
+                realm.record_in_scope(head, binding, from, None);
+            }
+        }
+        realm
+    }
+}
+
 /// What one realm fact binds a head spelling to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum FactBinding {
     /// A proven registry identity: the head *is* this spec here (a proven
     /// import / alias / rename chain).
@@ -332,6 +352,56 @@ impl CommandBindingRealm {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.facts.is_empty()
+    }
+
+    /// The identities the body `text` at `start` sees, or `None` when it
+    /// mentions no name the document binds.
+    #[must_use]
+    pub fn body_identities(&self, text: &str, start: u32) -> Option<BodyIdentities> {
+        if self.facts.is_empty() {
+            return None;
+        }
+        let end = start.saturating_add(u32::try_from(text.len()).unwrap_or(u32::MAX));
+        let mut seen: Vec<(String, Vec<(u32, FactBinding)>)> = Vec::new();
+        let mut spellings: FxHashMap<&str, Vec<u32>> = FxHashMap::default();
+        for (name, facts) in &self.facts {
+            if !text.contains(tcl_syntax::naming::key_tail(name)) {
+                continue;
+            }
+            // A call may leave out any leading qualifiers of the name.
+            let tails = std::iter::successors(Some(name.as_str()), |name| {
+                name.strip_prefix("::")
+                    .or_else(|| name.split_once("::").map(|(_, tail)| tail))
+            });
+            for spelling in tails.filter(|spelling| text.contains(spelling)) {
+                spellings.entry(spelling).or_default().extend(
+                    facts
+                        .iter()
+                        .filter(|fact| fact.body.is_some() && start < fact.from && fact.from < end)
+                        .map(|fact| fact.from),
+                );
+            }
+        }
+        for (spelling, mut changes) in spellings {
+            changes.push(start);
+            changes.sort_unstable();
+            changes.dedup();
+            let mut bindings: Vec<(u32, FactBinding)> = Vec::new();
+            for at in changes {
+                let binding = self.fact_at(spelling, at);
+                if bindings.last().map(|(_, binding)| *binding)
+                    != Some(binding.unwrap_or(FactBinding::Vacated))
+                    && (binding.is_some() || !bindings.is_empty())
+                {
+                    bindings.push((at - start, binding.unwrap_or(FactBinding::Vacated)));
+                }
+            }
+            if !bindings.is_empty() {
+                seen.push((spelling.to_owned(), bindings));
+            }
+        }
+        seen.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        (!seen.is_empty()).then_some(BodyIdentities(seen))
     }
 
     /// Deletion offsets for the namespace, optionally delayed until active

@@ -261,6 +261,11 @@ pub struct DeferredBody {
     /// whole-file walk (and real Tcl) refuse — so the two are seeded and
     /// merged at one site each, never separately.
     pub prefixless_ensembles: Vec<String>,
+    /// The command identities the body sees: the document's imports, renames,
+    /// aliases and shadowing definitions of the names it mentions. Attached
+    /// by [`Analyser::fill_deferred_bodies`]; part of `tcl-lsp-db`'s
+    /// `ItemBodyKey`, so a rebinding re-analyses the bodies that name it.
+    pub identities: Option<std::sync::Arc<crate::realm::BodyIdentities>>,
     /// Mirrors [`super::types::Scope::oo_defining_class`] for the isolated
     /// rebuild: the fully-qualified defining class when this is an
     /// instance-side `TclOO` method body of a statically-named class,
@@ -729,6 +734,13 @@ impl Analyser {
             }
         }
         self.attach_ensemble_facts(&mut deferred);
+        for db in &mut deferred {
+            let start = db.body_tok.span.start() + u32::from(db.body_tok.content_offset);
+            db.identities = self
+                .head_identities
+                .body_identities(&db.body_text, start)
+                .map(std::sync::Arc::new);
+        }
         let deferred = deferred;
         // **Proc duplicates take the fast path.**  A whole-file walk's
         // `all_variables` for a duplicated proc is the *union* of every
@@ -1492,6 +1504,9 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     // token spans it with `content_offset = 0` (no `{` to skip).
     a.source = db.body_text.to_string();
     // The isolated pass has no whole-file view, so the constant
+    if let Some(identities) = &db.identities {
+        a.head_identities = identities.realm();
+    }
     // command-substitution fold may trust only the snapshot
     // the shell attached — and must distrust EVERYTHING when none was
     // (lowering the body-only `a.source` would miss a `rename` elsewhere
@@ -3039,6 +3054,41 @@ mod tests {
 
     #[test]
     fn top_level_creation_sees_class_defined_in_earlier_body() {
+    /// A procedure body analysed on its own reads the document's command
+    /// identities, so a replaced or shadowed definer declares no class there
+    /// (tclsh 8.6.18: `info object isa class Ghost` is 0 after each call).
+    #[test]
+    fn a_body_reads_the_documents_command_identities_3176() {
+        const MK: &str = "proc mk {} {\n    clay::define Ghost {method m {} {return 1}}\n}\nmk\n";
+        for (src, declares) in [
+            (format!("proc ::clay::define {{n b}} {{}}\n{MK}"), false),
+            (format!("rename ::clay::define {{}}\n{MK}"), false),
+            (
+                format!(
+                    "namespace eval a {{\nnamespace eval clay {{proc define args {{}}}}\n{MK}}}"
+                ),
+                false,
+            ),
+            (
+                "proc mk {} {\n    rename ::clay::define {}\n    \
+                 clay::define Ghost {method m {} {return 1}}\n}\n"
+                    .to_owned(),
+                false,
+            ),
+            (MK.to_owned(), true),
+            (
+                format!("namespace eval a {{namespace eval clay {{proc define args {{}}}}}}\n{MK}"),
+                true,
+            ),
+        ] {
+            let whole = Analyser::new().analyse(&src, "tcl8.6");
+            let split = Analyser::new().analyse_per_item(&src, "tcl8.6");
+            for result in [&whole, &split] {
+                assert_eq!(!result.all_classes.is_empty(), declares, "{src}");
+            }
+        }
+    }
+
         // The class is defined inside an earlier proc body; the top-level
         // creation site resolves it in a whole-file walk (the body was
         // walked at the proc's definition point) — the shell pass alone

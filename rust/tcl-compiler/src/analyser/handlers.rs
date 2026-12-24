@@ -2555,6 +2555,7 @@ impl Analyser {
                 command_trust: None,
                 ensemble_targets: Vec::new(),
                 prefixless_ensembles: Vec::new(),
+                identities: None,
                 oo_defining_class: None,
                 safe_interp_ctx,
             });
@@ -2749,6 +2750,7 @@ impl Analyser {
                     command_trust: None,
                     ensemble_targets: Vec::new(),
                     prefixless_ensembles: Vec::new(),
+                    identities: None,
                     oo_defining_class: None,
                     safe_interp_ctx,
                 });
@@ -3151,6 +3153,7 @@ impl Analyser {
                 command_trust: None,
                 ensemble_targets: Vec::new(),
                 prefixless_ensembles: Vec::new(),
+                identities: None,
                 oo_defining_class: None,
                 safe_interp_ctx,
             });
