@@ -165,6 +165,72 @@ fn opt_keeps_the_store_behind_a_nested_increment() {
     assert!(out.contains("set n 1"), "{out}");
 }
 
+/// A command in an array index, or in quotes that open on a brace, writes what
+/// it writes: a later read keeps its own value (#3295).
+#[test]
+fn a_write_in_an_array_index_or_a_braced_quote_is_seen_3295() {
+    for body in [
+        "puts $a([incr i]); puts $i",
+        "puts ${i}$a([incr i]); puts $i",
+        "puts $a($b([incr i])); puts $i",
+        "puts [string length $a([incr i])]; puts $i",
+        "catch {puts $a([incr i])}; puts $i",
+        "set z $a([incr i]); puts $i",
+        "set z \"q$a([incr i])\"; puts $i",
+        "foreach e $a([incr i]) {puts $i}",
+        "set z [expr {$a([incr i])}]; puts $i",
+        "if {$a([incr i]) == 1} {puts yes}; puts $i",
+        "while {$a([incr i]) != 2} {}; puts $i",
+        "puts \"{[incr i]}\"; puts $i",
+        "puts \"{$a([incr i])}\"; puts $i",
+        "set z \"{[incr i]}\"; puts $i",
+        "if {\"{[incr i]}\" eq {x}} {}; puts $i",
+        "puts {$a([incr i])}; puts $i",
+        "set z [expr {\"{[incr i]}\"}]; set z 2; puts $i$z",
+        "set z [expr {\"{[set i 7]}\"}]; set z 2; puts $i$z",
+        "set z [expr {\"{[incr i]}\" eq {x}}]; puts [expr {$i + 1}]; puts $z",
+        "puts [expr {[clock seconds] < 0 ? $a([set i 1]) : 0}]; puts $i",
+        "set z [expr {[clock seconds] < 0 && $a([set i 1])}]; puts $i",
+        "if {[clock seconds] < 0 && $a([set i 1])} {}; puts $i",
+    ] {
+        let source = format!(
+            "array set a {{1 1 2 2}}\narray set b {{1 1}}\n\
+             proc p {{}} {{global a b; set i 0; {body}}}\np\n"
+        );
+        rewrites_that_behave_alike(&source, &[]);
+    }
+}
+
+/// A braced argument is data: the brackets in it write nothing, unless the
+/// command evaluates the word in this frame (#3295).
+#[test]
+fn brackets_in_a_braced_argument_write_only_where_they_run_3295() {
+    for body in [
+        "puts {[set i 7]}; puts $i",
+        "puts {{[set i 7]}}; puts $i",
+        "show {[set i 7]}; puts $i",
+        "show {{[set i 7]}}; puts $i",
+        "eval puts {{[set i 7]}}; puts $i",
+        "regsub a abc {[set i 7]} z; puts $z$i",
+        "regsub a abc {{[set i 7]}} z; puts $z$i",
+        "array set q {a [set i 7]}; puts $i$q(a)",
+        "lsort -command {order [set i 7]} {b a}; puts $i",
+        "run {puts [set i 7]}; puts $i",
+        "subst {[set i 7]}; puts $i",
+        "subst {{[set i 7]}}; puts $i",
+        "expr {[set i 7]}; puts $i",
+        "catch {puts [set i 7]}; puts $i",
+        "catch {puts {[set i 7]}}; puts $i",
+        "eval {puts [set i 7]}; puts $i",
+    ] {
+        let source = format!(
+            "proc show s {{puts <$s>}}\nproc run s {{uplevel 1 $s}}\n\
+             proc order args {{return 1}}\nproc p {{}} {{set i 0; {body}}}\np\n"
+        );
+        rewrites_that_behave_alike(&source, &[]);
+    }
+}
+
 /// A renamed read-modify-write still reads the incoming cell and changes the
 /// value observed by the next command, for both call and assignment hosts.
 #[test]
@@ -2029,7 +2095,8 @@ fn opt_keeps_a_catch_whose_callee_may_raise() {
         ("set value [p maybe]", "bad\n2\n", true),
         ("p 0", "2\n", false),
         ("p 1", "2\n", false),
-        ("error direct", "bad\n2\n", false),
+        // The error writes `errorCode`, which a script can read (#3355).
+        ("error direct", "bad\n2\n", true),
     ];
     for (series, tclsh) in tclshs_from("8.4") {
         for (body, printed, keeps_catch) in programs {

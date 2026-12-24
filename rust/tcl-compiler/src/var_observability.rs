@@ -78,6 +78,9 @@ bitflags! {
         /// `::g`) reaches it
         /// ([`crate::optimiser::store_observers::root_frame_peers`]).
         const ROOT_FRAME_PEER = 1 << 5;
+        /// In the root frame, a global the runtime writes as a script runs
+        /// (`errorInfo`, `errorCode`).
+        const RUNTIME_WRITTEN = 1 << 6;
     }
 }
 
@@ -313,6 +316,25 @@ fn join_into(dst: &mut State, src: &State) -> bool {
     changed
 }
 
+/// The names of a root-frame body the runtime writes while a script runs,
+/// with their elements: a failing command sets `errorInfo` and `errorCode`
+/// (#3355). A `::` spelling is another frame's to write already.
+fn runtime_written_names(
+    cfg: &CfgFunction,
+    ssa: &crate::ssa::SsaFunction,
+    registry: &CommandRegistry,
+) -> std::collections::HashSet<String> {
+    if !cfg.root_frame {
+        return std::collections::HashSet::new();
+    }
+    ssa.var_names()
+        .iter()
+        .map(|name| (name, normalise_var_name(name)))
+        .filter(|(_, base)| registry.is_runtime_written(base))
+        .flat_map(|(name, base)| [name.clone(), base.to_owned()])
+        .collect()
+}
+
 /// Result of the alias/observability analysis for one function.
 pub struct VarObservability<'a> {
     block_entry: HashMap<BlockId, State>,
@@ -320,6 +342,7 @@ pub struct VarObservability<'a> {
     cfg: &'a CfgFunction,
     registry: &'a CommandRegistry,
     root_frame_peers: std::collections::HashSet<String>,
+    runtime_written: std::collections::HashSet<String>,
 }
 
 impl VarObservability<'_> {
@@ -337,16 +360,20 @@ impl VarObservability<'_> {
     #[must_use]
     pub fn flag_at(&self, block: BlockId, stmt_idx: usize, name: &str) -> EscapeFlag {
         let name = normalise_var_name(name);
-        let flag = self
+        let mut flag = self
             .state_at(block, stmt_idx)
             .get(name)
             .copied()
             .unwrap_or_default();
-        if self.root_frame_peers.contains(name) {
-            flag | EscapeFlag::ROOT_FRAME_PEER
-        } else {
-            flag
-        }
+        flag.set(
+            EscapeFlag::ROOT_FRAME_PEER,
+            self.root_frame_peers.contains(name),
+        );
+        flag.set(
+            EscapeFlag::RUNTIME_WRITTEN,
+            self.runtime_written.contains(name),
+        );
+        flag
     }
 
     /// True when `name` is aliased or traced at this point.
@@ -375,6 +402,7 @@ impl VarObservability<'_> {
         owned: Option<&std::collections::HashSet<String>>,
     ) -> std::collections::HashSet<String> {
         let mut names = self.root_frame_peers.clone();
+        names.extend(self.runtime_written.iter().cloned());
         for block in &self.ordered_blocks {
             let mut state = self.block_entry.get(block).cloned().unwrap_or_default();
             collect_escaping(&state, owned, &mut names);
@@ -581,6 +609,7 @@ pub fn analyse_var_observability<'a>(
         cfg,
         registry,
         root_frame_peers: crate::optimiser::store_observers::root_frame_peers(cfg, ssa, registry),
+        runtime_written: runtime_written_names(cfg, ssa, registry),
     }
 }
 
