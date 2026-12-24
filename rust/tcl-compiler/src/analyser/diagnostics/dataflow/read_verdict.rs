@@ -824,13 +824,16 @@ fn root_twin_existence(
             .copied()
             .unwrap_or_default();
         let binding = fu.ssa.binding_version(symbol, version);
-        if binding == 0 {
-            if !fu.sccp.guard_tests(&fu.ssa, &twin, block).is_empty() {
+        let key = (twin, binding);
+        // A merge some path reaches without a write says no more than none.
+        let written = binding != 0
+            && (frame.supp.killed.contains(&key) || !frame.supp.can_undef.contains(&key));
+        if !written {
+            if !fu.sccp.guard_tests(&fu.ssa, &key.0, block).is_empty() {
                 return Some(Existence::Pending);
             }
             continue;
         }
-        let key = (twin, binding);
         if !frame.supp.killed.contains(&key) {
             return Some(Existence::Pending);
         }

@@ -998,6 +998,13 @@ fn emit_unreachable(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
             if span.is_empty() {
                 continue;
             }
+            // A loop's condition is a word of the loop, not a command: the
+            // marker for what it reads and writes stands at that word.
+            if stmt.synthetic_marker().is_some()
+                && fu.cfg.condition_owners.contains_key(&stmt.span())
+            {
+                continue;
+            }
             // A statement whose span holds code that runs is not dead code
             // of its own: the binding of a `try` handler's variables carries
             // the span of the whole `try`, and a handler that never runs —
@@ -1279,7 +1286,33 @@ fn emit_dead_stores_and_unused(
 fn has_running_use(fu: &FunctionUnit, chain: &crate::def_use::DefUseChain) -> bool {
     preserved_and_read(fu, chain)
         || chain.uses.iter().any(|site| {
-            site.kind != crate::def_use::UseKind::PhiIncoming || !over_a_closed_entry(fu, site)
+            if site.kind == crate::def_use::UseKind::PhiIncoming {
+                !over_a_closed_entry(fu, site)
+            } else {
+                !replaced_by_a_loop(fu, chain, site)
+            }
+        })
+}
+
+/// Whether `site` is a loop header that keeps `chain`'s value only when its
+/// list is empty, and the solver knows an element the loop binds instead.
+fn replaced_by_a_loop(
+    fu: &FunctionUnit,
+    chain: &crate::def_use::DefUseChain,
+    site: &crate::def_use::UseSite,
+) -> bool {
+    fu.ssa
+        .var_symbol(&chain.key.0)
+        .and_then(|symbol| {
+            let header = fu.ssa.keeping_header(site, symbol)?;
+            fu.sccp.values.get(&(symbol, *header.defs.get(&symbol)?))
+        })
+        .is_some_and(|value| {
+            matches!(
+                value,
+                crate::analyses::LatticeValue::Const(_)
+                    | crate::analyses::LatticeValue::ConstSet(_)
+            )
         })
 }
 

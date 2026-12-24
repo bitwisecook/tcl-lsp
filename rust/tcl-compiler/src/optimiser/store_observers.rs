@@ -43,19 +43,25 @@ use crate::ssa::SsaFunction;
 use crate::unseen_effects::{Policy, UnseenReach};
 
 /// The relative names of `cfg`'s body that the same body also spells
-/// absolutely, with their array bases: in the root frame `g`, `::g` and
+/// absolutely or links another name to, with their array bases: in the root frame `g`, `::g` and
 /// `::::g` name one variable, which SSA keys as different names (#2305).
 /// Empty outside the root frame. Bases are compared, so an element write
 /// through one spelling reaches the array through the other.
 #[must_use]
-pub(crate) fn root_frame_peers(cfg: &CfgFunction, ssa: &SsaFunction) -> HashSet<String> {
+pub(crate) fn root_frame_peers(
+    cfg: &CfgFunction,
+    ssa: &SsaFunction,
+    registry: &CommandRegistry,
+) -> HashSet<String> {
     if !cfg.root_frame {
         return HashSet::new();
     }
     let names = ssa.var_names();
+    let linked = crate::var_observability::root_link_targets(cfg, registry);
     let absolute: HashSet<String> = names
         .iter()
         .filter(|name| name.starts_with("::"))
+        .chain(&linked)
         .map(|name| crate::naming::split_array_name_braced(name, true).0)
         .map(crate::naming::normalise_qualified_name)
         .collect();
