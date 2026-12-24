@@ -33,7 +33,7 @@ use tcl_syntax::format::{
 };
 use tcl_syntax::number::Radix;
 use tcl_syntax::text::TclText;
-use tcl_syntax::value::{IntegerMagnitude, ValueOps};
+use tcl_syntax::value::{IntegerMagnitude, ValueError, ValueOps};
 
 use crate::error::CmdError;
 use crate::value_size;
@@ -292,7 +292,9 @@ fn consume_conversion_args<'a, O: ValueOps>(
     // `*` width / `.*` precision take their values before the conversion
     // argument. A negative `*` width left-justifies.
     if fields.width_star {
-        let w = ops.as_int(take_arg(args, &mut cur, positional)?)?;
+        let w = ops
+            .as_int(take_arg(args, &mut cur, positional)?)
+            .map_err(ValueError::of_int_read)?;
         if w < 0 {
             fields.flags |= FmtFlags::MINUS;
         }
@@ -307,7 +309,7 @@ fn consume_conversion_args<'a, O: ValueOps>(
         let p = if syntax == tcl_dialect::NumberSyntax::Tcl84 {
             i64::from(ops.as_c_int(word)?)
         } else {
-            ops.as_int(word)?
+            ops.as_int(word).map_err(ValueError::of_int_read)?
         };
         fields.precision = Some(usize::try_from(p).unwrap_or(0).min(MAX_RUNTIME_FIELD));
         (p < 0).then_some(p)

@@ -122,7 +122,7 @@ impl RegexEngine for AreEngine {
         re.info().flags().into_iter().map(InfoFlag::name).collect()
     }
 
-    fn exec(re: &mut Regex, cps: &[i32], offset: usize, notbol: bool) -> RegexpPrecision<RegMatch> {
+    fn exec(re: &mut Regex, cps: &[u32], offset: usize, notbol: bool) -> RegexpPrecision<RegMatch> {
         Self::exec_within(re, cps, offset, notbol, MatchLimits::default())
     }
 
@@ -133,14 +133,13 @@ impl RegexEngine for AreEngine {
     /// caller's budget.
     fn exec_within(
         re: &mut Regex,
-        cps: &[i32],
+        cps: &[u32],
         offset: usize,
         notbol: bool,
         limits: MatchLimits<'_>,
     ) -> RegexpPrecision<RegMatch> {
         // A subject beginning at a non-line boundary must still suppress
         // `^` even though its first character is at position zero here.
-        let subject: Vec<u32> = cps.iter().map(|&c| c as u32).collect();
         let already = limits.spent.map_or(0, std::cell::Cell::get);
         let engine_limits = ExecLimits {
             fuel: limits
@@ -150,7 +149,7 @@ impl RegexEngine for AreEngine {
             cancel: limits.cancel,
         };
         let eflags = if notbol { crate::defs::REG_NOTBOL } else { 0 };
-        let (outcome, spent) = re.exec_metered(&subject, offset, eflags, &engine_limits);
+        let (outcome, spent) = re.exec_metered(cps, offset, eflags, &engine_limits);
         if let Some(counter) = limits.spent {
             counter.set(already.saturating_add(spent));
         }

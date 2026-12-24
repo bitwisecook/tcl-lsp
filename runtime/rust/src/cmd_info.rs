@@ -192,7 +192,7 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             if argv.len() != 3 {
                 return interp.wrong_args(b"info complete command");
             }
-            let ok = tcl_cmd_core::info::complete(&obj_bytes(argv[2]));
+            let ok = tcl_lexer::script_is_complete_in(&obj_bytes(argv[2]), &interp.lexer_config());
             interp.set_result_bytes(if ok { b"1" } else { b"0" });
             Code::Ok
         }

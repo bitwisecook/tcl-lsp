@@ -42,6 +42,30 @@ fn opt_keeps_regsub_starts_outside_the_shared_integer_range() {
     assert!(output.contains("puts aXc"), "{output}");
 }
 
+/// Each search of `-all` starts a new subject where it resumes, except in
+/// 9.0.5, which keeps the first one (#3500).
+#[test]
+fn opt_folds_resumed_searches_with_the_release_subject_start() {
+    let source = "puts [regexp -all {\\Aa} aaa]\nputs [regsub -all {\\ma} aaa X]";
+    for (dialect, count, text) in [
+        ("tcl8.4", "puts 3", "puts XXX"),
+        ("tcl8.5", "puts 3", "puts XXX"),
+        ("tcl8.6", "puts 3", "puts XXX"),
+        ("tcl9.0", "puts 1", "puts Xaa"),
+        ("tcl9.1", "puts 3", "puts XXX"),
+    ] {
+        let result = Command::new(env!("CARGO_BIN_EXE_tcl"))
+            .args(["opt", "--profile", "full", "--dialect", dialect])
+            .args(["--source", source])
+            .output()
+            .expect("run tcl opt");
+        assert!(result.status.success(), "{result:?}");
+        let output = String::from_utf8(result.stdout).expect("optimised Tcl");
+        assert!(output.contains(count), "{dialect}: {output}");
+        assert!(output.contains(text), "{dialect}: {output}");
+    }
+}
+
 #[test]
 fn diag_places_regex_correctness_findings_on_the_responsible_tokens() {
     let source = r#"regexp {éa^|good} $subject

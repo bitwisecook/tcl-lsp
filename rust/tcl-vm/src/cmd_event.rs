@@ -116,11 +116,10 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         }
         _ => {
             // A wide-integer delay, a negative one taken as 0.
-            let Ok(ms) = args[0].as_int() else {
-                return crate::command::err_with_code(
-                    format!("bad argument \"{word}\": must be cancel, idle, info, or an integer"),
-                    &tcl_syntax::list::join_list(["TCL", "LOOKUP", "INDEX", "argument", &word]),
-                );
+            let read = tcl_syntax::value::ValueOps::as_int(vm, &args[0]);
+            let ms = match event::after_delay(&word, read, vm.runtime_version()) {
+                Ok(ms) => ms,
+                Err(error) => return crate::command::completion_from_cmd_error(error),
             };
             let ms = u64::try_from(ms).unwrap_or(0);
             if args.len() == 1 {

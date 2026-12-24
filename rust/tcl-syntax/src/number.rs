@@ -213,6 +213,13 @@ pub fn runtime_syntax() -> NumberSyntax {
     ambient::get()
 }
 
+/// Whether the numeral `text` starts with is a leading-zero octal that an 8 or
+/// 9 ends, as 8.5 and 8.6 read it (`TclParseNumber`'s `BAD_OCTAL`).
+#[must_use]
+pub fn stops_at_bad_octal(text: &str) -> bool {
+    parse(text, ParseFlags::for_syntax(NumberSyntax::Tcl85)).is_some_and(|parsed| parsed.bad_octal)
+}
+
 /// Install the release this thread's runtime emulates: its numeric grammar
 /// ([`set_runtime_syntax`]) and the release itself, for the facts that
 /// differ between releases sharing a grammar (8.5 and 8.6).

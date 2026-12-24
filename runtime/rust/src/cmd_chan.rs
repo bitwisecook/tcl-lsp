@@ -31,11 +31,11 @@ use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Cursor, Seek, Write};
 use std::rc::Rc;
 
-use tcl_cmd_core::channel::{
-    channel_input_error, channel_output_error, config_list, config_value, encode_output_bytes, resolve_open_access_mode,
-    set_config_value, ChannelConfig, OpenAccess, StandardChannelConfigs,
-};
 use tcl_cmd_core::channel::input::{read_input, Extent, Input, InputState, InputValue};
+use tcl_cmd_core::channel::{
+    channel_input_error, channel_output_error, config_list, config_value, encode_output_bytes,
+    resolve_open_access_mode, set_config_value, ChannelConfig, OpenAccess, StandardChannelConfigs,
+};
 use tcl_cmd_core::encoding::Encoding;
 
 use crate::interp::{obj_bytes, Code, Interp};
@@ -474,7 +474,11 @@ fn read_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 }
 
 /// Read `extent` from the open channel `id`; `None` at the end of the file.
-fn read_channel(interp: &mut Interp, id: &[u8], extent: Extent) -> Result<Option<InputValue>, Code> {
+fn read_channel(
+    interp: &mut Interp,
+    id: &[u8],
+    extent: Extent,
+) -> Result<Option<InputValue>, Code> {
     let read = match interp.channels.borrow_mut().map.get_mut(id) {
         None => ChanOp::NoChannel,
         Some(ChanState { reader: None, .. }) => ChanOp::WriteOnly,

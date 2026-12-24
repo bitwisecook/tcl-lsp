@@ -184,13 +184,10 @@ pub fn index_with_model<O: ValueOps>(
     numbers: NumberSyntax,
     model: StringCharacterModel,
 ) -> Result<O::Value, CmdError> {
-    let chars = ops.as_character_text(s).index_units(model);
-    let i = index::resolve_with(&ops.as_str(idx), chars.len(), numbers)?;
-    if i < 0 {
-        return Ok(ops.empty());
-    }
-    match usize::try_from(i).ok().and_then(|i| chars.get(i)) {
-        Some(&point) => Ok(ops.new_text(TclText::from_codepoints([point]))),
+    let text = ops.as_character_text(s);
+    let i = index::resolve_with(&ops.as_str(idx), text.char_len(model), numbers)?;
+    match usize::try_from(i).ok().and_then(|i| text.unit_at(model, i)) {
+        Some(point) => Ok(ops.new_text(TclText::from_codepoints([point]))),
         None => Ok(ops.empty()),
     }
 }
@@ -204,22 +201,23 @@ pub fn range<O: ValueOps>(
     numbers: NumberSyntax,
 ) -> Result<O::Value, CmdError> {
     let model = ops.string_character_model();
-    let units = ops.as_character_text(s).index_units(model);
-    let lo = index::resolve_with(&ops.as_str(first), units.len(), numbers)?;
-    let hi = index::resolve_with(&ops.as_str(last), units.len(), numbers)?;
-    Ok(range_value(ops, s, &units, lo, hi))
+    let text = ops.as_character_text(s);
+    let len = text.char_len(model);
+    let lo = index::resolve_with(&ops.as_str(first), len, numbers)?;
+    let hi = index::resolve_with(&ops.as_str(last), len, numbers)?;
+    Ok(range_value(ops, s, &text, lo, hi))
 }
 
-/// The inclusive range of `source`, whose units are `units`: a byte array of a
-/// pure byte array, and otherwise a string.
+/// The inclusive range of `source`, whose characters are `text`: a byte array
+/// of a pure byte array, and otherwise a string.
 pub fn range_value<O: ValueOps>(
     ops: &mut O,
     source: &O::Value,
-    units: &[u32],
+    text: &TclText,
     lo: i64,
     hi: i64,
 ) -> O::Value {
-    let text = range_units(units, lo, hi);
+    let text = range_text(text, ops.string_character_model(), lo, hi);
     if text.as_bytes().is_empty() {
         return ops.empty();
     }
@@ -248,14 +246,12 @@ fn string_text<O: ValueOps>(ops: &mut O, value: &O::Value) -> TclText {
     ops.as_character_text(value)
 }
 
-/// Materialise a clamped inclusive slice of already-addressed Tcl units.
+/// The clamped inclusive range `lo..=hi` of `text`'s units under `model`.
 #[must_use]
-pub fn range_units(units: &[u32], lo: i64, hi: i64) -> TclText {
+pub fn range_text(text: &TclText, model: StringCharacterModel, lo: i64, hi: i64) -> TclText {
     let lo = usize::try_from(lo.max(0)).unwrap_or(usize::MAX);
-    let end = usize::try_from(hi)
-        .map_or(0, |hi| hi.saturating_add(1))
-        .min(units.len());
-    TclText::from_codepoints(units.get(lo..end).unwrap_or_default().iter().copied())
+    let end = usize::try_from(hi).map_or(0, |hi| hi.saturating_add(1));
+    text.unit_range(model, lo, end)
 }
 
 /// `string reverse str`.

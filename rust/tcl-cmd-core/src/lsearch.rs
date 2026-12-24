@@ -189,7 +189,7 @@ impl LsearchError {
     fn coded(m: impl Into<Vec<u8>>, code: &'static [u8]) -> Self {
         Self {
             message: m.into(),
-            code: Some(Cow::Borrowed(code)),
+            code: Some(code.into()),
         }
     }
 }
@@ -199,9 +199,7 @@ impl From<ValueError> for LsearchError {
     fn from(error: ValueError) -> Self {
         Self {
             message: error.message().into_bytes(),
-            code: error
-                .error_code()
-                .map(|code| Cow::Borrowed(code.as_bytes())),
+            code: error.error_code().map(|code| code.as_bytes().into()),
         }
     }
 }
@@ -211,7 +209,7 @@ impl From<index::IndexPathError> for LsearchError {
     fn from(error: index::IndexPathError) -> Self {
         Self {
             message: error.message,
-            code: error.code.map(Cow::Borrowed),
+            code: error.code.map(Into::into),
         }
     }
 }
@@ -222,7 +220,7 @@ fn bad_index(spec: &[u8]) -> LsearchError {
     let (message, code) = index::bad_index_parts(spec);
     LsearchError {
         message,
-        code: code.map(Cow::Borrowed),
+        code: code.map(Into::into),
     }
 }
 
@@ -230,7 +228,7 @@ impl From<sort::RealKeyError> for LsearchError {
     fn from(error: sort::RealKeyError) -> Self {
         Self {
             message: error.message,
-            code: error.code.map(Cow::Borrowed),
+            code: error.code.map(Into::into),
         }
     }
 }
@@ -427,11 +425,11 @@ pub fn lsearch<O: ValueOps, E: RegexEngine>(
             nocase: o.nocase,
             ..RegexFlags::for_release(version)
         };
-        Some(E::compile(&pattern, flags).map_err(|d| {
-            let error = compile_error(version, &d);
+        Some(E::compile(&pattern, flags).map_err(|detail| {
+            let error = compile_error(version, &detail);
             LsearchError {
                 message: error.message,
-                code: error.code.map(|code| Cow::Owned(code.into_bytes())),
+                code: error.code.map(|code| code.into_bytes().into()),
             }
         })?)
     } else {
@@ -823,7 +821,7 @@ mod tests {
         }
         fn exec(
             _re: &mut (),
-            _cps: &[i32],
+            _cps: &[u32],
             _offset: usize,
             _notbol: bool,
         ) -> crate::regex::RegexpPrecision<RegMatch> {

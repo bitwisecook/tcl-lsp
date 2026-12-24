@@ -95,6 +95,9 @@ pub enum ValueError {
     /// refuses as no integer without reparsing its spelling (`tclObj.c`:
     /// `expected integer but got "…"`, `TCL VALUE INTEGER`).
     DoubleNotInteger(String),
+    /// A value 8.6's `Tcl_GetIntFromObj` refuses, number or not, quoted whole
+    /// under `TCL VALUE INTEGER`.
+    NotLong(String),
     /// The value is not a float (`expected floating-point number but got "…"`).
     NotDouble(String),
     /// A double read stopped at an invalid digit in a leading-zero octal word.
@@ -134,28 +137,45 @@ impl ValueError {
             ValueError::NotInteger(s) => {
                 format!(
                     "expected integer but got {}",
-                    crate::list::describe_bad_value(s)
+                    crate::list::describe_bad_integer(s)
                 )
             }
-            ValueError::DoubleNotInteger(s) => format!("expected integer but got \"{s}\""),
+            ValueError::DoubleNotInteger(s) | ValueError::NotLong(s) => {
+                format!("expected integer but got \"{s}\"")
+            }
             ValueError::NotDouble(s) => format!(
                 "expected floating-point number but got {}",
-                crate::list::describe_bad_value(s)
+                crate::list::describe_bad_number(s, crate::number::runtime_release())
             ),
             ValueError::InvalidOctalDouble(s) => format!(
-                "expected floating-point number but got {} (looks like invalid octal number)",
-                crate::list::describe_bad_value(s)
+                "expected floating-point number but got {}{}",
+                crate::list::describe_bad_value(s),
+                crate::expr::errors::BAD_OCTAL_NOTE
             ),
             ValueError::DoubleNaN(_) => crate::expr::errors::NAN_MESSAGE.to_string(),
             ValueError::NotBoolean(s) => {
                 format!(
                     "expected boolean value but got {}",
-                    crate::list::describe_bad_value(s)
+                    crate::list::describe_bad_number(s, crate::number::runtime_release())
                 )
             }
             ValueError::BadList(msg) => msg.clone(),
             ValueError::IntegerOverflow => crate::expr::errors::IOVERFLOW_MESSAGE.to_string(),
             ValueError::FloatRange(message, _) => (*message).to_string(),
+        }
+    }
+
+    /// This refusal as `Tcl_GetIntFromObj` words it for the release this
+    /// thread's runtime emulates ([`ValueError::NotLong`] in 8.6).
+    #[must_use]
+    pub fn of_int_read(self) -> Self {
+        match self {
+            ValueError::NotInteger(text)
+                if crate::number::runtime_release() == Some(tcl_dialect::TclVersion::V8_6) =>
+            {
+                ValueError::NotLong(text)
+            }
+            error => error,
         }
     }
 
@@ -172,7 +192,7 @@ impl ValueError {
             | ValueError::InvalidOctalDouble(_)
             | ValueError::NotBoolean(_) => Some("TCL VALUE NUMBER"),
             ValueError::DoubleNaN(coded) => coded.then_some(crate::expr::errors::NAN_CODE),
-            ValueError::DoubleNotInteger(_) => Some("TCL VALUE INTEGER"),
+            ValueError::DoubleNotInteger(_) | ValueError::NotLong(_) => Some("TCL VALUE INTEGER"),
             ValueError::IntegerOverflow => Some(crate::expr::errors::IOVERFLOW_CODE),
             ValueError::FloatRange(_, code) => Some(*code),
             ValueError::BadList(_) => None,
@@ -402,7 +422,7 @@ pub trait ValueOps {
     /// narrows it ([`narrow_to_c_int`]). A runtime whose `long` read takes
     /// more than the wide range overrides this to read the way it does.
     fn as_c_int(&mut self, v: &Self::Value) -> Result<i32, ValueError> {
-        narrow_to_c_int(self.as_int(v)?)
+        narrow_to_c_int(self.as_int(v).map_err(ValueError::of_int_read)?)
     }
 
     /// The integer's sign and magnitude in `radix` for a bignum format path.

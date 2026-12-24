@@ -32,7 +32,7 @@
 //! - `tclvm` with piped stdin — read and evaluate it a command at a time,
 //!   reporting an error's message and going on, without prompts or echo.
 //! - `tclvm` on a TTY — an interactive REPL (`info complete`-aware line
-//!   accumulation via `tcl_lexer::script_is_complete`).
+//!   accumulation via `tcl_lexer::script_is_complete_in`).
 //!
 //! `--static-extensions` opts the VM into a `load` command over the C Tcl
 //! extensions the build links in (`tcl-cshim`; the `static-extensions`
@@ -48,7 +48,7 @@ use std::sync::{Arc, Mutex};
 
 use tcl_compiler::compile_service::BytecodeCompileService;
 use tcl_dialect::TclVersion;
-use tcl_lexer::script_is_complete;
+use tcl_lexer::script_is_complete_in;
 use tcl_vm::{CompileService, Value, Vm};
 
 #[cfg(not(target_family = "wasm"))]
@@ -393,7 +393,7 @@ fn run() -> i32 {
 
 /// Interactive REPL loop over an arbitrary reader/writer (so it is testable
 /// without a real terminal). Accumulates input lines until they form a complete
-/// command (`tcl_lexer::script_is_complete`, the `info complete` oracle),
+/// command (`tcl_lexer::script_is_complete_in`, the `info complete` oracle),
 /// evaluates it in the persistent global frame, and writes a non-empty result.
 /// Variables and procs persist across evaluations because each line runs in the
 /// same VM, with no command active, as `Tcl_Main` evaluates them. When
@@ -433,7 +433,7 @@ fn repl_loop<R: std::io::BufRead, W: Write>(
             prompt(out, "% ");
             continue;
         }
-        if !script_is_complete(&buffer) {
+        if !script_is_complete_in(buffer.as_bytes(), &vm.lexer_config()) {
             prompt(out, "> ");
             continue;
         }

@@ -20,7 +20,9 @@
 
 use std::time::Duration;
 
+use tcl_dialect::TclVersion;
 use tcl_syntax::list::join_list;
+use tcl_syntax::value::ValueError;
 
 use std::collections::VecDeque;
 
@@ -352,6 +354,39 @@ pub enum EventInfo<S> {
 #[must_use]
 pub fn after_id(id: u64) -> String {
     format!("after#{id}")
+}
+
+/// The milliseconds `after`'s first argument `word`, no subcommand, delays
+/// by, `read` being its integer read. 8.4 reads one that starts with a sign
+/// or a digit, passing its refusal on, and later releases any.
+///
+/// # Errors
+/// Returns the release's refusal of a `word` that is no delay.
+pub fn after_delay(
+    word: &str,
+    read: Result<i64, ValueError>,
+    release: TclVersion,
+) -> Result<i64, CmdError> {
+    if release == TclVersion::V8_4 {
+        return if word.starts_with(|first: char| matches!(first, '+' | '-' | '0'..='9')) {
+            Ok(read?)
+        } else {
+            Err(CmdError::new(format!(
+                "bad argument \"{word}\": must be cancel, idle, info, or a number"
+            )))
+        };
+    }
+    read.map_err(|_| {
+        let message = format!("bad argument \"{word}\": must be cancel, idle, info, or an integer");
+        if release == TclVersion::V8_5 {
+            CmdError::new(message)
+        } else {
+            CmdError::with_error_code(
+                message,
+                join_list(["TCL", "LOOKUP", "INDEX", "argument", word]),
+            )
+        }
+    })
 }
 
 /// Interpret a printable callback ID from the shared queue.

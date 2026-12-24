@@ -23,9 +23,11 @@ use std::rc::Rc;
 use tcl_cmd_core::ensemble::EnsembleToken;
 use tcl_registry::commands::tcl::dict_ensemble_map;
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
-use tcl_runtime_api::{Code, Completion};
+use tcl_runtime_api::{Code, Completion, FatalTail};
 
 use crate::command::{BuiltinFn, EnsembleDef, settle_control_options};
+use crate::compiled::CompiledUnit;
+use crate::exec::{EachLoopGroup, EachLoopMode, EachLoopReq};
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 
@@ -368,7 +370,18 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
             // overflow error).
             let one = Value::int(1);
             let inc = amt.first().unwrap_or(&one);
-            dict_update(vm, varname, key, |old| dict_incr(old, inc))
+            let mut refused_increment = false;
+            let updated = dict_update(vm, varname, key, |old| {
+                refused_increment = old.is_some()
+                    && crate::value_ops::incr_refused_operand(old, inc)
+                        .is_some_and(|(_, increment)| increment);
+                dict_incr(old, inc)
+            });
+            if refused_increment {
+                vm.with_error_info_frame(updated, "\n    (reading increment)")
+            } else {
+                updated
+            }
         }
         "append" => {
             let [varname, key, strs @ ..] = rest else {
@@ -475,6 +488,7 @@ pub(crate) fn write_back(
 /// completion (its result on success, else the error/break/continue/return) is
 /// returned.
 fn cmd_dict_with(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
+    let compiled = vm.pending.release_compiled.take().is_some();
     let Some((dictvar, tail)) = rest.split_first() else {
         return dict_wrong_args(invoked, "dictVarName ?key ...? script");
     };
@@ -504,76 +518,21 @@ fn cmd_dict_with(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value
     // variable below observes actual Tcl aliases rather than our own handles.
     drop(leaf);
     drop(root_dict);
-    let evaluation = vm.script_evaluation(std::slice::from_ref(body));
-    let outcome = vm.eval_source_as(&body.to_str(), evaluation);
-
-    let bindings: Vec<_> = leaf_pairs
-        .into_iter()
-        .map(|(k, _)| (k.clone(), k))
-        .collect();
-    if let Err(c) = write_back(vm, &varname, keys, &bindings, None) {
-        return c;
-    }
-
-    match outcome {
-        Ok(c) if c.code == Code::Ok => ok(c.result),
-        Ok(c) => c,
-        Err(e) => err(e.message),
-    }
+    let write_back = WriteBack {
+        name: varname,
+        path: keys.to_vec(),
+        subcommand: "with",
+        compiled,
+        bindings: leaf_pairs
+            .into_iter()
+            .map(|(k, _)| (k.clone(), k))
+            .collect(),
+    };
+    defer_body(vm, body, write_back)
 }
 
 fn cmd_dict_for(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
-    let compiled = vm.pending.release_compiled.take().is_some();
-    let [vars, dict, body] = rest else {
-        return dict_wrong_args(invoked, tcl_cmd_core::dict::for_usage(vm.runtime_version()));
-    };
-    let vnames = match vars.as_list() {
-        Ok(v) => v,
-        Err(e) => return err(e.message),
-    };
-    let [kvar, vvar] = vnames.as_slice() else {
-        return err("must have exactly two variable names");
-    };
-    let ps = match pairs(vm, dict) {
-        Ok(p) => p,
-        Err(c) => return c,
-    };
-    let body_src = body.to_str();
-    let evaluation = vm.script_evaluation(std::slice::from_ref(body));
-    for (k, v) in ps {
-        if let Err(e) = vm.set_var(&kvar.to_str(), Value::string(k)) {
-            return e;
-        }
-        if let Err(e) = vm.set_var(&vvar.to_str(), v) {
-            return e;
-        }
-        match vm.eval_source_as(&body_src, evaluation) {
-            Ok(c) => match c.code {
-                Code::Ok | Code::Continue => {}
-                Code::Break => break,
-                Code::Error => return each_body_error(vm, compiled, "dict for", c),
-                _ => return c,
-            },
-            Err(e) => return err(e.message),
-        }
-    }
-    settle_control_options(ok(Value::empty()), ControlOptionPolicy::FRESH_SETTLED)
-}
-
-/// A `dict for` or `dict map` body's error: the command the release runs adds
-/// its `("dict for" body line N)` frame, and one it compiled logs nothing.
-fn each_body_error(
-    vm: &mut Vm,
-    compiled: bool,
-    command: &'static str,
-    c: Completion<Value>,
-) -> Completion<Value> {
-    if compiled {
-        vm.mark_error_logged();
-    } else {
-        vm.append_body_frame(command);
-    }
-    c
+    each_pair(vm, rest, invoked, "dict for", EachLoopMode::DictFor)
 }
 
 /// `dict map {keyVar valueVar} dictionary body` — like `dict for`, but collect
@@ -581,6 +540,18 @@ fn each_body_error(
 /// body-modified) `keyVar`. `continue` drops the pair, `break` stops, and an
 /// error/`return` propagates.
 fn cmd_dict_map(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
+    each_pair(vm, rest, invoked, "dict map", EachLoopMode::DictMap)
+}
+
+/// Read the operands of a `dict for` or `dict map` and defer its loop to the
+/// explicit activation stack, as `foreach` does.
+fn each_pair(
+    vm: &mut Vm,
+    rest: &[Value],
+    invoked: &str,
+    name: &'static str,
+    mode: EachLoopMode,
+) -> Completion<Value> {
     let compiled = vm.pending.release_compiled.take().is_some();
     let [vars, dict, body] = rest else {
         return dict_wrong_args(invoked, tcl_cmd_core::dict::for_usage(vm.runtime_version()));
@@ -596,45 +567,123 @@ fn cmd_dict_map(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value>
         Ok(p) => p,
         Err(c) => return c,
     };
-    let (kname, vname) = (kvar.to_str(), vvar.to_str());
-    let body_src = body.to_str();
+    if ps.is_empty() {
+        return finish_for();
+    }
+    let (script, fatal_tail) = match prepare_body(vm, body) {
+        Ok(prepared) => prepared,
+        Err(c) => return c,
+    };
+    vm.pending.each_loop = Some(EachLoopReq {
+        name,
+        mode,
+        iterations: ps.len(),
+        groups: vec![EachLoopGroup {
+            vars: vec![kvar.to_str().to_string(), vvar.to_str().to_string()],
+            values: ps
+                .into_iter()
+                .flat_map(|(key, value)| [Value::string(key), value])
+                .collect(),
+        }],
+        body: script,
+        fatal_tail,
+        invocation: None,
+        compiled,
+    });
+    ok(Value::empty())
+}
+
+/// Compile a `dict` body, with the parse error to raise after its commands.
+fn prepare_body(
+    vm: &mut Vm,
+    body: &Value,
+) -> Result<(CompiledUnit, Option<FatalTail>), Completion<Value>> {
     let evaluation = vm.script_evaluation(std::slice::from_ref(body));
+    let body = body.to_str();
+    let prepared = vm
+        .prepare_script_commands_as(&body, evaluation)
+        .map_err(|e| err(e.message))?;
+    let script = match prepared.prefix {
+        Some(script) => script,
+        None => vm
+            .compile_script_cached_as("", evaluation)
+            .map_err(|e| err(e.message))?,
+    };
+    Ok((script, prepared.fatal_tail))
+}
+
+/// The completion of a `dict for`, and of an empty or broken `dict map`.
+pub(crate) fn finish_for() -> Completion<Value> {
+    settle_control_options(ok(Value::empty()), ControlOptionPolicy::FRESH_SETTLED)
+}
+
+/// The completion of a `dict map` whose bodies gave `collected`, a flat list
+/// of keys and values.
+pub(crate) fn finish_map(collected: &[Value], options: Value) -> Completion<Value> {
     let mut out: Vec<(String, Value)> = Vec::new();
-    let mut last_options = Value::empty();
-    for (k, v) in ps {
-        if let Err(e) = vm.set_var(&kname, Value::string(k.clone())) {
-            return e;
-        }
-        if let Err(e) = vm.set_var(&vname, v) {
-            return e;
-        }
-        match vm.eval_source_as(&body_src, evaluation) {
-            Ok(c) => match c.code {
-                Code::Ok => {
-                    let key = vm.get_var(&kname).map_or(k, |kv| kv.to_str().to_string());
-                    upsert(&mut out, &key, c.result);
-                    last_options = c.options;
-                }
-                Code::Continue => last_options = c.options,
-                // `break` discards the *whole* accumulated result (C
-                // `DictMapNRCmd` drops it on TCL_BREAK), returning the empty dict
-                // — not the pairs collected before the break.
-                Code::Break => {
-                    return settle_control_options(
-                        ok(Value::empty()),
-                        ControlOptionPolicy::FRESH_SETTLED,
-                    );
-                }
-                Code::Error => return each_body_error(vm, compiled, "dict map", c),
-                _ => return c,
-            },
-            Err(e) => return err(e.message),
-        }
+    for [key, value] in collected.as_chunks::<2>().0 {
+        upsert(&mut out, &key.to_str(), value.clone());
     }
     settle_control_options(
-        Completion::new(Code::Ok, from_pairs(&out), last_options),
+        Completion::new(Code::Ok, from_pairs(&out), options),
         ControlOptionPolicy::FRESH_FORWARDED,
     )
+}
+
+/// The variables a `dict with` or `dict update` reflects into its dictionary
+/// once its body completes.
+pub(crate) struct WriteBack {
+    name: String,
+    path: Vec<Value>,
+    /// The subcommand, `with` or `update`.
+    subcommand: &'static str,
+    /// Whether the release compiled the command, whose own frame an error
+    /// then has not.
+    pub(crate) compiled: bool,
+    /// Each dictionary key with the variable that holds its value.
+    bindings: Vec<(String, String)>,
+}
+
+impl WriteBack {
+    /// Write the variables back; the body's completion stands unless that
+    /// fails.
+    pub(crate) fn settle(&self, vm: &mut Vm, body: Completion<Value>) -> Completion<Value> {
+        if body.code == Code::Error {
+            if self.compiled {
+                vm.mark_error_logged();
+            } else {
+                vm.append_frame_text(&format!("body of \"dict {}\"", self.subcommand));
+            }
+        }
+        match write_back(vm, &self.name, &self.path, &self.bindings, None) {
+            Ok(()) => body,
+            Err(failure) => {
+                vm.clear_error_logged();
+                failure
+            }
+        }
+    }
+}
+
+/// The body of a `dict with` or `dict update`, deferred to the explicit stack.
+pub(crate) struct DictBodyReq {
+    pub(crate) script: CompiledUnit,
+    pub(crate) fatal_tail: Option<FatalTail>,
+    pub(crate) write_back: WriteBack,
+}
+
+fn defer_body(vm: &mut Vm, body: &Value, write_back: WriteBack) -> Completion<Value> {
+    match prepare_body(vm, body) {
+        Ok((script, fatal_tail)) => {
+            vm.pending.dict_body = Some(DictBodyReq {
+                script,
+                fatal_tail,
+                write_back,
+            });
+            ok(Value::empty())
+        }
+        Err(failure) => write_back.settle(vm, failure),
+    }
 }
 
 /// `dict update dictVar key varName ?key varName ...? body` — expose the named
@@ -643,6 +692,7 @@ fn cmd_dict_map(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value>
 /// dict variable (the body may have changed it) and runs even when the body
 /// raises, after which the body's completion is returned.
 fn cmd_dict_update(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
+    let compiled = vm.pending.release_compiled.take().is_some();
     const ARGUMENTS: &str = "dictVarName key varName ?key varName ...? script";
     let [dictvar, pairs_and_body @ ..] = rest else {
         return dict_wrong_args(invoked, ARGUMENTS);
@@ -685,21 +735,20 @@ fn cmd_dict_update(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
     // Tcl-level aliases. Release them before the post-body COW decision.
     drop(ps);
     drop(cur);
-    let evaluation = vm.script_evaluation(std::slice::from_ref(body));
-    let comp = match vm.eval_source_as(&body.to_str(), evaluation) {
-        Ok(c) => c,
-        Err(e) => return err(e.message),
-    };
     let bindings: Vec<_> = kv
         .as_chunks::<2>()
         .0
         .iter()
         .map(|[key, var]| (key.to_str().to_string(), var.to_str().to_string()))
         .collect();
-    if let Err(c) = write_back(vm, &dname, &[], &bindings, None) {
-        return c;
-    }
-    comp
+    let write_back = WriteBack {
+        name: dname,
+        path: Vec::new(),
+        subcommand: "update",
+        compiled,
+        bindings,
+    };
+    defer_body(vm, body, write_back)
 }
 
 /// `dict filter dictionary script {keyVar valueVar} body` — the Family-B `script`
@@ -744,6 +793,10 @@ fn cmd_dict_filter(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
                 },
                 Code::Continue => {}
                 Code::Break => break,
+                Code::Error => {
+                    vm.append_frame_line("\"dict filter\" script");
+                    return c;
+                }
                 _ => return c,
             },
             Err(e) => return err(e.message),

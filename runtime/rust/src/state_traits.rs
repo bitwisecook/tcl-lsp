@@ -648,9 +648,11 @@ mod tests {
             assert!(Introspect::level_argv(i, 0).is_none());
             // Push a proc-call frame and record its invoking words.
             i.frames.borrow_mut().push(crate::namespace::GLOBAL);
-            i.frames
-                .borrow_mut()
-                .set_words([&b"p"[..], b"x"].map(|word| Owned::fresh(new_string(word))).into());
+            i.frames.borrow_mut().set_words(
+                [&b"p"[..], b"x"]
+                    .map(|word| Owned::fresh(new_string(word)))
+                    .into(),
+            );
             assert_eq!(Introspect::level(i), 1);
             // `level_argv` builds a fresh (rc-0) list; the result slot adopts it
             // via `set_result`, so the leak gate stays balanced.

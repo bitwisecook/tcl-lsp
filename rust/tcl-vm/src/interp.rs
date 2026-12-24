@@ -870,6 +870,8 @@ pub(crate) struct PendingControl {
     pub(crate) release_compiled: Option<tcl_bytecode::ReleaseCompiled>,
     /// Source words for an `INVOKE_REPLACE` command's arity message.
     pub(crate) ensemble_usage: Option<crate::exec::EnsembleUsage>,
+    /// The usage of a procedure call that is dispatched but not yet entered.
+    pub(crate) call_usage: Option<crate::exec::EnsembleUsage>,
     /// Words an unknown-command handler's invocation adds before the words
     /// that missed, for the procedure activation it is about to start.
     pub(crate) handler_words: usize,
@@ -881,6 +883,8 @@ pub(crate) struct PendingControl {
     pub(crate) script_line_base: u32,
     /// Next `package unknown` or `package ifneeded` script of a require.
     pub(crate) package: Option<crate::cmd_package::PackageReq>,
+    /// Body of a `dict with` or `dict update`.
+    pub(crate) dict_body: Option<crate::cmd_dict::DictBodyReq>,
     /// The procedure body unwinding now failed to compile
     /// ([`FatalTail::compile_info`]), so its frame reads `compiling body`.
     pub(crate) body_compile_failed: bool,
@@ -1291,7 +1295,7 @@ pub struct InterpState {
     /// A traced dispatch that deferred its body to a pushed frame parks its
     /// leave context here for `drive_loop` to move onto that frame — set and
     /// drained within one trampoline step.
-    pub(crate) pending_exec_leave: Option<crate::exec::ExecLeaveCtx>,
+    pub(crate) pending_exec_leave: Vec<crate::exec::ExecLeaveCtx>,
     /// M16.4 — the command-resolution memo: `(epoch, cxt‹U+1›name → key)`.
     /// C caches a resolution on the name object and invalidates by interp
     /// epoch (`cmdRefEpoch`); the VM has no per-object intreps, so the memo
@@ -1707,6 +1711,26 @@ pub(crate) enum IncrDispatch {
     LocalImmediate,
 }
 
+impl IncrDispatch {
+    /// How the release reaches an `incr` this runtime runs as a command.
+    pub(crate) const fn of_command(evaluation: CommandEvaluation) -> Self {
+        match evaluation {
+            CommandEvaluation::Compiled => Self::Bytecode,
+            CommandEvaluation::Direct => Self::Command,
+        }
+    }
+
+    /// How the release reaches the increment opcode `op`.
+    pub(crate) fn of_opcode(op: tcl_bytecode::Op, evaluation: CommandEvaluation) -> Self {
+        match evaluation {
+            CommandEvaluation::Compiled if op == tcl_bytecode::Op::INCR_SCALAR1_IMM => {
+                Self::LocalImmediate
+            }
+            _ => Self::of_command(evaluation),
+        }
+    }
+}
+
 /// The direct name-table slot retained by an array operation reference.
 #[derive(Clone, Debug)]
 enum ArrayOperationBinding {
@@ -1901,6 +1925,17 @@ impl CmdTraceEntry {
     pub(crate) fn firing(&self) -> bool {
         self.firing.get()
     }
+}
+
+/// The command an ensemble invocation runs ([`Vm::resolve_ensemble`]).
+pub(crate) struct EnsembleCall {
+    /// The member's command and its arguments.
+    pub(crate) words: Vec<Value>,
+    /// The words the member's usage message starts with, for a shipped
+    /// ensemble.
+    pub(crate) usage: Option<Vec<Value>>,
+    /// The member's name where the ensemble's namespace has no such command.
+    pub(crate) missing: Option<String>,
 }
 
 impl Vm {
@@ -2208,7 +2243,7 @@ impl Vm {
     /// one at a time is how a Jim VM kept C's `$(…)` reading and an iRules
     /// VM kept C's `}{`.
     #[must_use]
-    pub(crate) fn lexer_config(&self) -> tcl_lexer::LexerConfig {
+    pub fn lexer_config(&self) -> tcl_lexer::LexerConfig {
         tcl_lexer::LexerConfig::from_grammar(self.pin.profile.grammar)
     }
 
@@ -2448,7 +2483,7 @@ impl InterpState {
             command_semantics: std::cell::Cell::new(CommandSemantics::Bootstrapping),
             trace_in_progress: std::cell::Cell::new(false),
             firing_cmd_traces: Vec::new(),
-            pending_exec_leave: None,
+            pending_exec_leave: Vec::new(),
             cmd_resolve_cache: std::cell::RefCell::new((0, HashMap::new())),
             cmd_epoch: std::cell::Cell::new(0),
             guards: std::cell::RefCell::new(Self::fail_closed_guards()),
@@ -3557,7 +3592,7 @@ impl Vm {
             ) && !path.is_empty()
                 && !self.namespaces.contains(&path)
             {
-                self.declare_namespace_path_with_origin(path.clone(), absolute);
+                self.declare_namespace_path_with_origin(&path, absolute);
             }
             self.definition_namespace_token_at_path(&path, absolute)
         } else if matches!(binding, WrittenCommandBinding::Alias) {
@@ -5908,53 +5943,47 @@ impl Vm {
         completion
     }
 
+    /// Run the target of a same-interpreter alias invoked as `name` with
+    /// `argv`, on the native stack. The target's command is looked up in the
+    /// global namespace and runs in the caller's namespace and frame
+    /// (`dispatch_alias` is the yieldable form).
+    pub(crate) fn invoke_alias(
+        &mut self,
+        name: &str,
+        target: &[Value],
+        argv: &[Value],
+    ) -> Completion<Value> {
+        let mut words = target.to_vec();
+        words.extend_from_slice(argv);
+        let found = self.qualify_alias_target(&mut words[0]);
+        let head = words[0].to_str();
+        let args = &words[1..];
+        let completion = if found && !self.runtime_version().alias_usage_names_alias() {
+            self.invoke_command(&head, args)
+        } else if found {
+            let source = vec![Value::string(name)];
+            self.with_ensemble_usage(args, argv, source, target.len(), |vm| {
+                vm.invoke_command(&head, args)
+            })
+        } else {
+            self.push_ns(String::new());
+            let completion = self.invoke_command(&head, args);
+            self.pop_ns();
+            completion
+        };
+        settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED)
+    }
+
     /// Evaluate assembled alias-target words (`target prefix… args…`) as one
-    /// command in the target interpreter `target_interp`, at its **global**
-    /// frame and namespace (C's `TCL_EVAL_INVOKE` — the tclsh-pinned alias
-    /// rule).  When the target is the current interp the caller's frame is kept
-    /// (a same-interp alias to `set` writes the caller's locals); when it is a
-    /// different interp the engine switches into it first.  A `yield` inside
-    /// still cannot cross this native re-entry (the same boundary every
-    /// `invoke_command` re-entry has — tclsh reports `cannot yield: C stack
-    /// busy`), but a cross-interp alias call now *can*, because the target's
-    /// interpreter is reached by switching state rather than by suspending.
+    /// command in the interpreter `target_interp`, at its **global** frame and
+    /// namespace (C's `TCL_EVAL_INVOKE`), by switching the engine into it.
     /// The alias wrapper begins a fresh option scope and forwards only options
     /// produced by the target completion.
-    pub(crate) fn invoke_alias_words(
+    pub(crate) fn invoke_cross_alias_words(
         &mut self,
         target_interp: InterpId,
         argv: &[Value],
     ) -> Completion<Value> {
-        if target_interp == self.cur {
-            self.push_ns(String::new());
-            // Alias words are recompiled as a script so aliases to control
-            // commands retain Tcl's syntax.  Validate the fixed head through
-            // normal resolution first, though: otherwise a compiler-special
-            // form (for example `lassign`) can run after its target was
-            // renamed away or gated out by the selected release.
-            if let Some((head, tail)) = argv.split_first()
-                && self.lookup_command(&head.to_str()).is_none()
-            {
-                let completion = self.invoke_command(&head.to_str(), tail);
-                self.pop_ns();
-                return settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED);
-            }
-            let script = crate::exec::alias_invoke_script(argv);
-            // The assembled target words belong to the alias's command frame.
-            let evaled = self.eval_source_in_role(
-                &script,
-                CommandEvaluation::Compiled,
-                crate::exec::ActivationRole::Plain,
-                None,
-                crate::cmd_frames::ScriptFrame::Transparent,
-            );
-            self.pop_ns();
-            let completion = match evaled {
-                Ok(c) => c,
-                Err(e) => err(e.message),
-            };
-            return settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED);
-        }
         if !self.interp_alive(target_interp) {
             return err("could not find interpreter");
         }
@@ -6107,6 +6136,52 @@ impl Vm {
         token: &tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, String>,
         argv: &[Value],
     ) -> Completion<Value> {
+        match self.resolve_ensemble(ens_name, token, argv) {
+            Ok(call) => self.run_ensemble_call(call, argv),
+            Err(completion) => completion,
+        }
+    }
+
+    /// Run an ensemble's member, invoked with `argv`, to its completion.
+    pub(crate) fn run_ensemble_call(
+        &mut self,
+        call: EnsembleCall,
+        argv: &[Value],
+    ) -> Completion<Value> {
+        let EnsembleCall {
+            words,
+            usage,
+            missing,
+        } = call;
+        let target = words[0].to_str();
+        let args = &words[1..];
+        let mut completion = match usage {
+            Some(source) => self
+                .with_ensemble_usage(args, argv, source, 1, |vm| vm.invoke_command(&target, args)),
+            None => self.invoke_command(&target, args),
+        };
+        if let Some(member) = missing
+            && completion.code == Code::Error
+        {
+            // The default target's fully-qualified spelling is an
+            // ensemble implementation detail. C rewrites only the
+            // result seen by the caller; the `unknown` command owns
+            // the completion options (including a custom errorCode).
+            // Do not classify the error by matching user-controlled
+            // message text.
+            completion.result = Value::string(format!("invalid command name \"{member}\""));
+        }
+        completion
+    }
+
+    /// The command an invocation of the ensemble `token` with `argv` runs, or
+    /// the completion of one that names no member.
+    pub(crate) fn resolve_ensemble(
+        &mut self,
+        ens_name: &str,
+        token: &tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, String>,
+        argv: &[Value],
+    ) -> Result<EnsembleCall, Completion<Value>> {
         let mut current = token.config_for(self.runtime_version());
         let mut reparsed = false;
         loop {
@@ -6118,7 +6193,7 @@ impl Vm {
             let Some(layout) =
                 tcl_cmd_core::ensemble::invocation_layout(argv.len(), 0, e.parameters.len())
             else {
-                return Self::ensemble_wrong_args(ens_name, &e.parameters);
+                return Err(Self::ensemble_wrong_args(ens_name, &e.parameters));
             };
             let params = &argv[layout.parameters];
             let sub = argv[layout.subcommand].to_str().to_string();
@@ -6143,42 +6218,23 @@ impl Vm {
                 full.extend_from_slice(params);
                 full.extend_from_slice(rest);
                 let target = full[0].to_str();
-                let target = if mapped.is_some()
-                    && token.shipped_name().is_some()
-                    && !target.starts_with("::")
-                {
-                    format!("::{target}")
-                } else {
-                    target.to_string()
-                };
-                let target_was_missing = mapped.is_none()
+                if mapped.is_some() && token.shipped_name().is_some() && !target.starts_with("::") {
+                    full[0] = Value::string(format!("::{target}"));
+                }
+                let missing = (mapped.is_none()
                     && self
-                        .resolve_command_fqn(self.current_ns(), &target)
-                        .is_none();
-                let target_args = &full[1..];
+                        .resolve_command_fqn(self.current_ns(), &full[0].to_str())
+                        .is_none())
+                .then(|| resolved.clone());
                 // The member's usage replaces only its command name. A map
                 // prefix or ensemble parameters may insert additional words.
-                let mut completion = if token.shipped_name().is_some()
-                    && full.len() == rest.len() + 1
-                {
-                    let source = vec![Value::string(ens_name), Value::string(resolved.as_str())];
-                    self.with_ensemble_usage(target_args, source, 2, |vm| {
-                        vm.invoke_command(&target, target_args)
-                    })
-                } else {
-                    self.invoke_command(&target, target_args)
-                };
-                if target_was_missing && completion.code == Code::Error {
-                    // The default target's fully-qualified spelling is an
-                    // ensemble implementation detail. C rewrites only the
-                    // result seen by the caller; the `unknown` command owns
-                    // the completion options (including a custom errorCode).
-                    // Do not classify the error by matching user-controlled
-                    // message text.
-                    completion.result =
-                        Value::string(format!("invalid command name \"{resolved}\""));
-                }
-                return completion;
+                let usage = (token.shipped_name().is_some() && full.len() == rest.len() + 1)
+                    .then(|| vec![Value::string(ens_name), Value::string(resolved.as_str())]);
+                return Ok(EnsembleCall {
+                    words: full,
+                    usage,
+                    missing,
+                });
             }
             if let Some(handler) = &e.unknown
                 && !reparsed
@@ -6190,7 +6246,7 @@ impl Vm {
                         current = token.config_for(self.runtime_version());
                         continue;
                     }
-                    Err(completion) => return completion,
+                    Err(completion) => return Err(completion),
                 };
                 // Tcl splices the replacement prefix with the parameter and
                 // argument ranges from the live post-callback configuration.
@@ -6203,12 +6259,15 @@ impl Vm {
                     0,
                     current.parameters.len(),
                 ) else {
-                    return Self::ensemble_wrong_args(ens_name, &current.parameters);
+                    return Err(Self::ensemble_wrong_args(ens_name, &current.parameters));
                 };
                 replacement.extend_from_slice(&argv[live_layout.parameters]);
                 replacement.extend_from_slice(&argv[live_layout.arguments..]);
-                let target = replacement[0].to_str().to_string();
-                return self.invoke_command(&target, &replacement[1..]);
+                return Ok(EnsembleCall {
+                    words: replacement,
+                    usage: None,
+                    missing: None,
+                });
             }
             let message =
                 String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
@@ -6218,7 +6277,7 @@ impl Vm {
                     Namespaces::name(self, e.namespace).as_bytes(),
                 ))
                 .into_owned();
-            return lookup_error(message, "SUBCOMMAND", &sub);
+            return Err(lookup_error(message, "SUBCOMMAND", &sub));
         }
     }
 
@@ -6754,7 +6813,7 @@ impl Vm {
 
     pub(crate) fn activate_namespace_written(&mut self, written: &str) -> NsId {
         let path = self.namespace_path_from_written(self.current_ns_id(), written);
-        self.declare_namespace_path_with_origin(path.clone(), written.starts_with("::"));
+        self.declare_namespace_path_with_origin(&path, written.starts_with("::"));
         self.ns_intern
             .get(&path)
             .copied()
@@ -7428,20 +7487,12 @@ impl Vm {
     /// teardown reaches them, but Tcl must reject attempts to create a new
     /// namespace anywhere below a dying ancestor.
     fn namespace_in_dying_subtree_path(&self, ns: &[String]) -> bool {
-        let mut candidate = ns.to_vec();
-        loop {
-            if self
-                .ns_intern
-                .get(&candidate)
-                .is_some_and(|id| self.dying_namespaces.contains(id))
-            {
-                return true;
-            }
-            if candidate.is_empty() {
-                return false;
-            }
-            candidate.pop();
-        }
+        !self.dying_namespaces.is_empty()
+            && (0..=ns.len()).any(|end| {
+                self.ns_intern
+                    .get(&ns[..end])
+                    .is_some_and(|id| self.dying_namespaces.contains(id))
+            })
     }
 
     /// Whether a qualified command definition may name `namespace` (C's
@@ -7468,34 +7519,52 @@ impl Vm {
     /// the construction-inverse split for the same reason.
     pub(crate) fn declare_namespace_key(&mut self, ns_key: &str) {
         let path = tcl_syntax::naming::key_segments(ns_key);
-        self.declare_namespace_path_with_origin(path, false);
+        self.declare_namespace_path_with_origin(&path, false);
     }
 
-    fn declare_namespace_path_with_origin(&mut self, path: NamespacePath, from_root: bool) {
-        if path.is_empty()
-            || self.namespace_in_dying_subtree_path(&path)
-            // A name the current frame reaches only through its retained token
-            // is that token's, and must not republish the spelling. An absolute
-            // lookup is rooted outside that activation and may recreate it.
-            || (!from_root && self.retained_owner_of_namespace(&path).is_some())
-        {
+    fn declare_namespace_path_with_origin(&mut self, path: &[String], from_root: bool) {
+        // No prefix of a path outside every dying subtree is in one either.
+        if path.is_empty() || self.namespace_in_dying_subtree_path(path) {
             return;
         }
-        let mut parent = path.clone();
-        let tail = parent.pop().expect("non-root namespace has a tail");
-        self.declare_namespace_path_with_origin(parent.clone(), from_root);
-        let parent_id = self.ns_intern.get(&parent).copied().unwrap_or(ROOT_NS);
-        let created = self.namespaces.insert(path.clone());
-        let id = self.intern_ns_path(path);
-        if created {
-            self.ns_children.insert((parent_id, tail.clone()), id);
-            self.note_namespace_created(parent_id, &tail);
+        // A name the current frame reaches only through its retained token is
+        // that token's, and neither it nor its ancestors may republish the
+        // spelling. An absolute lookup is rooted outside that activation and
+        // may recreate it.
+        let held = if from_root {
+            0
+        } else {
+            (1..=path.len())
+                .rev()
+                .find(|&end| self.retained_owner_of_namespace(&path[..end]).is_some())
+                .unwrap_or(0)
+        };
+        for end in held + 1..=path.len() {
+            self.publish_namespace(&path[..end]);
         }
+    }
+
+    /// Publish one namespace whose ancestors are settled.
+    fn publish_namespace(&mut self, path: &[String]) {
+        if self.namespaces.contains(path) {
+            if !self.ns_intern.contains_key(path) {
+                self.intern_ns_path(path.to_vec());
+            }
+            return;
+        }
+        let Some((tail, parent)) = path.split_last() else {
+            return;
+        };
+        let parent_id = self.ns_intern.get(parent).copied().unwrap_or(ROOT_NS);
+        self.namespaces.insert(path.to_vec());
+        let id = self.intern_ns_path(path.to_vec());
+        self.ns_children.insert((parent_id, tail.clone()), id);
+        self.note_namespace_created(parent_id, tail);
     }
 
     pub(crate) fn declare_namespace(&mut self, ns: &str) {
         let path = tcl_syntax::naming::qualifier_segments_owned(ns);
-        self.declare_namespace_path_with_origin(path, ns.starts_with("::"));
+        self.declare_namespace_path_with_origin(&path, ns.starts_with("::"));
     }
 
     /// Insert a newly-created namespace's tail into its parent's retained Tcl
@@ -9144,16 +9213,11 @@ impl Vm {
             .map_or(&[], Vec::as_slice)
     }
 
-    pub(crate) fn package_ifneeded_versions(&self, name: &str) -> Vec<String> {
+    pub(crate) fn package_ifneeded_versions(&self, name: &str) -> Vec<&str> {
         self.package_state
             .package_ifneeded
             .get(name)
-            .map_or_default(|versions| {
-                versions
-                    .iter()
-                    .map(|(version, _)| version.to_owned())
-                    .collect()
-            })
+            .map_or_default(|versions| versions.iter().map(|(version, _)| version).collect())
     }
 
     /// The selected loader version for a package currently being evaluated.
@@ -10209,7 +10273,7 @@ impl Vm {
         &mut self,
         name: &str,
     ) -> Result<Result<Value, Option<VarMiss>>, Completion<Value>> {
-        if let Some((base, _)) = elem_ref(name) {
+        if let Some((base, key)) = elem_ref(name) {
             // Only a trace can change what the read selected, so the
             // pre-trace snapshot is taken only where one may fire; without
             // one the state after the read is the state before it, and a
@@ -10227,11 +10291,15 @@ impl Vm {
                 }) => self.read_elem_cell_value(id, array),
                 _ => self.var_get(name),
             };
-            return Ok(value.ok_or_else(|| {
-                snapshot
-                    .unwrap_or_else(|| self.selected_array(base).is_some())
-                    .then(|| self.selected_array_miss(base))
-            }));
+            if let Some(value) = value {
+                return Ok(Ok(value));
+            }
+            let selected = snapshot.unwrap_or_else(|| self.selected_array(base).is_some());
+            if !selected {
+                return Ok(Err(None));
+            }
+            self.look_up_absent_element(base, key);
+            return Ok(Err(Some(self.selected_array_miss(base))));
         }
         let cell = self.trace_cell(name).and_then(|cell| cell.id);
         self.fire_var_traces(name, "read")?;
@@ -10272,7 +10340,11 @@ impl Vm {
         // anyway; its answer is the selection, so the read costs no second
         // lookup.
         let (selected, value) = self.read_elem_traced_from(name, key, self.current_level());
-        Ok(value?.ok_or_else(|| selected.then(|| self.selected_array_miss(name))))
+        let value = value?;
+        if value.is_none() && selected {
+            self.look_up_absent_element(name, key);
+        }
+        Ok(value.ok_or_else(|| selected.then(|| self.selected_array_miss(name))))
     }
 
     /// The array cell `base` names before an element read's traces run.
@@ -10370,14 +10442,26 @@ impl Vm {
     pub(crate) fn exists_var_traced(&mut self, name: &str) -> bool {
         let cell = self.trace_cell(name).and_then(|cell| cell.id);
         let _ = self.fire_var_traces(name, "read");
-        cell.map_or_else(
+        let exists = cell.map_or_else(
             || self.exists_var(name),
             |id| {
                 self.var_arena
                     .get(id)
                     .is_some_and(|cell| matches!(cell.state(), Local::Scalar(_) | Local::Array(_)))
             },
-        )
+        );
+        if !exists && let Some((base, key)) = elem_ref(name) {
+            self.look_up_absent_element(base, key);
+        }
+        exists
+    }
+
+    /// Note that a read of the element `key` of the array `base` found no
+    /// value.
+    fn look_up_absent_element(&mut self, base: &str, key: &str) {
+        if let Some(id) = self.selected_array(base) {
+            self.var_arena.look_up_absent_element(id, key);
+        }
     }
 
     /// Fire the `array` operation traces checked by every `array` subcommand.
@@ -13374,7 +13458,9 @@ impl Vm {
     /// refuses a non-number before a non-integer, the stored value before the
     /// increment at each step, so `incr v abc` on `1.5` refuses `abc`. A
     /// refused increment adds `(reading increment)` to `errorInfo` and a failed
-    /// read `(reading value of variable to increment)`, on every release.
+    /// read `(reading value of variable to increment)`, on every release. 8.4
+    /// stores the sum of a held integer as a C `int` (`TclPtrIncrVar`), unless
+    /// compiled bytecode adds to an untraced variable itself.
     pub(crate) fn incr_by(
         &mut self,
         name: &str,
@@ -13424,14 +13510,15 @@ impl Vm {
             && !inline
             && current
                 .as_ref()
-                .and_then(Value::held_int)
+                .filter(|value| value.holds_integer())
+                .and_then(|value| value.as_int().ok())
                 .is_some_and(|value| {
                     tcl_syntax::value::host_long_is_wide() || i32::try_from(value).is_ok()
                 });
         let mut sum = tcl_syntax::value::ValueOps::int_add(self, current.as_ref(), amount)
             .map_err(|e| self.cmd_error(e.into()))?;
         if narrow_classic_long && let Some(wide) = sum.held_int() {
-            #[allow(clippy::cast_possible_truncation)] // Tcl_SetIntObj takes a C int.
+            #[expect(clippy::cast_possible_truncation, reason = "C's `(int)` of a `long`")]
             let narrowed = wide as i32;
             sum = Value::int(i64::from(narrowed));
         }
@@ -13462,7 +13549,7 @@ impl Vm {
     }
 
     /// `refusal` with `frame` added to `errorInfo` (`Tcl_AddErrorInfo`).
-    fn with_error_info_frame(
+    pub(crate) fn with_error_info_frame(
         &mut self,
         refusal: Completion<Value>,
         frame: &str,
@@ -13473,7 +13560,7 @@ impl Vm {
         refusal
     }
 
-    fn incr_creates_absent(&self) -> bool {
+    pub(crate) fn incr_creates_absent(&self) -> bool {
         let rows = tcl_registry::default_registry()
             .get("incr")
             .and_then(|spec| spec.safe_on_uninit);
@@ -13838,17 +13925,18 @@ impl Vm {
         let Local::Array(elements) = self.var_arena.get(id)?.state() else {
             return None;
         };
-        Some(
+        let mut keys = self
+            .var_arena
+            .ordered_element_keys(id)
+            .unwrap_or_else(|| elements.keys().cloned().collect());
+        keys.retain(|key| {
             elements
-                .iter()
-                .filter_map(|(key, raw)| {
-                    self.var_arena
-                        .resolve(*raw)
-                        .and_then(|id| self.read_resolved_cell(id))
-                        .map(|_| key.clone())
-                })
-                .collect(),
-        )
+                .get(key)
+                .and_then(|raw| self.var_arena.resolve(*raw))
+                .and_then(|id| self.read_resolved_cell(id))
+                .is_some()
+        });
+        Some(keys)
     }
 
     fn array_search_keys_at_id(&self, id: VarId) -> Option<Vec<String>> {
@@ -14605,7 +14693,7 @@ impl Vm {
     /// next runs, as `tclsh` prints the error and reads on; an `exit` ends the
     /// run, and an incomplete last chunk never runs.
     pub fn eval_source_commands(&mut self, src: &str, mut report: impl FnMut(&mut Self, &str)) {
-        for chunk in stdin_chunks(src) {
+        for chunk in stdin_chunks(src, &self.lexer_config()) {
             let completion = self.eval_interactive(chunk);
             if self.exit_pending() {
                 return;
@@ -15189,9 +15277,12 @@ impl Vm {
 
 /// The chunks `tclsh` evaluates from its stdin
 /// ([`tcl_lexer::stdin_chunk_ends`]).
-fn stdin_chunks(src: &str) -> impl Iterator<Item = &str> {
+fn stdin_chunks<'a>(
+    src: &'a str,
+    config: &tcl_lexer::LexerConfig,
+) -> impl Iterator<Item = &'a str> + use<'a> {
     let mut start = 0;
-    tcl_lexer::stdin_chunk_ends(src.as_bytes())
+    tcl_lexer::stdin_chunk_ends(src.as_bytes(), config)
         .into_iter()
         .map(move |end| {
             let chunk = &src[start..end];
@@ -17105,7 +17196,7 @@ mod family_b_tests {
         assert!(vm.exists(local, "same"));
         assert_eq!(
             vm.array_keys(GLOBAL_FRAME, "same"),
-            Some(vec!["global-a".to_owned(), "global-b".to_owned()])
+            Some(vec!["global-b".to_owned(), "global-a".to_owned()])
         );
         assert_eq!(vm.array_keys(local, "same"), Some(vec!["local".to_owned()]));
         vm.pop_call_frame();

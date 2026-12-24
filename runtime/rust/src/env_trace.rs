@@ -149,10 +149,7 @@ impl Interp {
     /// may reach it through a chain of links, so [`Self::traces_may_observe`]
     /// stops filtering on the spelling.
     pub(crate) fn note_variable_link(&self, local: &[u8], target: &[u8]) {
-        if !is_native(target)
-            || tail_is_native(local)
-            || self.traces.borrow().native_aliased
-        {
+        if !is_native(target) || tail_is_native(local) || self.traces.borrow().native_aliased {
             return;
         }
         self.traces.borrow_mut().native_aliased = true;

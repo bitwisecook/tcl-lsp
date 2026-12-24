@@ -386,6 +386,33 @@ fn line_of(src: &[u8], offset: usize) -> u32 {
         .count() as u32
 }
 
+/// [`line_of`] for the commands of one script, read in source order: each
+/// call counts only from the previous offset.
+struct LineCursor<'s> {
+    src: &'s [u8],
+    offset: usize,
+    line: u32,
+}
+
+impl<'s> LineCursor<'s> {
+    fn new(src: &'s [u8]) -> Self {
+        Self {
+            src,
+            offset: 0,
+            line: 1,
+        }
+    }
+
+    fn line_at(&mut self, offset: usize) -> u32 {
+        self.line = match self.src.get(self.offset..offset) {
+            Some(passed) => self.line + line_of(passed, passed.len()) - 1,
+            None => line_of(self.src, offset),
+        };
+        self.offset = offset.min(self.src.len());
+        self.line
+    }
+}
+
 /// `(compiling body of proc "NAME", line N)`: the frame `TclProcCompileProc`
 /// adds where a body fails to compile, the name cut at 50 bytes.
 fn compiling_body_frame(name: &[u8], line: u32) -> Vec<u8> {
@@ -1989,8 +2016,15 @@ impl Interp {
                 ns.resolve_generation(origin, name),
             )
         };
-        self.command_visible_for_surface_at(&command, &fqn, generation)
-            .then_some(command)
+        if self.command_visible_for_surface_at(&command, &fqn, generation) {
+            return Some(command);
+        }
+        // A member command of a later release (`::tcl::array::set` on 8.5)
+        // does not hide the global command of its name.
+        if origin == GLOBAL || name.starts_with(b"::") {
+            return None;
+        }
+        self.resolve_dispatchable(GLOBAL, name)
     }
 
     /// Convert `obj` to the byte view consumed by Tcl's `binary` command.
@@ -7164,6 +7198,20 @@ impl Interp {
         self.error_with_code(&error.message, error.code)
     }
 
+    /// Report a refused `incr` operand, noting in `errorInfo` one that is the
+    /// increment.
+    pub(crate) fn report_incr_refusal(
+        &mut self,
+        error: &crate::typed_value::TypedError,
+        is_increment: bool,
+    ) -> Code {
+        let code = self.report_typed_error(error);
+        if is_increment {
+            self.append_frame_noline(b"reading increment");
+        }
+        code
+    }
+
     /// Publish a list parse failure using the shared list owner's message and
     /// structured code.
     pub(crate) fn report_list_error(&mut self, source: &[u8], error: parse::ListError) -> Code {
@@ -8198,7 +8246,7 @@ impl Interp {
         };
         let script = text.as_bytes();
         let mut start = 0;
-        for end in tcl_lexer::stdin_chunk_ends(script) {
+        for end in tcl_lexer::stdin_chunk_ends(script, &self.lexer_config()) {
             completion = self.eval_top_level_chunk(&script[start..end]);
             start = end;
             if self.exit_pending() {
@@ -8318,8 +8366,10 @@ impl Interp {
             // {}`, or an `lmap`/`foreach` body that produces nothing).
             self.set_result_bytes(b"");
         }
+        let mut lines = LineCursor::new(src);
         for cmd in &commands {
-            last = self.eval_command(src, cmd, owns_frame);
+            let line = owns_frame.then(|| lines.line_at(cmd.start));
+            last = self.eval_command(src, cmd, line);
             if last != Code::Ok {
                 if top_level_file {
                     last = self.settle_top_level_command(src, cmd, last);
@@ -8806,7 +8856,10 @@ impl Interp {
     /// Evaluate one parsed command, then — if it errored — append its
     /// `while executing` / `invoked from within` frame to the error trace
     /// (`TclLogCommandInfo`), using the command's source slice and line.
-    fn eval_command(&mut self, src: &[u8], cmd: &parse::Command, owns_frame: bool) -> Code {
+    ///
+    /// `line` is the command's line in `src` where the script owns the current
+    /// frame.
+    fn eval_command(&mut self, src: &[u8], cmd: &parse::Command, line: Option<u32>) -> Code {
         // Update the current `info frame` level to this command — the innermost
         // command executing at this level. A `[cmd]` substitution (and an inline
         // control body) shares the enclosing frame and adds no level, so it
@@ -8814,10 +8867,10 @@ impl Interp {
         // line the substitution appears on); only the frame-owning script
         // advances the line as it steps through its own commands.
         if let Some(top) = self.cmd_frames.borrow_mut().last_mut() {
-            if owns_frame {
+            if let Some(line) = line {
                 // `line_base` shifts a source-defined proc's body lines to be
                 // file-absolute; it is 0 elsewhere (body-relative).
-                top.line = top.line_base + line_of(src, cmd.start);
+                top.line = top.line_base + line;
             }
             top.cmd = src[cmd.start..cmd.end].to_vec();
         }
@@ -8880,6 +8933,7 @@ impl Interp {
         // words; any other `{*}` leaves the command to the generic
         // invocation, as does a substituted command word.
         let mut literals: Vec<usize> = Vec::new();
+        let mut elements: Vec<usize> = Vec::new();
         let mut compiled = self.evaluation.get() == CommandEvaluation::Compiled;
 
         for w in words {
@@ -8941,6 +8995,8 @@ impl Interp {
                 }
                 if is_literal {
                     literals.push(idx);
+                } else if compiled && w.is_computed_element() {
+                    elements.push(idx | COMPUTED_ELEMENT);
                 }
             }
         }
@@ -8973,7 +9029,7 @@ impl Interp {
         let code = if literals.is_empty() {
             self.dispatch(&argv)
         } else {
-            self.dispatch_with_literals(&argv, literals.into_iter())
+            self.dispatch_with_literals(&argv, literals.into_iter().chain(elements))
         };
         if pushed > 0 {
             let mut locs = self.arg_locs.borrow_mut();
@@ -9111,6 +9167,18 @@ impl Interp {
                 .map(|idx| literals.contains(&(base, idx)))
                 .collect()
         })
+    }
+
+    /// Which words of `argv` name an array literally, whole or up to a
+    /// substituted key, where [`Self::compiled_words`] answers.
+    pub(crate) fn compiled_variable_words(&self, argv: &[*mut TclObj]) -> Option<Vec<bool>> {
+        let mut named = self.compiled_words(argv)?;
+        let literals = self.compiled_literals.borrow();
+        let base = argv.as_ptr() as usize;
+        for (idx, named) in named.iter_mut().enumerate() {
+            *named |= literals.contains(&(base, idx | COMPUTED_ELEMENT));
+        }
+        Some(named)
     }
 
     /// Compiler inputs for an exception command that runs without tracing.
@@ -12343,8 +12411,19 @@ impl Interp {
         index: Option<&[u8]>,
         miss: VarMiss,
     ) -> Code {
-        let (message, code) =
-            tcl_cmd_core::CmdError::variable_bytes(op, base, index, miss, VarLookup::Name);
+        self.report_variable_miss_as(op, base, index, miss, VarLookup::Name)
+    }
+
+    /// [`Self::report_variable_miss`] for a variable found by `lookup`.
+    pub(crate) fn report_variable_miss_as(
+        &mut self,
+        op: VarOp,
+        base: &[u8],
+        index: Option<&[u8]>,
+        miss: VarMiss,
+        lookup: VarLookup,
+    ) -> Code {
+        let (message, code) = tcl_cmd_core::CmdError::variable_bytes(op, base, index, miss, lookup);
         self.error_with_code(&message, &code)
     }
 
@@ -12470,6 +12549,10 @@ fn proc_usage(called: &[u8], params: &[Param], quote_name: bool) -> Vec<u8> {
 fn invoked_word(argv: &[*mut TclObj]) -> Vec<u8> {
     argv.first().map_or_else(Vec::new, |&word| obj_bytes(word))
 }
+
+/// Marks a word index of `Interp::compiled_literals` as
+/// [`parse::Word::is_computed_element`].
+const COMPUTED_ELEMENT: usize = 1 << (usize::BITS - 1);
 
 /// Discard a freshly created (`rc 0`) object that is not going to be stored
 /// (the error path of a builtin that already minted its result object).
@@ -12737,6 +12820,19 @@ mod tests {
             String::from_utf8_lossy(&i.result_bytes())
         );
         i.result_bytes()
+    }
+
+    #[test]
+    fn line_cursor_agrees_with_a_count_from_the_start() {
+        let src = b"a\n\nb; c\n\\\nd\n";
+        let mut lines = super::LineCursor::new(src);
+        for offset in [0, 0, 3, 6, 11, 12, src.len(), 3, 99] {
+            assert_eq!(
+                lines.line_at(offset),
+                super::line_of(src, offset),
+                "{offset}"
+            );
+        }
     }
 
     #[test]

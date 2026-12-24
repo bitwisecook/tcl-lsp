@@ -158,10 +158,13 @@ fn cmd_lreverse(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 }
 
 fn cmd_lrepeat(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let Some((count, elems)) = args.split_first() else {
-        return err_wrong_args("lrepeat count ?value ...?");
-    };
-    adapt(vm, |vm| list_core::lrepeat(vm, count, elems))
+    let release = vm.runtime_version();
+    if let Some(usage) = list_core::lrepeat_usage(args.len(), release) {
+        return err_wrong_args(usage);
+    }
+    adapt(vm, |vm| {
+        list_core::lrepeat(vm, &args[0], &args[1..], release)
+    })
 }
 
 fn cmd_linsert(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
@@ -268,10 +271,10 @@ fn cmd_lsearch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 }
 
 /// An error completion from a core's message bytes and optional `-errorcode`.
-fn coded_err(message: &[u8], code: Option<&[u8]>) -> Completion<Value> {
+fn coded_err(message: &[u8], code: Option<impl AsRef<[u8]>>) -> Completion<Value> {
     let message = String::from_utf8_lossy(message).into_owned();
     match code {
-        Some(code) => err_with_code(message, &String::from_utf8_lossy(code)),
+        Some(code) => err_with_code(message, &String::from_utf8_lossy(code.as_ref())),
         None => err(message),
     }
 }

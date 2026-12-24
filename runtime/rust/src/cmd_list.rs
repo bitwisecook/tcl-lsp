@@ -310,10 +310,11 @@ fn bad_list(interp: &mut Interp, e: crate::parse::ListError) -> Code {
 /// hard-coded `"-1"`), and the result-capacity multiply is `saturating_mul`
 /// rather than an overflowing `count * values.len()`.
 fn lrepeat(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() < 2 {
-        return interp.wrong_args(b"lrepeat count ?value ...?");
+    let release = interp.runtime_version();
+    if let Some(usage) = list_core::lrepeat_usage(argv.len() - 1, release) {
+        return interp.wrong_args(usage.as_bytes());
     }
-    let r = list_core::lrepeat(interp, &argv[1], &argv[2..]);
+    let r = list_core::lrepeat(interp, &argv[1], &argv[2..], release);
     adapt(interp, r)
 }
 

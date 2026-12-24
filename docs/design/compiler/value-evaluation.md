@@ -952,6 +952,12 @@ before it runs, as the pattern's length squared — the parser's worst case
 Matching is charged as the fuel the engine spends, and returned captures
 as their bytes.
 
+The runtime commands keep a cache of their own under the same key, so that
+a script cannot evict or pre-pay an analysis compile. It holds at most 128
+patterns within the same 4 MiB, charges nothing, and does not keep a pattern
+that failed to compile. A compiled pattern keeps its start-scan program
+beside its tree, and the byte bound counts both.
+
 Cancellation reaches the match loop at exactly one place, and it is the
 place the fuel counter already is: `Matcher::spend_fuel` and
 `spend_fuel_n` in `rust/tcl-regex/src/exec.rs`, called from the frontier

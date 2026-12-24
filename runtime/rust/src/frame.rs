@@ -1009,12 +1009,36 @@ impl VarTable {
             .collect()
     }
 
-    /// Element names of array `name`, sorted (`array names`); `None` if not an
-    /// array.
-    pub(crate) fn array_names(&self, name: &[u8]) -> Option<Vec<&[u8]>> {
-        match self.get(name) {
-            Some(Var::Array(map)) => Some(map.keys().map(|k| k.as_slice()).collect()),
-            _ => None,
+    /// Element names of array `name` in `array names` order, that of its hash
+    /// table; `None` if not an array.
+    pub(crate) fn array_names(&self, name: &[u8]) -> Option<Vec<Vec<u8>>> {
+        let cell = &self.cells[*self.slots.get(name)?];
+        let Some(Var::Array(values)) = &cell.var else {
+            return None;
+        };
+        Some(cell.array.as_ref().map_or_else(
+            || values.keys().cloned().collect(),
+            |array| {
+                array
+                    .borrow()
+                    .state
+                    .ordered_keys()
+                    .into_iter()
+                    .filter(|key| values.contains_key(*key))
+                    .map(<[u8]>::to_vec)
+                    .collect()
+            },
+        ))
+    }
+
+    /// Note that a read of the element `key` of the array `name` found no
+    /// value.
+    pub(crate) fn look_up_absent_element(&self, name: &[u8], key: &[u8]) {
+        let Some(cell) = self.slots.get(name).map(|slot| &self.cells[*slot]) else {
+            return;
+        };
+        if let (Some(Var::Array(_)), Some(array)) = (&cell.var, &cell.array) {
+            array.borrow_mut().state.look_up_absent(key);
         }
     }
 

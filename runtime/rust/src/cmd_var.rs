@@ -38,6 +38,8 @@
 //! (`Tcl_GlobalObjCmd` / `Tcl_VariableObjCmd` / `Tcl_UpvarObjCmd`) and
 //! `namespace-tree.md` §5.3 for the modelled semantics.
 
+#[cfg(have_tommath)]
+use tcl_cmd_core::error::{VarMiss, VarOp};
 use tcl_syntax::naming::is_qualified;
 
 use crate::frame::split_array_ref;
@@ -161,12 +163,26 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let increment = argv.get(2).copied();
     let version = interp.runtime_version();
     let classic = version.incr_reads_increment_first();
-    if let Err(error) = increment
-        .filter(|_| classic)
-        .map(crate::typed_value::wide_int)
-        .transpose()
-    {
-        return incr_operand_error(interp, &error, true);
+    if classic {
+        if let Err((error, is_increment)) = crate::typed_value::incr_operands(None, increment) {
+            return interp.report_incr_refusal(&error, is_increment);
+        }
+        // 8.4's bytecode looks a compiled local's element up before it reads
+        // it, and says nothing about reading where there is no such array.
+        let local_element = elem.is_some()
+            && interp.compiles_locals()
+            && interp
+                .compiled_variable_words(argv)
+                .is_some_and(|named| named[1])
+            && !is_qualified(&base);
+        if local_element && !interp.var_exists(&base) {
+            return interp.report_variable_miss(
+                VarOp::Read,
+                &base,
+                elem.as_deref(),
+                VarMiss::NoSuchVariable,
+            );
+        }
     }
     let compiled = (classic || version >= tcl_dialect::TclVersion::V9_0)
         .then(|| interp.release_compiled_hook(argv))
@@ -207,12 +223,8 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             .is_some_and(|value| {
                 tcl_syntax::value::host_long_is_wide() || i32::try_from(value).is_ok()
             });
-    if classic {
-        if let Err(error) = cur.map(crate::typed_value::wide_int).transpose() {
-            return incr_operand_error(interp, &error, false);
-        }
-    } else if let Some((error, is_increment)) = incr_refused_operand(cur, increment) {
-        return incr_operand_error(interp, &error, is_increment);
+    if let Err((error, is_increment)) = crate::typed_value::incr_operands(cur, increment) {
+        return interp.report_incr_refusal(&error, is_increment);
     }
 
     let direct = local_immediate.filter(|_| inline).and_then(|increment| {
@@ -234,7 +246,8 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let sum = if let Some(wide) = crate::typed_value::held_wide(sum).filter(|_| narrow_classic_long)
     {
         crate::interp::drop_fresh(sum);
-        // Tcl 8.4's TclPtrIncrVar stores an existing C long with Tcl_SetIntObj.
+        // 8.4's `TclPtrIncrVar` stores an existing C long with `Tcl_SetIntObj`.
+        #[expect(clippy::cast_possible_truncation, reason = "C's `(int)` of a `long`")]
         let narrowed = wide as i32;
         crate::obj::new_wide_int_obj(i64::from(narrowed))
     } else {
@@ -245,42 +258,6 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(()) => Code::Ok,
         Err(e) => crate::builtins::split_store_error(interp, &name, &base, elem.as_deref(), e),
     }
-}
-
-/// TclIncrObj checks that both operands are numbers before it refuses a
-/// double. At each step it checks the variable before the increment.
-#[cfg(have_tommath)]
-fn incr_refused_operand(
-    current: Option<*mut TclObj>,
-    increment: Option<*mut TclObj>,
-) -> Option<(crate::typed_value::TypedError, bool)> {
-    let mut double = None;
-    for (operand, is_increment) in current
-        .map(|obj| (obj, false))
-        .into_iter()
-        .chain(increment.map(|obj| (obj, true)))
-    {
-        if let Err(error) = crate::typed_value::incr_operand(operand) {
-            if crate::typed_value::double(operand).is_err() {
-                return Some((error, is_increment));
-            }
-            double.get_or_insert((error, is_increment));
-        }
-    }
-    double
-}
-
-#[cfg(have_tommath)]
-fn incr_operand_error(
-    interp: &mut Interp,
-    error: &crate::typed_value::TypedError,
-    is_increment: bool,
-) -> Code {
-    let code = interp.report_typed_error(error);
-    if is_increment {
-        interp.append_frame_noline(b"reading increment");
-    }
-    code
 }
 
 /// `can't <verb> "<name>": parent namespace doesn't exist` — the qualified-into-

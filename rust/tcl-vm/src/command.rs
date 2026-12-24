@@ -1380,12 +1380,17 @@ fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// variable starts at 0 where allowed). The dispatch identifies Tcl's command path even
 /// when the caller reaches this handler from compiled code.
 fn cmd_incr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let evaluation = if vm.pending.release_compiled.take().is_some() {
+        CommandEvaluation::Compiled
+    } else {
+        CommandEvaluation::Direct
+    };
     let (name, amount) = match args {
         [name] => (name.to_str(), Value::int(1)),
         [name, inc] => (name.to_str(), inc.clone()),
         _ => return err("wrong # args: should be \"incr varName ?increment?\""),
     };
-    match vm.incr_by(&name, &amount, IncrDispatch::Command) {
+    match vm.incr_by(&name, &amount, IncrDispatch::of_command(evaluation)) {
         Ok(stored) => ok(stored),
         Err(e) => e,
     }

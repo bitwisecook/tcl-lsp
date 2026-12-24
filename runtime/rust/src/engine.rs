@@ -37,9 +37,7 @@ use tcl_engine_api::{
     Budget, BudgetKind, CommandRegistrar, CompileUnit, CompletionCode, Engine, EngineError,
     HostCommand, HostOutcome, Value,
 };
-use tcl_syntax::number::{
-    restore_runtime_numbers, runtime_numbers, RuntimeNumbers,
-};
+use tcl_syntax::number::{restore_runtime_numbers, runtime_numbers, RuntimeNumbers};
 
 use crate::budget::LimitKind;
 use crate::interp::{new_string, obj_bytes, Code, Interp, ObjCommand, Param};

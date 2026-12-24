@@ -212,7 +212,7 @@ impl ValueOps for Interp {
     }
 
     fn as_c_int(&mut self, v: &*mut TclObj) -> Result<i32, ValueError> {
-        crate::typed_value::int(*v).map_err(|error| value_error(*v, &error))
+        crate::typed_value::int(*v).map_err(|error| value_error(*v, &error).of_int_read())
     }
 
     #[cfg(have_tommath)]

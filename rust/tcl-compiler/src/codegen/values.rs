@@ -670,8 +670,7 @@ impl CodegenCtx<'_> {
     /// Emit incr bytecode, leaving the new value on TOS.
     ///
     /// Handles literal amounts (immediate or pushed), and variable
-    /// amounts (load + incr).  For non-proc contexts, falls back to
-    /// `invokeStk` when the amount is large or complex.
+    /// amounts (load + incr).
     ///
     /// `name` is a [resolved store name](CodegenCtx::store_target) and
     /// `key_is_literal` its element-key half — the same contract
@@ -719,15 +718,7 @@ impl CodegenCtx<'_> {
             ),
         };
         let comment = format!("var \"{var}\"");
-        let immediate = match amount {
-            None => Some(1),
-            Some(amt) if is_integer_literal(amt) => self
-                .parse_int_operand(amt)
-                .filter(|imm| INCR_IMMEDIATES.contains(imm))
-                .map(|imm| i32::try_from(imm).expect("incr literal fits in i32 after range check")),
-            Some(_) => None,
-        };
-        if let Some(imm) = immediate {
+        if let Some(imm) = self.immediate_increment(amount) {
             self.emit_comment(
                 imm_op,
                 vec![Operand::Imm(bytecode_imm(slot)), Operand::Imm(imm)],
@@ -735,23 +726,16 @@ impl CodegenCtx<'_> {
             );
             return;
         }
-        let amt = amount.expect("a missing amount is the immediate 1");
-        if is_integer_literal(amt) {
-            self.push_lit(amt);
-        } else {
-            // Any other amount is an ordinary word: a variable, a command
-            // substitution, a compound or braced word, a non-decimal number.
-            self.emit_word(amt, amount_braced);
-        }
+        self.push_increment(amount, amount_braced);
         self.emit_comment(stk_op, vec![Operand::Imm(bytecode_imm(slot))], &comment);
     }
 
-    /// Push the `incr` target's name halves. A resolved name / array base is a
+    /// Push a resolved store name's halves. A resolved name / array base is a
     /// finished literal and goes out verbatim (see
     /// [`push_var_ref`](CodegenCtx::push_var_ref)); an element key is built by
     /// [`push_array_key`](CodegenCtx::push_array_key) unless `key_is_literal`
     /// says it is finished too.
-    fn push_incr_target(&mut self, name: &str, key_is_literal: bool) {
+    pub(super) fn push_name_halves(&mut self, name: &str, key_is_literal: bool) {
         match split_array_ref(name) {
             Some((base, elem)) => {
                 self.push_lit_exact(base);
@@ -773,51 +757,42 @@ impl CodegenCtx<'_> {
         amount: Option<&str>,
         amount_braced: bool,
     ) {
-        let is_array = split_array_ref(name).is_some();
-        let stk_op = if is_array {
-            Op::INCR_ARRAY_STK
+        let (imm_op, stk_op) = if split_array_ref(name).is_some() {
+            (Op::INCR_ARRAY_STK_IMM, Op::INCR_ARRAY_STK)
         } else {
-            Op::INCR_STK
+            (Op::INCR_STK_IMM, Op::INCR_STK)
         };
-        let step = |ctx: &mut Self, imm: i32| {
-            let op = if is_array {
-                Op::INCR_ARRAY_STK_IMM
-            } else {
-                Op::INCR_STK_IMM
-            };
-            ctx.emit(op, vec![Operand::Imm(imm)]);
+        self.push_name_halves(name, key_is_literal);
+        if let Some(imm) = self.immediate_increment(amount) {
+            self.emit(imm_op, vec![Operand::Imm(imm)]);
+            return;
+        }
+        self.push_increment(amount, amount_braced);
+        self.emit(stk_op, vec![]);
+    }
+
+    /// The increment `amount` the immediate opcodes carry, 1 when absent.
+    fn immediate_increment(&self, amount: Option<&str>) -> Option<i32> {
+        let Some(amt) = amount else {
+            return Some(1);
         };
-        match amount {
-            None => {
-                self.push_incr_target(name, key_is_literal);
-                step(self, 1);
-            }
-            Some(amt) if is_integer_literal(amt) => match self.parse_int_operand(amt) {
-                Some(imm) if INCR_IMMEDIATES.contains(&imm) => {
-                    self.push_incr_target(name, key_is_literal);
-                    step(
-                        self,
-                        i32::try_from(imm).expect("incr literal fits in i32 after range check"),
-                    );
-                }
-                _ => {
-                    self.push_incr_target(name, key_is_literal);
-                    self.emit_word(amt, amount_braced);
-                    self.emit(stk_op, vec![]);
-                }
-            },
-            Some(amt) => {
-                let var_ref = parse_simple_var_ref(amt, self.braced_var);
-                if let (false, false, Some(vr)) = (is_array, amount_braced, var_ref) {
-                    self.push_incr_target(name, key_is_literal);
-                    self.load_var(vr);
-                    self.emit(Op::INCR_STK, vec![]);
-                } else {
-                    self.push_incr_target(name, key_is_literal);
-                    self.emit_word(amt, amount_braced);
-                    self.emit(stk_op, vec![]);
-                }
-            }
+        if !is_integer_literal(amt) {
+            return None;
+        }
+        self.parse_int_operand(amt)
+            .filter(|imm| INCR_IMMEDIATES.contains(imm))
+            .map(|imm| i32::try_from(imm).expect("incr literal fits in i32 after range check"))
+    }
+
+    /// Push the increment `amount`: a decimal literal, or an ordinary word (a
+    /// variable, a command substitution, a compound or braced word, a
+    /// non-decimal number).
+    fn push_increment(&mut self, amount: Option<&str>, amount_braced: bool) {
+        let amt = amount.expect("a missing amount is the immediate 1");
+        if is_integer_literal(amt) {
+            self.push_lit(amt);
+        } else {
+            self.emit_word(amt, amount_braced);
         }
     }
 }
@@ -1394,8 +1369,8 @@ mod tests {
         let registry = CommandRegistry::build_default();
         let mut ctx = CodegenCtx::new(false, &[], &registry);
         ctx.emit_incr("x", true, Some("999"), false);
-        // Past the immediate range the amount is pushed, as tclsh does.
-        assert!(ctx.instructions.iter().any(|i| i.op == Op::INCR_STK));
+        let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
+        assert_eq!(ops, [Op::PUSH1, Op::PUSH1, Op::INCR_STK]);
     }
 
     #[test]

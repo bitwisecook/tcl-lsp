@@ -483,7 +483,10 @@ mod tests {
             let tiny = obj::new_double_obj(1e-300 * 1e-20);
             unsafe { obj::incr_ref_count(tiny) };
             read_as_string(tiny);
-            assert!(core::ptr::eq(obj::obj_type_ptr(tiny), &obj::TCL_STRING_TYPE));
+            assert!(core::ptr::eq(
+                obj::obj_type_ptr(tiny),
+                &obj::TCL_STRING_TYPE
+            ));
             obj::string_append_inplace(tiny, b"x");
             assert_eq!(obj::bytes_of(tiny), b"9.99988867183e-321x");
             unsafe { obj::decr_ref_count(tiny) };

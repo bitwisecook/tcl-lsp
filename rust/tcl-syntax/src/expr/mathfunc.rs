@@ -582,10 +582,12 @@ pub fn non_numeric_argument_error(
     release: tcl_dialect::TclVersion,
 ) -> (String, &'static str) {
     if release == tcl_dialect::TclVersion::V8_4 {
-        return (
-            "argument to math function didn't have numeric value".to_owned(),
-            "NONE",
-        );
+        let message = if super::errors::check_bad_octal(value, false) {
+            "argument to math function was an invalid octal number"
+        } else {
+            "argument to math function didn't have numeric value"
+        };
+        return (message.to_owned(), "NONE");
     }
     let classic_min_max = matches!(name, "min" | "max") && release < tcl_dialect::TclVersion::V9_0;
     let expected = if classic_min_max || expects_floating_operand_error(name) {
@@ -598,7 +600,8 @@ pub fn non_numeric_argument_error(
     } else {
         "TCL VALUE NUMBER"
     };
-    (format!("expected {expected} but got \"{value}\""), code)
+    let described = crate::list::describe_bad_number(value, Some(release));
+    (format!("expected {expected} but got {described}"), code)
 }
 
 /// Whether a failed operand parse uses Tcl's floating-point error wording.

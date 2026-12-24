@@ -78,7 +78,10 @@ impl Channel {
                 let mut reader = BufReader::new(file);
                 let result = read_input(&mut reader, input, *config, extent);
                 // Leave the shared file offset where the read ended.
-                Some(result.and_then(|value| reader.stream_position().map(|_| value)))
+                Some(result.and_then(|value| {
+                    let end = reader.stream_position()?;
+                    reader.seek(SeekFrom::Start(end)).map(|_| value)
+                }))
             }
             Self::Write { .. } => None,
         }

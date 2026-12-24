@@ -52,8 +52,8 @@ use tcl_registry::commands::tcl::{
 };
 use tcl_runtime_api::guard::NamespaceEvent;
 
-use crate::interp::{new_string, 
-    obj_bytes, CallMeta, Code, Command, Interp, MethodFrameWhat, Param, ProcFrame,
+use crate::interp::{
+    new_string, obj_bytes, CallMeta, Code, Command, Interp, MethodFrameWhat, Param, ProcFrame,
 };
 use crate::list;
 use crate::namespace::{NsId, GLOBAL};
@@ -366,7 +366,11 @@ impl<'a> MethodInvocation<'a> {
         let args = self.level_args?;
         let prefix = self.level_prefix.iter();
         let words = prefix.map(|word| Owned::fresh(new_string(word)));
-        Some(words.chain(args.iter().map(|&arg| Owned::share(arg))).collect())
+        Some(
+            words
+                .chain(args.iter().map(|&arg| Owned::share(arg)))
+                .collect(),
+        )
     }
 }
 
@@ -5859,9 +5863,7 @@ impl Interp {
         let level_words = ctor_words
             .map(|words| {
                 let words = words.iter();
-                words
-                    .map(|word| Owned::fresh(new_string(word)))
-                    .collect()
+                words.map(|word| Owned::fresh(new_string(word))).collect()
             })
             .or_else(|| invocation.into_level_words());
         // A filter step (its method differs from the invoked target) runs with

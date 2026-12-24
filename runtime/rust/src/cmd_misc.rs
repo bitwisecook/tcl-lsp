@@ -226,9 +226,7 @@ fn encoding_convert(
         Ok(parsed) => parsed,
         Err(error) => return interp.report_cmd_error(error),
     };
-    let name = parsed
-        .encoding
-        .unwrap_or_else(|| interp.system_encoding());
+    let name = parsed.encoding.unwrap_or_else(|| interp.system_encoding());
     // The result is set only after `-failindex` is written, as C does.
     enum Output {
         Text(tcl_syntax::text::TclText),
@@ -292,8 +290,7 @@ mod tests {
     ///   encoding {} -> unknown or ambiguous subcommand "": must be …
     #[test]
     fn encoding_ensemble_resolves_like_tclsh() {
-        const MUST: &str = 
-            "must be convertfrom, convertto, dirs, names, profiles, system, or user";
+        const MUST: &str = "must be convertfrom, convertto, dirs, names, profiles, system, or user";
         let mut i = Interp::new();
         // The default system encoding is locale-dependent; pin it so the prefix
         // lookup is what is measured.

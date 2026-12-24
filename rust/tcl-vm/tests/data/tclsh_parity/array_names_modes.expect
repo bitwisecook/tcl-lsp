@@ -1,0 +1,310 @@
+==== 8.4 file ====
+all 0 {{} -exact {[k]} k kk {x y}} {}
+glob-default 0 {k kk} {}
+exact 0 k {}
+exact-glob-text 0 {{[k]}} {}
+exact-empty 0 {{}} {}
+exact-missing 0 {} {}
+glob 0 {k kk} {}
+glob-class 0 k {}
+regexp 0 {k kk} {}
+regexp-space 0 {{x y}} {}
+regexp-empty 0 {{} -exact {[k]} k kk {x y}} {}
+prefix 0 k {}
+dynamic-mode 0 {k kk} {}
+mode-as-pattern 0 -exact {}
+bad-mode 1 {bad option "-bad": must be -exact, -glob, or -regexp} NONE
+empty-mode 1 {ambiguous option "": must be -exact, -glob, or -regexp} NONE
+pattern-as-mode 1 {bad option "k": must be -exact, -glob, or -regexp} NONE
+bad-regexp 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+bad-regexp-none 0 {} {}
+missing 0 {} {}
+missing-bad 0 {} {}
+scalar 0 {} {}
+scalar-bad 0 {} {}
+empty-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} NONE
+too-many 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} NONE
+local 0 {2 k} {}
+trace a {} array
+traced 0 k {}
+trace a {} array
+traced-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} NONE
+==== 8.4 stdin ====
+all 0 {{} -exact {[k]} k kk {x y}} {}
+glob-default 0 {k kk} {}
+exact 0 k {}
+exact-glob-text 0 {{[k]}} {}
+exact-empty 0 {{}} {}
+exact-missing 0 {} {}
+glob 0 {k kk} {}
+glob-class 0 k {}
+regexp 0 {k kk} {}
+regexp-space 0 {{x y}} {}
+regexp-empty 0 {{} -exact {[k]} k kk {x y}} {}
+prefix 0 k {}
+dynamic-mode 0 {k kk} {}
+mode-as-pattern 0 -exact {}
+bad-mode 1 {bad option "-bad": must be -exact, -glob, or -regexp} NONE
+empty-mode 1 {ambiguous option "": must be -exact, -glob, or -regexp} NONE
+pattern-as-mode 1 {bad option "k": must be -exact, -glob, or -regexp} NONE
+bad-regexp 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+bad-regexp-none 0 {} {}
+missing 0 {} {}
+missing-bad 0 {} {}
+scalar 0 {} {}
+scalar-bad 0 {} {}
+empty-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} NONE
+too-many 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} NONE
+local 0 {2 k} {}
+trace a {} array
+traced 0 k {}
+trace a {} array
+traced-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} NONE
+==== 8.5 file ====
+all 0 {{} -exact {[k]} k kk {x y}} {}
+glob-default 0 {k kk} {}
+exact 0 k {}
+exact-glob-text 0 {{[k]}} {}
+exact-empty 0 {{}} {}
+exact-missing 0 {} {}
+glob 0 {k kk} {}
+glob-class 0 k {}
+regexp 0 {k kk} {}
+regexp-space 0 {{x y}} {}
+regexp-empty 0 {{} -exact {[k]} k kk {x y}} {}
+prefix 0 k {}
+dynamic-mode 0 {k kk} {}
+mode-as-pattern 0 -exact {}
+bad-mode 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+empty-mode 1 {ambiguous option "": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option {}}
+pattern-as-mode 1 {bad option "k": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option k}
+bad-regexp 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+bad-regexp-none 0 {} {}
+missing 0 {} {}
+missing-bad 0 {} {}
+scalar 0 {} {}
+scalar-bad 0 {} {}
+empty-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+too-many 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} NONE
+local 0 {2 k} {}
+trace a {} array
+traced 0 k {}
+trace a {} array
+traced-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+==== 8.5 stdin ====
+all 0 {{} -exact {[k]} k kk {x y}} {}
+glob-default 0 {k kk} {}
+exact 0 k {}
+exact-glob-text 0 {{[k]}} {}
+exact-empty 0 {{}} {}
+exact-missing 0 {} {}
+glob 0 {k kk} {}
+glob-class 0 k {}
+regexp 0 {k kk} {}
+regexp-space 0 {{x y}} {}
+regexp-empty 0 {{} -exact {[k]} k kk {x y}} {}
+prefix 0 k {}
+dynamic-mode 0 {k kk} {}
+mode-as-pattern 0 -exact {}
+bad-mode 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+empty-mode 1 {ambiguous option "": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option {}}
+pattern-as-mode 1 {bad option "k": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option k}
+bad-regexp 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+bad-regexp-none 0 {} {}
+missing 0 {} {}
+missing-bad 0 {} {}
+scalar 0 {} {}
+scalar-bad 0 {} {}
+empty-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+too-many 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} NONE
+local 0 {2 k} {}
+trace a {} array
+traced 0 k {}
+trace a {} array
+traced-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+==== 8.6 file ====
+all 0 {{} -exact {[k]} k kk {x y}} {}
+glob-default 0 {k kk} {}
+exact 0 k {}
+exact-glob-text 0 {{[k]}} {}
+exact-empty 0 {{}} {}
+exact-missing 0 {} {}
+glob 0 {k kk} {}
+glob-class 0 k {}
+regexp 0 {k kk} {}
+regexp-space 0 {{x y}} {}
+regexp-empty 0 {{} -exact {[k]} k kk {x y}} {}
+prefix 0 k {}
+dynamic-mode 0 {k kk} {}
+mode-as-pattern 0 -exact {}
+bad-mode 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+empty-mode 1 {ambiguous option "": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option {}}
+pattern-as-mode 1 {bad option "k": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option k}
+bad-regexp 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+bad-regexp-none 0 {} {}
+missing 0 {} {}
+missing-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+scalar 0 {} {}
+scalar-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+empty-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+too-many 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+local 0 {2 k} {}
+trace a {} array
+traced 0 k {}
+trace a {} array
+traced-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+==== 8.6 stdin ====
+all 0 {{} -exact {[k]} k kk {x y}} {}
+glob-default 0 {k kk} {}
+exact 0 k {}
+exact-glob-text 0 {{[k]}} {}
+exact-empty 0 {{}} {}
+exact-missing 0 {} {}
+glob 0 {k kk} {}
+glob-class 0 k {}
+regexp 0 {k kk} {}
+regexp-space 0 {{x y}} {}
+regexp-empty 0 {{} -exact {[k]} k kk {x y}} {}
+prefix 0 k {}
+dynamic-mode 0 {k kk} {}
+mode-as-pattern 0 -exact {}
+bad-mode 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+empty-mode 1 {ambiguous option "": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option {}}
+pattern-as-mode 1 {bad option "k": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option k}
+bad-regexp 1 {couldn't compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+bad-regexp-none 0 {} {}
+missing 0 {} {}
+missing-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+scalar 0 {} {}
+scalar-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+empty-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+too-many 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+local 0 {2 k} {}
+trace a {} array
+traced 0 k {}
+trace a {} array
+traced-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+==== 9.0 file ====
+all 0 {{} -exact {[k]} k kk {x y}} {}
+glob-default 0 {k kk} {}
+exact 0 k {}
+exact-glob-text 0 {{[k]}} {}
+exact-empty 0 {{}} {}
+exact-missing 0 {} {}
+glob 0 {k kk} {}
+glob-class 0 k {}
+regexp 0 {k kk} {}
+regexp-space 0 {{x y}} {}
+regexp-empty 0 {{} -exact {[k]} k kk {x y}} {}
+prefix 0 k {}
+dynamic-mode 0 {k kk} {}
+mode-as-pattern 0 -exact {}
+bad-mode 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+empty-mode 1 {ambiguous option "": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option {}}
+pattern-as-mode 1 {bad option "k": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option k}
+bad-regexp 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+bad-regexp-none 0 {} {}
+missing 0 {} {}
+missing-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+scalar 0 {} {}
+scalar-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+empty-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+too-many 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+local 0 {2 k} {}
+trace a {} array
+traced 0 k {}
+trace a {} array
+traced-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+==== 9.0 stdin ====
+all 0 {{} -exact {[k]} k kk {x y}} {}
+glob-default 0 {k kk} {}
+exact 0 k {}
+exact-glob-text 0 {{[k]}} {}
+exact-empty 0 {{}} {}
+exact-missing 0 {} {}
+glob 0 {k kk} {}
+glob-class 0 k {}
+regexp 0 {k kk} {}
+regexp-space 0 {{x y}} {}
+regexp-empty 0 {{} -exact {[k]} k kk {x y}} {}
+prefix 0 k {}
+dynamic-mode 0 {k kk} {}
+mode-as-pattern 0 -exact {}
+bad-mode 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+empty-mode 1 {ambiguous option "": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option {}}
+pattern-as-mode 1 {bad option "k": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option k}
+bad-regexp 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+bad-regexp-none 0 {} {}
+missing 0 {} {}
+missing-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+scalar 0 {} {}
+scalar-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+empty-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+too-many 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+local 0 {2 k} {}
+trace a {} array
+traced 0 k {}
+trace a {} array
+traced-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+==== 9.1 file ====
+all 0 {{} -exact {[k]} k kk {x y}} {}
+glob-default 0 {k kk} {}
+exact 0 k {}
+exact-glob-text 0 {{[k]}} {}
+exact-empty 0 {{}} {}
+exact-missing 0 {} {}
+glob 0 {k kk} {}
+glob-class 0 k {}
+regexp 0 {k kk} {}
+regexp-space 0 {{x y}} {}
+regexp-empty 0 {{} -exact {[k]} k kk {x y}} {}
+prefix 0 k {}
+dynamic-mode 0 {k kk} {}
+mode-as-pattern 0 -exact {}
+bad-mode 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+empty-mode 1 {ambiguous option "": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option {}}
+pattern-as-mode 1 {bad option "k": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option k}
+bad-regexp 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+bad-regexp-none 0 {} {}
+missing 0 {} {}
+missing-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+scalar 0 {} {}
+scalar-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+empty-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+too-many 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+local 0 {2 k} {}
+trace a {} array
+traced 0 k {}
+trace a {} array
+traced-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+==== 9.1 stdin ====
+all 0 {{} -exact {[k]} k kk {x y}} {}
+glob-default 0 {k kk} {}
+exact 0 k {}
+exact-glob-text 0 {{[k]}} {}
+exact-empty 0 {{}} {}
+exact-missing 0 {} {}
+glob 0 {k kk} {}
+glob-class 0 k {}
+regexp 0 {k kk} {}
+regexp-space 0 {{x y}} {}
+regexp-empty 0 {{} -exact {[k]} k kk {x y}} {}
+prefix 0 k {}
+dynamic-mode 0 {k kk} {}
+mode-as-pattern 0 -exact {}
+bad-mode 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+empty-mode 1 {ambiguous option "": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option {}}
+pattern-as-mode 1 {bad option "k": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option k}
+bad-regexp 1 {cannot compile regular expression pattern: parentheses () not balanced} {REGEXP REG_EPAREN {parentheses () not balanced}}
+bad-regexp-none 0 {} {}
+missing 0 {} {}
+missing-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+scalar 0 {} {}
+scalar-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+empty-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}
+too-many 1 {wrong # args: should be "array names arrayName ?mode? ?pattern?"} {TCL WRONGARGS}
+local 0 {2 k} {}
+trace a {} array
+traced 0 k {}
+trace a {} array
+traced-bad 1 {bad option "-bad": must be -exact, -glob, or -regexp} {TCL LOOKUP INDEX option -bad}

@@ -87,6 +87,22 @@ impl ArrayState {
         *self.searches.get_mut() = Searches::default();
     }
 
+    /// A lookup of `key` that finds no value. C creates the entry and then
+    /// collects it (`TclLookupArrayElement`), which can grow the table and
+    /// ends every search.
+    pub fn look_up_absent(&mut self, key: &[u8]) {
+        if self.order.insert(key) {
+            self.order.remove(key);
+            self.invalidate_searches();
+        }
+    }
+
+    /// The element names in `array names` order, undefined entries included.
+    #[must_use]
+    pub fn ordered_keys(&self) -> Vec<&[u8]> {
+        self.order.keys()
+    }
+
     fn start(&self, name: &str) -> String {
         let mut searches = self.searches.borrow_mut();
         let id = searches.cursors.last().map_or(1, |cursor| cursor.id + 1);
