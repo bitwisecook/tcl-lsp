@@ -1,116 +1,3 @@
-2129	Script encoding is an unmodelled release axis: the front end decodes UTF-8 where Tcl 8.4–8.6 read the system encoding
-2143	A proc materialised from a `subst -nocommands` factory has no span: its W214 is anchored at line 1, column 1
-2189	tclvm: portable package command validation and discovery differ from Tcl 9
-2290	Another W210 false positive
-2299	Security floor does not reach subcommand and command-form hooks: a workspace override can swap `array for`'s lowering hook or drop `string length`'s intrinsic
-2324	A computed command head inside a command substitution is not resolved: `puts [$e configure]` with `$e` a known widget path
-2453	A pack command's declared option relations (W147/W152) read only literal option words, not a proven `$o`
-2543	server: memory grows without bound while open documents are re-analysed after pack changes
-2544	Bytecode: the Tcl 9.1 profile dispatches `try` handlers as 9.0 does; tclsh 9.1 uses a `jumpTableNum`
-2545	Bytecode: codegen corpus matches tclsh on 62/63/64/63 of 72 snippets (8.5/8.6/9.0/9.1)
-2546	server: a request that touches no document can take 18–20 s while many open documents are re-analysed
-2551	Analyse script arguments to procedures that run them (uplevel/eval wrappers)
-2559	Feature request: Persist the workspace index across server restarts (to reduce startup CPU usage)
-2577	False positive T100 diagnostic for numeric comparison in a for loop condition
-2723	Publish versioned non-root CLI images and verify reproducible release builds
-2740	Update Tcl/Tk 9.0 reference toolchains and embedded standard library to 9.0.5
-2741	Match Tcl 9.0.5 regexp and regsub iteration semantics
-2742	Model Tcl 9.0.5 bundled packages and tcltest 2.6 options
-2743	Implement Tcl hexadecimal float formatting and 9.0.5 padding fixes
-2744	Bring free-form clock scan and timezone handling up to Tcl 9.0.5
-2745	Verify Tcl 9.0.5 abstract-list and lset failure parity
-2746	Verify Tcl 9.0.5 leave and leavestep result preservation
-2747	Verify Tcl 9.0.5 interpreter state, alias errors and time-limit callbacks
-2748	Invalidate compiled imported commands when their targets change
-2749	Verify Unicode 18 and tzdata 2026f against Rust data providers
-2750	Audit Tcl 9.0.5 socket, channel and zipfs fixes against runtime capabilities
-2751	Implement Tcl 9.1 positive subst options in both runtimes
-2752	Implement Tcl 9.1 interp set and child variable access
-2753	Implement Tcl 9.1 lfilter and correct its registry synopsis
-2754	Implement Tcl 9.1 monotonic timer commands in both runtimes
-2755	Implement Tcl 9.1 unicode normalization and grapheme operations
-2756	Implement Tcl 9.1 multi-result math commands
-2757	Audit Tcl 9.1 public C API and bootstrap compatibility
-2758	Verify Tcl 9.1 macOS paths and Windows command discovery
-2759	Check Tcl/Tk 9.0.5 widget command contracts
-2911	W140 misses `interp eval` inside a command substitution
-2933	[audit S1] Unify release-specific numeric reads
-2940	[audit S11] Complete interpreter profile and pin inheritance
-2948	[audit P21] Avoid materialising all character units for one string index read
-2949	[audit P22] Make Tcl string first and last scale on repeated prefixes
-2950	[audit P29/P30] Reuse strict parse boundaries during command-at-a-time compilation
-2951	[audit P58] Reuse a line index when advancing standalone source frames
-2955	[audit C218] Bind formal parameters in loadable SpecTcl procedure bodies
-2956	[audit C219] Resolve qualified TclOO helpers at their actual call site
-2957	[audit] Provide command hover for packs with no authored hover block
-2961	[audit P1/P5/P10/P14] Measure and reduce repeated work in multi-file CLI diagnostics
-2962	[audit P4/P17] Use indexed SSA definitions for diagnostic queries
-2963	[audit P6/P18] Reuse positioned variable and existence facts within one diagnostic statement
-2964	[audit P7] Avoid rebuilding export-derived ensemble tables after each proc declaration
-2965	[audit P9] Reuse inherited property sets across configure diagnostics
-2966	[audit P12/P68] Reuse analysed TclOO callback and method reference sites
-2967	[audit P13] Index object-method code lens targets once per request
-2968	[audit P15/P52] Reuse command syntax and registry snapshots across code actions
-2969	[audit P16/P23/P24/P27] Remove repeated whole-unit work in minifier name compaction
-2970	[audit P19] Skip self-call scans when O122 has no tail candidate
-2971	[audit P25] Reuse compilation-unit memo keys in editor checks
-2972	[audit P28/P40] Measure focused report latency with large workspace roots
-2973	[audit P32/P41] Reuse regexp scan plans and shared release-unit projections
-2974	[audit P33/P49] Index package candidates and reuse parsed requirements
-2975	[audit P34/P60] Reuse registry argument roles across script timing and variable analysis
-2976	[audit P35/P36] Reduce duplicate parsing and compilation in Cargo smoke selection
-2977	[audit P37] Drain differential backend output before waiting for child exit
-2978	[audit P38] Profile source compilation during SCF load
-2979	[audit P39] Reuse positioned decomposition for nested template array indices
-2980	[audit P45] Avoid repeated ancestor-prefix work in fresh VM namespaces
-2981	[audit P46] Avoid collecting variable spans for command-only expression queries
-2982	[audit P47/P48/P54] Reuse line indexes and normalized text across document snapshots
-2983	[audit P50] Avoid cooking every channel-write argument for arity checks
-2985	[audit P53] Measure and consolidate shared source-decoder scans
-2986	[audit P55/P56/P59] Measure cold and warm completion syntax capture
-2987	[audit P61] Index registry wildcard imports for scoped highlighting
-2988	[audit P62] Use dense block IDs throughout BPF cycle detection
-2989	[audit P63] Reuse branch and join facts during bytecode return emission
-2990	[audit P64] Use retained word parts for interpolation escape checks
-2991	[audit P67] Explain diagnostic build differences after workspace test runs
-2992	[audit C6/C202/C203/C209/C210] Resolve ensemble subcommands across files and load order
-2993	[audit C7/C201] Identify the actual TclOO configure override in property diagnostics
-2994	[audit C11/C32/C40/C137/C197/C200] Unify TclOO receiver and target facts for editor navigation
-2997	[audit C28/C94/C183/C205/C207] Complete runtime encoding names, source text and channel input parity
-2998	[audit C29/C30] Recheck the remaining upstream TclVM suite failures by release
-2999	[audit C35] Complete release-sensitive binary format behaviour
-3000	[audit C36/C56/C57/C66/C67/C165] Match string command value representation across Tcl releases
-3002	[audit C44/C79/C80/C81/C84/C118] Match package command version, ordering and error parity
-3003	[audit C53/C153] Use release-aware collection command results in constant folding
-3004	[audit C54/C159] Match substitution completion and expression result semantics in the runtimes
-3005	[audit C69/C70/C71/C72/C103] Match interpreter namespace and coroutine publication order
-3006	[audit C73/C100] Keep diagnostic settling and pending-write analysis observable in the editor
-3007	[audit C77/C204] Propagate resolved command identity into nested editor dispatch
-3008	[audit C95/C96/C97/C104/C105/C106/C107/C108/C122/C171] Match runtime script and frame introspection and error metadata
-3010	[audit C141/C149/C179] Preserve native iRules expression and cross-event call semantics
-3011	[audit C144/C145] Recheck runtime numeric and list value conversions in Tcl commands
-3012	[audit C148] Derive Tcltest namespace exports from the shipped package surface
-3014	[audit C160/C208] Respect profile-specific builtin availability in folds and bytecode
-3015	[audit C161] Make cross-version Tcl runtime oracle tests locale-independent
-3016	[audit C182] Use the Tcl release's regexp hex escape grammar
-3017	[audit C193/C194] Make namespace-variable rename consistent before and after workspace indexing
-3018	[audit C196] Require whole-unit call evidence for native integer parameter proofs
-3019	[audit C93/C99] Preserve subcommand completion in nested executable and array-index positions
-3071	TclVM incr parity: 8.4 top-level 32-bit wrap, 8.6 errorCode, 8.4 error wording, literal array-element bytecode
-3074	Background error reports: standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child bgerror, non-error after codes
-3076	A failed array element lookup must end active array searches (both runtimes)
-3077	array parity: names/get order, 8.4 bad-option wording, TclVM 9.x subcommand list, unset trace name via eval
-3083	W210 reports `info exists` as a read when it is nested inside another command substitution
-3084	W210 false positive after a caller-binding `upvar` helper called inside `catch` (#3075 regression)
-3085	Optimiser forwards a global past a call whose callee writes it through a forwarded or computed link name
-3087	O125 sinks a store past a write in the condition or subject of a nested if/switch inside the target arm
-3089	O109 deletes a store before a write in a short-circuited operand of a plain `expr` command
-3093	Extend source-mapped Tcltest analysis after 2.2.8
-3094	Analysis lowerer folds `eval $x` across a later write in the same loop body (missed T100)
-3095	T100 same-frame aliases: drop the own value only behind a proven builtin link (follow-up to #2823)
-3097	Unqualified rename inside namespace eval is keyed as a global rename
-3099	W210 false positive: a computed command call inside a proc does not taint its locals
-3100	W123 and navigation: retirement, rename and import shapes deferred from #3056
 3101	Realm and rename navigation: import, namespace-delete and instance shapes deferred from #3081
 3106	W210 treats a user-defined or unimported `test` command as tcltest
 3108	Factory reachability ignores command-substitution errors at load level and in the factory procedure
@@ -123,8 +10,6 @@
 3124	W210: the #3096 same-command alias recovery covers only the exact proc-first shape
 3125	W210: rebound builtin setters are not resolved inside procs
 3126	W210 false negative: read-before-write missed for some writers and inside expressions
-3131	Miscompile: O126 deletes a caller store read through upvar 1 inside apply
-3132	Miscompile: O126 deletes a store read by an escaped \[set x\] in a quoted script
 3135	Issue reports still carry external content: hover text from outside definitions, guessable fingerprints
 3136	tcl report --replay fails on unchanged reports with relative or outside-linked library paths
 3137	ttk theme settings scripts are not highlighted properly
@@ -141,16 +26,7 @@
 3156	T100 false positive: alias write in a never-run branch or loop (since #3091)
 3157	T100 false positive on Tcl 9: global inside namespace eval treated as a link (since #3091)
 3158	T100 false negative: taint through an upvar 0 alias of an array
-3159	Miscompile: O126 deletes a store read by an array element or escaped $ in a quoted script
-3160	Miscompile: colon-run spellings of one namespace variable treated as different variables
-3161	Miscompile: O112 stops substitution in a quoted switch arm
-3162	Miscompile: O126 deletes a store read by name inside an eval script
-3163	Miscompile: O126 deletes a store whose command raises an error
-3164	minify --compact renames locals but not their reads in quoted scripts
 3165	False call edge from a braced [call p] inside a command substitution (since #3141)
-3166	iRules cross-event reads missed in condition command substitutions and loop conditions; O126 deletes the write
-3167	O124 comments out a proc called from switch, foreach, array index or quoted substitution
-3169	Miscompile: relatively qualified write in a proc not matched with a callee's write; O100 folds the read
 3170	Inline and extract proc do not refuse info level inside apply or namespace eval
 3171	W230 misses an out-of-range read after an earlier word's write, and in subst (since #3151)
 3172	W230 false positive on a braced return or tailcall argument
@@ -172,15 +48,9 @@
 3227	Title: Semantic highlighting incorrectly classifies custom body stub arguments as strings
 3228	W210 false positive: a variable set by an `upvar` helper whose other path raises an error
 3231	f5-query: fetch and push over iControl REST fail with "mutation is disabled" (worked in v2.2.7)
-3236	Miscompile: a renamed `set`, `scan` or `regexp` in a command substitution is not seen as writing its variable
-3237	Miscompile: O109 deletes the store before a direct call that reaches `incr` through two renames or a later alias
-3238	Miscompile: O126 deletes the store read by a renamed `incr` whose variable name is computed
-3239	Miscompile: `rename incr` onto another builtin's name keeps that builtin's variable roles
 3240	Miscompile: O119 packs `set` statements into `foreach` and changes `incr` overflow on Tcl 8.4
-3244	O109 deletes a store a switch arm reads by name when another read is $name
 3247	Runtimes: stdin mode runs a command early when a bracketed {*}{…} list spans lines
 3248	Rename of a procedure, class or method edits the wrong text in a just-edited file and misses files not scanned yet
-3249	W210 false positive: `set ::x` before or in a tcltest body does not count for a later `$x`
 3250	W210 false negative: a constraint that names a variable but does not depend on it hides the read
 3251	W210 false negative: some later `testConstraint` calls are not seen to replace an earlier one
 3252	W210 false negative: a quoted `"unset"` or `"::tcltest::testConstraint"` silences later tests
@@ -195,3 +65,111 @@
 3261	Standalone runtime: a member command from a later release blocks the global `set` and `unset`
 3262	O129 folds a builtin that `coroutine NAME` or `interp create NAME` has replaced
 3263	Rename and Find References miss code inside a SpecTcl pack command's Body argument
+3264	Rename from a caller breaks a file sourced into two namespaces
+3265	W210 false positive: a tcltest body reads a variable written through `upvar 0` or `upvar #0`
+3266	W210 false positive: a tcltest body in a loop reads what the same body set on an earlier pass
+3267	TclVM substitutes `${name}` in text whose `$` and braces were escaped
+3268	Both runtimes report `missing close-bracket` where Tcl reports `extra characters after close-brace`
+3270	W210 false negative: an `upvar` helper that writes a literal silences reads of names it was not given
+3271	Miscompile: a write in the body or template of a nested builtin (`[if 1 {set n 5}]`, `[subst {[incr n]}]`) is not seen
+3272	Miscompile: a computed variable name in `[unset $v]`, `expr "\\$$v"` or a `foreach $v` loop variable does not keep the store it reaches
+3273	Miscompile: O102 forwards the literal of a `set` that no longer runs the builtin
+3274	False W210: `info exists` under another name counts as a read before set (`rename info add; add exists x`)
+3275	W210 false positive: a variable set in a `try ... on ok` handler
+3276	TclVM 8.5/8.6: `missing close-brace` for a multi-line bracket with a non-ASCII quoted word
+3278	Completion offers nothing in quoted words and bracketed namespace eval bodies
+3279	W210 false negative: a helper after nested loops that return, inside `catch`
+3280	W210 inside `catch`: a `for` init that returns, and `finally` after a handler that returns
+3282	Miscompile: the last alias declared for a name decides every call through it (O100 folds a stale constant)
+3283	Miscompile: a renamed or aliased `upvar`, `variable`, `break` or `continue` is not treated as the builtin
+3284	Lost W210 when a rebound `regexp` does not match, a rebound `unset` removes the variable, or the rename is conditional
+3288	W210 false negative: a tcltest body reads a variable an earlier test unset, when top-level code set it first
+3289	Miscompile: O102 writes a forwarded literal at the wrong offset for a read inside a carried script
+3290	W210 false positive: a tcltest body loses an `info exists` guard on an element, or one joined with && or ||
+3291	W210 false negative: a tcltest loop condition that reads `$:::x`
+3293	Miscompile: O126 deletes a local that a callee reads through `upvar` by a computed name or from a command prefix
+3294	Miscompile: a constant is forwarded past a write trace a helper installs with `uplevel #0 [list trace …]`
+3295	tcl opt forwards a stale value past a command substitution in an array index
+3296	Miscompile: a store read only by the text of an unbraced `expr $s` is deleted
+3297	Miscompile: a store read by `upvar 2` in a procedure called from an `apply` body is deleted
+3313	Miscompile: code inside `[catch {…}]` in a condition or word is not seen as reading or maybe-writing a variable
+3321	Tcl 8.4: both runtimes quote `#a` as a list element where Tcl 8.4 does not
+3322	Standalone runtime: `catch {tailcall …}` does not replace the procedure
+3323	Both runtimes: `010 ** 1` is converted, but Tcl returns the operand unchanged
+3327	`tcl minify` turns an invalid script into one that runs or fails differently
+3328	Miscompile: O119 loses the value of a script that ends in packed `set` statements (2.2.8)
+3332	A `$` before a `"` inside a word (`x"$"`) swallows the following text
+3337	Miscompile and false W220: a variable read in the array index of a `return` value is not counted as read
+3338	Miscompile: O125 sinks a `set` past an unbraced `if $cond` that reads it
+3340	Miscompile: an unbraced elseif condition is treated as if it ran only when reached
+3341	Miscompile: foreach with a computed variable name does not invalidate that variable
+3343	Miscompile: a variable a nested command binds itself (`[foreach n …]`, `[try … on error {m} …]`, `[dict with d …]`) is not seen as written
+3344	Miscompile: a nested script the substitution walk cannot locate is taken to write nothing (`[if {*}{1 {incr n}}]`, `[subst $o {[incr n]}]`)
+3345	Miscompile: a write in the text of an unbraced expression (`expr $c`, `if $c`, `[while $c {}]` with `c` = `[incr n] < 3`) is not seen
+3346	Miscompile: `global` or `upvar` in the body of a nested command does not link the variable (`[if 1 {global g}]`)
+3347	Miscompile: a write through a procedure or another frame from inside a nested command is not seen (`[eval {setn}]`, `[uplevel #0 {…}]`, `[apply …]`)
+3348	Wording: rewriting % and ** in an expression changes the error text for a bad operand
+3353	Miscompile: TclVM splits a nested command at a blank inside `$a(x y)` or `${o p}`
+3354	Miscompile: O104 and O130 write a variable name that holds a space without its braces
+3355	Miscompile: O102, O109 and O129 fold `errorInfo` and `errorCode` across a command that fails
+3356	Miscompile: O100 folds the loop variable of `foreachLine` to the file name
+3358	Miscompile: an iRules variable read in a later event inside `[catch {…}]` in a condition, or in `after`, is deleted
+3359	A `"` inside `${…}` or `$a(…)` ends the quoted word around it
+3361	Miscompile: O100 gives a variable read before it is set the constant it gets later
+3363	TclVM: `yield` in a `dict for` or `dict with` body with an `if` fails with "C stack busy"
+3364	TclVM: `tailcall` in a `dict for` or `dict with` body fails
+3366	TclVM: lrepeat 0 returns an empty list under Tcl 8.5, where tclsh raises
+3368	Miscompile: O109 deletes a store that is read only in `return [proc [expr {…}]]`
+3369	Miscompile: a command name held in a variable (`$c 1 {…}`) is not seen as reading a caller's local (O125, O126)
+3370	Miscompile: O119 packs top-level `set`s into an `lassign` that O109 and O102 then remove
+3371	Miscompile: O109 deletes a store before `[break]` or `[if 1 {break}]` in a loop
+3372	Miscompile: `set \\x6e 5` is not seen as writing `n`
+3373	W210 false negative: `regsub b $n X n` and `lassign $n n` read an unset variable
+3375	Miscompile: O126 deletes an array element that is read through an escaped index
+3376	TclVM: a backslash escape after a bare `$` is not decoded
+3377	TclVM: a word made of `[…]` and another substitution is split wrongly
+3378	TclVM: `switch` on an unset element with a computed key runs `default`
+3379	TclVM: `return -code break` in a substitution inside a word does not end the procedure
+3381	Miscompile: a computed variable name in a nested script (`[catch {set $n} v]`) is not seen as a read
+3383	Miscompile: a variable name written with a backslash escape is not seen as that variable (O100, O109)
+3385	Miscompile: O122 loops for ever when a procedure redefines itself through a computed name and then calls itself
+3386	Miscompile: O125 moves a `set` whose value can raise into a branch, so the error is lost
+3387	TclVM: an array index in an expression read at run time (`expr $e`) is not substituted
+3390	Miscompile: an iRules variable kept for the next request on the connection is deleted
+3393	Miscompile: `call p v` in an iRule deletes the variable the proc reads through `upvar`
+3394	Miscompile: O126 deletes a local that a method called through `my` reads with `upvar` or `uplevel`
+3395	TclVM: `${a($i)}` substitutes the index
+3396	TclVM: `expr` accepts two adjacent `[…]` operands with no operator
+3397	iRules: a read in a later event through a link, a computed name or an array query is not seen (O126, W211)
+3400	Miscompile: a variable name written with an escaped space or punctuation (`set a\\ b 5`) is not seen as that variable
+3401	Miscompile: a write through `upvar 0` in a `catch` body is lost when the body also holds a nested script
+3403	Miscompile: O109 deletes a scalar store before `array set` on the same name, which fails on a scalar
+3404	W210 false negative: reads near a nested script that is run-time data or may not run (known limit of the nested-write fix)
+3405	Miscompile on Tcl 8.4: `set k 0` is deleted before `$d([incr k])` in an expression
+3406	Miscompile: a global that a procedure reads through the text of its argument (`if $c`, `eval $c`) is deleted at the top level
+3407	Miscompile: code in a script argument that is not lowered (`time`, `dict with`, `namespace eval`, `uplevel #0`, `switch -matchvar`) is not seen as reading a variable
+3408	Miscompile: a value is taken for a number although an option in a variable or a trace gives it other text (`lsearch $o …`, a read trace set by a procedure)
+3409	Miscompile: `tcl minify --compact --dialect jim` renames a local but not its use in `$(…)`
+3411	Optimiser: a braced script passed to an `uplevel 1 $body` helper corrupts the file, and one caller rewrites a shared helper (2.2.8)
+3412	A namespace with `namespace ensemble create` makes the optimiser distrust every builtin in it
+3413	W210 false negative: an iRule handler that reads before any store is silent when a later handler reads the same variable after it
+3415	Optimiser: a store is deleted before a loop jump made by computed code, a callback, a trace or a forwarded method
+3416	Optimiser: a read is folded although a helper put a write trace on the variable
+3420	Miscompile: under Jim the optimiser does not see that `[set x 7]` or `lassign` writes its variable (O100, O102)
+3421	False E002/E003 on a call of a coroutine or child interpreter that has a builtin's name
+3422	Miscompile: a store is deleted (O108) while the store that reads it is kept, because of a rewrite in another procedure
+3423	Miscompile: O109 deletes a store that is read only in a braced word of a multi-word `expr` (`expr {$k} + 1`)
+3425	Miscompile: O109 empties a `try` body whose result an `on ok` variable receives
+3426	Miscompile: `expr` identities change how a number is spelled (`0x10 ** 1`, `0 + 010`)
+3436	Miscompile: a global written through `upvar 0 ::name`, or through `upvar #0` in `if {[catch {f}]}`, keeps its old value
+3437	Miscompile: `upvar $level n m` with a computed level that selects the current frame is not seen as an alias of `n`
+3439	Miscompile and false W220: O109 deletes a store that only the index of an array write reads (`set arr($i) 1`)
+3441	Miscompile: a store is moved past a condition that calls a procedure whose `upvar` is run by `eval` or `uplevel 0`
+3443	TclVM miscompile: `dict update` with commands after a `return` in its body fails with a stack underflow
+3444	Miscompile: a store read only by `\\[set v\\]` in a quoted `switch` clause list is deleted (O109)
+3446	Miscompile: O109 deletes a store read in `[expr {…}]` in an `incr` amount or a `foreach` list
+3447	Miscompile: O126 deletes an array that only `array for` reads (Tcl 9.0)
+3450	Miscompile: a `proc` in the body of a nested builtin (`[if 1 {proc llength …}]`) does not stop folding of the builtin
+3451	Miscompile: `[array exists a]` in a condition folds to 0 after `incr a($i)`, a loop or a `catch` that binds an element with a computed key
+3452	Miscompile: O124 comments out a proc that an iRule runs with `call $name`
+3453	Miscompile: O126 deletes an iRule variable that another iRule on the same virtual server reads

@@ -4,7 +4,7 @@ Continue the post-v2.2.5 issue audit in `bitwisecook/tcl-lsp`. Start with struct
 
 Fetch `origin/rust` and `origin/codex/audit-checkpoint-166b8926`. Read the current `AGENTS.md` in the product checkout. Read `TODO.md`, `status.json`, `findings.json`, `worktrees.tsv`, and the relevant notes in the audit branch. Use the audit branch for the tracker and receipts. Start product changes on a new session branch from current `origin/rust`. Apply archived drafts only after checking their base, scope and test status.
 
-See [the release plan](notes/release-2.2.8/PLAN.md) and [the residual issue index](notes/residual-issues.md) for the current queue. Keep the earlier exclusions and holds on #2290, #2324, #2453, #2544, #2551, #2559, #2577, #2779 and #2787. Leave #2425 and PR #2773 with their new owner. Check the tracker and GitHub before taking an issue.
+See [the release plan](notes/release-2.2.8/PLAN.md) and [the residual issue index](notes/residual-issues.md) for the current queue. Keep the earlier exclusions and holds on #2290, #2324, #2453, #2551, #2559, #2577, #2779 and #2787. Leave #2425 and PR #2773 with their new owner. Check the tracker and GitHub before taking an issue.
 
 1. Refresh new issues and their status against GitHub. Use one visible 1–3 word status per issue and per finding. Keep exact repros and commands in issue notes, and keep GitHub comments and labels current. Transcribe screenshot code as fenced blocks and describe the highlighted text and IntelliSense behaviour.
 2. Use the structural follow-ups in the release plan and residual index to choose the next issue. Check current ownership and evidence before starting a historical draft.

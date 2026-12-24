@@ -8,6 +8,10 @@ The release audit started with the tcltest re-check, then worked through miscomp
 
 The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current evidence and deferral reasons for #2117 and #2912–#2915.
 
+## State at the stop of 24 December
+
+All chunks stopped on 24 December by order of the maintainer, with everything pushed. `rust` is `b1337f041`, and 61 issues block 2.2.8. The order in which to resume, the merge batches and the branch heads are in `PROMPTS.md` on `coord/whiteboard`. The questions for the maintainer are at the end of Decisions on the board. The BIG-IP lab questions are in [bigip-questions](bigip-questions/README.md). The steward's program sets are in [validation/steward](validation/steward/README.md).
+
 ## 1. External reports (people other than the maintainer)
 - **#2117** (torbenmu): closed on GitHub on 2026-12-11 after #2917 cleared both original screenshots, with replays posted on 12 and 14 December. The imported and qualified early-read controls still miss W210; that residual is tracked on open #2913 and #2915 under chunk 02. Deferred with #2913 and #2915 pending ordered, source-mapped reads and bindings for registry-selected tcltest scripts. The shared owner is `crate::realm::HeadVerdict` (S16) and the tcltest registry spec. [Re-check and controls](tcltest-baseline/README.md) **2026-12-17:** #3066 (chunk 02) merged at `e8bf0787`; the imported and qualified early-read controls now report W210 (100 Tcltest comparisons, zero suppressed rows), replayed on a clean build. **Independent validation of #3066: PARTIAL** ([report](validation/chunk-02-2959/REPORT.md)). New W210 false positives in tcltest scripts [#3102](https://github.com/bitwisecook/tcl-lsp/issues/3102), [#3103](https://github.com/bitwisecook/tcl-lsp/issues/3103), [#3104](https://github.com/bitwisecook/tcl-lsp/issues/3104) and a regression [#3105](https://github.com/bitwisecook/tcl-lsp/issues/3105); older [#3106](https://github.com/bitwisecook/tcl-lsp/issues/3106). The maintainer made #3102–#3105 (2.2.8) on 17 December. The fixes and merged replays are recorded below.
 - **#2733** (00mfg): verified complete and closed after #2928 merged at `d3f6e2d34`. The four completion contexts and both original iRules screenshot positions pass on a clean build of merged `rust`. All 78 fresh CLI and settled LSP comparisons, six regression tests and 110 Tcl reference executions passed. [Reported positions and Tcl controls](2733/README.md) [Verification comment](https://github.com/bitwisecook/tcl-lsp/issues/2733#issuecomment-7669910853)
@@ -152,6 +156,6 @@ The earlier clean local `2.2.8-rc.1+gc66259ff` replay covered 28 reports, 405 pr
 The [residual issue index](../residual-issues.md) links the remaining correctness, performance and structural work to GitHub.
 
 ## Blocked
-- #2324, #2453 and #2544: need a design decision.
+- #2324 and #2453: need a design decision. (#2544: the maintainer decided on 24 December to do it before 2.2.8. Owner: chunk 13.)
 - #2551: needs group 8's caller-frame slice.
 - #2577: waiting on the reporter.
