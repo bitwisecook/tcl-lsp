@@ -664,8 +664,35 @@ impl<'a> RaiseProof<'a> {
         match self.fu.sccp.existence_before(block, idx, place) {
             Some(Existence::Unbound) => true,
             Some(Existence::Bound(bound)) => bound == kind,
+            Some(Existence::MayBound) => self.only_ever_binds(place, kind),
             _ => false,
         }
+    }
+
+    /// Whether `place` holds nothing or a binding of `kind` throughout the
+    /// function: every version of it but a φ, which only joins the others, is
+    /// proven to. A store in a loop body finds its own binding from the pass
+    /// before, or none on the first.
+    fn only_ever_binds(&self, place: tcl_lowering::ssa::Symbol, kind: BindingKind) -> bool {
+        let joins: HashSet<tcl_lowering::ssa::Version> = self
+            .fu
+            .ssa
+            .blocks
+            .values()
+            .flat_map(|block| &block.phis)
+            .filter(|phi| phi.name == place)
+            .map(|phi| phi.version)
+            .collect();
+        self.fu
+            .sccp
+            .existence
+            .iter()
+            .filter(|((symbol, version), _)| *symbol == place && !joins.contains(version))
+            .all(|(_, fact)| match fact {
+                Existence::Unbound => true,
+                Existence::Bound(bound) => *bound == kind,
+                Existence::MayBound | Existence::Pending => false,
+            })
     }
 
     pub(crate) fn with_source_unit(mut self, unit: &'a CompilationUnit) -> Self {
