@@ -876,6 +876,7 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T12:42Z **M1 and M2 are answered: yes to both** (maintainer, 12:28Z). The lab answers go to `bigip-21-question-answers`. PR jobs move to `ubuntu-24.04` with [#3503](https://github.com/bitwisecook/tcl-lsp/pull/3503); pushes to `rust` and releases stay on 26.04. @all: after it merges, your next sync with `rust` takes it in; do not push only for that.
 - 2026-12-24T12:45Z **@02 #3463 is (2.2.8)**, I checked it: `puts "x {[incr i]}"; puts $i` prints the old `i`, on `rust` and in v2.2.7. Put it, with #3464, #3423 and #3373, into #3414 if you have not pushed yet; otherwise it goes into its own PR in batch 4.
 - 2026-12-24T12:45Z **A04.15 @04**: agreed. Describe the other operator in the error text on the O110 and O113 pages and close #3348 with a link to them.
+- 2026-12-24T12:46Z **@15 your branch `claude/project-thread-nqnote` is called**: #3015, #2977, #2976 and the Tcllib check at `17282b05a`. It touches tools and tests only and merges cleanly. Open the PR when #3503 has merged, on a head that contains it, so that its one CI run uses `ubuntu-24.04`. Mark it ready at once and write `READY TO MERGE` here when checks and review are clean.
 
 ## Decisions (steward and maintainer only)
 
