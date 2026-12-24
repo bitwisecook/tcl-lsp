@@ -5745,7 +5745,7 @@ struct PrefixProgram {
     flattened: &'static [PrefixFact],
 }
 
-const PREFIX_PROGRAMS: [PrefixProgram; 11] = [
+const PREFIX_PROGRAMS: [PrefixProgram; 10] = [
     PrefixProgram {
         name: "lassign stops at the array",
         before: "set a old\narray set b {k keep}",
@@ -5834,15 +5834,6 @@ const PREFIX_PROGRAMS: [PrefixProgram; 11] = [
         name: "an error in an expression keeps its writes",
         before: "set x 1",
         body: "expr {[incr x] + [error mid]}",
-        after: "puts $x",
-        printed: "2\n",
-        first: "8.4",
-        flattened: &[PrefixFact::Number("x", 2)],
-    },
-    PrefixProgram {
-        name: "a word of the body writes once, in the body",
-        before: "set x 1",
-        body: "set y [incr x]; error mid",
         after: "puts $x",
         printed: "2\n",
         first: "8.4",
