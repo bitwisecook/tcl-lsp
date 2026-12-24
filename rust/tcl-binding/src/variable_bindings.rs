@@ -878,10 +878,16 @@ fn refresh_source_context(state: &mut ResolveContext, statement: &Statement, cfg
     }) {
         return;
     }
+    // The effects of a loop's condition sit at the condition, and its variables
+    // resolve as they do for the loop command.
+    let owner = cfg
+        .condition_owners
+        .get(&statement.span())
+        .map_or_else(|| statement.span(), |owner| owner.command);
     let site = cfg
         .command_binding_sites
         .iter()
-        .find(|site| site.span == statement.span());
+        .find(|site| site.span == owner);
     if let Some(context) = site.and_then(|site| site.variable_context.as_ref()) {
         replace_source_context(state, context);
         return;

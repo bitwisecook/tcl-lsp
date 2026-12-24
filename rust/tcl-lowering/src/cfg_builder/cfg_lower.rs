@@ -72,7 +72,7 @@ impl CfgBuilder<'_> {
                 // the guarded body is not flagged read-before-set (W210), and
                 // its reads so the store feeding an `[incr n]` there is not
                 // taken for a dead one.
-                self.push_condition_effects(&clause.condition, *span, &dispatch);
+                self.push_condition_effects(&clause.condition, *span, *span, &dispatch);
             }
             let then_block = self.new_block("if_then");
             let next_dispatch = self.new_block("if_next");

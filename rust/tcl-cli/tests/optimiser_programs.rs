@@ -190,7 +190,10 @@ fn a_body_with_several_callers_folds_its_own_constants() {
     // 8.4 keeps the operand: its parse of `1` leaves no number object to prove.
     for release in ["8.5", "8.6", "9.0", "9.1"] {
         let rewritten = optimised(source, &format!("tcl{release}")).expect("a rewrite");
-        assert!(rewritten.contains("if {1} {puts 3}"), "{release}: {rewritten}");
+        assert!(
+            rewritten.contains("if {1} {puts 3}"),
+            "{release}: {rewritten}"
+        );
         assert!(rewritten.contains("if {$c == 1}"), "{release}: {rewritten}");
     }
 }
@@ -231,6 +234,33 @@ fn a_loop_that_never_runs_keeps_the_values_after_it() {
         for release in RELEASES {
             let rewritten = optimised(&source, &format!("tcl{release}")).expect("a rewrite");
             assert!(rewritten.contains("; puts 1"), "{release}: {rewritten}");
+        }
+    }
+}
+
+#[test]
+fn loops_that_test_a_command_keep_their_programs_alike() {
+    assert_programs_run_alike(include_str!("fixtures/optimiser/command_conditions.txt"));
+}
+
+/// A loop that tests a command's result keeps what neither the command nor
+/// the body can change.
+#[test]
+fn a_loop_testing_a_command_keeps_the_values_it_leaves_alone() {
+    for test in [
+        "while {[gets stdin line] >= 0} {puts $line}",
+        "while {[eof stdin]} {puts $x}",
+        "while {![eof stdin]} {gets stdin line}",
+        "for {set i 0} {$i < [clock seconds]} {incr i} {break}",
+        "for {set i 0} {[eof stdin]} {incr i} {puts $x}",
+    ] {
+        let source = format!(
+            "set x 1; set s [clock seconds]; if {{$s == $x}} {{puts y}}; {test}; puts $x\n"
+        );
+        for release in RELEASES {
+            let rewritten = optimised(&source, &format!("tcl{release}")).expect("a rewrite");
+            assert!(rewritten.contains("{$s == 1}"), "{release}: {rewritten}");
+            assert!(rewritten.contains("; puts 1\n"), "{release}: {rewritten}");
         }
     }
 }
