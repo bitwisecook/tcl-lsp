@@ -426,17 +426,26 @@ impl Vm {
         id: InterpId,
         rest: &[Value],
     ) -> Completion<Value> {
-        let (ltype, opts) = match rest {
-            [ltype, opts @ ..] => (ltype.to_str().to_string(), opts.to_vec()),
-            _ => {
-                return self.child_wrong_arguments(name, b"limit limitType ?-option value ...?");
-            }
+        use tcl_cmd_core::interp_limit;
+        let version = self.runtime_version();
+        let [kind, opts @ ..] = rest else {
+            let usage = [b"limit ".as_slice(), interp_limit::type_usage(version)].concat();
+            return self.child_wrong_arguments(name, &usage);
+        };
+        let limit = match interp_limit::LimitType::from_word(&kind.string_bytes()) {
+            Ok(limit) => limit,
+            Err(error) => return crate::command::completion_from_cmd_error(self, error),
         };
         if !self.interp_alive(id) {
             return self.child_interpreter_not_found(name);
         }
-        match self.in_interp(id, |vm| vm.limit_apply(&ltype, &opts)) {
-            Ok(v) => ok(v),
+        match self.limit_apply(id, limit, opts) {
+            Ok(Some(value)) => ok(value),
+            Ok(None) => {
+                let kind = kind.string_bytes();
+                let usage = [b"limit ", &*kind, b" ", interp_limit::option_usage(version)].concat();
+                self.child_wrong_arguments(name, &usage)
+            }
             Err(error) => crate::command::completion_from_cmd_error(self, error),
         }
     }

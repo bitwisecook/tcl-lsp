@@ -206,8 +206,13 @@ fn cmd_after(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             Err(completion) => return completion,
         };
         if args.len() == 1 {
-            std::thread::sleep(ms);
-            return ok(Value::empty());
+            let now = std::time::Instant::now();
+            let end = now
+                .checked_add(ms)
+                .unwrap_or_else(|| now + Duration::from_secs(u64::from(u32::MAX)));
+            return vm
+                .sleep_within_limit(end)
+                .unwrap_or_else(|| ok(Value::empty()));
         }
         let reported = if ms.is_zero() && p.zero_timer_reports_idle() {
             EventKind::Idle
@@ -474,7 +479,7 @@ fn cmd_vwait(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     let mut completion = None;
     while !flag.get() {
-        if vm.events.is_empty() && !vm.thread.awaits_reply() {
+        if vm.events.is_empty() && !vm.thread.awaits_reply() && vm.time_until_limit().is_none() {
             completion = Some(failure(
                 vm,
                 ValueError::CommandProtocolUnavailable("host event-source inventory"),
@@ -484,6 +489,12 @@ fn cmd_vwait(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         process_one(vm);
         if let Some(c) = vm.refused_completion() {
             completion = Some(c);
+            break;
+        }
+        if let Some(exceeded) = vm.check_time_limit() {
+            queue_background_error(vm, exceeded, Some(b"\n    (while waiting for event)"));
+            let error = tcl_cmd_core::interp_limit::wait_error(vm.runtime_version());
+            completion = Some(crate::command::completion_from_cmd_error(vm, error));
             break;
         }
     }
@@ -591,7 +602,8 @@ fn process_one(vm: &mut Vm) {
     if service_ready(vm, false) {
         return;
     }
-    if let Some(remaining) = vm.events.next_due(now(vm)) {
+    let due = vm.events.next_due(now(vm));
+    if let Some(remaining) = due.into_iter().chain(vm.time_until_limit()).min() {
         std::thread::sleep(remaining.min(Duration::from_millis(50)));
         service_ready(vm, false);
     } else if vm.thread.awaits_reply() {
@@ -717,19 +729,31 @@ fn run_background_handler(vm: &mut Vm, owner: InterpId, report: BackgroundReport
         }
     };
     let alive = vm.interp_alive(owner);
+    let mut exceeded = None;
     if alive && is_default_handler(vm, &words) {
-        return run_bgerror(vm, &report);
+        exceeded = vm.check_script_limits();
+        if exceeded.is_none() {
+            return run_bgerror(vm, &report);
+        }
     }
+    let native = !alive || exceeded.is_some();
+    let silent = exceeded.is_some() && vm.runtime_version() < tcl_dialect::TclVersion::V8_6;
     words.push(report.message);
     words.push(report.options);
-    let completion = if alive {
+    let completion = if let Some(exceeded) = exceeded {
+        exceeded
+    } else if alive {
         invoke_global(vm, &words)
     } else {
         err("attempt to call eval in deleted interpreter")
     };
-    if completion.code == Code::Error && vm.refused_completion().is_none() && !vm.is_safe() {
+    if completion.code == Code::Error
+        && !silent
+        && vm.refused_completion().is_none()
+        && !vm.is_safe()
+    {
         let message = completion.result.string_bytes();
-        if !alive {
+        if native {
             let command = Value::list(words);
             vm.log_command_info_with_context(command.string_bytes(), command, &*message, 0);
         }

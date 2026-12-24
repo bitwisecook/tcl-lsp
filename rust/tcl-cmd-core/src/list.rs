@@ -247,6 +247,35 @@ pub fn lreverse<O: ValueOps>(ops: &mut O, value: &O::Value) -> Result<O::Value, 
     Ok(ops.new_list(elems))
 }
 
+/// `lremove list ?index ...?`: `list` without the elements at `indices`, where
+/// an index outside the list removes nothing.
+pub fn lremove<O: NativeIndexOps>(
+    ops: &mut O,
+    value: &O::Value,
+    indices: &[O::Value],
+) -> Result<O::Value, CmdError> {
+    let elements = ops.list_elements(value)?;
+    if indices.is_empty() {
+        return Ok(value.clone());
+    }
+    let mut removed = vec![false; elements.len()];
+    for index in indices {
+        let index = index::resolve_value(ops, index, elements.len())?;
+        if let Some(slot) = usize::try_from(index)
+            .ok()
+            .and_then(|index| removed.get_mut(index))
+        {
+            *slot = true;
+        }
+    }
+    let kept = elements
+        .into_iter()
+        .zip(removed)
+        .filter_map(|(element, removed)| (!removed).then_some(element))
+        .collect();
+    Ok(ops.new_list(kept))
+}
+
 /// Return the selected command usage on an arity failure, before reading the count.
 #[must_use]
 pub fn lrepeat_usage_error(argc: usize, c_version: Option<TclVersion>) -> Option<&'static str> {

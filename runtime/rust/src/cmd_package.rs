@@ -591,7 +591,7 @@ fn package_lookup(
         }
     }
     let name = word!(interp, protocol, name_obj);
-    match check_provided(interp, &name, exact, &requirements, protocol, release, load) {
+    match check_provided(interp, &name, exact, &requirements, protocol, release) {
         Some(Ok(version)) => {
             return publish_version(interp, protocol, &name, &version);
         }
@@ -642,7 +642,7 @@ fn package_lookup(
     interp.packages.borrow_mut().entry_order.insert(&name);
     for attempt in 0..2 {
         if attempt == 1 && !release.loads_package_after_unknown_provides() {
-            match check_provided(interp, &name, exact, &requirements, protocol, release, load) {
+            match check_provided(interp, &name, exact, &requirements, protocol, release) {
                 Some(Ok(version)) => {
                     return publish_version(interp, protocol, &name, &version);
                 }
@@ -811,7 +811,7 @@ fn package_lookup(
             }
         }
     }
-    match check_provided(interp, &name, exact, &requirements, protocol, release, load) {
+    match check_provided(interp, &name, exact, &requirements, protocol, release) {
         Some(Ok(version)) => return publish_version(interp, protocol, &name, &version),
         Some(Err(code)) => return code,
         None => {}
@@ -879,7 +879,6 @@ fn check_provided(
     requirements: &[Vec<u8>],
     protocol: NativePackageProtocol,
     release: TclVersion,
-    load: bool,
 ) -> Option<Result<Vec<u8>, Code>> {
     let version = interp.packages.borrow().provided.get(name)?.clone();
     let satisfied = requirements.is_empty()
@@ -902,18 +901,11 @@ fn check_provided(
     ]
     .concat();
     append_requirements(&mut message, exact, requirements, release);
-    Some(Err(if load {
-        package_error_effect(interp, &message, protocol.conflict_error_code_update())
-    } else {
-        package_error_effect(
-            interp,
-            &message,
-            protocol.failure_error_code_update(
-                tcl_native_model::native_package::NativePackageFailure::PresentMissing,
-                name,
-            ),
-        )
-    }))
+    Some(Err(package_error_effect(
+        interp,
+        &message,
+        protocol.conflict_error_code_update(),
+    )))
 }
 
 fn ifneeded(

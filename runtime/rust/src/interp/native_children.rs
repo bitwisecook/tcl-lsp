@@ -131,7 +131,12 @@ impl Interp {
         }
     }
 
-    fn transfer_child_completion(&mut self, result: obj::Owned, options: obj::Owned) -> Code {
+    fn transfer_child_completion(
+        &mut self,
+        result: obj::Owned,
+        options: obj::Owned,
+        withholds_traceback: bool,
+    ) -> Code {
         use tcl_cmd_core::return_options::{self, ReturnOptionsPurpose};
         let (mut ops, protocol) = match crate::return_options::NativeReturnOps::selected(self) {
             Ok(selected) => selected,
@@ -139,7 +144,12 @@ impl Interp {
         };
         let purpose = ReturnOptionsPurpose::InternalDictionary;
         let prepared = return_options::prepare_option_pairs(&mut ops, protocol, &options, purpose)
-            .and_then(|pairs| {
+            .and_then(|mut pairs| {
+                if withholds_traceback {
+                    pairs.pairs.retain(|pair| {
+                        !tcl_cmd_core::interp::TRACEBACK_OPTIONS.contains(&pair.key_bytes.as_ref())
+                    });
+                }
                 return_options::prepare_return_pairs(
                     &mut ops,
                     protocol,
@@ -225,8 +235,10 @@ impl Interp {
         if path.is_empty() {
             return Some(call(self));
         }
-        let outcome = self.with_child_path(path, |child| child.complete_for_caller(call))?;
-        Some(self.adopt_completion(outcome))
+        let (outcome, safe) = self.with_child_path(path, |child| {
+            (child.complete_for_caller(call), child.is_safe())
+        })?;
+        Some(self.adopt_completion(outcome, safe))
     }
 
     /// Run `call` here for another interpreter: its result and return options,
@@ -285,13 +297,24 @@ impl Interp {
         call: impl FnOnce(&mut Self) -> Code,
     ) -> Code {
         let outcome = target.complete_for_caller(call);
-        self.adopt_completion(outcome)
+        let safe = target.is_safe();
+        self.adopt_completion(outcome, safe)
     }
 
-    fn adopt_completion(&mut self, outcome: Result<(obj::Owned, obj::Owned), Self>) -> Code {
+    /// Take the completion of an interpreter that is `safe` or trusted.
+    fn adopt_completion(
+        &mut self,
+        outcome: Result<(obj::Owned, obj::Owned), Self>,
+        safe: bool,
+    ) -> Code {
         match outcome {
             Ok((result, options)) => {
-                let code = self.transfer_child_completion(result, options);
+                let withholds_traceback = self.is_safe()
+                    && !safe
+                    && self
+                        .runtime_version()
+                        .withholds_traceback_from_safe_interpreters();
+                let code = self.transfer_child_completion(result, options, withholds_traceback);
                 if code == Code::Error {
                     self.publish_c84_child_error();
                 }

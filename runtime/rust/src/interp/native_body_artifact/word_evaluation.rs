@@ -67,7 +67,14 @@ impl Interp {
             }
             // An embedder's limits hold for a command this body runs without
             // a dispatch, as C counts a compiled command where it starts.
-            if let Some(code) = self.charge_tick() {
+            if let Some(code) = self.limit_check_tick() {
+                self.log_evaluated_command_bytes(
+                    line_of(
+                        artifact.image.bytes(),
+                        command.source_extent.start() as usize,
+                    ),
+                    &artifact.image.bytes()[command.source_extent.as_range()],
+                );
                 return code;
             }
             if let Some(code) = self.poll_cancellation() {

@@ -22,6 +22,7 @@ use crate::interp::native_arguments::OriginalArguments;
 use crate::interp::{drop_fresh, Code, Interp};
 use crate::obj;
 use crate::obj::TclObj;
+use tcl_cmd_core::interp_limit::{self, LimitRequest};
 use tcl_syntax::value::ValueOps;
 
 /// `interp target path alias` — the interp-path (from this interp) to the
@@ -363,35 +364,36 @@ fn interp_limit_original(
 ) -> Code {
     // argv = [interp, limit, path, limitType, opts…]
     if argv.len() < 4 {
-        return interp.wrong_args(b"interp limit path limitType ?-option value ...?");
+        let usage = [
+            b"interp limit path ".as_slice(),
+            interp_limit::type_usage(interp.runtime_version()),
+        ]
+        .concat();
+        return interp.wrong_args(&usage);
     }
     // Validate the limit type before the current-interp guard so a bad type is
     // reported ahead of the inaccessibility error (interp-35.3 vs .23).
-    if let Err(m) = interp.native_static_option_index(
-        argv[3],
-        crate::interp::LIMIT_TYPES.names(),
-        false,
-        "limit type",
-    ) {
-        return interp.report_cmd_error(m);
-    }
+    let limit = match arguments
+        .bytes(3)
+        .and_then(|word| interp_limit::LimitType::from_word(&word))
+    {
+        Ok(limit) => limit,
+        Err(error) => return interp.report_cmd_error(error),
+    };
     let path = match interp_path(interp, argv[2]) {
         Ok(path) => path,
         Err(code) => return code,
     };
-    if path.is_empty() {
-        return interp.set_error(b"limits on current interpreter inaccessible");
-    }
-    let ltype = match arguments.bytes(3) {
-        Ok(bytes) => bytes,
-        Err(error) => return interp.report_cmd_error(error),
-    };
-    let opts: Vec<*mut TclObj> = argv[4..].to_vec();
-    match interp.with_child_path(&path, |c| c.limit_apply(&ltype, &opts)) {
-        Some(Ok(o)) => {
-            interp.set_result(o);
+    match interp.limit_apply(&path, limit, &argv[4..]) {
+        Some(Ok(LimitRequest::Answer(value))) => {
+            interp.set_result(value);
             Code::Ok
         }
+        Some(Ok(_)) => interp.wrong_args_for_prefix(
+            argv,
+            4,
+            interp_limit::option_usage(interp.runtime_version()),
+        ),
         Some(Err(error)) => interp.report_cmd_error(error),
         None => not_found_original_path(interp, argv[2]),
     }

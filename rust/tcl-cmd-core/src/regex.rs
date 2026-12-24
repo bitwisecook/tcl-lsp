@@ -437,7 +437,7 @@ impl From<crate::CmdError> for RegexError {
 }
 
 /// The `REG_*` name `regerror` gives each compile failure (`regerrs.h`),
-/// keyed by its message.
+/// keyed by the message the regular-expression engine reports.
 const REG_ERROR_NAMES: &[(&str, &str)] = &[
     ("invalid regexp (reg version 0.8)", "REG_BADPAT"),
     ("invalid collating element", "REG_ECOLLATE"),
@@ -451,13 +451,24 @@ const REG_ERROR_NAMES: &[(&str, &str)] = &[
     ("invalid character range", "REG_ERANGE"),
     ("out of memory", "REG_ESPACE"),
     ("invalid quantifier operand", "REG_BADRPT"),
-    ("\"cannot happen\" -- you found a bug", "REG_ASSERT"),
+    ("\"can't happen\" -- you found a bug", "REG_ASSERT"),
     ("invalid argument to regex function", "REG_INVARG"),
     ("character widths of regex and string differ", "REG_MIXED"),
     ("invalid embedded option", "REG_BADOPT"),
-    ("regular expression is too complex", "REG_ETOOBIG"),
+    ("nfa has too many states", "REG_ETOOBIG"),
     ("too many colors", "REG_ECOLORS"),
 ];
+
+/// The text `version` gives the failure `name`, where releases differ from
+/// what the engine reports.
+fn release_error_text(version: TclVersion, name: &str) -> Option<&'static str> {
+    match name {
+        "REG_BADRPT" if version < TclVersion::V9_0 => Some("quantifier operand invalid"),
+        "REG_ASSERT" if version >= TclVersion::V9_0 => Some("\"cannot happen\" -- you found a bug"),
+        "REG_ETOOBIG" if version >= TclVersion::V8_6 => Some("regular expression is too complex"),
+        _ => None,
+    }
+}
 
 /// The outcome of [`regexp`] for the adapter to apply (var writes stay in the
 /// adapter — they are Family-B state).
@@ -867,6 +878,18 @@ impl SearchFrom {
     }
 }
 
+/// Where `regexp -all` searches next after a search from `offset` matched
+/// `so..eo`. It steps past a zero-length match, or the search would never end;
+/// 8.4 steps only past one at `offset` itself, so it finds a later one twice.
+fn next_regexp_offset(so: usize, eo: usize, offset: usize, version: TclVersion) -> usize {
+    let step = if version == TclVersion::V8_4 {
+        eo == offset
+    } else {
+        eo == so
+    };
+    eo + usize::from(step)
+}
+
 /// Whether a `-all` search is over once the next one would start at `offset`.
 fn search_is_spent(offset: usize, length: usize, version: TclVersion) -> bool {
     offset > length || (offset == length && !version.regex_keeps_initial_subject())
@@ -976,15 +999,15 @@ fn wrong_args(usage: &[u8]) -> RegexError {
 /// `regerror`'s.
 #[must_use]
 pub fn compile_error(version: TclVersion, detail: &[u8]) -> RegexError {
-    let mut m = version.regex_compile_error_prefix().as_bytes().to_vec();
-    m.extend_from_slice(detail);
+    let mut message = version.regex_compile_error_prefix().as_bytes().to_vec();
     let text = String::from_utf8_lossy(detail);
-    match REG_ERROR_NAMES.iter().find(|(message, _)| *message == text) {
-        Some((_, name)) => {
-            RegexError::coded(m, tcl_syntax::list::join_list(["REGEXP", name, &text]))
-        }
-        None => RegexError::new(m),
-    }
+    let Some((_, name)) = REG_ERROR_NAMES.iter().find(|(message, _)| *message == text) else {
+        message.extend_from_slice(detail);
+        return RegexError::new(message);
+    };
+    let text = release_error_text(version, name).unwrap_or(&text);
+    message.extend_from_slice(text.as_bytes());
+    RegexError::coded(message, tcl_syntax::list::join_list(["REGEXP", name, text]))
 }
 
 #[cfg(test)]

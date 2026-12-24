@@ -226,7 +226,10 @@ impl Interp {
         self.cmd_count.set(self.cmd_count.get() + 1);
         // An embedder's limits are charged here, where every command passes:
         // past one, the command fails instead of running.
-        if let Some(code) = self.charge_dispatch() {
+        if let Some(code) = self
+            .charge_dispatch()
+            .or_else(|| self.charge_script_limits())
+        {
             return code;
         }
         // Fast path: nothing is registered, so nothing can fire. Being inside a

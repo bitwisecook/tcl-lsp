@@ -303,7 +303,13 @@ impl Vm {
             let source = Value::from_native_string_bytes(
                 protocol.command_callback_source(interp_trace_in_progress, &script),
             );
-            let res = self.eval_value_at_level(self.current_level(), &source);
+            let res = self
+                .eval_original_script_value(
+                    &source,
+                    tcl_native_model::native_eval_object::EvalObjectPurpose::TraceCallback,
+                    None,
+                )
+                .unwrap_or_else(|error| crate::command::completion_from_tcl_error(self, error));
             if let Ok(state) = original_cleanup.state_mut(self) {
                 state.trace_in_progress.set(saved);
             }

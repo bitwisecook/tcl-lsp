@@ -356,10 +356,23 @@ impl Interp {
     pub(super) fn save_native_error_trace_state(&self) -> Option<NativeErrorTraceState> {
         self.native_invocation_dialect()
             .native_error_variable_protocol()?;
+        Some(self.save_error_trace_state())
+    }
+
+    /// The error state an execution trace keeps for its command. 8.4 holds it
+    /// in the interpreter's flags (`saveInterpFlags`).
+    pub(super) fn save_execution_trace_error_state(&self) -> Option<NativeErrorTraceState> {
+        self.save_native_error_trace_state().or_else(|| {
+            self.uses_c84_global_error_info()
+                .then(|| self.save_error_trace_state())
+        })
+    }
+
+    fn save_error_trace_state(&self) -> NativeErrorTraceState {
         let currency =
             super::native_operation_currency::SavedNativeOperationCurrency::capture(self);
         let exc = self.exc.borrow();
-        Some(NativeErrorTraceState {
+        NativeErrorTraceState {
             currency,
             originals: exc.native.clone(),
             info: exc.info.clone(),
@@ -368,7 +381,7 @@ impl Interp {
             logged: exc.already_logged,
             primitive_getter: exc.primitive_getter.clone(),
             expression_error_stage: exc.expression_error_stage.clone(),
-        })
+        }
     }
 
     pub(super) fn restore_native_error_trace_state(
@@ -387,7 +400,11 @@ impl Interp {
             // Tcl_RestoreInterpState restores ERR_ALREADY_LOGGED, not ERR_LEGACY_COPY.
             let copy = exc.native.legacy_copy;
             let retired = std::mem::replace(&mut exc.native, saved.originals);
-            exc.native.legacy_copy = copy;
+            // 8.4 restores every flag, the mark that `::errorInfo` holds the
+            // error in progress included.
+            if !self.uses_c84_global_error_info() {
+                exc.native.legacy_copy = copy;
+            }
             exc.info = saved.info;
             exc.code = saved.code;
             exc.code_explicit = saved.explicit;

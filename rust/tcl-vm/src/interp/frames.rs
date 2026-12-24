@@ -536,7 +536,7 @@ impl Vm {
         match newlimit {
             None => Ok(i64::try_from(self.recursion_limit).unwrap_or(i64::MAX)),
             Some(word) => {
-                let n = tcl_syntax::value::ValueOps::as_int(self, word)?;
+                let n = tcl_syntax::value::ValueOps::as_c_int(self, word)?;
                 if n <= 0 {
                     return Err(tcl_cmd_core::CmdError::with_error_code(
                         "recursion limit must be > 0",
@@ -544,7 +544,7 @@ impl Vm {
                     ));
                 }
                 self.recursion_limit = usize::try_from(n).unwrap_or(usize::MAX);
-                Ok(n)
+                Ok(i64::from(n))
             }
         }
     }

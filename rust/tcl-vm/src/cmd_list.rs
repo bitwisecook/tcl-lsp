@@ -46,6 +46,7 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register_stock_builtin("lappend", cmd_lappend);
     vm.register_stock_builtin("lassign", cmd_lassign);
     vm.register_stock_builtin("lreverse", cmd_lreverse);
+    vm.register_stock_builtin("lremove", cmd_lremove);
     vm.register_stock_builtin("lrepeat", cmd_lrepeat);
     vm.register_stock_builtin("linsert", cmd_linsert);
     vm.register_stock_builtin("lreplace", cmd_lreplace);
@@ -183,6 +184,13 @@ fn cmd_lreverse(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
+fn cmd_lremove(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let [list, indices @ ..] = args else {
+        return err_wrong_args(vm, "lremove list ?index ...?");
+    };
+    adapt(vm, |vm| list_core::lremove(vm, list, indices))
+}
+
 fn cmd_lrepeat(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let version = vm
         .actual_native_string_protocol()
@@ -288,6 +296,8 @@ fn cmd_lpop(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Ok(r) => r,
         Err(e) => return vm.cmd_error(e),
     };
+    // The old list may be the element's only other owner.
+    let removed = removed.into_native_reference();
     if let Err(e) = vm.var_set(&n, rest) {
         return e;
     }

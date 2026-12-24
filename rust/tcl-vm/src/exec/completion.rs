@@ -744,7 +744,11 @@ impl Vm {
             || act.control.is_some()
             || act.expression.is_some();
         if !defer_exec_leave && !act.exec_leave.is_empty() {
+            let unlogged = act.is_procedure() && act.exec_leave.iter().any(|leave| leave.traces);
             c = self.settle_exec_leaves(&mut act.exec_leave, c);
+            if unlogged {
+                self.log_invoking_command(acts, &c);
+            }
         }
         // `apply`'s temporary lambda proc is torn down here, once its script
         // activation completes — on every completion code, matching a
@@ -1020,31 +1024,22 @@ impl Vm {
         }
     }
 
-    fn settle_unexpected_proc_completion(&mut self, act: &Frame, c: &mut Completion<Value>) {
+    fn settle_unexpected_proc_completion(&mut self, c: &mut Completion<Value>) {
         if matches!(c.code, Code::Break | Code::Continue) {
             let word = if c.code == Code::Break {
                 "break"
             } else {
                 "continue"
             };
-            // Report the offending command's own line in the proc frame (C's
-            // `iPtr->errorLine`), taken from the instruction that produced the
-            // completion.
-            if let Some(line) = act
-                .asm
-                .instructions
-                .get(act.pc.saturating_sub(1))
-                .map(|i| i.source_line)
-                .filter(|&l| l != 0)
-            {
-                self.set_error_line(line);
-            }
+            // C leaves `iPtr->errorLine` as the last logged error set it.
             let message = format!("invoked \"{word}\" outside of a loop");
             // Through the command-error path so the release's errorCode is
             // the interpreter's (`NONE` before 8.6), not only an option.
             let error = if self.runtime_version().has_unexpected_result_error_codes() {
                 tcl_cmd_core::CmdError::with_error_code(message.clone(), "TCL RESULT UNEXPECTED")
             } else {
+                // Before 8.6 the body's own return options do not outlive it.
+                self.reset_native_error_result();
                 tcl_cmd_core::CmdError::new(message.clone())
             };
             *c = crate::command::completion_from_cmd_error(self, error);
@@ -1080,7 +1075,7 @@ impl Vm {
         // `TCL RESULT UNEXPECTED`.  Done before the `(procedure …)` frame is
         // appended so the error is logged with the proc's trace, exactly as C's
         // `errorProc` does after the transform.
-        self.settle_unexpected_proc_completion(act, c);
+        self.settle_unexpected_proc_completion(c);
         if !self.check_oo_proc_exit(oo_exit) {
             return;
         }
@@ -1165,10 +1160,17 @@ impl Vm {
         {
             self.log_tailcall_invocation(&words, c);
         }
-        // The caller logs the command that invoked the procedure: its
-        // TIP 348 context is the invoke and the words it was called with
-        // (`invokeStk1 vret x`), and when nothing logged the error yet its
-        // message seeds errorInfo (8.5's `return -code error`).
+        // C runs the leave traces before the caller logs the command.
+        if act.exec_leave.iter().all(|leave| !leave.traces) {
+            self.log_invoking_command(acts, c);
+        }
+    }
+
+    /// The caller logs the command that invoked the procedure: its
+    /// TIP 348 context is the invoke and the words it was called with
+    /// (`invokeStk1 vret x`), and when nothing logged the error yet its
+    /// message seeds errorInfo (8.5's `return -code error`).
+    fn log_invoking_command(&mut self, acts: &[Frame], c: &Completion<Value>) {
         if c.code == Code::Error
             && let Some((cmd, line, enclosing, context)) = acts.last().and_then(|parent| {
                 let index = parent.pc.saturating_sub(1);

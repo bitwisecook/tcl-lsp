@@ -77,6 +77,7 @@ impl CodegenCtx<'_> {
         self.exact_command_source = None;
         self.current_span = span.into();
         self.current_span_is_command = true;
+        self.current_span_is_extent = false;
         self.current_command_namespace = self.resolution_namespace.path.clone();
         self.current_command_namespace_context = self.resolution_namespace_context();
     }
@@ -87,6 +88,7 @@ impl CodegenCtx<'_> {
         self.exact_command_source = None;
         self.current_span = span;
         self.current_span_is_command = false;
+        self.current_span_is_extent = false;
         self.current_command_namespace = tcl_runtime_api::ByteNamespacePath::root();
         self.current_command_namespace_context = None;
     }
@@ -168,6 +170,7 @@ impl CodegenCtx<'_> {
     ) -> T {
         let previous_span = self.current_span;
         let previous_command = self.current_span_is_command;
+        let previous_extent = self.current_span_is_extent;
         let previous_exact = self.exact_command_source.take();
         let previous_namespace = self.current_command_namespace.clone();
         let previous_namespace_context = self.current_command_namespace_context.clone();
@@ -179,6 +182,7 @@ impl CodegenCtx<'_> {
         let result = emit(self);
         self.current_span = previous_span;
         self.current_span_is_command = previous_command;
+        self.current_span_is_extent = previous_extent;
         self.exact_command_source = previous_exact;
         self.current_command_namespace = previous_namespace;
         self.current_command_namespace_context = previous_namespace_context;

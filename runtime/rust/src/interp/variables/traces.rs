@@ -689,7 +689,7 @@ impl Interp {
             // callback may have unset the array.
             if whole_array_group
                 && self.env_trace_reaches(home)
-                && self.run_env_trace(elem, op)
+                && self.run_env_trace(elem, op, access.spelling_elem.is_some())
                 && propagate
             {
                 self.error(b"no such variable");

@@ -216,7 +216,7 @@ fn msgcat_requires_from_each_releases_own_library() {
     let guarded = write(&dir.join("guarded.tcl"), &GUARDED.replace("PKG", "msgcat"));
     for (version, release, msgcat) in [
         (TclVersion::V8_6, "8.6", "1.6.1"),
-        (TclVersion::V9_0, "9.0", "1.7.1"),
+        (TclVersion::V9_0, "9.0", "1.7.2"),
         (TclVersion::V9_1, "9.1", "1.7.1"),
     ] {
         let Some(tree) = locate_source_tree(&repo_root, version, None).expect("source tree lookup")

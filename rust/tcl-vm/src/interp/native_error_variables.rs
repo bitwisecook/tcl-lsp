@@ -753,6 +753,14 @@ impl Vm {
         let logged = self.native_errors.error_logged;
         if !suffix.is_empty() {
             let source = Value::new_native_string_bytes(suffix);
+            // C's interpreter holds a reference to its result, so appending
+            // to an errorInfo that shares it copies the object first.
+            let _held = crate::exec::HeldResult::new(
+                self.native_errors
+                    .native_error_result
+                    .as_ref()
+                    .and_then(crate::value::WeakNativeObject::upgrade),
+            );
             // TCL_APPEND_VALUE reaches the original variable receiver and its
             // actual getter/write traces; guest setter failures are ignored.
             if let Err(error) = self.append_c84_execution_error_value(source) {

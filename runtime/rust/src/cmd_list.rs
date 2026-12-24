@@ -525,35 +525,13 @@ fn lpop(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
-/// `lremove list ?index ...?` — return `list` with the elements at the given
-/// indices removed. Indices resolve (radix + `end`-relative), duplicates
-/// collapse, and out-of-range indices are ignored.
+/// `lremove list ?index ...?` over the shared [`list_core::lremove`].
 fn lremove(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"lremove list ?index ...?");
     }
-    let elems = match list::list_elements(argv[1]) {
-        Ok(v) => v,
-        Err(e) => return interp.report_cmd_error(e.into()),
-    };
-    let len = elems.len();
-    let mut remove = vec![false; len];
-    for &iv in &argv[2..] {
-        match tcl_cmd_core::index::resolve_value(interp, &iv, len) {
-            Ok(i) if i >= 0 && usize::try_from(i).is_ok_and(|i| i < len) => {
-                remove[usize::try_from(i).expect("checked native index")] = true;
-            }
-            Ok(_) => {} // out of range is ignored by the selected command.
-            Err(error) => return interp.report_cmd_error(error),
-        }
-    }
-    let out: Vec<*mut TclObj> = elems
-        .iter()
-        .enumerate()
-        .filter_map(|(i, e)| (!remove[i]).then_some(*e))
-        .collect();
-    set_list(interp, &out);
-    Code::Ok
+    let r = list_core::lremove(interp, &argv[1], &argv[2..]);
+    adapt(interp, r)
 }
 
 /// `lsearch ?-option value ...? list pattern` — a thin adapter over the shared

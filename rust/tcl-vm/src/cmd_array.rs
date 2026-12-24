@@ -876,9 +876,8 @@ fn array_for_loop(
             drop(value);
             lease
         });
-        if value.is_none() {
-            continue;
-        }
+        // A read that fails or whose trace deletes the element still assigns
+        // the key and runs the body.
         if let Err(error) = original_key.value().check_native_header() {
             return completion_from_cmd_error(vm, error.into());
         }

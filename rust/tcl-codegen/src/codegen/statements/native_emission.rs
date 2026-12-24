@@ -574,6 +574,7 @@ impl CodegenCtx<'_> {
                 self.line_index = source.lines;
                 self.current_span = source.span;
                 self.current_span_is_command = source.command;
+                self.current_span_is_extent = source.extent;
                 self.exact_command_source = source.exact_command;
                 self.current_command_namespace = source.namespace;
                 self.current_command_namespace_context = source.namespace_context;

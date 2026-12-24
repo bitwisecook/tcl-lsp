@@ -491,6 +491,7 @@ pub(crate) struct CoroContext {
     return_options: NativeReturnOptions,
     array_operation_targets: Vec<ArrayOperationTarget>,
     active_var_trace_scopes: Vec<crate::cmd_trace::VarTraceScope>,
+    handler_usage_adapters: Vec<stock_ensembles::HandlerUsageAdapter>,
     native_compilation: native_compilation::CompilationExecution,
     exc: ExceptionState,
     error_stack: NativeErrorStack,
@@ -522,6 +523,7 @@ impl CoroContext {
             return_options: NativeReturnOptions::default(),
             array_operation_targets: Vec::new(),
             active_var_trace_scopes: Vec::new(),
+            handler_usage_adapters: Vec::new(),
             native_compilation: native_compilation::CompilationExecution::default(),
             exc: ExceptionState::default(),
             error_stack: NativeErrorStack::default(),
@@ -746,8 +748,8 @@ use evaluation::line_of;
 pub(crate) use evaluation::{EnteredSubstitutionFrame, SubstitutionFrame};
 #[cfg(debug_assertions)]
 use limits::trace_native_depth_refusal;
+pub(crate) use limits::LimitSet;
 use limits::NATIVE_EVAL_DEPTH_LIMIT;
-pub(crate) use limits::{LimitSet, LIMIT_TYPES};
 #[cfg(test)]
 pub(crate) use setup::default_host;
 
@@ -1262,9 +1264,6 @@ pub struct InterpState {
     /// Whether every store must land in the running procedure's own frame
     /// ([`Interp::confine_stores`]).
     stores_confined: Cell<bool>,
-    /// Free-running counter that throttles wall-clock polling for the `time`
-    /// limit (see [`Interp::limit_check_tick`]).
-    limit_tick: Cell<u32>,
     /// `interp debug -frame` — the TIP 280 frame-debug switch. A one-way latch
     /// (once on, stays on), seeded from `env(TCL_INTERP_DEBUG_FRAME)` at create.
     debug_frame: Cell<bool>,

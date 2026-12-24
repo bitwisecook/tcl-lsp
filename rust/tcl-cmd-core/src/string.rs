@@ -403,6 +403,8 @@ pub fn prepare_repeat_count<O: ValueOps>(ops: &mut O, count: &O::Value) -> Resul
         let integer = ops.as_int(&value);
         ops.unpin_value(&value);
         integer?
+    } else if units::release(ops) < TclVersion::V9_0 {
+        i64::from(ops.as_c_int(count)?)
     } else {
         ops.as_int(count)?
     };

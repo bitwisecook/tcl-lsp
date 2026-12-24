@@ -71,6 +71,7 @@ impl CodegenCtx<'_> {
             lines: self.line_index.clone(),
             span: self.current_span,
             command: self.current_span_is_command,
+            extent: self.current_span_is_extent,
             exact_command: self.exact_command_source.clone(),
             namespace: self.current_command_namespace.clone(),
             namespace_context: self.current_command_namespace_context.clone(),
@@ -80,6 +81,7 @@ impl CodegenCtx<'_> {
             self.source = image;
         }
         self.set_command_source_span(source_span);
+        self.current_span_is_extent = command.source_extent == Some(source_span);
         self.exact_command_source = Some(exact);
         if let Some(namespace) = self.native_entry.and_then(|entry| {
             entry

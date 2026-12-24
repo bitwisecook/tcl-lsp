@@ -182,6 +182,11 @@ impl Vm {
                 }
                 if safe {
                     vm.make_safe();
+                } else if vm
+                    .runtime_version()
+                    .new_interpreter_resets_system_encoding()
+                {
+                    vm.set_system_encoding(vm.default_system_encoding());
                 }
                 scope.check_native(vm)
             })();
@@ -270,6 +275,8 @@ impl Vm {
                 }
             });
         }
+        let limits = self.limits.interp.inherited();
+        self.in_interp(id, |child| child.limits.interp = limits);
         Ok(id)
     }
 
@@ -666,10 +673,19 @@ impl Vm {
         if id == self.cur {
             return call(self);
         }
-        let completion = self.in_interp(id, |vm| {
+        let (completion, safe) = self.in_interp(id, |vm| {
             let completion = call(vm);
-            vm.settle_child_error(completion)
+            (vm.settle_child_error(completion), vm.is_safe())
         });
+        if completion.code == Code::Error
+            && self.is_safe()
+            && !safe
+            && self
+                .runtime_version()
+                .withholds_traceback_from_safe_interpreters()
+        {
+            return self.adopt_child_error_code(completion);
+        }
         if completion.code == Code::Error
             && let Err(error) = self.adopt_child_error(&completion)
         {
@@ -715,6 +731,24 @@ impl Vm {
     fn reset_child_result(&mut self) {
         self.reset_native_error_result();
         self.native_errors.primitive_error_code = None;
+    }
+
+    /// Adopt a child's error without its traceback, which starts afresh here.
+    fn adopt_child_error_code(&mut self, mut completion: Completion<Value>) -> Completion<Value> {
+        let code = crate::command::opt_get_checked(self, &completion.options, b"-errorcode");
+        self.reset_native_error_result();
+        self.reset_native_global_error_episode();
+        self.forget_error_logged();
+        match code {
+            Ok(code) => {
+                if let Some(code) = code {
+                    self.restore_guest_error_code(code);
+                }
+                completion.options = Value::empty();
+                completion
+            }
+            Err(error) => crate::command::completion_from_tcl_error(self, error),
+        }
     }
 
     fn adopt_child_error(&mut self, completion: &Completion<Value>) -> Result<(), crate::TclError> {

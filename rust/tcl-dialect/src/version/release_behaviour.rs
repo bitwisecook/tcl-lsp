@@ -689,6 +689,37 @@ impl TclVersion {
         matches!(self, Self::V8_4)
     }
 
+    /// Whether an error that a trusted interpreter hands to a safe one leaves
+    /// its `-errorinfo`, `-errorstack` and `-errorline` behind. Only 9.0.5 has
+    /// this fix (bug a63f5a4fed).
+    #[must_use]
+    pub fn withholds_traceback_from_safe_interpreters(self) -> bool {
+        matches!(self, Self::V9_0)
+    }
+
+    /// Whether reading an `env` element the environment no longer holds unsets
+    /// the element. Only 9.0.5 has this fix (bug 3602289).
+    #[must_use]
+    pub fn failed_env_read_unsets_element(self) -> bool {
+        matches!(self, Self::V9_0)
+    }
+
+    /// Whether creating an interpreter that is not safe sets the system
+    /// encoding back to the environment's (`Tcl_Init` in 9.1).
+    #[must_use]
+    pub fn new_interpreter_resets_system_encoding(self) -> bool {
+        matches!(self, Self::V9_1)
+    }
+
+    /// Whether `lappend` of one value in a script evaluated inside a procedure
+    /// compiles as it does in the procedure's body, so that it only writes the
+    /// variable. 9.1 asks whether the frame has local variables (`EnvHasLVT`);
+    /// earlier releases ask whether the script is a procedure body.
+    #[must_use]
+    pub fn evaluated_lappend_follows_procedure_frame(self) -> bool {
+        matches!(self, Self::V9_1)
+    }
+
     /// Does this release revalidate bytecode that is already running? From
     /// 8.5 every compiled command starts with `INST_START_CMD`, which checks
     /// the compile epoch and evaluates the command's source afresh when a

@@ -396,6 +396,9 @@ pub struct CodegenCtx<'r> {
     /// Both need source ranges for diagnostics, but only a command supplies a
     /// safe whole script for runtime command-table revalidation.
     current_span_is_command: bool,
+    /// `current_span` already runs to its command's terminator, or to the end
+    /// of its script.
+    current_span_is_extent: bool,
     /// Complete original command extent supplied by the byte word owner.
     /// Its closing delimiters need no legacy representative-span widening.
     exact_command_source: Option<tcl_lexer::SourceImage>,
@@ -571,6 +574,7 @@ impl<'r> CodegenCtx<'r> {
             source: tcl_lexer::SourceImage::default(),
             line_index: None,
             current_span_is_command: false,
+            current_span_is_extent: false,
             exact_command_source: None,
             direct_commands: Vec::new(),
             direct_body: false,

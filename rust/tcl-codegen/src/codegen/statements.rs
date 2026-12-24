@@ -238,6 +238,7 @@ struct NativeEmissionSource {
     lines: Option<tcl_lexer::LineIndex>,
     span: Option<tcl_lexer::Span>,
     command: bool,
+    extent: bool,
     exact_command: Option<tcl_lexer::SourceImage>,
     namespace: tcl_runtime_api::ByteNamespacePath,
     namespace_context: Option<tcl_runtime_api::CompiledNamespaceContext>,

@@ -23,7 +23,7 @@ use super::original_pattern::{NativeRegexObjects, regexp_native_selected};
 use super::{
     AnalysisMatch, Common, NO_MATCH, RegMatch, RegexEngine, RegexError, RegexFailure, RegexFlags,
     RegexpPrecision, RegexpResult, Run, SearchFrom, decode_utf8, discard_regexp_result,
-    regexp_notbol_at, resolve_start_checked, search_is_spent, wrong_args,
+    next_regexp_offset, regexp_notbol_at, resolve_start_checked, search_is_spent, wrong_args,
 };
 use crate::error::CmdError;
 use crate::index::NativeIndexOps;
@@ -572,10 +572,7 @@ where
         if !c.all {
             break;
         }
-        offset = m0.eo;
-        if m0.eo == m0.so {
-            offset += 1; // zero-length match: always advance to avoid looping
-        }
+        offset = next_regexp_offset(m0.so, m0.eo, offset, version);
         all_count += 1;
         if search_is_spent(offset, char_len, version) {
             break;

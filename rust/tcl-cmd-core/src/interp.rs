@@ -99,6 +99,8 @@ pub fn cancel_arguments<T>(
 enum CancelMode {
     Once,
     Unwind,
+    /// The evaluation outran a limit, which no script catches.
+    Limit,
 }
 
 /// The pending cancellation and its last explicit result, owned by one interpreter.
@@ -106,9 +108,24 @@ enum CancelMode {
 pub struct Cancellation {
     mode: Option<CancelMode>,
     message: Vec<u8>,
+    limit_code: Vec<u8>,
 }
 
 impl Cancellation {
+    /// Unwind the running evaluation because it outran a limit.
+    pub fn exceed_limit(&mut self, message: Vec<u8>, error_code: Vec<u8>) {
+        self.mode = Some(CancelMode::Limit);
+        self.message = message;
+        self.limit_code = error_code;
+    }
+
+    /// The limit was changed, so the evaluation goes on.
+    pub fn lift_limit(&mut self) {
+        if self.mode == Some(CancelMode::Limit) {
+            self.reset();
+        }
+    }
+
     /// Mark this interpreter canceled with a new result.
     pub fn request(&mut self, unwind: bool, message: Vec<u8>) {
         self.message = message;
@@ -142,7 +159,7 @@ impl Cancellation {
     /// Whether a cancellation continues across evaluation boundaries.
     #[must_use]
     pub fn is_unwinding(&self) -> bool {
-        self.mode == Some(CancelMode::Unwind)
+        matches!(self.mode, Some(CancelMode::Unwind | CancelMode::Limit))
     }
 
     /// Clear the flags at an idle interpreter boundary.
@@ -160,6 +177,7 @@ impl Cancellation {
     /// Read the cancellation error, consuming the one-shot flag when appropriate.
     pub fn error(&mut self) -> Option<(&[u8], Vec<u8>)> {
         let (default, mut error_code) = match self.mode? {
+            CancelMode::Limit => return Some((&self.message, self.limit_code.clone())),
             CancelMode::Once => {
                 self.mode = None;
                 (b"eval canceled".as_slice(), b"TCL CANCEL ICANCEL ".to_vec())
@@ -175,6 +193,10 @@ impl Cancellation {
         Some((message, error_code))
     }
 }
+
+/// The return options a safe interpreter does not get with an error from a
+/// trusted one, where the release withholds them.
+pub const TRACEBACK_OPTIONS: [&[u8]; 3] = [b"-errorinfo", b"-errorstack", b"-errorline"];
 
 /// The text of the `("interp eval" body line N)` frame `Tcl_TransferResult`
 /// adds from 8.6 to an error a child raised past its script's first line,

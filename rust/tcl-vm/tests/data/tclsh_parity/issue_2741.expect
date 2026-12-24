@@ -1,0 +1,340 @@
+==== 8.4 file ====
+a {}
+2
+{} aaa {}
+{} {} {}
+{}
+{}
+bb
+{2 2}
+{2 2}
+
+{1 1} {2 2}
+a b {}
+{} {} {}
+{} {} {} {} {}
+a b c
+{0 -1}
+{}
+XXbX
+XbXXcX
+XXX
+aXX
+abc
+XaXbXc
+abcX
+abX cdX
+Xa
+Xb
+X
+aX
+bX
+X
+abY
+ab
+==== 8.4 stdin ====
+a {}
+2
+{} aaa {}
+{} {} {}
+{}
+{}
+bb
+{2 2}
+{2 2}
+
+{1 1} {2 2}
+a b {}
+{} {} {}
+{} {} {} {} {}
+a b c
+{0 -1}
+{}
+XXbX
+XbXXcX
+XXX
+aXX
+abc
+XaXbXc
+abcX
+abX cdX
+Xa
+Xb
+X
+aX
+bX
+X
+abY
+ab
+==== 8.5 file ====
+a {}
+2
+{} aaa {}
+{} {} {}
+{}
+{}
+bb
+{2 2}
+{2 2}
+
+{1 1} {2 2}
+a b {}
+{} {} {}
+{} {} {} {}
+a b c
+{0 -1}
+{}
+XXbX
+XbXXcX
+XXX
+aXX
+abc
+XaXbXc
+abcX
+abX cdX
+Xa
+Xb
+X
+aX
+bX
+X
+abY
+ab
+==== 8.5 stdin ====
+a {}
+2
+{} aaa {}
+{} {} {}
+{}
+{}
+bb
+{2 2}
+{2 2}
+
+{1 1} {2 2}
+a b {}
+{} {} {}
+{} {} {} {}
+a b c
+{0 -1}
+{}
+XXbX
+XbXXcX
+XXX
+aXX
+abc
+XaXbXc
+abcX
+abX cdX
+Xa
+Xb
+X
+aX
+bX
+X
+abY
+ab
+==== 8.6 file ====
+a {}
+2
+{} aaa {}
+{} {} {}
+{}
+{}
+bb
+{2 2}
+{2 2}
+
+{1 1} {2 2}
+a b {}
+{} {} {}
+{} {} {} {}
+a b c
+{0 -1}
+{}
+XXbX
+XbXXcX
+XXX
+aXX
+abc
+XaXbXc
+abcX
+abX cdX
+Xa
+Xb
+X
+aX
+bX
+X
+abY
+ab
+==== 8.6 stdin ====
+a {}
+2
+{} aaa {}
+{} {} {}
+{}
+{}
+bb
+{2 2}
+{2 2}
+
+{1 1} {2 2}
+a b {}
+{} {} {}
+{} {} {} {}
+a b c
+{0 -1}
+{}
+XXbX
+XbXXcX
+XXX
+aXX
+abc
+XaXbXc
+abcX
+abX cdX
+Xa
+Xb
+X
+aX
+bX
+X
+abY
+ab
+==== 9.0 file ====
+a {} {}
+3
+{} aaa {} {}
+{} {} {} {}
+{}
+{}
+bb {}
+{2 2}
+{2 2}
+
+{1 1}
+a b {}
+{} {} {}
+{} {}
+a
+{0 -1}
+{}
+XXbX
+XbXXcX
+Xbc
+aXc
+abc
+XaXbXc
+abcX
+abX cdX
+Xa
+Xb
+X
+aX
+bX
+X
+abY
+ab
+==== 9.0 stdin ====
+a {} {}
+3
+{} aaa {} {}
+{} {} {} {}
+{}
+{}
+bb {}
+{2 2}
+{2 2}
+
+{1 1}
+a b {}
+{} {} {}
+{} {}
+a
+{0 -1}
+{}
+XXbX
+XbXXcX
+Xbc
+aXc
+abc
+XaXbXc
+abcX
+abX cdX
+Xa
+Xb
+X
+aX
+bX
+X
+abY
+ab
+==== 9.1 file ====
+a {}
+2
+{} aaa {}
+{} {} {}
+{}
+{}
+bb
+{2 2}
+{2 2}
+
+{1 1} {2 2}
+a b {}
+{} {} {}
+{} {} {} {}
+a b c
+{0 -1}
+{}
+XXbX
+XbXXcX
+XXX
+aXX
+abc
+XaXbXc
+abcX
+abX cdX
+Xa
+Xb
+X
+aX
+bX
+X
+abY
+ab
+==== 9.1 stdin ====
+a {}
+2
+{} aaa {}
+{} {} {}
+{}
+{}
+bb
+{2 2}
+{2 2}
+
+{1 1} {2 2}
+a b {}
+{} {} {}
+{} {} {} {}
+a b c
+{0 -1}
+{}
+XXbX
+XbXXcX
+XXX
+aXX
+abc
+XaXbXc
+abcX
+abX cdX
+Xa
+Xb
+X
+aX
+bX
+X
+abY
+ab

@@ -272,7 +272,6 @@ impl Interp {
             limits: RefCell::new(LimitSet::default()),
             budget: RefCell::new(crate::budget::Budget::default()),
             stores_confined: Cell::new(false),
-            limit_tick: Cell::new(0),
             debug_frame: Cell::new(false),
             runtime_version: Cell::new(version),
             invocation_dialect: Cell::new(None),

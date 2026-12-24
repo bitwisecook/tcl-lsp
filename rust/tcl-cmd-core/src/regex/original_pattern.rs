@@ -23,8 +23,8 @@ use super::regexp_command::{
 };
 use super::{
     MatchLimits, NO_MATCH, RegMatch, RegexEngine, RegexError, RegexFlags, RegexpResult, SearchFrom,
-    compile_error, completed_matches, decode_utf8, regexp_notbol_at, resolve_start_original,
-    search_is_spent,
+    compile_error, completed_matches, decode_utf8, next_regexp_offset, regexp_notbol_at,
+    resolve_start_original, search_is_spent,
 };
 use crate::index::NativeIndexOps;
 use tcl_dialect::TclVersion;
@@ -622,10 +622,7 @@ pub(super) fn regexp_native_selected<O: NativeRegexObjects<E>, E: RegexEngine, E
         if !common.all {
             break;
         }
-        offset = whole.eo;
-        if whole.eo == whole.so {
-            offset += 1;
-        }
+        offset = next_regexp_offset(whole.so, whole.eo, offset, version);
         if search_is_spent(offset, length, version) {
             break;
         }

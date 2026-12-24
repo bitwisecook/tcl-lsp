@@ -115,6 +115,9 @@ fn time_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let start = interp.host().clock().now_micros();
     let mut i = count;
     while i > 0 {
+        if let Err(first) = interp.clear_return_options_checked() {
+            return interp.refuse_native_execution(first);
+        }
         // `Tcl_TimeObjCmd` evaluates the script without saying where it stands.
         let code = interp.eval_original_control_body_location(argv[1], None);
         if code != Code::Ok {

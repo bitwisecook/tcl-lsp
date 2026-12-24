@@ -311,6 +311,8 @@ impl Vm {
                 TickAction::Resume
             }
             Tick::PushCatch(req) => {
+                // Compiling the script object starts at line 1.
+                self.set_error_line(1);
                 self.push_frame(acts, Frame::new_catch(*req));
                 TickAction::Resume
             }

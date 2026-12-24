@@ -87,6 +87,11 @@ impl Vm {
             // stays inert. The 4-byte operand keeps C's meaning (range index)
             // and is not consulted.
             Op::BEGIN_CATCH4 => {
+                // A `catch` the release does not compile evaluates its script
+                // as an object, and compiling that starts at line 1.
+                if instr.evaluation == tcl_runtime_api::CommandEvaluation::Direct {
+                    self.set_error_line(1);
+                }
                 if let Some(idx) = instr
                     .catch_target
                     .as_deref()
@@ -786,7 +791,7 @@ impl Vm {
             Op::STR_REPEAT => {
                 let count = pop(f);
                 let value = pop(f);
-                let count = try_core!(crate::cmd_string::prepare_repeat_count(self, &count));
+                let count = try_core!(tcl_cmd_core::string::prepare_repeat_count(self, &count));
                 let bytes = value.string_bytes();
                 let wanted = u64::try_from(bytes.len())
                     .unwrap_or(u64::MAX)

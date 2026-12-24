@@ -583,6 +583,16 @@ impl Interp {
             return Code::Ok;
         }
         let from_return = code == Code::Return;
+        // Before 8.6 the body's own return options do not outlive a loop code
+        // that becomes an error.
+        if matches!(code, Code::Break | Code::Continue)
+            && !prepared.meta.keep_loop_codes
+            && !self.runtime_version().has_unexpected_result_error_codes()
+        {
+            if let Err(first) = self.clear_return_options_checked() {
+                return self.refuse_native_execution(first);
+            }
+        }
         let settled = match self.settle_return(code) {
             Code::Break if !prepared.meta.keep_loop_codes && !from_return => {
                 self.error(b"invoked \"break\" outside of a loop")

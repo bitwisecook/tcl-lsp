@@ -233,7 +233,7 @@ impl NativeEventProtocol {
     /// Current C error-code construction after a selected after miss.
     #[must_use]
     pub fn after_miss_code(self, original: &[u8]) -> Option<Vec<u8>> {
-        if matches!(self.version, Some(TclVersion::V8_4)) {
+        if matches!(self.version, Some(TclVersion::V8_4 | TclVersion::V8_5)) {
             return Some(b"NONE".to_vec());
         }
         self.version?;

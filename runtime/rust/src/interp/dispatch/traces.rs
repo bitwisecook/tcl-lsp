@@ -239,7 +239,7 @@ impl Interp {
     /// completes restores this.
     fn save_execution_trace_errors(&self) -> ExecutionTraceErrors {
         ExecutionTraceErrors {
-            exception: self.save_native_error_trace_state(),
+            exception: self.save_execution_trace_error_state(),
             stack: self.error_stack.borrow().clone(),
             line: self.error_line.get(),
             return_code: self.return_code.get(),

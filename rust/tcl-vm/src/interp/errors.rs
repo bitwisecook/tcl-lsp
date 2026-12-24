@@ -617,6 +617,20 @@ impl Vm {
         self.write_scalar_from(0, "::errorCode", code.clone());
     }
 
+    /// Publish the error logged so far, as C's `Tcl_ResetResult` does before
+    /// a script runs while the error is still in flight.
+    pub(crate) fn publish_accumulated_error(&mut self) {
+        let Some(info) = self.native_errors.error_info.clone() else {
+            return;
+        };
+        let code = self
+            .native_errors
+            .primitive_error_code
+            .clone()
+            .unwrap_or_else(|| Value::from_string_bytes(b"NONE".as_slice()));
+        self.publish_error_bytes(info.as_ref(), &code);
+    }
+
     /// Publish the `errorInfo` global alone, leaving `errorCode` as it is.
     pub(crate) fn publish_error_info(&mut self, info: impl AsRef<[u8]>) {
         if self.limits.confined_stores || self.uses_jim_error_stack() {

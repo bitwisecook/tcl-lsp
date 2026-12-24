@@ -144,17 +144,22 @@ impl Interp {
             Err(error) => return self.report_cmd_error(error.into()),
         };
         let deleted = self.is_deleted();
+        let mut exceeded = None;
         if !deleted && self.is_default_handler(&words) {
-            return self.run_bgerror(&report);
+            exceeded = self.check_script_limits();
+            if exceeded.is_none() {
+                return self.run_bgerror(&report);
+            }
         }
         words.push(report.message);
         words.push(report.options);
         let code = if deleted {
             self.error(b"attempt to call eval in deleted interpreter")
         } else {
-            self.invoke_at_global(&words)
+            exceeded.unwrap_or_else(|| self.invoke_at_global(&words))
         };
-        if code == Code::Error && !self.host_refusal_pending() && !self.is_safe() {
+        let silent = exceeded.is_some() && self.runtime_version() < TclVersion::V8_6;
+        if code == Code::Error && !silent && !self.host_refusal_pending() && !self.is_safe() {
             let command = self.list_of(&words);
             let shown = crate::interp::obj_bytes(command.as_ptr());
             self.log_evaluated_command_bytes(1, &shown);

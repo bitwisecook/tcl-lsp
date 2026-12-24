@@ -26,6 +26,7 @@ use crate::namespace::GLOBAL;
 use crate::obj;
 use crate::obj::TclObj;
 use std::rc::Rc;
+use tcl_cmd_core::interp_limit::{self, LimitRequest};
 use tcl_registry::special_vars::BootstrapDialect;
 
 impl Interp {
@@ -399,26 +400,28 @@ impl Interp {
             // `$child limit limitType ?-option value …?` — query/configure the
             // child's commands/time limit.
             b"limit" => {
+                let version = self.runtime_version();
                 if argv.len() < 3 {
-                    return self.child_wrong_args(
-                        command,
-                        argv,
-                        arguments,
-                        b" limit limitType ?-option value ...?",
-                    );
+                    let usage = [b" limit ".as_slice(), interp_limit::type_usage(version)].concat();
+                    return self.child_wrong_args(command, argv, arguments, &usage);
                 }
-                let ltype = match arguments.bytes(2) {
-                    Ok(value) => value,
+                let limit = match arguments
+                    .bytes(2)
+                    .and_then(|word| interp_limit::LimitType::from_word(&word))
+                {
+                    Ok(limit) => limit,
                     Err(error) => return self.report_cmd_error(error),
                 };
                 if let Err(error) = self.check_original_child_command(command, arguments) {
                     return self.report_cmd_error(error);
                 }
-                let opts: Vec<*mut TclObj> = argv[3..].to_vec();
-                match self.with_child(name, |c| c.limit_apply(&ltype, &opts)) {
-                    Some(Ok(o)) => {
-                        self.set_result(o);
+                match self.limit_apply(&[name.to_vec()], limit, &argv[3..]) {
+                    Some(Ok(LimitRequest::Answer(value))) => {
+                        self.set_result(value);
                         Code::Ok
+                    }
+                    Some(Ok(_)) => {
+                        self.wrong_args_for_prefix(argv, 3, interp_limit::option_usage(version))
                     }
                     Some(Err(error)) => self.report_cmd_error(error),
                     None => self.error(b"could not find interpreter"),
@@ -456,6 +459,12 @@ impl Interp {
         if safe {
             self.with_child(&name, |child| child.make_safe());
             return Ok(name);
+        }
+        if self
+            .runtime_version()
+            .new_interpreter_resets_system_encoding()
+        {
+            self.set_system_encoding(self.default_system_encoding());
         }
         let Some(library) = library else {
             return Ok(name);
@@ -590,6 +599,7 @@ impl Interp {
         if self.host_refusal_pending() {
             return name;
         }
+        *child.limits.borrow_mut() = self.limits.borrow().inherited();
         let command = ChildInterpreterCommand::new(name.clone(), child.clone());
         self.children
             .borrow_mut()

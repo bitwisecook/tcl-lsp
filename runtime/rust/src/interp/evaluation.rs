@@ -225,6 +225,10 @@ impl Interp {
             &mut *self.active_var_trace_scopes.borrow_mut(),
             &mut ctx.active_var_trace_scopes,
         );
+        std::mem::swap(
+            &mut *self.handler_usage_adapters.borrow_mut(),
+            &mut ctx.handler_usage_adapters,
+        );
         let ed = self.eval_depth.replace(ctx.eval_depth);
         ctx.eval_depth = ed;
         let el = self.error_line.replace(ctx.error_line);

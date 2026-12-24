@@ -54,6 +54,7 @@ pub mod frame;
 pub mod index;
 pub mod info;
 pub mod interp;
+pub mod interp_limit;
 pub mod irules;
 pub mod list;
 pub mod list_math;

@@ -43,6 +43,7 @@ pub(crate) use original_increment::{VmLegacyIncrementObjects, VmOriginalIncremen
 use std::rc::Rc;
 
 use tcl_syntax::number::{self, Number, Radix};
+use tcl_syntax::scalar_getter::{NativeScalarGetterKind, NativeScalarGetterValue};
 use tcl_syntax::value::{IntegerMagnitude, ValueError, ValueOps, string_char_len};
 
 use crate::interp::Vm;
@@ -461,6 +462,26 @@ impl Vm {
                 Value::new_native_string_bytes(protocol.host_text_bytes(text).into_owned())
             }
             _ => Value::string(text),
+        }
+    }
+}
+
+impl Vm {
+    /// One of the integer getters, in the numeric context the command entered.
+    fn entered_integer_getter(
+        &mut self,
+        value: &Value,
+        kind: NativeScalarGetterKind,
+    ) -> Result<i64, ValueError> {
+        let selected = self.native_invocation_dialect();
+        let ops = crate::interp::native_numeric_ops::OriginalNumericOps::entered_value(self)?;
+        if selected.native_scalar_getter_protocol() != ops.dialect().native_scalar_getter_protocol()
+        {
+            return Err(ValueError::ScalarNumericInputUnavailable);
+        }
+        match ops.getter_value(value, kind)? {
+            NativeScalarGetterValue::Wide(value) => Ok(value),
+            _ => Err(ValueError::ScalarNumericInputUnavailable),
         }
     }
 }
@@ -951,16 +972,16 @@ impl ValueOps for Vm {
                 .ok_or(ValueError::ScalarNumericInputUnavailable)?;
             return logical_integer(context, simulation, v);
         }
-        let selected = self.native_invocation_dialect();
-        let ops = crate::interp::native_numeric_ops::OriginalNumericOps::entered_value(self)?;
-        if selected.native_scalar_getter_protocol() != ops.dialect().native_scalar_getter_protocol()
-        {
-            return Err(ValueError::ScalarNumericInputUnavailable);
-        }
-        match ops.getter_value(v, tcl_syntax::scalar_getter::NativeScalarGetterKind::Wide)? {
-            tcl_syntax::scalar_getter::NativeScalarGetterValue::Wide(value) => Ok(value),
-            _ => Err(ValueError::ScalarNumericInputUnavailable),
-        }
+        self.entered_integer_getter(v, NativeScalarGetterKind::Wide)
+    }
+
+    fn as_c_int(&mut self, v: &Value) -> Result<i32, ValueError> {
+        let wide = if self.authored_numeric_context().is_some() {
+            self.as_int(v)?
+        } else {
+            self.entered_integer_getter(v, NativeScalarGetterKind::Int)?
+        };
+        tcl_syntax::value::narrow_to_c_int(wide)
     }
 
     fn integer_magnitude(

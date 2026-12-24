@@ -68,6 +68,9 @@ impl CodegenCtx<'_> {
     /// The word separators between `span` and the terminator after it, by
     /// this dialect's grammar.
     fn space_after(&self, span: Span) -> &str {
+        if self.current_span_is_extent && self.current_span == Some(span) {
+            return "";
+        }
         let separators = self.lexer_config().word_separators;
         let rest = self
             .source

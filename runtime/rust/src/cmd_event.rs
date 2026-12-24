@@ -222,8 +222,13 @@ fn after(interp: &mut Interp, args: &[*mut TclObj]) -> Result<*mut TclObj, Code>
     if let Some(ms) = delay {
         let deadline = deadline(interp, p, ms)?;
         if args.len() == 1 {
-            std::thread::sleep(ms);
-            return Ok(empty());
+            let now = std::time::Instant::now();
+            let end = now
+                .checked_add(ms)
+                .unwrap_or_else(|| now + Duration::from_secs(u64::from(u32::MAX)));
+            return interp
+                .sleep_within_limit(end)
+                .map_or_else(|| Ok(empty()), Err);
         }
         let reported = if ms.is_zero() && p.zero_timer_reports_idle() {
             EventKind::Idle
@@ -495,7 +500,7 @@ fn vwait_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     };
     let mut completion = Code::Ok;
     while !flag.get() {
-        if interp.events_mut().is_empty() {
+        if interp.events_mut().is_empty() && interp.time_until_limit().is_none() {
             completion = failure(
                 interp,
                 ValueError::CommandProtocolUnavailable("host event-source inventory"),
@@ -505,6 +510,12 @@ fn vwait_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         process_one(interp);
         if interp.host_refusal_pending() {
             completion = Code::Error;
+            break;
+        }
+        if let Some(exceeded) = interp.check_time_limit() {
+            interp.queue_background_error(exceeded, Some(b"(while waiting for event)"));
+            let error = tcl_cmd_core::interp_limit::wait_error(interp.runtime_version());
+            completion = interp.report_cmd_error(error);
             break;
         }
     }
@@ -634,8 +645,8 @@ fn process_one(interp: &mut Interp) {
         return;
     }
     let now = now(interp);
-    let remaining = interp.events_mut().next_due(now);
-    if let Some(remaining) = remaining {
+    let due = interp.events_mut().next_due(now);
+    if let Some(remaining) = due.into_iter().chain(interp.time_until_limit()).min() {
         std::thread::sleep(remaining.min(Duration::from_millis(50)));
         service_ready(interp, false);
     }

@@ -693,7 +693,13 @@ struct EnteredCommand {
 
 /// The interpreter's reference to a traced command's result, given up
 /// without releasing an object the completion still carries unowned.
-struct HeldResult(Option<Value>);
+pub(crate) struct HeldResult(Option<Value>);
+
+impl HeldResult {
+    pub(crate) fn new(result: Option<Value>) -> Self {
+        Self(result.map(Value::into_native_reference))
+    }
+}
 
 impl Drop for HeldResult {
     fn drop(&mut self) {

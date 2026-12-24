@@ -84,6 +84,11 @@ impl Interp {
         body: *mut TclObj,
         literal_if_compiled: Option<bool>,
     ) -> (Code, bool) {
+        // Compiling a script object starts at line 1; a literal body of a
+        // compiled command is compiled with its caller.
+        if literal_if_compiled != Some(true) {
+            self.error_line.set(1);
+        }
         let depth = self.cmd_frames.borrow().len();
         let shares_frame = depth > 0 && self.in_proc() && self.arg_loc(body).is_some();
         self.with_exception_range(

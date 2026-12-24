@@ -591,23 +591,21 @@ fn array_for(
                     )
                 }
             };
+            // The read trace may delete the element that owns the key.
+            let held_key = crate::obj::Owned::retain(original_key);
             let key_arguments = match OriginalArguments::enter(interp, &[original_key]) {
                 Ok(owner) => owner,
                 Err(error) => return interp.report_cmd_error(error),
             };
-            let read = interp.fire_read_trace(&name, Some(key));
+            // A read that fails or whose trace deletes the element still
+            // assigns the key and runs the body.
+            let read = interp.read_for_update(&name, Some(key));
             if let Err(error) = arguments.check() {
                 return interp.report_cmd_error(error);
             }
-            if let Some(code) = read {
-                return code;
-            }
-            let value = interp.var_get_elem(&name, key);
-            if let Err(error) = arguments.check() {
-                return interp.report_cmd_error(error);
-            }
-            let Some(value) = value else {
-                continue;
+            let value = match read {
+                Ok(value) => value,
+                Err(first) => return interp.refuse_native_execution(first),
             };
             let members = ValueOps::list_elements(interp, &variables.as_ptr());
             if let Err(error) = arguments.check() {
@@ -625,7 +623,9 @@ fn array_for(
                     .into(),
                 );
             };
-            let member_arguments = match OriginalArguments::enter(interp, &[*kvar, *vvar, value]) {
+            let mut held = vec![*kvar, *vvar];
+            held.extend(value);
+            let member_arguments = match OriginalArguments::enter(interp, &held) {
                 Ok(owner) => owner,
                 Err(error) => return interp.report_cmd_error(error),
             };
@@ -642,14 +642,17 @@ fn array_for(
             }
             // The read value is still borrowed from the actual array. Its new
             // destination cell takes the selected owning hold; no protective +1.
-            let assigned = interp.assign_original_named_variable(*vvar, value);
-            if let Err(error) = member_arguments.check() {
-                return interp.report_cmd_error(error);
-            }
-            if let Err(code) = assigned {
-                return code;
+            if let Some(value) = value {
+                let assigned = interp.assign_original_named_variable(*vvar, value);
+                if let Err(error) = member_arguments.check() {
+                    return interp.report_cmd_error(error);
+                }
+                if let Err(code) = assigned {
+                    return code;
+                }
             }
             drop(key_arguments);
+            drop(held_key);
             drop(member_arguments);
             if let Err(error) = arguments.check() {
                 return interp.report_cmd_error(error);
@@ -686,7 +689,8 @@ fn not_array(interp: &mut Interp, name: &[u8]) -> Code {
     let mut m = b"\"".to_vec();
     m.extend_from_slice(name);
     m.extend_from_slice(b"\" isn't an array");
-    interp.set_error(&m)
+    let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"ARRAY", name]);
+    interp.error_with_code(&m, &code)
 }
 
 /// `array set arrayName {key value …}` — store each pair as an element.

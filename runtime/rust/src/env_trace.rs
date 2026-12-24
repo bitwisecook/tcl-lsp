@@ -148,8 +148,15 @@ impl Interp {
 
     /// Run the `env` trace for `op` on element `elem` (`None` for the array
     /// itself). Returns `true` when a read finds no such host variable, which
-    /// fails the read as the trace's error.
-    pub(crate) fn run_env_trace(&mut self, elem: Option<&[u8]>, op: &[u8]) -> bool {
+    /// fails the read as the trace's error. C stores through the name the
+    /// access used, so one through a link to the element itself, which
+    /// `names_element` denies, changes nothing.
+    pub(crate) fn run_env_trace(
+        &mut self,
+        elem: Option<&[u8]>,
+        op: &[u8],
+        names_element: bool,
+    ) -> bool {
         if op == b"array" {
             self.sync_env_array();
             return false;
@@ -168,8 +175,14 @@ impl Interp {
             }
             b"unset" => host.env().unset(&name),
             _ => match host.env().get(&name) {
-                Some(value) => self.store_env_element(elem, value.as_bytes()),
-                None => return true,
+                Some(value) if names_element => self.store_env_element(elem, value.as_bytes()),
+                Some(_) => {}
+                None => {
+                    if names_element && self.runtime_version().failed_env_read_unsets_element() {
+                        self.var_unset_elem_reported(GLOBAL_ENV, Some(b"env"), elem);
+                    }
+                    return true;
+                }
             },
         }
         false

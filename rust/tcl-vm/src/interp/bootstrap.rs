@@ -91,7 +91,6 @@ impl Default for InterpreterCounters {
             chan_counter: 2,
             interp_counter: 0,
             commands_run: 0,
-            limit_tick: 0,
         }
     }
 }

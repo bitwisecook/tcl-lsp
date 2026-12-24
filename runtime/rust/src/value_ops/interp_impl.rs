@@ -554,13 +554,17 @@ impl ValueOps for Interp {
         }
     }
 
-    /// `Tcl_GetIntFromObj` through the runtime's one typed-read owner
-    /// (`typed_value::int`), under the same coercion currency as `as_int`.
     fn as_c_int(&mut self, v: &*mut TclObj) -> Result<i32, ValueError> {
         let operation = ValueCoercion::enter(self, *v)?;
-        let read = crate::typed_value::int(*v).map_err(|error| value_error(*v, &error));
-        operation.check()?;
-        read
+        match operation.scalar(tcl_syntax::scalar_getter::NativeScalarGetterKind::Int)? {
+            tcl_syntax::scalar_getter::NativeScalarGetterValue::Wide(value) => {
+                tcl_syntax::value::narrow_to_c_int(value)
+            }
+            _ => Err(ValueCoercion::value_error(
+                self,
+                ValueError::ScalarNumericInputUnavailable,
+            )),
+        }
     }
 
     #[cfg(have_tommath)]

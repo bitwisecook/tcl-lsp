@@ -52,7 +52,6 @@ pub(crate) use commands::CommandSidecarKey;
 pub use commands::NativeCommandLookupUnavailable;
 use compilation::CommandSemantics;
 pub(crate) use errors::ErrorLogged;
-pub(crate) use limits::LIMIT_TYPES;
 pub use limits::LimitKind;
 use namespaces::root_hash_order;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
@@ -593,11 +592,6 @@ struct InterpreterCounters {
     /// counts, because the count costs one increment and answers "how much did
     /// that body cost" without arming anything.
     commands_run: u64,
-    /// Free-running counter that throttles wall-clock polling for the `time`
-    /// limit (see [`Vm::limit_check_tick`]). Vm-scoped, not per-activation, so
-    /// it accumulates across the short-lived activations a command-driven loop
-    /// (`$while {1} {…}`) spins through.
-    limit_tick: u32,
 }
 
 struct FreshSemanticEnvironment {
@@ -1357,15 +1351,9 @@ pub(crate) struct ParkedFlow {
 
 /// `interp limit` configuration for one interpreter — the `commands` and `time`
 /// limit types. Stored, queried, and enforced.
-#[derive(Clone)]
+#[derive(Default)]
 pub(crate) struct LimitSet {
-    cmd_command: Value,
-    cmd_granularity: i64,
-    cmd_value: Option<i64>,
-    time_command: Value,
-    time_granularity: i64,
-    /// Combined seconds + milliseconds, normalised; `None` when unset.
-    time_value: Option<(i64, i64)>,
+    interp: tcl_cmd_core::interp_limit::InterpLimits<InterpId, Value>,
     /// Ceiling on the byte length of a single value the interp will build,
     /// `None` when unset. Not an `interp limit` type — C Tcl has no such
     /// limit — but the one bound the `commands` and `time` limits cannot

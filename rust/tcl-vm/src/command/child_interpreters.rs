@@ -20,7 +20,7 @@
 
 use super::error_completion::{completion_from_cmd_error, err_with_code};
 use super::{Command, native_wrong_arguments_message};
-use crate::interp::{Vm, err, ok};
+use crate::interp::{Vm, ok};
 use crate::value::Value;
 use tcl_runtime_api::Completion;
 
@@ -92,33 +92,41 @@ fn interp_recursionlimit_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 }
 
 /// `interp limit path limitType ?-option value ...?` — query/configure the
-/// `commands` or `time` limit on a child interp (stored, not enforced).
+/// `commands` or `time` limit on a child interp.
 fn interp_limit_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
-    let (path, ltype, opts) = match rest {
-        [path, ltype, opts @ ..] => (path, ltype.to_str(), opts),
-        _ => {
-            return native_wrong_arguments_message(
-                vm,
-                "wrong # args: should be \"interp limit path limitType ?-option value ...?\"",
-            );
-        }
+    let version = vm.runtime_version();
+    let [path, kind, opts @ ..] = rest else {
+        let mut usage = b"interp limit path ".to_vec();
+        usage.extend_from_slice(tcl_cmd_core::interp_limit::type_usage(version));
+        return crate::command::native_wrong_args_bytes(vm, &usage);
     };
     // Validate the limit type before the current-interp guard so that a bad
     // type is reported ahead of the inaccessibility error (interp-35.3 vs .23).
-    if let Err(e) = crate::interp::LIMIT_TYPES.index_of_str(&ltype) {
-        return crate::command::completion_from_cmd_error(vm, e);
-    }
+    let limit = match tcl_cmd_core::interp_limit::LimitType::from_word(&kind.string_bytes()) {
+        Ok(limit) => limit,
+        Err(error) => return completion_from_cmd_error(vm, error),
+    };
     let id = match vm.resolve_interp_path_original(path) {
         Ok(id) => id,
         Err(c) => return c,
     };
-    if id == vm.cur_interp() {
-        return err("limits on current interpreter inaccessible");
-    }
-    let ltype = ltype.to_string();
-    let opts = opts.to_vec();
-    match vm.in_interp(id, |vm| vm.limit_apply(&ltype, &opts)) {
-        Ok(v) => ok(v),
+    match vm.limit_apply(id, limit, opts) {
+        Ok(Some(value)) => ok(value),
+        Ok(None) => {
+            let words = [
+                Value::string("interp"),
+                Value::string("limit"),
+                path.clone(),
+                kind.clone(),
+            ];
+            let mut usage = match vm.native_argument_usage_header(&words) {
+                Ok(usage) => usage,
+                Err(completion) => return completion,
+            };
+            usage.push(b' ');
+            usage.extend_from_slice(tcl_cmd_core::interp_limit::option_usage(version));
+            crate::command::native_wrong_args_bytes(vm, &usage)
+        }
         Err(error) => completion_from_cmd_error(vm, error),
     }
 }
