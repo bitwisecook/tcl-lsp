@@ -55,6 +55,7 @@ pub(crate) mod hooks;
 // dispatch chain's lowering asks where a `switch`'s options end, and whether
 // `--` closed them, rather than carrying a second copy of that rule.
 pub(crate) mod structured;
+mod written_traces;
 
 /// Stand-in `Script` for a body past [`MAX_LOWER_NEST_DEPTH`]: a single
 /// [`Statement::Barrier`] spanning `[base_offset, base_offset + len)`, so
@@ -3518,6 +3519,7 @@ impl<'r> Lowerer<'r> {
                 raw_args: args.to_vec(),
                 is_dict_iteration: false,
                 is_array_iteration: true,
+                is_file_iteration: false,
                 raw_tokens: Some(self.cmd_tokens(seg)),
             };
         }
@@ -5454,7 +5456,8 @@ impl Lowerer<'_> {
 /// `ArgRole::VarWrite` resolution for `trace add|remove|variable|vdelete`,
 /// covering both the modern and deprecated legacy spellings — land in
 /// `traced_variables`; non-literal targets flip
-/// `has_dynamic_variable_trace`.
+/// `has_dynamic_variable_trace`. A variable trace written anywhere but as a
+/// command of one of those bodies is found by [`written_traces`].
 fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
     let top_level = module.top_level.clone();
     walk_for_trace(&top_level, module, registry, 0);
@@ -5474,27 +5477,11 @@ fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
     for body in &bodies {
         walk_for_trace(body, module, registry, 0);
     }
-}
-
-/// Resolve a `trace add|remove` type word (`variable`/`command`/
-/// `execution`) against C Tcl 9.0's `Tcl_GetIndexFromObj` abbreviation
-/// rule: a unique, non-empty prefix is accepted (`trace add e foo enter
-/// h` installs the same execution trace as the full spelling, checked
-/// against tclsh 8.6.14). Mirrors
-/// `tcl_registry::commands::tcl::trace`'s private resolver of the same
-/// name — duplicated rather than exposed across the crate boundary for
-/// one three-word list.
-fn resolve_trace_type_word(word: &str) -> Option<&'static str> {
-    const TYPES: &[&str] = &["variable", "command", "execution"];
-    if word.is_empty() {
-        return None;
-    }
-    let mut hits = TYPES.iter().copied().filter(|t| t.starts_with(word));
-    let first = hits.next()?;
-    if hits.next().is_some() {
-        return None; // ambiguous prefix
-    }
-    Some(first)
+    module.stated_variable_traces = crate::ir::StatedVariableTraces {
+        names: module.traced_variables.clone(),
+        any: module.has_dynamic_variable_trace,
+    };
+    written_traces::scan(module, registry);
 }
 
 /// `depth` is the nesting level of `script` — see [`MAX_LOWER_NEST_DEPTH`]
@@ -5516,26 +5503,7 @@ fn walk_for_trace(script: &Script, module: &mut Module, registry: &CommandRegist
                 if stmt.canonical_command_or_source().trim_start_matches("::") == "trace" =>
             {
                 let command = stmt.canonical_command_or_source();
-                let is_add = args.first().is_some_and(|w| {
-                    registry
-                        .get(command)
-                        .and_then(|spec| spec.resolve_subcommand(w))
-                        .is_some_and(|sub| sub.name == "add")
-                });
-                if args.len() >= 4
-                    && is_add
-                    && resolve_trace_type_word(&args[1]) == Some("execution")
-                {
-                    let target = &args[2];
-                    if is_literal_trace_target(target) {
-                        let canonical = target.trim_start_matches("::").to_string();
-                        if !canonical.is_empty() {
-                            module.traced_commands.insert(canonical);
-                        }
-                    } else {
-                        module.has_dynamic_trace = true;
-                    }
-                }
+                populate_execution_trace_facts(command, args, module, registry);
                 populate_variable_trace_facts(command, args, module, registry);
             }
             Statement::If {
@@ -5623,6 +5591,79 @@ pub(crate) fn variable_trace_write_indices(
     registry.arg_indices_for_role(command, &arg_strs, ArgRole::VarWrite)
 }
 
+/// The traces the registry says `command` installs or removes.
+fn trace_transitions(
+    command: &str,
+    args: &[String],
+    registry: &CommandRegistry,
+) -> Vec<tcl_registry::TraceTransition> {
+    use tcl_registry::{InvocationWord, InvocationWords, StateTransition};
+    let words: Vec<InvocationWord<'_>> = args
+        .iter()
+        .map(|word| {
+            if word.contains(['$', '[']) {
+                InvocationWord::Dynamic
+            } else {
+                InvocationWord::Literal(word)
+            }
+        })
+        .collect();
+    let words = InvocationWords::structured(InvocationWord::Literal(command), &words);
+    let Some(invocation) = registry
+        .resolve_structured_invocation(words, registry.own_surface_query())
+        .resolved()
+    else {
+        return Vec::new();
+    };
+    invocation
+        .state_transitions()
+        .facts()
+        .iter()
+        .filter_map(|fact| match &fact.transition {
+            StateTransition::Trace(transition) => Some(transition.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Record the execution trace `command` installs, as the registry states it.
+/// A step trace watches every command its target runs, so it counts as a trace
+/// on a command the source does not name.
+fn populate_execution_trace_facts(
+    command: &str,
+    args: &[String],
+    module: &mut Module,
+    registry: &CommandRegistry,
+) {
+    use tcl_registry::{TraceOperation, TraceOperationSet, TraceTarget, TraceTransition};
+    for transition in trace_transitions(command, args, registry) {
+        let TraceTransition::Add {
+            target: TraceTarget::Execution(target),
+            operations,
+            ..
+        } = &transition
+        else {
+            continue;
+        };
+        let steps = match operations {
+            TraceOperationSet::Known(operations) => operations.iter().any(|operation| {
+                matches!(
+                    operation,
+                    TraceOperation::EnterStep | TraceOperation::LeaveStep
+                )
+            }),
+            TraceOperationSet::Unknown(_) => true,
+        };
+        match target.literal().map(|name| name.trim_start_matches("::")) {
+            Some("") => {}
+            Some(name) if !steps => {
+                module.traced_commands.insert(name.to_owned());
+            }
+            _ => module.has_dynamic_trace = true,
+        }
+    }
+}
+
 /// Registry-driven half of [`walk_for_trace`]: record every literal
 /// variable name a `trace` call targets via a
 /// `Traits::ESTABLISHES_VARIABLE_TRACE` subcommand (`add`/`remove`/
@@ -5692,6 +5733,7 @@ mod tests {
     const FOLD_RULES: WordValueRules = WordValueRules {
         brace: tcl_dialect::BraceBackslashNewline::Folds,
         list: tcl_dialect::ListParse::Strict,
+        escapes: tcl_dialect::EscapeSyntax::Tcl90,
     };
 
     /// `JimTcl`: the braced word keeps its bytes, and a malformed remainder is
@@ -5699,6 +5741,7 @@ mod tests {
     const LITERAL_RULES: WordValueRules = WordValueRules {
         brace: tcl_dialect::BraceBackslashNewline::Literal,
         list: tcl_dialect::ListParse::Lenient,
+        escapes: tcl_dialect::EscapeSyntax::Jim,
     };
 
     /// A brace-word line continuation is folded to a space by every build of
@@ -5776,10 +5819,14 @@ mod tests {
             );
         }
         for &release in Family::Tcl.releases() {
-            let config = tcl_lexer::LexerConfig::from_grammar(grammar(Family::Tcl, release));
+            let grammar = grammar(Family::Tcl, release);
+            let config = tcl_lexer::LexerConfig::from_grammar(grammar);
             assert_eq!(
                 WordValueRules::from_config(&config),
-                FOLD_RULES,
+                WordValueRules {
+                    escapes: grammar.escapes,
+                    ..FOLD_RULES
+                },
                 "{release}"
             );
         }
@@ -7872,6 +7919,37 @@ mod tests {
     fn trace_legacy_vdelete_form_recorded() {
         let m = lower_to_ir("trace vdelete x r onread", &reg());
         assert!(m.traced_variables.contains("x"), "{:?}", m.traced_variables);
+    }
+
+    #[test]
+    fn trace_in_a_spelled_script_is_not_a_stated_one() {
+        let m = lower_to_ir(
+            "proc h {v} {uplevel 1 [list trace add variable $v read cb]}\ntrace add variable x read cb",
+            &reg(),
+        );
+        assert!(m.has_dynamic_variable_trace);
+        assert!(!m.stated_variable_traces.any);
+        assert!(m.stated_variable_traces.names.contains("x"));
+    }
+
+    #[test]
+    fn trace_removal_in_a_spelled_script_does_not_record() {
+        for script in [
+            "uplevel 1 [list trace remove variable $v read cb]",
+            "eval [list trace remove variable $v]",
+            "uplevel #0 [list trace vdelete $v r cb]",
+            "uplevel 1 [list trace info variable $v]",
+            "uplevel 1 [list trace remove execution $v enter cb]",
+        ] {
+            let m = lower_to_ir(&format!("proc h {{v}} {{{script}}}"), &reg());
+            assert!(!m.has_dynamic_variable_trace, "{script}");
+            assert!(!m.has_dynamic_trace, "{script}");
+        }
+        let m = lower_to_ir(
+            "proc h {v} {uplevel #0 [list trace variable $v r cb]}",
+            &reg(),
+        );
+        assert!(m.has_dynamic_variable_trace);
     }
 
     #[test]

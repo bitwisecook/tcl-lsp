@@ -43,6 +43,16 @@ pub fn is_computed_word(source: &str, span: Span) -> bool {
         .is_some_and(tcl_syntax::naming::is_dynamic_word)
 }
 
+/// Whether the last name of the word at `span` is substituted at run time:
+/// `$n` and `a::$n`, but not `${n}::work`.
+#[must_use]
+pub fn has_computed_tail(source: &str, span: Span) -> bool {
+    source
+        .get(span.start() as usize..span.end() as usize)
+        .and_then(|word| word.rsplit("::").next())
+        .is_some_and(tcl_syntax::naming::is_dynamic_word)
+}
+
 /// The literal list elements through which a `foreach` in this document
 /// names the command `qualified` to a definition command in its body.
 ///

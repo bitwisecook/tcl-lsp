@@ -243,6 +243,26 @@ impl WordExpr {
         (source.provenance == Provenance::Source).then_some(source.span)
     }
 
+    /// The spelling of each `$name` this word substitutes itself, in order:
+    /// not those inside a `[…]`.
+    pub(crate) fn for_each_variable(&self, visit: &mut impl FnMut(&str)) {
+        match self {
+            Self::Variable { spelling, .. } => visit(spelling),
+            Self::Template { parts, .. } => {
+                for part in parts {
+                    if let WordPart::Variable { spelling, .. } = part {
+                        visit(spelling);
+                    }
+                }
+            }
+            Self::Expand { word, .. } => word.for_each_variable(visit),
+            Self::Literal { .. }
+            | Self::BracedLiteral { .. }
+            | Self::CommandSubstitution { .. }
+            | Self::Opaque { .. } => {}
+        }
+    }
+
     /// Recover the compatibility argv text used by existing consumers.
     #[must_use]
     pub fn legacy_text(&self) -> String {
@@ -1485,6 +1505,10 @@ pub enum Statement {
         /// loop vars) while codegen barriers it to the `::tcl::array::for`
         /// ensemble invoke — see `lower_foreach_dispatch`.
         is_array_iteration: bool,
+        /// Whether this is `foreachLine var file body` (Tcl 9.0), whose word is
+        /// a file's name and not a list: the values are unknown and there may be
+        /// none. Codegen calls the command.
+        is_file_iteration: bool,
         /// Per-word source token metadata for the generic runtime fallback
         /// (the `dict for`/`map` barrier and the runtime `foreach`/`lmap`
         /// call), so braced var-lists / bodies are pushed verbatim and
@@ -1993,6 +2017,27 @@ impl DeferredWrites {
     }
 }
 
+/// The variable traces that commands of the module's bodies install or remove.
+///
+/// Lowering also finds traces in scripts the module only spells, such as
+/// `uplevel 1 [list trace add variable $v read cb]`. Those stop a rewrite, but
+/// they are too weak a sign to call the variables' values tainted.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct StatedVariableTraces {
+    /// The literal names, the leading `::` stripped.
+    pub names: std::collections::BTreeSet<String>,
+    /// A command traces a name computed at run time.
+    pub any: bool,
+}
+
+impl StatedVariableTraces {
+    /// Whether one of these traces may watch `name`.
+    #[must_use]
+    pub fn may_watch(&self, name: &str) -> bool {
+        self.any || self.names.contains(name)
+    }
+}
+
 /// The fact of a build with no module to scan: no callback writes anything.
 pub static NO_DEFERRED_WRITES: DeferredWrites = DeferredWrites {
     names: std::collections::BTreeSet::new(),
@@ -2166,6 +2211,10 @@ pub struct Module {
     /// Forces the propagation optimiser to treat *every* variable as
     /// potentially traced.
     pub has_dynamic_variable_trace: bool,
+    /// The part of [`Self::traced_variables`] and
+    /// [`Self::has_dynamic_variable_trace`] that the module's own commands
+    /// state, see [`StatedVariableTraces`].
+    pub stated_variable_traces: StatedVariableTraces,
     /// The variables the scripts the module stores as callbacks write — see
     /// [`DeferredWrites`]. Populated after lowering, beside
     /// [`Self::traced_variables`].
@@ -2792,6 +2841,7 @@ mod tests {
             raw_args: Vec::new(),
             is_dict_iteration: true,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         };
         if let Statement::Foreach {

@@ -3330,6 +3330,23 @@ fn opt_keeps_a_proc_whose_nested_ensemble_implementation_was_replaced() {
     assert!(out.contains("puts ok\n"), "{out}");
 }
 
+/// #3014: `binary encode` came with Tcl 8.6, so before it a procedure that calls
+/// it raises and has no constant result.
+#[test]
+fn opt_keeps_a_proc_that_calls_a_subcommand_its_release_lacks() {
+    let source = "proc f {} {binary encode base64 abc; return ok}\nputs [f]\n";
+    for (dialect, call) in [
+        ("tcl8.4", "puts [f]\n"),
+        ("tcl8.5", "puts [f]\n"),
+        ("tcl8.6", "puts ok\n"),
+        ("tcl9.1", "puts ok\n"),
+    ] {
+        let out = String::from_utf8(run_tcl(&["opt", "--dialect", dialect, "--source", source]))
+            .expect("utf-8 output");
+        assert!(out.contains(call), "{dialect}: {out}");
+    }
+}
+
 /// Run `tcl diag --json` over one `.sslictcl` document written to a scratch
 /// file (so the dialect routes by extension, not by content signature), and
 /// return its `SSLIC*` rows as `(code, line)` pairs in report order.

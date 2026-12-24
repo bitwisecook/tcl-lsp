@@ -997,6 +997,12 @@ class LspSession:
         while time.monotonic() < deadline:
             self._alive("settled publishDiagnostics")
             for message in self.client.get_log_messages():
+                failed = message.removeprefix("[timing] deep diagnostics failed (uri=")
+                if failed != message and failed.removesuffix(")") in self.texts:
+                    self._fail(
+                        f"the diagnostics worker panicked on {self.rel(failed[:-1])}: "
+                        "it is not known to be clean"
+                    )
                 if message.startswith(
                     (
                         "[timing] deep diagnostics ",

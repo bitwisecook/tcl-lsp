@@ -851,12 +851,19 @@ fn collect_control_command_substitution_surfaces<'a>(
                 push_command_substitution_text(arg, surfaces);
             }
         }
-        Statement::Try { raw_args, .. } => {
-            // `Try` does not retain per-word quoting. Include every raw word;
-            // literal-body substitutions are harmless over-approximation and
-            // the recursively lowered bodies supply the exact coverage.
-            for arg in raw_args {
-                push_command_substitution_text(arg, surfaces);
+        Statement::Try {
+            handlers, raw_args, ..
+        } => {
+            // Every script of a structured `try` is braced: only a handler's
+            // pattern and variable list are substituted.
+            let clauses = raw_args.get(1..).unwrap_or_default().chunks(4);
+            for (handler, words) in handlers.iter().zip(clauses) {
+                if handler.trap_pattern.is_none() {
+                    push_command_substitution_text(&handler.match_arg, surfaces);
+                }
+                if let Some(names) = words.get(2) {
+                    push_command_substitution_text(names, surfaces);
+                }
             }
         }
         Statement::Switch {
@@ -1423,8 +1430,6 @@ pub(crate) struct EvaluatedCommandSubstitutions {
 }
 
 impl EvaluatedCommandSubstitutions {
-    /// Record `words`, reached as `reach` says, after every command the walk
-    /// met before it.
     /// Mark the commands recovered from position `first` on as ones Tcl may skip.
     fn protect_from(&mut self, first: usize) {
         for index in &self.evaluation_order[first..] {
@@ -1436,6 +1441,8 @@ impl EvaluatedCommandSubstitutions {
         }
     }
 
+    /// Record `words`, reached as `reach` says, after every command the walk
+    /// met before it.
     fn record(&mut self, reach: Reach, words: Vec<CommandWord>) {
         if reach == Reach::Statement {
             self.evaluation_order
@@ -2139,13 +2146,14 @@ fn invoked_word_surfaces<'a>(
 ) -> impl Iterator<Item = &'a str> {
     let structural = crate::ssa::structural_body_indices(lookup, args, tokens, registry);
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
-    let templates = registry
-        .get(lookup)
-        .is_some_and(|spec| spec.traits.contains(Traits::PERFORMS_SUBSTITUTION));
     let evaluated = registry.arg_indices_evaluated_in_frame(lookup, &words);
     let braced: std::collections::HashSet<usize> = (0..args.len())
         .filter(|&idx| tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(idx)))
         .collect();
+    let templates = registry
+        .get(lookup)
+        .is_some_and(|spec| spec.traits.contains(Traits::PERFORMS_SUBSTITUTION))
+        && template_runs_commands(lookup, &words, &braced, registry);
     args.iter()
         .enumerate()
         .filter(move |(idx, _)| {
@@ -2153,6 +2161,22 @@ fn invoked_word_surfaces<'a>(
                 && (templates || !braced.contains(idx) || evaluated.contains(idx))
         })
         .map(|(_, arg)| arg.as_str())
+}
+
+/// Whether a `subst` call may run a `[…]` of its template: `-nocommands` leaves
+/// only those in the index of a `$a(…)`. A call whose switches or template are
+/// not plain runs them.
+fn template_runs_commands(
+    lookup: &str,
+    words: &[&str],
+    braced: &std::collections::HashSet<usize>,
+    registry: &CommandRegistry,
+) -> bool {
+    let source = |idx: usize| {
+        crate::value_transfer::SourceWord::of(words.get(idx).copied(), braced.contains(&idx))
+    };
+    crate::value_transfer::literal_template_plan(registry, lookup, words, source)
+        .is_none_or(|plan| plan.dynamic || plan.kinds.commands || !plan.script_regions.is_empty())
 }
 
 /// Positions that the registry identifies as regex operands and the source
@@ -2822,6 +2846,7 @@ mod tests {
             raw_args: vec![],
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         }]);
         assert_eq!(defs_from_ir_script(&script), vec!["k", "v"]);

@@ -373,6 +373,13 @@ pub enum EscapeSyntax {
     /// `result >= 0x20` guard (`tcl8.4.20:648-670`, `tcl8.5.19:938-957`), so
     /// `\400` is one NUL byte where 8.6 reads `\40` plus a literal `0`.
     Tcl84,
+    /// F5's Tcl 8.4.6: 8.4's grammar, but `\x` takes two digits, as TIP 388
+    /// has it.
+    ///
+    /// Measured on BIG-IP VE 21.1.0.4, in an iRule and in a tmsh `cli script`:
+    /// `"a\x20b"` is three characters, in a word, a list element and `subst`.
+    /// Regular expressions there still read every digit after `\x`.
+    F5,
     /// Tcl 8.6: TIP 388 caps `\x` at two digits and adds `\U`, but the stock
     /// build is UTF-16-internal, so any scalar above U+FFFF degrades to U+FFFD.
     ///
@@ -415,7 +422,7 @@ impl EscapeSyntax {
     /// Every escape grammar, oldest first — the counterpart of
     /// [`NumberSyntax::ALL`], for callers that must answer a question across
     /// all of them.
-    pub const ALL: &'static [Self] = &[Self::Tcl84, Self::Tcl86, Self::Tcl90, Self::Jim];
+    pub const ALL: &'static [Self] = &[Self::Tcl84, Self::F5, Self::Tcl86, Self::Tcl90, Self::Jim];
 
     /// The grammar of `profile`, or the permissive 9.x default when no profile
     /// is loaded.
@@ -437,7 +444,7 @@ impl EscapeSyntax {
     pub fn hex_escape_digits(self) -> Option<usize> {
         match self {
             Self::Tcl84 => None,
-            Self::Tcl86 | Self::Tcl90 | Self::Jim => Some(2),
+            Self::F5 | Self::Tcl86 | Self::Tcl90 | Self::Jim => Some(2),
         }
     }
 
@@ -445,7 +452,7 @@ impl EscapeSyntax {
     /// false, `\U` is the literal character `U` and the digits are word text.
     #[must_use]
     pub fn has_wide_unicode(self) -> bool {
-        !matches!(self, Self::Tcl84)
+        !matches!(self, Self::Tcl84 | Self::F5)
     }
 
     /// Whether `\u{…}` — a brace-delimited scalar of any width — is a form
@@ -459,7 +466,7 @@ impl EscapeSyntax {
     #[must_use]
     pub fn has_braced_unicode(self) -> bool {
         match self {
-            Self::Tcl84 | Self::Tcl86 | Self::Tcl90 => false,
+            Self::Tcl84 | Self::F5 | Self::Tcl86 | Self::Tcl90 => false,
             Self::Jim => true,
         }
     }
@@ -474,7 +481,7 @@ impl EscapeSyntax {
     pub fn octal_takes_third_digit(self, two_digit_value: u32) -> bool {
         match self {
             // Jim's octal arm has no `result >= 0x20` guard at all.
-            Self::Tcl84 | Self::Jim => true,
+            Self::Tcl84 | Self::F5 | Self::Jim => true,
             Self::Tcl86 | Self::Tcl90 => two_digit_value < 0x20,
         }
     }
@@ -489,7 +496,7 @@ impl EscapeSyntax {
     /// order.
     #[must_use]
     pub fn is_bmp_only(self) -> bool {
-        matches!(self, Self::Tcl84 | Self::Tcl86)
+        matches!(self, Self::Tcl84 | Self::F5 | Self::Tcl86)
     }
 }
 
@@ -1288,14 +1295,17 @@ mod tests {
     fn escape_rules_follow_the_release() {
         // `\x` is unbounded up to 8.5 and two digits from 8.6 (TIP 388).
         assert_eq!(EscapeSyntax::Tcl84.hex_escape_digits(), None);
+        assert_eq!(EscapeSyntax::F5.hex_escape_digits(), Some(2));
         assert_eq!(EscapeSyntax::Tcl86.hex_escape_digits(), Some(2));
         assert_eq!(EscapeSyntax::Tcl90.hex_escape_digits(), Some(2));
         // `\U` arrives with the same TIP.
         assert!(!EscapeSyntax::Tcl84.has_wide_unicode());
+        assert!(!EscapeSyntax::F5.has_wide_unicode());
         assert!(EscapeSyntax::Tcl86.has_wide_unicode());
         assert!(EscapeSyntax::Tcl90.has_wide_unicode());
         // The octal third-digit guard is 8.6's; 8.4/8.5 always take it.
         assert!(EscapeSyntax::Tcl84.octal_takes_third_digit(0x20));
+        assert!(EscapeSyntax::F5.octal_takes_third_digit(0x20));
         assert!(!EscapeSyntax::Tcl86.octal_takes_third_digit(0x20));
         assert!(EscapeSyntax::Tcl86.octal_takes_third_digit(0x1F));
         // Only 9.0 has a UCS-4 internal representation.
@@ -1318,12 +1328,13 @@ mod tests {
         for syntax in EscapeSyntax::ALL {
             match syntax {
                 EscapeSyntax::Tcl84
+                | EscapeSyntax::F5
                 | EscapeSyntax::Tcl86
                 | EscapeSyntax::Tcl90
                 | EscapeSyntax::Jim => {}
             }
         }
-        assert_eq!(EscapeSyntax::ALL.len(), 4);
+        assert_eq!(EscapeSyntax::ALL.len(), 5);
     }
 }
 
