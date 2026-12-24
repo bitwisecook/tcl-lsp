@@ -41,7 +41,7 @@ use crate::signature_scan::command_prefix::CommandPrefixWords;
 use crate::value_transfer::{LiteralSelection, WordForm, literal_selection_with_list};
 
 use super::diagnostics::BodyPosition;
-use super::state::{Analyser, InterpreterExecution, PendingInstanceCreation};
+use super::state::{Analyser, InterpEventKind, InterpreterExecution, PendingInstanceCreation};
 use super::types::{CodeFix, InstanceCommandBinding, Severity};
 
 /// A command head collected from a `[...]` substitution / expression scan,
@@ -514,6 +514,15 @@ fn body_depths(
     }
 }
 
+/// From the start of the first word to the end of the last.
+fn words_extent(tokens: &[Token]) -> Span {
+    match tokens {
+        [first, .., last] => Span::new(first.span.start(), last.span.end()),
+        [only] => only.span,
+        [] => Span::new(0, 0),
+    }
+}
+
 /// Refine the walk's control-flow result with timing for this body argument.
 fn script_entry_execution(
     timing: Option<tcl_registry::ScriptTiming>,
@@ -523,7 +532,8 @@ fn script_entry_execution(
 
     match timing {
         Some(ScriptTiming::ReferenceOnly) => InterpreterExecution::Skipped,
-        Some(ScriptTiming::Deferred | ScriptTiming::ConditionalInvocation) => {
+        Some(ScriptTiming::Deferred) => InterpreterExecution::Deferred.within(execution),
+        Some(ScriptTiming::ConditionalInvocation) => {
             InterpreterExecution::Possible.within(execution)
         }
         Some(ScriptTiming::SameInvocation) | None => execution,
@@ -2145,8 +2155,16 @@ impl Analyser {
         let at_load = !self.scope_path_in_proc_body(scope_path);
         let proven =
             at_load && self.current_event.is_none() && self.interpreter_execution.is_definite();
-        let body_site = (self.conditional_depth > 0 || !proven)
-            .then(|| arg_tokens.first().map_or(0, |tok| tok.span.start()));
+        let at = arg_tokens.first().map_or(0, |tok| tok.span.start());
+        let body_site = (self.conditional_depth > 0 || !proven).then_some(at);
+        if let Some(key) = self.created_interp_key(&transitions) {
+            self.record_interp_event(
+                key,
+                words_extent(arg_tokens),
+                !at_load,
+                InterpEventKind::Create(self.interpreter_execution),
+            );
+        }
         self.handle_interp_create_command(&transitions, body_site, proven);
     }
 
@@ -2161,7 +2179,23 @@ impl Analyser {
         let transitions = self
             .source_call(cmd_name, args, arg_tokens, expanded)
             .state_transitions();
-        self.handle_interp_delete_command(&transitions, scope_path);
+        self.handle_interp_delete_command(&transitions, words_extent(arg_tokens), scope_path);
+    }
+
+    /// Record a question about which interpreters exist. One whose path is not
+    /// literal may be about any.
+    fn record_interp_query(&mut self, args: &[String], arg_tokens: &[Token], scope_path: &[usize]) {
+        let key = args
+            .get(1)
+            .filter(|path| !crate::naming::is_dynamic_word(path))
+            .map_or_else(String::new, |path| self.qualified_interp_key(path));
+        let in_body = self.scope_path_in_proc_body(scope_path);
+        self.record_interp_event(
+            key,
+            words_extent(arg_tokens),
+            in_body,
+            InterpEventKind::Query,
+        );
     }
 
     /// Note, in the per-item shell walk, a definer only the workspace's packs
@@ -2417,6 +2451,10 @@ impl Analyser {
             }
             Hook::InterpDelete => {
                 self.record_interp_delete(cmd_name, args, arg_tokens, words.expanded, scope_path);
+                false
+            }
+            Hook::InterpQuery => {
+                self.record_interp_query(args, arg_tokens, scope_path);
                 false
             }
             Hook::InterpHide => {
@@ -2907,12 +2945,7 @@ impl Analyser {
             scope_path,
         );
         self.emit_w002_disabled_command(cmd_name, cmd_tok, scope_path);
-        if let Some(error) = self.registry.as_ref().and_then(|r| {
-            let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-            r.clause_shape_defect(cmd_name, &arg_strs)
-        }) {
-            self.emit_e004_clause_shape_diagnostic(cmd_name, error, args, cmd_tok, arg_tokens);
-        }
+        self.emit_e004_clause_shape_diagnostic(cmd_name, args, cmd_tok, arg_tokens);
         if let Some(gate) = self
             .registry
             .as_ref()
@@ -5580,6 +5613,9 @@ impl Analyser {
                     site.arg_expand_in.get(1..).unwrap_or(&[]),
                     site.scope_path,
                 );
+            }
+            Some(Hook::InterpQuery) => {
+                self.record_interp_query(site.args, site.arg_tokens, site.scope_path);
             }
             _ => {}
         }

@@ -1043,7 +1043,32 @@ impl Analyser {
             || class_names.iter().any(|cls| {
                 hierarchy.is_property_accessor(self.registry.as_deref(), cls, method_name)
                     || self.exports_unlisted_method(cls, method_name, Some(hierarchy))
+                    || self.registry_class_supplies_method(cls, method_name, hierarchy)
             })
+    }
+
+    /// Whether `class_q`, or a class it inherits from, is a registry class
+    /// that declares `method`. A document that extends such a class with
+    /// `oo::define` records only the members it adds.
+    fn registry_class_supplies_method(
+        &self,
+        class_q: &str,
+        method: &str,
+        hierarchy: &super::class_hierarchy::ClassHierarchy,
+    ) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        hierarchy.mro_map.get(class_q).is_some_and(|mro| {
+            mro.iter().any(|ancestor| {
+                let name = ancestor.trim_start_matches("::");
+                self.result
+                    .all_classes
+                    .get(ancestor)
+                    .is_some_and(|record| record.via_define)
+                    && registry.instance_method(name, method).is_some()
+            })
+        })
     }
 
     /// Whether a bareword instance command (`Cc create E`) also names a class
@@ -1141,8 +1166,20 @@ impl Analyser {
             .chain(lattice)
             .flatten()
             .filter(|cls| self.class_live_by_name_for_call(cls, call_off))
-            .cloned()
+            .map(|cls| self.recorded_class_name(cls))
             .collect()
+    }
+
+    /// The `all_classes` key for a lattice class name. The registry spells
+    /// its classes without the leading `::` that an `oo::define` record has.
+    fn recorded_class_name(&self, class: &str) -> String {
+        let qualified = crate::naming::normalise_qualified_name(class);
+        if !self.result.all_classes.contains_key(class)
+            && self.result.all_classes.contains_key(&qualified)
+        {
+            return qualified;
+        }
+        class.to_owned()
     }
 
     /// Whether the class `name` is still live at `call_off` — the
@@ -1201,23 +1238,35 @@ impl Analyser {
     /// that calling it still fails "invalid command name".  Reuses
     /// `fact_live_for_call` rather than re-deriving the same question.
     fn is_known_command(&self, known: &W307KnownNames, v: &str, call_off: u32) -> bool {
-        let live_at = |qualified: &str, off: u32| self.fact_live_for_call(qualified, off, call_off);
+        let live_at =
+            |qualified: &str, off: u32| self.fact_may_be_live_for_call(qualified, off, call_off);
         let by_tail_live = |defs_by_tail: &HashMap<String, Vec<(String, u32)>>| {
             defs_by_tail
                 .get(v)
                 .is_some_and(|defs| defs.iter().any(|(qn, off)| live_at(qn, *off)))
+        };
+        // A class created again after a `destroy` is live from its own latest
+        // creation, not from the one its merged record names.
+        let class_live = |qualified: &str, latest: u32| {
+            live_at(
+                qualified,
+                self.establishment_in_effect_at(qualified, call_off, latest),
+            )
         };
         let global = format!("::{v}");
         known.cmds.contains(v)
             || known.procs.get(v).is_some_and(|&off| live_at(v, off))
             || by_tail_live(&known.proc_by_tail)
             || known.procs.get(&global).is_some_and(|&off| live_at(&global, off))
-            || by_tail_live(&known.class_by_tail)
+            || known
+                .class_by_tail
+                .get(v)
+                .is_some_and(|defs| defs.iter().any(|(qn, off)| class_live(qn, *off)))
             || self
                 .result
                 .all_classes
                 .get(&global)
-                .is_some_and(|c| live_at(&global, c.name_span.start()))
+                .is_some_and(|c| class_live(&global, c.name_span.start()))
             // A command bound by `CLASS create NAME`.
             || self.result.created_instance_commands.contains(v)
     }
@@ -1964,6 +2013,20 @@ impl Analyser {
                         self.result.diagnostics.push(diag);
                     }
                 }
+                continue;
+            }
+
+            // `[C new]` where `C` was destroyed and may exist again: nothing
+            // types the object, but the class name was readable.
+            let class_may_be_back = self
+                .command_written_at(site.cmd_span.start() + 1)
+                .and_then(|command| command.texts.into_iter().next())
+                .is_some_and(|head| {
+                    let class = self.canonicalise_class_name(&head);
+                    self.result.all_classes.contains_key(&class)
+                        && self.retired_name_may_be_back(&class, site.cmd_span.start())
+                });
+            if class_may_be_back {
                 continue;
             }
 
@@ -2880,12 +2943,12 @@ impl Analyser {
             let proc_tail_live = |name: &str| {
                 proc_defs_by_tail.get(name).is_some_and(|defs| {
                     defs.iter()
-                        .any(|(qn, off)| self.fact_live_for_call(qn, *off, call_off))
+                        .any(|(qn, off)| self.fact_may_be_live_for_call(qn, *off, call_off))
                 })
             };
             let proc_qualified_live = |qualified: &str| {
                 self.result.all_procs.get(qualified).is_some_and(|p| {
-                    self.fact_live_for_call(qualified, p.name_span.start(), call_off)
+                    self.fact_may_be_live_for_call(qualified, p.name_span.start(), call_off)
                 })
             };
             let all_known = resolved.iter().all(|name| {

@@ -5221,6 +5221,7 @@ mod tests {
             raw_args: Vec::new(),
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         });
         let stmt = opaque_switch("$z", "a*", body);
@@ -5246,6 +5247,7 @@ mod tests {
             raw_args: Vec::new(),
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         });
         let stmt = opaque_switch("$z", "a*", body);

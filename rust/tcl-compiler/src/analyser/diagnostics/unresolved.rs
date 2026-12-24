@@ -35,6 +35,8 @@
 
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
+use tcl_lexer::Span;
+use tcl_registry::ArgRole;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_registry::f5::IruleModule;
@@ -545,6 +547,42 @@ impl Analyser {
         latest_deletion.is_none_or(|deleted_at| deleted_at < fact_off && fact_off < call_off)
     }
 
+    /// [`Self::fact_live_for_call`] for a check that warns when the command is
+    /// gone: also true where a call since the deletion may have created it
+    /// again without showing its name.
+    pub(super) fn fact_may_be_live_for_call(
+        &self,
+        qualified: &str,
+        fact_off: u32,
+        call_off: u32,
+    ) -> bool {
+        self.fact_live_for_call(qualified, fact_off, call_off)
+            || ((!self.offset_is_inside_definition_body(call_off)
+                || self.runs_with_class_definition(call_off))
+                && self.retired_name_may_be_back(qualified, call_off))
+    }
+
+    /// Whether the command last deleted before `at` may exist again there
+    /// through a call that does not show its name.
+    pub(super) fn retired_name_may_be_back(&self, qualified: &str, at: u32) -> bool {
+        self.result
+            .retired_commands
+            .get(qualified)
+            .and_then(|offsets| offsets.iter().copied().filter(|&off| off < at).max())
+            .is_some_and(|deleted_at| self.may_be_created_unseen(deleted_at, at))
+    }
+
+    /// Whether a call between two load-level offsets may have created a
+    /// command without the walk seeing its name.
+    fn may_be_created_unseen(&self, after: u32, before: u32) -> bool {
+        let next = self
+            .unseen_creation_sites
+            .partition_point(|&site| site <= after);
+        self.unseen_creation_sites
+            .get(next)
+            .is_some_and(|&site| site < before)
+    }
+
     /// Record that an alias, a rename or a class established `qualified`
     /// at `at`, keeping its earlier establishments.
     pub(in crate::analyser) fn record_command_establishment(&mut self, qualified: &str, at: u32) {
@@ -562,7 +600,12 @@ impl Analyser {
     /// `latest` when none is recorded.
     ///
     /// [`AnalysisResult::proc_def_in_effect_at`]: crate::analyser::AnalysisResult::proc_def_in_effect_at
-    fn establishment_in_effect_at(&self, qualified: &str, call_off: u32, latest: u32) -> u32 {
+    pub(super) fn establishment_in_effect_at(
+        &self,
+        qualified: &str,
+        call_off: u32,
+        latest: u32,
+    ) -> u32 {
         let Some(offsets) = self.command_establishments.get(qualified) else {
             return latest;
         };
@@ -1017,7 +1060,7 @@ impl Analyser {
                         self.establishment_in_effect_at(qualified, call_off, *fact_off)
                     };
                     qualified_candidates.is_none_or(|candidates| candidates.contains(qualified))
-                        && self.fact_live_for_call(qualified, fact_off, call_off)
+                        && self.fact_may_be_live_for_call(qualified, fact_off, call_off)
                 })
                 .map(|(qualified, _)| BindingTarget::document(qualified));
             for target in targets {
@@ -1047,6 +1090,13 @@ impl Analyser {
             BindingKnowledge::May(targets) => targets,
             _ => return false,
         };
+        let nested = self
+            .nested_namespace_scripts
+            .iter()
+            .any(|script| script.start() <= call_off && call_off < script.end());
+        if nested || self.helper_namespace_may_be_on_path() {
+            return false;
+        }
         // A lambda may name the object's namespace as its own.
         let in_lambda = self
             .result
@@ -1066,6 +1116,51 @@ impl Analyser {
                 &self.result.global_scope,
                 call_off,
             )
+    }
+
+    /// Whether some `namespace path` here is computed or names the member
+    /// helpers' namespace: which namespace it applies to is not always known
+    /// (`uplevel 1 {namespace path ::oo::Helpers}`).
+    fn helper_namespace_may_be_on_path(&self) -> bool {
+        self.result.namespace_path_history.writes().any(|write| {
+            write.entries.as_ref().is_none_or(|entries| {
+                entries.iter().any(|entry| {
+                    let entry = crate::naming::normalise_qualified_name(entry);
+                    tcl_registry::definer::TCLOO_MEMBER_BODY_NAMESPACE_PATH
+                        .contains(&entry.as_str())
+                })
+            })
+        })
+    }
+
+    /// The command substitutions that run a script where the member helpers may
+    /// resolve: in their own namespace or a computed one (`[namespace eval $ns
+    /// {…}]`). Such a script has no scope of its own.
+    pub(in crate::analyser) fn nested_namespace_scripts(&self) -> Vec<Span> {
+        let Some(registry) = self.registry.as_deref() else {
+            return Vec::new();
+        };
+        let source = self.source.as_bytes();
+        self.result
+            .command_invocations
+            .iter()
+            .filter_map(|call| {
+                let start = call.range.start();
+                let open = (start as usize).checked_sub(1)?;
+                if source.get(open) != Some(&b'[') || call.subcommand_word.is_none() {
+                    return None;
+                }
+                let command = self.command_written_at(start)?;
+                let args: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
+                let at = |role| registry.arg_indices_for_role(&call.name, &args, role);
+                let script = *at(ArgRole::Body).last()?;
+                let namespace = args[*at(ArgRole::NamespaceName).first()?];
+                let reaches_helpers = crate::naming::is_dynamic_word(namespace)
+                    || tcl_registry::definer::TCLOO_MEMBER_BODY_NAMESPACE_PATH
+                        .contains(&crate::naming::normalise_qualified_name(namespace).as_str());
+                reaches_helpers.then(|| command.argv[script + 1].span)
+            })
+            .collect()
     }
 
     fn math_function_document_binding(
@@ -1338,7 +1433,7 @@ impl Analyser {
             .peekable();
         bindings.peek().is_none()
             || bindings.any(|binding| {
-                self.load_level_fact_live_at(&binding.qualified_name, binding.creation_offset, at)
+                self.fact_may_be_live_for_call(&binding.qualified_name, binding.creation_offset, at)
                     && !self
                         .result
                         .destroyed_commands
@@ -1347,6 +1442,7 @@ impl Analyser {
                             binding.creation_offset < gone
                                 && gone < at
                                 && !self.offset_is_inside_definition_body(gone)
+                                && !self.may_be_created_unseen(gone, at)
                         })
             })
     }
@@ -1410,11 +1506,13 @@ impl Analyser {
     fn global_definition_live_for_call(&self, absolute: &str, call_off: u32) -> bool {
         self.result
             .proc_def_in_effect_at(absolute, call_off)
-            .is_some_and(|def| self.fact_live_for_call(absolute, def.name_span.start(), call_off))
+            .is_some_and(|def| {
+                self.fact_may_be_live_for_call(absolute, def.name_span.start(), call_off)
+            })
             || self.result.all_classes.get(absolute).is_some_and(|def| {
                 let created =
                     self.establishment_in_effect_at(absolute, call_off, def.name_span.start());
-                !def.via_define && self.fact_live_for_call(absolute, created, call_off)
+                !def.via_define && self.fact_may_be_live_for_call(absolute, created, call_off)
             })
     }
 

@@ -2511,6 +2511,7 @@ impl<'r> Lowerer<'r> {
             return Some(stmt);
         }
 
+        self.record_defined_procedure_body(seg, namespace);
         Some(self.lower_default(seg, namespace))
     }
 
@@ -3319,6 +3320,66 @@ impl<'r> Lowerer<'r> {
         );
     }
 
+    /// Record the body of a procedure that a command other than `proc` defines
+    /// (a pack's `MyDef name params body`), so that analysis reads it with its
+    /// parameters bound. The call itself stays a call of that command: what
+    /// else it does with the words is its own affair.
+    ///
+    /// A command with an analyser hook of its own does not take a plain
+    /// parameter list (`tcl::OptProc` takes option descriptions).
+    fn record_defined_procedure_body(&mut self, seg: &SegmentedCommand, namespace: &str) {
+        let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
+        let tokens = seg.arg_tokens();
+        let Some(words) = self.registry.procedure_definition_words(seg.name(), &args) else {
+            return;
+        };
+        if self
+            .registry
+            .get(seg.name())
+            .is_none_or(|spec| spec.analyser_hook.is_some())
+            || words.statics.is_some()
+            || seg
+                .expand_word
+                .as_ref()
+                .is_some_and(|expanded| expanded.contains(&true))
+        {
+            return;
+        }
+        let single = seg.arg_single_token();
+        let literal = |index: usize| {
+            single.get(index).copied().unwrap_or(false)
+                && tokens
+                    .get(index)
+                    .is_some_and(|token| !matches!(token.kind, TokenType::Var | TokenType::Cmd))
+        };
+        if !literal(words.params)
+            || !literal(words.body)
+            || tokens[words.body].kind != TokenType::Str
+        {
+            return;
+        }
+        let Some(params) = parse_formal_param_names(
+            args[words.params],
+            WordValueRules::from_config(&self.config),
+        ) else {
+            return;
+        };
+        let body_namespace = if literal(words.name) {
+            proc_body_namespace(&qualify_proc_name(namespace, args[words.name]), namespace)
+        } else {
+            namespace.to_owned()
+        };
+        let token = tokens[words.body];
+        let text = self.guarded_body_text(token, args[words.body]).to_owned();
+        let offset = token.span.start() + u32::from(token.content_offset);
+        let body = self.lower_proc_body(None, false, &text, offset, &body_namespace);
+        let span = tcl_lexer::Span::new(
+            offset,
+            offset + u32::try_from(text.len()).unwrap_or(u32::MAX),
+        );
+        self.register_body_unit(seg.name(), &body_namespace, params, span, body, true);
+    }
+
     /// `apply {{params} body ?ns?} ?arg ...?` — an anonymous lambda.
     ///
     /// The body runs in a *separate* frame (its own locals, bound parameters),
@@ -3482,6 +3543,7 @@ impl<'r> Lowerer<'r> {
                 raw_args: args.to_vec(),
                 is_dict_iteration: false,
                 is_array_iteration: true,
+                is_file_iteration: false,
                 raw_tokens: Some(self.cmd_tokens(seg)),
             };
         }
@@ -5656,6 +5718,7 @@ mod tests {
     const FOLD_RULES: WordValueRules = WordValueRules {
         brace: tcl_dialect::BraceBackslashNewline::Folds,
         list: tcl_dialect::ListParse::Strict,
+        escapes: tcl_dialect::EscapeSyntax::Tcl90,
     };
 
     /// `JimTcl`: the braced word keeps its bytes, and a malformed remainder is
@@ -5663,6 +5726,7 @@ mod tests {
     const LITERAL_RULES: WordValueRules = WordValueRules {
         brace: tcl_dialect::BraceBackslashNewline::Literal,
         list: tcl_dialect::ListParse::Lenient,
+        escapes: tcl_dialect::EscapeSyntax::Jim,
     };
 
     /// A brace-word line continuation is folded to a space by every build of
@@ -5740,10 +5804,14 @@ mod tests {
             );
         }
         for &release in Family::Tcl.releases() {
-            let config = tcl_lexer::LexerConfig::from_grammar(grammar(Family::Tcl, release));
+            let grammar = grammar(Family::Tcl, release);
+            let config = tcl_lexer::LexerConfig::from_grammar(grammar);
             assert_eq!(
                 WordValueRules::from_config(&config),
-                FOLD_RULES,
+                WordValueRules {
+                    escapes: grammar.escapes,
+                    ..FOLD_RULES
+                },
                 "{release}"
             );
         }

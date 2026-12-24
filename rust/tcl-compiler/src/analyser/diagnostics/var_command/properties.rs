@@ -182,7 +182,10 @@ impl Analyser {
     /// `::oo::configuresupport::configurable` first, and `$o configure -zz 1`
     /// still fails with `bad property "-zz"`. A mixin appended to a generating
     /// class comes after the support mixin, so its `configure` never runs on
-    /// that class's instances either. Any other provider reached through a
+    /// that class's instances either, unless a superclass generates the
+    /// accessor too: a mixin met twice runs at its last place in the chain, so
+    /// the inherited support mixin then follows the appended one (`info object
+    /// call` lists `::M` first). Any other provider reached through a
     /// mixin can run first, and so can every provider once the slot lost the
     /// support mixin (`mixin N` replaces it, `mixin -clear` removes it), so
     /// both abstain.
@@ -196,7 +199,14 @@ impl Analyser {
             return false;
         };
         let slot = |class: &str| self.result.all_classes.get(class).map(|cd| cd.mixin_slot);
-        if self.generates_accessor(class_q, method) && slot(class_q) == Some(MixinSlot::AsCreated) {
+        let mro = hierarchy.mro_or_self(class_q);
+        let inherits_support = mro
+            .iter()
+            .any(|ancestor| ancestor != class_q && self.generates_accessor(ancestor, method));
+        if !inherits_support
+            && self.generates_accessor(class_q, method)
+            && slot(class_q) == Some(MixinSlot::AsCreated)
+        {
             return false;
         }
         let on_spine = hierarchy
@@ -204,7 +214,7 @@ impl Analyser {
             .get(class_q)
             .is_some_and(|spine| spine.iter().any(|c| c == provider));
         !on_spine
-            || !hierarchy.mro_or_self(class_q).iter().any(|ancestor| {
+            || !mro.iter().any(|ancestor| {
                 self.generates_accessor(ancestor, method)
                     && slot(ancestor).is_some_and(|slot| slot != MixinSlot::Written)
             })

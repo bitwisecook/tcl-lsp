@@ -2098,14 +2098,14 @@ impl<'a> Guards<'a> {
         let bodies = self
             .registry
             .arg_indices_for_role(head, &args, ArgRole::Body);
-        // A command that runs scripts completes as they do.
-        if bodies.is_empty() {
-            let words = segmented_command_arguments(command);
-            let words = InvocationArguments::structured(&words);
-            return self
-                .registry
-                .exact_invocation_completion_words(head, words, None)
-                .filter(|leaves| *leaves != ExactInvocationCompletion::Tcl(CompletionCode::Ok));
+        let words = segmented_command_arguments(command);
+        let exact = self
+            .registry
+            .exact_invocation_completion_words(head, InvocationArguments::structured(&words), None)
+            .filter(|leaves| *leaves != ExactInvocationCompletion::Tcl(CompletionCode::Ok));
+        // Otherwise a command that runs scripts completes as they do.
+        if exact.is_some() || bodies.is_empty() {
+            return exact;
         }
         let runs = if traits.contains(Traits::DECLARES_NAMESPACE) {
             bodies.clone()

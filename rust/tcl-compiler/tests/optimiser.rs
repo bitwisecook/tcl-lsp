@@ -1335,7 +1335,7 @@ fn tail_call_detection_o121_o122() {
         "proc loop {items} {\n    if {[llength $items] == 0} {\n        return\n    }\n    puts [lindex $items 0]\n    loop [lrange $items 1 end]\n}\n",
         "proc gcd {a b} {\n    if {$b == 0} {\n        return $a\n    } else {\n        return [gcd $b [expr {$a % $b}]]\n    }\n}\n",
         "proc walk {tree} {\n    switch [lindex $tree 0] {\n        leaf {\n            return [lindex $tree 1]\n        }\n        node {\n            walk [lindex $tree 2]\n        }\n    }\n}\n",
-        "namespace eval ns {\n    proc f {n} {\n        return [::ns::f [expr {$n - 1}]]\n    }\n}\n",
+        "namespace eval ns {\n    proc f {n} {\n        if {$n <= 0} {\n            return $n\n        }\n        return [::ns::f [expr {$n - 1}]]\n    }\n}\n",
     ];
     for src in pos {
         assert!(
@@ -1402,7 +1402,7 @@ fn tail_call_loop_conversion_o122() {
     }
 
     // Arity mismatch: O121 may fire but O122 (full loop conversion) must not.
-    let arity = "proc f {a b} {\n    return [f $a]\n}\n";
+    let arity = "proc f {a b} {\n    if {$a} { return $b }\n    return [f $a]\n}\n";
     assert!(opt_fires(arity, TCL, "O121"));
     assert!(!opt_fires(arity, TCL, "O122"));
 
@@ -2729,7 +2729,7 @@ fn o122_still_converts_past_a_nested_call_to_another_proc() {
         ("an incr amount", "incr acc [weight $n]"),
     ] {
         let src = format!(
-            "proc walk {{n acc}} {{\n    if {{$n <= 0}} {{\n        return $acc\n    }}\n    {nested}\n    return [walk [expr {{$n - 1}}] $acc]\n}}\n"
+            "proc walk {{n acc}} {{\n    if {{$n <= 0}} {{\n        return $acc\n    }}\n    {nested}\n    return [walk [expr {{$n - 1}}] $acc]\n}}\nproc weight {{n}} {{\n    return $n\n}}\n"
         );
         assert!(
             opt_fires(&src, TCL, "O122"),

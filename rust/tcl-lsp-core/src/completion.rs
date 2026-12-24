@@ -1541,8 +1541,8 @@ fn inherited_registry_items<'a>(
 
 fn method_item(name: &str, detail: String) -> CompletionItem {
     CompletionItem {
-        label: name.to_owned(),
-        insert_text: name.to_owned(),
+        label: name.to_string(),
+        insert_text: name.to_string(),
         kind: CompletionKind::Function,
         detail: Some(detail),
         ..CompletionItem::default()
@@ -1661,7 +1661,7 @@ fn method_items_reaching(
             .property_accessor_methods(registry, class_q)
         {
             if seen.insert(name.to_string()) {
-                let detail = "method — generated property accessor".to_owned();
+                let detail = "method — generated property accessor".to_string();
                 items.push(method_item(name, detail));
             }
         }

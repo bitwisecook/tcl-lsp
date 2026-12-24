@@ -2454,7 +2454,7 @@ fn tail_call_o121_o122_o123() {
     assert!(opt_any_of(fac, TCL, &["O121", "O122"]));
 
     // Arity mismatch ⇒ O121 may fire but O122 (full loop conversion) must not.
-    let arity = "proc f {a b} {\n    return [f $a]\n}\n";
+    let arity = "proc f {a b} {\n    if {$a} { return $b }\n    return [f $a]\n}\n";
     assert!(opt_fires(arity, TCL, "O121"));
     assert!(opt_absent(arity, TCL, "O122"));
 

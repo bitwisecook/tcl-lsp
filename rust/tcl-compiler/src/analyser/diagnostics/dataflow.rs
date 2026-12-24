@@ -391,6 +391,9 @@ impl Analyser {
                 {
                     continue;
                 }
+                if self.retired_name_may_be_back(&qualified, span.start()) {
+                    continue;
+                }
                 self.result
                     .diagnostics
                     .push(crate::analyser::types::Diagnostic::new(

@@ -1381,6 +1381,22 @@
       "notes": ""
     },
     {
+      "id": "tk/ttk-style-theme/dynamic",
+      "family": "tk",
+      "owner": "ttk::style theme",
+      "location": "dynamic-arg-role",
+      "kind": "dynamic",
+      "timing": "dynamic",
+      "appended_arity": null,
+      "dialects": [
+        "tk"
+      ],
+      "source": "Tk ttk::style(n) theme: `settings themeName script` and `create themeName -settings script` evaluate the script at once, and the other operations take none",
+      "oracle": null,
+      "imprecision": null,
+      "notes": ""
+    },
+    {
       "id": "tk/ttk-treeview-sort/-command",
       "family": "tk",
       "owner": "ttk::treeview sort",

@@ -2325,6 +2325,11 @@ pub(super) struct NamespacePathWrite {
 pub struct NamespacePathHistory(pub(super) HashMap<String, Vec<NamespacePathWrite>>);
 
 impl NamespacePathHistory {
+    /// Every recorded write, whichever namespace it applies to.
+    pub(super) fn writes(&self) -> impl Iterator<Item = &NamespacePathWrite> {
+        self.0.values().flatten()
+    }
+
     /// Paths that may be in effect at a call. An entry of `None` means a
     /// computed path. The initial empty path is possible until a definite
     /// replacement has run.
@@ -3001,7 +3006,18 @@ impl AnalysisResult {
         start: &ClassDef,
         test: impl Fn(&ClassDef, bool) -> bool,
     ) -> bool {
-        let tail_index = super::class_hierarchy::build_tail_index(self.all_classes.keys());
+        let tails = super::class_hierarchy::build_tail_index(self.all_classes.keys());
+        self.class_chain_any_in(&tails, start, test)
+    }
+
+    /// [`Self::class_chain_any`] for a caller that asks about many classes and
+    /// so builds the tail index once.
+    pub(super) fn class_chain_any_in(
+        &self,
+        tail_index: &HashMap<String, Vec<String>>,
+        start: &ClassDef,
+        test: impl Fn(&ClassDef, bool) -> bool,
+    ) -> bool {
         let mut visited: HashSet<&str> = HashSet::new();
         let mut queue: Vec<&ClassDef> = vec![start];
         while let Some(class) = queue.pop() {
@@ -3016,7 +3032,7 @@ impl AnalysisResult {
                     parent,
                     &class.qualified_name,
                     |candidate| self.all_classes.contains_key(candidate),
-                    &tail_index,
+                    tail_index,
                 ) && let Some(def) = self.all_classes.get(&resolved)
                 {
                     queue.push(def);

@@ -283,3 +283,38 @@ fn definition_of_a_registry_class_method_reaches_its_source_3139() {
         at(&library, &[(2, 11)])
     );
 }
+
+#[test]
+fn only_the_word_naming_a_definition_ties_a_loop_to_a_command_2994() {
+    // `$m` names a method and `$arg` a parameter list, not the procedure.
+    let mut lsp = Lsp::tcl();
+    for (src, line, renamed) in [
+        (
+            "oo::class create Svc {}\nforeach m {start stop} {oo::define Svc method $m {} {}}\n\
+             proc start {} {}\nstart\n",
+            2,
+            "oo::class create Svc {}\nforeach m {start stop} {oo::define Svc method $m {} {}}\n\
+             proc begin {} {}\nbegin\n",
+        ),
+        (
+            "proc start {} {}\nforeach arg {start play} {proc h_$arg $arg {}}\nstart\n",
+            0,
+            "proc begin {} {}\nforeach arg {start play} {proc h_$arg $arg {}}\nbegin\n",
+        ),
+    ] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, src);
+        let edits = rename_edits(&lsp.rename(&uri, line, 6, "begin"));
+        assert_eq!(apply_edits(src, &edits, &uri), renamed);
+    }
+}
+
+#[test]
+fn a_loop_named_command_says_why_a_consumer_cannot_rename_it_2994() {
+    let mut lsp = Lsp::tcl();
+    let (a, b) = (unique_uri("tcl"), unique_uri("tcl"));
+    lsp.open_ready(&a, "foreach n {p1 p2} {proc $n {} {return x}}\n");
+    lsp.open_ready(&b, "puts [p1]\n");
+    let reason = refusal(&mut lsp, &b, 0, 6, "q1");
+    assert!(reason.contains("computed name"), "{reason}");
+}

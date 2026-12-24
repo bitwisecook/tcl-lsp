@@ -268,3 +268,19 @@ fn only_a_mixin_that_can_run_first_silences_the_property_check_2993() {
         ],
     );
 }
+
+#[test]
+fn a_mixin_met_before_the_inherited_support_mixin_silences_the_property_check_2993() {
+    // tclsh 9.0.5 / 9.1.0: both calls return `mix`, because the support mixin
+    // `K` shares with its superclass runs at its last place, after `M`.
+    let src = "oo::class create M {method configure args {return mix}}\n\
+               oo::configurable create C {property p}\n\
+               oo::class create J {superclass C; mixin M}\n\
+               oo::configurable create K {superclass J; property q}\n\
+               set k [K new]\n\
+               $k configure -zz 1\n\
+               oo::configurable create L {superclass C; property q; mixin -append M}\n\
+               set l [L new]\n\
+               $l configure -zz 1\n";
+    assert_on(&TCL9, src, &[]);
+}

@@ -982,60 +982,70 @@ fn for_each_statement_inner(script: &Script, visit: &mut impl FnMut(&Statement),
         return;
     }
     for stmt in &script.statements {
-        visit(stmt);
-        match stmt {
-            Statement::Block { body, .. }
-            | Statement::UpFrame { body, .. }
-            | Statement::While { body, .. }
-            | Statement::Catch { body, .. }
-            | Statement::Foreach { body, .. } => {
-                for_each_statement_inner(body, visit, depth + 1);
-            }
-            Statement::If {
-                clauses, else_body, ..
-            } => {
-                for c in clauses {
-                    for_each_statement_inner(&c.body, visit, depth + 1);
-                }
-                if let Some(b) = else_body {
-                    for_each_statement_inner(b, visit, depth + 1);
-                }
-            }
-            Statement::For {
-                init, next, body, ..
-            } => {
-                for_each_statement_inner(init, visit, depth + 1);
-                for_each_statement_inner(next, visit, depth + 1);
-                for_each_statement_inner(body, visit, depth + 1);
-            }
-            Statement::Try {
-                body,
-                handlers,
-                finally_body,
-                ..
-            } => {
-                for_each_statement_inner(body, visit, depth + 1);
-                for h in handlers {
-                    for_each_statement_inner(&h.body, visit, depth + 1);
-                }
-                if let Some(fb) = finally_body {
-                    for_each_statement_inner(fb, visit, depth + 1);
-                }
-            }
-            Statement::Switch {
-                arms, default_body, ..
-            } => {
-                for a in arms {
-                    if let Some(b) = &a.body {
-                        for_each_statement_inner(b, visit, depth + 1);
-                    }
-                }
-                if let Some(b) = default_body {
-                    for_each_statement_inner(b, visit, depth + 1);
-                }
-            }
-            _ => {}
+        for_each_statement_at(stmt, visit, depth);
+    }
+}
+
+/// `stmt` and every statement nested in it, as [`for_each_statement`] reads
+/// those of a script.
+pub(crate) fn for_each_statement_in(stmt: &Statement, visit: &mut impl FnMut(&Statement)) {
+    for_each_statement_at(stmt, visit, 0);
+}
+
+fn for_each_statement_at(stmt: &Statement, visit: &mut impl FnMut(&Statement), depth: u32) {
+    visit(stmt);
+    match stmt {
+        Statement::Block { body, .. }
+        | Statement::UpFrame { body, .. }
+        | Statement::While { body, .. }
+        | Statement::Catch { body, .. }
+        | Statement::Foreach { body, .. } => {
+            for_each_statement_inner(body, visit, depth + 1);
         }
+        Statement::If {
+            clauses, else_body, ..
+        } => {
+            for c in clauses {
+                for_each_statement_inner(&c.body, visit, depth + 1);
+            }
+            if let Some(b) = else_body {
+                for_each_statement_inner(b, visit, depth + 1);
+            }
+        }
+        Statement::For {
+            init, next, body, ..
+        } => {
+            for_each_statement_inner(init, visit, depth + 1);
+            for_each_statement_inner(next, visit, depth + 1);
+            for_each_statement_inner(body, visit, depth + 1);
+        }
+        Statement::Try {
+            body,
+            handlers,
+            finally_body,
+            ..
+        } => {
+            for_each_statement_inner(body, visit, depth + 1);
+            for h in handlers {
+                for_each_statement_inner(&h.body, visit, depth + 1);
+            }
+            if let Some(fb) = finally_body {
+                for_each_statement_inner(fb, visit, depth + 1);
+            }
+        }
+        Statement::Switch {
+            arms, default_body, ..
+        } => {
+            for a in arms {
+                if let Some(b) = &a.body {
+                    for_each_statement_inner(b, visit, depth + 1);
+                }
+            }
+            if let Some(b) = default_body {
+                for_each_statement_inner(b, visit, depth + 1);
+            }
+        }
+        _ => {}
     }
 }
 
@@ -1507,6 +1517,10 @@ pub enum Statement {
         /// loop vars) while codegen barriers it to the `::tcl::array::for`
         /// ensemble invoke — see `lower_foreach_dispatch`.
         is_array_iteration: bool,
+        /// Whether this is `foreachLine var file body` (Tcl 9.0), whose word is
+        /// a file's name and not a list: the values are unknown and there may be
+        /// none. Codegen calls the command.
+        is_file_iteration: bool,
         /// Per-word source token metadata for the generic runtime fallback
         /// (the `dict for`/`map` barrier and the runtime `foreach`/`lmap`
         /// call), so braced var-lists / bodies are pushed verbatim and
@@ -2814,6 +2828,7 @@ mod tests {
             raw_args: Vec::new(),
             is_dict_iteration: true,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         };
         if let Statement::Foreach {
