@@ -1,0 +1,17 @@
+# allw.py new old: every diagnostic code on Tcllib, new against old
+import subprocess,sys,re,collections
+from concurrent.futures import ThreadPoolExecutor
+F=open('/private/tmp/claude-501/s/767934709235/scratchpad/files').read().split();B=sys.argv[1:3]
+def f(a):
+    b,p=a
+    try:r=subprocess.run(['nice','bin/tcl-'+b,'diag','--dialect','tcl8.6',p],capture_output=True,text=True,timeout=60)
+    except subprocess.TimeoutExpired:return b,p,None
+    return b,p,{(m[1],m[3],m[4][:110]) for m in re.finditer(r':(\d+):(\d+): \w+ +([A-Z]+\d+) +(.*)',r.stdout)}
+with ThreadPoolExecutor(6) as e:d={(b,p):s for b,p,s in e.map(f,[(b,p) for p in F for b in B])}
+c=collections.Counter()
+for p in F:
+    x,y=d[B[0],p],d[B[1],p]
+    if x is None or y is None:print('timeout',p);continue
+    for s,z in (('ADDED',x-y),('REMOVED',y-x)):
+        for q in sorted(z):c[s,q[1]]+=1;print(s,p.split('2.0/')[-1],*q)
+print(dict(c),sum(len(v or ()) for (b,p),v in d.items() if b==B[0]))
