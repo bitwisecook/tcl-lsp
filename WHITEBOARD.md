@@ -1120,27 +1120,28 @@ All work is stopped since 2026-12-24T10:25Z by order of the maintainer. The orde
   - **C179 of #3010 (14):** a Tcl-wide warning for a `!`, `-`, `~` or `+` operand that is known not to be a number, after 2.2.8.
 - 2026-12-24T10:30Z **#3451 (13) is (2.2.8) (steward, by the maintainer's rule):** `incr a($i)` with `[array exists a]` is ordinary code. #3359 goes to 14, #3373 to 02 and #3412 to 01, all unmarked. **61 issues block 2.2.8.**
 
+- 2026-12-24T10:52Z **#3453 (02) is (2.2.8), and this is the rule (maintainer):** `tcl opt` removes an iRule variable that nothing reads only if it has the whole configuration and all iRules, or a file list from the user with all iRules. Otherwise it keeps the variable, with a comment that it may be unused but that this cannot be determined without access to all iRules.
+- 2026-12-24T10:52Z **Issues filed after the stop (steward, by the maintainer's rule):** #3457 is (2.2.8) and goes to 14; #3432 already fixes its two programs. Unmarked, with owners: 14 #3454, #3455 (see M3); 08 #3456, #3458, #3459, #3460; 13 #3461; 17 #3462; 02 #3463, #3464, #3466 to #3471; 03 #3472, #3476; 01 #3473, #3474, #3475. **63 issues block 2.2.8.**
+
 ### Questions for the maintainer
 
 Three are open. This is the only list; the chunks have no others.
 
-- **M1. How should `tcl opt` treat an iRule variable that the rule sets and never reads?** Another iRule on the same virtual server can read it (measured on 21.1), and `tcl opt` deletes it today, in v2.2.7 too ([#3453](https://github.com/bitwisecook/tcl-lsp/issues/3453)).
-  - (a) Keep the variable, and delete it only when the user says that the file holds every iRule of the virtual server. The W211 hint stays. Do it in 2.2.8.
-  - (b) The same, after 2.2.8.
-  - (c) Keep deleting, and document that the file must be complete.
-  - Recommendation: (a). It silently breaks another rule, and rules that share variables are common. It adds one option to `tcl opt`. Owner: 02. If chosen, 62 issues block 2.2.8.
-- **M2. May the lab questions be copied to `bigip-21-question-answers`?** They are on the audit branch, in the template of that branch. The project's rule is to ask them only in `evidence/bigip/questions/`. The steward may not push there without permission.
-  - (a) Yes, the steward copies the files and adds the index rows. (b) No, they stay on the audit branch.
-  - Recommendation: (a). It blocks nothing.
-- **M3. May the PR checks run on `ubuntu-24.04` when `ubuntu-26.04` machines are scarce?** A PR needs about 30 jobs. On 24 December they waited for hours, and that limited every chunk.
+- **M1. May the steward add its twelve lab questions to the BIG-IP register (`bigip-21-question-answers`)?** Chunk 14 has put its three there. The twelve are on the audit branch in the same template, and the steward may not push to the register without permission.
+  - (a) Yes, add the files and the index rows. (b) No, they stay on the audit branch.
+  - Recommendation: (a), so that there is one list. It blocks nothing.
+- **M2. May the PR checks run on `ubuntu-24.04` when `ubuntu-26.04` machines are scarce?** A PR needs about 30 jobs. On 24 December they waited for hours, and that limited every chunk.
   - (a) Stay on 26.04. (b) Move the PR test jobs to 24.04 until the release, and leave the release builds alone.
   - Recommendation: look at the queue when work resumes, and choose (b) only if it is still slow. It decides how long the merge batches take.
+- **M3. Does [#3455](https://github.com/bitwisecook/tcl-lsp/issues/3455) block 2.2.8?** Two files from `tcl minify --aggressive`, loaded into one interpreter, use the same global names (`::a`). The second file changes the texts that the first one prints, with no error. v2.2.7 does the same. The minifier page says not to load such files together; the default and compact levels are safe.
+  - (a) After 2.2.8. (b) Before: give each file its own names.
+  - Recommendation: (a). It is documented and not new. Chunk 14 suggests (b), because a package of several files meets it easily.
 
-Two things only the maintainer can do, both after 2.2.8 or optional: enable Pages for `bitwisecook/bigip-report` (chunk 18), and run the lab questions.
+Two things only the maintainer can do: run the lab questions, and after 2.2.8 enable Pages for `bitwisecook/bigip-report` (chunk 18).
 
 ### Lab questions (BIG-IP)
 
-[`notes/release-2.2.8/bigip-questions/README.md`](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/release-2.2.8/bigip-questions/README.md) on the audit branch is the only list. It has 15 open questions, each with the rules to load, the traffic, the expected log and what another result means. It also names the checks that the device has already answered, and the older questions that are still open. None blocks a merge. Numbers 1 and 2 come first: a refusal there means that minified iRules do not load, and that is a new (2.2.8) issue.
+[`notes/release-2.2.8/bigip-questions/README.md`](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/release-2.2.8/bigip-questions/README.md) on the audit branch is the one list. 15 questions are open: three on the register, from chunk 14, and twelve on the audit branch. Each has the rules to load, the traffic, the expected log and what another result means. The page also names the checks that the device has already answered. None blocks a merge. Run the three on the register first: a refusal of `rule-loader-minified-spelling` or `builtin-option-prefixes` means that minified iRules do not load, and that is a new (2.2.8) issue.
 
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
@@ -1236,7 +1237,7 @@ Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 1
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | stopped | Prompts, lab list and questions updated at the stop | — | 2026-12-24T10:30Z | audit branch | Resume with the batches; check #3402 and #3419 after they merge |
 | 01 | stopped | (2.2.8) #3271, #3313; #3272, #3341, #3381; then #3343, #3344 | #3419 `a377c93fd`: draft, 32 green, one open thread | 2026-12-24T10:24Z | `cb5a0f858` (#3271, never compiled); `3927a0bb8` (#3272) | Finish the T100 fix |
-| 02 | stopped | (2.2.8) #3358, #3390; #3295; #3337, #3368; #3372, #3375, #3383 | #3402 `1da93019f`: reviewed, 31 green, 1 queued; #3391 `bb7030efa`: 7 green, 14 queued, one open thread; #3414: draft | 2026-12-24T10:22Z | `37ce63087` (#3337); `096dea3e8` (#3372) | Merge #3402 first: it repairs `cargo-deny` |
+| 02 | stopped | (2.2.8) #3358, #3390; #3295; #3337, #3368; #3372, #3375, #3383; #3453 | #3402 `1da93019f`: reviewed, 32 green; #3391 `bb7030efa`: 7 green, 14 queued, one open thread; #3414: draft | 2026-12-24T10:22Z | `37ce63087` (#3337); `096dea3e8` (#3372) | Merge #3402 first: it repairs `cargo-deny` |
 | 03 | stopped | (2.2.8) #3289; #3240, #3273, #3328, #3370; #3256; #3386 | #3417 `4c510eee3`: do not merge, one real open thread; #3428, #3435: draft, reviewed | 2026-12-24T10:25Z | `b3e8298b0` (#3289, never built); `5e818fae0` (#3240); `51fd6e0b8` (#3386) | Build the #3289 fix |
 | 04 | stopped | (2.2.8) #3354, #3356, #3361; then #3444 (unmarked) | #3440 `cf15ba088`: reviewed, 6 green, 22 queued | 2026-12-24T10:23Z | `e3dd254af` (#3444) | Merge #3440 when green |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
@@ -1248,7 +1249,7 @@ Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 1
 | 11 | stopped | (2.2.8) #3355; #3296, #3338, #3345; #3347, #3297, #3436 | #3424 `8ad16e595`: reviewed, 3 green, 2 running, 16 queued; #3434 `afa0bf533`: draft, reviewed | 2026-12-24T10:21Z | `58a6db5a3` (#3347) | Merge #3424 when green; #3347 waits for #3419 |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
 | 13 | stopped | (2.2.8) #3332, #3353, #3376 to #3379, #3387; #3425, #3439, #3446, #3451; #3371, #3283, #3346, #3411; #2544 | #3448 `5d405aaf5`: draft, one open thread | 2026-12-24T10:26Z | `0c5fc44fa` (#3425); `6c3a2f605` (#3371) | Answer the #3448 thread; #3371 waits for #3419 |
-| 14 | stopped | (2.2.8) #3369, #3393, #3394; #3452; #3409, #3420; #3089 | #3432: draft; #3442: draft, one open thread; #3445 (#3327): draft, complete | 2026-12-24T10:26Z | `10c475824` (#3369); `7228b875f` (#3409) | CLI suite of #3432; #3089 waits for #3419 |
+| 14 | stopped | (2.2.8) #3369, #3393, #3394, #3457; #3452; #3409, #3420; #3089 | #3432: draft; #3442: draft, one open thread; #3445 (#3327): draft, complete | 2026-12-24T10:26Z | `10c475824` (#3369); `7228b875f` (#3409) | CLI suite of #3432; #3089 waits for #3419 |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for 11 to finish in the runtimes. |
 | 17 | done | #3174 | — | 2026-12-18T14:08Z | 2026-12-18T12:17Z `145898901` | Performance follow-ups gated after 2.2.8. |
@@ -1262,7 +1263,7 @@ Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 1
 - Last check-in: 2026-12-24T10:30Z
 - Synced to rust at: `b1337f041`
 - **Handoff at the stop, 2026-12-24T10:30Z**
-  - **State:** 61 issues block 2.2.8. `rust` is `b1337f041`. Its only red check is `cargo-deny` (`etherparse`); #3402 repairs it. All branches named in the handoffs are pushed.
+  - **State:** 63 issues block 2.2.8. `rust` is `b1337f041`. Its only red check is `cargo-deny` (`etherparse`); #3402 repairs it. All branches named in the handoffs are pushed.
   - **Accepted by my own checks:** every merge up to and including #3392 and #3410. **Checked ahead, to be run again after the merge:** #3402 (564 iRules, none wrong) and #3419 (every failure is #3346).
   - **My program sets:** `notes/release-2.2.8/validation/steward/` on the audit branch, with a README.
   - **To do on resuming:** start batch 1; put the answers to M1 to M3 into Decisions; check each merge with new programs; then add the rows for issues from #3228 on to `residual-issues.md` and `github-state.tsv`; then freeze, RC and replay.

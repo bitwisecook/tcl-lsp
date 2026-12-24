@@ -4,7 +4,7 @@ Each prompt below stands alone. Paste one into a fresh agent session, on any har
 
 ## Resume order (24 December 2026)
 
-This replaces the launch waves of 16 December. All chunks stopped on 24 December by order of the maintainer, with everything pushed. `rust` is `b1337f041`. **61 issues block 2.2.8.** Most have a finished fix on a branch.
+This replaces the launch waves of 16 December. All chunks stopped on 24 December by order of the maintainer, with everything pushed. `rust` is `b1337f041`. **63 issues block 2.2.8.** Most have a finished fix on a branch.
 
 To resume a chunk, paste its prompt into a new session, or tell the old session "resume, and read your prompt in PROMPTS.md again".
 
@@ -25,14 +25,14 @@ CI machines are the limit: a PR run needs about 30 jobs and can wait for hours. 
 | --- | --- |
 | 1 | #3402 (02: #3358, #3390) |
 | 2 | #3391 (02: #3295), #3419 (01: #3271, #3313) |
-| 3 | #3440 (04: #3354, #3356, #3361), #3424 (11: #3355), #3432 (14: #3369, #3393, #3394), #3417 (03: #3289), #3448 (13: #3332, #3353, #3376–#3379, #3387) |
+| 3 | #3440 (04: #3354, #3356, #3361), #3424 (11: #3355), #3432 (14: #3369, #3393, #3394, #3457), #3417 (03: #3289), #3448 (13: #3332, #3353, #3376–#3379, #3387) |
 | 4 | #3418 (08: #3293, #3294), #3428 (03: #3240, #3273, #3328, #3370), #3442 (14: #3409, #3420), `claude/2.2.8-13-3425` (13: #3425, #3439, #3446, #3451), #3445 (14: #3327, unmarked) |
 | 5 | #3430 (08: #3262, #3282, #3385), #3435 (03: #3256), `claude/chunk-03-3386` (03: #3386) |
 | 6 | #3434 (11: #3296, #3338, #3345), #3438 (08: #3340) |
 | After their base | #3414 (02: #3337, #3368), then `claude/2.2.8-02-3372` (02: #3372, #3375, #3383); `claude/2.2.8-01-3272` (01: #3272, #3341, #3381); `claude/2.2.8-13-3371` (13: #3371, #3283, #3346, #3411); `claude/2.2.8-11-3347` (11: #3347, #3297, #3436) |
-| Not started | #3452, #3089 (14); #3343, #3344 (01); #2544 (13) |
+| Not started | #3453 (02); #3452, #3089 (14); #3343, #3344 (01); #2544 (13) |
 
-#3453 joins the list if the maintainer says that it blocks (board, Decisions, M1).
+#3455 joins the list if the maintainer says that it blocks (board, Decisions, M3).
 
 ### Then the release
 
@@ -183,12 +183,12 @@ Issues that are closed need nothing more, but keep their regressions passing.
 Scope, in this order. Items 1 to 4 block 2.2.8.
 1. #3271 and #3313: PR #3419, draft, head `a377c93fd`. Continue on `claude/2.2.8-01-3271-wip` `cb5a0f858`, whose last commit was never compiled.
    - Finish the T100 fix, so that a nested body is judged command by command, then answer and resolve thread 5044546263.
-   - Maintainer, 24 December: you may merge although a loop body that stores an untrusted value and then replaces it still gives a false T100. The condition is that the corpus shows no such case. File an issue for it when you merge.
+   - Maintainer, 24 December: you may merge although a loop body that stores an untrusted value and then replaces it still gives a false T100. The condition is that the corpus shows no such case. The issue is #3475.
    - The steward ran 4,050 programs on 8.6 and more on 8.4 and 9.0. Every failure left is #3346.
 2. #3272 with #3341 and #3381: `claude/2.2.8-01-3272` `3927a0bb8`, no PR. Merge `rust` after item 1, run all gates, open the PR.
 3. #3343: variables that a nested command binds itself. Not started.
 4. #3344: a nested script that the walk cannot locate. Not started.
-5. Unmarked, afterwards: #3284, #3404, #3412 (a namespace ensemble makes the optimiser distrust every builtin).
+5. Unmarked, afterwards: #3473 (the most common of the missed T100s), #3474, #3475 (the false T100 that #3419 leaves), #3284, #3404, #3412 (a namespace ensemble makes the optimiser distrust every builtin).
 
 Tell @02, @08, @11, @13 and @14 when #3419 is in: they build on it.
 
@@ -243,15 +243,16 @@ This is a resume after the stop of 24 December. Read the handoff in section 02 o
 
 Issues that are closed need nothing more, but keep their regressions passing.
 
-Scope, in this order. Items 1 to 4 block 2.2.8.
-1. #3358 with #3390: PR #3402, head `1da93019f`, batch 1. Reviewed, 31 checks green, one still queued at 10:25Z. Merge when green: every other PR waits for its `etherparse` commit. The steward ran 564 iRules on it: 267 are wrong on `rust` and none on the PR.
-2. #3295: PR #3391, head `bb7030efa`, batch 2. Run your `subst` programs on 9.0, then answer thread 5044221040 with the numbers.
+Scope, in this order. Items 1 to 5 block 2.2.8.
+1. #3358 with #3390: PR #3402, head `1da93019f`, batch 1. Reviewed, and all 32 checks are green. Merge it first: every other PR waits for its `etherparse` commit. The steward ran 564 iRules on it: 267 are wrong on `rust` and none on the PR.
+2. #3295: PR #3391, head `bb7030efa`, batch 2. Run your `subst` programs on 9.0, then answer thread 5044221040. The finding is right in one respect: the PR loses a true W210 after `subst -nocommands {{[set i 7]}}`. Fix that or leave it to #3466, and say which.
 3. #3337 with #3368: PR #3414, draft. Continue from `claude/2.2.8-02-3337-wip` `37ce63087` after #3391.
 4. #3372 with #3375, #3383 and #3254: `claude/2.2.8-02-3372` `096dea3e8`, no PR, after #3414.
-5. Unmarked: #3423, #3422, #3413, #3397, #3400, #3401, #3373, then #3290 (`claude/2.2.8-02-3290` `a312d78a4`) and the W210 list in your handoff.
-6. File your two unfiled finds, if you have not: a brace group after a space in a `subst` template, and `return -code … $a([expr {$k}])` followed by dead code.
-
-#3453 (O126 deletes a variable that another iRule reads) waits for the maintainer. If the answer is to fix it, it is yours.
+5. #3453: O126 deletes an iRule variable that another iRule on the same virtual server may read. Not started. The maintainer's rule (24 December):
+   - Delete such a variable only if every iRule is known: from the full configuration, or from a list of all iRule files that the user supplies.
+   - Otherwise keep it, and add a comment that it may be unused, but that this cannot be determined without access to all iRules.
+   - Write down the interface for the file list before you code, and check what else in iRules rests on "this file is complete" (O124 for procs, O109, W211).
+6. Unmarked: #3423, #3422, #3413, #3397, #3400, #3401, #3373, the miscompiles #3463 and #3464, then #3290 (`claude/2.2.8-02-3290` `a312d78a4`), #3470 (a W210 that v2.2.7 gives), #3466 to #3469, #3471 and the W210 list in your handoff.
 
 A BIG-IP refuses a rule that has two handlers for one event at the same priority (`Duplicate event`; the default is 500). The part of #3402 that orders such handlers by their place in the file therefore never matters. Say so in its comment or doc.
 
@@ -313,7 +314,7 @@ Scope, in this order. Items 1 to 4 block 2.2.8. Compare the stdout, stderr, resu
 2. #3240, #3273, #3328 and #3370: PR #3428, draft. Continue from `claude/chunk-03-3240-wip` `5e818fae0`, which already contains #3417's old head.
 3. #3256: PR #3435, draft, head `126875ffd`. Reviewed; it needs a re-sync.
 4. #3386: `claude/chunk-03-3386` `51fd6e0b8`, no PR. Built on item 2.
-5. Unmarked: #3447 (O126 deletes an array that only `array for` reads), then #3403.
+5. Unmarked: #3476 (its fix is in the `-wip` branch of item 1, not tested), #3447 (O126 deletes an array that only `array for` reads), #3472 (O109 and a `try` handler `-`), then #3403.
 
 Post-RC: #3095, #3221 and the other optimiser issues in the Unassigned pool. #3338 is with 11, and #3089 and #3369 are with 14.
 
@@ -603,7 +604,7 @@ Scope, in this order. Items 1 to 3 block 2.2.8 and are a stack. Continue from th
 2. #3262, #3282 and #3385: PR #3430, draft, batch 5. Next head `claude/2.2.8-08-3385-next` `501e7da41`.
 3. #3340: PR #3438, draft, batch 6. Next head `claude/2.2.8-08-3340-next` `03ecd4803`. It shares four files with 11's #3434.
 4. Unmarked, but include them if they are ready before the freeze: PR #3234 (#3019) and PR #3245 (#3017, #3248). Both were green on an old base and need a sync, local gates, their replays and a new PR body. Then post `quiet: completion` for 17.
-5. Unmarked: #3450 (test it on #3419 first, which may cover it), #3421, #3441, #3264, #3263, #3278.
+5. Unmarked: #3450 (test it on #3419 first, which may cover it), #3421, #3441, #3456 (execution traces), #3458, #3459, #3460, #3264, #3263, #3278.
 
 Notes
 - Use the `lsp-client` and `tcl-probe` skills, with raw JSON-RPC, settled diagnostics and 0-based LSP positions.
@@ -919,7 +920,7 @@ Scope, in this order. Items 1 to 4 block 2.2.8.
    - Gates have not run to the end.
 3. #3371 with #3283, #3346 and #3411: `claude/2.2.8-13-3371` `6c3a2f605`, no PR, built on 01's #3419. One real failure is left: a `tailcall` in a namespace lambda. Expect conflicts in `cfg_lower.rs`, `cfg_builder/mod.rs` and `inline_uplevel.rs`.
 4. #2544: the Tcl 9.1 `try` bytecode must jump through one table, as tclsh 9.1 does. The maintainer decided on 24 December to do it before 2.2.8. Do it after items 1 to 3, in its own PR. Compare `TclCompileTryCmd` in 9.0 and 9.1 first, agree the VM part with @11, and run the whole `try` matrix on 8.6 to 9.1, because it changes the compiler and the VM late in the release.
-5. Unmarked: #3443, #3395, #3396, #3415, #3416, #3321, #3322, #3323.
+5. Unmarked: #3443, #3395, #3396, #3415, #3416, #3461, #3321, #3322, #3323.
 6. After 2.2.8 (maintainer, 24 December): C160 of #3014, the wording of the `binary encode` error under 8.4 and 8.5.
 
 Boundaries
@@ -973,12 +974,12 @@ This is a resume after the stop of 24 December. Read the handoff in section 14 o
 Issues that are closed need nothing more, but keep their regressions passing.
 
 Scope, in this order. Items 1 to 4 block 2.2.8.
-1. #3369, #3393 and #3394: PR #3432, draft, batch 3. Next head `claude/2.2.8-14-3369-wip` `10c475824`. Run the `tcl-cli` suite, push, ask for a review of the new head. Check 08's comment on #3393 too: after a proc called with `call` writes a variable, the old value is still used.
+1. #3369, #3393, #3394 and #3457: PR #3432, draft, batch 3. Next head `claude/2.2.8-14-3369-wip` `10c475824`. Run the `tcl-cli` suite, push, ask for a review of the new head. The steward ran the two programs of #3457 on that head: both are right. Add them to the PR's tests, and add `Refs #3457`.
 2. #3409 and #3420, with #3426 (unmarked): PR #3442, draft, batch 4. Next head `claude/2.2.8-14-3409-wip` `7228b875f`. The answer for thread 5043960321 is in your handoff. `tcl-cli`, `prep-pr` and `ctx.py` have to run. Re-sync after #3391, #3424 and #3430.
 3. #3089: O109 deletes a store before a write in a short-circuited operand. Not started. After #3419.
 4. #3452 (maintainer, 24 December): O124 comments out a proc that an iRule runs with `call $name`. Keep every proc when a `call` has an unknown name, and keep the named one when the name is known. Not started. Do it straight after item 1.
 5. Unmarked, complete: PR #3445 (#3327), head `16d6e51d9`, batch 4.
-6. Unmarked: #3359 (a `"` inside `${…}` ends the quoted word).
+6. Unmarked: #3359 (a `"` inside `${…}` ends the quoted word), #3455 (two files from `tcl minify --aggressive` share alias variables; see M3 on the board), #3454.
 7. After 2.2.8 (maintainer, 24 December): C179 of #3010, a Tcl-wide warning for a `!`, `-`, `~` or `+` operand that is known not to be a number.
 
 Boundaries
