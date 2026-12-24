@@ -2204,7 +2204,6 @@ impl CompilationUnit {
             cache,
             options.config,
         );
-        let procedures = built.procedures;
         let body_unit_context = BodyUnitContext {
             registry,
             known_class_set: &known_class_set,
@@ -2215,7 +2214,7 @@ impl CompilationUnit {
         };
         let methods = Self::build_method_units(&ir_module, &extra_callers, body_unit_context);
         let body_units = Self::build_body_units(&ir_module, &extra_callers, body_unit_context);
-        let connection_scope = Self::build_connection_scope(&procedures, &ir_module, registry);
+        let scope = Self::build_connection_scope(&built.procedures, &ir_module, registry);
         Self {
             transfers: module_procedures.into_summaries(),
             source: source.to_owned(),
@@ -2223,11 +2222,11 @@ impl CompilationUnit {
             cfg_module,
             command_mutations,
             top_level,
-            procedures,
+            procedures: built.procedures,
             methods,
             body_units,
             interproc: None,
-            connection_scope,
+            connection_scope: scope,
             caller_scope: UnitCallerScope {
                 linkage,
                 has_cross_file_evidence,

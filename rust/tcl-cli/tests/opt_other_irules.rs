@@ -156,10 +156,7 @@ fn nothing_else_relies_on_one_file() {
             ),
         ],
     );
-    for (name, source) in [
-        ("exists.irul", exists),
-        ("sunk.irul", sunk),
-    ] {
+    for (name, source) in [("exists.irul", exists), ("sunk.irul", sunk)] {
         let text = opt(&dir, &[name]);
         assert_eq!(text.trim_end(), source.trim_end(), "{name}");
     }

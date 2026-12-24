@@ -1210,6 +1210,28 @@ struct DseEntry {
     statement_index: i32,
 }
 
+/// The names whose definitions the text of `fu` keeps live.
+fn names_kept_live_by_text(ctx: &PassContext<'_>, fu: &FunctionUnit) -> HashSet<String> {
+    // The `def_use` builder does not scan Return-value reads or
+    // embedded string-interpolation reads; do a supplementary
+    // textual pass over the CFG to collect every var name that
+    // appears in any source slice. Any def of a name referenced
+    // textually is kept live — conservative but correct.
+    let mut names = collect_textual_var_references(
+        ctx.source,
+        &fu.cfg,
+        fu.base_offset,
+        ctx.braced_var(),
+        ctx.var_syntax(),
+    );
+    // A read-modify-write command's target buried in a substitution
+    // (`lappend r [incr i $j]` reads `i`) keeps a feeding `set i 0` alive.
+    if let Some(registry) = ctx.registry {
+        names.extend(collect_rmw_hidden_reads(fu, registry));
+    }
+    names
+}
+
 /// Emit O109 (dead store) + O126 (unused variable) for each
 /// dead SSA def in `fu.def_use`. Returns the set of SSA value
 /// keys that were reported — the ADCE pass uses it as the
@@ -1247,23 +1269,7 @@ fn emit_dead_stores_and_unused(
     // upvar callee — not dead/unused even when the name-level SSA sees
     // no read (the callee reads/writes it through the alias).
     let call_by_name = crate::interprocedural::collect_call_by_name_reads(&fu.cfg, proc_index);
-    // The `def_use` builder does not scan Return-value reads or
-    // embedded string-interpolation reads; do a supplementary
-    // textual pass over the CFG to collect every var name that
-    // appears in any source slice. Any def of a name referenced
-    // textually is kept live — conservative but correct.
-    let mut textually_referenced = collect_textual_var_references(
-        ctx.source,
-        &fu.cfg,
-        fu.base_offset,
-        ctx.braced_var(),
-        ctx.var_syntax(),
-    );
-    // A read-modify-write command's target buried in a substitution
-    // (`lappend r [incr i $j]` reads `i`) keeps a feeding `set i 0` alive.
-    if let Some(registry) = ctx.registry {
-        textually_referenced.extend(collect_rmw_hidden_reads(fu, registry));
-    }
+    let textually_referenced = names_kept_live_by_text(ctx, fu);
 
     // The place model: array-element writes the name-level
     // SSA mis-folds (`set a(k) 1` "overwritten" by `set a(j) 2`) but that a read

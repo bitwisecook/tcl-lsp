@@ -2383,6 +2383,34 @@ fn reaches_without(fu: &FunctionUnit, to: BlockId, avoided: BlockId) -> bool {
     false
 }
 
+/// The commands the document declares, by absolute name.
+fn declared_heads(analyser: &Analyser, registry: &CommandRegistry) -> FxHashSet<String> {
+    analyser
+        .command_surface(registry)
+        .declared_names()
+        .map(|name| qualify("::", name))
+        .collect()
+}
+
+/// Sort `calls` as they run: a block's scripts see those of the blocks before it.
+fn sort_in_execution_order(fu: &FunctionUnit, calls: &mut [ProjectionCall<'_>]) {
+    let order: FxHashMap<BlockId, usize> = crate::cell_reads::rpo(&fu.cfg)
+        .into_iter()
+        .zip(0..)
+        .collect();
+    calls.sort_unstable_by_key(|call| (order.get(&call.block), call.block, call.index));
+}
+
+/// The work a replay of the scripts in `args` may do. Every traversal of a
+/// source script is charged, including replays of a finally clause reached by
+/// multiple completion paths.
+fn replay_work(args: &[WordExpr]) -> usize {
+    args.iter()
+        .map(|word| word.source().span.as_range().len())
+        .sum::<usize>()
+        .saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize)
+}
+
 pub(super) fn collect(
     analyser: &Analyser,
     fu: &FunctionUnit,
@@ -2399,19 +2427,10 @@ pub(super) fn collect(
     let Ok(base) = u32::try_from(fu.base_offset) else {
         return projected;
     };
-    let declared_heads = analyser
-        .command_surface(registry)
-        .declared_names()
-        .map(|name| qualify("::", name))
-        .collect();
+    let declared_heads = declared_heads(analyser, registry);
     let (mut calls, host_count) =
         projection_calls(analyser, registry, &declared_heads, fu, frame, base);
-    // In execution order: a block's scripts see those of the blocks before it.
-    let order: FxHashMap<BlockId, usize> = crate::cell_reads::rpo(&fu.cfg)
-        .into_iter()
-        .zip(0..)
-        .collect();
-    calls.sort_unstable_by_key(|call| (order.get(&call.block), call.block, call.index));
+    sort_in_execution_order(fu, &mut calls);
     // Other selected scripts may have installed a trace beyond this replay.
     let trace_possible = !frame.initial_global
         || frame.trace_evidence != TraceEvidence::TopLevelTraceFree
@@ -2452,13 +2471,6 @@ pub(super) fn collect(
             }
         };
         let mut ordered = std::collections::HashMap::new();
-        // Charge every traversal of a source script, including replays
-        // of a finally clause reached by multiple completion paths.
-        let work_left = args
-            .iter()
-            .map(|word| word.source().span.as_range().len())
-            .sum::<usize>()
-            .saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize);
         let (may_have_trace, unbind_evidence) =
             call.trace_evidence(trace_possible, frame.trace_evidence, host_count);
         let mut reads = Reads {
@@ -2473,7 +2485,7 @@ pub(super) fn collect(
             complete: true,
             may_have_trace,
             unbind_evidence,
-            work_left,
+            work_left: replay_work(args),
             guards: &guards,
             guard: None,
             root: fu.cfg.root_frame,
