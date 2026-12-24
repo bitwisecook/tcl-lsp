@@ -265,6 +265,9 @@ impl Analyser {
                     .into_iter()
                     .find(|sub| sub.name == site.subcommand)
             };
+            if !spec.manufacturer_methods.is_empty() && self.document_reshapes_class(class) {
+                continue;
+            }
             let Some(sub) = resolved else {
                 if object_class.is_some_and(|class| class.allow_unknown_methods) {
                     continue;

@@ -1135,14 +1135,26 @@ fn builtin_command_hover_text(
     if !crate::oo_dispatch::OoFrame::at(analysis, cursor_offset).admits(registry, name) {
         return None;
     }
-    let hover = spec.hover.as_ref()?;
-    let mut out = format!("**`{name}`** — built-in command\n");
-    if !hover.summary.is_empty() {
-        let _ = write!(out, "\n{}\n", hover.summary);
-    }
-    if let Some(synopsis) = hover.synopsis.first() {
-        let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
-    }
+    let mut out = if let Some(hover) = spec.hover.as_ref() {
+        let mut out = format!("**`{name}`** — built-in command\n");
+        if !hover.summary.is_empty() {
+            let _ = write!(out, "\n{}\n", hover.summary);
+        }
+        if let Some(synopsis) = hover.synopsis.first() {
+            let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
+        }
+        out
+    } else {
+        // A pack need not document a command to declare its shape.
+        let origin = registry.pack_origin(spec)?;
+        let mut out = format!("**`{name}`** — command from the `{}` pack\n", origin.pack);
+        if let Some(synopsis) = spec.primary_synopsis(None) {
+            let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
+        } else {
+            let _ = write!(out, "\nArguments: {}\n", argument_count_text(spec.arity));
+        }
+        out
+    };
     if !spec.subcommands.is_empty() {
         let mut names: Vec<&str> = spec.subcommands.iter().map(|s| s.name).collect();
         names.sort_unstable();
@@ -1182,6 +1194,31 @@ fn builtin_command_hover_text(
         }
     }
     Some(out)
+}
+
+/// The argument counts `arity` accepts, for a command with no synopsis.
+fn argument_count_text(arity: tcl_registry::Arity) -> String {
+    let (min, max) = (arity.min, arity.max);
+    let range = if max == tcl_registry::Arity::UNLIMITED {
+        if min == 0 {
+            "any number".to_owned()
+        } else {
+            format!("{min} or more")
+        }
+    } else if min == max {
+        min.to_string()
+    } else {
+        format!("{min} to {max}")
+    };
+    let stepped = if arity.step > 1 {
+        format!("{range}, in steps of {}", arity.step)
+    } else {
+        range
+    };
+    match arity.also_exact {
+        Some(exact) => format!("{exact}, or {stepped}"),
+        None => stepped,
+    }
 }
 
 /// Augment a command's `EventRequires` with namespace-backed profile
@@ -1285,11 +1322,7 @@ fn subcommand_hover_text(
     let chars: Vec<char> = line_text.chars().collect();
     let col = utf16_col_to_char_col(line_text, character).min(chars.len());
     let prefix: String = chars[..col].iter().collect();
-    let tokens: Vec<&str> = prefix.split_whitespace().collect();
-    if tokens.is_empty() {
-        return None;
-    }
-    let cmd_name = tokens[0];
+    let cmd_name = innermost_open_command(&prefix).split_whitespace().next()?;
     // The cursor word IS the subcommand — use it directly as
     // the lookup key.  The prefix-tokenised second token might
     // be a partial (if cursor is mid-word).
@@ -1312,10 +1345,40 @@ fn subcommand_hover_text(
         if let Some(synopsis) = hover.synopsis.first() {
             let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
         }
-    } else {
+    } else if sub.detail.is_empty() {
         let _ = write!(out, "\nSubcommand of `{cmd_name}`.\n");
+        if let Some(synopsis) = sub
+            .primary_synopsis()
+            .filter(|_| registry.pack_origin(spec).is_some())
+        {
+            let _ = write!(out, "\n```tcl\n{synopsis}\n```\n");
+        }
+    } else {
+        let _ = write!(out, "\n{}\n", sub.detail);
+        if !sub.synopsis.is_empty() {
+            let _ = write!(out, "\n```tcl\n{}\n```\n", sub.synopsis);
+        }
     }
     Some(out)
+}
+
+/// The part of `prefix` after its last unclosed `[`: the command being
+/// written at its end.
+fn innermost_open_command(prefix: &str) -> &str {
+    let mut open = Vec::new();
+    let mut escaped = false;
+    for (at, c) in prefix.char_indices() {
+        match c {
+            _ if escaped => escaped = false,
+            '\\' => escaped = true,
+            '[' => open.push(at + 1),
+            ']' => {
+                open.pop();
+            }
+            _ => {}
+        }
+    }
+    open.last().map_or(prefix, |&at| &prefix[at..])
 }
 
 /// Render a hover for a command inside a scoped command environment — a
@@ -3412,13 +3475,10 @@ fn method_dispatch_hover(
         return ControlFlow::Continue(());
     };
 
-    if let Some(class_q) = crate::definition::receiver_class_from_bindings_at(
-        analysis,
-        &inst,
-        is_dollar,
-        cursor_offset,
-    ) && let Some(text) =
-        obj_method_hover_text(analysis, class_q, &method, true, registry, profile)
+    if let Some(class_q) =
+        crate::definition::receiver_instance_class_at(analysis, &inst, is_dollar, cursor_offset)
+        && let Some(text) =
+            obj_method_hover_text(analysis, class_q, &method, true, registry, profile)
     {
         return ControlFlow::Break(Some(Hover::markdown(text)));
     }
@@ -3504,9 +3564,28 @@ fn obj_method_hover_text(
                 nparam = m.params.len(),
             ));
         }
-        return None;
+        // A base class only the registry knows.
+        return analysis
+            .class_hierarchy()
+            .mro_map
+            .get(class_q)?
+            .iter()
+            .filter(|ancestor| !analysis.all_classes.contains_key(*ancestor))
+            .find_map(|ancestor| {
+                registry_method_hover_text(analysis, ancestor, method, registry?, profile)
+            })
+            .map(|text| format!("{text}  \n_inherited by `{class_q}`_"));
     }
-    let registry = registry?;
+    registry_method_hover_text(analysis, class_q, method, registry?, profile)
+}
+
+fn registry_method_hover_text(
+    analysis: &AnalysisResult,
+    class_q: &str,
+    method: &str,
+    registry: &CommandRegistry,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<String> {
     let package_version = registry.get(class_q).and_then(|spec| {
         crate::document_floor::DocumentFloor::new(analysis, profile).for_spec(spec)
     });

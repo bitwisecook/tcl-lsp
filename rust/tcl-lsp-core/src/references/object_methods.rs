@@ -67,6 +67,14 @@ impl ObjectMethodTarget {
     pub(crate) fn key(&self) -> &str {
         self.members.first().map_or("", |(key, _)| key.as_str())
     }
+
+    /// The class whose own object the method is installed on, when the
+    /// receiver is a class command.
+    pub(crate) fn class_object(&self, analysis: &AnalysisResult, source: &str) -> Option<String> {
+        self.members
+            .iter()
+            .find_map(|(key, record)| declared_class_object(analysis, source, key, record))
+    }
 }
 
 /// Whether `key` names a *variable* the objdefine receiver was written as

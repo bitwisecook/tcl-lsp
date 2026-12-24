@@ -1622,15 +1622,6 @@ fn direct_class_receiver<'a>(analysis: &'a AnalysisResult, receiver: &str) -> Op
 
 /// Resolve a recorded instance or class at its dispatch site. A named Tcl
 /// command can carry a namespace-qualified instance binding.
-pub(crate) fn receiver_class_from_bindings_at<'a>(
-    analysis: &'a AnalysisResult,
-    receiver: &str,
-    is_dollar: bool,
-    offset: u32,
-) -> Option<&'a String> {
-    receiver_binding_at(analysis, receiver, is_dollar, offset).map(|(class, _)| class)
-}
-
 fn receiver_binding_at<'a>(
     analysis: &'a AnalysisResult,
     receiver: &str,
@@ -2118,8 +2109,52 @@ pub(crate) fn classmethod_dispatch_class(
     analysis: &AnalysisResult,
     receiver: &str,
     method: &str,
+    offset: u32,
 ) -> Option<String> {
-    classmethod_dispatch_class_in_workspace(analysis, receiver, method, None)
+    classmethod_dispatch_class_in_workspace(analysis, receiver, method, offset, None)
+}
+
+/// The class **this document** records under the command `receiver` written
+/// at `offset`, looked up as Tcl does: the namespace in effect there, its
+/// `namespace path`, then the global one, following an exact
+/// `namespace import`.  A nearer candidate `workspace` finds in another file
+/// leaves the receiver to the workspace tier.
+fn local_class_command_at(
+    analysis: &AnalysisResult,
+    receiver: &str,
+    offset: u32,
+    workspace: Option<&WorkspaceReceiver<'_>>,
+) -> Option<String> {
+    let ns = namespace_context_at(
+        &analysis.global_scope,
+        offset,
+        &analysis.namespace_overrides,
+    );
+    let path = analysis
+        .namespace_paths
+        .get(&ns)
+        .map_or(&[][..], Vec::as_slice);
+    let imports = crate::references::explicit_import_aliases(analysis);
+    for candidate in tcl_syntax::naming::command_resolution_candidates(&ns, path, receiver) {
+        if analysis.all_classes.contains_key(&candidate) {
+            return Some(candidate);
+        }
+        if let Some(source) = imports.get(&candidate) {
+            return analysis
+                .all_classes
+                .contains_key(source)
+                .then(|| source.clone());
+        }
+        if analysis.all_procs.contains_key(&candidate)
+            || workspace.is_some_and(|elsewhere| {
+                !elsewhere.index.classes_named(&candidate).is_empty()
+                    || elsewhere.index.workspace_command_exists(&candidate)
+            })
+        {
+            return None;
+        }
+    }
+    None
 }
 
 /// [`classmethod_dispatch_class`] with the **workspace tier** available.
@@ -2150,12 +2185,11 @@ pub(crate) fn classmethod_dispatch_class_in_workspace(
     analysis: &AnalysisResult,
     receiver: &str,
     method: &str,
+    offset: u32,
     workspace: Option<WorkspaceReceiver<'_>>,
 ) -> Option<String> {
-    let Some(named) = analysis
-        .all_classes
-        .values()
-        .find(|cd| cd.name == receiver || cd.qualified_name == receiver)
+    let Some(named) = local_class_command_at(analysis, receiver, offset, workspace.as_ref())
+        .and_then(|class_q| analysis.all_classes.get(&class_q))
     else {
         // No local record for the receiver at all — the pure-consumer shape.
         return workspace.and_then(|w| workspace_classmethod_class(&w, receiver, method));
