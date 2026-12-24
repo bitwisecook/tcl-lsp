@@ -452,6 +452,24 @@ pub fn read_diagnostic_documents(
     )
 }
 
+/// The document `--source` number `index` gives. Its text arrived as a `String`,
+/// so there were never any bytes to mis-decode.
+fn inline_document(
+    index: usize,
+    source: &str,
+    encoding: Option<DeclaredEncoding>,
+) -> InputDocument {
+    InputDocument {
+        label: format!("<inline:{}>", index + 1),
+        source: source.to_owned(),
+        path: None,
+        decode: DecodeReport {
+            declared: encoding,
+            ..DecodeReport::default()
+        },
+    }
+}
+
 fn read_selected_documents(
     inputs: &[PathBuf],
     inline_sources: &[String],
@@ -526,20 +544,11 @@ fn read_selected_documents(
         )));
     }
 
-    let mut documents: Vec<InputDocument> = Vec::new();
-    for (index, source_text) in inline_sources.iter().enumerate() {
-        documents.push(InputDocument {
-            label: format!("<inline:{}>", index + 1),
-            source: source_text.clone(),
-            path: None,
-            // `--source` text arrived as a `String` already: there were never
-            // any bytes for us to mis-decode.
-            decode: DecodeReport {
-                declared: encoding,
-                ..DecodeReport::default()
-            },
-        });
-    }
+    let mut documents: Vec<InputDocument> = inline_sources
+        .iter()
+        .enumerate()
+        .map(|(index, source)| inline_document(index, source, encoding))
+        .collect();
 
     let mut seen: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
     for file_path in ordered_files {

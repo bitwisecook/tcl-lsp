@@ -591,7 +591,7 @@ struct OpenDocumentTexts(HashMap<PathBuf, Arc<str>>);
 enum RehomingDocumentSnapshot {
     /// Published source bytes, plus the open revision to re-check before the
     /// index write (`None` means the source was closed and came from Salsa).
-    Ready(DocumentState, Option<u64>),
+    Ready(Box<DocumentState>, Option<u64>),
     /// An open revision is waiting to acquire the rehoming gate and publish.
     Pending,
     /// The URI has neither an open buffer nor a tracked Salsa source.
@@ -8263,9 +8263,6 @@ pub struct Backend {
     /// Tcl wrapper's own requires has nothing to read. Declaring the edge is
     /// the only way to state it.
     package_provides: Mutex<Vec<(String, Vec<String>)>>,
-    /// [`Self::store`] as the store `tclLsp.sourceEncoding` is declared to:
-    /// closed files are decoded with it and every analysis input carries it.
-    declaring_store: Arc<vfs::DeclaringStore>,
     /// User-declared extra command names (`tclLsp.extraCommands`) treated as
     /// known by the unknown-command (W123) check; mirrored onto the salsa
     /// `AnalyserConfig`.
@@ -9960,7 +9957,6 @@ impl Backend {
             store.as_ref(),
             core_tcl_install::user_notices_dir(),
         ));
-        let declaring_store = Arc::new(vfs::DeclaringStore::new(store));
         Self {
             client,
             diagnostic_publisher,
@@ -10052,8 +10048,7 @@ impl Backend {
             live_publication_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
             live_publication_gate: Arc::new(Mutex::new(())),
-            store: Arc::clone(&declaring_store) as Arc<dyn vfs::SourceStore>,
-            declaring_store,
+            store: Arc::new(vfs::DeclaringStore::new(store)),
         }
     }
 
@@ -14110,7 +14105,6 @@ impl Backend {
                 workspace_cache_refresh: _,
             package_prefer_latest_default: _,
             package_provides: _,
-            declaring_store: _,
             extra_commands: _,
             signature_help_disabled_commands: _,
             spec_pack_paths: _,
@@ -20760,7 +20754,7 @@ impl Backend {
         if let Some(name) = cfg.get("sourceEncoding").and_then(|name| name.as_str()) {
             let declared = tcl_lsp_core::source_decode::declare(name);
             if declared.is_some() || name == "auto" {
-                rescan_workspace |= self.declaring_store.declare(declared);
+                rescan_workspace |= self.store.declare(declared);
             }
         }
         rescan_workspace
@@ -23912,7 +23906,7 @@ impl Backend {
         };
         drop(docs);
         if let Some((doc, revision)) = live {
-            return RehomingDocumentSnapshot::Ready(doc, Some(revision));
+            return RehomingDocumentSnapshot::Ready(Box::new(doc), Some(revision));
         }
 
         let snapshot = {
@@ -23931,7 +23925,7 @@ impl Backend {
         {
             RehomingDocumentSnapshot::Pending
         } else if let Some(snapshot) = snapshot {
-            RehomingDocumentSnapshot::Ready(snapshot, None)
+            RehomingDocumentSnapshot::Ready(Box::new(snapshot), None)
         } else {
             RehomingDocumentSnapshot::Missing
         }
@@ -38749,7 +38743,6 @@ mod tests {
         let client = service.inner().client.clone();
         let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(client.clone()));
         let db_config = default_analyser_config(&db);
-        let declaring_store = Arc::new(vfs::DeclaringStore::new(Arc::new(vfs::NativeStore)));
         Backend {
             client,
             diagnostic_publisher,
@@ -38841,8 +38834,7 @@ mod tests {
             live_publication_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
             live_publication_gate: Arc::new(Mutex::new(())),
-            store: Arc::clone(&declaring_store) as Arc<dyn vfs::SourceStore>,
-            declaring_store,
+            store: Arc::new(vfs::DeclaringStore::new(Arc::new(vfs::NativeStore))),
         }
     }
 
