@@ -1649,6 +1649,26 @@ impl Statement {
         }
     }
 
+    /// The array an `array for` reads. Its word names the array and substitutes
+    /// nothing, so no `$` scan sees the read.
+    #[must_use]
+    pub fn iterated_array(&self) -> Option<&str> {
+        let Self::Foreach {
+            iterators,
+            is_array_iteration: true,
+            ..
+        } = self
+        else {
+            return None;
+        };
+        let word = iterators.first()?;
+        Some(crate::naming::element_var_name_braced(
+            &word.list_arg,
+            word.list_braced,
+        ))
+        .filter(|name| !name.is_empty())
+    }
+
     /// The definition point of what the `[…]` substitutions in a statement's
     /// words do to the frame ([`SyntheticMarker::WordEffects`]): the names
     /// they write and those they read before writing, for the statement
