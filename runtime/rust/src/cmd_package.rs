@@ -593,9 +593,19 @@ fn package_lookup(
         }
         Some(Err(code)) => return code,
         None if !load => {
+            // C names the version asked for when the first requirement is one.
+            let version = requirements
+                .first()
+                .filter(|word| exact || validate_version_bytes_for(word, release));
+            let mut message = [b"package ".as_slice(), &name].concat();
+            if let Some(version) = version {
+                message.push(b' ');
+                message.extend_from_slice(version);
+            }
+            message.extend_from_slice(b" is not present");
             return package_error_effect(
                 interp,
-                &[b"package ".as_slice(), &name, b" is not present"].concat(),
+                &message,
                 protocol.failure_error_code_update(
                     tcl_native_model::native_package::NativePackageFailure::PresentMissing,
                     &name,
@@ -677,10 +687,11 @@ fn package_lookup(
                 if let Err(error) = arguments.check() {
                     return interp.report_cmd_error(error);
                 }
+                let frame = protocol.loader_error_frame(&name, &version);
                 if let Some(message) = tcl_dialect::PackageProtocol::Tcl
                     .ifneeded_completion_error_bytes(&name, &version, code.as_int())
                 {
-                    return package_error_effect(
+                    let code = package_error_effect(
                         interp,
                         &message,
                         protocol.failure_error_code_update(
@@ -688,7 +699,10 @@ fn package_lookup(
                             &name,
                         ),
                     );
+                    interp.append_raw_error_frame(&frame);
+                    return code;
                 }
+                interp.append_raw_error_frame(&frame);
                 return code;
             }
             if let Err(error) = arguments.check() {
@@ -708,7 +722,7 @@ fn package_lookup(
                         state.provided.remove(&name);
                         state.version_objects.remove(&name);
                     }
-                    return package_error_effect(
+                    let code = package_error_effect(
                         interp,
                         &[
                             b"attempt to provide package ".as_slice(),
@@ -727,9 +741,11 @@ fn package_lookup(
                             &name,
                         ),
                     );
+                    interp.append_raw_error_frame(&protocol.loader_error_frame(&name, &version));
+                    return code;
                 }
                 None => {
-                    return package_error_effect(
+                    let code = package_error_effect(
                         interp,
                         &[
                             b"attempt to provide package ".as_slice(),
@@ -746,6 +762,8 @@ fn package_lookup(
                             &name,
                         ),
                     );
+                    interp.append_raw_error_frame(&protocol.loader_error_frame(&name, &version));
+                    return code;
                 }
             }
         }
@@ -785,7 +803,7 @@ fn package_lookup(
             }
             if code != Code::Ok {
                 if code != Code::Error {
-                    return package_error_effect(
+                    package_error_effect(
                         interp,
                         format!("bad return code: {}", code.as_int()).as_bytes(),
                         protocol.failure_error_code_update(
@@ -794,7 +812,8 @@ fn package_lookup(
                         ),
                     );
                 }
-                return code;
+                interp.append_frame_noline(b"\"package unknown\" script");
+                return Code::Error;
             }
         }
     }

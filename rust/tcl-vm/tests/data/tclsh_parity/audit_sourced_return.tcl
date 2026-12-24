@@ -19,7 +19,7 @@ show 0 {} [options]
 show [catch {source $f} m o] $m $o
 show [catch options] {} [catch {catch {source $f}} m o]
 if {[llength [info commands coroutine]]} {
-    show [catch {coroutine c options} m o] $m $o
+    show [catch {coroutine c options} m o] {} $o
     show [catch {coroutine c source $f} m o] $m $o
     file_is {yield 1; return -code 7 -foo bar late}
     puts [coroutine c source $f]

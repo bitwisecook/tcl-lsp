@@ -12,8 +12,8 @@ proc sub {name body} {
 }
 proc run {name} {source [file join $::dir $name.tcl]}
 proc clean {text} {string map [list $::dir DIR] $text}
-proc try {args} {
-    set code [catch {uplevel 1 $args} result]
+proc try {script} {
+    set code [catch {uplevel 1 $script} result]
     puts "$code [clean $result]"
     if {$code == 1} {puts [clean $::errorInfo]}
 }
@@ -35,36 +35,36 @@ sub breaks {yield waiting
 break}
 
 puts "-- plain"
-try coroutine c run plain
+try {coroutine c run plain}
 puts main:[file tail [info script]],[llength [info commands c]]
-try c two
+try {c two}
 puts [llength [info commands c]]
 puts "-- nested"
-try coroutine c run outer
-try c two
+try {coroutine c run outer}
+try {c two}
 puts "-- error"
-try coroutine c run fails
-try c luck
+try {coroutine c run fails}
+try {c luck}
 puts "-- return"
-try coroutine c run returns
-try c
+try {coroutine c run returns}
+try {c}
 puts "-- break"
-try coroutine c run breaks
-try c
+try {coroutine c run breaks}
+try {c}
 puts "-- two at once"
-try coroutine a run plain
-try coroutine b run outer
-try a first
-try b second
+try {coroutine a run plain}
+try {coroutine b run outer}
+try {a first}
+try {b second}
 puts "-- deleted"
-try coroutine c run plain
+try {coroutine c run plain}
 rename c {}
 puts [llength [info commands c]]
 puts main:[file tail [info script]]
 puts "-- catch round the source"
 proc guarded {} {catch {run fails} m; yield caught:$m; run plain}
-try coroutine c guarded
-try c one
-try c
-try c end
+try {coroutine c guarded}
+try {c one}
+try {c}
+try {c end}
 file delete -force $dir

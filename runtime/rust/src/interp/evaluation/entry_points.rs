@@ -49,6 +49,9 @@ impl Interp {
             self.refuse_native_execution(first);
             return project(self, Code::Error);
         }
+        // C keeps the previous name in this command's own frame, so a coroutine
+        // suspended in the file leaves `info script` on it.
+        let outer_scripts = self.script_stack.borrow().clone();
         self.script_stack.borrow_mut().push(name.to_vec());
         // A `source`d file is its own `info frame` level: `type source` + the
         // file path, inheriting the enclosing proc/level. Its commands are
@@ -65,7 +68,7 @@ impl Interp {
         } else {
             self.eval_framed_unpublished(script, frame)
         };
-        self.script_stack.borrow_mut().pop();
+        self.script_stack.replace(outer_scripts);
         if scope.currency().ensure_current_or_refuse().is_err() {
             return project(self, Code::Error);
         }

@@ -453,10 +453,10 @@ impl Interp {
         self.exc.borrow_mut().already_logged = false;
     }
 
-    /// Append the independently selected lambda-parse frame to errorInfo.
-    /// This carries no line suffix and clears already_logged so the enclosing
-    /// original invocation can still log its own frame.
-    pub(crate) fn append_lambda_parse_frame(&mut self, frame: &[u8]) {
+    /// Append a frame already spelled in full (a lambda parse failure, a failed
+    /// package loader) to errorInfo. It carries no line suffix and clears
+    /// `already_logged` so the enclosing invocation can still log its own frame.
+    pub(crate) fn append_raw_error_frame(&mut self, frame: &[u8]) {
         let Ok(scope) = native_operation_currency::NativeOperationScope::enter(self) else {
             return;
         };

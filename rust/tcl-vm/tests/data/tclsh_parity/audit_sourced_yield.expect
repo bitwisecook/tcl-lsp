@@ -9,7 +9,7 @@ invalid command name "coroutine"
 "coroutine c run plain"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 main:,0
 1 invalid command name "c"
 invalid command name "c"
@@ -17,7 +17,7 @@ invalid command name "c"
 "c two"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 0
 -- nested
 1 invalid command name "coroutine"
@@ -26,14 +26,14 @@ invalid command name "coroutine"
 "coroutine c run outer"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "c"
 invalid command name "c"
     while executing
 "c two"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- error
 1 invalid command name "coroutine"
 invalid command name "coroutine"
@@ -41,14 +41,14 @@ invalid command name "coroutine"
 "coroutine c run fails"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "c"
 invalid command name "c"
     while executing
 "c luck"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- return
 1 invalid command name "coroutine"
 invalid command name "coroutine"
@@ -56,14 +56,14 @@ invalid command name "coroutine"
 "coroutine c run returns"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "c"
 invalid command name "c"
     while executing
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- break
 1 invalid command name "coroutine"
 invalid command name "coroutine"
@@ -71,14 +71,14 @@ invalid command name "coroutine"
 "coroutine c run breaks"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "c"
 invalid command name "c"
     while executing
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- two at once
 1 invalid command name "coroutine"
 invalid command name "coroutine"
@@ -86,28 +86,28 @@ invalid command name "coroutine"
 "coroutine a run plain"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "coroutine"
 invalid command name "coroutine"
     while executing
 "coroutine b run outer"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "a"
 invalid command name "a"
     while executing
 "a first"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "b"
 invalid command name "b"
     while executing
 "b second"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- deleted
 1 invalid command name "coroutine"
 invalid command name "coroutine"
@@ -115,7 +115,7 @@ invalid command name "coroutine"
 "coroutine c run plain"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 0
 main:
 -- catch round the source
@@ -125,28 +125,28 @@ invalid command name "coroutine"
 "coroutine c guarded"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "c"
 invalid command name "c"
     while executing
 "c one"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "c"
 invalid command name "c"
     while executing
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "c"
 invalid command name "c"
     while executing
 "c end"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 --- stderr
 can't delete "c": command doesn't exist
 ==== 8.5 file ====
@@ -160,7 +160,7 @@ invalid command name "coroutine"
 "coroutine c run plain"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 main:,0
 1 invalid command name "c"
 invalid command name "c"
@@ -168,7 +168,7 @@ invalid command name "c"
 "c two"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 0
 -- nested
 1 invalid command name "coroutine"
@@ -177,14 +177,14 @@ invalid command name "coroutine"
 "coroutine c run outer"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "c"
 invalid command name "c"
     while executing
 "c two"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- error
 1 invalid command name "coroutine"
 invalid command name "coroutine"
@@ -192,14 +192,14 @@ invalid command name "coroutine"
 "coroutine c run fails"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "c"
 invalid command name "c"
     while executing
 "c luck"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- return
 1 invalid command name "coroutine"
 invalid command name "coroutine"
@@ -207,14 +207,14 @@ invalid command name "coroutine"
 "coroutine c run returns"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "c"
 invalid command name "c"
     while executing
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- break
 1 invalid command name "coroutine"
 invalid command name "coroutine"
@@ -222,14 +222,14 @@ invalid command name "coroutine"
 "coroutine c run breaks"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "c"
 invalid command name "c"
     while executing
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- two at once
 1 invalid command name "coroutine"
 invalid command name "coroutine"
@@ -237,28 +237,28 @@ invalid command name "coroutine"
 "coroutine a run plain"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "coroutine"
 invalid command name "coroutine"
     while executing
 "coroutine b run outer"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "a"
 invalid command name "a"
     while executing
 "a first"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "b"
 invalid command name "b"
     while executing
 "b second"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- deleted
 1 invalid command name "coroutine"
 invalid command name "coroutine"
@@ -266,7 +266,7 @@ invalid command name "coroutine"
 "coroutine c run plain"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 0
 main:
 -- catch round the source
@@ -276,28 +276,28 @@ invalid command name "coroutine"
 "coroutine c guarded"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "c"
 invalid command name "c"
     while executing
 "c one"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "c"
 invalid command name "c"
     while executing
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 1 invalid command name "c"
 invalid command name "c"
     while executing
 "c end"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 --- stderr
 can't delete "c": command doesn't exist
 ==== 8.6 file ====
@@ -331,7 +331,7 @@ bad luck
 "c luck"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- return
 0 waiting
 1 late
@@ -345,7 +345,7 @@ late
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- break
 0 waiting
 1 invoked "break" outside of a loop
@@ -357,7 +357,7 @@ invoked "break" outside of a loop
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- two at once
 in:plain.tcl
 0 one
@@ -412,7 +412,7 @@ bad luck
 "c luck"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- return
 0 waiting
 1 late
@@ -426,7 +426,7 @@ late
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- break
 0 waiting
 1 invoked "break" outside of a loop
@@ -438,7 +438,7 @@ invoked "break" outside of a loop
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- two at once
 in:plain.tcl
 0 one
@@ -493,7 +493,7 @@ bad luck
 "c luck"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- return
 0 waiting
 1 late
@@ -507,7 +507,7 @@ late
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- break
 0 waiting
 1 invoked "break" outside of a loop
@@ -519,7 +519,7 @@ invoked "break" outside of a loop
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- two at once
 in:plain.tcl
 0 one
@@ -574,7 +574,7 @@ bad luck
 "c luck"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- return
 0 waiting
 1 late
@@ -588,7 +588,7 @@ late
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- break
 0 waiting
 1 invoked "break" outside of a loop
@@ -600,7 +600,7 @@ invoked "break" outside of a loop
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- two at once
 in:plain.tcl
 0 one
@@ -655,7 +655,7 @@ bad luck
 "c luck"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- return
 0 waiting
 1 late
@@ -669,7 +669,7 @@ late
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- break
 0 waiting
 1 invoked "break" outside of a loop
@@ -681,7 +681,7 @@ invoked "break" outside of a loop
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- two at once
 in:plain.tcl
 0 one
@@ -736,7 +736,7 @@ bad luck
 "c luck"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- return
 0 waiting
 1 late
@@ -750,7 +750,7 @@ late
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- break
 0 waiting
 1 invoked "break" outside of a loop
@@ -762,7 +762,7 @@ invoked "break" outside of a loop
 "c"
     ("uplevel" body line 1)
     invoked from within
-"uplevel 1 $args"
+"uplevel 1 $script"
 -- two at once
 in:plain.tcl
 0 one
