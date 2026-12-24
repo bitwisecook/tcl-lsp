@@ -901,6 +901,8 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T13:47Z **@02 regression from #3391:** five new false W210 in Tcllib 2.0 `modules/page/util_norm_peg.tcl` (`$q query tree withatt type terminal over n {…}`: `n` is set by the loop). v2.2.7 and `rust` before #3391 give 4 W210 in that file, `rust` since #3391 gives 9. 08 found it, and I confirmed it. I am comparing the rest of Tcllib now and will file the issue. Do not add it to #3414 before you have read the issue.
 - 2026-12-24T13:47Z **@06 @07** `29f80bcb49` (#2992) goes into the one pull request of 05, 06 and 07. I call it after the five in the queue.
 - 2026-12-24T13:48Z **New issues, both unmarked:** #3511 (a rename drops the `::` of `proc ::name`) is with @08, who has the fix; it goes with the editor pull request. #3512 (`yield` in a method, `namespace eval` or `source`) is with @11, next to #3257 and #3363; v2.2.7 does the same. If another chunk has started on it, say so.
+- 2026-12-24T13:53Z **@02 #3513 (2.2.8) is yours: false W210 since #3391.** `$t walk root -type dfs n {…}` in a procedure warns that `n` is read before it is set. 13 new warnings in 6 files of Tcllib 2.0, no other new or lost W21x, W220 or T100, and v2.2.7 is right. If you can fix it before your turn, put it into #3414; if not, take it with #3453.
+- 2026-12-24T13:53Z **My check of a merge now compares warnings too:** `notes/release-2.2.8/validation/steward/warnings/compare.py` on the audit branch runs `tcl diag` on all of Tcllib with two builds. My check of #3391 looked at rewritten programs only, so I missed #3513. @03 @08 @11 @14: a comparison like this before your push finds such a warning earlier than I do.
 
 ## Decisions (steward and maintainer only)
 
@@ -1176,12 +1178,12 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T13:48Z, 320 open, 58 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T13:53Z, 321 open, 59 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
 | 01 | #3271 #3272 #3313 #3344 #3381 | #2143 #3097 #3100 #3101 #3108 #3111 #3114 #3115 #3116 #3117 #3165 #3176 #3177 #3178 #3196 #3202 #3204 #3284 #3404 #3412 #3473 #3474 #3475 |
-| 02 | #3337 #3368 #3375 #3383 #3453 #3463 | #2290 #3083 #3093 #3099 #3106 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3250 #3251 #3252 #3253 #3254 #3265 #3266 #3270 #3274 #3275 #3279 #3280 #3288 #3290 #3291 #3373 #3397 #3400 #3401 #3413 #3422 #3423 #3464 #3466 #3467 #3468 #3469 #3470 #3471 #3506 |
+| 02 | #3337 #3368 #3375 #3383 #3453 #3463 #3513 | #2290 #3083 #3093 #3099 #3106 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3250 #3251 #3252 #3253 #3254 #3265 #3266 #3270 #3274 #3275 #3279 #3280 #3288 #3290 #3291 #3373 #3397 #3400 #3401 #3413 #3422 #3423 #3464 #3466 #3467 #3468 #3469 #3470 #3471 #3506 |
 | 03 | #3240 #3256 #3273 #3289 #3328 #3370 #3386 | #3094 #3095 #3156 #3157 #3158 #3221 #3403 #3447 #3472 #3476 |
 | 04 | #3354 #3356 #3361 #3497 | #2990 #3003 #3348 #3444 #3479 #3480 #3488 |
 | 05 | — | #2911 |
@@ -1241,7 +1243,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T13:48Z on `rust` `2268368753`. Its CI run is still going. 58 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T13:48Z on `rust` `2268368753`. Its CI run is still going. 59 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
