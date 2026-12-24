@@ -68,6 +68,19 @@ fn characters(source: &str) -> Result<Vec<i32>> {
     Ok(values)
 }
 
+/// `value` as a Rust literal, its thousands set apart.
+fn separated(value: i32) -> String {
+    let digits = value.unsigned_abs().to_string();
+    let mut text = String::from(if value < 0 { "-" } else { "" });
+    for (at, digit) in digits.chars().enumerate() {
+        if at > 0 && (digits.len() - at).is_multiple_of(3) {
+            text.push('_');
+        }
+        text.push(digit);
+    }
+    text
+}
+
 fn render(columns: &[Vec<i32>; 4], licence: &str) -> Result<String> {
     let mut groups: Vec<i32> = columns.iter().flatten().copied().chain([0]).collect();
     groups.sort_unstable();
@@ -92,7 +105,13 @@ fn render(columns: &[Vec<i32>; 4], licence: &str) -> Result<String> {
         writeln!(text, "{}", format!("// {line}").trim_end())?;
     }
     text.push('\n');
-    writeln!(text, "const GROUPS: [i32; {}] = {groups:?};", groups.len())?;
+    let listed: Vec<String> = groups.iter().map(|&group| separated(group)).collect();
+    writeln!(
+        text,
+        "const GROUPS: [i32; {}] = [{}];",
+        groups.len(),
+        listed.join(", ")
+    )?;
     writeln!(text, "static RUNS: [(u32, [u8; 4]); {}] = [", runs.len())?;
     for (start, row) in runs {
         writeln!(text, "({start:#x}, {row:?}),")?;
@@ -138,6 +157,12 @@ mod tests {
         assert_eq!(table(SOURCE, "pageMap").unwrap(), [0, 32, 0]);
         assert_eq!(table(SOURCE, "groups").unwrap(), [1, -7]);
         assert!(table(SOURCE, "groupMap").is_err());
+    }
+
+    #[test]
+    fn long_groups_are_separated() {
+        assert_eq!(separated(-10_895_551), "-10_895_551");
+        assert_eq!(separated(218), "218");
     }
 
     #[test]

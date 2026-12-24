@@ -843,9 +843,8 @@ fn binary_field_refusal(
     grammar: tcl_native_model::native_binary_value::NativeBinaryFormatGrammar,
     refusal: tcl_cmd_core::binary::FieldRefusal<'_>,
 ) -> tcl_cmd_core::CmdError {
-    let field = match refusal {
-        tcl_cmd_core::binary::FieldRefusal::Unknown(field) => field,
-        _ => return tcl_cmd_core::CmdError::new(refusal.message().unwrap_or_default()),
+    let tcl_cmd_core::binary::FieldRefusal::Unknown(field) = refusal else {
+        return tcl_cmd_core::CmdError::new(refusal.message().unwrap_or_default());
     };
     let (message, store_none) = grammar.bad_field(field);
     let mut details = tcl_cmd_core::CmdError::new_bytes(message).into_byte_details();

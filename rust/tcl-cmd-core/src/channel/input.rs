@@ -123,13 +123,12 @@ impl<E, R: FnMut(&mut Vec<u8>, usize) -> Result<usize, E>> Source<'_, R> {
                 while let Some((&byte, tail)) = rest.split_first() {
                     rest = tail;
                     let paired = byte == b'\r'
-                        && match rest.first() {
-                            Some(&next) => next == b'\n',
-                            None => {
-                                let next = self.newline_or_peek(buffer)?;
-                                ended = next.is_none() && !self.at_end_character();
-                                next == Some(b'\n')
-                            }
+                        && if let Some(&next) = rest.first() {
+                            next == b'\n'
+                        } else {
+                            let next = self.newline_or_peek(buffer)?;
+                            ended = next.is_none() && !self.at_end_character();
+                            next == Some(b'\n')
                         };
                     if paired {
                         rest = rest.get(1..).unwrap_or_default();
@@ -211,7 +210,7 @@ pub fn read_line<E>(
         };
         let joined = std::mem::take(&mut source.state.after_return);
         match (config.input_translation, byte) {
-            (OutputTranslation::Auto, b'\n') if joined => continue,
+            (OutputTranslation::Auto, b'\n') if joined => {}
             (OutputTranslation::Auto, b'\r') => {
                 source.state.after_return =
                     !ready || source.newline_or_peek(&mut buffer)? != Some(b'\n');

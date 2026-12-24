@@ -533,6 +533,33 @@ fn native_whole_match(
     Ok(whole)
 }
 
+/// The subject's length and the character its search starts at.
+fn subject_extent<O: NativeRegexObjects<E>, E: RegexEngine, Err>(
+    ops: &mut O,
+    args: &[O::Value],
+    subject: &O::Value,
+    common: &super::Common,
+) -> Result<(usize, usize), RegexpExecutionError<Err>> {
+    let length = ops
+        .index_character_count(subject)
+        .map_err(regex_execution_error)?;
+    let start =
+        resolve_start_original(ops, args, common, length).map_err(RegexpExecutionError::Regex)?;
+    Ok((length, start))
+}
+
+fn inline_answer<O: NativeRegexObjects<E>, E: RegexEngine, Err>(
+    ops: &mut O,
+    items: &[O::IndexKeyOwner],
+) -> Result<RegexpResult<O::Value>, RegexpExecutionError<Err>> {
+    let values = items
+        .iter()
+        .map(|owner| ops.index_key_argument(owner))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(regex_execution_error)?;
+    Ok(RegexpResult::Inline(ops.new_list(values)))
+}
+
 pub(super) fn regexp_native_selected<O: NativeRegexObjects<E>, E: RegexEngine, Err>(
     ops: &mut O,
     args: &[O::Value],
@@ -551,12 +578,7 @@ pub(super) fn regexp_native_selected<O: NativeRegexObjects<E>, E: RegexEngine, E
     let (length, mut offset) = if about {
         (0, 0)
     } else {
-        let length = ops
-            .index_character_count(&originals[1])
-            .map_err(regex_execution_error)?;
-        let offset = resolve_start_original(ops, args, &common, length)
-            .map_err(RegexpExecutionError::Regex)?;
-        (length, offset)
+        subject_extent(ops, args, &originals[1], &common)?
     };
     let compiled =
         native_compiled_pattern::<O, E>(ops, &originals[0], recipe, common.flags, version)
@@ -617,9 +639,7 @@ pub(super) fn regexp_native_selected<O: NativeRegexObjects<E>, E: RegexEngine, E
             originals.len() - 2
         };
         for index in 0..total {
-            let span = (index <= nsubs)
-                .then(|| matches.get(index).copied())
-                .flatten();
+            let span = matches.get(index).copied().filter(|_| index <= nsubs);
             let value =
                 native_capture_value::<O, E>(ops, &originals[1], &units, span, recipe, indices)
                     .map_err(regex_execution_error)?;
@@ -642,12 +662,7 @@ pub(super) fn regexp_native_selected<O: NativeRegexObjects<E>, E: RegexEngine, E
         }
     }
     if inline {
-        let values = items
-            .iter()
-            .map(|owner| ops.index_key_argument(owner))
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(regex_execution_error)?;
-        Ok(RegexpResult::Inline(ops.new_list(values)))
+        inline_answer(ops, &items)
     } else {
         Ok(RegexpResult::Count {
             assign: None,

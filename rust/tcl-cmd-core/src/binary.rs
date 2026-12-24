@@ -1043,14 +1043,16 @@ impl FieldRefusal<'_> {
     }
 }
 
-/// The next field of `fmt` from `*at`: its letter, whether `u` follows it, its
-/// count and its text, or `None` at the end.
+/// A field: its letter, whether `u` follows it, its count and its text.
+type Field<'a> = (u8, bool, Count, &'a [u8]);
+
+/// The next field of `fmt` from `*at`, or `None` at the end.
 fn next_field<'a>(
     fmt: &'a [u8],
     at: &mut usize,
     formats: tcl_dialect::BinaryFormats,
     accepts: fn(tcl_dialect::BinaryFormats, u8) -> bool,
-) -> Result<Option<(u8, bool, Count, &'a [u8])>, FieldRefusal<'a>> {
+) -> Result<Option<Field<'a>>, FieldRefusal<'a>> {
     while fmt.get(*at).is_some_and(u8::is_ascii_whitespace) {
         *at += 1;
     }

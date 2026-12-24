@@ -755,12 +755,10 @@ fn gets_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if is_write_only(&interp.channels.borrow(), &id) {
         return not_readable(interp, &id);
     }
-    let read = match interp.channels.borrow_mut().map.get_mut(&id) {
-        None => None,
-        Some(st) => {
-            Some(st.read_translated(|config, input, read| read_line(config, input, true, read)))
-        }
-    };
+    let read =
+        interp.channels.borrow_mut().map.get_mut(&id).map(|st| {
+            st.read_translated(|config, input, read| read_line(config, input, true, read))
+        });
     let line = match read {
         None => return no_channel(interp, &id),
         Some(None) => return not_readable(interp, &id),

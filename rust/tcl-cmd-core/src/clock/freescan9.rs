@@ -658,6 +658,31 @@ impl Scan<'_> {
         }
     }
 
+    /// The month an ordinal (`next june`) names, as relative months.
+    fn ordinal_month(&mut self) -> Result<(), CmdError> {
+        self.assemble_date();
+        let info = &mut self.info;
+        let month_diff;
+        if info.month_ordinal_incr > 0 {
+            let diff = info.month_ordinal.wrapping_sub(info.date.month);
+            month_diff = if diff <= 0 { diff + 12 } else { diff };
+            info.month_ordinal_incr -= 1;
+        } else {
+            let diff = info.date.month.wrapping_sub(info.month_ordinal);
+            month_diff = if diff >= 0 { diff - 12 } else { diff };
+            info.month_ordinal_incr = info.month_ordinal_incr.wrapping_add(1);
+        }
+        if info.exact {
+            info.date.add_years(i64::from(info.month_ordinal_incr))?;
+        } else {
+            info.date.year = info.date.year.wrapping_add(info.month_ordinal_incr);
+        }
+        info.rel_month = info.rel_month.wrapping_add(i64::from(month_diff));
+        info.flags &= !ORDINALMONTH;
+        info.flags |= ASSEMBLE_JULIANDAY | ASSEMBLE_SECONDS;
+        Ok(())
+    }
+
     /// `ClockCalcRelTime`.
     fn relative_time(&mut self) -> Result<(), CmdError> {
         let prev_day_of_week = self.info.date.day_of_week;
@@ -693,26 +718,7 @@ impl Scan<'_> {
                 info.rel_day = 0;
             }
             if self.info.flags & ORDINALMONTH != 0 {
-                self.assemble_date();
-                let info = &mut self.info;
-                let month_diff;
-                if info.month_ordinal_incr > 0 {
-                    let diff = info.month_ordinal.wrapping_sub(info.date.month);
-                    month_diff = if diff <= 0 { diff + 12 } else { diff };
-                    info.month_ordinal_incr -= 1;
-                } else {
-                    let diff = info.date.month.wrapping_sub(info.month_ordinal);
-                    month_diff = if diff >= 0 { diff - 12 } else { diff };
-                    info.month_ordinal_incr = info.month_ordinal_incr.wrapping_add(1);
-                }
-                if info.exact {
-                    info.date.add_years(i64::from(info.month_ordinal_incr))?;
-                } else {
-                    info.date.year = info.date.year.wrapping_add(info.month_ordinal_incr);
-                }
-                info.rel_month = info.rel_month.wrapping_add(i64::from(month_diff));
-                info.flags &= !ORDINALMONTH;
-                info.flags |= ASSEMBLE_JULIANDAY | ASSEMBLE_SECONDS;
+                self.ordinal_month()?;
                 continue;
             }
             if self.info.flags & (DAYOFWEEK | HAVEDATE) == DAYOFWEEK {

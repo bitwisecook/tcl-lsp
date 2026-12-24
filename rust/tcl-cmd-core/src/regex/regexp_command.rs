@@ -474,6 +474,13 @@ fn no_match<O: NativeIndexOps>(ops: &mut O, inline: bool) -> RegexpResult<O::Val
     }
 }
 
+fn inline_with_variables() -> RegexError {
+    RegexError::coded(
+        b"regexp match variables not allowed when using -inline".to_vec(),
+        "TCL OPERATION REGEXP MIX_VAR_INLINE",
+    )
+}
+
 fn regexp_selected_run<O: NativeIndexOps, E: RegexEngine, Err>(
     ops: &mut O,
     rest: &[&[u8]],
@@ -504,13 +511,7 @@ where
     // rather than an about answer (tclsh 8.4.20–9.1b0). Without `-about` the
     // arity check above has already forced `>= 2`, so `!= 2` is the old `> 2`.
     if inline && rest.len() != 2 {
-        return Err(RegexpRunError::Regex(
-            RegexError::coded(
-                b"regexp match variables not allowed when using -inline".to_vec(),
-                "TCL OPERATION REGEXP MIX_VAR_INLINE",
-            )
-            .into(),
-        ));
+        return Err(RegexpRunError::Regex(inline_with_variables().into()));
     }
 
     let pattern = rest[0];

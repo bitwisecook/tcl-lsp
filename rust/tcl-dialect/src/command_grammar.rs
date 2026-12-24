@@ -308,9 +308,10 @@ mod tests {
         assert_eq!(clock(TclVersion::V8_6).option_noun, ClockOptionNoun::Option);
         for version in TclVersion::ALL {
             let formats = version.release_policy().binary.formats;
-            assert_eq!(formats.accepts(b'm'), version >= TclVersion::V8_5);
-            assert!(formats.accepts(b'w'));
-            assert!(!formats.accepts(b'u'));
+            assert_eq!(formats.packs(b'm'), version >= TclVersion::V8_5);
+            assert_eq!(formats.scans(b'C'), version >= TclVersion::V9_0);
+            assert!(formats.packs(b'w'));
+            assert!(!formats.packs(b'u'));
         }
     }
 }
