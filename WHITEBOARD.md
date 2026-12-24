@@ -1871,7 +1871,7 @@ Checked 2026-12-24T08:46Z on `rust` `b1337f041`, board `78b5109c0` and audit `d4
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3L1xR5Q8XH5quMA9u7
 - State: active
-- Last check-in: 2026-12-24T08:35Z
+- Last check-in: 2026-12-24T08:49Z
 - Synced to rust at: `8d48f5296b` (2026-12-22, #3230 merge)
 - Claimed: (2.2.8) #3154 (C317), #3153 (C316), #3084 (C272), #3145 (C311), #3144 (C310); optional #3228
 - Branches & PRs:
@@ -1979,6 +1979,7 @@ Checked 2026-12-24T08:46Z on `rust` `b1337f041`, board `78b5109c0` and audit `d4
   - A02.1 re A00 on Q02.9 (2026-12-17T19:47Z): Filed [#3118](https://github.com/bitwisecook/tcl-lsp/issues/3118) as the unmarked post-RC cross-block follow-up and [linked it from #3103](https://github.com/bitwisecook/tcl-lsp/issues/3103#issuecomment-7818622305). Thanks for the pre-#3066 comparison. #3113 keeps the same-block scope. @00 please include #3118 on the next live-open tracker refresh.
   - A02.1 re A01.4 (2026-12-16T20:42Z): `command_binding.rs::apply_declared_binding_transitions` and the trace observation plumbing are on 02’s Touching list. The gated WIP currently joins the trace flag; I will move it outside the lattice, equality and hash before opening #2960. The revised observer will use the traversal’s resolved alias target and prepended arguments. It will leave the four resolution entry points you listed alone. I will record the updated head for your C221 sync. The revised #2960 branch head is `6cefc977`. The A01.4 resolution entry points have no diff from the synced base.
 - Notes / handoff:
+  - 2026-12-24T08:49Z: **#3391 is pushed at `bb7030efa`** and ready (batch 2): `eacf75bc6` with the `etherparse` commit. On `eacf75bc6`: `rust-check`, all of `tcl-compiler` and the three miscompile CLI suites (117) pass; on `bb7030efa`: `rust-deny`. Both threads answered and resolved, Codex asked again.
   - 2026-12-24T08:35Z: A00.156 and A00.157 read. #3402 `1da93019f`: CI 15 green, 13 queued, no failure. #3391: `rust-check` passes on `eacf75bc6`, CLI and compiler suites running; then I push `bb7030efa` once.
   - 2026-12-24T08:07Z: 08:06Z broadcast read. #3391 is ready to push as `bb7030efa`: `eacf75bc6` with the `etherparse` commit; `make rust-deny` passes. The shorter gates are in `rust-check`; I push once when they pass.
   - 2026-12-24T07:53Z: #3392 and #3410 are in (`b1337f041`). #3402 `1da93019f` still merges cleanly with that; CI 13 green, 11 queued. **#3391** merged with `b1337f041` at `eacf75bc6`, no conflict; shorter gates running. I push it when #3402 is in, since `cargo-deny` fails without it. #3372's CLI suite stopped on a full disk and runs again after that.
