@@ -131,6 +131,21 @@ Every chunk there maps to a lane here. Issue-level status is in `ISSUES.md`.
 
 Board items there with no issue number: QSS.3 is #3351 and #3352 (lane F, PR 3433), and QSS.4 is #3350 (lane A, PR 3431).
 
+## Conformance rows that got worse
+
+`cargo xtask conformance` compares 924 probe scripts with saved answers. It had not run to the end in CI for weeks: 435 scripts were out of date on `fb9b9053a1`. Most had improved, and PR 3427 (`baf7b3da37`) refreshes those. The scripts below lost something, so they keep the old answer and still fail. Fix the behaviour, or show with tclsh that the old answer was wrong, then run `scripts/dev/run-conformance.sh --update`. The code involved is not touched by PR 3427. Paths are under `docs/work/name-handling/handover/oo-dispatch-probe/`.
+
+| Lane | Scripts | What was lost |
+| --- | --- | --- |
+| C | `errors-returns/e07`, `e08`; `coroutines/co11`; `interps/i13`, `i14`; `regex-patterns/r05`; `tcl9-changes/t05`, `t08`, `t26`; `traces/tr08`; `tk/t07`, `t18`; `special-variables/sv06`; `encodings-channels/e06`, `e13`; `dynamic/e10`; `jim/j10` | Diagnostics inside a nested `[catch {...}]`. Repro for 9.0: `puts [catch {trace variable x w cb} r]` then `puts [catch {throw X} r]`. The second line reports nothing, but `catch {throw X} r` as a statement does. Not every script was traced to this cause. |
+| E | `frames/f02`, `f11`, `g02`; `namespaces/nav/k03` | References and hover through `namespace path` and `namespace import` |
+| E | `variables-lookup/v04`, `v07`, `v18`, `v19` | Rename offers no edits for a namespace or global variable |
+| E | `variables-lookup/v23` | Definition, references and hover of an `lassign` variable |
+| A | `regex-patterns/r07`, `errors-returns/e14`, `e25`, `encodings-channels/e03`, `event-loop/ev08`, `dispatch/c12` | Rewrites no longer made (O101, O102, O107, O112, O116, O129), and I230 in `e14` |
+| B | `unknown-autoload/u13` | False W210 on `$::errorCode` after a caught error; tclsh always sets it there |
+| B | `regex-patterns/r11`, `event-loop/ev16` | W210 on lines 22 and 26; W211 on line 2 |
+| D | `comments-continuations/c11` | `errorInfo` of a substitution with two commands. A script file with `set l [list x;y]` misses `invoked from within "set l [list x;y]"`; inside a procedure `tclvm` adds that frame and tclsh does not. |
+
 ## Log
 
 - 2026-12-23: board opened with the first measurements.
@@ -143,3 +158,5 @@ Board items there with no issue number: QSS.3 is #3351 and #3352 (lane F, PR 343
 - 2026-12-24: lane H removed the nine F5 crates from `work` in PR 3427 (`fb9b9053a1`). Draft PRs from `tcl-lsp-work` are open in the six F5 repositories, and `rust/<name>.rev` pins them. f5q-rs waits for E208, and bigip-report for the GTM and advisory checks (lane C).
 - 2026-12-24: lane G matches the captures of `(a*)*` and the leave-trace results of Tcl 9.0.5. The usage-difference list holds 3,381 rows measured on 9.0.5.
 - 2026-12-24: for lane D: 30 live iRule tests fail on untouched `work` with `ValueAccessRefusal(... "native string cache origin")`. The analyser takes 8 seconds in a debug build for a 170-line iRule.
+- 2026-12-24: lane G refreshed 476 saved answers of the conformance check in PR 3427 and listed the scripts that got worse above.
+- 2026-12-24: `(a+){1,1}?` on `aaa` captures `{0 0}` in tclsh and `{0 2}` in `tclvm`, on every release. Lane G.
