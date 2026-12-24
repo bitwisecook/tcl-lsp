@@ -10799,9 +10799,8 @@ impl Interp {
                     identity: Rc::new(()),
                 },
             );
-        } else {
-            let parent = self.parent_interp();
-            self.install_alias_binding(b"clock", b"clock".to_vec(), Vec::new(), parent.as_ref())
+        } else if let Some(parent) = self.parent_interp() {
+            self.install_alias_binding(b"clock", b"clock".to_vec(), Vec::new(), Some(&parent))
                 .expect("the safe child clock alias targets its parent");
         }
         self.channels.borrow_mut().close_standard();
@@ -13676,7 +13675,7 @@ mod tests {
             let option = new_string(b"-value");
             let value = new_string(b"100");
             let result = i
-                .limit_apply(b"commands", &[option, value])
+                .limit_apply("interp limit {} commands", "commands", &[option, value])
                 .expect("command limit policy");
             drop_fresh(option);
             drop_fresh(value);

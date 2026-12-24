@@ -470,7 +470,7 @@ fn interp_create(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 /// The names in an interpreter path, once it is known to lead to a live
 /// interpreter; otherwise the error is already set.
-fn resolve_path(interp: &mut Interp, path: *mut TclObj) -> Result<Vec<Vec<u8>>, Code> {
+pub(crate) fn resolve_path(interp: &mut Interp, path: *mut TclObj) -> Result<Vec<Vec<u8>>, Code> {
     resolve_written_path(interp, &obj_bytes(path))
 }
 

@@ -893,9 +893,9 @@ fn package_option_words_resolve_like_tcl_get_index_from_obj() {
 fn interp_subcommand_words_resolve_like_tcl_get_index_from_obj() {
     const MUST: &str = "must be alias, aliases, bgerror, cancel, children, create, debug, delete, eval, \
                         exists, expose, hide, hidden, issafe, invokehidden, limit, \
-                        marktrusted, recursionlimit, share, or transfer";
-    const CHILD_MUST: &str = "must be alias, aliases, debug, eval, expose, hide, hidden, issafe, \
-                              invokehidden, limit, marktrusted, or recursionlimit";
+                        marktrusted, recursionlimit, share, target, or transfer";
+    const CHILD_MUST: &str = "must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, \
+                              issafe, invokehidden, limit, marktrusted, or recursionlimit";
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
