@@ -25,16 +25,19 @@
 //! it. Reading a spelling that never runs only costs a rewrite.
 
 use tcl_lexer::{LexerConfig, TokenType};
-use tcl_registry::{CommandRegistry, CommandSpec, Traits};
+use tcl_registry::{CommandRegistry, CommandSpec, TraceTransition, Traits};
 
-use super::{MAX_LOWER_NEST_DEPTH, populate_execution_trace_facts, populate_variable_trace_facts};
+use super::{
+    MAX_LOWER_NEST_DEPTH, populate_execution_trace_facts, populate_variable_trace_facts,
+    trace_transitions,
+};
 use crate::ir::Module;
 use crate::segmenter::{SegmentedCommand, segment_commands_local};
 
 /// Stands for a word whose value the source does not give.
 const COMPUTED_WORD: &str = "$_";
 
-/// The words after a trace command that say what it traces.
+/// The most words after a trace command that say what it traces.
 const INSTALLATION_WORDS: usize = 5;
 
 /// Record in `module` every variable or execution trace its source spells.
@@ -119,12 +122,18 @@ impl Scan<'_, '_> {
                 } else {
                     continue;
                 };
+                let count = args
+                    .first()
+                    .and_then(|sub| tracer.resolve_subcommand(sub))
+                    .map_or(INSTALLATION_WORDS, |sub| {
+                        INSTALLATION_WORDS.min(usize::from(sub.arity.max) + 1)
+                    });
                 let args: Vec<String> = args
                     .iter()
                     .map(String::as_str)
                     // The words a script adds to a list are not in the source.
                     .chain(std::iter::repeat(COMPUTED_WORD))
-                    .take(INSTALLATION_WORDS)
+                    .take(count)
                     .map(|word| {
                         if word.contains('\\') {
                             COMPUTED_WORD
@@ -134,6 +143,12 @@ impl Scan<'_, '_> {
                     })
                     .map(str::to_owned)
                     .collect();
+                if trace_transitions(tracer.name, &args, self.registry)
+                    .iter()
+                    .any(|it| matches!(it, TraceTransition::Remove { .. }))
+                {
+                    continue;
+                }
                 populate_execution_trace_facts(tracer.name, &args, self.module, self.registry);
                 populate_variable_trace_facts(tracer.name, &args, self.module, self.registry);
             }

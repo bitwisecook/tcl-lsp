@@ -5415,6 +5415,10 @@ fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
     for body in &bodies {
         walk_for_trace(body, module, registry, 0);
     }
+    module.stated_variable_traces = crate::ir::StatedVariableTraces {
+        names: module.traced_variables.clone(),
+        any: module.has_dynamic_variable_trace,
+    };
     written_traces::scan(module, registry);
 }
 
@@ -5525,19 +5529,13 @@ pub(crate) fn variable_trace_write_indices(
     registry.arg_indices_for_role(command, &arg_strs, ArgRole::VarWrite)
 }
 
-/// Record the execution trace `command` installs, as the registry states it.
-/// A step trace watches every command its target runs, so it counts as a trace
-/// on a command the source does not name.
-fn populate_execution_trace_facts(
+/// The traces the registry says `command` installs or removes.
+fn trace_transitions(
     command: &str,
     args: &[String],
-    module: &mut Module,
     registry: &CommandRegistry,
-) {
-    use tcl_registry::{
-        InvocationWord, InvocationWords, StateTransition, TraceOperation, TraceOperationSet,
-        TraceTarget, TraceTransition,
-    };
+) -> Vec<tcl_registry::TraceTransition> {
+    use tcl_registry::{InvocationWord, InvocationWords, StateTransition};
     let words: Vec<InvocationWord<'_>> = args
         .iter()
         .map(|word| {
@@ -5553,14 +5551,35 @@ fn populate_execution_trace_facts(
         .resolve_structured_invocation(words, registry.own_surface_query())
         .resolved()
     else {
-        return;
+        return Vec::new();
     };
-    for fact in invocation.state_transitions().facts() {
-        let StateTransition::Trace(TraceTransition::Add {
+    invocation
+        .state_transitions()
+        .facts()
+        .iter()
+        .filter_map(|fact| match &fact.transition {
+            StateTransition::Trace(transition) => Some(transition.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Record the execution trace `command` installs, as the registry states it.
+/// A step trace watches every command its target runs, so it counts as a trace
+/// on a command the source does not name.
+fn populate_execution_trace_facts(
+    command: &str,
+    args: &[String],
+    module: &mut Module,
+    registry: &CommandRegistry,
+) {
+    use tcl_registry::{TraceOperation, TraceOperationSet, TraceTarget, TraceTransition};
+    for transition in trace_transitions(command, args, registry) {
+        let TraceTransition::Add {
             target: TraceTarget::Execution(target),
             operations,
             ..
-        }) = &fact.transition
+        } = &transition
         else {
             continue;
         };
@@ -7832,6 +7851,37 @@ mod tests {
     fn trace_legacy_vdelete_form_recorded() {
         let m = lower_to_ir("trace vdelete x r onread", &reg());
         assert!(m.traced_variables.contains("x"), "{:?}", m.traced_variables);
+    }
+
+    #[test]
+    fn trace_in_a_spelled_script_is_not_a_stated_one() {
+        let m = lower_to_ir(
+            "proc h {v} {uplevel 1 [list trace add variable $v read cb]}\ntrace add variable x read cb",
+            &reg(),
+        );
+        assert!(m.has_dynamic_variable_trace);
+        assert!(!m.stated_variable_traces.any);
+        assert!(m.stated_variable_traces.names.contains("x"));
+    }
+
+    #[test]
+    fn trace_removal_in_a_spelled_script_does_not_record() {
+        for script in [
+            "uplevel 1 [list trace remove variable $v read cb]",
+            "eval [list trace remove variable $v]",
+            "uplevel #0 [list trace vdelete $v r cb]",
+            "uplevel 1 [list trace info variable $v]",
+            "uplevel 1 [list trace remove execution $v enter cb]",
+        ] {
+            let m = lower_to_ir(&format!("proc h {{v}} {{{script}}}"), &reg());
+            assert!(!m.has_dynamic_variable_trace, "{script}");
+            assert!(!m.has_dynamic_trace, "{script}");
+        }
+        let m = lower_to_ir(
+            "proc h {v} {uplevel #0 [list trace variable $v r cb]}",
+            &reg(),
+        );
+        assert!(m.has_dynamic_variable_trace);
     }
 
     #[test]
