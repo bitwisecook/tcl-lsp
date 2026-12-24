@@ -706,6 +706,27 @@ impl InvocationDialect {
             _ => &[],
         }
     }
+
+    /// The public command an ensemble member maps to where C Tcl registers no
+    /// worker for it.
+    #[must_use]
+    pub fn ensemble_member_command(
+        self,
+        family: EnsembleImplementationFamily,
+        member: &[u8],
+    ) -> Option<&'static [&'static str]> {
+        let version = self.tcl_version?;
+        match (family, member) {
+            (EnsembleImplementationFamily::Chan, b"configure") => Some(&["::fconfigure"]),
+            (EnsembleImplementationFamily::Chan, b"names")
+                if version == tcl_dialect::TclVersion::V8_5 =>
+            {
+                Some(&["::file", "channels"])
+            }
+            _ => None,
+        }
+    }
+
     /// Concat protocol proved for this native engine. Jim requires representation
     /// evidence in addition to evaluated string operands.
     #[must_use]

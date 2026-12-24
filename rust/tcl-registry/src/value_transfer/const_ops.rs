@@ -1216,7 +1216,13 @@ impl ValueOps for ConstOps<'_> {
             .target
             .release
             .filter(|release| self.target.numerals == Some(release.number_syntax()));
-        literal_double(&text, release).ok_or_else(|| ValueError::NotDouble(text.to_string()))
+        literal_double(&text, release).ok_or_else(|| {
+            // `Inf` is a double the command takes, only not one to fold.
+            if self.parse_number(&text, false).is_some() {
+                self.poison(DeclineReason::Unsupported);
+            }
+            ValueError::NotDouble(text.to_string())
+        })
     }
 
     /// The numeric booleans only: the boolean words (`yes`, `off`, …) and

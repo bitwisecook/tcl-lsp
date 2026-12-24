@@ -660,7 +660,10 @@ impl Interp {
     ) -> Result<(), NativeCompilerAdmissionFailure> {
         let mut activation = self.native_script_entry(source);
         if evaluation == super::CommandEvaluation::Direct
-            && self.native_invocation_dialect().tcl_version == Some(tcl_dialect::TclVersion::V8_4)
+            && self
+                .native_invocation_dialect()
+                .tcl_version
+                .is_some_and(|version| version <= tcl_dialect::TclVersion::V8_5)
         {
             activation = direct_activation();
         }

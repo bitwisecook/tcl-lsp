@@ -33,6 +33,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_dialect::TclVersion;
+use tcl_host_native::NativeHost;
+use tcl_platform::{
+    Capabilities, Clock, Env, Filesystem, Host, NativeListSortingEnvironment, NumericEnvironment,
+    Process, StdIo, SystemEncoding,
+};
 
 #[derive(Clone, Default)]
 struct Capture(Rc<RefCell<Vec<u8>>>);
@@ -44,6 +49,48 @@ impl std::io::Write for Capture {
     }
     fn flush(&mut self) -> std::io::Result<()> {
         Ok(())
+    }
+}
+
+/// The native host with a UTF-8 system encoding: the vectors are UTF-8,
+/// whatever locale the test runs in.
+struct Utf8Host(NativeHost);
+
+impl Host for Utf8Host {
+    fn capabilities(&self) -> Capabilities {
+        self.0.capabilities()
+    }
+
+    fn clock(&self) -> &dyn Clock {
+        self.0.clock()
+    }
+
+    fn stdio(&self) -> &dyn StdIo {
+        self.0.stdio()
+    }
+
+    fn env(&self) -> &dyn Env {
+        self.0.env()
+    }
+
+    fn system_encoding(&self) -> SystemEncoding {
+        SystemEncoding::Utf8
+    }
+
+    fn numeric_environment(&self) -> Option<&dyn NumericEnvironment> {
+        self.0.numeric_environment()
+    }
+
+    fn native_list_sorting_environment(&self) -> Option<&dyn NativeListSortingEnvironment> {
+        self.0.native_list_sorting_environment()
+    }
+
+    fn filesystem(&self) -> Option<&dyn Filesystem> {
+        self.0.filesystem()
+    }
+
+    fn process(&self) -> Option<&dyn Process> {
+        self.0.process()
     }
 }
 
@@ -122,7 +169,11 @@ fn vm_output(src: &str, release: TclVersion, entry: Entry) -> String {
     // Work's entered source runs on a native-core interpreter (the genuine
     // compiler provider admits each compile); the profile is pinned at
     // construction.
-    let mut vm = tcl_vm::test_support::native_vm_for_profile(profile, Box::new(capture.clone()));
+    let mut vm = tcl_vm::test_support::native_vm_for_profile_on_host(
+        profile,
+        Box::new(capture.clone()),
+        Rc::new(Utf8Host(NativeHost::new())),
+    );
     vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));
     let mut tail = String::new();
     match entry {

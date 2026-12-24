@@ -736,6 +736,9 @@ fn deleting_and_making_directories_match_tclsh() {
             "rust_file_change_{}_{version:?}",
             std::process::id()
         ));
+        std::fs::create_dir(&directory).unwrap();
+        std::os::unix::fs::symlink("full", directory.join("link")).unwrap();
+        std::os::unix::fs::symlink("nowhere", directory.join("dangling")).unwrap();
         let mut i = Interp::new();
         i.set_runtime_version(version);
         let script = format!(

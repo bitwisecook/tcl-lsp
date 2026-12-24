@@ -23,6 +23,7 @@ use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, TokenType};
 use tcl_registry::compile_84::{Command, Compile, ParseFailure, Script, Segmenter, Word};
 use tcl_registry::facts::FactView;
+use tcl_registry::native_compilation::NativeMathFunctionResolution;
 use tcl_runtime_api::{CompileFailure, CompileUnit};
 
 use tcl_source::segment::SegmentedCommand;
@@ -53,6 +54,7 @@ pub fn compile_failure(
             parses_expressions: profile.f5_core_expr_grammar().is_none(),
             // Static analysis has no interpreter: every head is the stock command.
             compiles: &|_| true,
+            math_function: &|_| NativeMathFunctionResolution::Unknown,
         },
     )
 }

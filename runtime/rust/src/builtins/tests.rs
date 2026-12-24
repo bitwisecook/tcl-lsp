@@ -42,7 +42,7 @@ fn measured_bare_matches_runtime_requires_independent_authored_policy() {
                 super::eval_expr_prepared_source(interp, None, fields[0].as_bytes()),
                 Code::Ok,
                 "{row}: {:?}",
-                interp.result_bytes()
+                interp.native_execution_refusal()
             );
             assert_eq!(interp.result_bytes(), fields[2].as_bytes(), "{row}");
         }

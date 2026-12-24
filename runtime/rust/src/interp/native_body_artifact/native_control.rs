@@ -263,7 +263,7 @@ impl Builder<'_> {
             .literals
             .register_private_return_options(NativeReturnOptionsLiteral {
                 protocol: self.stamp.source_protocol,
-                size: words.len() / 2,
+                size: words.len() / 2 - 2,
                 words: words
                     .into_iter()
                     .map(|bytes| NativeKnownWordLiteral {
@@ -271,9 +271,9 @@ impl Builder<'_> {
                         composite: false,
                     })
                     .collect(),
-                code: 0,
-                level: 1,
-                retains_controls: false,
+                code: 1,
+                level: 0,
+                retains_controls: true,
             });
         if let Some(message) = shared {
             self.literals.retain_syntax_error_info(options, message);

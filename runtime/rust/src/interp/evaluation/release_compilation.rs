@@ -218,11 +218,14 @@ impl Interp {
         in_procedure: bool,
         namespace: NsId,
     ) -> Option<tcl_runtime_api::CompileFailure> {
+        use tcl_native_model::native_compilation::NativeMathFunctionResolution as Compiled;
+        use tcl_runtime_api::native_compilation::NativeMathFunctionResolution as Actual;
         if !self.runtime_version().compile_errors_fail_scripts() {
             return None;
         }
         let registry = self.0.profile_registry.get()?;
         let source = std::str::from_utf8(src).ok()?;
+        let functions = self.native_math_function_table();
         let parser = crate::compile_84::Parser {
             config: self.lexer_config(),
         };
@@ -235,6 +238,17 @@ impl Interp {
                 in_procedure,
                 parses_expressions: self.dialect_profile().f5_core_expr_grammar().is_none(),
                 compiles: &|head| self.compiles_with_stock_procedure(namespace, head.as_bytes()),
+                math_function: &|name| {
+                    functions
+                        .as_ref()
+                        .map_or(Compiled::Unknown, |table| match table.lookup(name) {
+                            Actual::Present(entry) => entry
+                                .arity
+                                .map_or(Compiled::Unknown, |arity| Compiled::Known { arity }),
+                            Actual::Absent => Compiled::Absent,
+                            Actual::Unknown => Compiled::Unknown,
+                        })
+                },
             },
         )
     }

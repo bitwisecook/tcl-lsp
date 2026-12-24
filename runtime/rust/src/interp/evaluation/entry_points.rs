@@ -159,6 +159,14 @@ impl Interp {
         result
     }
 
+    /// Whether the release evaluates the next script's commands one at a time
+    /// rather than compiling it.
+    pub(super) fn next_evaluation_is_direct(&self) -> bool {
+        let next = self.next_evaluation.take();
+        self.next_evaluation.set(next);
+        next == Some(CommandEvaluation::Direct)
+    }
+
     /// The script file `tclsh` is given, named `name`, and its owned,
     /// byte-preserving completion: its commands are evaluated directly with no
     /// command active, so a completion leaving one is settled as C settles one

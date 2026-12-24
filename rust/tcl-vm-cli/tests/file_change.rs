@@ -14,6 +14,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 //! `file delete` and `file mkdir` on a real directory.
 
 #![cfg(unix)]
@@ -48,6 +50,9 @@ fn deleting_and_making_directories_match_tclsh() {
     ] {
         let directory =
             std::env::temp_dir().join(format!("tclvm-file-{}-{version}", std::process::id()));
+        std::fs::create_dir(&directory).unwrap();
+        std::os::unix::fs::symlink("full", directory.join("link")).unwrap();
+        std::os::unix::fs::symlink("nowhere", directory.join("dangling")).unwrap();
         let script = format!(
             "set d {{{}}}\nputs [eval {{\n{}}}]\nfile delete -force $d",
             directory.display(),

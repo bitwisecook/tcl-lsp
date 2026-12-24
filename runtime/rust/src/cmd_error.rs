@@ -511,8 +511,13 @@ pub(crate) fn completion_options(
                 } else {
                     None
                 },
-                error_line: (level == 0 && !interp.uses_jim_error_stack())
-                    .then(|| i64::from(interp.error_line())),
+                // The line goes with the trace, also one a `return` sets.
+                error_line: ((level == 0
+                    || carried.iter().any(|pair| {
+                        protocol.is_some_and(|protocol| pair.name_in(protocol) == b"-errorinfo")
+                    }))
+                    && !interp.uses_jim_error_stack())
+                .then(|| i64::from(interp.error_line())),
                 during: (level == 0)
                     .then(|| interp.during_opts().map(crate::obj::Owned::retain))
                     .flatten(),

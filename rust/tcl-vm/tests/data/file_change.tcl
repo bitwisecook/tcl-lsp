@@ -11,8 +11,6 @@ file mkdir $d/full/sub $d/empty
 foreach name {full/sub/file one two} {
     touch $d/$name
 }
-exec ln -s full $d/link
-exec ln -s nowhere $d/dangling
 t {file delete $d/full}
 t {file exists $d/full/sub/file}
 t {file delete -x $d/full}

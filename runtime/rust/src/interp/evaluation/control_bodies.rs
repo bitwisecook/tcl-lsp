@@ -635,6 +635,7 @@ impl Interp {
             }));
         }
         if protocol.compiles_source(purpose)
+            && !self.next_evaluation_is_direct()
             && self.native_invocation_dialect().tcl_version.is_some()
         {
             match self.prepare_original_c_body(owner.as_ptr(), self.current_ns.get(), None) {

@@ -38,6 +38,10 @@ use tcl_syntax::native_parse_context::c84_compilation_command_extent;
 
 use crate::clause_grammar::{ClauseGrammarSpec, ClauseRowShape};
 use crate::hooks::{CodegenHookId, InlineCodegenHookId, LoweringHookId};
+use crate::native_compilation::{
+    NativeCompiledExpressionErrorContext, NativeCompiledExpressionOperand,
+    NativeExpressionCompilerStep as Step, NativeMathFunctionResolution,
+};
 
 /// What a compile procedure made of its command.
 enum Outcome {
@@ -158,6 +162,8 @@ pub struct Compile<'a> {
     /// procedure the registry records: `TclCompileScript` calls only that
     /// command's own `compileProc`, and none while it has execution traces.
     pub compiles: &'a dyn Fn(&str) -> bool,
+    /// What the interpreter's math function table holds for a name.
+    pub math_function: &'a dyn Fn(&str) -> NativeMathFunctionResolution,
 }
 
 /// Why 8.4's compiler refuses `source`, or `None` where it compiles.
@@ -236,7 +242,31 @@ impl Compile<'_> {
             return Ok(());
         }
         let scripts = tcl_syntax::expr::syntax_84::parse_tcl84(text).map_err(expression_failure)?;
-        scripts.iter().try_for_each(|script| self.script(script))
+        match self.expression_steps(text) {
+            Some(steps) => steps.into_iter().try_for_each(|step| match step {
+                Step::Script(span) => self.script(&text[span.as_range()]),
+                Step::Failure(error) => Err(failure(error.message.unwrap_or_default())),
+                Step::Unknown => Ok(()),
+            }),
+            None => scripts.iter().try_for_each(|script| self.script(script)),
+        }
+    }
+
+    /// What 8.4 compiles of the expression `text`, in its order: it looks a
+    /// function up before it compiles the arguments. `None` where a function's
+    /// table entry is not known.
+    fn expression_steps(&self, text: &str) -> Option<Vec<Step>> {
+        let profile = tcl_dialect::DialectProfile::find("tcl8.4")?;
+        let steps = NativeCompiledExpressionOperand {
+            argument: 0,
+            error_context: NativeCompiledExpressionErrorContext::None,
+        }
+        .compiler_steps(
+            text,
+            &tcl_syntax::expr::parser::ExprParseContext::for_profile(profile),
+            self.math_function,
+        );
+        (!steps.iter().any(|step| matches!(step, Step::Unknown))).then_some(steps)
     }
 
     /// The compile procedure 8.4 calls for `head`, from the hook the

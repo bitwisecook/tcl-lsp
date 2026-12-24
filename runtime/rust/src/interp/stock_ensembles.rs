@@ -224,6 +224,14 @@ impl Interp {
                 if !admitted.contains(&member) {
                     continue;
                 }
+                if let Some(command) = self
+                    .native_invocation_dialect()
+                    .ensemble_member_command(family, member)
+                {
+                    let words = command.iter().map(|word| word.as_bytes().to_vec());
+                    map.push((member.to_vec(), words.collect()));
+                    continue;
+                }
                 let nested = (family == EnsembleImplementationFamily::Info)
                     .then(|| std::str::from_utf8(member).ok())
                     .flatten()
