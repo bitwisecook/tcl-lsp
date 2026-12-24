@@ -146,6 +146,51 @@ fn opaque_phases(
 }
 
 impl Analyser {
+    /// Whether the lifecycle script at `at` follows one whose text sets
+    /// `name`. A cleanup also runs after a script that failed, but it counts
+    /// on what the one before it was written to set.
+    pub(super) fn set_by_earlier_phase(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        name: &str,
+        at: u32,
+    ) -> bool {
+        let registry = self.profile_registry();
+        let regions = fu
+            .cfg
+            .blocks
+            .values()
+            .flat_map(|block| &block.statements)
+            .filter_map(|statement| statement.tokens().and_then(CommandTokens::evaluated_body));
+        for region in regions {
+            let scripts: Vec<Span> = region
+                .phases
+                .iter()
+                .filter_map(|phase| {
+                    let spans = || phase.script.statements.iter().map(Statement::span);
+                    let start = spans().map(Span::start).min()?;
+                    let end = spans().map(Span::end).max()?;
+                    Some(fu.abs_span(Span::new(start, end)))
+                })
+                .collect();
+            let Some(reached) = scripts
+                .iter()
+                .position(|script| script.start() <= at && at < script.end())
+            else {
+                continue;
+            };
+            let mut walk =
+                SpelledReads::new(name, registry.facts(), self.lexer_config().nested(), false);
+            for script in &scripts[..reached] {
+                if let Some(text) = super::super::helpers::source_slice(&self.source, *script) {
+                    walk.run(&text);
+                }
+            }
+            return walk.is_bound();
+        }
+        false
+    }
+
     /// The first read in such a script of each name nothing in the function
     /// sets outside them.
     pub(super) fn collect_opaque_lifecycle_reads(

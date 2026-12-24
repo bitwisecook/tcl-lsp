@@ -201,6 +201,7 @@ impl Analyser {
 
         // Physical namespace write advice retains exact keys. Authored
         // host-name advice remains separate in extra_known_defined.
+        let physical: HashSet<String> = w210_min.keys().cloned().collect();
         let _chain_read_owners = self.collect_declared_chain_read_spans(
             fu,
             ir_proc,
@@ -209,6 +210,11 @@ impl Analyser {
             declaration_advice.as_ref(),
             &mut w210_min,
         );
+        if fu.dynamic_names.writes || ctx.initial_global {
+            w210_min.retain(|name, _| {
+                physical.contains(name) || self.text_leaves_unset(fu, ir_proc, ctx, name)
+            });
+        }
 
         self.collect_opaque_loop_unset_reads(fu, &mut w210_min);
         self.collect_opaque_lifecycle_reads(
@@ -473,6 +479,32 @@ impl Analyser {
                 })
                 .any(|text| names_computed_element(&text, array))
         })
+    }
+
+    /// Whether the function's text, too, reads `name` while it is not set.
+    /// Once a command's identity is lost the SSA form defines nothing that
+    /// command writes, so a chain alone does not show the name missing.
+    fn text_leaves_unset(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
+        ctx: &ReadBeforeSetCtx<'_>,
+        name: &str,
+    ) -> bool {
+        let (text, at) = match ir_proc {
+            Some(procedure) => {
+                let Some(body) = &procedure.body_source else {
+                    return true;
+                };
+                (body.as_str(), procedure.body_offset)
+            }
+            None if ctx.initial_global => (&*self.source, 0),
+            None => return true,
+        };
+        let registry = self.profile_registry();
+        SpelledReads::new(name, registry.facts(), self.lexer_config(), false)
+            .first_unset(text, fu.abs_span(tcl_lexer::Span::new(at, at)).start())
+            .is_some()
     }
 
     /// Where the text at `span` first reads the value of `var` while it is not
@@ -789,6 +821,12 @@ impl Analyser {
                 }) {
                     continue;
                 }
+                // Another file or the host may have set a global.
+                if declaration.frame.initial_global && chain.key.1 == 0
+                    || self.set_by_earlier_phase(fu, var, span.start())
+                {
+                    continue;
+                }
                 let Some(fact) = reportable(&place_fact(
                     fu,
                     &use_site.block,
@@ -991,9 +1029,10 @@ impl Analyser {
             } else {
                 read_span
             };
-            if declaration
-                .constrained
-                .may_bind(self, declaration.frame, var, read_span)
+            if self.set_by_earlier_phase(fu, var, read_span.start())
+                || declaration
+                    .constrained
+                    .may_bind(self, declaration.frame, var, read_span)
             {
                 continue;
             }
@@ -1001,7 +1040,8 @@ impl Analyser {
             w210_min
                 .entry(var.to_owned())
                 .and_modify(|s| {
-                    if read_span.start() < s.start() {
+                    // One proved inside this read is anchored closer.
+                    if read_span.start() < s.start() && read_span.end() < s.end() {
                         *s = read_span;
                     }
                 })

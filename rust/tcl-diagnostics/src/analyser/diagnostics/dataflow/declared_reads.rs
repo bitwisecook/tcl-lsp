@@ -391,11 +391,14 @@ impl Analyser {
         } else {
             ExistencePoint::Before(block, index)
         };
-        read_reference.is_some_and(|read| {
-            matches!(
-                fu.existence(read.symbol, point),
-                FactView::Pending | FactView::Domain(DomainFact::Existence(Existence::Bound(_)))
-            )
+        read_reference.is_some_and(|read| match fu.existence(read.symbol, point) {
+            FactView::Domain(DomainFact::Existence(Existence::Bound(_))) => true,
+            // A statement the run reached can lack a fact of its own.
+            FactView::Pending => matches!(
+                fu.existence(read.symbol, ExistencePoint::Exit(block)),
+                FactView::Pending
+            ),
+            _ => false,
         })
     }
 

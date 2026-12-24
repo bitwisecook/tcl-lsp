@@ -124,6 +124,8 @@ pub(super) struct SpelledReads<'a> {
     bound: bool,
     /// Whether the script walked last ends in a command that leaves it.
     left: bool,
+    /// Whether a command being walked leaves while its words are read.
+    halted: bool,
 }
 
 impl<'a> SpelledReads<'a> {
@@ -139,12 +141,24 @@ impl<'a> SpelledReads<'a> {
             config,
             bound,
             left: false,
+            halted: false,
         }
     }
 
     /// The first read of the value in `script`, at `at`, while it is not set.
     pub(super) fn first_unset(&mut self, script: &str, at: u32) -> Option<Span> {
         self.in_script(script, at, 0)
+    }
+
+    /// Runs `script` to its end, for what it leaves set.
+    pub(super) fn run(&mut self, script: &str) {
+        for command in segment_commands_with_offset_and_config(script, 0, self.config) {
+            self.in_command(&command, script, 0, 0);
+        }
+    }
+
+    pub(super) const fn is_bound(&self) -> bool {
+        self.bound
     }
 
     /// Runs what `word` substitutes, for what it leaves set.
@@ -158,13 +172,15 @@ impl<'a> SpelledReads<'a> {
             return None;
         }
         for command in segment_commands_with_offset_and_config(script, 0, self.config) {
+            self.halted = false;
             let read = self.in_command(&command, script, at, depth);
-            self.left = command.texts.split_first().is_some_and(|(head, args)| {
-                let words: Vec<&str> = args.iter().map(String::as_str).collect();
-                self.registry
-                    .call_traits(head, &words)
-                    .contains(Traits::TERMINATES_BLOCK)
-            });
+            self.left = std::mem::take(&mut self.halted)
+                || command.texts.split_first().is_some_and(|(head, args)| {
+                    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+                    self.registry
+                        .call_traits(head, &words)
+                        .contains(Traits::TERMINATES_BLOCK)
+                });
             if read.is_some() || self.left {
                 return read;
             }
@@ -191,12 +207,22 @@ impl<'a> SpelledReads<'a> {
         };
         let next = (0..words.len())
             .find(|index| timing(*index) == Some(ClauseTiming::LoopFixture(LoopPhase::Next)));
+        let lists = |names: &str| {
+            names.split_whitespace().any(|name| name == self.base) || names.starts_with(['$', '['])
+        };
         let loops_over = self
             .registry
             .arg_indices_for_role(head, &words, ArgRole::LoopVarList)
             .into_iter()
             .filter_map(|index| words.get(index))
-            .any(|names| names.split_whitespace().any(|name| name == self.base));
+            .any(|names| lists(names));
+        // A handler whose script is the next one's leaves its own names set.
+        let handles = plan
+            .iter()
+            .flat_map(|plan| &plan.clauses)
+            .filter(|clause| clause.timing == ClauseTiming::Selected)
+            .filter_map(|clause| words.get(clause.operand(ArgRole::LoopVarList)?))
+            .any(|names| lists(names));
         let scripts = self.scripts_in_frame(head, &words);
         let expressions = self
             .registry
@@ -232,15 +258,21 @@ impl<'a> SpelledReads<'a> {
             let braced = token.kind == TokenType::Str;
             let content = u32::try_from(start + raw.find(text.as_str()).unwrap_or(0)).ok()?;
             let read = if !braced {
-                self.in_word(raw, at + token.span.start(), depth)
+                let read = self.in_word(raw, at + token.span.start(), depth);
+                if self.halted {
+                    return read;
+                }
+                read
             } else if is(&scripts) {
                 let timing = timing(argument?);
                 let outside = self.bound;
                 self.bound |= if conditional { met } else { refused };
                 self.bound |= next == argument && passed;
-                if timing == Some(ClauseTiming::PerIteration) {
-                    self.bound |= loops_over;
-                }
+                self.bound |= match timing {
+                    Some(ClauseTiming::PerIteration) => loops_over,
+                    Some(ClauseTiming::Selected) => handles,
+                    _ => false,
+                };
                 let read = self.in_script(text, at + content, depth + 1);
                 match timing {
                     Some(ClauseTiming::Selected) => {
@@ -268,8 +300,21 @@ impl<'a> SpelledReads<'a> {
                 let outside = self.bound;
                 self.bound |= asks;
                 let read = self.in_word(text, at + content, depth);
+                self.halted &= !text.contains(['&', '|', '?']);
+                if self.halted {
+                    return read;
+                }
                 self.bound = outside || (self.bound && !asks);
                 read
+            } else if argument.is_some_and(|index| self.is_namespace_script(head, &words, index)) {
+                // What leaves the script leaves the one it is written in.
+                let mut inner = Self::new(self.base, self.registry, self.config, true);
+                inner.in_script(text, at + content, depth + 1);
+                if inner.left {
+                    self.halted = true;
+                    return None;
+                }
+                None
             } else {
                 None
             };
@@ -284,6 +329,17 @@ impl<'a> SpelledReads<'a> {
         }
         self.bound |= loops_over && passes;
         self.names(command, &words, script, at)
+    }
+
+    /// Whether word `index` is a script the call runs in a namespace.
+    fn is_namespace_script(&self, head: &str, words: &[&str], index: usize) -> bool {
+        self.registry
+            .call_traits(head, words)
+            .contains(Traits::DECLARES_NAMESPACE)
+            && self
+                .registry
+                .arg_indices_for_role(head, words, ArgRole::Body)
+                .contains(&index)
     }
 
     /// The script words the call runs where it is, before it returns.
@@ -317,11 +373,16 @@ impl<'a> SpelledReads<'a> {
         at: u32,
     ) -> Option<Span> {
         let head = command.texts.first()?;
+        let traits = self.registry.call_traits(head, words);
+        self.bound |= traits.contains(Traits::CREATES_SCOPE_ALIAS)
+            && words
+                .iter()
+                .filter_map(|word| word.rsplit_once("::"))
+                .any(|(_, tail)| tail == self.base);
         let named: Vec<usize> = (0..words.len())
             .filter(|index| variable_base(words[*index]) == self.base)
             .collect();
         let first = *named.first()?;
-        let traits = self.registry.call_traits(head, words);
         if traits.contains(Traits::DESTROYS_VARIABLE) {
             self.bound = false;
             return None;
@@ -385,6 +446,17 @@ impl<'a> SpelledReads<'a> {
             .ok()?;
         tokens.iter().find_map(|token| {
             let start = token.span.start() as usize;
+            if token.kind == TokenType::Var
+                && let Some(text) = word.get(start..token.span.end() as usize)
+                && let Some((_, key)) = text.split_once('(')
+                && key.contains('[')
+            {
+                let at = at + token.span.end() - u32::try_from(key.len()).ok()?;
+                let read = self.in_word(key.strip_suffix(')').unwrap_or(key), at, depth + 1);
+                if read.is_some() || self.halted {
+                    return read;
+                }
+            }
             match token.kind {
                 TokenType::Var if !self.bound => {
                     let reference = tcl_lexer::scan_var_ref(word.as_bytes(), start, self.config)
@@ -395,11 +467,13 @@ impl<'a> SpelledReads<'a> {
                 }
                 TokenType::Cmd => {
                     let inner = start + usize::from(token.content_offset);
-                    self.in_script(
+                    let read = self.in_script(
                         word.get(inner..token.span.end() as usize)?,
                         at + u32::try_from(inner).ok()?,
                         depth + 1,
-                    )
+                    );
+                    self.halted |= self.left;
+                    read
                 }
                 _ => None,
             }
