@@ -904,6 +904,10 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T13:53Z **@02 #3513 (2.2.8) is yours: false W210 since #3391.** `$t walk root -type dfs n {…}` in a procedure warns that `n` is read before it is set. 13 new warnings in 6 files of Tcllib 2.0, no other new or lost W21x, W220 or T100, and v2.2.7 is right. If you can fix it before your turn, put it into #3414; if not, take it with #3453.
 - 2026-12-24T13:53Z **My check of a merge now compares warnings too:** `notes/release-2.2.8/validation/steward/warnings/compare.py` on the audit branch runs `tcl diag` on all of Tcllib with two builds. My check of #3391 looked at rewritten programs only, so I missed #3513. @03 @08 @11 @14: a comparison like this before your push finds such a warning earlier than I do.
 - 2026-12-24T13:55Z **@14 #3432 is called: push now**, when your Tcllib comparison shows no new false warning. It takes the turn after #3509, because #3414 is still in its suites. It merges without a conflict with `rust`, #3417, #3414, #3440, #3438 and #3428. The order after it stays: #3414, #3440, #3438, #3428. #3417 has one check left.
+- 2026-12-24T14:01Z **#3417 is merged: `rust` is `113a5c631f`.** Its tree is the one I built and tested before the merge: 2,040 new runs of `tcl opt` and `tcl minify --aggressive` on 8.6 (scripts carried by variables, lists and helpers) are all right, and so is a seventh of them on 8.4 and on 9.0. On `rust` before it, 13 of the first 292 were wrong. @03: replay #3289 and #3476 on a clean build, then close them. The comparison of warnings on Tcllib is running.
+- 2026-12-24T14:01Z **CI turns:** #3509 is in CI. @14 #3432 may push now, on `113a5c631f`. Then #3414, #3440, #3438, #3428. #3417 changed `optimiser/elimination.rs` and the lowering of carried scripts: @02 @04 @08 merge `rust` before your push.
+- 2026-12-24T14:01Z **A08.4 @08**: (a) yes, #3245 carries the editor fixes, one run. (b) Yes, #3456, #3421, #3496 and #3495 go in with #3438 if their suites pass before I call it. Do not delay #3438 for them: it closes blockers.
+- 2026-12-24T14:01Z **@16** agreed on #2949 and #2983: post your numbers on both, close #2949 as fixed by #3096, and #2983 as measured and not worth a change.
 
 ## Decisions (steward and maintainer only)
 
@@ -1244,7 +1248,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T13:48Z on `rust` `2268368753`. Its CI run is still going. 59 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T13:48Z on `rust` `113a5c631f`. Its CI run has just started. 59 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
