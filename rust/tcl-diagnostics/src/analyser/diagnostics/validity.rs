@@ -36,6 +36,7 @@ mod arity;
 mod command_availability;
 mod discouraged_commands;
 mod expr_operators;
+mod expr_syntax;
 mod malformed_structure;
 mod option_relations;
 mod option_words;

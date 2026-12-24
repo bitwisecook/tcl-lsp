@@ -928,6 +928,20 @@ where
     let Some(last_cmd) = commands.last_mut() else {
         return commands;
     };
+    let joins_brace_lines = config.brace_line_continuation.continues();
+    if joins_brace_lines
+        && last_cmd.all_tokens.iter().any(|tok| {
+            tok.kind == TokenType::Str
+                && tok.span.end() as usize == source.len()
+                && tcl_lexer::word_closer_offset_at(source, tok.span).is_none()
+        })
+    {
+        // A command-shaped line in an unclosed braced word can be part of a
+        // script argument or literal data, so the word keeps its text.
+        last_cmd.is_partial = true;
+        last_cmd.partial_delimiter = Some(UnclosedDelimiter::Brace);
+        return commands;
+    }
     let Some(suspicious_tok) = find_suspicious_token(source, &last_cmd.all_tokens) else {
         return commands;
     };
@@ -937,7 +951,10 @@ where
         suspicious_tok.span.start() as usize + suspicious_tok.content_offset as usize;
     let content_end = suspicious_tok.span.end() as usize;
     let token_text = &source[content_start..content_end];
-    let Some(recovery_offset) = find_recovery_offset(token_text, content_start, known_commands)
+    let brackets = (joins_brace_lines && suspicious_tok.kind == TokenType::Cmd)
+        .then(|| tcl_lexer::BracketIndex::build_with_config(token_text, config));
+    let Some(recovery_offset) =
+        find_recovery_offset(token_text, content_start, known_commands, brackets.as_ref())
     else {
         return commands;
     };
@@ -1018,11 +1035,13 @@ fn find_suspicious_token(source: &str, tokens: &[Token]) -> Option<Token> {
 ///
 /// `token_text` is the content of the suspicious token with its
 /// opening delimiter stripped (`{` / `[` / `"`); `content_start`
-/// is the source offset of `token_text`'s first byte.
+/// is the source offset of `token_text`'s first byte. A line that starts
+/// inside an inert span of `brackets` is not a recovery point.
 fn find_recovery_offset<S>(
     token_text: &str,
     content_start: usize,
     known_commands: &std::collections::HashSet<&str, S>,
+    brackets: Option<&tcl_lexer::BracketIndex>,
 ) -> Option<usize>
 where
     S: std::hash::BuildHasher,
@@ -1041,9 +1060,11 @@ where
                 .find([' ', '\t', '\n', '\r', ';', '{', '['])
                 .unwrap_or(stripped.len());
             let first_word = &stripped[..word_end];
-            if known_commands.contains(first_word) {
-                let leading_ws = line.len() - stripped.len();
-                return Some(content_start + inner_offset + leading_ws);
+            let head = inner_offset + line.len() - stripped.len();
+            let is_inert = brackets
+                .is_some_and(|index| index.is_inert(u32::try_from(head).unwrap_or(u32::MAX)));
+            if known_commands.contains(first_word) && !is_inert {
+                return Some(content_start + head);
             }
         }
         inner_offset += line.len() + 1;

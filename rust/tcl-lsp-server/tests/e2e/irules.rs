@@ -1444,3 +1444,48 @@ fn i230_silent_on_non_constant_irules_word_operator_condition() {
         irules_codes(&diags)
     );
 }
+
+#[test]
+fn repeated_uri_decode_highlights_only_the_second_command() {
+    let mut lsp = Lsp::irules();
+    let source = "when HTTP_REQUEST {\n    set uri [HTTP::uri]\n    set first [URI::decode $uri]\n    set unrelated green\n    set second [URI::decode $uri]\n}\n";
+    let diagnostics = deep_diags_for(&mut lsp, source, "IRULE4006");
+    let repeated: Vec<_> = diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic["code"] == "IRULE4006")
+        .collect();
+    assert_eq!(repeated.len(), 1, "{diagnostics:?}");
+    assert_eq!(repeated[0]["range"], range((4, 16), (4, 27)));
+    assert_eq!(repeated[0]["severity"], 3);
+    assert!(!irules_codes(&diagnostics).contains("O105"));
+}
+
+#[test]
+fn repeated_uri_decode_follows_a_known_scalar_copy() {
+    let source = "when HTTP_REQUEST {\n    set uri [HTTP::uri]\n    set saved $uri\n    set first [URI::decode $uri]\n    set note {é}; set second [URI::decode ${saved}]\n}\n";
+    let mut lsp = Lsp::irules();
+    let uri = unique_uri("irule");
+    lsp.open_ready_lang(&uri, source, "tcl-irule");
+    let timeout = scaled_timeout(Duration::from_secs(25));
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(1), timeout);
+    let repeated: Vec<_> = diagnostics
+        .iter()
+        .filter(|diagnostic| code_str(diagnostic) == "IRULE4006")
+        .collect();
+    assert_eq!(repeated.len(), 1, "{diagnostics:?}");
+    let line = source.lines().nth(4).unwrap();
+    let byte = line.find("URI::decode").unwrap();
+    let start = u32::try_from(line[..byte].encode_utf16().count()).unwrap();
+    assert_eq!(repeated[0]["range"], range((4, start), (4, start + 11)));
+
+    lsp.replace_document(
+        &uri,
+        2,
+        &source.replace("set saved $uri", "set saved [HTTP::path]"),
+    );
+    let diagnostics = lsp.await_diagnostics_version(&uri, Some(2), timeout);
+    assert!(
+        !irules_codes(&diagnostics).contains("IRULE4006"),
+        "{diagnostics:?}"
+    );
+}

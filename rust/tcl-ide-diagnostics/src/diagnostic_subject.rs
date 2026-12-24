@@ -191,7 +191,10 @@ impl RegistryPurposeDescription {
             Self::CaseBody => code == "W106",
             Self::OptionOnly => code == "W217",
             Self::PatternSubstitution => code == "W306",
-            Self::PatternShape => code == "W303",
+            Self::PatternShape => matches!(
+                code,
+                "E208" | "W303" | "W316" | "W317" | "W318" | "W319" | "W320"
+            ),
             Self::IndexBounds => matches!(code, "W230" | "W232"),
             Self::TemplateSubstitution => code == "W102",
             Self::ScriptReparse => matches!(code, "W101" | "W301" | "W309" | "W312"),

@@ -385,6 +385,7 @@ pub fn resolve_object_ref_args(
 mod irules_cells;
 pub mod irules_checks;
 mod irules_event_checks;
+mod pattern_advice;
 mod rules;
 pub use rules::rules;
 

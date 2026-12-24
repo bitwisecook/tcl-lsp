@@ -18,7 +18,6 @@ rust/tcl-diagnostics/src/analyser/class_hierarchy.rs	name-resolution	resolve_wri
 rust/tcl-diagnostics/src/analyser/class_hierarchy.rs	name-resolution	resolve_written_class_name_in_context:resolve_written_class_name_in_context	-	1
 rust/tcl-diagnostics/src/analyser/class_hierarchy.rs	name-resolution	resolve_written_class_name_in_scope:resolve_written_class_name_in_scope	-	1
 rust/tcl-diagnostics/src/analyser/commands/body_arguments.rs	source-reader	original_bare_body_command:native_script_words_in_with_purpose	-	1
-rust/tcl-diagnostics/src/analyser/commands/body_walk.rs	source-reader	analyse_body:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/commands/body_walk.rs	source-reader	analyse_list_quoted_body_reading_in:segment_commands_image_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/commands/dispatch_sites.rs	name-resolution	resolve_dynamic_command_head:resolve_dynamic_command_head	-	1
 rust/tcl-diagnostics/src/analyser/commands/dispatch_sites.rs	source-reader	record_var_or_cmd_command_site:segment_commands_with_offset_and_config	-	1
@@ -431,3 +430,6 @@ rust/tcl-source/src/segment.rs	source-reader	segment_commands_with_recovery_and_
 rust/tcl-source/src/segment.rs	source-reader	segment_commands_with_recovery_and_config:segment_commands_with_offset_and_config	-	1
 rust/tcl-source/src/spectcl.rs	source-reader	pack_word_source_matches:native_script_words_in	-	1
 rust/tcl-source/src/spectcl/spec_notice.rs	source-reader	collect_loader_notice_sites:native_script_words_in	-	1
+rust/tcl-diagnostics/src/analyser/commands/body_walk.rs	source-reader	segment_body_with_recovery:segment_commands_with_offset_and_config	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/recovered_tail.rs	source-reader	recovered_expression_faults:segment_commands_with_offset_and_config	-	1
+rust/tcl-diagnostics/src/analyser/recovery.rs	source-reader	note_detached_braced_body:segment_commands_with_offset_and_config	-	1

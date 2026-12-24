@@ -19,6 +19,7 @@
 //! Ghost-token recovery and the syntax diagnostics for unterminated delimiters and lexer warnings.
 
 use super::Analyser;
+use crate::analyser::types::Severity;
 use std::collections::HashSet;
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
@@ -102,6 +103,25 @@ impl Analyser {
         cmd: &tcl_source::segment::SegmentedCommand,
         region_end: usize,
     ) -> bool {
+        if self.profile.is_irules()
+            && cmd.partial_delimiter == Some(tcl_source::segment::UnclosedDelimiter::Brace)
+            && !self.disabled_diagnostics.contains("E203")
+            && let Some(token) = cmd.all_tokens.iter().find(|token| {
+                token.kind == tcl_lexer::TokenType::Str && token.span.end() as usize == region_end
+            })
+        {
+            // The body stays opaque, so no insertion point is proposed.
+            let start = token.span.start();
+            self.result
+                .diagnostics
+                .push(crate::analyser::types::Diagnostic::new(
+                    DiagCode::E203,
+                    Span::new(start, start),
+                    "missing close-brace",
+                    Severity::Error,
+                ));
+            return true;
+        }
         let diags = super::super::syntax_checks::unterminated_delimiter_diagnostics(
             cmd,
             &self.source,
@@ -219,7 +239,7 @@ impl Analyser {
 ///
 /// The E204-E206 lexer-warning
 /// codes are emitted separately by the analyser.
-fn segment_with_recovery(
+pub(in crate::analyser) fn segment_with_recovery(
     source: &str,
     config: tcl_lexer::LexerConfig,
     known: &crate::analyser::utils::RecoveryKnownCommands,
@@ -256,6 +276,14 @@ fn segment_with_recovery(
                 cmd, source, known, config,
             ) {
                 let bracket_off = diag.span.start();
+                // A ghost leaves no byte in the source, so a bracket that one
+                // closed still looks unclosed here.
+                if diag_by_bracket
+                    .get(&bracket_off)
+                    .is_some_and(|known| !known.fixes.is_empty())
+                {
+                    continue;
+                }
                 // A heuristic case carries a `]`-insertion fix whose offset
                 // is the ghost offset; a bare fallback has no fix and stays
                 // unterminated after the re-lex.
@@ -266,14 +294,7 @@ fn segment_with_recovery(
                     e.insert(b']');
                     new_ghost = true;
                 }
-                // Keep a fix-bearing diagnostic once recorded; otherwise take
-                // whatever (fix-bearing or fallback) we see first.
-                let keep_existing = diag_by_bracket
-                    .get(&bracket_off)
-                    .is_some_and(|d| !d.fixes.is_empty());
-                if !keep_existing {
-                    diag_by_bracket.insert(bracket_off, diag);
-                }
+                diag_by_bracket.insert(bracket_off, diag);
             }
         }
         if !new_ghost {

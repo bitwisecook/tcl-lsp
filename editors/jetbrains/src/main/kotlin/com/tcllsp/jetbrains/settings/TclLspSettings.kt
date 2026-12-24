@@ -118,6 +118,8 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
     var diagnosticE006: Boolean = true
     var diagnosticE007: Boolean = true
     var diagnosticE200: Boolean = true
+    var diagnosticE208: Boolean = true
+    var diagnosticE209: Boolean = true
     var diagnosticW001: Boolean = true
     var diagnosticW002: Boolean = true
     var diagnosticW003: Boolean = true
@@ -180,6 +182,10 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
     var diagnosticW308: Boolean = true
     var diagnosticW314: Boolean = true
     var diagnosticW315: Boolean = true
+    var diagnosticW316: Boolean = true
+    var diagnosticW317: Boolean = true
+    var diagnosticW318: Boolean = true
+    var diagnosticW320: Boolean = true
     var diagnosticW210: Boolean = true
     var diagnosticW211: Boolean = true
     var diagnosticW212: Boolean = true
@@ -210,6 +216,7 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
     var diagnosticW123: Boolean = true
     var diagnosticW155: Boolean = false
     var diagnosticW242: Boolean = false
+    var diagnosticW319: Boolean = true
     var diagnosticS100: Boolean = true
     var diagnosticS101: Boolean = true
     var diagnosticS102: Boolean = true
@@ -236,6 +243,8 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
     var diagnosticIRULE2003: Boolean = true
     var diagnosticIRULE2004: Boolean = true
     var diagnosticIRULE2101: Boolean = true
+    var diagnosticIRULE2102: Boolean = false
+    var diagnosticIRULE2201: Boolean = true
     var diagnosticIRULE5001: Boolean = true
     var diagnosticIRULE5002: Boolean = true
     var diagnosticIRULE5004: Boolean = true
@@ -253,6 +262,7 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
     var diagnosticIRULE4003: Boolean = true
     var diagnosticIRULE4004: Boolean = true
     var diagnosticIRULE4005: Boolean = true
+    var diagnosticIRULE4006: Boolean = true
     var diagnosticBIGIP6001: Boolean = true
     var diagnosticBIGIP6002: Boolean = true
     var diagnosticBIGIP6003: Boolean = true
@@ -467,6 +477,8 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
                 "E006" to diagnosticE006,
                 "E007" to diagnosticE007,
                 "E200" to diagnosticE200,
+                "E208" to diagnosticE208,
+                "E209" to diagnosticE209,
                 "W001" to diagnosticW001,
                 "W002" to diagnosticW002,
                 "W003" to diagnosticW003,
@@ -529,6 +541,10 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
                 "W308" to diagnosticW308,
                 "W314" to diagnosticW314,
                 "W315" to diagnosticW315,
+                "W316" to diagnosticW316,
+                "W317" to diagnosticW317,
+                "W318" to diagnosticW318,
+                "W320" to diagnosticW320,
                 "W210" to diagnosticW210,
                 "W211" to diagnosticW211,
                 "W212" to diagnosticW212,
@@ -559,6 +575,7 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
                 "W123" to diagnosticW123,
                 "W155" to diagnosticW155,
                 "W242" to diagnosticW242,
+                "W319" to diagnosticW319,
                 "S100" to diagnosticS100,
                 "S101" to diagnosticS101,
                 "S102" to diagnosticS102,
@@ -585,6 +602,8 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
                 "IRULE2003" to diagnosticIRULE2003,
                 "IRULE2004" to diagnosticIRULE2004,
                 "IRULE2101" to diagnosticIRULE2101,
+                "IRULE2102" to diagnosticIRULE2102,
+                "IRULE2201" to diagnosticIRULE2201,
                 "IRULE5001" to diagnosticIRULE5001,
                 "IRULE5002" to diagnosticIRULE5002,
                 "IRULE5004" to diagnosticIRULE5004,
@@ -602,6 +621,7 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
                 "IRULE4003" to diagnosticIRULE4003,
                 "IRULE4004" to diagnosticIRULE4004,
                 "IRULE4005" to diagnosticIRULE4005,
+                "IRULE4006" to diagnosticIRULE4006,
                 "BIGIP6001" to diagnosticBIGIP6001,
                 "BIGIP6002" to diagnosticBIGIP6002,
                 "BIGIP6003" to diagnosticBIGIP6003,
