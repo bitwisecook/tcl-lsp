@@ -3840,7 +3840,7 @@ impl Analyser {
     pub(super) fn record_interp_event(
         &mut self,
         key: String,
-        offset: u32,
+        words: Span,
         in_body: bool,
         kind: super::state::InterpEventKind,
     ) {
@@ -3848,7 +3848,8 @@ impl Analyser {
             .interp_events
             .push(super::state::InterpEvent {
                 key,
-                offset,
+                offset: words.start(),
+                end: words.end(),
                 in_body,
                 kind,
             });
@@ -3921,7 +3922,7 @@ impl Analyser {
     pub fn handle_interp_delete_command(
         &mut self,
         transitions: &tcl_registry::StateTransitions,
-        at: u32,
+        words: Span,
         scope_path: &[usize],
     ) {
         use tcl_registry::{InterpreterTransition, StateTransition, TransitionSubject};
@@ -3955,7 +3956,7 @@ impl Analyser {
             if reached {
                 self.record_interp_event(
                     key.clone(),
-                    at,
+                    words,
                     !load_time,
                     super::state::InterpEventKind::Delete,
                 );

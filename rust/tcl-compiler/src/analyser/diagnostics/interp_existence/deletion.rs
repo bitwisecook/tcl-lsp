@@ -22,16 +22,25 @@
 //! The proof reads the statements before the eval backwards, in the script
 //! that holds it. A statement removes the child where the walk recorded a
 //! deletion its script surely reaches, or where it calls a procedure that has
-//! removed the child on every normal return. A statement that may create the
-//! child, or may run code no name shows, ends the proof. Every answer short
-//! of that proof leaves the eval alone. So does a question about the child
-//! between the two, since the eval may then run only where one exists.
+//! removed the child on every normal return.
+//!
+//! The proof is narrow, and every answer short of it leaves the eval alone:
+//!
+//! - From the deletion to the eval, only plain commands run. A condition, a
+//!   loop or a `catch` may ask whether the child exists, in ways no fact here
+//!   lists, and an earlier eval of the child has already failed.
+//! - The source names the child only where the walk read the name. Anywhere
+//!   else, an alias, a trace or a quoted script may create it.
+//! - A called procedure is the one the module shows: its name is written only
+//!   in its definition and in calls, and no unseen code may replace it.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use tcl_lexer::Span;
-use tcl_registry::CommandRegistry;
+use tcl_registry::hooks::AnalyserHookId;
+use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
 use crate::analyser::Analyser;
 use crate::analyser::state::{InterpEvent, InterpreterExecution, PendingInterpEval};
@@ -43,6 +52,12 @@ pub(super) struct Deletions<'a> {
     module: &'a Module,
     registry: &'a CommandRegistry,
     window: RunWindow<'a>,
+    /// The child and path word of every eval.
+    sites: &'a [(String, Span)],
+    /// Each child's proof, `None` where there can be none.
+    children: RefCell<HashMap<String, Option<Rc<Child<'a>>>>>,
+    /// What each statement may run, by its address in the module.
+    reaches: RefCell<HashMap<*const Statement, Rc<Reach>>>,
 }
 
 /// A script whose statements run in order in one frame.
@@ -64,11 +79,9 @@ enum Step {
     Unknown,
 }
 
-/// The proof for one child.
-struct Child<'a, 'd> {
-    deletions: &'d Deletions<'a>,
-    key: &'d str,
-    events: Vec<&'d InterpEvent>,
+/// What the module shows of one child.
+struct Child<'a> {
+    events: Vec<&'a InterpEvent>,
     /// The procedures whose own bodies may create the child or ask about it.
     creators: HashSet<&'a str>,
     /// Whether each procedure leaves no child on return; `false` while the
@@ -76,29 +89,58 @@ struct Child<'a, 'd> {
     removers: RefCell<HashMap<String, bool>>,
 }
 
+/// The proof for one child.
+struct Proof<'a, 'd> {
+    deletions: &'d Deletions<'a>,
+    key: &'d str,
+    child: &'d Child<'a>,
+}
+
 impl<'a> Deletions<'a> {
     pub(super) fn of(
         analyser: &'a Analyser,
         module: &'a Module,
         registry: &'a CommandRegistry,
+        sites: &'a [(String, Span)],
     ) -> Self {
         Self {
             analyser,
             module,
             registry,
             window: RunWindow::of(module, registry),
+            sites,
+            children: RefCell::default(),
+            reaches: RefCell::default(),
         }
     }
 
     pub(super) fn precede(&self, site: &PendingInterpEval) -> bool {
-        !site.deferred
-            && self
-                .child(&site.key)
-                .is_some_and(|child| child.absent_at(site))
+        if site.deferred {
+            return false;
+        }
+        let known = self.children.borrow().get(&site.key).cloned();
+        let child = known.unwrap_or_else(|| {
+            let child = self.child(&site.key).map(Rc::new);
+            self.children
+                .borrow_mut()
+                .insert(site.key.clone(), child.clone());
+            child
+        });
+        child.is_some_and(|child| {
+            Proof {
+                deletions: self,
+                key: &site.key,
+                child: &child,
+            }
+            .absent_at(site)
+        })
     }
 
     /// `None` where a creation may run at a time the module does not show.
-    fn child<'d>(&'d self, key: &'d str) -> Option<Child<'a, 'd>> {
+    fn child(&self, key: &str) -> Option<Child<'a>> {
+        if !self.reads_every_mention(super::last_name(key)) {
+            return None;
+        }
         let events: Vec<&InterpEvent> = self
             .analyser
             .deferred_diagnostics
@@ -131,27 +173,53 @@ impl<'a> Deletions<'a> {
                 .filter_map(|event| self.window.owner(point(event.offset))),
         );
         Some(Child {
-            deletions: self,
-            key,
             events,
             creators,
             removers: RefCell::default(),
         })
     }
 
-    /// Whether a `namespace import` may give `callee`'s name another command.
-    fn import_may_replace(&self, callee: &str) -> bool {
-        let name = callee.rsplit("::").next().unwrap_or(callee);
-        self.analyser.result.namespace_imports.iter().any(|import| {
-            tcl_cmd_core::namespace::imported_command_candidate(&import.pattern, name).is_some()
+    /// Whether the walk read each place the source writes the child's `name`:
+    /// as the path of an interpreter operation, or as a command.
+    fn reads_every_mention(&self, name: &str) -> bool {
+        let events = &self.analyser.deferred_diagnostics.interp_events;
+        mentions(&self.module.source, name).all(|at| {
+            events
+                .iter()
+                .any(|event| holds(Span::new(event.offset, event.end), at))
+                || self.sites.iter().any(|(_, span)| holds(*span, at))
+                || self.names_a_command(at)
         })
     }
 
-    /// The scripts that hold `site`, innermost first, out to the start of the
-    /// procedure or load that runs it.
-    fn frames(&self, site: &PendingInterpEval) -> Vec<Frame<'a>> {
+    fn names_a_command(&self, at: u32) -> bool {
+        self.analyser
+            .result
+            .command_invocations
+            .iter()
+            .any(|invocation| holds(invocation.range, at))
+    }
+
+    /// Whether `callee` is the procedure the module shows, whenever it runs.
+    fn stays_defined(&self, callee: &str) -> bool {
+        let result = &self.analyser.result;
+        let name = callee.rsplit("::").next().unwrap_or(callee);
+        let definition = result.all_procs.get(callee).map(|proc| proc.name_span);
+        !self.window.opaque()
+            && !self.module.redefined_procedures.contains(callee)
+            && result.namespace_paths.is_empty()
+            && result.namespace_path_computed.is_empty()
+            && !result.namespace_imports.iter().any(|import| {
+                tcl_cmd_core::namespace::imported_command_candidate(&import.pattern, name).is_some()
+            })
+            && mentions(&self.module.source, name).all(|at| {
+                definition.is_some_and(|span| holds(span, at)) || self.names_a_command(at)
+            })
+    }
+
+    /// The innermost script that holds `site`.
+    fn frame(&self, site: &PendingInterpEval) -> Frame<'a> {
         let at = site.span;
-        let holds = |span: Span| span.start() <= at.start() && at.end() <= span.end();
         let procedures = self.module.procedures.iter().map(|(name, procedure)| {
             let namespace = ExecutionNamespace::exact(procedure.execution_namespace.as_str());
             let frame = Frame {
@@ -160,7 +228,7 @@ impl<'a> Deletions<'a> {
                 owner: Some(name.as_str()),
                 in_body: true,
             };
-            (procedure.span, frame, true)
+            (procedure.span, frame)
         });
         let methods = self.module.methods.values().filter_map(|method| {
             let frame = Frame {
@@ -169,77 +237,162 @@ impl<'a> Deletions<'a> {
                 owner: None,
                 in_body: true,
             };
-            Some((method.span?, frame, true))
+            Some((method.span?, frame))
         });
-        let units = self.module.body_units.iter().map(|(name, unit)| {
-            let owner = self.window.owner(unit.span);
+        let units = self.module.body_units.values().map(|unit| {
             let frame = Frame {
                 script: &unit.body,
                 namespace: ExecutionNamespace::exact(unit.execution_namespace.as_str()),
-                owner,
+                owner: self.window.owner(unit.span),
                 in_body: site.in_body,
             };
-            let starts = self.module.lambda_body_units.contains(name);
-            (unit.span, frame, starts)
+            (unit.span, frame)
         });
-        let mut holding: Vec<_> = procedures
+        procedures
             .chain(methods)
             .chain(units)
-            .filter(|(span, ..)| holds(*span))
-            .collect();
-        holding.sort_by_key(|(span, ..)| span.end() - span.start());
-        let mut frames = Vec::new();
-        for (_, frame, starts) in holding {
-            frames.push(frame);
-            if starts {
-                return frames;
+            .filter(|(span, _)| span.start() <= at.start() && at.end() <= span.end())
+            .min_by_key(|(span, _)| span.end() - span.start())
+            .map_or_else(
+                || Frame {
+                    script: &self.module.top_level,
+                    namespace: ExecutionNamespace::exact(self.module.top_level_command_namespace()),
+                    owner: None,
+                    in_body: false,
+                },
+                |(_, frame)| frame,
+            )
+    }
+
+    /// What `statement` runs by itself.
+    fn reach(&self, statement: &'a Statement, frame: &Frame<'a>) -> Rc<Reach> {
+        let address = std::ptr::from_ref(statement);
+        if let Some(reach) = self.reaches.borrow().get(&address) {
+            return Rc::clone(reach);
+        }
+        let reach = Rc::new(self.window.statement(statement, &frame.namespace));
+        self.reaches.borrow_mut().insert(address, Rc::clone(&reach));
+        reach
+    }
+
+    /// Whether `statement` only runs commands one after the other, with no
+    /// condition, loop or `catch` around any of them.
+    fn is_plain(&self, statement: &Statement) -> bool {
+        let mut statements = 0;
+        crate::ir::for_each_statement(
+            &Script {
+                statements: vec![statement.clone()],
+                ..Script::default()
+            },
+            &mut |_| statements += 1,
+        );
+        let own = match statement {
+            Statement::Call {
+                command,
+                canonical_command,
+                args,
+                foreach_groups: None,
+                ..
             }
-        }
-        if !site.in_body {
-            frames.push(Frame {
-                script: &self.module.top_level,
-                namespace: ExecutionNamespace::exact(self.module.top_level_command_namespace()),
-                owner: None,
-                in_body: false,
-            });
-        }
-        frames
+            | Statement::Barrier {
+                command,
+                canonical_command,
+                args,
+                ..
+            } => {
+                let args: Vec<&str> = args.iter().map(String::as_str).collect();
+                !self.takes_a_script(canonical_command.as_deref().unwrap_or(command), &args)
+            }
+            Statement::AssignConst { .. }
+            | Statement::AssignValue { .. }
+            | Statement::AssignExpr { .. }
+            | Statement::ExprEval { .. }
+            | Statement::Incr { .. }
+            | Statement::Return { .. } => true,
+            _ => false,
+        };
+        own && statements == 1
+            && crate::ir_helpers::evaluated_command_substitutions(statement, self.registry)
+                .all_commands_flagging_in_frame()
+                .all(|(words, in_frame)| {
+                    let texts: Vec<&str> = words.iter().map(|word| word.text.as_str()).collect();
+                    !in_frame
+                        && texts
+                            .split_first()
+                            .is_none_or(|(head, args)| !self.takes_a_script(head, args))
+                })
+    }
+
+    /// Whether the command runs a script of its words in this interpreter.
+    fn takes_a_script(&self, head: &str, args: &[&str]) -> bool {
+        let defines = self
+            .registry
+            .invocation_traits(head, args, None)
+            .contains(Traits::DEFINES_PROCEDURE);
+        let enters_a_child = self
+            .registry
+            .resolve_call(head, args, None)
+            .is_some_and(|call| call.analyser_hook == Some(AnalyserHookId::InterpEval));
+        !defines
+            && !enters_a_child
+            && [
+                ArgRole::Body,
+                ArgRole::CommandPrefix,
+                ArgRole::LambdaLiteral,
+            ]
+            .into_iter()
+            .any(|role| {
+                !self
+                    .registry
+                    .arg_indices_for_role(head, args, role)
+                    .is_empty()
+            })
     }
 }
 
-impl<'a> Child<'a, '_> {
+impl<'a> Proof<'a, '_> {
     fn absent_at(&self, site: &PendingInterpEval) -> bool {
-        for frame in self.deletions.frames(site) {
-            if frame.in_body != site.in_body {
+        let frame = self.deletions.frame(site);
+        let statements = &frame.script.statements;
+        let at = site.span.start();
+        let Some(index) = statements
+            .iter()
+            .position(|statement| holds(statement.span(), at))
+        else {
+            return false;
+        };
+        if frame.in_body != site.in_body || !self.deletions.is_plain(&statements[index]) {
+            return false;
+        }
+        match self.step_to(&statements[index], &frame, at) {
+            Step::Removes => return true,
+            Step::Unknown => return false,
+            Step::Keeps => {}
+        }
+        for statement in statements[..index].iter().rev() {
+            if self.evaluates_child(statement) {
                 return false;
             }
-            let statements = &frame.script.statements;
-            let Some(index) = statements
-                .iter()
-                .position(|statement| holds(statement.span(), site.span.start()))
-            else {
-                return false;
-            };
-            match self.step_to(&statements[index], &frame, site.span.start()) {
+            match self.step(statement, &frame) {
                 Step::Removes => return true,
-                Step::Unknown => return false,
-                Step::Keeps => {}
-            }
-            for statement in statements[..index].iter().rev() {
-                match self.step(statement, &frame) {
-                    Step::Removes => return true,
-                    Step::Unknown => return false,
-                    Step::Keeps => {}
-                }
+                Step::Keeps if self.deletions.is_plain(statement) => {}
+                _ => return false,
             }
         }
         false
     }
 
+    fn evaluates_child(&self, statement: &Statement) -> bool {
+        self.deletions
+            .sites
+            .iter()
+            .any(|(key, span)| key == self.key && holds(statement.span(), span.start()))
+    }
+
     /// What `statement` does to the child before it reaches the eval at `at`.
     /// A loop may run what it holds after the eval first, so only a creation
     /// that surely runs once, after the eval, is set aside.
-    fn step_to(&self, statement: &Statement, frame: &Frame<'a>, at: u32) -> Step {
+    fn step_to(&self, statement: &'a Statement, frame: &Frame<'a>, at: u32) -> Step {
         if self.may_create_by_call(&self.reach(statement, frame)) {
             return Step::Unknown;
         }
@@ -256,14 +409,14 @@ impl<'a> Child<'a, '_> {
         )
     }
 
-    fn step(&self, statement: &Statement, frame: &Frame<'a>) -> Step {
+    fn step(&self, statement: &'a Statement, frame: &Frame<'a>) -> Step {
         let deleted = self
             .events_in(statement, frame)
             .filter(|event| event.deletes(self.key))
             .map(|event| event.offset)
             .max();
         let events = self.after(deleted, self.events_in(statement, frame));
-        let own = self.deletions.window.statement(statement, &frame.namespace);
+        let own = self.deletions.reach(statement, frame);
         if events == Step::Keeps
             && !own.unnamed
             && own.named.len() == 1
@@ -273,7 +426,7 @@ impl<'a> Child<'a, '_> {
         {
             return Step::Removes;
         }
-        if self.may_create_by_call(&self.deletions.window.closed(own)) {
+        if self.may_create_by_call(&self.reach(statement, frame)) {
             return Step::Unknown;
         }
         events
@@ -307,12 +460,16 @@ impl<'a> Child<'a, '_> {
     /// its body removes the child, nothing later may create one, and nothing
     /// up to it may return.
     fn removed_by(&self, callee: &str) -> bool {
-        if let Some(&known) = self.removers.borrow().get(callee) {
+        if let Some(&known) = self.child.removers.borrow().get(callee) {
             return known;
         }
-        self.removers.borrow_mut().insert(callee.to_owned(), false);
+        self.child
+            .removers
+            .borrow_mut()
+            .insert(callee.to_owned(), false);
         let removes = self.prove_removal(callee);
-        self.removers
+        self.child
+            .removers
             .borrow_mut()
             .insert(callee.to_owned(), removes);
         removes
@@ -358,7 +515,7 @@ impl<'a> Child<'a, '_> {
             (identities.head_words(head, at).resolved == head)
                 .then(|| window.target(head, &frame.namespace))
                 .flatten()
-                .filter(|callee| !self.deletions.import_may_replace(callee))
+                .filter(|callee| self.deletions.stays_defined(callee))
         };
         match statement {
             Statement::Call {
@@ -384,13 +541,18 @@ impl<'a> Child<'a, '_> {
             .find_map(|head| named(&head.text))
     }
 
-    fn reach(&self, statement: &Statement, frame: &Frame<'a>) -> Reach {
-        let window = &self.deletions.window;
-        window.closed(window.statement(statement, &frame.namespace))
+    fn reach(&self, statement: &'a Statement, frame: &Frame<'a>) -> Reach {
+        let own = self.deletions.reach(statement, frame);
+        self.deletions.window.closed(Reach::clone(&own))
     }
 
     fn may_create_by_call(&self, reach: &Reach) -> bool {
-        reach.unnamed || self.creators.iter().any(|&name| reach.named.contains(name))
+        reach.unnamed
+            || self
+                .child
+                .creators
+                .iter()
+                .any(|&name| reach.named.contains(name))
     }
 
     /// The child's events `statement` runs itself.
@@ -400,7 +562,7 @@ impl<'a> Child<'a, '_> {
         frame: &'e Frame<'a>,
     ) -> impl Iterator<Item = &'e InterpEvent> + 'e {
         let span = statement.span();
-        self.events.iter().copied().filter(move |event| {
+        self.child.events.iter().copied().filter(move |event| {
             holds(span, event.offset)
                 && event.in_body == frame.in_body
                 && self.deletions.window.owner(point(event.offset)) == frame.owner
@@ -414,4 +576,19 @@ const fn holds(span: Span, at: u32) -> bool {
 
 const fn point(at: u32) -> Span {
     Span::new(at, at)
+}
+
+/// Each place `text` writes `name` as a word of its own, outside a line that
+/// starts as a comment.
+fn mentions<'t>(text: &'t str, name: &'t str) -> impl Iterator<Item = u32> + 't {
+    let in_a_name = |c: char| c.is_alphanumeric() || c == '_';
+    text.match_indices(name)
+        .filter(move |&(at, _)| {
+            let line = text[..at].rfind('\n').map_or(0, |newline| newline + 1);
+            !name.is_empty()
+                && !text[..at].ends_with(in_a_name)
+                && !text[at + name.len()..].starts_with(in_a_name)
+                && !text[line..].trim_start().starts_with('#')
+        })
+        .filter_map(|(at, _)| u32::try_from(at).ok())
 }

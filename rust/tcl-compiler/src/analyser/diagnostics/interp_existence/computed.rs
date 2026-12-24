@@ -163,7 +163,7 @@ impl<'a> ComputedScripts<'a> {
             self.written
                 .get_or_init(|| {
                     let mut written = Creations::default();
-                    self.read(self.source, &mut written, 0);
+                    self.read(self.source, false, &mut written, 0);
                     written
                 })
                 .may_name(key)
@@ -173,7 +173,7 @@ impl<'a> ComputedScripts<'a> {
         };
         let mut run = Creations::default();
         for text in texts {
-            self.read(text, &mut run, 0);
+            self.read(text, false, &mut run, 0);
         }
         run.may_name(key) || (run.unknown && written())
     }
@@ -365,25 +365,27 @@ impl<'a> ComputedScripts<'a> {
     }
 
     /// Add every child `text` may create, read as a script with each script
-    /// or list its words hold.
-    fn read(&self, text: &str, creations: &mut Creations, depth: u32) {
+    /// or list its words hold. `quoted` is set where `text` is one of those
+    /// words, which may be only the start of a command.
+    fn read(&self, text: &str, quoted: bool, creations: &mut Creations, depth: u32) {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             creations.unknown = true;
             return;
         }
         let map = tcl_lexer::SourceMap::new(text);
-        for command in
-            crate::segmenter::segment_commands_with_offset_and_config(text, 0, self.config)
-        {
+        let commands =
+            crate::segmenter::segment_commands_with_offset_and_config(text, 0, self.config);
+        let is_prefix = quoted && commands.len() == 1;
+        for command in commands {
             for &token in &command.all_tokens {
                 match token.kind {
-                    TokenType::Cmd => self.read(map.token_text(token), creations, depth + 1),
+                    TokenType::Cmd => self.read(map.token_text(token), false, creations, depth + 1),
                     TokenType::Str | TokenType::Esc => {
                         let word = map.token_text(token);
                         if word.contains(|c: char| c.is_ascii_whitespace())
                             && word.len() < text.len()
                         {
-                            self.read(word, creations, depth + 1);
+                            self.read(word, true, creations, depth + 1);
                         }
                     }
                     _ => {}
@@ -401,7 +403,10 @@ impl<'a> ComputedScripts<'a> {
                 Some((Some(TransitionSubject::Literal(path)), _)) => {
                     creations.names.push(last_name(&path).to_owned());
                 }
-                Some(_) => creations.unnamed = true,
+                Some((Some(TransitionSubject::Unknown { .. }), _)) => creations.unnamed = true,
+                // Tcl picks a fresh name, unless the word is a prefix that a
+                // script joins to a name.
+                Some((None, _)) => creations.unnamed |= is_prefix,
                 None => {}
             }
         }
@@ -442,6 +447,6 @@ fn statement_words(statement: &Statement) -> Option<Vec<Word>> {
 }
 
 /// The last name of an interpreter path or key.
-fn last_name(path: &str) -> &str {
+pub(super) fn last_name(path: &str) -> &str {
     path.split_whitespace().next_back().unwrap_or_default()
 }
