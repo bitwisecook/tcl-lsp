@@ -351,6 +351,41 @@ pub fn oo_method_frame_at(root: &Scope, byte_offset: u32) -> Option<&Scope> {
     innermost_member_frame(root, byte_offset).filter(|frame| frame.oo_method_frame)
 }
 
+/// Whether `byte_offset` sits in a body that runs when something calls it: a
+/// procedure, a method or a lambda.
+#[must_use]
+pub(super) fn innermost_scope_is_callable(root: &Scope, byte_offset: u32) -> bool {
+    let mut cursor = root;
+    while let Some(child) = innermost_containing_child(cursor, byte_offset) {
+        if matches!(child.kind, ScopeKind::Proc | ScopeKind::Method) {
+            return true;
+        }
+        cursor = child;
+    }
+    false
+}
+
+/// The scope name a `namespace eval` with a computed target is filed under,
+/// before the target word's offset.
+pub(super) const DYNAMIC_NAMESPACE_PREFIX: &str = "@dynns@";
+
+/// Whether the script at `byte_offset` runs in a namespace the source does not
+/// name: an `uplevel` into a caller, or a computed `namespace eval`.
+#[must_use]
+pub(super) fn runs_in_unknown_namespace(root: &Scope, byte_offset: u32) -> bool {
+    let mut unknown = false;
+    let mut cursor = root;
+    while let Some(child) = innermost_containing_child(cursor, byte_offset) {
+        unknown = match child.kind {
+            ScopeKind::Uplevel => child.name != "#0",
+            ScopeKind::Namespace => child.name.starts_with(DYNAMIC_NAMESPACE_PREFIX),
+            _ => unknown,
+        };
+        cursor = child;
+    }
+    unknown
+}
+
 /// Shared descent for the two `TclOO` frame predicates above: walk to the
 /// innermost containing scope, keeping the member frame until another
 /// method, procedure or `uplevel` scope supersedes it.
@@ -1240,15 +1275,11 @@ impl Analyser {
         };
         for (idx, inv) in result.command_invocations.iter_mut().enumerate() {
             let implicit_path = implicit_paths.get(idx).copied().unwrap_or(&[]);
-            // Absolute names are exact — the sole candidate is the name itself.
-            // `None` means a background scan that skipped the scope walk; leave
-            // its (empty) candidate list untouched.
-            if inv.name.starts_with("::") {
-                inv.resolution_candidates = vec![inv.name.clone()];
-                inv.resolved_user_definition =
-                    known_ctx.user_definition_known(&inv.name, inv.range.start());
+            if settle_exact_name(inv, &known_ctx) {
                 continue;
             }
+            // `None` means a background scan that skipped the scope walk; leave
+            // its (empty) candidate list untouched.
             let Some(resolved) = inv.resolved_qualified_name.clone() else {
                 continue;
             };
@@ -1374,6 +1405,28 @@ impl Analyser {
         // constant map is last-write-wins across `if`/loop joins and discards
         // the defining literal's writable span, so it cannot answer here.
     }
+}
+
+/// Settle an invocation that needs no command resolution: an absolute name is
+/// its own sole candidate, and an ensemble dispatch reference already names its
+/// target. Returns whether `inv` is one of these.
+fn settle_exact_name<A>(
+    inv: &mut crate::signature_scan::types::SignatureCommandInvocation,
+    known_ctx: &KnownPredicateCtx<'_, A>,
+) -> bool {
+    if inv.ensemble_dispatch.is_some() {
+        if let Some(target) = inv.resolved_qualified_name.clone() {
+            settle_prebuilt_candidates(inv, target, known_ctx);
+        }
+        return true;
+    }
+    if inv.name.starts_with("::") {
+        inv.resolution_candidates = vec![inv.name.clone()];
+        inv.resolved_user_definition =
+            known_ctx.user_definition_known(&inv.name, inv.range.start());
+        return true;
+    }
+    false
 }
 
 /// Settle an invocation whose candidate list was built at **walk** time
