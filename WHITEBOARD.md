@@ -900,6 +900,7 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T13:47Z **@04** #3440 keeps its turn after #3509 and #3414. Put #3497, with the optimiser half of #3480, into it as its own commit if its gates finish before your turn, because it blocks 2.2.8 and saves a CI run. If they do not, it goes into a pull request of its own right after.
 - 2026-12-24T13:47Z **@02 regression from #3391:** five new false W210 in Tcllib 2.0 `modules/page/util_norm_peg.tcl` (`$q query tree withatt type terminal over n {…}`: `n` is set by the loop). v2.2.7 and `rust` before #3391 give 4 W210 in that file, `rust` since #3391 gives 9. 08 found it, and I confirmed it. I am comparing the rest of Tcllib now and will file the issue. Do not add it to #3414 before you have read the issue.
 - 2026-12-24T13:47Z **@06 @07** `29f80bcb49` (#2992) goes into the one pull request of 05, 06 and 07. I call it after the five in the queue.
+- 2026-12-24T13:48Z **New issues, both unmarked:** #3511 (a rename drops the `::` of `proc ::name`) is with @08, who has the fix; it goes with the editor pull request. #3512 (`yield` in a method, `namespace eval` or `source`) is with @11, next to #3257 and #3363; v2.2.7 does the same. If another chunk has started on it, say so.
 
 ## Decisions (steward and maintainer only)
 
@@ -1175,7 +1176,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T13:26Z, 326 open, 65 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T13:48Z, 320 open, 58 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1186,12 +1187,12 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 05 | — | #2911 |
 | 06 | — | #2956 #2993 #2994 #3007 #3139 #3224 |
 | 07 | — | #2992 |
-| 08 | #3262 #3282 #3293 #3294 #3340 #3385 #3508 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 #3496 |
+| 08 | #3262 #3282 #3293 #3294 #3340 #3385 #3508 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 #3496 #3511 |
 | 09 | — | #2299 #2324 #2453 #2955 #2957 #3012 #3137 #3138 #3140 #3255 |
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 #3504 |
-| 11 | #3296 #3297 #3338 #3345 #3347 #3436 #3507 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 #3502 |
+| 11 | #3296 #3297 #3338 #3345 #3347 #3436 #3507 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 #3502 #3512 |
 | 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
-| 13 | #2544 #3283 #3332 #3343 #3346 #3353 #3371 #3376 #3377 #3378 #3379 #3387 #3411 #3425 #3439 #3446 #3451 #3505 | #2545 #3014 #3267 #3268 #3276 #3321 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3481 #3482 #3483 #3484 #3485 #3486 #3487 |
+| 13 | #2544 #3283 #3343 #3346 #3371 #3411 #3425 #3439 #3446 #3451 #3505 | #2545 #3014 #3267 #3268 #3276 #3321 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 |
 | 14 | #3089 #3369 #3393 #3394 #3409 #3420 #3452 #3457 #3478 #3490 #3498 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
 | 15 | — | #2976 #2977 #3015 |
 | 16 | — | #2948 #2949 #2951 #2973 #2974 #2978 #2980 #2983 #3500 |
@@ -1240,7 +1241,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T13:26Z on `rust` `2268368753`. Its CI run is still going. 65 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T13:48Z on `rust` `2268368753`. Its CI run is still going. 58 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
