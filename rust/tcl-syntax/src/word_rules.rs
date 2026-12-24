@@ -45,7 +45,7 @@
 
 use crate::list::ListError;
 use std::borrow::Cow;
-use tcl_dialect::{BraceBackslashNewline, LexerGrammar, ListParse};
+use tcl_dialect::{BraceBackslashNewline, EscapeSyntax, LexerGrammar, ListParse};
 
 /// The word-value rules of one dialect.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,6 +54,8 @@ pub struct WordValueRules {
     pub brace: BraceBackslashNewline,
     /// Whether malformed list text raises or is split anyway.
     pub list: ListParse,
+    /// How a backslash in a list element is read.
+    pub escapes: EscapeSyntax,
 }
 
 impl Default for WordValueRules {
@@ -127,12 +129,14 @@ impl WordValueRules {
     pub const TCL: Self = Self {
         brace: BraceBackslashNewline::Folds,
         list: ListParse::Strict,
+        escapes: EscapeSyntax::Tcl90,
     };
 
     /// `JimTcl`, every modelled release.
     pub const JIM: Self = Self {
         brace: BraceBackslashNewline::Literal,
         list: ListParse::Lenient,
+        escapes: EscapeSyntax::Jim,
     };
 
     /// The rules a compiled or pack-declared grammar states.
@@ -141,6 +145,7 @@ impl WordValueRules {
         Self {
             brace: grammar.brace_backslash_newline,
             list: grammar.list_parse,
+            escapes: grammar.escapes,
         }
     }
 
@@ -151,6 +156,7 @@ impl WordValueRules {
         Self {
             brace: config.brace_backslash_newline,
             list: config.list_parse,
+            escapes: config.escapes,
         }
     }
 
@@ -190,7 +196,7 @@ impl WordValueRules {
     /// `expect` on it; one that has not must handle the error as before.
     pub fn split_list(self, text: &str) -> Result<Vec<Cow<'_, str>>, ListError> {
         match self.list {
-            ListParse::Strict => crate::list::split_list(text),
+            ListParse::Strict => crate::list::split_list_in(text, self.escapes),
             ListParse::Lenient => Ok(crate::list::split_list_jim(text)),
         }
     }
@@ -204,7 +210,7 @@ impl WordValueRules {
     #[must_use]
     pub fn split_list_tolerant(self, text: &str) -> Vec<Cow<'_, str>> {
         match self.list {
-            ListParse::Strict => crate::list::split_list_lenient(text),
+            ListParse::Strict => crate::list::split_list_lenient_in(text, self.escapes),
             ListParse::Lenient => crate::list::split_list_jim(text),
         }
     }
@@ -226,8 +232,30 @@ mod tests {
     use super::*;
     use tcl_dialect::model::{Family, grammar};
 
+    fn tcl(escapes: EscapeSyntax) -> WordValueRules {
+        WordValueRules {
+            escapes,
+            ..WordValueRules::TCL
+        }
+    }
+
+    /// Before 8.6 a `\x` in a list element takes every hex digit (#3480).
+    #[test]
+    fn a_list_element_reads_its_escapes_by_release() {
+        for (name, element) in [
+            ("tcl8.4", "a\u{b}"),
+            ("tcl8.5", "a\u{b}"),
+            ("tcl8.6", "a b"),
+            ("tcl9.0", "a b"),
+        ] {
+            let rules = WordValueRules::of_dialect_name(Some(name));
+            assert_eq!(rules.split_list(r"a\x20b c").unwrap(), [element, "c"]);
+            assert_eq!(rules.split_list_tolerant(r"a\x20b {c"), [element]);
+        }
+    }
+
     /// The constants are what the compiled catalogue says, for every release
-    /// on both ladders — so a consumer may use `WordValueRules::JIM` in a test
+    /// on both ladders, but for the escapes of the older ones — so a consumer may use `WordValueRules::JIM` in a test
     /// without it drifting from the real grammar.
     #[test]
     fn the_constants_match_the_catalogue() {
@@ -239,9 +267,10 @@ mod tests {
             );
         }
         for &release in Family::Tcl.releases() {
+            let grammar = grammar(Family::Tcl, release);
             assert_eq!(
-                WordValueRules::from_grammar(&grammar(Family::Tcl, release)),
-                WordValueRules::TCL,
+                WordValueRules::from_grammar(&grammar),
+                tcl(grammar.escapes),
                 "{release}"
             );
         }
@@ -275,9 +304,9 @@ mod tests {
     #[test]
     fn the_name_and_profile_constructors_agree_where_a_profile_exists() {
         for (name, expected) in [
-            ("tcl8.6", WordValueRules::TCL),
+            ("tcl8.6", tcl(EscapeSyntax::Tcl86)),
             ("tcl9.0", WordValueRules::TCL),
-            ("f5-irules", WordValueRules::TCL),
+            ("f5-irules", tcl(EscapeSyntax::Tcl84)),
         ] {
             let profile = tcl_dialect::DialectProfile::find(name);
             assert!(profile.is_some(), "{name} is a catalogue profile");

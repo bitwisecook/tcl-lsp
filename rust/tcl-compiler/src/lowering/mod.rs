@@ -5563,6 +5563,7 @@ mod tests {
     const FOLD_RULES: WordValueRules = WordValueRules {
         brace: tcl_dialect::BraceBackslashNewline::Folds,
         list: tcl_dialect::ListParse::Strict,
+        escapes: tcl_dialect::EscapeSyntax::Tcl90,
     };
 
     /// `JimTcl`: the braced word keeps its bytes, and a malformed remainder is
@@ -5570,6 +5571,7 @@ mod tests {
     const LITERAL_RULES: WordValueRules = WordValueRules {
         brace: tcl_dialect::BraceBackslashNewline::Literal,
         list: tcl_dialect::ListParse::Lenient,
+        escapes: tcl_dialect::EscapeSyntax::Jim,
     };
 
     /// A brace-word line continuation is folded to a space by every build of

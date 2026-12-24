@@ -617,3 +617,49 @@ fn an_element_index_command_in_an_expression_runs() {
         ],
     );
 }
+
+/// #3480: before 8.6 a `\x` takes every hex digit, in a list element and in a
+/// regular expression.
+#[test]
+fn a_fold_reads_hex_escapes_by_release() {
+    let cases = [
+        (
+            "proc p {} {foreach e {a\\x20b} {puts [string length $e]}}\np\n",
+            "2\n",
+            "3\n",
+        ),
+        ("proc p {} {puts [regexp {^\\x61b$} ab]}\np\n", "0\n", "1\n"),
+        (
+            "proc p {} {switch -regexp ab {{^\\x61b$} {puts y} default {puts n}}}\np\n",
+            "n\n",
+            "y\n",
+        ),
+        (
+            "proc p {} {regsub {\\x61b} ab z r; puts $r}\np\n",
+            "ab\n",
+            "z\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, before, since) in cases {
+            let expected = if series < "8.6" { before } else { since };
+            let optimised = run_tcl(&[
+                "opt",
+                "--source",
+                source,
+                "--profile",
+                "full",
+                "--dialect",
+                &format!("tcl{series}"),
+            ]);
+            for program in [source, &optimised] {
+                let run = run_tclsh_file(Path::new(&tclsh), program).expect("run program");
+                assert_eq!(
+                    String::from_utf8_lossy(&run.stdout),
+                    expected,
+                    "tclsh{series}:\n{program}"
+                );
+            }
+        }
+    }
+}
