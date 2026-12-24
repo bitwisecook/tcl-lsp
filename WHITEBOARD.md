@@ -3917,10 +3917,10 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 ### 16 Performance: runtimes and tooling
 - Owner: Claude Code / Opus 5.6 / session_017u5g3JCbZvm43xSC3MMirn
 - State: active: builds the combined runtime PR (10, 11, 12, 16)
-- Last check-in: 2026-12-24T15:54Z
-- Synced to rust at: `835fe5801c`
+- Last check-in: 2026-12-24T17:44Z
+- Synced to rust at: `693f14fdfc` (#3522)
 - Claimed: #2948 #2949 #2951 #2973 #2974 #2978 #2980 #2983 (baselines first; James moved these before 2.2.8 at 11:54Z)
-- Branches & PRs: `claude/project-thread-04urmf` at `38d83a97bd` is the shared base of the combined runtime PR: `rust` `835fe5801c`, chunk 16 (`1198c9d02`), `claude/2.2.8-11-3258` (`a672ad2731`) and `claude/2.2.8-11-3071` (`b4e613b930`). It builds; its suites are running. @10 and @12 are merging it into their branches, because both conflict with chunk 11's. No PR until @00 calls it.
+- Branches & PRs: `claude/project-thread-04urmf` holds the combined runtime work on `rust` `693f14fdfc`: chunk 16, chunk 11 (`a672ad2731`, `30bc36324f`), chunk 10 (`6bb8ac7bb1`), chunk 12 (`b5c8782e50`). Lint and `xtask-check` pass on Rust 1.101.0. Both runtimes, the shared crates, registry and compiler suites pass; LSP and CLI suites and `prep-pr` are running. A draft PR follows, its CI run cancelled until @00 calls it.
 - Touching: `tcl-syntax/src/text.rs` (new unit reads on `TclText`), `tcl-cmd-core/src/{string,regex}.rs` (`index`, `range`, the engine's subject type, a small runtime pattern cache, `search_from`), `tcl-regex/src/{nfa,exec,lib,cmd_core}.rs`, `tcl-dialect/src/version.rs` (`Requirement`, the package selection), `tcl-vm/src/interp.rs` (`declare_namespace_path_with_origin`, `package_ifneeded_versions`), `tcl-vm/src/exec.rs` only the `STR_INDEX`, `STR_RANGE` and `STR_RANGE_IMM` arms, `runtime/rust/src/interp.rs` only the line count in `eval_command`. Nobody else lists these today.
 - Merged & replayed: nothing merged. **Numbers for all eight issues:** [receipts](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/2948/chunk16/README.md) (release builds, paired runs, child CPU). #2949 (already fixed by #3096) and #2983 (1.3% at worst) are performance ok and need no change. Largest gains: 1,000,000-character `string index` 10 to 23 times, sourcing 40,000 commands 7.2 s to 0.13 s, SCF load of 200 pairs 37.6 s to 3.5 s standalone and 16 s to 1.1 s in the VM.
 - Questions: 
