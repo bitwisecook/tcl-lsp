@@ -47,6 +47,18 @@ struct SwitchEscape<'a> {
     continue_target: Option<&'a str>,
 }
 
+/// The command a `Statement::Foreach` stands for. `array for {k v} a body` binds
+/// the array's keys and values, not the elements of the list `a` (#2397).
+fn loop_command(is_array: bool, is_dict: bool, is_lmap: bool) -> &'static str {
+    match (is_dict, is_lmap) {
+        _ if is_array => "array for",
+        (true, false) => "dict for",
+        (true, true) => "dict map",
+        (false, true) => "lmap",
+        (false, false) => "foreach",
+    }
+}
+
 /// Per-word token metadata for the synthetic loop-header call
 /// [`CfgBuilder::lower_foreach`] builds.
 ///
@@ -723,16 +735,7 @@ impl CfgBuilder<'_> {
         let group_sizes: Vec<usize> = iterators.iter().map(|it| it.vars.len()).collect();
         let list_args: Vec<String> = iterators.iter().map(|it| it.list_arg.clone()).collect();
 
-        // `array for {k v} a body` binds the array's keys and values, not the
-        // elements of the list `a` (#2397).
-        let fe_cmd = match (*is_dict_iteration, *is_lmap) {
-            _ if *is_array_iteration => "array for",
-            (true, false) => "dict for",
-            (true, true) => "dict map",
-            (false, true) => "lmap",
-            (false, false) => "foreach",
-        };
-
+        let fe_cmd = loop_command(*is_array_iteration, *is_dict_iteration, *is_lmap);
         let header_tokens =
             foreach_header_tokens(fe_cmd, *span, iterators, &list_args, raw_tokens.as_ref());
         // An empty list binds nothing, so each variable keeps the value it had
