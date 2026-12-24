@@ -1408,6 +1408,10 @@ fn cmd_expr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         .map(|v| v.to_str().to_string())
         .collect::<Vec<_>>()
         .join(" ");
+    if let Some(expression) = vm.expression_activation(&joined) {
+        vm.pending.activation = Some(expression);
+        return ok(Value::empty());
+    }
     match vm.eval_expr(&joined) {
         // C's `Tcl_ExprObj` finishes with the same normalisation the compiled
         // path gets from `INST_TRY_CVT_TO_NUMERIC`, which codegen already

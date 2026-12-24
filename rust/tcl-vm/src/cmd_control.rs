@@ -29,12 +29,12 @@
 //! They mirror C's `Tcl_IfObjCmd`/`Tcl_WhileObjCmd`/`Tcl_ForObjCmd` /
 //! `EachloopCmd` and `runtime/rust`'s `cmd_control.rs`, evaluating bodies as
 //! transparent scripts (`break`/`continue`/`return` propagate) in the current
-//! frame via [`Vm::eval_source`], and conditions as Tcl expressions via
-//! [`Vm::eval_expr`]. Semantics pinned against tclsh 9.0.
+//! frame, and conditions as Tcl expressions, on the explicit activation stack
+//! ([`Control`]). Semantics pinned against tclsh 9.0.
 
 use tcl_runtime_api::{Code, Completion};
 
-use crate::command::{completion_from_tcl_error, err_with_code};
+use crate::command::err_with_code;
 use crate::exec::EachLoopMode;
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
@@ -48,15 +48,65 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register("lfilter", cmd_lfilter);
 }
 
-/// Evaluate a Tcl expression to a boolean (the `if`/`while`/`for` condition).
-/// An expression error — or a non-boolean result — surfaces as an `Err`
-/// completion that the caller propagates.
-fn cond_bool(vm: &mut Vm, cond: &Value) -> Result<bool, Completion<Value>> {
-    vm.set_error_line(1);
-    match vm.eval_expr(&cond.to_str()) {
-        Ok(v) => v.as_bool().map_err(|e| err(e.message)),
-        Err(e) => Err(completion_from_tcl_error(e)),
+/// The next step of a control command's activation.
+pub(crate) enum ControlStep {
+    /// Evaluate a condition; the step after it takes its value.
+    Test(Value),
+    /// Run a body as a transparent script in the current frame; the step after
+    /// it takes its whole completion.
+    Body(Value),
+    /// Run a word's command substitution, which starts on the given line; the
+    /// step after it takes its whole completion.
+    Substitute(String, Option<u32>),
+    Done(Completion<Value>),
+}
+
+/// An `if`, `while` or `for` run as a command, or a compiled word that mixes
+/// text with command substitutions. Its activation holds no bytecode: it pushes
+/// each condition, body and substitution as an activation of its own, which can
+/// suspend.
+pub(crate) enum Control {
+    If(If),
+    While(While),
+    For(For),
+    Word(crate::subst::Word),
+}
+
+impl Control {
+    pub(crate) fn start(&mut self, vm: &mut Vm) -> ControlStep {
+        match self {
+            Self::If(command) => command.clause(),
+            Self::While(command) => command.test(vm),
+            Self::For(command) => ControlStep::Body(command.words[0].clone()),
+            Self::Word(word) => word.step(vm),
+        }
     }
+
+    /// Continue with what the last step completed with.
+    pub(crate) fn resume(&mut self, vm: &mut Vm, c: Completion<Value>) -> ControlStep {
+        match self {
+            Self::If(command) => command.resume(c),
+            Self::While(command) => command.resume(vm, c),
+            Self::For(command) => command.resume(vm, c),
+            Self::Word(word) => word.resume(vm, c),
+        }
+    }
+}
+
+/// The truth of a condition that completed with `c`; its error otherwise.
+fn truth(c: Completion<Value>) -> Result<bool, Completion<Value>> {
+    if c.code != Code::Ok {
+        return Err(c);
+    }
+    c.result
+        .as_bool()
+        .map_err(crate::command::completion_from_tcl_error)
+}
+
+/// Leave `command` for the command running now to push.
+fn run_control(vm: &mut Vm, command: Control) -> Completion<Value> {
+    vm.defer_control(command);
+    ok(Value::empty())
 }
 
 /// An error leaving a loop's test or body. A loop the release compiles runs
@@ -76,26 +126,6 @@ fn loop_error(
     c
 }
 
-/// Evaluate a body as a transparent script in the current frame. The full
-/// completion is returned so the caller can act on `break`/`continue`/`return`.
-///
-/// Native-stack safety net — see `interp::CONTROL_FALLBACK_DEPTH_LIMIT`'s
-/// doc comment. Every runtime-fallback body in this module
-/// (`if`/`while`/`for`/`foreach`/`lmap`) funnels through here, so guarding
-/// this one entry point covers all of them.
-fn eval_body(vm: &mut Vm, body: &Value) -> Completion<Value> {
-    if let Err(c) = vm.enter_control_fallback() {
-        return c;
-    }
-    let evaluation = vm.script_evaluation(std::slice::from_ref(body));
-    let result = match vm.eval_source_as(&body.to_str(), evaluation) {
-        Ok(c) => c,
-        Err(e) => completion_from_tcl_error(e),
-    };
-    vm.exit_control_fallback();
-    result
-}
-
 /// `wrong # args: no script following "<token>" argument` (C's `missingScript`).
 fn no_script_following(token: &str) -> Completion<Value> {
     err(format!(
@@ -107,65 +137,113 @@ fn no_script_following(token: &str) -> Completion<Value> {
 
 /// `if expr1 ?then? body1 elseif expr2 ?then? body2 ... ?else? ?bodyN?`.
 fn cmd_if(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let objc = args.len();
-    let mut i = 0;
-    // The body of the first true condition, recorded but **not executed** until
-    // the whole grammar validates (C's `thenScriptIndex`): a matched branch
-    // still rejects malformed trailing clauses, and later conditions are not
-    // evaluated (their side effects are skipped).
-    let mut then_body: Option<Value> = None;
-    // The keyword before the expected expression — for the "no expression" error.
-    let mut clause = "if";
+    run_control(
+        vm,
+        Control::If(If {
+            words: args.to_vec(),
+            index: 0,
+            clause: "if",
+            then_body: None,
+            running: false,
+        }),
+    )
+}
 
-    loop {
-        if i >= objc {
-            return err(format!(
-                "wrong # args: no expression after \"{clause}\" argument"
-            ));
-        }
-        let cond = args[i].clone();
-        i += 1;
-        if i < objc && &*args[i].to_str() == "then" {
-            i += 1;
-        }
-        if i >= objc {
-            return no_script_following(&args[i - 1].to_str());
-        }
-        if then_body.is_none() {
-            match cond_bool(vm, &cond) {
-                Ok(true) => then_body = Some(args[i].clone()),
-                Ok(false) => {}
-                Err(c) => return c,
+pub(crate) struct If {
+    words: Vec<Value>,
+    /// The next word to read.
+    index: usize,
+    /// The keyword before the expected expression — for the "no expression"
+    /// error.
+    clause: &'static str,
+    /// The body of the first true condition, recorded but **not executed**
+    /// until the whole grammar validates (C's `thenScriptIndex`): a matched
+    /// branch still rejects malformed trailing clauses, and later conditions
+    /// are not evaluated (their side effects are skipped).
+    then_body: Option<Value>,
+    running: bool,
+}
+
+impl If {
+    fn word_is(&self, index: usize, text: &str) -> bool {
+        self.words
+            .get(index)
+            .is_some_and(|word| &*word.to_str() == text)
+    }
+
+    fn clause(&mut self) -> ControlStep {
+        loop {
+            let Some(condition) = self.words.get(self.index).cloned() else {
+                return ControlStep::Done(err(format!(
+                    "wrong # args: no expression after \"{}\" argument",
+                    self.clause
+                )));
+            };
+            self.index += 1;
+            if self.word_is(self.index, "then") {
+                self.index += 1;
+            }
+            if self.index >= self.words.len() {
+                return ControlStep::Done(no_script_following(
+                    &self.words[self.index - 1].to_str(),
+                ));
+            }
+            if self.then_body.is_none() {
+                return ControlStep::Test(condition);
+            }
+            if !self.next_clause() {
+                return self.body();
             }
         }
-        i += 1; // consume the body
-        if i >= objc {
-            break; // no further clauses
-        }
-        if &*args[i].to_str() == "elseif" {
-            i += 1;
-            clause = "elseif";
-            continue;
-        }
-        break;
     }
 
-    // Past the `elseif` chain: an optional `else` then exactly one body, or a
-    // single bare implicit-else body. Anything else is "extra words".
-    if i < objc && &*args[i].to_str() == "else" {
-        i += 1;
-        if i >= objc {
-            return no_script_following("else");
+    /// Step past a clause's body; whether another condition follows.
+    fn next_clause(&mut self) -> bool {
+        self.index += 1;
+        if self.word_is(self.index, "elseif") {
+            self.index += 1;
+            self.clause = "elseif";
+            return true;
         }
-    }
-    if i + 1 < objc {
-        return err("wrong # args: extra words after \"else\" clause in \"if\" command");
+        false
     }
 
-    match then_body {
-        Some(body) => eval_body(vm, &body),
-        None if i < objc => eval_body(vm, &args[i]),
-        None => ok(Value::empty()),
+    /// Past the `elseif` chain: an optional `else` then exactly one body, or a
+    /// single bare implicit-else body. Anything else is "extra words".
+    fn body(&mut self) -> ControlStep {
+        if self.word_is(self.index, "else") {
+            self.index += 1;
+            if self.index >= self.words.len() {
+                return ControlStep::Done(no_script_following("else"));
+            }
+        }
+        if self.index + 1 < self.words.len() {
+            return ControlStep::Done(err(
+                "wrong # args: extra words after \"else\" clause in \"if\" command",
+            ));
+        }
+        self.running = true;
+        let last = self.words.get(self.index).cloned();
+        match self.then_body.take().or(last) {
+            Some(body) => ControlStep::Body(body),
+            None => ControlStep::Done(ok(Value::empty())),
+        }
+    }
+
+    fn resume(&mut self, c: Completion<Value>) -> ControlStep {
+        if self.running {
+            return ControlStep::Done(c);
+        }
+        match truth(c) {
+            Ok(true) => self.then_body = Some(self.words[self.index].clone()),
+            Ok(false) => {}
+            Err(c) => return ControlStep::Done(c),
+        }
+        if self.next_clause() {
+            self.clause()
+        } else {
+            self.body()
+        }
     }
 }
 
@@ -174,34 +252,61 @@ fn cmd_if(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// `while test body`.
 fn cmd_while(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let compiled = vm.pending.release_compiled.take().is_some();
-    if args.len() != 2 {
+    let [test, body] = args else {
         return err("wrong # args: should be \"while test command\"");
+    };
+    run_control(
+        vm,
+        Control::While(While {
+            condition: test.clone(),
+            body: body.clone(),
+            compiled,
+            testing: true,
+        }),
+    )
+}
+
+pub(crate) struct While {
+    condition: Value,
+    body: Value,
+    compiled: bool,
+    testing: bool,
+}
+
+impl While {
+    fn test(&mut self, vm: &mut Vm) -> ControlStep {
+        self.testing = true;
+        vm.limit_check_tick().map_or_else(
+            || ControlStep::Test(self.condition.clone()),
+            ControlStep::Done,
+        )
     }
-    let cond = args[0].clone();
-    let body = args[1].clone();
-    loop {
-        if let Some(c) = vm.limit_check_tick() {
-            return c;
+
+    fn resume(&mut self, vm: &mut Vm, c: Completion<Value>) -> ControlStep {
+        if self.testing {
+            return match truth(c) {
+                Ok(true) => {
+                    self.testing = false;
+                    ControlStep::Body(self.body.clone())
+                }
+                Ok(false) => ControlStep::Done(ok(Value::empty())),
+                Err(c) => ControlStep::Done(loop_error(vm, self.compiled, c, (1, 3))),
+            };
         }
-        match cond_bool(vm, &cond) {
-            Ok(true) => {}
-            Ok(false) => break,
-            Err(c) => return loop_error(vm, compiled, c, (1, 3)),
-        }
-        let c = eval_body(vm, &body);
         match c.code {
-            Code::Ok | Code::Continue => {}
-            Code::Break => break,
-            Code::Error if compiled => return loop_error(vm, compiled, c, (2, 3)),
+            Code::Ok | Code::Continue => self.test(vm),
+            Code::Break => ControlStep::Done(ok(Value::empty())),
+            Code::Error if self.compiled => {
+                ControlStep::Done(loop_error(vm, self.compiled, c, (2, 3)))
+            }
             Code::Error => {
                 // The uncompiled `while` adds a `("while" body line N)` frame.
                 vm.append_body_frame("while");
-                return c;
+                ControlStep::Done(c)
             }
-            _ => return c, // return / Other propagate
+            _ => ControlStep::Done(c), // return / Other propagate
         }
     }
-    ok(Value::empty())
 }
 
 // for
@@ -209,49 +314,67 @@ fn cmd_while(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// `for start test next body`.
 fn cmd_for(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let compiled = vm.pending.release_compiled.take().is_some();
-    if args.len() != 4 {
+    let [start, test, next, body] = args else {
         return err("wrong # args: should be \"for start test next command\"");
+    };
+    run_control(
+        vm,
+        Control::For(For {
+            words: [start.clone(), test.clone(), next.clone(), body.clone()],
+            running: 0,
+            compiled,
+        }),
+    )
+}
+
+pub(crate) struct For {
+    words: [Value; 4],
+    /// The word whose completion is awaited.
+    running: usize,
+    compiled: bool,
+}
+
+impl For {
+    fn test(&mut self, vm: &mut Vm) -> ControlStep {
+        self.running = 1;
+        vm.limit_check_tick().map_or_else(
+            || ControlStep::Test(self.words[1].clone()),
+            ControlStep::Done,
+        )
     }
-    let (init, cond, next, body) = (
-        args[0].clone(),
-        args[1].clone(),
-        args[2].clone(),
-        args[3].clone(),
-    );
-    let c = eval_body(vm, &init);
-    if c.code != Code::Ok {
-        return clause_error(vm, compiled, c, "\"for\" initial command", 1);
+
+    fn run(&mut self, word: usize) -> ControlStep {
+        self.running = word;
+        ControlStep::Body(self.words[word].clone())
     }
-    loop {
-        if let Some(c) = vm.limit_check_tick() {
-            return c;
-        }
-        match cond_bool(vm, &cond) {
-            Ok(true) => {}
-            Ok(false) => break,
-            Err(c) => return loop_error(vm, compiled, c, (2, 5)),
-        }
-        let c = eval_body(vm, &body);
-        match c.code {
-            Code::Ok | Code::Continue => {} // `continue` still runs `next`
-            Code::Break => break,
-            Code::Error if compiled => return loop_error(vm, compiled, c, (4, 5)),
-            Code::Error => {
+
+    fn resume(&mut self, vm: &mut Vm, c: Completion<Value>) -> ControlStep {
+        let compiled = self.compiled;
+        let done = match (self.running, c.code) {
+            (0, Code::Ok) => return self.test(vm),
+            (0, _) => clause_error(vm, compiled, c, "\"for\" initial command", 1),
+            (1, _) => match truth(c) {
+                Ok(true) => return self.run(3),
+                Ok(false) => ok(Value::empty()),
+                Err(c) => loop_error(vm, compiled, c, (2, 5)),
+            },
+            // `continue` still runs `next`
+            (3, Code::Ok | Code::Continue) => return self.run(2),
+            (3, Code::Break) => ok(Value::empty()),
+            (3, Code::Error) if compiled => loop_error(vm, compiled, c, (4, 5)),
+            (3, Code::Error) => {
                 vm.append_body_frame("for");
-                return c;
+                c
             }
-            _ => return c,
-        }
-        let c = eval_body(vm, &next);
-        match c.code {
-            Code::Ok => {}
+            (3, _) => c,
+            (_, Code::Ok) => return self.test(vm),
             // A `break` in the step clause ends the loop cleanly (C's
             // `Tcl_ForObjCmd`: `case TCL_BREAK: result = TCL_OK`).
-            Code::Break => break,
-            _ => return clause_error(vm, compiled, c, "\"for\" loop-end command", 3),
-        }
+            (_, Code::Break) => ok(Value::empty()),
+            _ => clause_error(vm, compiled, c, "\"for\" loop-end command", 3),
+        };
+        ControlStep::Done(done)
     }
-    ok(Value::empty())
 }
 
 /// A `for` clause's error: the command the release runs adds the clause's
@@ -339,11 +462,6 @@ fn each_loop(vm: &mut Vm, args: &[Value], mode: EachLoopMode) -> Completion<Valu
         return ok(Value::list(Vec::new()));
     }
 
-    // Unlike `eval_body`'s other callers in this module, the loop body no
-    // longer runs via a nested nested-drive nested-native re-entry (it is
-    // deferred to the explicit stack below), so it does not need
-    // `enter_control_fallback`'s native-stack recursion guard — matching
-    // `eval`/`uplevel`'s own pending deferral, which likewise has none.
     let evaluation = vm.script_evaluation(std::slice::from_ref(&body));
     let script = match vm.compile_script_cached_as(&body.to_str(), evaluation) {
         Ok(script) => script,

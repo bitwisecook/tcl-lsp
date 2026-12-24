@@ -67,8 +67,8 @@ Two call-site shapes cover every walker:
    the counter in RAII: `enter()` checks and increments, and its `Drop`
    decrements again on every exit path (`?`, early `return`, panic unwind).
    When the call chain runs back out through the engine before re-entering
-   (`tcl-vm`'s `Vm::control_fallback_depth` / `oo_dispatch_depth`), the
-   borrow cannot span the gap, so those two use a manual `enter_*`/`exit_*`
+   (`tcl-vm`'s `Vm::oo_dispatch_depth`), the
+   borrow cannot span the gap, so that one uses a manual `enter_*`/`exit_*`
    pair with the same `LIMIT.exceeded(counter + 1)` check and
    `counter.saturating_sub(1)` on the way out. That is the one sanctioned
    exception.
@@ -197,8 +197,7 @@ defence in depth against a scope tree built some other way.
 
 | Walker | Cap | Notes |
 |---|---|---|
-| `cmd_control::eval_body` (runtime control-flow fallback, reached through a computed command name) | `CONTROL_FALLBACK_DEPTH_LIMIT` = 24 | **conservative cap** (WASM host: `tcl-vm-wasm`); ordinary proc-to-proc calls are trampolined and never touch the native stack. Deliberately *not* a cap on `Vm::eval_source` — see [Rules](#rules) |
-| `cmd_oo::run_step` (TclOO dispatch — `$obj method` / `my method` / `next` / `nextto`) | `OO_DISPATCH_DEPTH_LIMIT` = 20 | method dispatch bypasses the proc-call trampoline, so every nested method call is a native `run_activation` call; guarded at `run_step`, which `my` and `next`/`nextto` reach directly. A deliberate compatibility gap against tclsh (a recursive method errors at depth 20, not 1000); the architectural fix is routing method dispatch through the trampoline |
+| `Vm::settle_native_invoke` (a TclOO method called from a script callback or a trace) | `OO_DISPATCH_DEPTH_LIMIT` = 20 | every such call is a nested native run of the interpreter. Other method calls, and `if`/`while`/`for`/`switch` run as commands, push activations and are bounded by `interp recursionlimit` |
 | `value::Value::to_str` (nested list/dict stringification) | `MAX_LIST_TO_STR_DEPTH` = 256 | reachable via a plain loop, no `{*}` needed |
 | `cmd_dict::set_path`/`unset_path`, `cmd_list::lpop_remove`, `exec::lset_descend` | none — iterative | explicit work-stack, mirroring `get_path` |
 

@@ -47,6 +47,7 @@ use tcl_runtime_api::{Code, CommandEvaluation, Completion};
 // there while the VM read it correctly.
 use tcl_syntax::word_rules::whole_braced_word as whole_braced;
 
+use crate::cmd_control::ControlStep;
 use crate::error::TclError;
 use crate::interp::Vm;
 use crate::value::Value;
@@ -102,6 +103,29 @@ fn read_var(vm: &mut Vm, name: &str) -> Result<Value, TclError> {
 /// as an error rather than silently using the error message as the value.
 /// The script starts on `first_line` of the code around it, where an error's
 /// line is that code's.
+/// A compiled command substitutes its words inline: the error's command is
+/// logged, and the command around it is not logged again. Evaluated
+/// directly, the substitution is a script of its own (C's nested
+/// `TclEvalEx`), whose caller logs its command too.
+pub(crate) fn settle_substitution(vm: &mut Vm, c: &Completion<Value>, first_line: Option<u32>) {
+    if c.code == tcl_runtime_api::Code::Error {
+        vm.clear_error_logged();
+        vm.mark_error_logged();
+        if let Some(first_line) = first_line {
+            vm.set_error_line(first_line + vm.error_line().saturating_sub(1));
+        }
+    }
+}
+
+/// The script of a word that is one command substitution.
+pub(crate) fn lone_command<'w>(word: &'w str, vm: &Vm) -> Option<&'w str> {
+    if !word.starts_with('[') {
+        return None;
+    }
+    let end = command_end(word.as_bytes(), 0, vm.lexer_config()).ok()?;
+    (end == word.len() - 1).then(|| &word[1..end])
+}
+
 fn eval_subst(
     vm: &mut Vm,
     inner: &str,
@@ -115,15 +139,8 @@ fn eval_subst(
         None
     };
     let c = vm.eval_command_substitution(inner, evaluation, first_line, display_file)?;
-    // A compiled command substitutes its words inline: the error's command is
-    // logged, and the command around it is not logged again. Evaluated
-    // directly, the substitution is a script of its own (C's nested
-    // `TclEvalEx`), whose caller logs its command too.
-    if c.code == tcl_runtime_api::Code::Error && evaluation == CommandEvaluation::Compiled {
-        vm.mark_error_logged();
-        if let Some(first_line) = first_line {
-            vm.set_error_line(first_line + vm.error_line().saturating_sub(1));
-        }
+    if evaluation == CommandEvaluation::Compiled {
+        settle_substitution(vm, &c, first_line);
     }
     match c.code {
         tcl_runtime_api::Code::Ok => Ok(c.result),
@@ -641,6 +658,87 @@ pub fn subst_word(
         }
     }
     Ok(Value::text(TclText::from_bytes(out)))
+}
+
+/// A compiled word that mixes text with command substitutions, substituted a
+/// part at a time so that each substitution can suspend.
+pub(crate) struct Word {
+    parts: std::vec::IntoIter<WordPiece>,
+    out: Vec<u8>,
+}
+
+enum WordPiece {
+    Text(Vec<u8>),
+    Variable(String),
+    /// A script and the line it starts on.
+    Command(String, Option<u32>),
+}
+
+impl Word {
+    /// `None` for a word with no command substitution or one that does not
+    /// parse, which are [`subst_word`]'s.
+    pub(crate) fn new(word: &str, vm: &Vm, word_line: Option<u32>) -> Option<Self> {
+        use tcl_lexer::word_parts::{SubstFlags, WordBody, WordPart, decompose};
+        if !word.contains('[') || whole_braced(word).is_some() {
+            return None;
+        }
+        let bytes = word.as_bytes();
+        let WordBody::Parts(parts) =
+            decompose(bytes, SubstFlags::compiled_word(), vm.lexer_config())
+        else {
+            return None;
+        };
+        let mut has_command = false;
+        let mut pieces = Vec::with_capacity(parts.len());
+        for part in parts {
+            pieces.push(match part {
+                WordPart::Text(text) => WordPiece::Text(text.to_vec()),
+                WordPart::Variable(var) => {
+                    WordPiece::Variable(String::from_utf8_lossy(var.name).into_owned())
+                }
+                WordPart::Command(script) => {
+                    has_command = true;
+                    let offset = script.as_ptr() as usize - bytes.as_ptr() as usize;
+                    let lines = bytes[..offset]
+                        .iter()
+                        .filter(|byte| **byte == b'\n')
+                        .count();
+                    let line = word_line.map(|line| line + u32::try_from(lines).unwrap_or(0));
+                    WordPiece::Command(String::from_utf8_lossy(script).into_owned(), line)
+                }
+                WordPart::ParseError(_) => return None,
+            });
+        }
+        has_command.then(|| Self {
+            parts: pieces.into_iter(),
+            out: Vec::with_capacity(word.len()),
+        })
+    }
+
+    pub(crate) fn step(&mut self, vm: &mut Vm) -> ControlStep {
+        for piece in self.parts.by_ref() {
+            match piece {
+                WordPiece::Text(text) => self.out.extend_from_slice(&text),
+                WordPiece::Variable(name) => match read_var(vm, &name) {
+                    Ok(value) => self.out.extend_from_slice(value.to_text().as_bytes()),
+                    Err(error) => {
+                        return ControlStep::Done(crate::command::completion_from_tcl_error(error));
+                    }
+                },
+                WordPiece::Command(script, line) => return ControlStep::Substitute(script, line),
+            }
+        }
+        let out = std::mem::take(&mut self.out);
+        ControlStep::Done(crate::interp::ok(Value::text(TclText::from_bytes(out))))
+    }
+
+    pub(crate) fn resume(&mut self, vm: &mut Vm, c: Completion<Value>) -> ControlStep {
+        if c.code != Code::Ok {
+            return ControlStep::Done(c);
+        }
+        self.out.extend_from_slice(c.result.to_text().as_bytes());
+        self.step(vm)
+    }
 }
 
 #[cfg(test)]

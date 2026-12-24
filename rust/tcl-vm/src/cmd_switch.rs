@@ -138,18 +138,37 @@ fn cmd_switch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
     let body = &pairs[b].1;
     let evaluation = vm.script_evaluation(std::slice::from_ref(body));
-    let completion = match vm.eval_source_as(&body.to_str(), evaluation) {
-        Ok(c) => c,
-        Err(e) => err(e.message),
+    let exit = SwitchExit {
+        pattern: (!compiled).then(|| pairs[index].0.clone()),
     };
-    if completion.code == Code::Error {
-        if compiled {
-            vm.mark_error_logged();
-        } else {
-            let text =
-                tcl_cmd_core::switch::arm_frame_text(pairs[index].0.to_str().as_bytes(), version);
-            vm.append_frame_line(&String::from_utf8_lossy(&text));
+    vm.enter_script(
+        &body.to_str(),
+        evaluation,
+        None,
+        crate::exec::CommandExit::Switch(exit),
+    )
+}
+
+/// How a `switch` ends once the body it chose completes.
+pub(crate) struct SwitchExit {
+    /// The pattern an error names; `None` where the release compiled the
+    /// `switch`, which then logs nothing of its own.
+    pattern: Option<Value>,
+}
+
+impl SwitchExit {
+    pub(crate) fn settle(self, vm: &mut Vm, completion: Completion<Value>) -> Completion<Value> {
+        if completion.code == Code::Error {
+            vm.clear_error_logged();
+            match self.pattern {
+                Some(pattern) => {
+                    let version = vm.runtime_version();
+                    let text = core_switch::arm_frame_text(pattern.to_str().as_bytes(), version);
+                    vm.append_frame_line(&String::from_utf8_lossy(&text));
+                }
+                None => vm.mark_error_logged(),
+            }
         }
+        settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED)
     }
-    settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED)
 }

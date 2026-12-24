@@ -165,72 +165,11 @@ impl CommandVisibilityError {
     }
 }
 
-/// Native-stack safety net for `cmd_control.rs`'s runtime-command fallback
-/// (`cmd_if`/`cmd_while`/`cmd_for`/`each_loop`, reached via a computed
-/// command name or dynamic body — see that module's own doc comment).
-///
-/// Deliberately **not** a cap on [`Vm::eval_source`] itself: `eval_source`
-/// is also the mechanism behind ordinary `[…]` command substitution
-/// (`subst.rs`), `switch`/`try`/`dict with`/OO-method/namespace-eval
-/// bodies, event dispatch, `source`, and more — all of it routine, and
-/// empirically safe to at least 1000 levels of pure nested substitution on
-/// a 2 MiB thread (measured via `probe_cmdsubst_*` during investigation).
-/// Capping `eval_source` itself at a low,
-/// uniform threshold would break ordinary iRule execution (nested command
-/// substitution plus a few layers of event-dispatch/orchestration
-/// scaffolding routinely needs more than a very conservative cap allows,
-/// well short of any real danger). The actual danger is narrower:
-/// `cmd_control.rs`'s fallback specifically — invoking a *registered
-/// command* (full argument-processing machinery) on every recursive
-/// level — has a much heavier per-frame native-stack cost than plain
-/// substitution recursion. Measured directly: driven through a computed
-/// command name (`set c if; $c {1} { … }`, defeating the compiled fast
-/// path), it overflowed the stack (SIGABRT) between depth 50 and 60 on a
-/// 2 MiB thread, while pure `[subst {…}]` nesting on the same thread
-/// survived to at least depth 1000. `tcl-vm` is also consumed from a WASM
-/// host with no stack-size guarantee (`tcl-vm-wasm`), so this must hold on
-/// a small ambient stack, not just a generously-sized one: 24 leaves
-/// better than 2x margin under the measured crash floor while still
-/// comfortably covering this fallback path's real (rare, edge-case —
-/// ordinary Tcl essentially never nests a *computed-command-name* `if`
-/// this deep) usage.
-const CONTROL_FALLBACK_DEPTH_LIMIT: RecursionLimit = RecursionLimit(24);
-
-/// Native-stack safety net for `TclOO` method dispatch (`cmd_oo.rs::run_step`).
-///
-/// Unlike ordinary proc-to-proc calls, which the trampoline
-/// ([`Tick::Call`](crate::exec)) runs without growing the *native* Rust
-/// stack (each nested call is a new activation pushed onto an explicit
-/// `Vec`, not a recursive Rust call), a `$obj method`/`my method`/`next`
-/// dispatch is a genuine, undelegated native call chain: `run_step` (reached
-/// via `oo_dispatch` → `oo_invoke` for `$obj method`, `cmd_my` →
-/// `oo_invoke` for `my method`, or directly for `next`/`nextto`) →
-/// [`Vm::oo_run_method`] → [`Vm::run_activation`] (a fresh native call, not
-/// a trampoline push) → … back to `run_step` for a nested method call. So a
-/// recursive method (or a long `next` chain) consumes real native stack
-/// per level, unlike a recursive `proc`. `run_step` is guarded rather than
-/// `oo_dispatch` because `my method` and `next`/`nextto` — the two most
-/// common ways a method calls another method recursively — reach it
-/// directly, bypassing `oo_dispatch` entirely.
-/// Measured directly (a `method go {n} { … return [my go [expr {$n-1}]]
-/// }`-style self-recursive method): SIGABRT between depth 45 and 48 on a
-/// 2 MiB thread (`cargo test`'s per-test default, and Tokio's worker-thread
-/// default — the same floor `CONTROL_FALLBACK_DEPTH_LIMIT` is calibrated
-/// against). `tcl-vm` is also consumed from a WASM host with no
-/// stack-size guarantee (`tcl-vm-wasm`), so this must hold on a small
-/// ambient stack, not just a generously-sized one.
-///
-/// This is a real, deliberate compatibility gap versus C Tcl: an ordinary
-/// recursive `proc` is bounded by [`RECURSION_LIMIT`] (1000, matching
-/// `interp recursionlimit`'s default) with no native-stack cost at all,
-/// while a recursive `TclOO` method hits this much lower bound instead. The
-/// architecturally correct fix is routing method dispatch through the same
-/// trampoline ordinary calls use (so it becomes as cheap as a proc call);
-/// that is a substantially larger change to the dispatch/activation engine
-/// than this counter, which is a mitigation, not that fix — an uncatchable
-/// process abort is strictly worse than a catchable error arriving earlier
-/// than tclsh's own limit would. 20 leaves better than 2x margin under the
-/// measured crash floor.
+/// Native-stack bound on `TclOO` methods called where the activation stack
+/// cannot take them: a script callback such as `lsort -command`, or a trace.
+/// Every such call is a nested native run of the interpreter, and about 45 of
+/// them overflow a 2 MiB thread. Other method calls push activations and are
+/// bounded by `interp recursionlimit`.
 const OO_DISPATCH_DEPTH_LIMIT: RecursionLimit = RecursionLimit(20);
 
 /// The display form of a canonical (unrooted) namespace name: `""` → `::`,
@@ -885,6 +824,8 @@ pub(crate) struct PendingControl {
     pub(crate) package: Option<crate::cmd_package::PackageReq>,
     /// Body of a `dict with` or `dict update`.
     pub(crate) dict_body: Option<crate::cmd_dict::DictBodyReq>,
+    /// The activation a method call, `namespace eval` or `source` prepared.
+    pub(crate) activation: Option<Box<crate::exec::Frame>>,
     /// The procedure body unwinding now failed to compile
     /// ([`FatalTail::compile_info`]), so its frame reads `compiling body`.
     pub(crate) body_compile_failed: bool,
@@ -894,6 +835,41 @@ pub(crate) struct PendingControl {
     /// The script a builtin is about to evaluate directly, as the text it
     /// compiles and the values its words are ([`Vm::script_evaluation`]).
     pub(crate) direct_script: Option<(String, Vec<Value>)>,
+}
+
+/// A script ready to run: its activation and the parse error to raise after
+/// it, or the completion of one that does not run.
+enum ScriptStart {
+    Run(Box<crate::exec::Frame>, Option<FatalTail>),
+    Done(Completion<Value>),
+}
+
+/// How a `source`d file ends: `info script` names the file before it again,
+/// and an error names this one.
+pub(crate) struct SourceExit {
+    path: String,
+    previous_filename: Option<Value>,
+}
+
+impl SourceExit {
+    pub(crate) fn settle(self, vm: &mut Vm, mut c: Completion<Value>) -> Completion<Value> {
+        vm.script_filename = self.previous_filename;
+        // An error the `return` settles to names no file, as C's `else if`.
+        if c.code == Code::Return {
+            vm.update_return_info(&mut c);
+        } else if c.code == Code::Error {
+            let text =
+                tcl_cmd_core::error::file_frame_text(self.path.as_bytes(), vm.runtime_version());
+            let line = vm.error_line();
+            let message = c.result.to_str().to_string();
+            vm.seed_error_info_frame(
+                &message,
+                &format!("\n    ({} line {line})", String::from_utf8_lossy(&text)),
+            );
+            vm.clear_error_logged();
+        }
+        c
+    }
 }
 
 /// One interpreter's complete state: command table, namespaces, call frames,
@@ -1400,26 +1376,8 @@ pub struct InterpState {
     /// activation, but `uplevel`/`catch`/`[subst]` re-enter `eval_source`, which
     /// does recurse on the host stack). Tracked on every call-frame push/pop.
     recursion_depth: usize,
-    /// Native-stack safety counter for `cmd_control.rs`'s runtime-command
-    /// fallback specifically — see [`CONTROL_FALLBACK_DEPTH_LIMIT`]'s doc
-    /// comment. Deliberately a separate counter from
-    /// `recursion_depth`: this tracks only the current native call chain
-    /// through `cmd_if`/`cmd_while`/`cmd_for`/`each_loop`, a purely
-    /// stack-safety bookkeeping value with no Tcl-visible meaning, unlike
-    /// `recursion_depth` (which models `info level`/`interp
-    /// recursionlimit` and must survive a coroutine suspend/resume via
-    /// `swap_flow`). Not swapped there: whenever a coroutine is not
-    /// literally paused mid-way through this specific fallback chain, it's
-    /// zero regardless, and if it *is*, being slightly imprecise across a
-    /// yield/resume is a far smaller risk than the correctness bugs a
-    /// second copy of `recursion_depth`'s full save/restore plumbing would
-    /// invite for comparatively little benefit.
-    control_fallback_depth: usize,
-    /// Native-stack safety counter for `TclOO` method dispatch (`cmd_oo.rs`'s
-    /// `oo_dispatch`) — see [`OO_DISPATCH_DEPTH_LIMIT`]'s doc comment.
-    /// A separate counter from `recursion_depth` for the same
-    /// reason `control_fallback_depth` is: purely stack-safety bookkeeping,
-    /// no Tcl-visible meaning, not swapped on coroutine suspend/resume.
+    /// How many method calls are running natively
+    /// ([`OO_DISPATCH_DEPTH_LIMIT`]).
     oo_dispatch_depth: usize,
     /// The host environment: the capability seam (`tcl-platform`) through which
     /// every command reaches the filesystem, clock, env, stdio, subprocess, and
@@ -2482,7 +2440,6 @@ impl InterpState {
             chan_counter: 2,
             script_filename: None,
             recursion_depth: 0,
-            control_fallback_depth: 0,
             oo_dispatch_depth: 0,
             host: Rc::new(DefaultHost::new()),
             children: HashMap::new(),
@@ -9831,18 +9788,30 @@ impl Vm {
         // Result and options are owned by the caller's completion. Preserve
         // the live error trace as well, so a successful callback's nested
         // evaluation cannot overwrite the traced command's error metadata.
+        self.keeping_error_trace(|vm| {
+            let completion = vm.run_trace_callback(entry, args, true);
+            let keep = completion.code.is_ok();
+            (completion, keep)
+        })
+    }
+
+    /// Run `work`, then put the error trace back as it was if `work` says so.
+    pub(crate) fn keeping_error_trace<T>(
+        &mut self,
+        work: impl FnOnce(&mut Self) -> (T, bool),
+    ) -> T {
         let error_info = self.error_info.clone();
         let error_logged = self.error_logged;
         let error_stack = self.error_stack.clone();
         let error_line = self.error_line;
-        let completion = self.run_trace_callback(entry, args, true);
-        if completion.code.is_ok() {
+        let (result, keep) = work(self);
+        if keep {
             self.error_info = error_info;
             self.error_logged = error_logged;
             self.error_stack = error_stack;
             self.error_line = error_line;
         }
-        completion
+        result
     }
 
     /// Run one **command** (`rename`/`delete`) trace callback.  C's
@@ -11599,29 +11568,7 @@ impl Vm {
         self.recursion_depth
     }
 
-    /// Enter one level of `cmd_control.rs`'s runtime-command fallback
-    /// recursion — see [`CONTROL_FALLBACK_DEPTH_LIMIT`]'s doc comment.
-    /// Checked before incrementing; pair with
-    /// [`Self::exit_control_fallback`] (even on an early-error return) to
-    /// keep the counter balanced.
-    pub(crate) fn enter_control_fallback(&mut self) -> Result<(), Completion<Value>> {
-        if CONTROL_FALLBACK_DEPTH_LIMIT
-            .exceeded(u32::try_from(self.control_fallback_depth + 1).unwrap_or(u32::MAX))
-        {
-            return Err(err("too many nested evaluations (infinite loop?)"));
-        }
-        self.control_fallback_depth += 1;
-        Ok(())
-    }
-
-    /// Leave one level of `cmd_control.rs`'s runtime-command fallback
-    /// recursion — see [`Self::enter_control_fallback`].
-    pub(crate) fn exit_control_fallback(&mut self) {
-        self.control_fallback_depth = self.control_fallback_depth.saturating_sub(1);
-    }
-
-    /// Enter one level of `TclOO` method-dispatch recursion — see
-    /// [`OO_DISPATCH_DEPTH_LIMIT`]'s doc comment. Checked
+    /// Enter one native method call ([`OO_DISPATCH_DEPTH_LIMIT`]). Checked
     /// before incrementing; pair with [`Self::exit_oo_dispatch`] (even on
     /// an early-error return) to keep the counter balanced.
     pub(crate) fn enter_oo_dispatch(&mut self) -> Result<(), Completion<Value>> {
@@ -11634,7 +11581,7 @@ impl Vm {
         Ok(())
     }
 
-    /// Leave one level of `TclOO` method-dispatch recursion — see
+    /// Leave one native method call — see
     /// [`Self::enter_oo_dispatch`].
     pub(crate) fn exit_oo_dispatch(&mut self) {
         self.oo_dispatch_depth = self.oo_dispatch_depth.saturating_sub(1);
@@ -14075,17 +14022,21 @@ impl Vm {
 
     /// C's `MakeProcError`/`MakeLambdaError`: the name is cut at 60 bytes
     /// with `...`.
-    fn append_callable_frame(&mut self, kind: &str, name: &str, line: u32) {
+    /// `name` as a callable's `errorInfo` frame shows it, cut at 60 bytes.
+    pub(crate) fn frame_name(name: &str) -> String {
         const LIMIT: usize = 60;
-        let shown = if name.len() > LIMIT {
-            let mut end = LIMIT;
-            while !name.is_char_boundary(end) {
-                end -= 1;
-            }
-            format!("{}...", &name[..end])
-        } else {
-            name.to_owned()
-        };
+        if name.len() <= LIMIT {
+            return name.to_owned();
+        }
+        let mut end = LIMIT;
+        while !name.is_char_boundary(end) {
+            end -= 1;
+        }
+        format!("{}...", &name[..end])
+    }
+
+    fn append_callable_frame(&mut self, kind: &str, name: &str, line: u32) {
+        let shown = Self::frame_name(name);
         let info = self.error_info.get_or_insert_with(String::new);
         info.push_str("\n    (");
         info.push_str(kind);
@@ -14466,11 +14417,7 @@ impl Vm {
                 None => TclError::new(error.message),
             });
         }
-        let surface = if has_f5_grammar {
-            RuntimeExprSurface::for_profile(self.pin.profile)
-        } else {
-            RuntimeExprSurface::for_tcl_version(self.runtime_version)
-        };
+        let surface = self.expression_surface();
         let profile = surface.profile();
         let node = parse_expr_for_profile(src, Some(profile));
         if matches!(node, tcl_syntax::expr::ExprNode::Raw { .. }) {
@@ -14487,6 +14434,20 @@ impl Vm {
         }
         let mut ops = ExprEval::new(self, src);
         eval(&node, &mut ops)
+    }
+
+    fn expression_surface(&self) -> RuntimeExprSurface {
+        if self.pin.profile.f5_core_expr_grammar().is_some() {
+            RuntimeExprSurface::for_profile(self.pin.profile)
+        } else {
+            RuntimeExprSurface::for_tcl_version(self.runtime_version)
+        }
+    }
+
+    pub(crate) fn expression_is_valid(&self, src: &str) -> bool {
+        let surface = self.expression_surface();
+        let node = parse_expr_for_profile(src, Some(surface.profile()));
+        !matches!(node, tcl_syntax::expr::ExprNode::Raw { .. }) && surface.validate(&node).is_ok()
     }
 
     /// C Tcl's syntax error for an expression `parse_expr` could not parse.
@@ -14711,7 +14672,8 @@ impl Vm {
     /// evaluated as [`Self::eval_source_directly`] does, and a completion
     /// leaving one is settled as C settles one at `numLevels == 0`.
     pub fn eval_file(&mut self, path: &str, src: &str, top_level: bool) -> Completion<Value> {
-        self.eval_file_with_input(path, Value::string(path), src, top_level, None)
+        let c = self.eval_file_with_input(path, Value::string(path), src, top_level, None);
+        self.settle_native_invoke(c)
     }
 
     pub(crate) fn eval_sourced_file(
@@ -14772,24 +14734,19 @@ impl Vm {
         } else {
             crate::cmd_frames::ScriptFrame::Source(origin)
         };
-        let mut c = self
-            .eval_source_in_role(src, evaluation, role, file, location)
-            .unwrap_or_else(|e| err(e.message));
-        self.script_filename = previous_filename;
-        // An error the `return` settles to names no file, as C's `else if`.
-        if c.code == Code::Return {
-            self.update_return_info(&mut c);
-        } else if c.code == Code::Error {
-            let text =
-                tcl_cmd_core::error::file_frame_text(path.as_bytes(), self.runtime_version());
-            let line = self.error_line();
-            let message = c.result.to_str().to_string();
-            self.seed_error_info_frame(
-                &message,
-                &format!("\n    ({} line {line})", String::from_utf8_lossy(&text)),
-            );
+        let exit = SourceExit {
+            path: path.to_owned(),
+            previous_filename,
+        };
+        if top_level {
+            let c = self
+                .eval_source_in_role(src, evaluation, role, file, location)
+                .unwrap_or_else(|e| err(e.message));
+            return exit.settle(self, c);
         }
-        c
+        let start = self.script_activation(src, evaluation, role, file, location);
+        let exit = crate::exec::CommandExit::Source(exit);
+        self.defer_script(start, exit)
     }
 
     /// [`Self::eval_source`], the script's own commands evaluated as
@@ -14835,13 +14792,24 @@ impl Vm {
         )
     }
 
-    pub(crate) fn eval_command_substitution(
+    /// Leave the script of a compiled word's command substitution for the
+    /// instruction running now to push, as [`Self::enter_script`].
+    pub(crate) fn enter_command_substitution(
         &mut self,
         src: &str,
-        evaluation: CommandEvaluation,
+        first_line: Option<u32>,
+    ) -> Completion<Value> {
+        let location = self.word_substitution_location(first_line, None);
+        let role = crate::exec::ActivationRole::Plain;
+        let start = self.script_activation(src, CommandEvaluation::Compiled, role, None, location);
+        self.defer_script(start, crate::exec::CommandExit::Substitution(first_line))
+    }
+
+    fn word_substitution_location(
+        &self,
         first_line: Option<u32>,
         display_file: Option<Rc<[u8]>>,
-    ) -> Result<Completion<Value>, TclError> {
+    ) -> crate::cmd_frames::ScriptFrame {
         let display_file = display_file.filter(|_| self.direct_source_frame_active());
         let expression_line = self
             .command_frame
@@ -14852,13 +14820,23 @@ impl Vm {
                 .as_ref()
                 .map_or(line, |frame| frame.body_line(line))
         });
-        let location = expression_line.map_or(
+        expression_line.map_or(
             crate::cmd_frames::ScriptFrame::Substitution {
                 first_line,
                 display_file,
             },
             crate::cmd_frames::ScriptFrame::Expression,
-        );
+        )
+    }
+
+    pub(crate) fn eval_command_substitution(
+        &mut self,
+        src: &str,
+        evaluation: CommandEvaluation,
+        first_line: Option<u32>,
+        display_file: Option<Rc<[u8]>>,
+    ) -> Result<Completion<Value>, TclError> {
+        let location = self.word_substitution_location(first_line, display_file);
         self.eval_source_in_role(
             src,
             evaluation,
@@ -14877,15 +14855,103 @@ impl Vm {
         file: Option<FileCompileInput<'_>>,
         location: crate::cmd_frames::ScriptFrame,
     ) -> Result<Completion<Value>, TclError> {
+        Ok(
+            match self.script_activation(src, evaluation, role, file, location)? {
+                ScriptStart::Run(activation, fatal_tail) => {
+                    let mut comp = self.run_activation(*activation);
+                    // Only a prefix that ran to completion reaches the parse
+                    // error: an error (or any non-`ok` completion) in an earlier
+                    // command is what C reports, the malformed tail never being
+                    // parsed at all.
+                    if comp.code == Code::Ok
+                        && let Some(tail) = fatal_tail
+                    {
+                        comp = self.raise_fatal_tail(tail);
+                    }
+                    // Crossing back out of a nested script is a frame boundary:
+                    // clear `ERR_ALREADY_LOGGED` so the enclosing command (the
+                    // `eval`/`[subst]`/proc call site) logs its own `invoked from
+                    // within` frame.
+                    if comp.code == Code::Error {
+                        self.clear_error_logged();
+                    }
+                    comp
+                }
+                ScriptStart::Done(completion) => completion,
+            },
+        )
+    }
+
+    /// Leave `src` for the command running now to push as an activation, which
+    /// `exit` settles when it completes, or at once where nothing of it runs.
+    pub(crate) fn enter_script(
+        &mut self,
+        src: &str,
+        evaluation: CommandEvaluation,
+        location: Option<crate::cmd_frames::FrameOrigin>,
+        exit: crate::exec::CommandExit,
+    ) -> Completion<Value> {
+        let location = location.map_or(
+            crate::cmd_frames::ScriptFrame::Eval,
+            crate::cmd_frames::ScriptFrame::Source,
+        );
+        let role = crate::exec::ActivationRole::Plain;
+        let start = self.script_activation(src, evaluation, role, None, location);
+        self.defer_script(start, exit)
+    }
+
+    /// The activation of a control command's body, or the completion of one
+    /// that does not run.
+    pub(crate) fn body_activation(
+        &mut self,
+        src: &str,
+        evaluation: CommandEvaluation,
+    ) -> Result<Box<crate::exec::Frame>, Completion<Value>> {
+        let role = crate::exec::ActivationRole::Plain;
+        let location = crate::cmd_frames::ScriptFrame::Eval;
+        match self.script_activation(src, evaluation, role, None, location) {
+            Ok(ScriptStart::Run(mut activation, fatal_tail)) => {
+                activation.set_fatal_tail(fatal_tail);
+                Ok(activation)
+            }
+            Ok(ScriptStart::Done(completion)) => Err(completion),
+            Err(error) => Err(crate::command::completion_from_tcl_error(error)),
+        }
+    }
+
+    fn defer_script(
+        &mut self,
+        start: Result<ScriptStart, TclError>,
+        exit: crate::exec::CommandExit,
+    ) -> Completion<Value> {
+        match start {
+            Ok(ScriptStart::Run(activation, fatal_tail)) => {
+                self.defer_activation(*activation, fatal_tail, exit);
+                ok(Value::empty())
+            }
+            Ok(ScriptStart::Done(completion)) => exit.settle(self, completion),
+            Err(error) => exit.settle(self, err(error.message)),
+        }
+    }
+
+    /// Compile what parses of `src` into the activation that runs it.
+    fn script_activation(
+        &mut self,
+        src: &str,
+        evaluation: CommandEvaluation,
+        role: crate::exec::ActivationRole,
+        file: Option<FileCompileInput<'_>>,
+        location: crate::cmd_frames::ScriptFrame,
+    ) -> Result<ScriptStart, TclError> {
         self.claim_number_grammar();
         self.reset_error_state_for_eval();
         if let Some(completion) = self.poll_cancellation() {
-            return Ok(completion);
+            return Ok(ScriptStart::Done(completion));
         }
         if let Some(file) = file
             && let Some(module) = self.restore_sourced_module(src, evaluation, file)
         {
-            return Ok(self.run_script_prefix(&module, src, evaluation, role, None, location));
+            return Ok(self.start_script_prefix(&module, src, evaluation, role, None, location));
         }
         // C parses one command immediately before evaluating it, so every
         // command ahead of a malformed one runs before the parse error is
@@ -14927,7 +14993,7 @@ impl Vm {
         } else {
             self.compile_cached(prefix, evaluation)?
         };
-        Ok(self.run_script_prefix(&module, prefix, evaluation, role, fatal_tail, location))
+        Ok(self.start_script_prefix(&module, prefix, evaluation, role, fatal_tail, location))
     }
 
     fn restore_sourced_module(
@@ -14961,7 +15027,7 @@ impl Vm {
         }
     }
 
-    fn run_script_prefix(
+    fn start_script_prefix(
         &mut self,
         module: &ModuleAsm,
         prefix: &str,
@@ -14969,26 +15035,14 @@ impl Vm {
         role: crate::exec::ActivationRole,
         fatal_tail: Option<FatalTail>,
         location: crate::cmd_frames::ScriptFrame,
-    ) -> Completion<Value> {
+    ) -> ScriptStart {
         let words = (evaluation == CommandEvaluation::Direct)
             .then(|| self.take_direct_words(prefix))
             .flatten();
-        let mut comp = self.run_current_module_as(module, role, words, location);
-        // Only a prefix that ran to completion reaches the parse error: an
-        // error (or any non-`ok` completion) in an earlier command is what C
-        // reports, the malformed tail never being parsed at all.
-        if comp.code == Code::Ok
-            && let Some(tail) = fatal_tail
-        {
-            comp = self.raise_fatal_tail(tail);
+        match self.module_activation(module, role, words, location) {
+            Ok(activation) => ScriptStart::Run(Box::new(activation), fatal_tail),
+            Err(refused) => ScriptStart::Done(refused),
         }
-        // Crossing back out of a nested script is a frame boundary: clear
-        // `ERR_ALREADY_LOGGED` so the enclosing command (the `eval`/`[subst]`/
-        // proc call site) logs its own `invoked from within` frame.
-        if comp.code == Code::Error {
-            self.clear_error_logged();
-        }
-        comp
     }
 
     /// What a release that compiles a script whole

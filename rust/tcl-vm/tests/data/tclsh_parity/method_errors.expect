@@ -1,0 +1,512 @@
+==== 8.4 file ====
+no coroutines
+==== 8.4 stdin ====
+no coroutines
+==== 8.5 file ====
+no coroutines
+==== 8.5 stdin ====
+no coroutines
+==== 8.6 file ====
+t1: 0 a::o
+t2: 0 a::o
+t3: 0 a::o
+loop: 0 end
+up: 0 uptail
+evalt: 0 a::o
+catcht: 0 a::o
+boom: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"o boom"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+errtail: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"my boom"|    invoked from within|"o errtail"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nx: 1 no next method implementation
+  no next method implementation|    while executing|"next"|    (class "::C" method "nx" line 1)|    invoked from within|"o nx"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+bad: 1 wrong # args: should be "o bad a b"
+  wrong # args: should be "o bad a b"|    while executing|"o bad 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+brk: 1 invoked "break" outside of a loop
+  invoked "break" outside of a loop|    (class "::C" method "brk" line 1)|    invoked from within|"o brk"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+long: 1 long
+  long|    while executing|"error long"|    (class "::C" method "avery_long_method_name_that_goes_on_and_on_past_the_limit_of..." line 1)|    invoked from within|"o avery_long_method_name_that_goes_on_and_on_past_the_limit_of_sixty_bytes"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+ctail: 1 ctail
+  ctail|    while executing|"error ctail"|    invoked from within|"C create p tail"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+cbad: 1 cbad
+  cbad|    while executing|"error cbad"|    (class "::C" constructor line 1)|    invoked from within|"C create p bad"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+ctok: 0 ::p
+p
+dbad: 1 dbad
+  dbad|    while executing|"error dbad"|    (class "::C" destructor line 1)|    invoked from within|"p destroy"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+dren: 0 
+nboom: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"next"|    (object "::o" method "boom" line 1)|    invoked from within|"o boom"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+own: 1 own
+  own|    while executing|"error own"|    (object "::o" method "own" line 1)|    invoked from within|"o own"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fe: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"next"|    (object "::o" method "boom" line 1)|    invoked from within|"o fe"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fx: 1 invalid command name "nosuch"
+  invalid command name "nosuch"|    while executing|"o fx"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fs: 0 9
+nse: 1 in
+  in|    while executing|"error in"|    (in namespace eval "::q" script line 1)|    invoked from within|"namespace eval ::q {error in}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsp: 1 missing "
+  missing "|    while executing|"set y ""|    (in namespace eval "::q" script line 2)|    invoked from within|"namespace eval ::q "set x 1\nset y \"abc""|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsi: 1 in
+  in|    while executing|"error in"|    (in namespace inscope "::q" script line 1)|    invoked from within|"namespace inscope ::q {error in}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nst: 1 tailcall can only be called from a proc, lambda or method
+  tailcall can only be called from a proc, lambda or method|    while executing|"tailcall set ::zz 5"|    (in namespace eval "::q" script line 1)|    invoked from within|"namespace eval ::q {tailcall set ::zz 5}"|    (procedure "nst" line 1)|    invoked from within|"nst"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsr: 2 deep
+cls: 1 indef
+  indef|    while executing|"error indef"|    (in definition script for class "::X" line 1)|    invoked from within|"oo::class create X {method m {} {error m}; error indef}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+T {o a} enter
+T {o a} 0 a::o leave
+trace: 0 a::o
+T {o t1} enter
+T {o t1} 0 {} leave
+tracet: 0 a::o
+T {oo2 a} enter
+T {oo2 a} 0 a::oo2 leave
+traces: 0 a::oo2
+T {oo2 a} enter
+T {oo2 a} 0 a::oo2 leave
+tracee: 1 traceerr
+  traceerr|    while executing|"error traceerr"|    (lambda term "args {error traceerr}" line 1)|    invoked from within|"apply {args {error traceerr}} {oo2 a} 0 {} leave"|    (leave trace on "oo2 a")|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+cor: 1 cbad
+  cbad|    while executing|"error cbad"|    (class "::C" constructor line 1)|    invoked from within|"C create dd bad"|    (lambda term "{} {C create dd bad}" line 1)|    invoked from within|"apply {{} {C create dd bad}}"|    invoked from within|"coroutine cc apply {{} {C create dd bad}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+del: 0 ll {} ldead
+sorted: 0 a b c
+info: 0 3
+nested: 0 401
+ldead
+a: 1 object deleted in constructor
+  object deleted in constructor|    while executing|"A new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+b: 1 x
+  x|    while executing|"error x"|    (class "::B" constructor line 1)|    invoked from within|"B new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+e: 1 x
+  x|    while executing|"error x"|    (class "::E" constructor line 1)|    invoked from within|"E new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+s: 1 x
+  x|    while executing|"error x"|    (class "::E" constructor line 1)|    invoked from within|"next"|    (class "::S" constructor line 1)|    invoked from within|"S new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+d: 1 dd
+  dd|    while executing|"error dd"|    (class "::D" destructor line 1)|    invoked from within|"d destroy"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+ren: 0 
+ldead dead dead dead d d d
+==== 8.6 stdin ====
+t1: 0 a::o
+t2: 0 a::o
+t3: 0 a::o
+loop: 0 end
+up: 0 uptail
+evalt: 0 a::o
+catcht: 0 a::o
+boom: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"o boom"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+errtail: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"my boom"|    invoked from within|"o errtail"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nx: 1 no next method implementation
+  no next method implementation|    while executing|"next"|    (class "::C" method "nx" line 1)|    invoked from within|"o nx"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+bad: 1 wrong # args: should be "o bad a b"
+  wrong # args: should be "o bad a b"|    while executing|"o bad 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+brk: 1 invoked "break" outside of a loop
+  invoked "break" outside of a loop|    (class "::C" method "brk" line 1)|    invoked from within|"o brk"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+long: 1 long
+  long|    while executing|"error long"|    (class "::C" method "avery_long_method_name_that_goes_on_and_on_past_the_limit_of..." line 1)|    invoked from within|"o avery_long_method_name_that_goes_on_and_on_past_the_limit_of_sixty_bytes"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+ctail: 1 ctail
+  ctail|    while executing|"error ctail"|    invoked from within|"C create p tail"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+cbad: 1 cbad
+  cbad|    while executing|"error cbad"|    (class "::C" constructor line 1)|    invoked from within|"C create p bad"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+ctok: 0 ::p
+p
+dbad: 1 dbad
+  dbad|    while executing|"error dbad"|    (class "::C" destructor line 1)|    invoked from within|"p destroy"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+dren: 0 
+nboom: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"next"|    (object "::o" method "boom" line 1)|    invoked from within|"o boom"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+own: 1 own
+  own|    while executing|"error own"|    (object "::o" method "own" line 1)|    invoked from within|"o own"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fe: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"next"|    (object "::o" method "boom" line 1)|    invoked from within|"o fe"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fx: 1 invalid command name "nosuch"
+  invalid command name "nosuch"|    while executing|"o fx"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fs: 0 9
+nse: 1 in
+  in|    while executing|"error in"|    (in namespace eval "::q" script line 1)|    invoked from within|"namespace eval ::q {error in}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsp: 1 missing "
+  missing "|    while executing|"set y ""|    (in namespace eval "::q" script line 2)|    invoked from within|"namespace eval ::q "set x 1\nset y \"abc""|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsi: 1 in
+  in|    while executing|"error in"|    (in namespace inscope "::q" script line 1)|    invoked from within|"namespace inscope ::q {error in}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nst: 1 tailcall can only be called from a proc, lambda or method
+  tailcall can only be called from a proc, lambda or method|    while executing|"tailcall set ::zz 5"|    (in namespace eval "::q" script line 1)|    invoked from within|"namespace eval ::q {tailcall set ::zz 5}"|    (procedure "nst" line 1)|    invoked from within|"nst"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsr: 2 deep
+cls: 1 indef
+  indef|    while executing|"error indef"|    (in definition script for class "::X" line 1)|    invoked from within|"oo::class create X {method m {} {error m}; error indef}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+T {o a} enter
+T {o a} 0 a::o leave
+trace: 0 a::o
+T {o t1} enter
+T {o t1} 0 {} leave
+tracet: 0 a::o
+T {oo2 a} enter
+T {oo2 a} 0 a::oo2 leave
+traces: 0 a::oo2
+T {oo2 a} enter
+T {oo2 a} 0 a::oo2 leave
+tracee: 1 traceerr
+  traceerr|    while executing|"error traceerr"|    (lambda term "args {error traceerr}" line 1)|    invoked from within|"apply {args {error traceerr}} {oo2 a} 0 {} leave"|    (leave trace on "oo2 a")|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+cor: 1 cbad
+  cbad|    while executing|"error cbad"|    (class "::C" constructor line 1)|    invoked from within|"C create dd bad"|    (lambda term "{} {C create dd bad}" line 1)|    invoked from within|"apply {{} {C create dd bad}}"|    invoked from within|"coroutine cc apply {{} {C create dd bad}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+del: 0 ll {} ldead
+sorted: 0 a b c
+info: 0 3
+nested: 0 401
+ldead
+a: 1 object deleted in constructor
+  object deleted in constructor|    while executing|"A new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+b: 1 x
+  x|    while executing|"error x"|    (class "::B" constructor line 1)|    invoked from within|"B new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+e: 1 x
+  x|    while executing|"error x"|    (class "::E" constructor line 1)|    invoked from within|"E new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+s: 1 x
+  x|    while executing|"error x"|    (class "::E" constructor line 1)|    invoked from within|"next"|    (class "::S" constructor line 1)|    invoked from within|"S new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+d: 1 dd
+  dd|    while executing|"error dd"|    (class "::D" destructor line 1)|    invoked from within|"d destroy"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+ren: 0 
+ldead dead dead dead d d d
+==== 9.0 file ====
+t1: 0 a::o
+t2: 0 a::o
+t3: 0 a::o
+loop: 0 end
+up: 0 uptail
+evalt: 0 a::o
+catcht: 0 a::o
+boom: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"o boom"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+errtail: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"my boom"|    invoked from within|"o errtail"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nx: 1 no next method implementation
+  no next method implementation|    while executing|"next"|    (class "::C" method "nx" line 1)|    invoked from within|"o nx"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+bad: 1 wrong # args: should be "o bad a b"
+  wrong # args: should be "o bad a b"|    while executing|"o bad 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+brk: 1 invoked "break" outside of a loop
+  invoked "break" outside of a loop|    (class "::C" method "brk" line 1)|    invoked from within|"o brk"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+long: 1 long
+  long|    while executing|"error long"|    (class "::C" method "avery_long_method_name_that_goes_on_and_on_past_the_limit_of..." line 1)|    invoked from within|"o avery_long_method_name_that_goes_on_and_on_past_the_limit_of_sixty_bytes"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+ctail: 1 ctail
+  ctail|    while executing|"error ctail"|    invoked from within|"C create p tail"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+cbad: 1 cbad
+  cbad|    while executing|"error cbad"|    (class "::C" constructor line 1)|    invoked from within|"C create p bad"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+ctok: 0 ::p
+p
+dbad: 1 dbad
+  dbad|    while executing|"error dbad"|    (class "::C" destructor line 1)|    invoked from within|"p destroy"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+dren: 0 
+nboom: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"next"|    (object "::o" method "boom" line 1)|    invoked from within|"o boom"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+own: 1 own
+  own|    while executing|"error own"|    (object "::o" method "own" line 1)|    invoked from within|"o own"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fe: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"next"|    (object "::o" method "boom" line 1)|    invoked from within|"o fe"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fx: 1 invalid command name "nosuch"
+  invalid command name "nosuch"|    while executing|"o fx"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fs: 0 9
+nse: 1 in
+  in|    while executing|"error in"|    (in namespace eval "::q" script line 1)|    invoked from within|"namespace eval ::q {error in}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsp: 1 missing "
+  missing "|    while executing|"set y ""|    (in namespace eval "::q" script line 2)|    invoked from within|"namespace eval ::q "set x 1\nset y \"abc""|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsi: 1 in
+  in|    while executing|"error in"|    (in namespace inscope "::q" script line 1)|    invoked from within|"namespace inscope ::q {error in}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nst: 1 tailcall can only be called from a proc, lambda or method
+  tailcall can only be called from a proc, lambda or method|    while executing|"tailcall set ::zz 5"|    (in namespace eval "::q" script line 1)|    invoked from within|"namespace eval ::q {tailcall set ::zz 5}"|    (procedure "nst" line 1)|    invoked from within|"nst"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsr: 2 deep
+cls: 1 indef
+  indef|    while executing|"error indef"|    (in definition script for class "::X" line 1)|    invoked from within|"oo::class create X {method m {} {error m}; error indef}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+T {o a} enter
+T {o a} 0 a::o leave
+trace: 0 a::o
+T {o t1} enter
+T {o t1} 0 {} leave
+tracet: 0 a::o
+T {oo2 a} enter
+T {oo2 a} 0 a::oo2 leave
+traces: 0 a::oo2
+T {oo2 a} enter
+T {oo2 a} 0 a::oo2 leave
+tracee: 1 traceerr
+  traceerr|    while executing|"error traceerr"|    (lambda term "args {error traceerr}" line 1)|    invoked from within|"apply {args {error traceerr}} {oo2 a} 0 a::oo2 leave"|    (leave trace on "oo2 a")|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+cor: 1 cbad
+  cbad|    while executing|"error cbad"|    (class "::C" constructor line 1)|    invoked from within|"C create dd bad"|    (lambda term "{} {C create dd bad}" line 1)|    invoked from within|"apply {{} {C create dd bad}}"|    invoked from within|"coroutine cc apply {{} {C create dd bad}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+del: 0 ll {} ldead
+sorted: 0 a b c
+info: 0 3
+nested: 0 401
+ldead
+a: 1 object deleted in constructor
+  object deleted in constructor|    while executing|"A new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+b: 1 x
+  x|    while executing|"error x"|    (class "::B" constructor line 1)|    invoked from within|"B new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+e: 1 x
+  x|    while executing|"error x"|    (class "::E" constructor line 1)|    invoked from within|"E new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+s: 1 x
+  x|    while executing|"error x"|    (class "::E" constructor line 1)|    invoked from within|"next"|    (class "::S" constructor line 1)|    invoked from within|"S new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+d: 1 dd
+  dd|    while executing|"error dd"|    (class "::D" destructor line 1)|    invoked from within|"d destroy"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+ren: 0 
+ldead dead dead dead d d d
+==== 9.0 stdin ====
+t1: 0 a::o
+t2: 0 a::o
+t3: 0 a::o
+loop: 0 end
+up: 0 uptail
+evalt: 0 a::o
+catcht: 0 a::o
+boom: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"o boom"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+errtail: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"my boom"|    invoked from within|"o errtail"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nx: 1 no next method implementation
+  no next method implementation|    while executing|"next"|    (class "::C" method "nx" line 1)|    invoked from within|"o nx"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+bad: 1 wrong # args: should be "o bad a b"
+  wrong # args: should be "o bad a b"|    while executing|"o bad 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+brk: 1 invoked "break" outside of a loop
+  invoked "break" outside of a loop|    (class "::C" method "brk" line 1)|    invoked from within|"o brk"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+long: 1 long
+  long|    while executing|"error long"|    (class "::C" method "avery_long_method_name_that_goes_on_and_on_past_the_limit_of..." line 1)|    invoked from within|"o avery_long_method_name_that_goes_on_and_on_past_the_limit_of_sixty_bytes"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+ctail: 1 ctail
+  ctail|    while executing|"error ctail"|    invoked from within|"C create p tail"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+cbad: 1 cbad
+  cbad|    while executing|"error cbad"|    (class "::C" constructor line 1)|    invoked from within|"C create p bad"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+ctok: 0 ::p
+p
+dbad: 1 dbad
+  dbad|    while executing|"error dbad"|    (class "::C" destructor line 1)|    invoked from within|"p destroy"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+dren: 0 
+nboom: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"next"|    (object "::o" method "boom" line 1)|    invoked from within|"o boom"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+own: 1 own
+  own|    while executing|"error own"|    (object "::o" method "own" line 1)|    invoked from within|"o own"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fe: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"next"|    (object "::o" method "boom" line 1)|    invoked from within|"o fe"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fx: 1 invalid command name "nosuch"
+  invalid command name "nosuch"|    while executing|"o fx"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fs: 0 9
+nse: 1 in
+  in|    while executing|"error in"|    (in namespace eval "::q" script line 1)|    invoked from within|"namespace eval ::q {error in}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsp: 1 missing "
+  missing "|    while executing|"set y ""|    (in namespace eval "::q" script line 2)|    invoked from within|"namespace eval ::q "set x 1\nset y \"abc""|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsi: 1 in
+  in|    while executing|"error in"|    (in namespace inscope "::q" script line 1)|    invoked from within|"namespace inscope ::q {error in}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nst: 1 tailcall can only be called from a proc, lambda or method
+  tailcall can only be called from a proc, lambda or method|    while executing|"tailcall set ::zz 5"|    (in namespace eval "::q" script line 1)|    invoked from within|"namespace eval ::q {tailcall set ::zz 5}"|    (procedure "nst" line 1)|    invoked from within|"nst"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsr: 2 deep
+cls: 1 indef
+  indef|    while executing|"error indef"|    (in definition script for class "::X" line 1)|    invoked from within|"oo::class create X {method m {} {error m}; error indef}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+T {o a} enter
+T {o a} 0 a::o leave
+trace: 0 a::o
+T {o t1} enter
+T {o t1} 0 {} leave
+tracet: 0 a::o
+T {oo2 a} enter
+T {oo2 a} 0 a::oo2 leave
+traces: 0 a::oo2
+T {oo2 a} enter
+T {oo2 a} 0 a::oo2 leave
+tracee: 1 traceerr
+  traceerr|    while executing|"error traceerr"|    (lambda term "args {error traceerr}" line 1)|    invoked from within|"apply {args {error traceerr}} {oo2 a} 0 a::oo2 leave"|    (leave trace on "oo2 a")|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+cor: 1 cbad
+  cbad|    while executing|"error cbad"|    (class "::C" constructor line 1)|    invoked from within|"C create dd bad"|    (lambda term "{} {C create dd bad}" line 1)|    invoked from within|"apply {{} {C create dd bad}}"|    invoked from within|"coroutine cc apply {{} {C create dd bad}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+del: 0 ll {} ldead
+sorted: 0 a b c
+info: 0 3
+nested: 0 401
+ldead
+a: 1 object deleted in constructor
+  object deleted in constructor|    while executing|"A new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+b: 1 x
+  x|    while executing|"error x"|    (class "::B" constructor line 1)|    invoked from within|"B new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+e: 1 x
+  x|    while executing|"error x"|    (class "::E" constructor line 1)|    invoked from within|"E new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+s: 1 x
+  x|    while executing|"error x"|    (class "::E" constructor line 1)|    invoked from within|"next"|    (class "::S" constructor line 1)|    invoked from within|"S new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+d: 1 dd
+  dd|    while executing|"error dd"|    (class "::D" destructor line 1)|    invoked from within|"d destroy"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+ren: 0 
+ldead dead dead dead d d d
+==== 9.1 file ====
+t1: 0 a::o
+t2: 0 a::o
+t3: 0 a::o
+loop: 0 end
+up: 0 uptail
+evalt: 0 a::o
+catcht: 0 a::o
+boom: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"o boom"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+errtail: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"my boom"|    invoked from within|"o errtail"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nx: 1 no next method implementation
+  no next method implementation|    while executing|"next"|    (class "::C" method "nx" line 1)|    invoked from within|"o nx"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+bad: 1 wrong # args: should be "o bad a b"
+  wrong # args: should be "o bad a b"|    while executing|"o bad 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+brk: 1 invoked "break" outside of a loop
+  invoked "break" outside of a loop|    (class "::C" method "brk" line 1)|    invoked from within|"o brk"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+long: 1 long
+  long|    while executing|"error long"|    (class "::C" method "avery_long_method_name_that_goes_on_and_on_past_the_limit_of..." line 1)|    invoked from within|"o avery_long_method_name_that_goes_on_and_on_past_the_limit_of_sixty_bytes"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+ctail: 1 ctail
+  ctail|    while executing|"error ctail"|    invoked from within|"C create p tail"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+cbad: 1 cbad
+  cbad|    while executing|"error cbad"|    (class "::C" constructor line 1)|    invoked from within|"C create p bad"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+ctok: 0 ::p
+p
+dbad: 1 dbad
+  dbad|    while executing|"error dbad"|    (class "::C" destructor line 1)|    invoked from within|"p destroy"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+dren: 0 
+nboom: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"next"|    (object "::o" method "boom" line 1)|    invoked from within|"o boom"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+own: 1 own
+  own|    while executing|"error own"|    (object "::o" method "own" line 1)|    invoked from within|"o own"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fe: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"next"|    (object "::o" method "boom" line 1)|    invoked from within|"o fe"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fx: 1 invalid command name "nosuch"
+  invalid command name "nosuch"|    while executing|"o fx"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fs: 0 9
+nse: 1 in
+  in|    while executing|"error in"|    (in namespace eval "::q" script line 1)|    invoked from within|"namespace eval ::q {error in}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsp: 1 missing "
+  missing "|    while executing|"set y ""|    (in namespace eval "::q" script line 2)|    invoked from within|"namespace eval ::q "set x 1\nset y \"abc""|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsi: 1 in
+  in|    while executing|"error in"|    (in namespace inscope "::q" script line 1)|    invoked from within|"namespace inscope ::q {error in}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nst: 1 tailcall can only be called from a proc, lambda or method
+  tailcall can only be called from a proc, lambda or method|    while executing|"tailcall set ::zz 5"|    (in namespace eval "::q" script line 1)|    invoked from within|"namespace eval ::q {tailcall set ::zz 5}"|    (procedure "nst" line 1)|    invoked from within|"nst"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsr: 2 deep
+cls: 1 indef
+  indef|    while executing|"error indef"|    (in definition script for class "::X" line 1)|    invoked from within|"oo::class create X {method m {} {error m}; error indef}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+T {o a} enter
+T {o a} 0 a::o leave
+trace: 0 a::o
+T {o t1} enter
+T {o t1} 0 {} leave
+tracet: 0 a::o
+T {oo2 a} enter
+T {oo2 a} 0 a::oo2 leave
+traces: 0 a::oo2
+T {oo2 a} enter
+T {oo2 a} 0 a::oo2 leave
+tracee: 1 traceerr
+  traceerr|    while executing|"error traceerr"|    (lambda term "args {error traceerr}" line 1)|    invoked from within|"apply {args {error traceerr}} {oo2 a} 0 {} leave"|    (leave trace on "oo2 a")|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+cor: 1 cbad
+  cbad|    while executing|"error cbad"|    (class "::C" constructor line 1)|    invoked from within|"C create dd bad"|    (lambda term "{} {C create dd bad}" line 1)|    invoked from within|"apply {{} {C create dd bad}}"|    invoked from within|"coroutine cc apply {{} {C create dd bad}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+del: 0 ll {} ldead
+sorted: 0 a b c
+info: 0 3
+nested: 0 401
+ldead
+a: 1 object deleted in constructor
+  object deleted in constructor|    while executing|"A new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+b: 1 x
+  x|    while executing|"error x"|    (class "::B" constructor line 1)|    invoked from within|"B new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+e: 1 x
+  x|    while executing|"error x"|    (class "::E" constructor line 1)|    invoked from within|"E new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+s: 1 x
+  x|    while executing|"error x"|    (class "::E" constructor line 1)|    invoked from within|"next"|    (class "::S" constructor line 1)|    invoked from within|"S new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+d: 1 dd
+  dd|    while executing|"error dd"|    (class "::D" destructor line 1)|    invoked from within|"d destroy"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+ren: 0 
+ldead dead dead dead d d d
+==== 9.1 stdin ====
+t1: 0 a::o
+t2: 0 a::o
+t3: 0 a::o
+loop: 0 end
+up: 0 uptail
+evalt: 0 a::o
+catcht: 0 a::o
+boom: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"o boom"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+errtail: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"my boom"|    invoked from within|"o errtail"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nx: 1 no next method implementation
+  no next method implementation|    while executing|"next"|    (class "::C" method "nx" line 1)|    invoked from within|"o nx"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+bad: 1 wrong # args: should be "o bad a b"
+  wrong # args: should be "o bad a b"|    while executing|"o bad 1"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+brk: 1 invoked "break" outside of a loop
+  invoked "break" outside of a loop|    (class "::C" method "brk" line 1)|    invoked from within|"o brk"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+long: 1 long
+  long|    while executing|"error long"|    (class "::C" method "avery_long_method_name_that_goes_on_and_on_past_the_limit_of..." line 1)|    invoked from within|"o avery_long_method_name_that_goes_on_and_on_past_the_limit_of_sixty_bytes"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+ctail: 1 ctail
+  ctail|    while executing|"error ctail"|    invoked from within|"C create p tail"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+cbad: 1 cbad
+  cbad|    while executing|"error cbad"|    (class "::C" constructor line 1)|    invoked from within|"C create p bad"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+ctok: 0 ::p
+p
+dbad: 1 dbad
+  dbad|    while executing|"error dbad"|    (class "::C" destructor line 1)|    invoked from within|"p destroy"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+
+dren: 0 
+nboom: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"next"|    (object "::o" method "boom" line 1)|    invoked from within|"o boom"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+own: 1 own
+  own|    while executing|"error own"|    (object "::o" method "own" line 1)|    invoked from within|"o own"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fe: 1 boom
+  boom|    while executing|"error boom"|    (class "::C" method "boom" line 1)|    invoked from within|"next"|    (object "::o" method "boom" line 1)|    invoked from within|"o fe"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fx: 1 invalid command name "nosuch"
+  invalid command name "nosuch"|    while executing|"o fx"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+fs: 0 9
+nse: 1 in
+  in|    while executing|"error in"|    (in namespace eval "::q" script line 1)|    invoked from within|"namespace eval ::q {error in}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsp: 1 missing "
+  missing "|    while executing|"set y ""|    (in namespace eval "::q" script line 2)|    invoked from within|"namespace eval ::q "set x 1\nset y \"abc""|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsi: 1 in
+  in|    while executing|"error in"|    (in namespace inscope "::q" script line 1)|    invoked from within|"namespace inscope ::q {error in}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nst: 1 tailcall can only be called from a proc, lambda or method
+  tailcall can only be called from a proc, lambda or method|    while executing|"tailcall set ::zz 5"|    (in namespace eval "::q" script line 1)|    invoked from within|"namespace eval ::q {tailcall set ::zz 5}"|    (procedure "nst" line 1)|    invoked from within|"nst"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+nsr: 2 deep
+cls: 1 indef
+  indef|    while executing|"error indef"|    (in definition script for class "::X" line 1)|    invoked from within|"oo::class create X {method m {} {error m}; error indef}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+T {o a} enter
+T {o a} 0 a::o leave
+trace: 0 a::o
+T {o t1} enter
+T {o t1} 0 {} leave
+tracet: 0 a::o
+T {oo2 a} enter
+T {oo2 a} 0 a::oo2 leave
+traces: 0 a::oo2
+T {oo2 a} enter
+T {oo2 a} 0 a::oo2 leave
+tracee: 1 traceerr
+  traceerr|    while executing|"error traceerr"|    (lambda term "args {error traceerr}" line 1)|    invoked from within|"apply {args {error traceerr}} {oo2 a} 0 {} leave"|    (leave trace on "oo2 a")|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+cor: 1 cbad
+  cbad|    while executing|"error cbad"|    (class "::C" constructor line 1)|    invoked from within|"C create dd bad"|    (lambda term "{} {C create dd bad}" line 1)|    invoked from within|"apply {{} {C create dd bad}}"|    invoked from within|"coroutine cc apply {{} {C create dd bad}}"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+del: 0 ll {} ldead
+sorted: 0 a b c
+info: 0 3
+nested: 0 401
+ldead
+a: 1 object deleted in constructor
+  object deleted in constructor|    while executing|"A new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+b: 1 x
+  x|    while executing|"error x"|    (class "::B" constructor line 1)|    invoked from within|"B new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+e: 1 x
+  x|    while executing|"error x"|    (class "::E" constructor line 1)|    invoked from within|"E new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+s: 1 x
+  x|    while executing|"error x"|    (class "::E" constructor line 1)|    invoked from within|"next"|    (class "::S" constructor line 1)|    invoked from within|"S new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+d: 1 dd
+  dd|    while executing|"error dd"|    (class "::D" destructor line 1)|    invoked from within|"d destroy"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+ren: 0 
+ldead dead dead dead d d d

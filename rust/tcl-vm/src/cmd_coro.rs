@@ -519,6 +519,11 @@ pub(crate) fn request_yieldto(vm: &mut Vm, words: &[Value]) -> Result<(), Comple
     Ok(())
 }
 
+/// Whether a coroutine is running.
+pub(crate) fn in_coroutine(vm: &Vm) -> bool {
+    !vm.coro.stack.is_empty()
+}
+
 /// `yield ?value?` — suspend the current coroutine.
 fn cmd_yield(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if args.len() > 1 {
