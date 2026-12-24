@@ -134,8 +134,9 @@ pub enum PerItemFallback {
     DeclaredTargets,
     /// The document invokes a definer only the workspace's packs declare.
     /// The shell reads the un-overlaid store (`per_item_setup`),
-    /// where that command has no definition-body grammar, so the class it
-    /// makes — and every member its body declares — would be invisible;
+    /// where that command has no definition-body grammar and creates no
+    /// command, so the class it makes — and every member its body declares —
+    /// or the command it creates would be invisible;
     /// the full path reads the overlaid store, until the per-body memo key
     /// carries the pack overlay.
     PackDefiner,
@@ -422,6 +423,15 @@ impl Analyser {
         // decomposition can't reproduce byte-for-byte.
         if let Err(fallback) = self.fill_deferred_bodies(source, dialect, body_fn) {
             return *fallback;
+        }
+
+        // A pack's definer inside a body, which the shell walk did not enter.
+        if self.pack_overlay != 0
+            && (self.result.command_invocations.iter())
+                .any(|invocation| self.is_pack_definer(&invocation.name))
+        {
+            self.per_item_fallback = Some(PerItemFallback::PackDefiner);
+            return self.fresh_full_analyse(source, dialect);
         }
 
         // Tk activation, completed.  `result.package_requires` is now the whole

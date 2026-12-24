@@ -2199,23 +2199,36 @@ impl Analyser {
     }
 
     /// Note, in the per-item shell walk, a definer only the workspace's packs
-    /// declare: the shell reads the un-overlaid store, where `cmd_name` has no
-    /// definition-body grammar, while the walk's own generation (the overlaid
-    /// one) gives it one. The per-item analysis then takes the full path
-    /// ([`super::per_item::PerItemFallback::PackDefiner`]), so the class the
-    /// definer makes is not lost.
+    /// declare ([`Self::is_pack_definer`]). The per-item analysis then takes the
+    /// full path ([`super::per_item::PerItemFallback::PackDefiner`]), so the
+    /// class or command the definer makes is not lost.
     fn note_pack_definer(&mut self, cmd_name: &str) {
-        if self.defer_proc_bodies
-            && self.pack_overlay != 0
-            && self.definition_grammar(cmd_name).is_none()
-            && self
-                .analysis_context()
-                .commands()
-                .get(cmd_name)
-                .is_some_and(|spec| spec.definition_body.is_some())
-        {
+        if self.defer_proc_bodies && self.is_pack_definer(cmd_name) {
             self.pack_definer_seen = true;
         }
+    }
+
+    /// Whether `cmd_name` makes a class or a command by the workspace's packs
+    /// alone: the un-overlaid store the per-item walk reads has no
+    /// definition-body grammar and no created name for it, and the walk's own
+    /// generation (the overlaid one) has.
+    pub(super) fn is_pack_definer(&self, cmd_name: &str) -> bool {
+        let creates = |spec: &tcl_registry::CommandSpec| {
+            spec.defines_command_at.is_some()
+                || (spec.subcommands.iter()).any(|sub| sub.defines_command_at.is_some())
+        };
+        if self.pack_overlay == 0 {
+            return false;
+        }
+        let context = self.analysis_context();
+        let Some(spec) = context.commands().get(cmd_name) else {
+            return false;
+        };
+        (spec.definition_body.is_some() && self.definition_grammar(cmd_name).is_none())
+            || (creates(spec)
+                && !(self.registry.as_deref())
+                    .and_then(|registry| registry.get(cmd_name))
+                    .is_some_and(creates))
     }
 
     /// [`Self::resolve_analyser_hook`] plus the traits and the first operand

@@ -1456,7 +1456,8 @@ pub struct Analyser {
     pub defer_proc_bodies: bool,
     /// Set by the per-item shell walk when it meets a definer only the
     /// workspace's packs declare — a command whose overlaid spec carries a
-    /// definition-body grammar the un-overlaid store the shell reads lacks —
+    /// definition-body grammar or a created name the un-overlaid store the
+    /// shell reads lacks —
     /// so [`Self::analyse_per_item_with`] takes the full path
     /// ([`super::per_item::PerItemFallback::PackDefiner`]).
     pub(super) pack_definer_seen: bool,
