@@ -346,21 +346,31 @@ pub(super) enum SourceHandleKey {
     Native(tcl_syntax::naming::NativeVariableRootGeometry),
     Logical(ByteCommandSlot),
 }
-/// The argument that names the object a factory call makes: `Some(None)` when
-/// the class names it (`Cls new`), `None` when the call makes no object.
+/// What names the object a factory call makes.
+enum ObjectName {
+    /// The argument at this ordinal.
+    Argument(usize),
+    /// The class itself (`Cls new`).
+    Generated,
+}
+/// `None` when the call makes no object.
 fn naming_operand(
     descriptor: &tcl_registry::CommandSpec,
     arguments: &[SourceAdviceWord],
-) -> Option<Option<usize>> {
+) -> Option<ObjectName> {
     if let Some(ordinal) = descriptor.creates_instance_at {
-        return Some(Some(usize::from(ordinal)));
+        return Some(ObjectName::Argument(usize::from(ordinal)));
     }
     let keyword = arguments.first()?.value.as_deref()?;
     descriptor
         .manufacturer_methods
         .iter()
         .find(|method| method.keyword.as_bytes() == keyword)
-        .map(|method| method.names_instance_at.map(usize::from))
+        .map(|method| {
+            method
+                .names_instance_at
+                .map_or(ObjectName::Generated, |at| ObjectName::Argument(at.into()))
+        })
 }
 impl AdviceGraph {
     fn slot_is_free(&self, slot: &ByteCommandSlot) -> bool {
@@ -586,8 +596,10 @@ impl AdviceInvocationContext<'_> {
             return None;
         }
         let name = match naming_operand(descriptor, invocation.arguments)? {
-            Some(ordinal) => Some(invocation.arguments.get(ordinal)?.input.as_ref()?.clone()),
-            None => None,
+            ObjectName::Argument(ordinal) => {
+                Some(invocation.arguments.get(ordinal)?.input.as_ref()?.clone())
+            }
+            ObjectName::Generated => None,
         };
         let slot = match &name {
             Some(name) => Some(graph.instance_key(name.bytes())?),

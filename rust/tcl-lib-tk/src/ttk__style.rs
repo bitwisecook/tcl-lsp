@@ -27,7 +27,9 @@ fn theme_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
     let script = match args {
         ["settings", _, _] => Some(2),
         ["create", _, options @ ..] => options
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .position(|pair| pair[0] == "-settings")
             .map(|pair| 2 * pair + 3),
         _ => None,

@@ -488,3 +488,41 @@ fn issue_3137_a_ttk_theme_settings_script_is_code() {
         );
     }
 }
+
+/// A quoted `if` script reads the names each release's lexer ends: tclsh
+/// 8.4.20 to 9.1.0 print `3` for the colon run, and 8.4.20 prints `3` and the
+/// second letter for the Arabic name.
+#[test]
+fn issue_2996_a_store_a_quoted_script_reads_is_kept() {
+    let colon_run = "namespace eval a {}\nproc p {} {set a:::b 3; if 1 \"puts \\$a:::b\"}\np\n";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let output = optimised(dialect, colon_run);
+        assert!(output.contains("set a:::b 3"), "{dialect}: {output}");
+    }
+    let arabic = "proc p {} {set \u{645} 3; if 1 \"puts \\$\u{645}\u{62a}\"}\np\n";
+    let output = optimised("tcl8.4", arabic);
+    assert!(output.contains("set \u{645} 3"), "{output}");
+}
+
+/// The unread file may replace `set`, or read `s` through `peek`.
+#[test]
+fn issue_2953_a_store_after_an_unread_source_is_kept() {
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+        let output = optimised(
+            dialect,
+            "source lib.tcl\nproc p {} {set s 1; set s 2; peek}\np\n",
+        );
+        assert!(output.contains("set s 1"), "{dialect}: {output}");
+    }
+}
+
+/// Past the widest integer `incr` answers differently from the inline
+/// opcode on some releases, so neither step is folded to one value.
+#[test]
+fn issue_2933_an_increment_past_the_wide_edge_is_not_folded() {
+    let source = "proc step {} {\n set n 9223372036854775807\n incr n\n return $n\n}\nputs [step]\n";
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+        let output = optimised(dialect, source);
+        assert!(output.contains("puts [step]"), "{dialect}: {output}");
+    }
+}

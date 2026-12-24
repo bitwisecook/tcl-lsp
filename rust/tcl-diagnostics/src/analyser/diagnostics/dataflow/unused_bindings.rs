@@ -188,8 +188,7 @@ impl Analyser {
             ) {
                 continue;
             }
-            let var = fu.ssa.written_name(symbol);
-            let var = var.as_str();
+            let var = &*fu.ssa.written_name(symbol);
             // Namespace storage is visible beyond this unit. Local keys with
             // qualified-looking labels do not acquire namespace membership.
             if written_namespace_storage(cell_name, var) || written_object_storage(cell_name) {

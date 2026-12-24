@@ -61,8 +61,7 @@ impl Analyser {
                     {
                         continue;
                     }
-                    let name = fu.ssa.written_name(symbol);
-                    let name = name.as_str();
+                    let name = &*fu.ssa.written_name(symbol);
                     let span = if logical {
                         let Some(cell) = fu.ssa.cell_key(symbol) else {
                             continue;
