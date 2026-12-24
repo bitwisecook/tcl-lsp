@@ -403,7 +403,8 @@ impl<'a> ConstrainedScripts<'a> {
         }
         let registry = analyser.profile_registry();
         let guards = Guards::new(analyser, registry.facts(), self, frame);
-        constraints.any(|guard| guards.may_rest_on(guard, name))
+        constraints
+            .any(|guard| guards.may_rest_on(guard, name) || guards.may_be_set_with(guard, name))
     }
 }
 
@@ -450,6 +451,55 @@ impl<'a> Guards<'a> {
             substituted: !spelled.starts_with('{'),
         };
         self.admits(&text, true, &read, guard.start(), 0) == Says::MayBeSet
+    }
+
+    /// Whether what decides that `name` is set also decides whether `guard`
+    /// admits: a branch that asks for the constraint, or for what its value
+    /// asks for, or that registers it too.
+    fn may_be_set_with(&self, guard: Span, name: &str) -> bool {
+        let at = guard.start();
+        let index = self.index();
+        let registrations: Vec<_> = self
+            .slice(guard)
+            .split(|c: char| !is_constraint_char(c))
+            .filter(|constraint| !constraint.is_empty())
+            .map(|constraint| {
+                let made = self.registrations(constraint, at, self.is_deferred(at));
+                (constraint, made)
+            })
+            .collect();
+        let decides = |scope: usize| {
+            let Scope {
+                command, namespace, ..
+            } = &index.scopes[scope];
+            let asked = self.span_uses(*command, Skip::Body(Some(scope)), false, namespace);
+            registrations.iter().any(|(constraint, made)| {
+                asked.constraints.contains(*constraint)
+                    || made.iter().any(|&(id, _)| {
+                        index
+                            .scopes_of(index.definers[id].scope)
+                            .any(|other| other == scope)
+                            || !asked.names.is_disjoint(&self.definer_rests_on(id).exact)
+                    })
+            })
+        };
+        self.read_at(name, at).iter().any(|name| {
+            self.writers_before(name, at).into_iter().any(|id| {
+                let writer = &index.definers[id];
+                let removed = index
+                    .by_variable
+                    .get(name)
+                    .into_iter()
+                    .flatten()
+                    .any(|&id| {
+                        let other = &index.definers[id];
+                        other.role == Role::Destroyer
+                            && other.is_sure()
+                            && (writer.start()..at).contains(&other.start())
+                    });
+                !removed && index.scopes_of(writer.scope).any(decides)
+            })
+        })
     }
 
     /// Whether `name` is the procedure's own, which no guard registered
@@ -2653,6 +2703,11 @@ impl Index {
         })
     }
 
+    /// `scope` and those around it, nearest first.
+    fn scopes_of(&self, scope: Option<usize>) -> impl Iterator<Item = usize> {
+        std::iter::successors(scope, |&scope| self.scopes[scope].parent)
+    }
+
     /// The definer of the procedure `scope` is in.
     fn procedure_of(&self, scope: Option<usize>) -> Option<usize> {
         scope.and_then(|scope| self.scopes[scope].procedure)
@@ -2959,8 +3014,9 @@ pub(super) fn base(name: &str) -> &str {
 }
 
 fn is_constraint_name(name: &str) -> bool {
-    !name.is_empty()
-        && name
-            .chars()
-            .all(|c| c.is_alphanumeric() || matches!(c, '_' | ':' | '.'))
+    !name.is_empty() && name.chars().all(is_constraint_char)
+}
+
+fn is_constraint_char(c: char) -> bool {
+    c.is_alphanumeric() || matches!(c, '_' | ':' | '.')
 }

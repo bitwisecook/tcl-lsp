@@ -28,6 +28,8 @@ use super::{
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
 use std::collections::HashSet;
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 use tcl_registry::value_transfer::{Existence, FactView};
@@ -365,7 +367,8 @@ impl Analyser {
                         || params.contains(base)
                         || ctx.scope_aliases.contains(base)
                         || ctx.extra_known_defined.contains(base)
-                        || ctx.supp.suppresses(base))
+                        || ctx.supp.suppresses(base)
+                        || self.writes_computed_element(fu, base))
                 {
                     continue;
                 }
@@ -450,6 +453,26 @@ impl Analyser {
                     Severity::Warning,
                 ));
         }
+    }
+
+    /// Whether a statement of `fu` names an element of `array` whose key it
+    /// computes, as `set a($n) 1` does. SSA defines no element for it.
+    fn writes_computed_element(&self, fu: &tcl_unit::api::FunctionUnit, array: &str) -> bool {
+        fu.cfg.blocks.values().any(|block| {
+            let condition = match block.terminator {
+                Some(Terminator::Branch { span, .. }) => span,
+                _ => None,
+            };
+            block
+                .statements
+                .iter()
+                .map(Statement::span)
+                .chain(condition)
+                .filter_map(|span| {
+                    super::super::helpers::source_slice(&self.source, fu.abs_span(span))
+                })
+                .any(|text| names_computed_element(&text, array))
+        })
     }
 
     /// Where the text at `span` first reads the value of `var` while it is not
@@ -1006,6 +1029,20 @@ fn suppress_declared_read_warnings(
     });
 }
 
+/// Whether `text` spells `array(…)` with a computed key, other than to read it.
+fn names_computed_element(text: &str, array: &str) -> bool {
+    text.match_indices(array).any(|(at, _)| {
+        let before = text[..at].chars().next_back();
+        let key = text[at + array.len()..]
+            .strip_prefix('(')
+            .and_then(|rest| rest.split_once(')'))
+            .map(|(key, _)| key);
+        !before.is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '$'))
+            && !text[..at].ends_with("${")
+            && key.is_some_and(|key| key.contains(['$', '[']))
+    })
+}
+
 /// Whether the read at `use_site` follows a write of the same name that the
 /// SSA form keyed to another storage. The walk stops placing names in a frame
 /// after a statement it knows to fail, and the read is keyed by its spelling.
@@ -1043,13 +1080,10 @@ fn written_under_another_key(
 }
 
 /// Whether `stmt` is a loop whose body the CFG keeps as text.
-fn is_opaque_loop(
-    stmt: &tcl_binding::command_binding::ir::Statement,
-    registry: tcl_registry::facts::FactView<'_>,
-) -> bool {
+fn is_opaque_loop(stmt: &Statement, registry: tcl_registry::facts::FactView<'_>) -> bool {
     matches!(
         stmt,
-        tcl_binding::command_binding::ir::Statement::Barrier { command, args, .. }
+        Statement::Barrier { command, args, .. }
             if spelled_reads::is_loop(
                 command,
                 &args.iter().map(String::as_str).collect::<Vec<_>>(),
@@ -1059,7 +1093,7 @@ fn is_opaque_loop(
 }
 
 /// Synthetic effect statements have no original argv for a diagnostic anchor.
-fn statement_is_synthetic_effect(stmt: &tcl_binding::command_binding::ir::Statement) -> bool {
+fn statement_is_synthetic_effect(stmt: &Statement) -> bool {
     stmt.synthetic_marker().is_some()
 }
 
@@ -1067,7 +1101,7 @@ fn statement_is_synthetic_effect(stmt: &tcl_binding::command_binding::ir::Statem
 /// owns the name in its own frame. This proves no executed store or successor
 /// value. Opaque foreign bodies retain their separate lexical suppression.
 pub(super) fn barrier_body_locally_sets(
-    stmt: Option<&tcl_binding::command_binding::ir::Statement>,
+    stmt: Option<&Statement>,
     var: &str,
     source: &str,
     analysis: &crate::analyser::AnalysisResult,
@@ -1088,10 +1122,7 @@ pub(super) fn barrier_body_locally_sets(
     {
         return false;
     }
-    if !matches!(
-        stmt,
-        Some(tcl_binding::command_binding::ir::Statement::Barrier { .. })
-    ) {
+    if !matches!(stmt, Some(Statement::Barrier { .. })) {
         return false;
     }
     let Some(words) =
@@ -1143,7 +1174,7 @@ pub(super) fn barrier_body_locally_sets(
 /// or a `[...]` command substitution inside an assignment / argument).
 /// Such a reference is not a value read, so it must not raise W210.
 fn existence_query_cells(
-    stmt: &tcl_binding::command_binding::ir::Statement,
+    stmt: &Statement,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
@@ -1183,19 +1214,19 @@ fn existence_query_cells(
 /// Variables an existence query inside a fused expression statement names
 /// (`set flag [expr {![info exists X]}]`): no value read either.
 fn expression_existence_cells(
-    stmt: &tcl_binding::command_binding::ir::Statement,
+    stmt: &Statement,
     parent: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
     metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
 ) -> Vec<tcl_names::variable::VariableCellKey> {
     use tcl_expr::ast::ExprNode;
-    let (tcl_binding::command_binding::ir::Statement::AssignExpr {
+    let (Statement::AssignExpr {
         expr,
         expr_base: Some(base),
         ..
     }
-    | tcl_binding::command_binding::ir::Statement::ExprEval {
+    | Statement::ExprEval {
         expr,
         expr_base: Some(base),
         ..
@@ -1240,7 +1271,7 @@ fn expression_existence_cells(
 /// the registry declares `DESTROYS_VARIABLE` names it. Destroying is no read,
 /// so the host statement has no read-before-set of that name.
 fn substitution_unbinds(
-    stmt: &tcl_binding::command_binding::ir::Statement,
+    stmt: &Statement,
     var: &str,
     fu: &tcl_unit::api::FunctionUnit,
     registry: tcl_registry::facts::FactView<'_>,
@@ -1274,7 +1305,7 @@ fn substitution_unbinds(
 /// True when a read of `var` is the word of an existence query in the
 /// statement itself (`info exists var`), which W210 never reports.
 fn is_existence_query_word(
-    stmt_opt: Option<&tcl_binding::command_binding::ir::Statement>,
+    stmt_opt: Option<&Statement>,
     cell: &tcl_names::variable::VariableCellKey,
     exists_guards: &[super::super::helpers::ExistenceGuard],
     fu: &tcl_unit::api::FunctionUnit,
@@ -1320,17 +1351,16 @@ fn is_existence_query_word(
 /// `lappend`/`dict set`/`append`) that defines `var`, or an `incr` of its own
 /// target (which initialises an unset var to 0 in Tcl 8.5+).
 fn use_site_safe_initialises(
-    stmt: Option<&tcl_binding::command_binding::ir::Statement>,
+    stmt: Option<&Statement>,
     fu: &tcl_unit::api::FunctionUnit,
     use_site: &tcl_lowering::def_use::UseSite,
     cell: &tcl_names::variable::VariableCellKey,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let safe = match stmt {
-        Some(
-            tcl_binding::command_binding::ir::Statement::Call { safe_on_uninit, .. }
-            | tcl_binding::command_binding::ir::Statement::Incr { safe_on_uninit, .. },
-        ) => *safe_on_uninit,
+        Some(Statement::Call { safe_on_uninit, .. } | Statement::Incr { safe_on_uninit, .. }) => {
+            *safe_on_uninit
+        }
         _ => false,
     };
     if !safe || use_site.kind != tcl_lowering::def_use::UseKind::VariableName {
