@@ -2348,6 +2348,37 @@ fn protected_scripts(registry: &CommandRegistry, lookup: &str, args: &[&str]) ->
     })
 }
 
+/// The arguments of a command that are bodies it runs in this frame while it
+/// runs. `literal` gives the fixed text of an argument.
+fn frame_bodies<'a>(
+    registry: &CommandRegistry,
+    lookup: &str,
+    args: &[&str],
+    literal: impl Fn(usize) -> Option<&'a str>,
+) -> Vec<usize> {
+    // `interp eval child` runs its script over another interpreter's variables.
+    let elsewhere = registry
+        .resolve_call(lookup, args, None)
+        .is_some_and(|call| {
+            let interpreter = call
+                .sub
+                .map_or(call.spec.body_interpreter, |sub| sub.body_interpreter)
+                .resolve_with(literal);
+            matches!(interpreter, tcl_registry::InterpreterScope::Named(_))
+        });
+    if elsewhere {
+        return Vec::new();
+    }
+    let mut bodies = registry.plain_body_arg_indices(lookup, args);
+    // `namespace code` and `after` keep the script for later.
+    bodies.retain(|&index| {
+        registry
+            .script_timing(lookup, args, index, registry.own_surface_query())
+            .is_none_or(|timing| timing == tcl_registry::ScriptTiming::SameInvocation)
+    });
+    bodies
+}
+
 /// Descend the scripts a recovered command runs in this frame: a protected
 /// script, any other plain body (`if`, `foreach`, `time`), the words `eval`
 /// and `uplevel 0` join, and the command regions of a `subst` template. Any
@@ -2407,27 +2438,8 @@ fn walk_frame_scripts(
     let mut bodies = if unresolved {
         Vec::new()
     } else {
-        registry.plain_body_arg_indices(lookup, args)
+        frame_bodies(registry, lookup, args, |index| written(index)?.literal())
     };
-    // `namespace code` and `after` keep the script for later.
-    bodies.retain(|&index| {
-        registry
-            .script_timing(lookup, args, index, registry.own_surface_query())
-            .is_none_or(|timing| timing == tcl_registry::ScriptTiming::SameInvocation)
-    });
-    // `interp eval child` runs it over the variables of another interpreter.
-    let elsewhere = registry
-        .resolve_call(lookup, args, None)
-        .is_some_and(|call| {
-            let interpreter = call
-                .sub
-                .map_or(call.spec.body_interpreter, |sub| sub.body_interpreter)
-                .resolve_with(|index| written(index)?.literal());
-            matches!(interpreter, tcl_registry::InterpreterScope::Named(_))
-        });
-    if elsewhere {
-        bodies.clear();
-    }
     bodies.extend(&protected);
     // A clause list is recognised by its shape, so it is asked about the value
     // the word has; one that is not known is taken to be a well-formed list.

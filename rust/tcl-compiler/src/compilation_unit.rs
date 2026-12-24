@@ -501,7 +501,7 @@ pub struct ModuleTraceFacts<'a> {
     pub traced_variables: &'a BTreeSet<String>,
     /// [`crate::ir::Module::has_dynamic_variable_trace`].
     pub has_dynamic_variable_trace: bool,
-    /// [`crate::ir::Module::has_computed_variable_trace`].
+    /// Whether [`crate::ir::Module::computed_variable_traces`] counts any.
     pub has_computed_variable_trace: bool,
     /// [`crate::ir::Module::deferred_writes`]: the names the module's
     /// callback scripts write. The value lattices read it beside the traced
@@ -632,7 +632,7 @@ impl<'a> ModuleTraceFacts<'a> {
         Self {
             traced_variables: &module.traced_variables,
             has_dynamic_variable_trace: module.has_dynamic_variable_trace,
-            has_computed_variable_trace: module.has_computed_variable_trace,
+            has_computed_variable_trace: module.computed_variable_traces > 0,
             deferred_writes: &module.deferred_writes,
         }
     }

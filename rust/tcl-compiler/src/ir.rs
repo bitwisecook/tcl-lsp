@@ -2219,10 +2219,10 @@ pub struct Module {
     /// potentially traced. Also set for a trace on a link to a variable of
     /// another frame (`upvar 1 $n v; trace add variable v ...`).
     pub has_dynamic_variable_trace: bool,
-    /// The part of [`Self::has_dynamic_variable_trace`] where the name itself
-    /// is computed. Taint asks this one: a trace on a link says that some
+    /// How many of the traces behind [`Self::has_dynamic_variable_trace`]
+    /// compute the name itself. Taint asks this one: a trace on a link says that some
     /// variable has a handler, not that every value is untrusted.
-    pub has_computed_variable_trace: bool,
+    pub computed_variable_traces: usize,
     /// The variables the scripts the module stores as callbacks write — see
     /// [`DeferredWrites`]. Populated after lowering, beside
     /// [`Self::traced_variables`].

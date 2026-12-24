@@ -2932,7 +2932,7 @@ fn irule3002_name_position_safe(
 /// *before* the trace was installed.
 ///
 /// Uses [`crate::ir::Module::traced_variables`] /
-/// [`crate::ir::Module::has_computed_variable_trace`] — the same
+/// [`crate::ir::Module::computed_variable_traces`] — the same
 /// flow-insensitive, whole-module over-approximation (the same "traced
 /// anywhere ⇒ traced everywhere, for the module's lifetime" rule already
 /// applied to the optimiser's constant-fold trust gate via

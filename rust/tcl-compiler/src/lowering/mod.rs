@@ -5694,7 +5694,7 @@ fn populate_variable_trace_facts(
             }
         } else {
             module.has_dynamic_variable_trace = true;
-            module.has_computed_variable_trace = true;
+            module.computed_variable_traces += 1;
         }
     }
 }

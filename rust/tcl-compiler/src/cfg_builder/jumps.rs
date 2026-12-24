@@ -37,6 +37,7 @@ use super::global_write_info::BodySubstitutions;
 use super::upvar_info::UpvarInfo;
 use super::{CfgBuilder, CfgCommandClasses, ModuleCommandBindings, Script, Span, Statement};
 use crate::ir_helpers::CommandWord;
+use crate::signature_scan::arity::is_variadic_formal_name;
 
 /// Which jumps of the loop around it a command may make.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -179,6 +180,7 @@ impl CfgCommandClasses {
             ReturnDecoding::Unknown(_)
                 if (0..args.len()).any(|at| {
                     args.literal_at(at)
+                        // registry-axis-ok: irreducible — the command's name is computed, so no spec says what its words are, and these two give a `return` its code; until never
                         .is_some_and(|word| matches!(word, "-code" | "-options"))
                 }) =>
             {
@@ -469,7 +471,9 @@ impl BodyJumps<'_> {
             });
             let at = name.and_then(|name| self.params.iter().position(|param| param == name));
             match at {
-                Some(at) if at + 1 == self.params.len() && self.params[at] == "args" => {
+                Some(at)
+                    if at + 1 == self.params.len() && is_variadic_formal_name(&self.params[at]) =>
+                {
                     self.jumps.script_params.rest = Some(at);
                 }
                 Some(at) if !word.expanded => {

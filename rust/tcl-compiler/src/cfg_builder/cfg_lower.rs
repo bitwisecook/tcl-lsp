@@ -553,11 +553,7 @@ impl CfgBuilder<'_> {
         // unchanged, so the solver enumerates the loop from the same state.
         let rotate = self.faithful_exceptions && self.for_runs_at_least_once(stmt);
         let step_tail = self.lower_for_step(owner.as_ref(), next, &step_block, &end_block);
-        // A step that ends in a jump never tests the condition again.
-        let rotated = rotate
-            && step_tail
-                .as_ref()
-                .is_some_and(|tail| self.block_mut(tail).terminator.is_none());
+        let rotated = rotate && step_tail.is_some();
         self.condition_owners.insert(
             *condition_span,
             crate::cfg::ConditionOwner {
@@ -569,13 +565,16 @@ impl CfgBuilder<'_> {
         if let Some(step_tail) = step_tail {
             if rotated {
                 self.guard_rotated_entry(condition, *condition_span, &header, [body_id, end_id]);
-                self.block_mut(&step_tail).terminator = Some(Terminator::Branch {
-                    condition: condition.clone(),
-                    true_target: body_id,
-                    false_target: end_id,
-                    span: Some(*condition_span),
-                    condition_base: *condition_base,
-                });
+                // A step that always jumps never tests the condition again.
+                self.block_mut(&step_tail)
+                    .terminator
+                    .get_or_insert_with(|| Terminator::Branch {
+                        condition: condition.clone(),
+                        true_target: body_id,
+                        false_target: end_id,
+                        span: Some(*condition_span),
+                        condition_base: *condition_base,
+                    });
             } else {
                 self.ensure_goto(&step_tail, &header, Some(*next_span));
             }
