@@ -3389,5 +3389,68 @@
     "status": "verified complete",
     "title": "O113 treats two elements of one array as the same value (`$d(a) < $d(b)` becomes `0`)",
     "evidence": "Verified complete on merged `rust` `36697f943` (PR #3398), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/chunk-04/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3382#issuecomment-8013530945)"
+  },
+  {
+    "key": "C423",
+    "github_issue": 3463,
+    "status": "reproduced",
+    "title": "Miscompile: a write in a brace group after a space in a `subst` template is not seen (`subst {x {[set i 7]}}`)",
+    "evidence": "Reproduced on Tcl 8.4 to 9.1. Unmarked until the steward decides. Found by chunk 02. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3463)"
+  },
+  {
+    "key": "C424",
+    "github_issue": 3464,
+    "status": "reproduced",
+    "title": "Miscompile: O109 deletes a store read in the array index of `return -code … $a([expr {$k}])` when dead code after it reads the variable",
+    "evidence": "Reproduced on Tcl 8.4 to 9.1. Unmarked until the steward decides. Found by chunk 02. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3464)"
+  },
+  {
+    "key": "C425",
+    "github_issue": 3453,
+    "status": "reproduced",
+    "title": "Miscompile: O126 deletes an iRule variable that another iRule on the same virtual server reads",
+    "evidence": "Read from the optimised text; that iRules share these variables is measured on 21.1.0.1. The maintainer decides. Found by chunk 02. #3465 was a duplicate. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3453)"
+  },
+  {
+    "key": "C426",
+    "github_issue": 3466,
+    "status": "reproduced",
+    "title": "W210 false negative: `subst -nocommands` is read as if it ran the commands in its template",
+    "evidence": "Reproduced on Tcl 8.4 to 9.1. Unmarked until the steward decides. Found by chunk 02. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3466)"
+  },
+  {
+    "key": "C427",
+    "github_issue": 3467,
+    "status": "reproduced",
+    "title": "W210 false positive: `catch {info exists x}` counts as a read of `x`",
+    "evidence": "Reproduced on Tcl 8.4 to 9.1. Unmarked until the steward decides. Found by chunk 02. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3467)"
+  },
+  {
+    "key": "C428",
+    "github_issue": 3468,
+    "status": "reproduced",
+    "title": "W210 false positive: an imported `testConstraint` inside `if` or `foreach` does not guard the test body",
+    "evidence": "Reproduced on Tcl 8.4 to 9.1. Unmarked until the steward decides. Found by chunk 02. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3468)"
+  },
+  {
+    "key": "C429",
+    "github_issue": 3469,
+    "status": "reproduced",
+    "title": "W210 false positive: top-level code reads a variable that a tcltest body set",
+    "evidence": "Reproduced on Tcl 8.4 to 9.1. Unmarked until the steward decides. Found by chunk 02. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3469)"
+  },
+  {
+    "key": "C430",
+    "github_issue": 3470,
+    "status": "reproduced",
+    "title": "W210 false negative: an `upvar` helper inside `catch` that always fails before it writes silences the read (since #3269)",
+    "evidence": "Reproduced on Tcl 8.4 to 9.1. Unmarked until the steward decides. Found by chunk 02. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3470)"
+  },
+  {
+    "key": "C431",
+    "github_issue": 3471,
+    "status": "reproduced",
+    "title": "W210 false negatives: a read stays silent after a helper that unsets the variable, a constraint behind a constant variable, or a loop over `[list]`",
+    "evidence": "Reproduced on Tcl 8.4 to 9.1. Unmarked until the steward decides. Found by chunk 02. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3471)"
   }
 ]

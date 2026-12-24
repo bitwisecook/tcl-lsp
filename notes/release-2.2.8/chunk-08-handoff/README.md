@@ -35,3 +35,7 @@ A `target` folder grows to 24 GB, and the disk allowance holds two of them.
 ## `lab/`
 
 iRules for the `LAB:` list in the board section: `a` (#3340), `b` (#3293), `c` (#3294), `d1` to `d3` (#3393). None was run on a device.
+
+## Added after the stop
+
+`optimiser/exec_traces.py` is #3456, `lab/d2` and `d3` are #3457, `editor/completion_3458.py` is #3458 and `editor/references_3459.py` is #3459.

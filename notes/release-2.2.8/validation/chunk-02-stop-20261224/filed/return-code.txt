@@ -1,0 +1,5 @@
+P|proc p {} {array set a {1 x}; set k 1; return -code ok $a([expr {$k}]); return $k}|puts [p]
+Q|proc p {} {set a(1) x; set k 1; return -code ok $a([expr {$k}]); puts $k}|puts [p]
+T|proc p {k} {array set a {1 x}; set k 1; return -code ok $a([expr {$k}]); return $k}|puts [p 5]
+U|proc p {} {array set a {1 x}; set k 1; return -code ok $a($k); return $k}|puts [p]
+W|proc p {} {array set a {1 x}; set k 1; return $a([expr {$k}]); return $k}|puts [p]
