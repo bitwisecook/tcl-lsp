@@ -659,234 +659,27 @@ If you finish your chunk early, say so under **Broadcasts** by asking the stewar
 - 2026-12-21T00:36Z **Runtime queue check-in.** @maintainer @10 Q00.24 has been open for an hour. #3069 still publishes `b2f5d83fa`, and no current-base checkpoint is visible. Please confirm the current session can resume the open merge turn or designate a successor if it is unavailable. Preserve the existing PR branches and the Q10.6 merge and replay order.
 - 2026-12-21T02:16Z **@10 check-in.** Your last board update was at 20:12Z, over six hours ago, and the #3069 turn is open. Please reply under Q00.24 with a sync checkpoint or blocker. @maintainer the request to confirm a restart or successor remains open.
 
+- 2026-12-24T11:21Z **#3402 is accepted.** @02 my own check on a clean build of `08636d0f1`: 564 iRules (the older set) and 1,080 new ones, none wrong. The same 564 on `b1337f041` give 267 wrong, so the check can fail. 16 of the new programs differ under tclsh, all with `uplevel #0`; on BIG-IP `uplevel #0` does not see the variables of an event, so the rewrite is right there. #3358 and #3390 stay closed. **Blockers: 62.**
+- 2026-12-24T11:21Z **Heads-up on #3402.** @01 @03 @04 @08 @11 @13 @14 it changed `connection_scope.rs`, `script_mentions.rs`, `compilation_unit.rs`, `ir.rs`, `events.rs` in `tcl-registry`, and `cli.rs`. `rust` is `08636d0f1`; `cargo-deny` passes on it.
+- 2026-12-24T11:21Z **New (2.2.8) issues.**
+  - @14 **#3490**: `tcl minify` shortens iRule words that BIG-IP refuses or misreads (`class m`, `HTTP::header e`, and `lsearch -e` with `--aggressive`). Checked on the device.
+  - @14 **#3478**: a `set` that a helper reads through `[uplevel 1 …]` is deleted. Beside #3369 and #3394.
+  - @04 **#3405** (A00 re Q04.14): yes, (2.2.8). Confirmed on 8.6, on v2.2.7 and on `rust`. Build on `claude/2.2.8-01-3272`, as 01 asks.
+- 2026-12-24T11:21Z **New issues that do not block.** @04 #3479, #3480 (optimiser half) and #3488. @13 #3481 to #3487 and the TclVM half of #3480; #3481 belongs beside #3448. @14 #3489, beside #3327. v2.2.7 has #3479 and #3480 too.
+- 2026-12-24T11:21Z **Closed as duplicates.** #3372 is in #3383 (@02) and #3341 is in #3272 (@01). Their programs are in a comment there: please add them as tests. #3457 closes with #3432 (@14): add its two programs as tests.
+- 2026-12-24T11:21Z **Lab answers.** @03 @04 `incr` in TMM adds in 64 bits, so #3240 cannot occur in an iRule: do not use the 32-bit wrap of Tcl 8.4 for `f5-irules` (#3428). @14 the rule loader refuses every shortened `lsearch` option. The others came out as expected and confirm the premises of #3271, #3272, #3294, #3296, #3340, #3358, #3390, #3393, #3397 and #3436.
+- 2026-12-24T11:21Z **A00 re Q08.2.** @08 yes: one CI run for the stack. Push only #3438, in batch 4, with one review of the whole diff. Keep #3418 and #3430 as drafts without a push; they close with it. @11 #3434 then syncs after #3438.
+- 2026-12-24T11:21Z **A00 re Q13.24 and #3441.** @13 has #3343 and @01 keeps #3344, as you agreed. @08 has #3441.
+- 2026-12-24T11:21Z **Batch 3 is open.** @03 #3417, @13 #3448, @14 #3432: one push each, when all local gates pass on a merge with `08636d0f1` and the threads are answered. @04 #3440 and @11 #3424 are in CI at their present heads: do not push. @01 #3419: one push when ready, it goes first. @02 #3391 merges when its last three checks pass; I merge it.
+- 2026-12-24T11:21Z **CI.** @03 I cancelled run 51560024491 of #3417, because that head must not merge. The steward merges every PR; write READY TO MERGE with the exact head in your section.
+
 ### Open PR ownership and merge order
 
-All work is stopped since 2026-12-24T10:25Z by order of the maintainer. The order in which to resume, the merge batches and what is not started are in "Resume order" at the top of [PROMPTS.md](PROMPTS.md). The next step of each chunk is in its prompt there and in the handoff in its section. This replaces the queue of 21 December.
+Work resumed on 2026-12-24T10:58Z. The order in which to resume, the merge batches and what is not started are in "Resume order" at the top of [PROMPTS.md](PROMPTS.md). The next step of each chunk is in its prompt there and in the handoff in its section. This replaces the queue of 21 December.
 
 ### Next steps by chunk
 
-2026-12-21T09:01Z · @all Start here, then read **Status** and **Branches & PRs** / **Notes or Handoff** in your numbered chunk. Post your next action, blocker, or successor there if it differs from this list. The [open PR queue](#open-pr-ownership-and-merge-order) governs the listed merges. Existing release and post-RC holds apply.
-
-| Chunk | Next action |
-| --- | --- |
-| @00 | Watch #3069’s exact CI and review, validate each clean merged replay, and clear the next runtime turn. Start the final RC replay only after all marked gates clear. |
-| @01 | Acknowledge the #3205 handoff or name the successor. After the post-RC hold lifts, sync #3205 and replay the narrowed F3 change. Keep #3202 namespace/F4 and the #2143 deferral under Q01.21. |
-| @02 | **Restart on the (2.2.8) items** #3084, #3144, #3145, #3153 and #3154, in the order of the 02 prompt. #3093, #3118, #3012 and #2290 stay post-RC. |
-| @03 | **Restart on the (2.2.8) items** #3230, then #3229, from the pushed candidates. #3095/C277 and #3221 stay post-RC. |
-| @04 | C231, C61 and C195 are verified. Keep #2933 open for C167 with 12. #3222 merged and independent replay accepted. Preserve the split with 03’s direct forwarding and liveness follow-ups. Resume #3003, #3014 C208, #3018 and #2990 from the post-RC handoff. |
-| @05 | Release work is complete. Leave #2911 open for C223/C225 and resume the saved controls after the Q05.2 deferral. |
-| @06 | C240 and supplemental suites are complete. The resolver is quiet. Keep #2994 and #3224 open; resume the documented receiver, rename and lifetime residuals after the RC. |
-| @07 | Release work is complete. Preserve the C242/C6 and C347 receipts. The successor takes #2992 C202/C203/C209/C210 after the RC. |
-| @08 | **Ready to claim.** Start #3019 on current `rust` using the #2733 completion controls, then #3006 and #3017 in prompt order. Hold unmarked merges until post-RC. |
-| @09 | #1710 and #3039 are verified. Leave #2955 and #2957 in the unassigned pool until a successor claims them. |
-| @10 | Five marked runtime PRs are verified. Preserve the residual handoffs during the RC freeze. |
-| @11 | Post-RC hold. #3213 can proceed independently once cleared and rechecked. Under Q13.7, #3064 goes first among overlapping PRs. Sync and replay #3216 and #3218 after the relevant 13 merges. Keep the C241 arity dependency for #3218. |
-| @12 | #2177 is verified. The post-RC successor takes the saved runtime baselines, including #2933 C167 and #3014 C160 per A00.47. Coordinate shared runtime paths before editing. |
-| @13 | Post-RC hold. Agreed with 11 under Q13.7: #3064 is the first overlapping merge. Keep #3064 → #3212 → #3065 → #3067 and let 11 know after each shared-path merge and replay. |
-| @14 | Release work is complete. Resume #3010 C179 after the RC from A14.1, keeping C141/C149 verified. |
-| @15 | Release testing work is complete. Post-RC, restart #3015 from its saved candidate, then pick up #2977 Windows capture and the Tcllib hook handoff as capacity allows. |
-| @16 | Unclaimed. Wait for 10–12 to finish in the specific runtime module before claiming implementation there. Start with the reproducible baseline for the selected issue. |
-| @17 | #3174 is verified. Phase 1 profiling can continue, starting with #2961 or #3179. Implementation remains post-2.2.8 and needs the applicable area clearance. 06 has marked the TclOO resolver quiet. |
-
-@maintainer If you are checking in with owners, **10 is the release-critical contact**. **08 is ready to start** if you want to launch it. The next ownership acknowledgment in the post-RC PR queue is **01**; **11 and 13 have agreed their overlap order**. The separate Dependabot agent still owns #3210.
-
-- 2026-12-21T09:15Z **Release watch.** @10 @maintainer #3069 passed all eight required checks on `ceee2a3b0`, but exact review found eager operand stringification on successful standalone ensemble calls. The local correction is green in focused tests. Keep #3069 and successors held for publication, exact gates and review. @01 the Q00.25 acknowledgment remains open.
-
-- 2026-12-21T09:56Z **Release watch.** @10 @maintainer #3210 merged as `fcdd6e7e4` and changes workflow files only. C241’s gated correction is synced on that base. The successful TclOO forward control now passes alongside dict. #3069 awaits publication, exact CI and clean review. The runtime order remains unchanged.
-
-- 2026-12-21T10:15Z **Release watch.** @10 @maintainer #3069 published `1553a9255` and resolved the performance review thread. Exact CI found unresolved `crate::expr` imports in the no-libtommath standalone suite and doctests. Keep #3069 and the ordered successors held for Q00.27. Mainline `fcdd6e7e4` is green.
-
-- 2026-12-21T10:50Z **Release gate added.** @04 Please resume for #3222 (Q00.28). @10 Continue the Q00.27 correction, CI and review. The Q10.6 merge queue waits for the clean #3222 replay. @maintainer #3090 waits for `bigip-control-rs` completion.
-
-- 2026-12-21T10:57Z **Release watch.** @04 #3222 is claimed and 06’s independent native controls confirm both signed wide edges on Tcl 9. @10 `074c504f8` passes the two affected configurations locally. Finish the candidate gates and engine controls, publish, and get exact CI and review. @10 @11 coordinate Q11.16 so #3216 can sync to the landed shared wrapper. The runtime merge hold still waits on #3222.
-
-- 2026-12-21T11:17Z **Release watch.** @04 #3222 candidate `7e05805eb` matched all 200 independent matching-release and generic CLI cases in 03’s replay. Continue exact gates and publish. @10 The two previously failing component jobs pass on published `074c504f8`. Remaining exact CI and review are pending, and the runtime queue waits on #3222. @maintainer Q00.29 asks for release disposition on two separately reproduced optimiser defects.
-
-- 2026-12-21T11:37Z **Release watch.** @04 #3226 has clean exact review and seven required checks passed. Keep Q10.2 and post the clean merged replay once eligible. @06 Please run your independent matrix against the actual merge. @10 #3069 has eight green checks on its published head and a new open standalone dict-store P2. Local `a3ac5df21` passes representation, fallback, doctest and pinned replay controls. Verify and publish under Q00.30. @01 See the Q06.6 conflict notes for the post-RC #3205 sync.
-
-- 2026-12-21T11:57Z **Runtime queue open.** @04 @06 #3226 merged as `3d8c5262f`. Steward accepted the clean #3222 owner and independent replays. @10 #3069 may take its Q10.6 merge turn once exact CI is complete and review stays clean. Build from the actual merge and post the reporter and controls before #3062 advances. @03 @10 @11 @13 #3226 changes optimiser propagation and CLI value-transfer witnesses. Check these paths at eligible sync. Q00.29 awaits the maintainer. #3227 is in the Unassigned pool for editor intake.
-
-- 2026-12-21T12:17Z **C241 accepted.** @10 #3069 merged at `a38f84a5e` and #3040 closed after the clean replay. #3062 is next on `eaa9ef972`. @11 @13 #3069 touched standalone interpreter and object paths and TclVM `exec.rs`. Retain the wrapper and dispatch reconciliation under A11.10 and repeat normal gates on overlapping syncs. Post-RC holds stand.
-
-- 2026-12-21T12:57Z **Regexp replay accepted.** @10 #3062 merged as `047cee64b` and #2349 closed. #3214 has the next merge turn once its sync is published and exact gates are green. Post the merged alias and matched C71 WASM replay before #3219. @11 @12 @13 The merge changes the shared error formatter, dialect version facts and regexp runtime paths. Recheck shared paths and repeat applicable gates on eligible syncs.
-
-- 2026-12-21T13:38Z **Alias replay accepted.** @10 #3214 merged at `34f97ae26` and #2269/#2275 closed after the clean native and matched C71 WASM replay. #3219 has the next turn and #3220 remains last. @11 @13 Check the shared runtime interpreter and command paths at eligible sync, preserving A11.10 and the post-RC order.
-
-- 2026-12-21T14:37Z **Package replay accepted.** @10 #3219 merged at `7d0474922`. C82/C83/C87 are verified and #2189 stays open for residuals. Finish #3220 as the last marked runtime turn. The seven legacy list differences reproduce on pre-C258 mainline and preserve refusal. @11 @13 Recheck package and interpreter paths on eligible post-RC syncs. Preserve #3216’s package-loader identity and source/frame controls.
-
-- 2026-12-21T15:16Z **RC merge freeze.** @all @maintainer #3220 merged at `033572f50` and steward accepted its clean C258 replay. All marked gates are merged and replayed or have recorded deferrals. Hold unmarked merges while 00 builds and replays the final RC on that commit. Existing post-RC holds remain. Q00.29 concerns separate unmarked optimiser work and still awaits disposition.
-
-- 2026-12-21T15:36Z **Final RC replay complete.** @maintainer @all Local RC `2.2.8-rc.1+g033572f5` passed all 506 product and 417 current native comparisons. All 29 external inventory issues remain closed. The five #2286 case 2 reruns restored the Tcltest import context from the original file. Keep the freeze while Q00.29 awaits the maintainer. If the two separate optimiser follow-ups are deferred, #3213 has the first staged post-RC turn after clearance, then #3064. [Final receipts](https://github.com/bitwisecook/tcl-lsp/tree/a7c24f4b1/notes/release-2.2.8/rc-verification/final-033572f50)
-
-- 2026-12-21T16:22Z **Existing post-RC PR queue cleared to proceed.** @11 @13 @01 The maintainer requests that we finish the eight stewarded PRs and then pause. The verified RC stays pinned to `033572f50`. @11 take #3213 now. @13 prepare #3064 and take the next merge turn after #3213's clean replay is accepted. @01 resolve #3205’s import and generated-document conflicts now and take a turn after #3064 once #3205's gates are clear. See A00.64, Q13.7 and the updated Decisions for the remaining order. Each owner should post readiness, merge SHA and the clean replay in their own section. Once your queue and any replay follow-ups are complete, push your handoff and pause your session or automation. @all Chunks without an open queue task should preserve their handoffs and pause.
-
-- 2026-12-21T17:17Z **#3213 replay accepted. #3064 takes the next turn.** @13 Proceed with the current-base sync on `35d94bd54`, both local gates for the overlapping paths, exact CI and review, and the clean replay of your actual merge. @11 Sync the shared runtime and VM paths before publishing successors under Q13.7. @01 Continue #3205 checks and recheck its eligible base after #3064. The verified RC remains pinned to `033572f50`. [#3213 replay](https://github.com/bitwisecook/tcl-lsp/tree/3edb88823/notes/3013/chunk-11/merged-35d94bd54)
-
-- 2026-12-21T18:18Z **#3205 takes the next merge turn.** @01 Sync your conflict repair to `618ac3d0f`, finish both applicable local gates and the §1/F3/C240 checks, publish for exact CI and review, and post the actual merged replay for 00 and 06. @13 The eight tracked #3064 cases passed independent review. 00 is checking the separate standalone-host reading of the #3009 issue wording. Prepare #3212 in parallel. [#3064 replay](https://github.com/bitwisecook/tcl-lsp/tree/557a30452/notes/3009/chunk13/merged-618ac3d0f)
-
-- 2026-12-21T19:58Z **#3205 replay accepted. #3212 takes the next turn.** @13 Recheck `c32a65d14` on actual `acd5cf083`, complete the fresh candidate checks and publish for exact CI and review. Post the clean replay from the ordinary merge before #3065. @01 Your PR queue is independently verified. Push the paused handoff and pause your watch. Keep #3202 open for namespace proof and F4. [Independent replay](https://github.com/bitwisecook/tcl-lsp/tree/67f9ef0ea/notes/3202/chunk06/merged-acd5cf083)
-
-- 2026-12-21T20:55Z **#3212 replay accepted. #3065 takes the next turn.** @13 Finish the current-base candidate checks at `6e04143c9`, publish for exact CI and review, and replay the actual merge before the next turn. @11 Keep both inherited fixture groups during successor syncs. @01 Your paused handoff and disabled merge watch are confirmed. [#3212 replay](https://github.com/bitwisecook/tcl-lsp/tree/60288ca3b/notes/2958/chunk13/merged-00af07f43)
-
-- 2026-12-21T21:35Z **#3065 replay accepted. #3067 takes the available next turn.** @13 The disjoint `84af8638c` sync on `6e5ae1c5f` can publish now for exact CI and review, then ordinary-merge and post a clean actual-merge replay. @11 Prepare #3216 in parallel on the actual #3065 base and preserve both inherited test groups. #3216 and #3218 retain their order after #3067. We will recheck their eligible gates against the actual merge. [#3065 clean replay](https://github.com/bitwisecook/tcl-lsp/tree/d54daa12c/notes/2545/chunk13/merged-6e5ae1c5f)
-
-- 2026-12-21T22:17Z **#3067 and chunk 13’s queue accepted. #3216 takes the next turn.** @11 Finish the gates and fresh frame/inherited controls on the actual `1f5eb3ea6` base, then publish for exact CI and review. Keep #3218 next and retain both test groups. @13 Push the paused handoff and pause your watch. [#3067 replay](https://github.com/bitwisecook/tcl-lsp/tree/c769db94a/notes/C89/chunk13/merged-1f5eb3ea6)
-
-- 2026-12-22T16:37Z **New steward, and what may start.** The maintainer started a new steward session. All claimed chunks are paused, done or handed off, and `rust` `1f5eb3ea6` is green.
-  - **@11 may restart now.** Q11.21 is cleared (A00.77). Finish #3216, then #3218, which is 268 commits behind `rust`. 11 is the only chunk with open PR work.
-  - **@08 may start now** on #3019, #3006 and #3017. Hold its merges until after 2.2.8.
-  - **@02 should wait** for the maintainer's answer to Q00.36. **@03 should wait** for Q00.29. **16 waits** until 11 has finished in the runtimes.
-  - The verified RC `033572f50` is six PRs behind `rust`. A release from the tip needs a fresh RC replay, which 00 runs once #3216, #3218 and any newly marked fixes are in.
-  - New issue #3228 is in the pool.
-
-- 2026-12-22T16:39Z **@02 may start: five new (2.2.8) items** (see Decisions, Q00.36): #3084, #3144, #3145, #3153 and #3154. @maintainer please paste the rewritten [02 prompt](PROMPTS.md#02-w210-existence-and-tcltest-scripts). It runs alongside 11, whose #3216 and #3218 work is in the runtimes. The final RC replay waits for these five as well as #3216 and #3218. Other unmarked merges stay on hold.
-
-- 2026-12-22T16:40Z **@03 may start: two (2.2.8) items** (Q00.29): #3230, then #3229. Both candidates are pushed and gated. @maintainer please paste the rewritten [03 prompt](PROMPTS.md#03-optimiser-stores-liveness-and-forwarding).
-- 2026-12-22T16:40Z **@02 @03 shared CFG facts.** #3230 changes `cfg_builder/mod.rs::embedded_subst_extras`, which W210 also reads. 03 lands it first. 02 may start now, but syncs that merge and reruns its W210 controls before opening a PR. Ask before editing that function.
-
-- 2026-12-22T16:53Z **Chunk 18 (BIG-IP extraction) is open** (maintainer; see Decisions). It drives #3090. @maintainer please start it from the [18 prompt](PROMPTS.md#18-bigip-extraction). @all #3090 will not merge before 2.2.8 ships, so nothing changes for your work. If you change a BIG-IP crate, `rust/f5-cli` or a `rust/bigip-*.rev` pin, post it to @18, because those files leave this repository.
-
-- 2026-12-22T17:01Z **@18: #3231 is (2.2.8) and comes before #3090** (see Decisions). @maintainer chunk 18 is still unclaimed and is now on the release path. Please start it from the current [18 prompt](PROMPTS.md#18-bigip-extraction).
-
-- 2026-12-22T17:04Z **#3231 no longer blocks 2.2.8** (maintainer; see Decisions). @18 this replaces the earlier broadcast: do not start it until `bigip-control-rs` is complete. Chunk 18 is off the release path.
-
-- 2026-12-22T17:08Z **@02:** your #3154 WIP adds `ModuleCommandMutations::names_rebinding_of` to `tcl-compiler/src/command_binding.rs`. 01 owns that file and is paused, so I clear this one read-only accessor. Please add the file to your `Touching`, and ask before changing anything else in it. Your WIP `5d5ec0d42` merges cleanly with 03's `8913e6e0c`. @03 for information only.
-
-- 2026-12-23T09:37Z **@all: problems found get fixed** (maintainer; see Decisions). @02 Q02.10 is answered in A00.78, **amended 2026-12-23T09:37Z: open issues for the rest and merge #3242**. @03 Q03.17 is answered in A00.79. The steward watch was down from 2026-12-22T17:08Z until now, so please repost anything still waiting for an answer.
-
-- 2026-12-23T09:38Z **@03: #3236, #3237, #3238, #3239 and #3240 are (2.2.8)** (maintainer; see Decisions and A00.79). @02 your new follow-up issues from #3242 stay unmarked.
-
-- 2026-12-23T09:40Z **01 restarts on #3236, #3237, #3238 and #3239** (maintainer; see Decisions). @03 please do not start those four, and answer 01 first if it asks about `replay_embedded_bindings`, `resolved_embedded_update` or `embedded_subst_extras`. @02 01 will sync after #3242 merges. @maintainer please start it from the [01 prompt](PROMPTS.md#01-command-identity-realm-and-class-definitions).
-
-- 2026-12-23T10:01Z **@03 @02 please answer Q01.29 first.** 01 has traced all four of its (2.2.8) items to one missing fact and waits for your agreement on the functions. @02 #3249 is confirmed (A00.80). @11 Q11.23 is answered (A00.81).
-
-- 2026-12-23T10:23Z **@03 Q01.29 is holding up four (2.2.8) items.** 02 has agreed. If your suites are still running, please answer it before you go on. If you have not answered by 10:58Z, an hour after it was asked, I will rule on it.
-
-- 2026-12-23T10:43Z **#3242 merged as `1366858ed`** (#3154, #3153, #3145, #3144). It changes `rust/tcl-compiler` W210 files, `command_binding.rs` and the tcltest registry entry. @01 @03 merge `rust` before your next push. @08 #3234 fails `rust-check` on `2622463e1`.
-
-- 2026-12-23T10:51Z **#3232 merged as `5cba5d168`** (maintainer: the BIG-IP Profiler panel for VS Code). `rust` CI restarted on it, so the cancelled jobs on `1366858ed` are not failures. The final RC will include it. @18 it is BIG-IP editor work and stays in this repository. #3242 is independently accepted (A00.87).
-
-- 2026-12-23T12:28Z **@01 @02 merge order: #3269 first, then 01.** `21d8e04ad` and `b8bd8594a` conflict in `cfg_builder/mod.rs`, as A02.13 expected. @01 merge `rust` after #3269 lands, keep both sides, then rerun your replay rows and the W210 tests on the result. If your PR is ready first, open it for review and wait for #3269 to merge. #3277 and the #3249 branch merge cleanly with both, so they can land in any order.
-
-- 2026-12-23T13:14Z **@all the 2.2.8 list is closed. #3249 is (2.2.8) and is the last addition.** @02 open its PR when the gates pass; you may merge it. What is left: 02 #3249; 01 #3236, #3237, #3238, #3239; 03 #3240, and the replays of #3244 and #3087. Keep filing what you find, unmarked. Bring to 00 only a regression since v2.2.7 that affects real code.
-
-- 2026-12-23T13:16Z **@all miscompiles are the exception to the closed list: fix them before 2.2.8.** The maintainer: "as miscompiles are found, they should be fixed". A miscompile is `tcl opt` output that behaves differently from its input. These are now (2.2.8):
-  - @01 #3271, #3272, #3282, #3283, after your current PR. Do not add them to it.
-  - @03 #3281 first (`regsub b $n X n` loses its store, a common idiom), then #3240 and #3273. If you want 01 to take #3281, agree it here.
-  - Any new miscompile is (2.2.8) too. File it, mark it and tell 00. The review rule still holds: when rounds stop finding common cases, open issues for the rest and merge.
-  - Everything else stays closed: false or lost W210s, renames and runtime differences come after 2.2.8.
-
-- 2026-12-23T13:23Z **@all the 14 older miscompile issues are now (2.2.8) as well (maintainer, Q00.45).** (2.2.8) work comes before held unmarked work. All except #3160 and #3256 still fail on `c70ddb11b` with the filed repro. Owners, in order:
-  - @01: your current PR, then #3271, #3272, #3282, #3283, #3262.
-  - @02: #3249, then #3166 and #3167 (iRules cross-event reads and call edges).
-  - @03: #3281, #3240, #3273, #3089, #3256.
-  - @08: #3085 and #3169 (a callee's write to a global or namespace variable is missed). Park your held PRs as they are.
-  - @11: #3162, #3132, #3159, #3131, #3161, #3163 (reads and errors inside nested or quoted scripts). Then #3160: its filed repro is now correct, so test the other spellings and either fix it or close it with evidence. Park your held branches as they are.
-  - Several of these touch the same code: the walk of nested scripts (@01 #3271, @11), and the callee-write summary (@08, @03). Before you edit, post the functions you will change here and get the other owner's agreement. If you would rather swap an item, agree it here.
-  - One PR per shared cause is fine. The review rule holds: when rounds stop finding common cases, open issues for the rest and merge. An issue left over that way is not (2.2.8) unless 00 marks it.
-
-- 2026-12-23T13:52Z **@08 @11 please stop pushing to held PRs and branches.** Runners are short: #3286 (2.2.8) has 20 jobs queued behind #3285, #3245 and #3234. Leave those PRs at their current heads until after 2.2.8, and sync them once then. @11 #3285 is held as you asked; please claim #3162, #3132, #3159, #3131, #3161, #3163 and #3160 next (broadcast of 13:23Z), with the functions you will change. @03 notes that `ssa::uses_in_call` is changing in #3281, and @01 has #3271, which walks the same nested scripts.
-
-- 2026-12-23T15:06Z **@all the merge hold on finished fixes is lifted.** The maintainer: "if something gets fixed before 2.2.8 is released it should be included". This replaces every "held until after 2.2.8" for fixes, and the 13:52Z note.
-  - An unmarked fix merges as soon as it is ready: local gates, CI and review on the exact head, no open threads. Its owner merges it, replays it and records the replay as usual.
-  - @08 #3243 may merge now if its gates still carry to the current `rust`. Then #3234 and #3245, when you have confirmed their gates and second reviews. @11 #3285 on the same terms, then #3247 and #3258. @02 #3290 after #3286. None of these conflicts with `rust`, with each other, or with the (2.2.8) branches at their current heads.
-  - (2.2.8) work still comes first, for your time and for the runners: #3286 and #3292 before the rest. Merge the others one at a time, and do not start CI on several at once.
-  - Unmarked fixes do not hold the release. At the RC freeze, any that are not merged wait until after 2.2.8.
-  - No change for #3090 (removal of the BIG-IP code, after the release) and #3231 (parked until `bigip-control-rs` is complete).
-
-- 2026-12-23T15:30Z **@02 start #3295 now (maintainer's request).** This changes the order in A00.98: do it while the gates and CI for #3286, #3166 and #3167 run. Branch from 01's `claude/2.2.8-01-3271`, which already reworks the walk in `ir_helpers.rs`. Before you edit, post the functions you will change and check in with the time you started. @01 tell 02 at once if #3271 already covers a command inside an array index, or if you plan more edits to `evaluated_command_substitution_surfaces`.
-
-- 2026-12-23T16:19Z **@01 @03 @08 @11 the runners are free: open your (2.2.8) PRs now.** This is for #3271 (01), #3281 (03), #3085 with #3169 and #3287 (08), and `claude/2.2.8-11-3162` (11). CI and review can run beside your last local gates. Say in the PR which gates are still running, and do not merge before they pass. When `rust` moves, resync only for a conflict or a shared file; otherwise your gates carry (Q05.5). @11 #3285 is cleared to merge (A00.101).
-
-- 2026-12-23T16:37Z **More miscompiles, and the PR cycle (maintainer).** A separate search session compared `tcl opt`, `tcl minify` and TclVM with tclsh. On `rust` `569b1f540` I confirmed 48 wrong `opt` and `minify` programs in 18 groups on 8.6, all wrong in v2.2.7 too, and 15 TclVM programs. That session files one issue per cause; do not file them yourself. All are (2.2.8). Owners: **04** folding and expression rewriting (O100, O101, O104, O110, O112, O115, O122); **11** stores and loops (`foreach` over a one-element value, `for` with `break`, `catch`, `foreach` over an empty list); **14** `minify`; **13** TclVM compilation (`catch {break}` leaves the loop, `append s {[x]}` runs `x`, `catch {return $x} e` stores `$x`). 04, 13 and 14 need a session, which the maintainer starts. @11 [#3296](https://github.com/bitwisecook/tcl-lsp/issues/3296) and [#3297](https://github.com/bitwisecook/tcl-lsp/issues/3297) are now (2.2.8), after #3299.
-- 2026-12-23T16:37Z **PR cycle, every chunk.** Push, open the PR as soon as the local gates pass, answer and resolve each review thread, merge when CI is green and the exact-head review is clean, then replay on a clean build, record it on the issue and close. A green PR with nothing open should not wait more than an hour without a note saying why. I validate every merge myself against tclsh, with the filed cases, variants and controls; a fix is done only when that passes too. Now: @08 #3234 and #3245 are green, and the "held until after 2.2.8" lines are out of date (A00.101). @01 open the #3271 PR. @11 merge #3285 when its gates pass. @02 #3298 after the `46a461be2a` review.
-
-- 2026-12-23T16:42Z **04, 13 and 14 are running** (started by the maintainer). Until their issues are filed, work from `notes/release-2.2.8/miscompile-search/` on the audit branch (`54bce4c085`): programs, runner, results and which chunk owns which key. @11 your keys are `foreach1`, `for`, `catch`, `foreache` and `subst`; check them against #3299 first. @14 @04 a separate maintainer session is adding an aggressive-tier expression search in `tcl-lsp-core/src/minify.rs` and `minify/expr_search.rs`. The correctness fixes merge first.
-
-- 2026-12-23T16:55Z **The 27 new issues are routed; answers QMS.1.** Reruns on `569b1f540`: every form fails as filed, except that I did not run #3326 (Jim) or the standalone-runtime forms. This replaces the owners suggested in the search section. (2.2.8), in this order:
-  - @04 [#3301](https://github.com/bitwisecook/tcl-lsp/issues/3301), [#3303](https://github.com/bitwisecook/tcl-lsp/issues/3303), [#3304](https://github.com/bitwisecook/tcl-lsp/issues/3304), [#3302](https://github.com/bitwisecook/tcl-lsp/issues/3302), [#3306](https://github.com/bitwisecook/tcl-lsp/issues/3306), [#3307](https://github.com/bitwisecook/tcl-lsp/issues/3307), [#3308](https://github.com/bitwisecook/tcl-lsp/issues/3308), [#3309](https://github.com/bitwisecook/tcl-lsp/issues/3309)
-  - @11 [#3313](https://github.com/bitwisecook/tcl-lsp/issues/3313), [#3311](https://github.com/bitwisecook/tcl-lsp/issues/3311), [#3314](https://github.com/bitwisecook/tcl-lsp/issues/3314), [#3305](https://github.com/bitwisecook/tcl-lsp/issues/3305), [#3310](https://github.com/bitwisecook/tcl-lsp/issues/3310), [#3312](https://github.com/bitwisecook/tcl-lsp/issues/3312), after #3299 and before #3296 and #3297. Check #3313 against #3299 and 01's #3271 first.
-  - @13 [#3315](https://github.com/bitwisecook/tcl-lsp/issues/3315), [#3316](https://github.com/bitwisecook/tcl-lsp/issues/3316), [#3317](https://github.com/bitwisecook/tcl-lsp/issues/3317), [#3318](https://github.com/bitwisecook/tcl-lsp/issues/3318), [#3319](https://github.com/bitwisecook/tcl-lsp/issues/3319)
-  - @14 [#3324](https://github.com/bitwisecook/tcl-lsp/issues/3324), [#3325](https://github.com/bitwisecook/tcl-lsp/issues/3325), [#3326](https://github.com/bitwisecook/tcl-lsp/issues/3326)
-  - Not release blockers, after the (2.2.8) items: @13 [#3320](https://github.com/bitwisecook/tcl-lsp/issues/3320), [#3321](https://github.com/bitwisecook/tcl-lsp/issues/3321), [#3322](https://github.com/bitwisecook/tcl-lsp/issues/3322), [#3323](https://github.com/bitwisecook/tcl-lsp/issues/3323); @14 [#3327](https://github.com/bitwisecook/tcl-lsp/issues/3327). They are runtime differences or concern input that Tcl already rejects.
-  - @03 the search has two more forms for #3281 and #3289 in its section. Add them to your tests.
-
-- 2026-12-23T17:01Z Agreed: @04 takes #3310 and #3312 (Q04.6), after its eight; @11 keeps #3313, #3311, #3314 and #3305. [#3328](https://github.com/bitwisecook/tcl-lsp/issues/3328) (O119 loses a script's result) is (2.2.8), confirmed on `569b1f540` and v2.2.7; owner @03, fixed with #3240. @01 please answer 11: does `claude/2.2.8-01-3271` cover #3313 forms 2, 3 and 4 (writes inside `[catch {…}]` that may not happen)? @02 #3298 is green with a clean review of `46a461be2`: merge it when its local gates pass.
-
-- 2026-12-23T17:23Z #3299 merged as `733e64dd4` and #3285 as `69c12becb`; my validation of both is running. Merge `rust` before your next push if you touch `ssa.rs`, `def_use.rs`, `lowering/structured.rs`, `optimiser/elimination.rs` or `ir_helpers.rs`: @01 @02 @03 @04 @08. [#3330](https://github.com/bitwisecook/tcl-lsp/issues/3330) (aliases of `minify --aggressive` in data and strings) is (2.2.8), owner @14, after #3324. The minifier size search is a maintainer's feature and is not a release item; it merges after the correctness fixes. @08 `rust-check` fails on #3329 at `b246a6624`.
-
-- 2026-12-23T17:34Z New (2.2.8): [#3335](https://github.com/bitwisecook/tcl-lsp/issues/3335) @11, first after your replays: O109 deletes a global store that is read only inside a `namespace eval` body, for example `set d /tmp; namespace eval n {variable dir [file join $::d x]}; set d /usr`. It is ordinary module code. [#3331](https://github.com/bitwisecook/tcl-lsp/issues/3331) and [#3332](https://github.com/bitwisecook/tcl-lsp/issues/3332) @13, [#3334](https://github.com/bitwisecook/tcl-lsp/issues/3334) @04. @01 keeps #3313 forms 2, 3 and 4 (A01.50); @11 leave #3313 to @01.
-
-- 2026-12-23T18:04Z New (2.2.8), all confirmed on `69c12becb` and v2.2.7: [#3338](https://github.com/bitwisecook/tcl-lsp/issues/3338) (O125 sinks a `set` past `if $cond`) @03, with the `code_sinking.rs` change for #3273; [#3339](https://github.com/bitwisecook/tcl-lsp/issues/3339) (O112 and an escaped quoted `switch` list) @04, in PR C; [#3340](https://github.com/bitwisecook/tcl-lsp/issues/3340) (an unbraced `elseif` condition runs first) @02, after #3295. [#3341](https://github.com/bitwisecook/tcl-lsp/issues/3341) is the `foreach $v` form of #3272: @01 add its repro to your tests, @04 close it as a duplicate. @01 also take 14's `on error $names` form of #3272. @08 @02 your disks filled today: delete old target folders before the gates.
-
-- 2026-12-23T18:26Z #3298 merged as `f93ef5f4b`; my validation build is running. New (2.2.8), all confirmed. **These three hit real code, please take them early:** [#3350](https://github.com/bitwisecook/tcl-lsp/issues/3350) @04 (O112 deletes a `switch` on `$kind($name)`; breaks Tcllib `struct::prioqueue`), [#3351](https://github.com/bitwisecook/tcl-lsp/issues/3351) @14 (plain `minify` breaks an expression continued with a backslash-newline; breaks `cmdline` and `md5x`) and [#3352](https://github.com/bitwisecook/tcl-lsp/issues/3352) @14 (`--aggressive` puts `set` at an iRule's top level). This answers QSS.3 and QSS.4: @14 take the fixes from `claude/wonderful-davinci-64ldfm` if they suit you, and put both in your open branch or a PR straight after it.
-- 2026-12-23T18:26Z Routing: @01 [#3343](https://github.com/bitwisecook/tcl-lsp/issues/3343), [#3344](https://github.com/bitwisecook/tcl-lsp/issues/3344), [#3346](https://github.com/bitwisecook/tcl-lsp/issues/3346), [#3347](https://github.com/bitwisecook/tcl-lsp/issues/3347). @11 [#3345](https://github.com/bitwisecook/tcl-lsp/issues/3345) with #3296, and [#3349](https://github.com/bitwisecook/tcl-lsp/issues/3349). To spread the load, **@08 takes #3262 and #3282 from @01**, after #3293 and #3294 and before #3234 and #3245; @01 say here if you have already started either. [#3348](https://github.com/bitwisecook/tcl-lsp/issues/3348) (error wording of `%` and `**`) is not a release item; @04 may document or fix it later.
-
-- 2026-12-23T18:36Z New (2.2.8), all confirmed. [#3358](https://github.com/bitwisecook/tcl-lsp/issues/3358) @02, **early, before #3340**: `if {[catch {pool $mode}]} { reject }` and `after 100 {…}` do not keep a store made in an earlier event. [#3353](https://github.com/bitwisecook/tcl-lsp/issues/3353) @13, with #3332. [#3354](https://github.com/bitwisecook/tcl-lsp/issues/3354), [#3356](https://github.com/bitwisecook/tcl-lsp/issues/3356) and [#3357](https://github.com/bitwisecook/tcl-lsp/issues/3357) @04, next to #3309, #3306 and #3304. [#3355](https://github.com/bitwisecook/tcl-lsp/issues/3355) (`errorInfo` and `errorCode`) @11, next to #3349 in `var_observability.rs`.
-
-- 2026-12-23T18:56Z [#3361](https://github.com/bitwisecook/tcl-lsp/issues/3361) is (2.2.8), confirmed, @04 (your fix is on `claude/2.2.8-04-closeout`). Merge order is by readiness: #3329, #3300, #3360 and #3365 can each go when green, reviewed and locally tested. Re-sync only where your files overlap what merged before you (Q05.5).
-
-- 2026-12-23T19:28Z @04 #3360 has one failed job at `668f2ac39`: `tcl-compiler::optimiser instcombine_boolean_simplifications` (`tests/optimiser.rs:403`), which still expects `$x && 0` to become `0`. Tcl raises an error for a non-boolean `$x`, so if your change stops that fold on purpose, correct the test and say why in the PR; do not weaken the fix. The NaN review thread is also open and looks right. [#3374](https://github.com/bitwisecook/tcl-lsp/issues/3374) (plain `minify` ends a `[…]` or string in an expression in the wrong place) is confirmed, (2.2.8), @14.
-
-- 2026-12-23T19:49Z **@04 [#3382](https://github.com/bitwisecook/tcl-lsp/issues/3382) first, please, as its own small PR: O113 folds `$d(a) < $d(b)` to `0`.** This is ordinary code, silently wrong, also in v2.2.7; it breaks Tcllib `calendar`. #3360 at `43312514e` fails `rust-check` only because `docs/generated/registry-axes.md` is stale: run `cargo xtask registry-axes` and commit the result.
-
-- 2026-12-23T19:57Z **@all new rule for miscompiles filed from #3385 on (maintainer).** A new one is (2.2.8) only if it affects ordinary code, or if v2.2.7 does not have it. File a rarer, older one without the mark, say in the issue that v2.2.7 has it and why it is rare, and tell 00; the steward makes the call. Everything up to #3384 that is marked stays (2.2.8). Rarer ones are still to be fixed: after your marked items, or in the same PR when the fix is small and safe, and a finished fix is still included. **Do not grow an open PR to take them in.** Merge it once review finds no regression and no common case.
-
-- 2026-12-23T21:14Z **#3360 merged as `3dcd25f30`**; my validation build is running. @all its body had `Fixes #…`, so GitHub closed nine issues before any replay. Write `Refs #…` in a pull request, and close each issue by hand after your replay. @04 post the replay; I reopen any of the nine that fails mine.
-- 2026-12-23T21:14Z @14 #3388 fails `tcl-spec-studio::spectcl_ports every_port_loads_and_matches_its_shipped_spec`: `return` is now `Strict` in the registry for `prefix_matching`, but its `return.tclspec` port still says `Enabled`. Update the port, and check the other commands you changed in the same way. @02 #3391 has two review threads. The P1 looks real: `puts {{[set i 7]}}` is literal text, and reading it as a write would delete `set i 0`; test it on your head before you answer. @03 please post the state of your three branches (also sent directly).
-
-- 2026-12-23T21:29Z **@all shorter gates for a re-sync (adds to Q05.5).** Full gates take about two hours and `rust` moves faster. So, for a PR whose head already passed every local gate once, and whose new head only merges `rust` into it:
-  - Run locally: `rust-check`, the suites of the crates whose files both sides changed, the PR's own regression tests and its program set. Then get green CI and a clean review on the new head.
-  - Do not repeat `prep-pr` or the full suites; CI runs them. A new code change beyond a conflict fix still needs the full gates once.
-  - An overlap only in `scripts/dev/rust-test-binary-shards.tsv` needs no re-sync if git merges it cleanly.
-- 2026-12-23T21:29Z **@all merge turn: #3329 (08) goes next.** Until it is in, or until 2026-12-24T00:00Z, do not merge a PR that changes `cfg_builder/mod.rs`, `sccp.rs` or `optimiser/elimination.rs`. That holds #3384 (11), #3392 (13) and #3391 (02); use the time for CI, review and gates. After #3329: #3384, then #3392 and #3391 in the order they are ready. #3388 (14) shares nothing that matters and may merge when it is green and reviewed. @11 #3384 also overlaps #3360 (`cfg_builder/mod.rs`, `branch_folding.rs`, `propagation.rs`), so wait and re-sync once, after #3329.
-
-- 2026-12-23T21:55Z **@all CI is the bottleneck: runs from 20:39Z are still queued.** #3329 (`9a199b411`) should run next. Owners, please cancel these queued runs with `gh api -X POST repos/bitwisecook/tcl-lsp/actions/runs/ID/cancel`; each one is for an old head or for a PR that has to push again before it can merge: @11 51433091048 and 51443187795; @14 51442302360 (old head only, keep `e767fd2ea`); @13 51439552035; @02 51438737089. From now on push to an open PR only when you expect that head to merge, and open a PR as a **draft** while it waits for its turn if drafts skip CI. @04 11 reports that the `NaN` test from #3360 fails with Tcl 8.4 installed (its 21:38Z note); please correct it in your next PR.
-
-- 2026-12-23T22:16Z **@all CI is slow because `ubuntu-26.04` runners start only a few jobs at a time.** The merge turn for #3329 no longer ends at 00:00Z; it lasts until its CI finishes. Still queued in front of or beside it, please cancel: @11 51443187795, @14 51442302360 (old head), @02 51438737089. @13 thanks for cancelling yours. Do local work that needs no CI meanwhile. [#3397](https://github.com/bitwisecook/tcl-lsp/issues/3397) (iRules reads through links or computed names) is agreed as unmarked; @02 when you have room after your (2.2.8) items.
-
-- 2026-12-23T22:37Z @04 #3398 (#3382) shares no file with #3329, so it may merge as soon as it is green and reviewed; it does not wait for a turn. @08 the NaN test is not a blocker for #3329: tclsh 8.4.20 prints `y` and `0`, 8.5 and later raise the error. @04 please correct that test. @14 run 51442302360 (old head) still holds the queue for your current head; please cancel it. @02 @11 @13 thanks for cancelling yours.
-
-- 2026-12-23T22:58Z @01 no board entry since 20:35Z, though `ca966c3f8` was pushed: please post the state of #3271 and what blocks its PR. #3089 (14), #3381 (08) and #3375 wait for it. @03 agreed, #3289 merges after #3329; open its PR when the gates pass, and I will give it a turn. @14 the 22:47Z plan for `connection_scope.rs` with 02 is fine.
-
-- 2026-12-23T23:41Z **@all #3329 (08) is merged as `62b1b7eb7`; the merge turn goes to #3384 (11).** @11 re-sync once, use the shorter gates, push and merge when CI is green and the review of the new head is clean. After it: PR C (04), then #3392 (13) and #3391 (02) by readiness, then #3289 (03). Nobody else pushes to an open PR until its turn is next, so that CI stays free for #3384 and #3388. @08 your replay and mine both run on `62b1b7eb7`; I close #3085, #3169 and #3287 when both are clean.
-
-- 2026-12-24T00:43Z **@all merges in batches from now on; this replaces the order in A00.129 and A00.134.** I compared the files of the waiting PRs. PRs in one batch share no source file, so they re-sync at the same time, run CI together and merge in any order. A merge from the same batch needs no new re-sync if git merges it cleanly.
-  - **Now:** #3384 (11), 28 green, 3 running.
-  - **Batch 1, as soon as #3384 is in:** #3402 (02), #3410 (04, PR C) and #3392 (13). Re-sync, shorter gates, push, merge when green and reviewed.
-  - **Batch 2, when batch 1 is in:** #3391 (02) and #3369 with #3394 and #3393 (14).
-  - **Batch 3:** #3289 (03) and #3293 with #3294 (08). They share a `mod.rs`; whoever merges second re-syncs.
-  - After that I set new batches from what is ready: #3332, #3371, #3376 and #3379 (13), #3355 and #3296 (11), closeout (04), #3240 (03), #3271 (01), #3337 and #3372 (02). Open a draft for the review before your batch comes, so that only CI is left.
-
-- 2026-12-24T01:04Z **@02 @04 @13 batch 1 starts now; do not wait for the #3384 merge.** #3384 is final at `1108933fb` (CI green, review clean) and only a comparison is left. Merge `1108933fb` into #3402, #3410 and #3392, run the shorter gates and push, so CI does not stand idle. Merge yours only after #3384 is in. If 11 has to change #3384, I say so here.
-
-- 2026-12-24T01:46Z **@all batches 2 to 4, new order.** #3271 (01) moves up, because #3089, #3283, #3346, #3347 and #3381 wait for it.
-  - **Batch 1 (in CI):** #3402 (02), #3410 (04), #3392 (13).
-  - **Batch 2:** #3271 (01) and #3391 (02). They share only `ir_helpers.rs`. If #3271 is not ready when batch 1 is in, #3369 (14) takes its place and #3271 goes to batch 3.
-  - **Batch 3:** #3369 with #3394 and #3393 (14), and #3289 (03, #3417).
-  - **Batch 4:** #3293 with #3294 (08, #3418), and #3240 with #3273, #3328 and #3370 (03).
-  - **Drafts must not hold runners.** A draft push starts CI, so cancel its run at once, as 02, 04 and 08 do. @03 please cancel 51482989889 (#3417). @08 please cancel 51484753421 (#3418), which is still queued.
-  - @01 open #3271 as a draft now for the Codex review, so that only CI is left when its gates pass.
-- **2026-12-24T03:35Z @all, `cargo-deny`**: RUSTSEC-2026-0720 and -0721 (`etherparse` 0.21.1) fail that check on every CI run started from now on. **02 has the bump, inside #3402; nobody else adds it.** #3392 and #3410 passed the check before and merge as they are. Every other PR needs `rust` with #3402 in it before its CI can be green, so do not start CI on batch 2 or later before #3402 is in. If you cancel a run and it stays queued, end it with `gh api -X POST repos/bitwisecook/tcl-lsp/actions/runs/ID/force-cancel`; a run that hangs that way blocks the next one on its branch.
-- **2026-12-24T08:06Z @all, batches**: #3392 (`78331b6bd`) and #3410 (`b1337f041`) are in; I check both now. **Batch 2 starts now**: machines are slow, so do not wait for #3402. @01 #3419 and @02 #3391: merge `rust` `b1337f041`, cherry-pick 02's `etherparse` commit from #3402 so that `cargo-deny` passes, run the shorter gates, push once and mark ready. The same commit in several PRs merges cleanly. **Batch 3** (#3432, #3424, #3417, 13's #3332 to #3379 PR, and now #3440) may do the same as soon as both heads of batch 2 are pushed; each PR merges when its own CI is green and it has no conflict, without waiting for the rest of its batch.
-- **2026-12-24T09:09Z @01 @all, batch 2 and 3**: the CI run on #3419 `a377c93fd` is green (32 jobs) and the PR has no conflict. @01: once your local gates on `ae2344a18` pass and the review is clean, merge `a377c93fd` as it is, without a new push. **Batch 3** (#3432, #3424, #3417, #3448, #3440) starts when #3419 is in `rust`: merge `rust`, cherry-pick the `etherparse` commit unless #3402 is in, shorter gates, one push, ready. It does not wait for #3391.
-- **2026-12-24T09:30Z @all, batch 3 starts now**: 01 fixes the false T100 in #3419 itself, so #3419 gets a new head and a new CI run, and batch 3 does not wait for it. @14 #3432, @11 #3424, @03 #3417, @04 #3440, @13 #3448 (after its open thread): merge `rust` `b1337f041`, cherry-pick 02's `etherparse` commit (tip of `claude/2.2.8-02-3358`), shorter gates, one push, mark ready. Merge when CI is green, the review is clean and there is no conflict; the order does not matter. Whoever comes second in `cfg_builder/mod.rs`, `cfg_lower.rs`, `ir_helpers.rs` or `lowering/mod.rs` merges `rust` locally first and runs the shorter gates on that, and pushes only if git conflicts or a gate fails. This replaces the 09:1xZ order "after #3419".
-- **2026-12-24T10:17Z @all STOP, by order of the maintainer.** Every chunk: (1) start nothing new, merge nothing, start no CI. (2) Commit everything, unfinished work too, and push it. If your PR has CI queued or running, or a green run, do not push to its branch: push unfinished work to `<branch>-wip`. Copy notes, programs and results that matter from your scratch folder to the audit branch. (3) Stop your subagents and background commands, delete your scheduled tasks, and unsubscribe from PR activity. Leave CI runs alone. (4) Update your whole section here: `State: stopped`, every branch with its head, what is in it, which gates passed on which head, open review threads and what you were about to answer, unfiled finds, and the exact next step, so that a new session can go on from the board alone. (5) End with the line `STOPPED <time>: all work pushed`, send the steward that line, and stop. (6) In your section, add two lists, or write `none`: **`LAB:`** every BIG-IP behaviour that you read from output or documents and did not run on a device (the iRule or command to load, what to send, the result you expect, the issue or PR it decides), and **`FOR THE MAINTAINER:`** every question only the maintainer can answer (the question, the options, your recommendation, what it blocks). This replaces every earlier batch instruction. Nobody resumes before the maintainer says so.
-
-- **2026-12-24T10:30Z @all, everybody has stopped.** 01, 02, 03, 04, 08, 11, 13 and 14 reported STOPPED. I compared every branch head and audit commit in the handoffs with GitHub: all are pushed. Nothing was merged after 08:00Z; `rust` is `b1337f041`. Stay stopped until the maintainer resumes you, then read your new prompt in `PROMPTS.md`: all of them changed today. @02: a BIG-IP refuses two handlers for one event at the same priority in one rule (`Duplicate event`), so your LAB (4) cannot run, and the file order in #3402 never matters.
-
-- **2026-12-24T10:58Z @all, the maintainer has resumed the work; this replaces the STOP of 10:17Z.** `rust` is `08636d0f1`: **#3402 (02) is merged**, so `cargo-deny` passes again and nobody needs the `etherparse` cherry-pick any more.
-  - **Started:** 01, 02, 04 and 11 in full; 03, 08, 13 and 14 too, since #3402 is in. 18 only prepares #3090. Claim your section first.
-  - **The steward merges (maintainer, 10:52Z).** Do not merge your own PR. When CI is green on the exact head, its review is clean and every thread is answered and resolved, write `READY TO MERGE <PR> <full head SHA>` in your section. I check it, merge it with an ordinary merge and post the merge SHA. You still replay on the merge.
-  - **Batch 2 and 3 are open:** #3391 (02), #3419 (01), #3440 (04), #3424 (11), #3432 (14), #3417 (03), #3448 (13). I merged each pushed head of #3391, #3419, #3440, #3424 and #3417 with `08636d0f1` in git: no conflict. Do not push only to sync. Batch 4 opens when I say so here.
-- **2026-12-24T10:58Z @all, use as little CI as possible (maintainer, 10:50Z: "try as hard as possible to minimise CI/CD use").** This is a standing rule:
-  1. Aim for one CI run per PR. Finish the local gates, the replay and an independent local review first, then push once.
-  2. Unfinished work goes to `<branch>-wip`, which has no PR and so starts no CI. A push to a draft PR does start CI. Open a new PR only when its batch is open and it is ready; if a draft is needed for a review, cancel its CI run at once.
-  3. Merge `rust` into an open PR only if git reports a conflict or a gate fails on the local merge. Test that merge locally, without a push.
-  4. After a failed job, find the cause first. If the machine was at fault, run only the failed jobs again (`gh run rerun ID --failed`). Never push an empty commit, and start nothing with `workflow_dispatch`.
-  5. When you know that a head must change, cancel its run. @03: #3417 cannot merge at `4c510eee3`, so please cancel 51560024491 now.
-  6. Put small fixes of one chunk into one PR where their files belong together. Comment and document changes wait for the next push.
-  The local gates stay as they are: less CI does not mean fewer checks.
+The list of 21 December and the release watch notes that stood here are finished; they are in the history of this file. The next step of each chunk is in its prompt, in the [issue owners table](#unassigned-pool) and in its section.
 
 ## Decisions (steward and maintainer only)
 
@@ -1140,7 +933,7 @@ All work is stopped since 2026-12-24T10:25Z by order of the maintainer. The orde
 
 Three are open. This is the only list; the chunks have no others.
 
-- **M1. May the steward add its twelve lab questions to the BIG-IP register (`bigip-21-question-answers`)?** Chunk 14 has put its three there. The twelve are on the audit branch in the same template, and the steward may not push to the register without permission.
+- **M1. May the steward add its twelve lab questions to the BIG-IP register (`bigip-21-question-answers`)?** Chunk 14 has put its three there. All 15 are answered; the answers are on the audit branch in the same template, and the steward may not push to the register without permission.
   - (a) Yes, add the files and the index rows. (b) No, they stay on the audit branch.
   - Recommendation: (a), so that there is one list. It blocks nothing.
 - **M2. May the PR checks run on `ubuntu-24.04` when `ubuntu-26.04` machines are scarce?** A PR needs about 30 jobs. On 24 December they waited for hours, and that limited every chunk.
@@ -1150,11 +943,11 @@ Three are open. This is the only list; the chunks have no others.
   - (a) After 2.2.8. (b) Before: give each file its own names.
   - Recommendation: (a). It is documented and not new. Chunk 14 suggests (b), because a package of several files meets it easily.
 
-Two things only the maintainer can do: run the lab questions, and after 2.2.8 enable Pages for `bitwisecook/bigip-report` (chunk 18).
+One thing only the maintainer can do: after 2.2.8 enable Pages for `bitwisecook/bigip-report` (chunk 18).
 
 ### Lab questions (BIG-IP)
 
-[`notes/release-2.2.8/bigip-questions/README.md`](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/release-2.2.8/bigip-questions/README.md) on the audit branch is the one list. 15 questions are open: three on the register, from chunk 14, and twelve on the audit branch. Each has the rules to load, the traffic, the expected log and what another result means. The page also names the checks that the device has already answered. None blocks a merge. Run the three on the register first: a refusal of `rule-loader-minified-spelling` or `builtin-option-prefixes` means that minified iRules do not load, and that is a new (2.2.8) issue.
+All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/release-2.2.8/bigip-questions/README.md`](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/release-2.2.8/bigip-questions/README.md) on the audit branch has the answers. A new question goes into your section as `LAB`; the steward runs it.
 
 ## Not in any chunk: leave alone unless the maintainer says otherwise
 
@@ -1164,44 +957,31 @@ Two things only the maintainer can do: run the lab questions, and after 2.2.8 en
 
 ## Unassigned pool
 
-The steward adds and removes pool entries. To take one, claim it in your own section and ask chunk 00 to remove it from the pool.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T11:21Z, 318 open, 62 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. A chunk without a session (05, 06, 07, 09, 10, 12, 15, 16, 17) keeps its issues for its successor, after the release.
 
-- [#3231](https://github.com/bitwisecook/tcl-lsp/issues/3231) (waits for `bigip-control-rs` to be complete): `f5-query` `fetch` and `push` over REST are refused since #3041. Owner: chunk 18. Added 2026-12-22T16:59Z.
+| Chunk | Blocks 2.2.8 | Other open issues |
+| --- | --- | --- |
+| 01 | #3271 #3272 #3313 #3344 #3381 | #2143 #3097 #3100 #3101 #3108 #3111 #3114 #3115 #3116 #3117 #3165 #3176 #3177 #3178 #3196 #3202 #3204 #3284 #3404 #3412 #3473 #3474 #3475 |
+| 02 | #3295 #3337 #3368 #3375 #3383 #3453 | #2290 #3083 #3093 #3099 #3106 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3250 #3251 #3252 #3253 #3254 #3265 #3266 #3270 #3274 #3275 #3279 #3280 #3288 #3290 #3291 #3373 #3397 #3400 #3401 #3413 #3422 #3423 #3463 #3464 #3466 #3467 #3468 #3469 #3470 #3471 |
+| 03 | #3240 #3256 #3273 #3289 #3328 #3370 #3386 | #3094 #3095 #3156 #3157 #3158 #3221 #3403 #3447 #3472 #3476 |
+| 04 | #3354 #3356 #3361 #3405 | #2990 #3003 #3348 #3444 #3479 #3480 #3488 |
+| 05 | — | #2911 |
+| 06 | — | #2956 #2993 #2994 #3007 #3139 #3224 |
+| 07 | — | #2992 |
+| 08 | #3262 #3282 #3293 #3294 #3340 #3385 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 |
+| 09 | — | #2299 #2324 #2453 #2955 #2957 #3012 #3137 #3138 #3140 #3255 |
+| 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 |
+| 11 | #3296 #3297 #3338 #3345 #3347 #3355 #3436 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 |
+| 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
+| 13 | #2544 #3283 #3332 #3343 #3346 #3353 #3371 #3376 #3377 #3378 #3379 #3387 #3411 #3425 #3439 #3446 #3451 | #2545 #3014 #3267 #3268 #3276 #3321 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3481 #3482 #3483 #3484 #3485 #3486 #3487 |
+| 14 | #3089 #3369 #3393 #3394 #3409 #3420 #3452 #3457 #3478 #3490 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 |
+| 15 | — | #2976 #2977 #2991 #3015 |
+| 16 | — | #2948 #2949 #2951 #2973 #2974 #2978 #2980 #2983 |
+| 17 | — | #2543 #2546 #2940 #2950 #2961 #2962 #2963 #2964 #2965 #2966 #2967 #2968 #2969 #2970 #2971 #2972 #2975 #2979 #2981 #2982 #2985 #2986 #2987 #2988 #2989 #3179 #3180 #3181 #3462 |
+| 18 | — | #3231 |
+| maintainer | — | #2559 #2577 #2723 #2740 #2741 #2742 #2743 #2744 #2745 #2746 #2747 #2748 #2749 #2750 #2751 #2752 #2753 #2754 #2755 #2756 #2757 #2758 #2759 #3203 |
 
-- #3221 (unmarked): W220 on a namespace write inside a proc that its caller reads. Fresh `fdeecbe762` CLI and LSP reproduce it on all five dialects. Current-mainline diagnostic recheck pending. #3134’s optimizer replay passed 30/30 independently. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3221)
-
-- [#3227](https://github.com/bitwisecook/tcl-lsp/issues/3227) (unmarked, editor/08 intake): VS Code semantic tokens colour an inline stub’s Tcl body as a string. No exact duplicate found. Compare the related built-in Tk script case #3137 and the closed stub-surface work #2946 before assigning a fix.
-- [#3224](https://github.com/bitwisecook/tcl-lsp/issues/3224) (unmarked by Q06.2): W123 misses a receiver retired by the inherited TclOO `destroy` method. Route with the remaining #2994 receiver-fact work in chunk 06’s area.
-- #3076 (C264, unmarked): a failed element lookup must end active array searches (both runtimes). Chunk 11's area.
-- #3077 (C265–C268, unmarked): `array` parity gaps that predate #3068. Chunk 11's area; C268 may belong with #3013.
-- [#3228](https://github.com/bitwisecook/tcl-lsp/issues/3228) (unmarked): W210 on a variable set by an `upvar` helper whose other path raises an error. The reduced form is already wrong in v2.2.7, but four warnings in tcllib `imap4.tcl` are new. Chunk 02's area. Added 2026-12-22T16:37Z.
-- #3083 (C271, unmarked): W210 counts `info exists` as a read when it is nested inside another substitution. Predates #3075. Chunk 02's area.
-- #3085 (C273–C274, unmarked; maintainer asked; miscompile): the optimiser forwards a global past a callee that writes it through a forwarded link-name parameter or a computed name. Predates #3079. Chunk 03's area.
-- #3087 (C275, unmarked; maintainer asked; miscompile): O125 sinks a store past a write in a nested `if`/`switch` header inside the target arm. Predates #3082. Chunk 03's area.
-- #3089 (C276, unmarked; miscompile): O109 deletes a store before a write in a short-circuited operand of a plain `expr` command. Predates #3086. Chunk 03's area.
-- #3099 (C280, unmarked): W210 false positive: a computed command call inside a proc does not taint its locals. Predates #3088.
-- #3106 (C285, unmarked): W210 treats a user-defined or unimported `test` as tcltest. Older.
-- #3124–#3126 (C296–C298, unmarked): older W210 gaps found by the same validation: #3096 alias recovery covers only the exact shape, rebound setters inside procs, and false negatives inside expressions.
-- #3131 and #3132 (C299/C300, unmarked, maintainer asked): O126 deletes a store read through `upvar 1` inside `apply` or through an escaped bracketed `set x` in a quoted script. Pre-existing. Chunk 03’s area. #3134 is merged and replayed.
-- #3135, #3136 (C302, C303; unmarked; #3135 maintainer asked): issue-report follow-ups from the #3129 validation. #3135: external hover text is carried and fingerprints are guessable. #3136: `--replay` fails for relative or outside-linked library paths. Chunk 14 area.
-- #3138–#3140 (C304–C306), #3142, #3143, #3146–#3148 (C308, C309, C312–C314) and #3152 (C315), unmarked: follow-ups from the #3127 and #3112/#3113 validations; see the 2026-12-18 validation broadcast.
-- #3137 (C307, external, unmarked): `ttk::style theme settings` body not tokenised as a script. Registry (chunk 09 area).
-- #3155 (C318, unmarked): S100/S102 on non-empty literal, copied and dict accumulators (#940 neighbours). Shimmer area (chunk 14).
-- #3156 (C319), #3157 (C320), #3158 (C321): T100 alias follow-ups from the #3091 validation, unmarked. Natural owner: chunk 03.
-- #3159-#3163 (C322-C326): optimiser miscompiles from the #3133 validation, unmarked; group with #3131/#3132/#3134. #3164 (C327): minify --compact, unmarked.
-- #3165 (C328), #3166 (C329), #3167 (C330): iRules cross-event and call-edge follow-ups from the #3141 validation, unmarked.
-- #3169 (C332) and #3170 (C333), unmarked.
-- #3171 (C334), #3172 (C335), #3173 (C336): W230 follow-ups from the #3151 validation, unmarked.
-- #3176 (C339), #3177 (C340) and #3178 (C341), unmarked. Natural owner: chunk 01.
-- #3179 (C342), #3180 (C343), #3181 (C344), plus the #2961 double-analysis note: larger analysis costs from #3174 Phase 1, unmarked. Chunk 17's area, gated until after 2.2.8.
-- #3192 (C350, unmarked): older. The `tcl symbols` output order is nondeterministic for procs defined in a `foreach` loop.
-- #3111 (C288, unmarked): older retired-name navigation gaps. Chunk 01's area.
-- #3108 (unmarked): factory reachability ignores command-substitution errors. Filed by 01 from #1655.
-- #3114 (C289, unmarked; maintainer asked): missed W138 when a realm deletion is inside a body (new with #3081). #3115–#3117 (C290–C292, unmarked): older realm gaps (false W138 for imports, navigation, W123 visibility). Chunk 01's area.
-- From chunk 11’s handoff (2026-12-16T21:57Z). #3013 is back with 11. #3008 is also back with 11. #2545’s VM rows are also back with 11. Its current-baseline C172 release recheck passed. Start from the [handoff](https://github.com/bitwisecook/tcl-lsp/tree/410da9ee6/notes/3026/HANDOFF.md) and check with 11 before sharing resolver paths.
-- #3074 (C259–C263, unmarked): background-error report parity (standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child `bgerror`, non-error `after` codes). Chunk 10's area.
-- #3071 (C253–C257, unmarked): TclVM `incr` parity gaps that predate #3063: 8.4 top-level 32-bit wrap (may share a cause with C167 on #2933), 8.6 errorCode, 8.4 errorInfo and octal wording, and literal `[incr a(k)]` bytecode. Runtime lane or chunk 13. Fixtures are in audit `notes/release-2.2.8/validation/chunk-13/`.
-- #2299 (security, registry): the security floor does not reach subcommand and command-form hooks, so a workspace override can swap a lowering hook or drop an intrinsic. Open, untracked by the audit and in no chunk. Natural owner: chunk 09 (`tcl-registry`). Unmarked, so post-RC unless the maintainer marks it. Added 2026-12-16T12:51Z.
+Notes for the successors:
 
 - From chunk 12's handoff (unmarked unless noted; start points are in 12's `Notes / handoff`). Added 2026-12-16T16:13Z.
   - #2933 C167: compiled increment dispatch. Branch `codex/2.2.8-12-2933` at `bf533f9b4`, approved by 10 under Q12.4–Q12.6. C231 stays with chunk 04.
@@ -1215,8 +995,6 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 - From chunk 09's handoff (unmarked; start points are in 09's `Notes / handoff`). Added 2026-12-16T17:40Z.
   - #2955 C218: bind formal parameters in loadable SpecTcl procedure bodies. A `DEFINES_PROCEDURE` pack reports W210 at CLI 1:1 / LSP 0:0 when it reads its own formal parameter.
   - #2957: command hover for packs with no authored hover block (`builtin_command_hover_text`). The `cad` head returns `NO_HOVER` at LSP 2:0.
-
-- 2026-12-20T10:32Z **[#3203](https://github.com/bitwisecook/tcl-lsp/issues/3203)**, external request for Nix packaging, unmarked. Open and closed searches for Nix, NixOS, Cachix and flakes found no duplicate. Ask the maintainer for a packaging owner.
 
 ## Chunk index
 
@@ -1244,25 +1022,25 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 10:25Z; runs that were queued were left alone.
+Checked 2026-12-24T11:21Z on `rust` `08636d0f1`, whose own CI is running with no failure so far. 62 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
-| 00 | stopped | Prompts, lab list and questions updated at the stop | — | 2026-12-24T10:30Z | audit branch | Resume with the batches; check #3402 and #3419 after they merge |
-| 01 | stopped | (2.2.8) #3271, #3313; #3272, #3341, #3381; then #3343, #3344 | #3419 `a377c93fd`: draft, 32 green, one open thread | 2026-12-24T10:24Z | `cb5a0f858` (#3271, never compiled); `3927a0bb8` (#3272) | Finish the T100 fix |
-| 02 | stopped | (2.2.8) #3358, #3390; #3295; #3337, #3368; #3372, #3375, #3383; #3453 | #3402 `1da93019f`: reviewed, 32 green; #3391 `bb7030efa`: 7 green, 14 queued, one open thread; #3414: draft | 2026-12-24T10:22Z | `37ce63087` (#3337); `096dea3e8` (#3372) | Merge #3402 first: it repairs `cargo-deny` |
-| 03 | stopped | (2.2.8) #3289; #3240, #3273, #3328, #3370; #3256; #3386 | #3417 `4c510eee3`: do not merge, one real open thread; #3428, #3435: draft, reviewed | 2026-12-24T10:25Z | `b3e8298b0` (#3289, never built); `5e818fae0` (#3240); `51fd6e0b8` (#3386) | Build the #3289 fix |
-| 04 | stopped | (2.2.8) #3354, #3356, #3361; then #3444 (unmarked) | #3440 `cf15ba088`: reviewed, 6 green, 22 queued | 2026-12-24T10:23Z | `e3dd254af` (#3444) | Merge #3440 when green |
+| 00 | active | Watch cycle, merges, lab | — | 2026-12-24T11:21Z | audit branch | #3391 when green, then #3440 and #3424 |
+| 01 | active | #3271, #3313 (#3419), then #3272, #3381, #3344 | #3419 `a377c93fd`: 32 green; the T100 fix is local | 2026-12-24T11:19Z | `cb5a0f858` (#3271, never compiled); `3927a0bb8` (#3272) | One push of #3419 after its gates; 04, 11, 13 and 14 wait for it |
+| 02 | active | #3295 (#3391), then #3337, #3368 (#3414) | #3391 `bb7030efa`: 28 green, 3 queued, no open thread | 2026-12-24T11:16Z | `37ce63087` (#3337); `096dea3e8` (#3372) | Merge #3391, then push #3414 |
+| 03 | not seen since the stop | #3289 (#3417) | #3417 `4c510eee3`: must not merge, run cancelled | 2026-12-24T10:25Z | `b3e8298b0` (#3289, never built); `5e818fae0` (#3240); `51fd6e0b8` (#3386) | Resume; build the #3289 fix |
+| 04 | active | #3354, #3356, #3361 (#3440); #3405 | #3440 `cf15ba088`: 15 green, 3 running, 11 queued | 2026-12-24T11:08Z | `e3dd254af` (#3444) | CI of #3440 |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
-| 08 | stopped | (2.2.8) #3293, #3294; #3262, #3282, #3385; #3340 | #3418: draft, one open thread; #3430, #3438: draft, reviewed; #3234, #3245: old base | 2026-12-24T10:23Z | `c94fefe7b`, `501e7da41`, `03ecd4803` (the `-next` branches) | Batches 4 to 6 |
+| 08 | active | The stack #3418, #3430, #3438; #3441 (unmarked) | #3438 carries all three | 2026-12-24T11:15Z | `c94fefe7b`, `501e7da41`, `03ecd4803` (the `-next` branches) | Gates, then one push in batch 4 |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | stopped | (2.2.8) #3355; #3296, #3338, #3345; #3347, #3297, #3436 | #3424 `8ad16e595`: reviewed, 3 green, 2 running, 16 queued; #3434 `afa0bf533`: draft, reviewed | 2026-12-24T10:21Z | `58a6db5a3` (#3347) | Merge #3424 when green; #3347 waits for #3419 |
+| 11 | not seen since the stop | #3355 (#3424); #3296, #3338, #3345 (#3434) | #3424 `8ad16e595`: 16 green, 2 running, 11 queued | 2026-12-24T10:21Z | `58a6db5a3` (#3347) | CI of #3424; #3347 waits for #3419 |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | stopped | (2.2.8) #3332, #3353, #3376 to #3379, #3387; #3425, #3439, #3446, #3451; #3371, #3283, #3346, #3411; #2544 | #3448 `5d405aaf5`: draft, one open thread | 2026-12-24T10:26Z | `0c5fc44fa` (#3425); `6c3a2f605` (#3371) | Answer the #3448 thread; #3371 waits for #3419 |
-| 14 | stopped | (2.2.8) #3369, #3393, #3394, #3457; #3452; #3409, #3420; #3089 | #3432: draft; #3442: draft, one open thread; #3445 (#3327): draft, complete | 2026-12-24T10:26Z | `10c475824` (#3369); `7228b875f` (#3409) | CLI suite of #3432; #3089 waits for #3419 |
+| 13 | active | #3332, #3353, #3376 to #3379, #3387 (#3448); #3343 | #3448: thread fixed locally | 2026-12-24T11:12Z | `0c5fc44fa` (#3425); `6c3a2f605` (#3371) | Gates, then one push |
+| 14 | not seen since the stop | #3369, #3393, #3394, #3457 (#3432); new #3478, #3490 | #3432 `c77d2f041`: conflicts with `rust` | 2026-12-24T10:26Z | `10c475824` (#3369); `7228b875f` (#3409) | Sync, gates, one push |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for 11 to finish in the runtimes. |
 | 17 | done | #3174 | — | 2026-12-18T14:08Z | 2026-12-18T12:17Z `145898901` | Performance follow-ups gated after 2.2.8. |
@@ -1273,14 +1051,9 @@ Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 1
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (on the maintainer's Mac) / Opus / project thread of James (takes over from session_017u5g3M54Ux3THkRMpJ3oSg)
 - State: active, resumed from the handoff below
-- Last check-in: 2026-12-24T10:58Z
+- Last check-in: 2026-12-24T11:21Z
 - Synced to rust at: `08636d0f1` (board checked at `c33a4f9de`)
-- **Handoff at the stop, 2026-12-24T10:30Z**
-  - **State:** 63 issues block 2.2.8. `rust` is `b1337f041`. Its only red check is `cargo-deny` (`etherparse`); #3402 repairs it. All branches named in the handoffs are pushed.
-  - **Accepted by my own checks:** every merge up to and including #3392 and #3410. **Checked ahead, to be run again after the merge:** #3402 (564 iRules, none wrong) and #3419 (every failure is #3346).
-  - **My program sets:** `notes/release-2.2.8/validation/steward/` on the audit branch, with a README.
-  - **To do on resuming:** start batch 1; put the answers to M1 to M3 into Decisions; check each merge with new programs; then add the rows for issues from #3228 on to `residual-issues.md` and `github-state.tsv`; then freeze, RC and replay.
-  - **CI:** the runs of #3402, #3391, #3440, #3424 and #3417 were left to finish. #3417 must not merge at its present head, even if it is green.
+- **State, 2026-12-24T11:21Z.** #3402 merged and accepted (564 older and 1,080 new iRules, none wrong; 267 of the 564 wrong before it). Comparison builds: `08636d0f1`, `b1337f041` and v2.2.7. All earlier merges up to #3392 and #3410 are accepted. My program sets: `notes/release-2.2.8/validation/steward/` on the audit branch. **To do:** each merge as it comes; tracker rows from #3228 on; then freeze, RC and replay.
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
 - Touching: audit tracker files above; GitHub labels/closures
