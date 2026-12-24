@@ -38,6 +38,7 @@
 //! (`Tcl_GlobalObjCmd` / `Tcl_VariableObjCmd` / `Tcl_UpvarObjCmd`) and
 //! `namespace-tree.md` §5.3 for the modelled semantics.
 
+#[cfg(have_tommath)]
 use tcl_cmd_core::error::{VarMiss, VarOp};
 use tcl_syntax::naming::is_qualified;
 
