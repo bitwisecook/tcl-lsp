@@ -3909,6 +3909,27 @@ fn a_store_only_array_for_reads_stays() {
     }
 }
 
+/// #3472: a `try` handler that shares its body by `-` may leave its names, and
+/// those of the handler that holds the body, as they were.
+#[test]
+fn a_store_a_shared_handler_may_keep_stays() {
+    let programs = [
+        "set n 41\ntry {error a} on error {n q} - on ok {} {puts ft}\nputs $n",
+        "proc p {} {set n 41; try {error a} on error {m q} - on ok {n} {puts $n}}\np",
+        "proc p {} {set n 41; set m 7; try {error a} on error {m o} - on ok {n} {puts $m}; puts $n; unset n}\np",
+        "proc p {} {set n 41; try {set z 1} trap {A B} {n} - on error {k} - on ok {v} {puts done}; puts $n}\np",
+    ];
+    // Both handlers bind `n`, so nothing reads the store.
+    let bound = "proc p {} {set n 41; try {error a} on error {n} - on return {n} {puts $n}}\np";
+    for (series, tclsh) in tclshs_from("8.6") {
+        for source in programs {
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+        let optimised = rewrite_behaves_alike(bound, series, &tclsh);
+        assert!(!optimised.contains("41"), "tcl{series}: {optimised}");
+    }
+}
+
 /// #3403: `array set` fails on a scalar, so it reads the store that made one.
 #[test]
 fn a_scalar_store_ahead_of_array_set_stays() {

@@ -311,12 +311,12 @@ impl VarInterner {
 }
 
 impl SsaStatement {
-    /// Whether the statement is a loop header that keeps `sym` where its list
-    /// is empty, and reads nothing of it.
+    /// Whether the statement is a loop header or a handler's binding that may
+    /// keep `sym` as it is, and reads nothing of it.
     pub(crate) fn only_keeps(&self, sym: Symbol) -> bool {
         self.quoted_uses.contains(&sym)
             && self.defs.contains_key(&sym)
-            && is_foreach_header(&self.statement)
+            && may_keep_its_names(&self.statement)
     }
 }
 
@@ -2053,7 +2053,6 @@ fn uses_in_call(
         reads,
         reads_own_defs,
         tokens,
-        foreach_groups,
         ..
     } = stmt
     else {
@@ -2115,9 +2114,9 @@ fn uses_in_call(
         }
     }
     if *reads_own_defs {
-        // A loop header over a list that may be empty keeps each variable's
-        // value without reading it.
-        let kept = if foreach_groups.is_some() {
+        // A loop header over a list that may be empty, or a `try` handler that
+        // shares its body, keeps each variable's value without reading it.
+        let kept = if may_keep_its_names(stmt) {
             &mut found.quoted
         } else {
             &mut found.by_name
@@ -3444,9 +3443,9 @@ impl RenameWalk {
                 class_of.get(base).copied()
             });
             match class {
-                // No store feeds a loop variable's first version, so a header
-                // that may bind nothing keeps none.
-                Some(UseClass::Quoted) if v == 0 && is_foreach_header(stmt) => {
+                // No store feeds the first version, so a header that may bind
+                // nothing keeps none.
+                Some(UseClass::Quoted) if v == 0 && may_keep_its_names(stmt) => {
                     uses_map.remove(&sym);
                 }
                 Some(UseClass::Quoted) => {
@@ -4026,6 +4025,22 @@ pub(crate) fn is_foreach_header(stmt: &Statement) -> bool {
             ..
         }
     )
+}
+
+/// Whether `stmt` may leave each name it defines as it was, without reading it:
+/// the header of a loop that may run no pass, or the names a `try` handler that
+/// shares its body may bind.
+fn may_keep_its_names(stmt: &Statement) -> bool {
+    let is_handler_binding = matches!(
+        stmt,
+        Statement::Call {
+            args,
+            tokens: None,
+            reads_own_defs: true,
+            ..
+        } if args.is_empty()
+    );
+    is_foreach_header(stmt) || is_handler_binding
 }
 
 /// Whether `stmt` is a statement the CFG builder synthesised to carry an
