@@ -357,6 +357,7 @@ name = "bigip-planner"
 version = "0.1.0"
 dependencies = [
  "bigip-call",
+ "bigip-conf-tree",
  "bigip-object",
  "serde",
  "serde_json",
