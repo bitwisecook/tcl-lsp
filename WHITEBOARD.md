@@ -42,7 +42,9 @@ Lane G runs the queue. The maintainer asked on 2026-12-24 for as little CI as po
 3. Send lane G the final commit, what you ran, and the failures that `work` also has.
 4. Do not merge it yourself. Lane G tests the combined code and merges in order.
 
-Merged: 3399, 3477 and 3427 (`d47865077d`). Waiting: 3429, 3431, 3433, 3449 and lane D's branch. 3431 imports `upframe_body_is_braced` in two files, and 3449 removes that function.
+Merged: 3399, 3477, 3427 and 3433 (`d864b38e89`). In test: 3510. Held: 3449, because four CLI optimiser tests from 3433 give wrong output with it (lane B has the examples). Waiting: 3429, 3431, lane C's third batch and lane D's branch.
+
+Before the final commit, merge the current `work` and run `cargo test -p tcl-cli --test cli`: it has the wrong-output tests from 3433. Look at `git diff --stat` for build output too. 3431 imports `upframe_body_is_braced` in two files, and 3449 removes that function.
 
 ## Lanes
 
@@ -55,9 +57,9 @@ One owner per lane. Put your session, branch and the UTC time in the row before 
 | C | `diag --format sarif`, regex checks W316 to W320, iRules checks (IRULE2102, 2201, 4006), URI and hostname advice, taint | | [Port SARIF, regex and iRules checks](https://claude.ai/code/session_017u5g3LCo2yhXUYPAhyTFWS), claimed 2026-12-23 22:28 UTC | `claude/project-thread-r7atqk`, [PR 3399](https://github.com/bitwisecook/tcl-lsp/pull/3399) | PRs [3399](https://github.com/bitwisecook/tcl-lsp/pull/3399) and [3477](https://github.com/bitwisecook/tcl-lsp/pull/3477) open; URI, taint and advisories local |
 | D | TclVM and the standalone runtime | G for the 9.0.5 pin | [Fix TclVM and runtime issues](https://claude.ai/code/session_017u5g3LncXK9StmM9ox7V1P), claimed 2026-12-23 22:27 | `claude/project-thread-azlo84` | active |
 | E | Editor: navigation, rename, completion, settling | | [Fix editor navigation, rename and completion](https://claude.ai/code/session_017u5g3LUJCSHz3vn951kfEG), claimed 2026-12-23 22:31 | `claude/project-thread-v5wx4v`, [PR 3429](https://github.com/bitwisecook/tcl-lsp/pull/3429) | active |
-| F | Minifier, reports, other CLI, registry, the rest | | lane F thread, since 2026-12-23 22:35 UTC | `claude/project-thread-6qfoof` | active, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
-| G | Tcl 9.0.5 pin, tclsh parity vectors, test shards, CI, dependencies | | catch-up thread | `claude/project-thread-v02vn0` | in [PR 3427](https://github.com/bitwisecook/tcl-lsp/pull/3427) |
-| H | F5 code out to the external repositories | four iRules analyses, below | catch-up thread | `claude/project-thread-v02vn0` | F5 crates removed in [PR 3427](https://github.com/bitwisecook/tcl-lsp/pull/3427); companions wait for lane C's checks |
+| F | Minifier, reports, other CLI, registry, the rest | | lane F thread, since 2026-12-23 22:35 UTC | `claude/project-thread-6qfoof` | [PR 3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) merged; `binary format iu` follows |
+| G | Tcl 9.0.5 pin, tclsh parity vectors, test shards, CI, dependencies | | catch-up thread | `claude/project-thread-v02vn0` | [PR 3427](https://github.com/bitwisecook/tcl-lsp/pull/3427) merged; runs the merge queue |
+| H | F5 code out to the external repositories | four iRules analyses, below | catch-up thread | `claude/project-thread-v02vn0` | F5 crates removed ([PR 3427](https://github.com/bitwisecook/tcl-lsp/pull/3427), merged); companions wait for lane C's checks |
 | I | Final merge of `rust` into `work`, gates | all | | | waiting |
 | J | Speed of whole-file analysis (#3462, #3180, #3181) | | [Review newly opened tcl-lsp issues](https://claude.ai/code/session_017u5g3JurH2KH5yqV7Daab7), claimed 2026-12-24 11:40 UTC | `claude/project-thread-o9rnb3` | [PR 3510](https://github.com/bitwisecook/tcl-lsp/pull/3510) ready to merge |
 
