@@ -21,6 +21,8 @@
 | E205 | error | Extra characters after the close quote in a variable name. | ✓ |
 | E206 | error | Missing close brace for a `${name}` variable reference. | ✓ |
 | E207 | error | Nesting depth exceeds the analysis limit — diagnostics past this point are not collected (matches Tcl's own `interp recursionlimit` error, but reported as a diagnostic rather than a runtime error). | ✓ |
+| E208 | error | Invalid literal regular expression. | ✓ |
+| E209 | error | Malformed literal iRules expression. | ✓ |
 | W001 | warning | Unknown subcommand. | ✓ |
 | W002 | warning | Command is disabled in active dialect profile. | ✓ |
 | W003 | warning | Expression operator not available in active dialect. | ✓ |
@@ -83,6 +85,10 @@
 | W308 | warning | Unknown TclOO method — the method is not defined on the receiver's statically-known class or any of its superclasses. | ✓ |
 | W314 | warning | Definition has no absolute (fully-qualified) name — an all-colon name or namespace segment (e.g. a proc or namespace named `:`) is reachable only by relative lookup. | ✓ |
 | W315 | warning | Class or object definition cannot run — a `deletemethod`/`renamemethod` names a member that does not exist on the side it is scoped to (for `oo::objdefine`, on the object's own table), or renames onto a name already taken, which aborts the whole definition. | ✓ |
+| W316 | warning | Wildcard separator or bracket expression in an address regex. | ✓ |
+| W317 | warning | Regular-expression replacement refers to a capture group that does not exist or can never participate. | ✓ |
+| W318 | warning | A regular-expression assertion cannot hold in its branch. | ✓ |
+| W320 | warning | Every subject matched by this switch regex arm is matched by an earlier arm. | ✓ |
 | W210 | variable | Variable read before set. | ✓ |
 | W211 | variable | Variable set but never used. | ✓ |
 | W212 | variable | Variable substitution where name expected (`set $x 1`, `incr $x`, `info exists $x`, etc.); the `[set $name]` indirect read is exempt. | ✓ |
@@ -99,7 +105,7 @@
 | W300 | security | `source` with variable argument — code execution risk. | ✓ |
 | W301 | security | `uplevel` with string-built script — injection risk. | ✓ |
 | W302 | security | `catch` without result variable — errors are silently swallowed. | ✓ |
-| W303 | security | Regexp vulnerable to catastrophic backtracking (ReDoS). | ✓ |
+| W303 | security | Ambiguous unbounded regex repetition merits a matching-cost review (ReDoS). | ✓ |
 | W304 | security | Missing option terminator `--` on option-bearing commands. | ✓ |
 | W305 | security | Bidirectional formatting control character in source (Trojan Source) — the code renders to a reviewer in a different order from the one it is parsed and executed in. | ✓ |
 | W306 | security | Substitution in literal-expected argument position. | ✓ |
@@ -116,6 +122,7 @@
 | W123 | hint | Unresolved command — not found in registry, user procs, or `unknown` handler. | ✓ |
 | W155 | hint | Unparenthesised operand whose other grouping gives a different result (any non-associative mix, such as `$a - $b + $c`, `$a + $b * $c` or `$a == 1 && $b`) — off by default, for code that makes every grouping explicit. | ✗ |
 | W242 | hint | Loop termination cannot be proven — counter not provably modified by the loop body or step. | ✗ |
+| W319 | hint | A regular-expression alternation includes an explicitly empty branch. | ✓ |
 | S100 | shimmer | Single shimmer outside a loop — object internal representation changed. | ✓ |
 | S101 | shimmer | Shimmer inside a loop body — per-iteration representation conversion cost. | ✓ |
 | S102 | shimmer | Variable oscillates between two types across loop iterations. | ✓ |
@@ -146,7 +153,9 @@
 | IRULE2002 | irules | Deprecated iRules command. | ✓ |
 | IRULE2003 | irules | Unsafe iRules command. | ✓ |
 | IRULE2004 | irules | Command refused by the iRules rule compiler at load — present in TMM's interpreter and reachable via `eval` at runtime. | ✓ |
-| IRULE2101 | irules | Heavy `regexp` in a high-frequency event — consider `string match` or data-group. | ✓ |
+| IRULE2101 | irules | Regular-expression performance or simplification in a high-frequency event. | ✓ |
+| IRULE2102 | irules | Separate iRules switch pattern and body arguments. | ✗ |
+| IRULE2201 | irules | iRule source exceeds the BIG-IP size limit. | ✓ |
 | IRULE5001 | irules | Ungated `log` in a high-frequency event. | ✓ |
 | IRULE5002 | irules | `drop`/`reject`/`discard` without `event disable all` or `return`. | ✓ |
 | IRULE5003 | irules | Loop condition `$x != 0` can skip zero when decremented past it — use `$x > 0`. | ✓ |
@@ -167,6 +176,7 @@
 | IRULE4003 | irules_variable | Variable scoping concern across events. | ✓ |
 | IRULE4004 | irules_variable | Constant `set` in per-request event could be hoisted to an earlier once-per-connection event. | ✓ |
 | IRULE4005 | irules_variable | Potential race — `static::` variable written outside `RULE_INIT` and read in another event. | ✓ |
+| IRULE4006 | irules_variable | Per-request handler decodes the same value twice. | ✓ |
 | BIGIP6001 | bigip | iRule references a data group not found in the configuration. | ✓ |
 | BIGIP6002 | bigip | iRule references a pool not found in the configuration. | ✓ |
 | BIGIP6003 | bigip | Virtual server references an iRule that is not defined in the configuration. | ✓ |

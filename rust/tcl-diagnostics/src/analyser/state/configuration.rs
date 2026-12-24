@@ -125,6 +125,7 @@ impl Analyser {
             concatenated_windows: Vec::new(),
             script_parameter_bodies: HashMap::new(),
             script_parameter_contracts: HashMap::new(),
+            recovered_body_commands: Vec::new(),
             recovered_tail: None,
             safe_interp_stack: Vec::new(),
             interp_var_bindings: HashMap::new(),

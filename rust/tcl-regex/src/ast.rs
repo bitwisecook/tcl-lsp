@@ -245,15 +245,18 @@ pub enum Pref {
 #[must_use]
 pub fn leading_pref(node: &Node) -> Option<Pref> {
     match node {
-        Node::Empty | Node::Set(_) | Node::Anchor(_) | Node::Look { .. } | Node::Backref { .. } => {
-            None
-        }
+        Node::Empty
+        | Node::Set(_)
+        | Node::Anchor(..)
+        | Node::Look { .. }
+        | Node::Backref { .. } => None,
         Node::Capture { sub, .. } => leading_pref(sub),
         Node::Repeat {
             sub,
             min,
             max,
             pref,
+            ..
         } => {
             if min == max {
                 leading_pref(sub)
@@ -287,7 +290,7 @@ pub enum Node {
     /// Matches exactly one codepoint in the set.
     Set(CharSet),
     /// A zero-width assertion.
-    Anchor(Anchor),
+    Anchor(Anchor, Option<crate::Span>),
     /// Lookahead constraint `(?=…)` (`positive == true`) / `(?!…)`.
     Look { positive: bool, sub: Box<Node> },
     /// Concatenation of sub-nodes (matched left to right).
@@ -302,6 +305,8 @@ pub enum Node {
         min: i32,
         max: i32,
         pref: Pref,
+        operand_start: usize,
+        quantifier: crate::Span,
     },
     /// Backreference to capture `subno`, optionally quantified `{min,max}`.
     Backref {

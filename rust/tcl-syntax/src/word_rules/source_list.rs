@@ -30,6 +30,7 @@ pub struct OriginalSourceListElement {
     value: String,
     source: Option<Span>,
     unchanged: bool,
+    range: std::ops::Range<usize>,
 }
 
 impl OriginalSourceListElement {
@@ -49,6 +50,11 @@ impl OriginalSourceListElement {
     #[must_use]
     pub const fn source_span(&self) -> Option<Span> {
         self.source
+    }
+    /// Byte range of this field's spelling in the value it was split from.
+    #[must_use]
+    pub fn parent_value_range(&self) -> std::ops::Range<usize> {
+        self.range.clone()
     }
     /// Split this field under the same original list/escape grammar. Unchanged
     /// fields retain child extents; a cooked field can retain only a child
@@ -108,6 +114,7 @@ fn list_fields(
         fields.push(OriginalSourceListElement {
             parent: Arc::clone(parent),
             value: std::str::from_utf8(&value).ok()?.to_owned(),
+            range: element.value.clone(),
             source: source(element.value),
             unchanged: raw == value.as_ref(),
         });

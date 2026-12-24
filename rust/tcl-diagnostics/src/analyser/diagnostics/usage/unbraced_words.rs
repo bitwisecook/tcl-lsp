@@ -401,6 +401,44 @@ impl Analyser {
         }
     }
 
+    /// IRULE2102: `switch` clauses written as separate words, which a braced
+    /// clause list can replace when they are literal.
+    pub(in crate::analyser) fn emit_irule2102_separate_switch_clauses(
+        &mut self,
+        original: Option<&crate::analyser::diagnostic_registry::OriginalDiagnosticInvocation>,
+    ) {
+        use tcl_binding::registry_invocation::source_schema_queries::case_pattern_layout;
+        if !self.profile.is_irules() {
+            return;
+        }
+        let Some(original) = original else { return };
+        let Some((case, layout)) = original.with_schema(case_pattern_layout).flatten() else {
+            return;
+        };
+        let Some(start) = layout
+            .inline_clause_start
+            .filter(|_| case.warn_unbraced_bodies)
+        else {
+            return;
+        };
+        let values: Vec<_> = (0..original.words().arguments().len())
+            .map(|index| original.literal(index))
+            .collect();
+        let pattern = case
+            .inline_clause_positions(&values, start)
+            .and_then(|clauses| original.word(clauses.first()?.pattern_index));
+        if let Some(pattern) = pattern {
+            self.result
+                .diagnostics
+                .push(crate::analyser::types::Diagnostic::new(
+                    DiagCode::Irule2102,
+                    pattern.span(),
+                    "Consider a braced switch clause list when its patterns and bodies are literal",
+                    Severity::Hint,
+                ));
+        }
+    }
+
     fn push_w106(
         &mut self,
         span: tcl_lexer::Span,

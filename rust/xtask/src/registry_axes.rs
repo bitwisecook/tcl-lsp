@@ -164,7 +164,7 @@ const RATCHET: &[(&str, usize)] = &[
         "rust/tcl-diagnostics/src/analyser/diagnostics/validity.rs",
         4,
     ),
-    ("rust/tcl-irules/src/irules_event_checks.rs", 2),
+    ("rust/tcl-irules/src/irules_event_checks.rs", 1),
     ("rust/tcl-diagnostics/src/analyser/per_item.rs", 4),
     ("rust/tcl-diagnostics/src/analyser/tk_checks.rs", 1),
     ("rust/tcl-codegen/src/codegen/cmd_subst.rs", 19),

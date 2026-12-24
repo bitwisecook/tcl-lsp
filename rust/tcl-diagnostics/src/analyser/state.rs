@@ -41,6 +41,7 @@ mod walk_environment;
 mod walk_records;
 
 pub(super) use realms::{CompilationUnitOverride, PrebuiltRealm, RealmBuildInputs};
+pub(super) use syntax_recovery::segment_with_recovery;
 pub use walk_records::{CmdCommandSite, DispatchReceiver, VarCommandSite};
 pub(super) use walk_records::{
     ConstDispatchSite, InterpFrame, InterpState, ObjdefineAbortCandidate,
@@ -601,6 +602,8 @@ pub struct Analyser {
         tcl_lexer::Span,
         std::sync::Arc<HashMap<String, tcl_model::procedure::ScriptParameter>>,
     >,
+    /// Commands found after an unclosed bracket in an iRules body.
+    pub(super) recovered_body_commands: Vec<tcl_source::segment::SegmentedCommand>,
     /// The first syntax cut of such a document and the registry's verdicts
     /// on the commands recovered after it, published once every other
     /// emitter has run.

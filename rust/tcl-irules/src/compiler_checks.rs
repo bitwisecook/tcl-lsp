@@ -30,7 +30,7 @@ use tcl_unit::api::CompilationUnit;
 
 use super::irules_checks::{
     IrulesCheckWarning, find_conditional_collection_source_pairing_advice,
-    find_generic_static_name_warnings, find_hoistable_set_warnings,
+    find_generic_static_name_warnings, find_hoistable_set_warnings, find_repeated_decode_warnings,
 };
 
 struct CheckFields {
@@ -134,14 +134,7 @@ fn from_irules_check(w: &IrulesCheckWarning) -> Diagnostic {
         span: w.span,
         code: w.code,
         category: Category::Irules,
-        // IRULE1007/1008 (collect-without-release / release-without-
-        // collect) are hard connection-state errors; IRULE4004 is
-        // informational. Everything else is a Warning.
-        severity: match w.code.as_str() {
-            "IRULE1007" | "IRULE1008" => Severity::Error,
-            "IRULE4004" => Severity::Info,
-            _ => Severity::Warning,
-        },
+        severity: w.severity(),
         message: w.message.clone(),
         replacement: w.replacement.clone(),
         fixes: w.fixes.clone(),
@@ -195,6 +188,9 @@ pub(super) fn check(
         }
     }
     for w in find_hoistable_set_warnings(cu, dialect) {
+        out.push(from_irules_check(&w));
+    }
+    for w in find_repeated_decode_warnings(cu, dialect) {
         out.push(from_irules_check(&w));
     }
     for w in find_generic_static_name_warnings(cu, dialect, generic_patterns) {

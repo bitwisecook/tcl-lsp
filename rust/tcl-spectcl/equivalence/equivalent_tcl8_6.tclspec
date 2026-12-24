@@ -35148,11 +35148,12 @@ command regexp {
         -detail {Store each matchVar/subMatchVar as a {first last} character-index pair into string instead of the matched text.}
     option -start -takes index \
         -detail {Character index into string to start matching at. Tcl 8.4 accepts only a plain non-negative integer; Tcl 8.5 and later accept the fuller index syntax used by string index (e.g. end, end-N). ^ no longer anchors to the string's real start there, though \A still does; -indices results stay relative to the whole string, and index is clamped to the string's bounds.}
-    option -about -available {tcl 8.4-} -effect {reserves-trailing-words 1} -family layout \
+    option -about -available {{tcl 8.4-} {f5-irules}} -effect {reserves-trailing-words 1} -family layout \
         -detail {Skip matching and instead return {subexpressionCount propertyList}; needs only exp. Available in C Tcl; Jim 0.84 does not support this switch.}
     option -- -effect ends-options -family layout \
         -detail {Ends switch parsing; the next word is treated as exp even if it begins with -.}
     option_forbids -inline {{arg 2}} -message {regexp match variables not allowed when using -inline}
+    option_requires -about {{arg 1}} -available {f5-irules} -message {BIG-IP regexp -about requires a subject argument}
     option_effect_family layout {base all-on combine accumulate}
 
     form Default {regexp ?switches? exp string ?matchVar? ?subMatchVar subMatchVar ...?}

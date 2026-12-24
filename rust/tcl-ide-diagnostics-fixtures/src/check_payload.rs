@@ -150,6 +150,9 @@ fn irules_fixture_payloads() -> Vec<(DiagCode, CheckPayload)> {
         IrulesCheckPayload::HoistableAssignment {
             variable: CONTROL.to_owned(),
         },
+        IrulesCheckPayload::RepeatedDecode {
+            command: "URI::decode".to_owned(),
+        },
     ]
     .iter()
     .map(|payload| {

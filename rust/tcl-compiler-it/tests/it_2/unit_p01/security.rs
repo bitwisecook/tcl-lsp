@@ -480,7 +480,7 @@ fn w302_fire_and_forget_is_registry_destructive_data() {
 #[test]
 fn w303_redos_nested_quantifiers() {
     crate::install_surfaces();
-    // Backreferences with repetition or alternatives, in regexp /
+    // Ambiguous repetition, with or without a backreference, in regexp /
     // regsub and a `switch -regexp` braced case list.
     assert_eq!(sec_codes("regexp {^((a+)+)\\1$} $str\n", "W303"), 1);
     assert_eq!(sec_codes("regexp {^((a|aa)+)\\1$} $str\n", "W303"), 1);
@@ -496,9 +496,8 @@ fn w303_redos_nested_quantifiers() {
     assert_eq!(sec_codes("regexp -nocase {^((a+)+)\\1$} $s\n", "W303"), 1);
     // Anchored nested quantifier still fires.
     assert_eq!(sec_codes("regexp {^((a+)+)\\1$} $x\n", "W303"), 1);
-    // Regular patterns without backreferences don't fire.
-    assert_eq!(sec_codes("regexp {(a+)+} $str", "W303"), 0);
-    assert_eq!(sec_codes("regexp {(a|a)+} $str", "W303"), 0);
+    assert_eq!(sec_codes("regexp {(a+)+} $str", "W303"), 1);
+    assert_eq!(sec_codes("regexp {(a|a)+} $str", "W303"), 1);
     assert_eq!(sec_codes("regexp {abc} $str\n", "W303"), 0);
     assert_eq!(sec_codes("regexp {[0-9]+} $s\n", "W303"), 0);
     assert_eq!(sec_codes(r"regexp {\(a|b\)+} $str", "W303"), 0);
@@ -519,7 +518,10 @@ fn w303_message_and_severity() {
         .find(|d| d.code == DiagCode::W303)
         .unwrap();
     assert_eq!(w303.severity, Severity::Warning);
-    assert!(w303.message.contains("backreference"), "{w303:?}");
+    assert!(
+        w303.message.contains("variable-length repetition"),
+        "{w303:?}"
+    );
 }
 #[test]
 fn w310_hardcoded_credential_option() {

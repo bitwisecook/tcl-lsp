@@ -83,6 +83,51 @@ pub fn regex_source_literal_spans(
     registry: FactView<'_>,
     _dialect: &'static tcl_dialect::DialectProfile,
 ) -> Vec<Span> {
+    let mut spans: Vec<Span> = regex_variable_uses(source, cu, registry, Copies::Stop)
+        .into_iter()
+        .flat_map(|(_, definitions)| definitions)
+        .collect();
+    spans.sort_by_key(|s| (s.start(), s.end()));
+    spans.dedup();
+    spans
+}
+
+/// The one literal each variable pattern operand reads, keyed by the
+/// operand's own span. Plain `set a $b` copies are followed; an operand with
+/// more than one reaching literal has no entry.
+pub(crate) fn unique_regex_definitions(
+    source: &str,
+    cu: &CompilationUnit,
+    registry: FactView<'_>,
+) -> HashMap<Span, Span> {
+    regex_variable_uses(source, cu, registry, Copies::Follow)
+        .into_iter()
+        .filter_map(|(operand, mut definitions)| {
+            definitions.sort_by_key(|span| (span.start(), span.end()));
+            definitions.dedup();
+            match definitions[..] {
+                [definition] => Some((operand, definition)),
+                _ => None,
+            }
+        })
+        .collect()
+}
+
+/// Whether a `set a $b` assignment passes on the literal `b` holds.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Copies {
+    Follow,
+    Stop,
+}
+
+/// Each variable pattern operand whose reaching definitions are all source
+/// literals, with the spans of those literals.
+fn regex_variable_uses(
+    source: &str,
+    cu: &CompilationUnit,
+    registry: FactView<'_>,
+    copies: Copies,
+) -> Vec<(Span, Vec<Span>)> {
     let module = &cu.ir_module;
     if module.source != SourceImage::document(source)
         || !module
@@ -93,7 +138,7 @@ pub fn regex_source_literal_spans(
     {
         return Vec::new();
     }
-    let mut spans: Vec<Span> = Vec::new();
+    let mut uses = Vec::new();
     let mut units: Vec<&FunctionUnit> =
         Vec::with_capacity(cu.procedures.len() + cu.methods.len() + cu.body_units.len() + 1);
     units.push(&cu.top_level);
@@ -108,11 +153,9 @@ pub fn regex_source_literal_spans(
     // body track its def-site literal the same way a proc body does.
     units.extend(cu.body_lowering_functions().map(|(_, function)| function));
     for fu in units {
-        collect_in_function(fu, module, registry, &mut spans);
+        collect_in_function(fu, module, registry, copies, &mut uses);
     }
-    spans.sort_by_key(|s| (s.start(), s.end()));
-    spans.dedup();
-    spans
+    uses
 }
 
 /// Per-function scan state.
@@ -126,15 +169,19 @@ struct Scan {
     literal_source_defs: HashSet<ValueKey>,
     /// `(physical symbol, version)` → φ incoming versions (control-flow merge defs).
     phi_incoming: HashMap<ValueKey, Vec<Version>>,
-    /// Exact physical read key for each selected sole pattern substitution.
-    regex_uses: Vec<ValueKey>,
+    /// A `set a $b` definition and the value it reads.
+    copy_of: HashMap<ValueKey, ValueKey>,
+    /// Exact physical read key for each selected sole pattern substitution,
+    /// with the operand's span.
+    regex_uses: Vec<(Span, ValueKey)>,
 }
 
 fn collect_in_function(
     fu: &FunctionUnit,
     module: &tcl_binding::command_binding::ir::Module,
     registry: FactView<'_>,
-    out: &mut Vec<Span>,
+    copies: Copies,
+    out: &mut Vec<(Span, Vec<Span>)>,
 ) {
     if !module.source_entry().metadata_context.is_standalone()
         && fu
@@ -180,24 +227,36 @@ fn collect_in_function(
                     // because SCCP happens to infer a string value.
                     scan.literal_source_defs.insert(key);
                 }
+            } else if copies == Copies::Follow
+                && let [def] = ssa_stmt.defs.iter().collect::<Vec<_>>()[..]
+                && let Some((_, word)) = assigned_word(stmt, module, registry)
+                && word.sole_variable_substitution().is_some()
+                && let Some(read) =
+                    tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, *block_id, stmt_idx)
+                        .read_word(&word)
+                && let Some(version) = read.version
+            {
+                scan.copy_of
+                    .insert((*def.0, *def.1), (read.symbol, version));
             }
 
             // Resolve the exact substitution rather than looking up a display
             // name in a statement-wide union of versions.
-            if let Some(word) = regex_pattern_word(stmt, module, registry)
+            if let Some((operand, word)) = regex_pattern_word(stmt, module, registry)
                 && let Some(read) =
                     tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, *block_id, stmt_idx)
                         .read_word(word)
                 && let Some(version) = read.version
             {
-                scan.regex_uses.push((read.symbol, version));
+                scan.regex_uses
+                    .push((fu.abs_span(operand), (read.symbol, version)));
             }
         }
     }
 
     // Resolve each pattern-variable use to its def-site literal span(s), gated
     // on every reaching definition being a source literal.
-    for (name, use_ver) in &scan.regex_uses {
+    for (operand, (name, use_ver)) in &scan.regex_uses {
         let mut literal_proof = HashSet::new();
         // Source provenance is the final gate: a substituted/dynamic
         // `AssignValue` must not count as a literal even if SCCP has inferred
@@ -206,7 +265,9 @@ fn collect_in_function(
             continue;
         }
         let mut visited: HashSet<ValueKey> = HashSet::new();
-        resolve_def_spans(&scan, *name, *use_ver, &mut visited, out);
+        let mut definitions = Vec::new();
+        resolve_def_spans(&scan, *name, *use_ver, &mut visited, &mut definitions);
+        out.push((*operand, definitions));
     }
 }
 
@@ -238,6 +299,8 @@ fn all_reaching_defs_are_literals(
     // still abstains above.
     let proven = if scan.literal_source_defs.contains(&key) {
         true
+    } else if let Some(&(source, version)) = scan.copy_of.get(&key) {
+        all_reaching_defs_are_literals(scan, source, version, visited)
     } else {
         scan.phi_incoming.get(&key).is_some_and(|incoming| {
             !incoming.is_empty()
@@ -267,6 +330,10 @@ fn resolve_def_spans(
         out.push(*span);
         return;
     }
+    if let Some(&(source, version)) = scan.copy_of.get(&key) {
+        resolve_def_spans(scan, source, version, visited, out);
+        return;
+    }
     if let Some(incoming) = scan.phi_incoming.get(&key) {
         for &inc in incoming {
             resolve_def_spans(scan, name, inc, visited, out);
@@ -283,14 +350,14 @@ fn is_literal_assignment(stmt: &Statement) -> bool {
     )
 }
 
-/// The whole unchanged literal word selected by this original setter.
+/// The value word this original setter assigns, with its ordinal.
 /// Source geometry and conditional Logical assignment metadata grant no
 /// physical definition: the caller still uses the independently retained SSA.
-fn literal_value_word_span(
+fn assigned_word(
     stmt: &Statement,
     module: &tcl_binding::command_binding::ir::Module,
     registry: FactView<'_>,
-) -> Option<Span> {
+) -> Option<(usize, tcl_source::words::WordExpr)> {
     if !is_literal_assignment(stmt) {
         return None;
     }
@@ -330,6 +397,17 @@ fn literal_value_word_span(
     if matches.next().is_some() || ordinal == 0 {
         return None;
     }
+    Some((ordinal, value))
+}
+
+/// The whole unchanged literal word selected by this original setter.
+fn literal_value_word_span(
+    stmt: &Statement,
+    module: &tcl_binding::command_binding::ir::Module,
+    registry: FactView<'_>,
+) -> Option<Span> {
+    let (ordinal, _) = assigned_word(stmt, module, registry)?;
+    let tokens = stmt.tokens()?;
     let binding = tokens.source_binding()?;
     let site = binding.invocation_site()?;
     let image = site.source.source_image();
@@ -448,7 +526,7 @@ fn regex_pattern_word<'a>(
     stmt: &'a Statement,
     module: &tcl_binding::command_binding::ir::Module,
     registry: FactView<'_>,
-) -> Option<&'a tcl_source::words::WordExpr> {
+) -> Option<(Span, &'a tcl_source::words::WordExpr)> {
     let tokens = stmt.tokens()?;
     let metadata = source_metadata_at(tokens, module, registry)?.context();
     let idx = if let Some(metadata) = metadata.filter(|metadata| {
@@ -489,7 +567,7 @@ fn regex_pattern_word<'a>(
     };
     let word = tokens.words().get(idx.checked_add(1)?)?;
     word.sole_variable_substitution()?;
-    Some(word)
+    Some((*tokens.argv.get(idx.checked_add(1)?)?, word))
 }
 
 #[cfg(test)]

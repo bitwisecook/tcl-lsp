@@ -215,11 +215,13 @@ fn diag_show_suppressed_declares_what_an_abstaining_document_did_not_run() {
         .collect();
     assert_eq!(codes, ["W109"], "the integrity code alone shows");
     let rows = diag_suppressed_rows(&output.stdout);
-    let w242 = rows
-        .iter()
-        .find(|r| r["code"] == "W242")
-        .unwrap_or_else(|| panic!("the analyser's declared skip: {rows:?}"));
-    assert_eq!(w242["reason"], "encoding-abstention", "{w242}");
+    for code in ["IRULE2102", "W242"] {
+        let row = rows
+            .iter()
+            .find(|r| r["code"] == code)
+            .unwrap_or_else(|| panic!("the analyser's declared skip of {code}: {rows:?}"));
+        assert_eq!(row["reason"], "encoding-abstention", "{row}");
+    }
     let not_run: Vec<&serde_json::Value> =
         rows.iter().filter(|r| r.get("codes").is_some()).collect();
     assert_eq!(not_run.len(), 1, "{rows:?}");
@@ -231,7 +233,7 @@ fn diag_show_suppressed_declares_what_an_abstaining_document_did_not_run() {
         "{rows:?}"
     );
     let stderr = String::from_utf8(output.stderr).expect("utf-8 stderr");
-    assert!(stderr.contains("suppressed=2 "), "{stderr}");
+    assert!(stderr.contains("suppressed=3 "), "{stderr}");
 }
 
 /// O111 pairs with every W100 the analyser finds; `tcl diag` keeps

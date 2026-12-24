@@ -21,7 +21,10 @@
 //! original `CString` bytes and its distinct integer program. The `cmd-core`
 //! feature supplies these adapters.
 
-use crate::{ExecLimits, ExecOutcome, ExecStop, InfoFlag, Regex, defs};
+use crate::{
+    CompileError, EditorInspection, ExecLimits, ExecOutcome, ExecStop, InfoFlag, Regex,
+    SyntaxFacts, defs,
+};
 use tcl_cmd_core::regex::{
     EngineIdentity, MatchLimits, PrecisionDecline, RegMatch, RegexEngine, RegexFlags,
     RegexpPrecision,
@@ -72,6 +75,30 @@ pub struct AreEngine;
 pub enum CompiledRegex {
     C(Regex),
     Jim(crate::jim::Regex),
+}
+
+impl AreEngine {
+    /// Compile a pattern in the caller's indexed units, returning a located error.
+    ///
+    /// # Errors
+    /// The first compile error under these flags.
+    pub fn compile_located(pattern: &[u32], flags: RegexFlags) -> Result<Regex, CompileError> {
+        Regex::compile_located(pattern, are_flags(flags))
+    }
+
+    /// Inspect the pattern with the command adapter's effective compile flags.
+    ///
+    /// # Errors
+    /// The first compile error under these flags.
+    pub fn inspect(pattern: &[u32], flags: RegexFlags) -> Result<SyntaxFacts, CompileError> {
+        Regex::inspect(pattern, are_flags(flags))
+    }
+
+    /// Inspect editor components under the command adapter's effective flags.
+    #[must_use]
+    pub fn inspect_editor(pattern: &[u32], flags: RegexFlags) -> EditorInspection {
+        Regex::inspect_editor_with_error(pattern, are_flags(flags))
+    }
 }
 
 impl RegexEngine for AreEngine {

@@ -536,6 +536,7 @@ impl Analyser {
                 cmd_idx += 1;
                 continue;
             }
+            self.note_detached_braced_body(commands, cmd_idx);
             let mut cmd = cmd_ref.clone();
             // E100 (stray `]`) / E102 (stray `}`) token checks, run on
             // the *original* token stream before recovery mutates the

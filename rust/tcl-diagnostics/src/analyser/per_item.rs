@@ -60,6 +60,7 @@ mod isolated_body;
 mod rebase;
 pub use isolated_body::analyse_proc_body_isolated;
 pub(crate) use isolated_body::reconstruct_proc_scope;
+pub(super) use rebase::rebase_diag;
 
 /// Largest proc / method body (in bytes of body text) the per-item
 /// decomposition will take on.  Above this the document falls back to a whole-

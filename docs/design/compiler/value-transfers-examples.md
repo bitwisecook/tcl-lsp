@@ -1354,7 +1354,7 @@ set path "$dir/$filename"  ;# W201; the text keeps both reads though the summary
 W201 reads the rendered value's properties, so a computed path is checked
 as a literal one is.
 
-### W303 · ReDoS pattern
+### W303 · Ambiguous repetition in a pattern
 
 ```tcl
 proc p {input} { regexp {(a+)+$} $input }   ;# W303

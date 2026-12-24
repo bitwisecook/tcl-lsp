@@ -56,7 +56,8 @@ pub fn are_components(
     flags: i32,
 ) -> Result<Vec<PatternComponent>, crate::ErrorCode> {
     let mut components = Vec::new();
-    crate::parser::compile_traced(input, flags, Some(&mut components))?;
+    crate::parser::compile_traced(input, flags, None, Some(&mut components))
+        .map_err(|error| error.code)?;
     Ok(components)
 }
 

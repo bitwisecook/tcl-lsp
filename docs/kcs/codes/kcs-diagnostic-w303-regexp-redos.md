@@ -1,4 +1,4 @@
-# KCS: W303 — Why might this regexp be slow?
+# KCS: W303 — Why should I review this regex repetition's matching cost?
 
 > **Audience:** User
 > **Type:** Diagnostic
@@ -17,27 +17,29 @@ Why does the analyser warn about a regular expression pattern?
 
 ## Why
 
-A backreference may require the regexp engine to try several ways to split an input before it can reject the match. Nested repetition and repeated alternatives can amplify that work.
+An unbounded repetition can give the matcher multiple ways to consume the same text. The analyser can identify this structure in nested variable repeats, repeated alternatives, and adjacent unbounded repeats that admit the same character. In a repeated alternation, one longer alternative can also consume the same text as a sequence of complete shorter alternatives.
+
+Matching cost depends on the subject, the target regex engine, and how the command uses captures or backreferences. A search can finish during the initial scan, while another search reaches match-extent or capture processing. W303 identifies the repetition to review.
 
 ## Symptoms
 
-- A yellow squiggle appears under the regexp pattern, with the message *"A regular expression with repeated alternatives or nested repetition and a backreference can take substantially longer to reject some inputs (backtracking)."*
+- The editor highlights the nested quantifiers, the repeated alternatives, or the quantifier that introduces a second overlapping repetition.
 
 ## Example that triggers it
 
 ```tcl
-regexp {^((a+)+)\1$} $input
+regexp {(a+)+} $input
 ```
 
-The analyser reports **`W303`** on the regexp pattern.
+The analyser highlights the two quantifiers with **`W303`**.
 
 ## Fix
 
 ```tcl
-regexp {^(a+)\1$} $input
+regexp {a+} $input
 ```
 
-Simplify the repeated group while preserving the match. For this example, one or more runs of `a` describe the same sequence as a single run.
+For this boolean match, a single repetition gives the same result. If other code reads the capture, check which text it expects before rewriting the pattern.
 
 ## How to suppress
 
