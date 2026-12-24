@@ -34,7 +34,7 @@
 //! - A called procedure is the one the module shows: its name is written only
 //!   in its definition and in calls, and no unseen code may replace it.
 
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -58,6 +58,8 @@ pub(super) struct Deletions<'a> {
     children: RefCell<HashMap<String, Option<Rc<Child<'a>>>>>,
     /// What each statement may run, by its address in the module.
     reaches: RefCell<HashMap<*const Statement, Rc<Reach>>>,
+    /// What may run through a procedure named where no call can be read.
+    hidden: OnceCell<Reach>,
 }
 
 /// A script whose statements run in order in one frame.
@@ -111,6 +113,7 @@ impl<'a> Deletions<'a> {
             sites,
             children: RefCell::default(),
             reaches: RefCell::default(),
+            hidden: OnceCell::new(),
         }
     }
 
@@ -162,7 +165,9 @@ impl<'a> Deletions<'a> {
         }
         let stored = self.window.stored();
         if !creators.is_empty()
-            && (stored.unnamed || creators.iter().any(|&name| stored.named.contains(name)))
+            && (stored.unnamed
+                || creators.iter().any(|&name| stored.named.contains(name))
+                || !self.shows_every_run_of(&creators))
         {
             return None;
         }
@@ -200,14 +205,37 @@ impl<'a> Deletions<'a> {
             .any(|invocation| holds(invocation.range, at))
     }
 
+    /// Whether the source names each procedure that may run one of `creators`
+    /// only where a call of it can be read.
+    fn shows_every_run_of(&self, creators: &HashSet<&str>) -> bool {
+        let hidden = self.hidden.get_or_init(|| {
+            let mut hidden = Reach::default();
+            hidden.named.extend(
+                self.module
+                    .procedures
+                    .keys()
+                    .filter(|name| !self.is_only_called(name))
+                    .cloned(),
+            );
+            self.window.closed(hidden)
+        });
+        !creators.iter().any(|&name| hidden.named.contains(name))
+    }
+
     /// Whether `callee` is the procedure the module shows, whenever it runs.
     fn stays_defined(&self, callee: &str) -> bool {
+        !self.window.opaque()
+            && !self.module.redefined_procedures.contains(callee)
+            && self.is_only_called(callee)
+    }
+
+    /// Whether the source writes the name of `callee` only in its definition
+    /// and in calls, which no `namespace path` or import sends elsewhere.
+    fn is_only_called(&self, callee: &str) -> bool {
         let result = &self.analyser.result;
         let name = callee.rsplit("::").next().unwrap_or(callee);
         let definition = result.all_procs.get(callee).map(|proc| proc.name_span);
-        !self.window.opaque()
-            && !self.module.redefined_procedures.contains(callee)
-            && result.namespace_paths.is_empty()
+        result.namespace_paths.is_empty()
             && result.namespace_path_computed.is_empty()
             && !result.namespace_imports.iter().any(|import| {
                 tcl_cmd_core::namespace::imported_command_candidate(&import.pattern, name).is_some()

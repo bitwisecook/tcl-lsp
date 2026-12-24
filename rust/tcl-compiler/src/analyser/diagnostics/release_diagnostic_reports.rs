@@ -1079,6 +1079,36 @@ fn w140_follows_a_deletion_in_a_called_procedure_2911() {
 const NEEDS_THE_CALLED_DELETION_PROVEN: &[(&str, &[usize])] = &[
     (
         "interp create child\n\
+         proc New {} {interp create child}\n\
+         interp alias {} mk {} eval New\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         mk\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         proc New {} {interp create child}\n\
+         proc Outer {} {New}\n\
+         interp alias {} mk {} eval Outer\n\
+         proc Remove {} {interp delete child}\n\
+         Remove\n\
+         mk\n\
+         puts [interp eval child {set x 1}]\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
+         namespace eval a {proc New {} {interp create child}}\n\
+         proc New {} {}\n\
+         namespace eval b {namespace path ::a\n\
+         proc go {} {interp delete child; New; interp eval child {set x 1}}}\n\
+         b::go\n",
+        &[],
+    ),
+    (
+        "interp create child\n\
          proc Remove {} {if {[info exists ::keep]} {return}; interp delete child}\n\
          set keep 1\n\
          Remove\n\
