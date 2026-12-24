@@ -3337,9 +3337,9 @@ STOPPED 2026-12-24T10:33Z: all work pushed
 <!-- end 12: add lines above this marker -->
 
 ### 13 Bytecode and codegen parity
-- Owner: Claude Code cloud / claude-opus-5-6 / session_017u5g3K2si23sFA7Roz5V2W (took over the paused Codex Cloud chunk 13)
-- State: stopped (2026-12-24T10:23Z, the maintainer's own order, given in my session). Nothing runs, nothing is scheduled, no PR subscription. The handoff is the first entry below, "Stop handoff"; it replaces the older `Branches & PRs` and `Touching` text where they differ.
-- Last check-in: 2026-12-24T10:23Z
+- Owner: Claude Code cloud / claude-opus-5-6 / session_017u5g3LtDcgdx9Qdt1zYE3N (took over from session_017u5g3K2si23sFA7Roz5V2W after the stop of 24 December)
+- State: active (2026-12-24T10:53Z). Working on the open thread of #3448 first (local only; the push waits for #3402 in `rust`), then `claude/2.2.8-13-3425`, then #3371. Branches: `claude/2.2.8-13-3332-3379`, `claude/2.2.8-13-3425`, `claude/2.2.8-13-3371`. `rust` checked: `b1337f041`. New files touched for #3448: the callers of `codegen/statements.rs::has_unescaped_subst`.
+- Last check-in: 2026-12-24T10:53Z
 - **Stop handoff (2026-12-24T10:20Z)**. `rust` is `b1337f041` for the first two branches. Test programs, generators, scripts, results and PR bodies: [audit files](https://github.com/bitwisecook/tcl-lsp/tree/3dc5cc925/notes/3439/chunk13/stopped-2026-12-24) (start with `README.md`).
   - **1. [PR #3448](https://github.com/bitwisecook/tcl-lsp/pull/3448)**, `claude/2.2.8-13-3332-3379` at `5d405aaf5`, draft, batch 3: #3332, #3353, #3376, #3377, #3378, #3379, #3387.
     - Gates on `5d405aaf5`: `tcl-compiler`, `tcl-vm` and `tcl-vm-cli` suites pass (146 result lines, 0 failed), matrix 600 runs 0 wrong, 35 issue runs 0 differ, `rust-check` passes. `prep-pr` was not run on this head.
