@@ -49297,6 +49297,7 @@ proc p {} {
         register(&backend, &app, app_src).await;
         let analysis = Arc::new(Analyser::new().analyse(app_src, "tcl8.6").clone());
 
+        backend.workspace_scan_ready.mark_started();
         let scan_guard = backend.workspace_scan_gate.lock().await;
         let query_backend = Arc::clone(&backend);
         let query_app = app.clone();
