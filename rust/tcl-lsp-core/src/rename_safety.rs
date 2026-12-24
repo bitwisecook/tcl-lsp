@@ -127,7 +127,7 @@ use tcl_lexer::{LineIndex, Span, TokenType};
 use crate::definition::LspRange;
 use crate::definition::span_to_range;
 use crate::references::{
-    MAX_DISPATCH_SCAN_DEPTH, collect_member_bodies_scoped, dispatch_scan_regions,
+    DispatchScan, MAX_DISPATCH_SCAN_DEPTH, collect_member_bodies_scoped, dispatch_scan_regions,
     strip_outer_braces, strip_var_decoration,
 };
 
@@ -638,9 +638,10 @@ pub(crate) fn walk_document(
     analysis: &AnalysisResult,
     visit: &mut impl FnMut(&SegmentedCommand),
 ) {
-    walk_region(source, dialect, 0, source.len(), 0, visit);
+    let document = DispatchScan::new(source, dialect);
+    walk_region(&document, 0, source.len(), 0, visit);
     for proc_def in analysis.all_procs.values() {
-        walk_body(source, dialect, proc_def.body_span, visit);
+        walk_body(&document, proc_def.body_span, visit);
     }
     for class_def in analysis.all_classes.values() {
         for m in class_def
@@ -650,7 +651,7 @@ pub(crate) fn walk_document(
             .chain(class_def.constructors.iter())
             .chain(class_def.destructor.iter())
         {
-            walk_body(source, dialect, m.body_span, visit);
+            walk_body(&document, m.body_span, visit);
         }
     }
 }
@@ -666,13 +667,14 @@ fn walk_self_dispatch(
     target: MethodRenameTarget<'_>,
     hit: &mut impl FnMut(Span),
 ) {
+    let document = DispatchScan::new(source, dialect);
     let mut found: Option<Span> = None;
     for class_q in target.family {
         let Some(class_def) = analysis.all_classes.get(class_q) else {
             continue;
         };
         for body in collect_member_bodies_scoped(class_def, target.is_classmethod) {
-            walk_body(source, dialect, body, &mut |cmd: &SegmentedCommand| {
+            walk_body(&document, body, &mut |cmd: &SegmentedCommand| {
                 if found.is_some() {
                     return;
                 }
@@ -699,42 +701,41 @@ fn walk_self_dispatch(
 }
 
 fn walk_body(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
+    document: &DispatchScan<'_>,
     body_span: Span,
     visit: &mut impl FnMut(&SegmentedCommand),
 ) {
     if body_span.is_empty() {
         return;
     }
-    let (start, end) = strip_outer_braces(source, body_span);
+    let (start, end) = strip_outer_braces(document.source, body_span);
     if start >= end {
         return;
     }
-    walk_region(source, dialect, start, end, 0, visit);
+    walk_region(document, start, end, 0, visit);
 }
 
 fn walk_region(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
+    document: &DispatchScan<'_>,
     start: usize,
     end: usize,
     depth: u32,
     visit: &mut impl FnMut(&SegmentedCommand),
 ) {
     use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
+    let source = document.source;
     if start >= end || end > source.len() || MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
         return;
     }
     let commands = segment_commands_with_offset_and_config(
         &source[start..end],
         u32::try_from(start).unwrap_or(0),
-        tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
+        tcl_lexer::LexerConfig::from_grammar(document.dialect.grammar),
     );
     for cmd in &commands {
         visit(cmd);
-        for (inner_start, inner_end) in dispatch_scan_regions(source, dialect, cmd) {
-            walk_region(source, dialect, inner_start, inner_end, depth + 1, visit);
+        for (inner_start, inner_end) in dispatch_scan_regions(document, cmd) {
+            walk_region(document, inner_start, inner_end, depth + 1, visit);
         }
     }
 }

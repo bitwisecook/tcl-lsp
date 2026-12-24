@@ -4681,6 +4681,7 @@ pub(crate) const MAX_DISPATCH_SCAN_DEPTH: tcl_core_types::RecursionLimit =
 /// registry-driven, so it needs no per-command-name branch
 /// here and covers any command whose spec declares a `Plain` body role, not
 /// just the control-flow keywords a hand-written list would enumerate.
+#[cfg(test)]
 pub(crate) fn nested_dispatch_regions(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
@@ -4971,13 +4972,48 @@ pub(crate) fn frame_shifted_dispatch_regions(
 /// and a hazard written inside a `namespace eval` / `uplevel` / `apply` body
 /// is every bit as unrewritable as one written beside it.
 pub(crate) fn dispatch_scan_regions(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
+    document: &DispatchScan<'_>,
     cmd: &tcl_compiler::segmenter::SegmentedCommand,
 ) -> Vec<(usize, usize)> {
-    let mut regions = nested_dispatch_regions(source, dialect, cmd);
+    let &DispatchScan {
+        source,
+        dialect,
+        registry,
+        ref identities,
+    } = document;
+    let mut regions =
+        nested_dispatch_regions_with_identities(source, dialect, registry, identities, cmd);
     regions.extend(frame_shifted_dispatch_regions(source, dialect, cmd));
     regions
+}
+
+/// What [`dispatch_scan_regions`] reads of a document, built once for all its
+/// commands: the identities take a walk of the whole text.
+pub(crate) struct DispatchScan<'a> {
+    pub(crate) source: &'a str,
+    pub(crate) dialect: &'static tcl_dialect::DialectProfile,
+    registry: &'static tcl_registry::CommandRegistry,
+    identities: tcl_compiler::realm::CommandBindingRealm,
+}
+
+#[cfg(test)]
+std::thread_local! {
+    static DISPATCH_SCANS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+impl<'a> DispatchScan<'a> {
+    pub(crate) fn new(source: &'a str, dialect: &'static tcl_dialect::DialectProfile) -> Self {
+        #[cfg(test)]
+        DISPATCH_SCANS.with(|scans| scans.set(scans.get() + 1));
+        let registry = crate::registry_for_dialect_profile(dialect);
+        let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+        Self {
+            source,
+            dialect,
+            registry,
+            identities,
+        }
+    }
 }
 
 /// Every word inside `class_def`'s definition body that **references**
@@ -5710,6 +5746,24 @@ mod tests {
     fn analyse(source: &str) -> AnalysisResult {
         let mut a = Analyser::new();
         a.analyse(source, "tcl8.6").clone()
+    }
+
+    /// The document's command identities take a walk of its whole text, so a
+    /// scan of every command reads them once, however many methods there are.
+    #[test]
+    fn a_method_scan_reads_the_document_identities_once_3552() {
+        let methods: String = (0..50)
+            .map(|i| format!("method m{i} {{}} {{ if {{1}} {{ C target }} }}\n"))
+            .collect();
+        let source = format!("oo::class create D {{\n{methods}}}\n");
+        let dialect = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
+        let analysis = analyse(&source);
+        DISPATCH_SCANS.with(|scans| scans.set(0));
+        let calls = calls_defined_elsewhere(&source, dialect, &analysis, "target", &|name, _| {
+            (name == "::C").then_some(crate::definition::WorkspaceCommand::Other)
+        });
+        assert_eq!(calls.len(), 50);
+        assert_eq!(DISPATCH_SCANS.with(std::cell::Cell::get), 1);
     }
 
     #[test]
