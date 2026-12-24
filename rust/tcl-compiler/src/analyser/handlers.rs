@@ -2582,11 +2582,17 @@ impl Analyser {
         completion_owner: Option<std::sync::Arc<[Span]>>,
     ) {
         let enclosing = self.replace_event_control_body(body_tok, completion_owner);
+        // A call runs the body from its start, however its `proc` was reached.
+        let execution = self.interpreter_execution;
+        if execution != super::state::InterpreterExecution::Skipped {
+            self.interpreter_execution = super::state::InterpreterExecution::Definite;
+        }
         if no_statics {
             self.analyse_irules_proc_body(body_text, body_tok, child_path);
         } else {
             self.analyse_body(body_text, body_tok, child_path);
         }
+        self.interpreter_execution = execution;
         self.event_control_body = enclosing;
     }
 
@@ -3469,16 +3475,17 @@ impl Analyser {
             .unwrap_or_else(|| self.qualified_interp_key(&args[1]));
         // Interpreter existence: evaluating into a child nothing created
         // raises `could not find interpreter` at run time. A load-time eval
-        // can count only on a load-time creation the walk has already met;
-        // anything else waits for `flush_w140_diagnostics`.
+        // can count only on a load-time creation the walk has already met.
+        // `flush_w140_diagnostics` decides every other eval, and whether a
+        // procedure deleted a child the walk still holds.
         let in_body = self.scope_path_in_proc_body(scope_path);
         if (literal_path || resolved_dynamic.is_some())
-            && !self
-                .interpreters
-                .values()
-                .any(|state| state.path == key && (in_body || state.load_time))
             && let Some(tok) = arg_tokens.get(1)
         {
+            let live = self
+                .interpreters
+                .values()
+                .any(|state| state.path == key && (in_body || state.load_time));
             let load_deletion_epoch = self.interp_load_deletion_epoch(&key);
             self.deferred_diagnostics
                 .pending_w140
@@ -3492,6 +3499,9 @@ impl Analyser {
                         .map_or(tok.span.start(), |word| word.span.end()),
                     load_deletion_epoch,
                     in_body,
+                    live,
+                    deferred: self.interpreter_execution
+                        == super::state::InterpreterExecution::Deferred,
                 });
         }
         // Multiple script words concatenate at run time (`Tcl_ConcatObj`),
@@ -3791,6 +3801,36 @@ impl Analyser {
         }
     }
 
+    /// The key of the literal child `transitions` create.
+    pub(super) fn created_interp_key(
+        &self,
+        transitions: &tcl_registry::StateTransitions,
+    ) -> Option<String> {
+        match created_interpreter(transitions)?.0? {
+            tcl_registry::TransitionSubject::Literal(path) => {
+                Some(self.qualified_interp_key(&path))
+            }
+            tcl_registry::TransitionSubject::Unknown { .. } => None,
+        }
+    }
+
+    pub(super) fn record_interp_event(
+        &mut self,
+        key: String,
+        offset: u32,
+        in_body: bool,
+        kind: super::state::InterpEventKind,
+    ) {
+        self.deferred_diagnostics
+            .interp_events
+            .push(super::state::InterpEvent {
+                key,
+                offset,
+                in_body,
+                kind,
+            });
+    }
+
     /// Record a fresh child interpreter at `key`, created at `body_site` in a
     /// procedure or method body, or at load time when `None`. An interpreter
     /// a load-time creation already made stays load-time when a body
@@ -3858,6 +3898,7 @@ impl Analyser {
     pub fn handle_interp_delete_command(
         &mut self,
         transitions: &tcl_registry::StateTransitions,
+        at: u32,
         scope_path: &[usize],
     ) {
         use tcl_registry::{InterpreterTransition, StateTransition, TransitionSubject};
@@ -3888,6 +3929,14 @@ impl Analyser {
             }
             let key = self.qualified_interp_key(word);
             let succeeds = reached && self.interp_path_proven_live(&key);
+            if reached {
+                self.record_interp_event(
+                    key.clone(),
+                    at,
+                    !load_time,
+                    super::state::InterpEventKind::Delete,
+                );
+            }
             self.retire_interp_target(&key, reached, load_time);
             reached = succeeds;
         }

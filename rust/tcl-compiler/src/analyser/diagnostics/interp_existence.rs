@@ -33,8 +33,15 @@
 //!
 //! Tcl 8.6.18 and 9.0.5 both fail `proc New {} {interp create c}` followed
 //! by a load-time `interp eval c {}`: a creator nobody calls creates nothing.
+//! - A creation can also be data that a computed script runs ([`computed`]).
+//! - A deletion in a procedure body can remove a child the walk still holds,
+//!   where the module proves the deletion runs first ([`deletion`]).
+//!
 //! Every interp operation with an unresolvable path makes existence
 //! unknowable, and the pass then abstains for the whole document.
+
+mod computed;
+mod deletion;
 
 use std::collections::{HashMap, HashSet};
 
@@ -43,33 +50,71 @@ use tcl_core_types::DiagCode;
 use crate::analyser::Analyser;
 use crate::analyser::state::{PendingInterpEval, PossibleInterpCreation};
 use crate::analyser::types::{Diagnostic, Severity};
+use crate::compilation_unit::CompilationUnit;
 use crate::interprocedural::EagerInvocations;
 
+use computed::ComputedScripts;
+use deletion::Deletions;
+
+/// The built unit and the registry it was built under.
+type Unit<'u> = (&'u CompilationUnit, &'u tcl_registry::CommandRegistry);
+
 impl Analyser {
-    /// Decide the queued W140 sites. `invocations` is the module's load-order
-    /// fact; without it (the CFG unit could not be built) a creation in a
-    /// procedure body counts as possibly earlier than every eval.
-    pub(in crate::analyser) fn flush_w140_diagnostics(
-        &mut self,
-        invocations: Option<&EagerInvocations>,
-    ) {
+    /// Decide the queued W140 sites. `unit` gives the module's load order;
+    /// without it (the CFG unit could not be built) a creation in a procedure
+    /// body counts as possibly earlier than every eval, and no deletion in
+    /// one is proven.
+    pub(in crate::analyser) fn flush_w140_diagnostics(&mut self, unit: Option<Unit<'_>>) {
         let pending = std::mem::take(&mut self.deferred_diagnostics.pending_w140);
         if self.dynamic_interp_ops || pending.is_empty() {
             return;
         }
-        let missing: Vec<PendingInterpEval> = {
+        let missing: Vec<(PendingInterpEval, bool)> = {
             let stored = StoredRuns::of(&self.result);
+            let invocations = pending
+                .iter()
+                .any(|site| !site.live)
+                .then(|| unit.map(|(cu, registry)| EagerInvocations::of(&cu.ir_module, registry)))
+                .flatten();
+            let order = LoadOrder {
+                analyser: self,
+                invocations: invocations.as_ref(),
+                stored: &stored,
+            };
+            let computed = std::cell::OnceCell::new();
+            let deletions = std::cell::OnceCell::new();
             pending
                 .into_iter()
-                .filter(|site| !self.child_may_exist_at(site, invocations, &stored))
+                .filter_map(|site| {
+                    if !site.live && !self.child_may_exist_at(&site, &order) {
+                        let created = unit.is_some_and(|(cu, registry)| {
+                            computed
+                                .get_or_init(|| ComputedScripts::of(self, cu, registry))
+                                .may_create(&site, &order)
+                        });
+                        let deleted = site.load_deletion_epoch > 0;
+                        return (!created).then_some((site, deleted));
+                    }
+                    let (cu, registry) = unit?;
+                    (self.deleted_in_a_body(&site)
+                        && deletions
+                            .get_or_init(|| Deletions::of(self, &cu.ir_module, registry))
+                            .precede(&site))
+                    .then_some((site, true))
+                })
                 .collect()
         };
-        for site in missing {
+        for (site, deleted) in missing {
+            let state = if deleted {
+                "is deleted before this call"
+            } else {
+                "is never created in this file"
+            };
             self.result.diagnostics.push(Diagnostic::new(
                 DiagCode::W140,
                 site.span,
                 format!(
-                    "interpreter '{}' is never created in this file — \
+                    "interpreter '{}' {state} — \
                      `interp eval` will raise `could not find interpreter`",
                     site.path
                 ),
@@ -78,11 +123,18 @@ impl Analyser {
         }
     }
 
+    /// Whether some procedure body deletes the site's child.
+    fn deleted_in_a_body(&self, site: &PendingInterpEval) -> bool {
+        self.deferred_diagnostics
+            .interp_events
+            .iter()
+            .any(|event| event.in_body && event.deletes(&site.key))
+    }
+
     fn child_may_exist_at(
         &self,
         site: &PendingInterpEval,
-        invocations: Option<&EagerInvocations>,
-        stored: &StoredRuns<'_>,
+        order: &LoadOrder<'_>,
     ) -> bool {
         if site.in_body {
             return self.created_interp_keys.contains(&site.key);
@@ -90,9 +142,9 @@ impl Analyser {
         self.possible_interp_creates
             .get(&site.key)
             .is_some_and(|creations| {
-                creations.iter().any(|&creation| {
-                    self.creator_may_run_before(creation, site, invocations, stored)
-                })
+                creations
+                    .iter()
+                    .any(|&creation| self.creator_may_run_before(creation, site, order))
             })
     }
 
@@ -101,28 +153,42 @@ impl Analyser {
         &self,
         creation: PossibleInterpCreation,
         site: &PendingInterpEval,
-        invocations: Option<&EagerInvocations>,
-        stored: &StoredRuns<'_>,
+        order: &LoadOrder<'_>,
     ) -> bool {
         let eval_at = site.evaluated_arguments_at;
-        let Some(definition) = self
+        match self
             .result
             .enclosing_definition_qualified_name(creation.offset)
-        else {
-            return creation.offset < eval_at
-                && creation.load_deletion_epoch == site.load_deletion_epoch;
-        };
+        {
+            None => {
+                creation.offset < eval_at
+                    && creation.load_deletion_epoch == site.load_deletion_epoch
+            }
+            Some(definition) => order.may_run_before(definition, eval_at),
+        }
+    }
+}
+
+/// When the load may run each definition's body.
+struct LoadOrder<'a> {
+    analyser: &'a Analyser,
+    invocations: Option<&'a EagerInvocations>,
+    stored: &'a StoredRuns<'a>,
+}
+
+impl LoadOrder<'_> {
+    fn may_run_before(&self, definition: &str, at: u32) -> bool {
         // Only a procedure has a load order here; a method body stays possible.
-        if !self.result.all_procs.contains_key(definition) {
+        if !self.analyser.result.all_procs.contains_key(definition) {
             return true;
         }
-        let Some(invocations) = invocations else {
+        let Some(invocations) = self.invocations else {
             return true;
         };
         invocations
             .may_run_from(definition)
-            .is_some_and(|from| from < eval_at)
-            || stored.may_start_before(definition, eval_at)
+            .is_some_and(|from| from < at)
+            || self.stored.may_start_before(definition, at)
     }
 }
 

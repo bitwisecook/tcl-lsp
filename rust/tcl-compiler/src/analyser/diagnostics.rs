@@ -480,8 +480,7 @@ impl Analyser {
         // **W140.** Whether a load-time `interp eval` may follow its child's
         // creation in a procedure body reads the module's load order.
         if !self.deferred_diagnostics.pending_w140.is_empty() && !self.dynamic_interp_ops {
-            let invocations = crate::interprocedural::EagerInvocations::of(&cu.ir_module, registry);
-            self.flush_w140_diagnostics(Some(&invocations));
+            self.flush_w140_diagnostics(Some((cu, registry)));
         }
         self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::of(&cu.ir_module);
 

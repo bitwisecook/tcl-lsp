@@ -424,6 +424,8 @@ pub(super) enum InterpreterExecution {
     /// This step runs, but its completion can stop the enclosing protected script.
     Protected,
     Possible,
+    /// Stored now and run later, by the event loop, a trace or an alias.
+    Deferred,
     Skipped,
 }
 
@@ -431,6 +433,7 @@ impl InterpreterExecution {
     pub(super) const fn within(self, parent: Self) -> Self {
         match (self, parent) {
             (Self::Skipped, _) | (_, Self::Skipped) => Self::Skipped,
+            (Self::Deferred, _) | (_, Self::Deferred) => Self::Deferred,
             (Self::Possible, _) | (_, Self::Possible) => Self::Possible,
             (Self::Protected, _) | (_, Self::Protected) => Self::Protected,
             (Self::Definite, Self::Definite) => Self::Definite,
@@ -456,7 +459,48 @@ pub(super) struct PossibleInterpCreation {
     pub(super) load_deletion_epoch: u32,
 }
 
-/// One `interp eval` into a literal child the walk had not seen created.
+/// What an [`InterpEvent`] does to the child it names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum InterpEventKind {
+    Create(InterpreterExecution),
+    /// A deletion its script surely reaches: no child is left whether or not
+    /// it finds one.
+    Delete,
+}
+
+/// One creation or deletion of a named child, in source order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct InterpEvent {
+    pub(super) key: String,
+    pub(super) offset: u32,
+    pub(super) in_body: bool,
+    pub(super) kind: InterpEventKind,
+}
+
+impl InterpEvent {
+    /// Whether this deletion removes the child at `key`, itself or with the
+    /// ancestor it names.
+    pub(super) fn deletes(&self, key: &str) -> bool {
+        self.kind == InterpEventKind::Delete
+            && key
+                .strip_prefix(self.key.as_str())
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+    }
+
+    /// How surely this event creates the child at `key`, where it may.
+    pub(super) fn creates(&self, key: &str) -> Option<InterpreterExecution> {
+        match self.kind {
+            InterpEventKind::Create(execution)
+                if self.key == key && execution != InterpreterExecution::Skipped =>
+            {
+                Some(execution)
+            }
+            _ => None,
+        }
+    }
+}
+
+/// One `interp eval` into a literal child.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingInterpEval {
     /// Qualified interpreter key the eval names.
@@ -473,6 +517,11 @@ pub struct PendingInterpEval {
     /// The eval sits in a procedure or method body, so it runs at call
     /// time and any creation in the document may precede it.
     pub in_body: bool,
+    /// The walk had seen the child created, so only a deletion in a
+    /// procedure body can have removed it.
+    pub live: bool,
+    /// The eval sits in a script stored for later.
+    pub deferred: bool,
 }
 
 /// Diagnostic sites queued during a walk or graft. Each phase drains
@@ -485,10 +534,11 @@ pub(super) struct DeferredDiagnostics {
     /// ([`Analyser::resolve_loop_terminations`]); what no unit decides is
     /// reported by [`Analyser::flush_loop_terminations`] as its text says.
     pub(super) loop_candidates: Vec<super::bounds_checks::LoopTerminationCandidate>,
-    /// `interp eval` sites into a literal child the walk had not seen
-    /// created. [`Analyser::flush_w140_diagnostics`] decides them once every
+    /// `interp eval` sites into a literal child. [`Analyser::flush_w140_diagnostics`] decides them once every
     /// creation and call in the document is known.
     pub(super) pending_w140: Vec<PendingInterpEval>,
+    /// The creations and deletions those sites are decided against.
+    pub(super) interp_events: Vec<InterpEvent>,
     /// Deferred W304 (missing `--` option terminator) diagnostics whose
     /// severity/message depend on resolving a `$var` against the **most recent
     /// literal `set` in the whole file** ([`last_literal_set_value_for_var`],
@@ -511,6 +561,7 @@ impl DeferredDiagnostics {
     pub(super) fn append(&mut self, other: Self) {
         self.loop_candidates.extend(other.loop_candidates);
         self.pending_w140.extend(other.pending_w140);
+        self.interp_events.extend(other.interp_events);
         self.pending_w304.extend(other.pending_w304);
     }
 }
@@ -3955,6 +4006,7 @@ impl Analyser {
         self.interp_load_deletion_epochs.clear();
         self.created_interp_keys.clear();
         self.deferred_diagnostics.pending_w140.clear();
+        self.deferred_diagnostics.interp_events.clear();
         self.interpreter_execution = InterpreterExecution::Definite;
         self.load_time_ensemble_maps.clear();
         self.context = None;

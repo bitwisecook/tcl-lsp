@@ -41,7 +41,7 @@ use crate::signature_scan::command_prefix::CommandPrefixWords;
 use crate::value_transfer::{LiteralSelection, WordForm, literal_selection_with_list};
 
 use super::diagnostics::BodyPosition;
-use super::state::{Analyser, InterpreterExecution, PendingInstanceCreation};
+use super::state::{Analyser, InterpEventKind, InterpreterExecution, PendingInstanceCreation};
 use super::types::{CodeFix, InstanceCommandBinding, Severity};
 
 /// A command head collected from a `[...]` substitution / expression scan,
@@ -515,7 +515,8 @@ fn script_entry_execution(
 
     match timing {
         Some(ScriptTiming::ReferenceOnly) => InterpreterExecution::Skipped,
-        Some(ScriptTiming::Deferred | ScriptTiming::ConditionalInvocation) => {
+        Some(ScriptTiming::Deferred) => InterpreterExecution::Deferred.within(execution),
+        Some(ScriptTiming::ConditionalInvocation) => {
             InterpreterExecution::Possible.within(execution)
         }
         Some(ScriptTiming::SameInvocation) | None => execution,
@@ -2140,8 +2141,16 @@ impl Analyser {
         let at_load = !self.scope_path_in_proc_body(scope_path);
         let proven =
             at_load && self.current_event.is_none() && self.interpreter_execution.is_definite();
-        let body_site = (self.conditional_depth > 0 || !proven)
-            .then(|| arg_tokens.first().map_or(0, |tok| tok.span.start()));
+        let at = arg_tokens.first().map_or(0, |tok| tok.span.start());
+        let body_site = (self.conditional_depth > 0 || !proven).then_some(at);
+        if let Some(key) = self.created_interp_key(&transitions) {
+            self.record_interp_event(
+                key,
+                at,
+                !at_load,
+                InterpEventKind::Create(self.interpreter_execution),
+            );
+        }
         self.handle_interp_create_command(&transitions, body_site, proven);
     }
 
@@ -2156,7 +2165,8 @@ impl Analyser {
         let transitions = self
             .source_call(cmd_name, args, arg_tokens, expanded)
             .state_transitions();
-        self.handle_interp_delete_command(&transitions, scope_path);
+        let at = arg_tokens.first().map_or(0, |tok| tok.span.start());
+        self.handle_interp_delete_command(&transitions, at, scope_path);
     }
 
     /// Note, in the per-item shell walk, a definer only the workspace's packs

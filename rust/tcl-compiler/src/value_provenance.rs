@@ -50,7 +50,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use tcl_lexer::Span;
+use tcl_lexer::{Span, TokenType};
 
 use crate::compilation_unit::FunctionUnit;
 use crate::ir::Statement;
@@ -185,15 +185,11 @@ pub(crate) fn pure_copy_source(value: &str, config: tcl_lexer::LexerConfig) -> O
     (extent.index.is_none() && !name.is_empty() && plain).then_some(name)
 }
 
-/// Fold a `[list W1 W2 ...]` value to its space-joined string when every
-/// element is a **plain** literal word — no `$`/`[`/`{`/`"`/backslash/
-/// whitespace, so Tcl's own `list` command needs no brace/backslash
-/// quoting to represent it (tclsh9.0/8.6-verified: `[list a b]` is
-/// byte-identical to the string `"a b"` for such elements). Deliberately
-/// narrow — not a general `list`-command simulator: any element needing
-/// quoting protection
-/// (containing whitespace, braces, or another special character) bails, as
-/// does anything other than a single, whole-value `[list ...]` call.
+/// Fold a `[list W1 W2 ...]` value to the list it builds when every element
+/// is literal: a **plain** word — no `$`/`[`/`{`/`"`/backslash/whitespace —
+/// or, after the first, a braced word with no backslash. Deliberately narrow,
+/// not a general `list`-command simulator: any other element bails, as does
+/// anything other than a single, whole-value `[list ...]` call.
 ///
 /// Returns `(joined, first_offset, first_len)`: the joined string, plus the
 /// first element's own byte offset and length — both relative to `value`'s
@@ -218,12 +214,17 @@ fn fold_literal_list_call(
         return None;
     }
     let mut words = Vec::with_capacity(args.len());
-    for (word, &single) in args.iter().zip(singles) {
-        if !single
-            || word.is_empty()
-            || word.contains(['{', '}', '"', '\\', '$', '[', ']'])
-            || word.chars().any(char::is_whitespace)
-        {
+    if cmd.expand_word.is_some() {
+        return None;
+    }
+    for ((word, &single), token) in args.iter().zip(singles).zip(arg_tokens) {
+        let plain = !word.is_empty()
+            && !word.contains(['{', '}', '"', '\\', '$', '[', ']'])
+            && !word.chars().any(char::is_whitespace);
+        // The first element is the anchor, so it stays a plain word. A later
+        // braced one is the text it holds, but for a backslash-newline.
+        let braced = !words.is_empty() && token.kind == TokenType::Str && !word.contains('\\');
+        if !single || !(plain || braced) {
             return None;
         }
         words.push(word.as_str());
@@ -231,7 +232,11 @@ fn fold_literal_list_call(
     // `inner`'s own offset 0 is one byte past `value`'s opening `[`.
     let first_offset = arg_tokens[0].span.start() + 1;
     let first_len = u32::try_from(words[0].len()).ok()?;
-    Some((words.join(" "), first_offset, first_len))
+    Some((
+        tcl_syntax::list::join_list(words),
+        first_offset,
+        first_len,
+    ))
 }
 
 /// The contributing constant definitions for the value of `var_name` at
@@ -260,6 +265,42 @@ pub fn const_contributors(
     let sym = fu.ssa.var_symbol(var_name)?;
     let version = use_version_at(fu, use_offset, sym, config)?;
     const_contributors_for_version(fu, var_name, version, config)
+}
+
+/// Every value `var_name` may hold where the narrowest statement covering
+/// `use_offset` reads it: the one the lattice proves, computed values
+/// included, or those [`const_contributors`] finds written.
+#[must_use]
+pub(crate) fn proven_texts_at(
+    fu: &FunctionUnit,
+    use_offset: u32,
+    var_name: &str,
+    config: tcl_lexer::LexerConfig,
+) -> Option<Vec<String>> {
+    if let Some(text) = lattice_text_at(fu, use_offset, var_name, config) {
+        return Some(vec![text]);
+    }
+    let written = const_contributors(fu, use_offset, var_name, config)?;
+    Some(written.into_iter().map(|written| written.value).collect())
+}
+
+fn lattice_text_at(
+    fu: &FunctionUnit,
+    use_offset: u32,
+    var_name: &str,
+    config: tcl_lexer::LexerConfig,
+) -> Option<String> {
+    if fu.complexity_guarded {
+        return None;
+    }
+    let sym = fu.ssa.var_symbol(var_name)?;
+    let version = use_version_at(fu, use_offset, sym, config)?;
+    crate::value_transfer::lattice_const_text(
+        var_name,
+        &HashMap::from([(sym, version)]),
+        &fu.sccp.values,
+        &fu.ssa,
+    )
 }
 
 /// [`const_contributors`] when the caller already owns the exact reaching SSA
