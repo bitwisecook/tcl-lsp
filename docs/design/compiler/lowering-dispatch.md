@@ -198,13 +198,15 @@ arguments — `Str` tokens get re-braced — and lowers the result as
 `eval [list $v w]` (dynamic substitution), and `eval [list {*}$args]` (`{*}`
 expansion).
 
-**Positions of a carried script** (`rust/tcl-compiler/src/carried.rs`). A
-body that lowering follows but the document does not hold where it runs takes
-positions from `CARRIED_BASE` up, past the end of any document: `eval $c`
-with a known `c`, `eval [list …]`, a materialised `proc` body, and every
-passthrough splice. The text may be computed, may serve several calls, or may
-be another procedure's, so an edit made from one caller's facts would be
-wrong for the others (issue #3289). Rules for a consumer:
+**Positions of a carried script** (`rust/tcl-compiler/src/carried.rs`). A body
+that lowering follows but the document does not hold where it runs takes
+positions from `CARRIED_BASE` up, past the end of any document: `eval $c` with
+a known `c`, `eval [list …]`, a materialised `proc` body, and every passthrough
+procedure's own body spliced into a caller. (A script written in the call,
+`h {puts $x}`, is in the document and keeps its place.) The text may be
+computed, may serve several calls, or may be another procedure's, so an edit
+made from one caller's facts would be wrong for the others (issue #3289).
+Rules for a consumer:
 
 - A statement is still identified by its span: no two carried scripts share
   positions, nor does one share them with the document. Rebasing a unit

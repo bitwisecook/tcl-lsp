@@ -20,12 +20,12 @@
 //!
 //! Lowering follows a script a variable carries (`set c {puts $x}; eval $c`),
 //! one a list builds (`eval [list puts $x]`), and the body a passthrough
-//! procedure runs in its caller (`proc h {b} {uplevel 1 $b}`). The statements
-//! are real, but where they run is not where their text is: the text may be
-//! computed, may serve several calls, or may belong to another procedure.
-//! Such statements take positions from [`CARRIED_BASE`] up, past the end of
-//! any document. No rewrite can then name document text through them, and a
-//! statement is still identified by its span. [`written_sites`] gives the
+//! procedure runs in its caller (`proc h {} {uplevel 1 {puts $x}}`). The
+//! statements are real, but where they run is not where their text is: the text
+//! may be computed, may serve several calls, or may belong to another
+//! procedure. Such statements take positions from [`CARRIED_BASE`] up, past the
+//! end of any document. No rewrite can then name document text through them,
+//! and a statement is still identified by its span. [`written_sites`] gives the
 //! statement in the document that runs each one.
 
 use tcl_lexer::Span;
@@ -147,11 +147,6 @@ mod tests {
                 2,
             ),
             ("proc p {} {eval [list puts a]}", "eval [list puts a]", 1),
-            (
-                "proc h {b} {uplevel 1 $b}\nproc p {} {h {puts $x}}",
-                "h {puts $x}",
-                1,
-            ),
             ("proc h {} {uplevel 1 {puts $x}}\nproc p {} {h}", "h", 1),
         ] {
             let sites = written_sites(&module(source));
@@ -161,6 +156,20 @@ mod tests {
                 assert_eq!(written_span(*carried, &sites), *site, "{source}");
             }
         }
+    }
+
+    /// A script written as a word of the call is in the document already.
+    #[test]
+    fn a_script_written_in_the_call_keeps_its_place() {
+        let source = "proc h {b} {uplevel 1 $b}\nproc p {} {h {puts $x}}";
+        let module = module(source);
+        assert_eq!(written_sites(&module), []);
+        let crate::ir::Statement::Block { body, .. } = &module.procedures["::p"].body.statements[0]
+        else {
+            panic!("the call is inlined");
+        };
+        let span = body.statements[0].span();
+        assert_eq!(&source[span.as_range()], "puts $x");
     }
 
     #[test]
