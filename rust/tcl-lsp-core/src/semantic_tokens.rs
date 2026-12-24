@@ -4845,7 +4845,8 @@ fn body_namespace(ctx: ScriptCtx<'_>, head: &str, args: &[&str]) -> Option<Strin
         return Some(tcl_syntax::naming::qualify("::", namespace));
     }
     let subcommand = spec.subcommand(args.first()?)?;
-    (subcommand.lowering_hook == Some(tcl_registry::LoweringHookId::NamespaceEval))
+    subcommand
+        .runs_script_in_named_namespace()
         .then(|| args.get(1).filter(literal))
         .flatten()
         .map(|name| tcl_syntax::naming::qualify(ctx.namespace, name))

@@ -3479,7 +3479,7 @@ impl CommandSpec {
     pub fn runs_script_in_named_namespace(&self) -> bool {
         self.subcommands
             .iter()
-            .any(|sub| sub.lowering_hook == Some(LoweringHookId::NamespaceEval))
+            .any(SubCommand::runs_script_in_named_namespace)
     }
 
     /// Whether this command concatenates its words into a script it runs at
@@ -4532,6 +4532,13 @@ fn descriptor_combinations<'a>(
 }
 
 impl SubCommand {
+    /// Whether this subcommand runs a script in the namespace its first
+    /// argument names, as `namespace eval` does.
+    #[must_use]
+    pub fn runs_script_in_named_namespace(&self) -> bool {
+        self.lowering_hook == Some(LoweringHookId::NamespaceEval)
+    }
+
     /// Whether the member links a local to a cell in another scope.
     #[must_use]
     pub fn creates_scope_alias(&self) -> bool {
