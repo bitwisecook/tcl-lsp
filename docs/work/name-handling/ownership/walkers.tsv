@@ -254,7 +254,6 @@ rust/tcl-unit/src/unit_scope/body_invocations.rs	source-reader	record_standalone
 rust/tcl-unit/src/unit_scope/unit_linkage.rs	source-walk	walk_module_scripts:walk_module_scripts	-	1
 rust/tcl-unit/src/unit_scope/unit_linkage.rs	source-walk	walk_script:walk_script	-	1
 rust/tcl-unit/src/unit_scope/unit_linkage.rs	source-walk	walk_statement:walk_statement	-	1
-rust/tcl-unit/src/uri_split.rs	source-walk	walk_expr:walk_expr	-	1
 rust/tcl-analysis/src/value_shapes.rs	source-reader	command_substitution_tokens:segment_commands_with_offset_and_config	-	1
 rust/tcl-analysis/src/value_shapes.rs	source-reader	value_word_with_config:segment_commands_with_offset_and_config	-	1
 rust/tcl-analysis/src/value_transfer/enumeration_state.rs	source-reader	run_nested:segment_commands_with_offset_and_config	-	1
@@ -439,3 +438,4 @@ rust/tcl-source/src/spectcl/spec_notice.rs	source-reader	collect_loader_notice_s
 rust/tcl-diagnostics/src/analyser/commands/body_walk.rs	source-reader	segment_body_with_recovery:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/recovered_tail.rs	source-reader	recovered_expression_faults:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/recovery.rs	source-reader	note_detached_braced_body:segment_commands_with_offset_and_config	-	1
+rust/tcl-values/src/expr/outcome.rs	source-walk	walk_reached_operands:walk_reached_operands	-	1

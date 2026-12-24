@@ -37,6 +37,7 @@ mod native_mathfunc_bootstrap;
 mod oo_object_naming_e2e;
 mod package_diagnostics_e2e;
 mod regexp_capture_iteration;
+mod regexp_hex_escapes;
 mod regexp_start_anchor_witnesses;
 mod selected_frame_coroutines;
 mod string_is_failindex_receipt;

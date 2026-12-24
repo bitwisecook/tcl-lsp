@@ -56,6 +56,47 @@ pub(super) fn closed_bounded_method_segments(
     })
 }
 
+/// The class definition script a creation writes, by its registry grammar
+/// alone: no claim that the class factory is the original one.
+pub(super) fn authored_method_definition(
+    native: SourceNativeInvocation<'_>,
+    state: &ModuleCommandBindings,
+    context: SourceExecutionContext<'_>,
+    facts: &InvocationFacts,
+) -> Option<(
+    &'static tcl_registry::definer::DefinitionBodyGrammar,
+    ExecutedScriptSource,
+    tcl_dialect::ParameterGrammar,
+)> {
+    let grammar = context
+        .registry
+        .get_for_surface(
+            &native.target.command,
+            state
+                .baseline
+                .dialect
+                .and_then(tcl_native_model::InvocationDialect::authoring_query)
+                .map(|query| query.with_realm(context.realm())),
+        )
+        .and_then(|spec| spec.definition_body)?;
+    let argument = facts.arg_roles.iter().find_map(|(index, role)| {
+        (*role == tcl_registry::ArgRole::Body)
+            .then_some(facts.argument_offset + usize::from(*index))
+    })?;
+    let definition = retained_script_operand(
+        argument,
+        native.script_operands(),
+        state,
+        native.segment.span.start(),
+        context.config,
+    )?;
+    let parameters = state
+        .baseline
+        .dialect
+        .and_then(tcl_native_model::InvocationDialect::parameter_grammar)?;
+    Some((grammar, definition, parameters))
+}
+
 pub(super) fn select_bounded_method_definition(
     native: SourceNativeInvocation<'_>,
     state: &ModuleCommandBindings,
@@ -74,17 +115,8 @@ pub(super) fn select_bounded_method_definition(
             facts.arg_roles
         );
     }
-    let grammar = context
-        .registry
-        .get_for_surface(
-            &native.target.command,
-            state
-                .baseline
-                .dialect
-                .and_then(tcl_native_model::InvocationDialect::authoring_query)
-                .map(|query| query.with_realm(context.realm())),
-        )
-        .and_then(|spec| spec.definition_body)?;
+    let (grammar, definition, parameters) =
+        authored_method_definition(native, state, context, facts)?;
     let original_factory =
         super::super::registered_class_factory::OriginalClassFactoryState::capture(
             native, state, context,
@@ -99,21 +131,6 @@ pub(super) fn select_bounded_method_definition(
         }
         return None;
     }
-    let argument = facts.arg_roles.iter().find_map(|(index, role)| {
-        (*role == tcl_registry::ArgRole::Body)
-            .then_some(facts.argument_offset + usize::from(*index))
-    })?;
-    let definition = retained_script_operand(
-        argument,
-        native.script_operands(),
-        state,
-        native.segment.span.start(),
-        context.config,
-    )?;
-    let parameters = state
-        .baseline
-        .dialect
-        .and_then(tcl_native_model::InvocationDialect::parameter_grammar)?;
     Some(BoundedMethodDefinition {
         grammar,
         original_factory,
@@ -640,6 +657,7 @@ pub(super) fn deferred_method_body(
     let source = ExecutedScriptSource::from_word(site.clone(), body_at - 1, word, value, config);
     let identity = site.variable_storage_identity();
     let body = DeferredSourceBody {
+        unpublished: false,
         realm: context.realm(),
         identity,
         implementation_generation: 0,

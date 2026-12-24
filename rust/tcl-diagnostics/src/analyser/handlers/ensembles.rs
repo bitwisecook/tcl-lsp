@@ -175,6 +175,8 @@ impl Analyser {
                             ensemble_key.as_deref(),
                             head,
                         );
+                    } else if let Some(key) = &ensemble_key {
+                        self.remapped_ensembles.insert(key.clone());
                     }
                 }
                 // `-subcommands {a b c}` — each subcommand `a` dispatches to

@@ -27,7 +27,9 @@ use super::body_flow::{evaluated_script_realm, retained_script_operand};
 use super::native_transfer::transfer_native_invocation;
 use super::outcomes::{boxed_source_branch, opaque_source_invocation};
 use std::sync::Arc;
-use tcl_names::command::{CommandAllocationSite, SourceCommandKey};
+use tcl_names::command::{
+    AllocationIncarnation, CommandAllocation, CommandAllocationSite, SourceCommandKey,
+};
 use tcl_registry::{InvocationFacts, StateTransition};
 
 pub(in super::super) fn native_procedure_parameters(
@@ -57,6 +59,67 @@ pub(in super::super) fn original_procedure_publication_key(
 ) -> Option<SourceCommandKey> {
     original_command_table::OriginalCommandOperands::capture(native, facts, state, context)
         .procedure_key(facts, state, &context.namespace_identity())
+}
+
+const EVENT_ACTIVATION: &str = "event:";
+
+fn event_activation(offset: u32) -> String {
+    format!("{EVENT_ACTIVATION}{offset}")
+}
+
+/// Whether an activation identity names an event handler's frame. The handlers
+/// of one connection share their variables.
+#[must_use]
+pub fn is_event_activation(identity: &str) -> bool {
+    identity.starts_with(EVENT_ACTIVATION)
+}
+
+/// The slot a `proc` names once code the walk did not follow has run. The
+/// procedure is declared all the same; only the table around it is unknown.
+fn unpublished_procedure_key(
+    native: SourceNativeInvocation<'_>,
+    state: &ModuleCommandBindings,
+    context: SourceExecutionContext<'_>,
+    facts: &InvocationFacts,
+) -> Option<SourceCommandKey> {
+    if !state.ran_unfollowed_code() {
+        return None;
+    }
+    original_command_table::OriginalCommandOperands::capture(native, facts, state, context)
+        .written_procedure_key(facts, &context.namespace_identity())
+}
+
+type DeclaredImplementation = (String, Option<CommandAllocation>);
+
+fn unpublished_procedure(
+    key: &SourceCommandKey,
+    state: &ModuleCommandBindings,
+    offset: u32,
+) -> Option<DeclaredImplementation> {
+    let identity = ModuleCommandBindings::command_key_label(key)?;
+    let allocation = CommandAllocation {
+        site: CommandAllocationSite {
+            source: Arc::clone(state.current_source_origin.as_ref()?),
+            offset,
+        },
+        incarnation: AllocationIncarnation::First,
+        command: identity.clone(),
+        slot: key.clone(),
+        namespace: key.holder().into_owned(),
+    };
+    Some((identity, Some(allocation)))
+}
+
+fn installed_procedures(
+    key: &SourceCommandKey,
+    state: &ModuleCommandBindings,
+    offset: u32,
+) -> Vec<DeclaredImplementation> {
+    state
+        .installed_procedure_targets(key, offset)
+        .into_iter()
+        .filter_map(|created| Some((created.token?.origin, created.implementation_allocation)))
+        .collect()
 }
 
 /// A valid `proc` whose name lies in a namespace a closed world proves
@@ -366,7 +429,11 @@ impl SourceCommandBindings {
         else {
             return;
         };
-        let Some(key) = original_procedure_publication_key(native, state, context, facts) else {
+        let published = original_procedure_publication_key(native, state, context, facts);
+        let unpublished = published.is_none();
+        let Some(key) =
+            published.or_else(|| unpublished_procedure_key(native, state, context, facts))
+        else {
             return;
         };
         let namespace_key = key.holder().into_owned();
@@ -375,8 +442,9 @@ impl SourceCommandBindings {
             if *role != tcl_registry::ArgRole::Body {
                 continue;
             }
+            let argument = facts.argument_offset + usize::from(*index);
             if let Some(script) = retained_script_operand(
-                facts.argument_offset + usize::from(*index),
+                argument,
                 native.script_operands(),
                 state,
                 segment.span.start(),
@@ -394,24 +462,28 @@ impl SourceCommandBindings {
                             source: Arc::clone(origin),
                             offset: segment.span.start(),
                         },
-                        facts.argument_offset + usize::from(*index),
+                        argument,
                         script.clone(),
                     )
                 });
-                for created in state.installed_procedure_targets(&key, segment.span.start()) {
-                    let Some(identity) = created.token.map(|identity| identity.origin) else {
-                        continue;
-                    };
+                let created = if unpublished {
+                    unpublished_procedure(&key, state, segment.span.start())
+                        .into_iter()
+                        .collect()
+                } else {
+                    installed_procedures(&key, state, segment.span.start())
+                };
+                for (identity, implementation_allocation) in created {
                     self.deferred.insert(
                         DeferredImplementationId {
                             command: identity.clone(),
                             generation: segment.span.start(),
-                            allocation: created.implementation_allocation.clone(),
+                            allocation: implementation_allocation.clone(),
                         },
                         DeferredSourceBody {
+                            unpublished,
                             realm: evaluated_script_realm(
-                                facts.argument_offset + usize::from(*index)
-                                    ..facts.argument_offset + usize::from(*index) + 1,
+                                argument..argument + 1,
                                 native.script_operands(),
                                 context,
                             ),
@@ -428,15 +500,11 @@ impl SourceCommandBindings {
                             parameters: parameters.clone(),
                             original_parameters: original_parameters.clone(),
                             statics: statics.cloned(),
-                            implementation_allocation: created.implementation_allocation,
+                            implementation_allocation,
                             source_origin: Some(Arc::clone(&source_origin)),
                             executed_script: entered.clone(),
-                            executed_word: facts
-                                .argument_offset
-                                .checked_add(usize::from(*index))
-                                .and_then(|argument| {
-                                    argument.checked_sub(native.target.prepended.len())
-                                })
+                            executed_word: argument
+                                .checked_sub(native.target.prepended.len())
                                 .and_then(|written| native.words.get(written + 1))
                                 .zip(state.current_source_origin.as_ref())
                                 .map(|(word, origin)| (Arc::clone(origin), word.source().span)),
@@ -487,7 +555,7 @@ impl SourceCommandBindings {
                         script.clone(),
                     )
                 });
-                let identity = format!("event:{}", segment.span.start());
+                let identity = event_activation(segment.span.start());
                 self.deferred.insert(
                     DeferredImplementationId {
                         command: identity.clone(),
@@ -495,6 +563,7 @@ impl SourceCommandBindings {
                         allocation: None,
                     },
                     DeferredSourceBody {
+                        unpublished: false,
                         realm: evaluated_script_realm(
                             facts.argument_offset + usize::from(*index)
                                 ..facts.argument_offset + usize::from(*index) + 1,

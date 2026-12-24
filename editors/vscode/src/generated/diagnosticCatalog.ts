@@ -926,6 +926,12 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     defaultEnabled: true,
   },
   {
+    code: "IRULE2005",
+    section: "irules_security",
+    description: "iRules command form covered by an F5 security advisory.",
+    defaultEnabled: true,
+  },
+  {
     code: "IRULE3001",
     section: "irules_security",
     description: "Tainted data in HTTP response body.",

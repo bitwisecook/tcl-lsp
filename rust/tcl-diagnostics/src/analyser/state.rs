@@ -509,6 +509,8 @@ pub struct Analyser {
     /// Namespaces where ``namespace ensemble create`` was seen —
     /// their tail names become valid commands.
     pub ensemble_namespaces: HashSet<String>,
+    /// Ensembles whose `-map` the script sets to a value it computes.
+    pub(super) remapped_ensembles: HashSet<String>,
 
     /// Source offset of the **latest** `namespace ensemble` list token that
     /// (re)filed each [`super::types::AnalysisResult::ensemble_subcommand_targets`]

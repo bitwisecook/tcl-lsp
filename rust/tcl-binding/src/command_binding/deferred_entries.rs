@@ -353,7 +353,11 @@ impl SourceCommandBindings {
         self.deferred
             .values()
             .flat_map(|root| {
-                if root.event.is_some() || root.receiver_method || root.future_frame.is_some() {
+                if root.event.is_some()
+                    || root.receiver_method
+                    || root.future_frame.is_some()
+                    || root.unpublished
+                {
                     return vec![root.clone()];
                 }
                 index

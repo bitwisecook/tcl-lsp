@@ -916,6 +916,8 @@ mod setter_constraints;
 mod sink_warnings;
 mod substitution_taint;
 mod unit_report;
+mod withdrawn_scripts;
+mod withdrawn_writes;
 mod word_taint;
 
 #[cfg(test)]
@@ -927,7 +929,7 @@ use definition_taint::var_taint;
 pub use destructive_files::find_destructive_file_warnings;
 #[cfg(test)]
 use destructive_files::{extract_guard_var, extract_var_name, guard_var_from_string_command};
-pub(crate) use propagation::{TaintGraph, propagate_taints};
+pub(crate) use propagation::{SharedStores, TaintGraph, propagate_taints};
 #[cfg(test)]
 use registry_colours::compiler_colour;
 use registry_colours::{double_encode_label, reg_colour, transform_colour};
@@ -991,6 +993,9 @@ struct SinkWarningContext<'a, H> {
     shadowed_builtins: &'a HashSet<String, H>,
     original_module: Option<&'a tcl_binding::command_binding::ir::Module>,
     unavailable_replays: Option<&'a std::cell::RefCell<Vec<UnavailableTaintReplay>>>,
+    /// What the function may store in each variable, once some call follows
+    /// code the analysis could not.
+    withdrawn_writes: Option<&'a HashMap<String, TaintLattice>>,
 }
 
 /// Conditional original source reads retain exact positioned value authority.
@@ -1054,6 +1059,8 @@ struct SinkCall<'a> {
     source_read: Option<SourceWarningRead<'a>>,
     /// First argument in the retained effective invocation for a sliced sink region.
     argument_offset: usize,
+    /// [`SinkWarningContext::withdrawn_writes`].
+    withdrawn_writes: Option<&'a HashMap<String, TaintLattice>>,
 }
 
 // Tests

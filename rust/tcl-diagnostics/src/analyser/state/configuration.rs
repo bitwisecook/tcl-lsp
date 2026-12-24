@@ -107,6 +107,7 @@ impl Analyser {
             widget_dispatch_sites: Vec::new(),
             cmd_command_sites: Vec::new(),
             ensemble_namespaces: HashSet::new(),
+            remapped_ensembles: HashSet::new(),
             ensemble_command_maps: HashMap::new(),
             ensemble_record_offsets: HashMap::new(),
             pending_ensemble_subcommands: Vec::new(),

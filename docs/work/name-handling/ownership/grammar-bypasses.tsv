@@ -135,6 +135,8 @@ rust/tcl-analysis/src/dispatch_proof.rs	scripts	interpreter_may_be_current:trim	
 rust/tcl-analysis/src/dispatch_proof.rs	scripts	scope_may_be_current:trim	-	1
 rust/tcl-analysis/src/dispatch_proof/block_transfer.rs	scripts	definitely_current:trim	-	1
 rust/tcl-binding/src/dynamic_names.rs	scripts	scan_expr:trim	-	1
+rust/tcl-lowering/src/lowering/script_bodies/original_bodies.rs	scripts	lower_original_body:trim_ascii	-	1
+rust/tcl-registry/src/f5/advisories.rs	scripts	applicability:trim	-	1
 rust/tcl-lsp-server/src/issue_report.rs	scripts	report_dialect:trim	-	1
 rust/tcl-lsp-server/src/issue_report/load_tree.rs	encodings	line_column:chars	-	1
 rust/tcl-lsp-server/src/issue_report/markdown.rs	scripts	bundle_from_markdown:trim	-	1
@@ -292,7 +294,6 @@ rust/tcl-analysis/src/type_infer/container_elements.rs	scripts	uniform_elements_
 rust/tcl-analysis/src/type_infer/definition_types.rs	scripts	container_word_shape:trim	-	1
 rust/tcl-analysis/src/type_infer/literals.rs	scripts	expr_literal_type:trim	-	1
 rust/tcl-analysis/src/type_infer/literals.rs	scripts	literal_type:trim	-	1
-rust/tcl-unit/src/uri_split.rs	scripts	strip_tcl_quotes:trim	-	1
 rust/tcl-binding/src/word_subst/command_substitution.rs	scripts	parse_command_substitution_with_spans_and_config:trim	-	1
 rust/tcl-binding/src/word_subst/command_substitution.rs	scripts	parse_command_substitution_with_spans_and_config:trim_start	-	1
 rust/tcl-analysis/src/value_transfer.rs	scripts	split_head:trim_start	-	2

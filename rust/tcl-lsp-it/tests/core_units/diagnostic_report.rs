@@ -508,6 +508,7 @@ fn standalone_findings_keep_actual_file_boundary_for_directives_and_unit() {
                     message: "boundary directive policy control".to_owned(),
                     fixes: Vec::new(),
                     producer: Producer::Optimiser,
+                    reference: None,
                 },
                 data: None,
             }],

@@ -22,14 +22,24 @@ use super::definition_taint::{colour_from_rendered, evaluate_taint_def_at};
 use super::registry_colours::reg_colour;
 use super::source_context::{TaintPropagationInputs, TaintSourceContext};
 use super::{TaintCtx, TaintLattice};
+use crate::compilation_unit::FunctionUnit;
 use crate::interprocedural::InterproceduralAnalysis;
 use crate::rendered_properties::RenderedValueProps;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::{HashMap, HashSet};
-use tcl_analysis::sccp::{SccpResult, cfg_order};
+use std::ops::Range;
+use tcl_analysis::sccp::{DiagnosticValueFacts, SccpResult, cfg_order};
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
-use tcl_binding::command_binding::ir::Statement;
-use tcl_lowering::ssa::{SsaFunction, Symbol, ValueKey};
+use tcl_binding::command_binding::ir::{Module, Statement, SyntheticMarker};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::is_event_activation;
+use tcl_binding::registry_invocation::{
+    InvocationMetadataContext, possible_variable_name_operands_with_metadata_context,
+};
+use tcl_lexer::Span;
+use tcl_lowering::ssa::{SsaFunction, SsaReadReference, Symbol, ValueKey};
+use tcl_names::origin::{ExecutedScriptMapping, ExecutedScriptSource};
+use tcl_names::variable::VariableCellKey;
 use tcl_registry::facts::FactView;
 
 /// True when any procedure reachable from the current function (the
@@ -140,6 +150,8 @@ pub(crate) struct TaintGraph<'a> {
     pub ssa: &'a SsaFunction,
     /// The SCCP result gating block/edge executability.
     pub sccp: &'a SccpResult,
+    /// What the function's source decides about its branches, for advice.
+    decided: Option<DiagnosticValueFacts<'a>>,
     /// Predecessor map for the phi joins, `rustc-hash`-keyed.
     preds: FxHashMap<BlockId, FxHashSet<BlockId>>,
     /// Reverse-postorder block visit order for the fixpoint sweep.
@@ -153,10 +165,263 @@ impl<'a> TaintGraph<'a> {
             cfg,
             ssa,
             sccp,
+            decided: None,
             preds: cfg.predecessors_fx(),
             order: cfg_order(cfg),
         }
     }
+
+    /// The graph of a finished unit, which also drops the values of branches
+    /// that the diagnostics call unreachable.
+    pub fn of(fu: &'a FunctionUnit) -> Self {
+        Self {
+            decided: Some(fu.diagnostic_value_facts()),
+            ..Self::new(&fu.cfg, &fu.ssa, &fu.sccp)
+        }
+    }
+
+    /// Whether control can pass along the edge. Code inside a dead branch is
+    /// still read as if it ran.
+    fn passes(&self, from: BlockId, to: BlockId) -> bool {
+        self.sccp.executable_edges.contains(&(from, to))
+            && self.decided.is_none_or(|facts| {
+                facts.executable_edges().contains(&(from, to))
+                    || !facts.executable_blocks().contains(&to)
+            })
+    }
+}
+
+/// The script text that a body's spans index.
+fn executed_source<'a>(fu: &FunctionUnit, module: &'a Module) -> Option<&'a ExecutedScriptSource> {
+    let id = fu.body_id?;
+    let procedure = module
+        .procedures
+        .get(&id)
+        .or_else(|| module.body_units.get(&id))?;
+    procedure.body.executed_source.as_deref()
+}
+
+/// The name without its namespace or array index.
+fn simple_name(name: &str) -> &[u8] {
+    let root = name.split_once('(').map_or(name, |(root, _)| root);
+    tcl_syntax::naming::written_command_tail(root.as_bytes())
+}
+
+/// The variable that several bodies reach by one name: a namespace variable, or
+/// one that the event handlers of a connection share. An array's members share
+/// its entry.
+fn shared_variable(cell: &VariableCellKey) -> Option<VariableCellKey> {
+    match cell.root() {
+        root @ VariableCellKey::Namespace { .. } => Some(root.clone()),
+        VariableCellKey::Activation { identity, simple } if is_event_activation(identity) => {
+            Some(VariableCellKey::Activation {
+                identity: String::new(),
+                simple: simple.clone(),
+            })
+        }
+        _ => None,
+    }
+}
+
+/// The join of every value the unit's functions store in each shared variable.
+#[derive(Debug, Default)]
+pub(crate) struct SharedStores {
+    variables: HashMap<VariableCellKey, TaintLattice>,
+    /// Simple names that a store of a changeable value writes, where SSA could
+    /// not tell which variable the name reaches.
+    unplaced: HashSet<Vec<u8>>,
+    /// Whether some code may store to a variable it does not name.
+    opaque: bool,
+    /// Where the document holds a body that is analysed on its own.
+    bodies: Vec<Range<usize>>,
+}
+
+impl SharedStores {
+    /// No stores yet, for a module with these separately analysed `bodies`.
+    pub(crate) fn new<'f>(module: &Module, bodies: impl Iterator<Item = &'f FunctionUnit>) -> Self {
+        let bodies = bodies
+            .filter_map(|fu| executed_source(fu, module))
+            .filter_map(|executed| {
+                let ExecutedScriptMapping::Contiguous { base } = executed.mapping else {
+                    return None;
+                };
+                let start = base as usize;
+                (*executed.origin.source_image() == module.source)
+                    .then(|| start..start + executed.text.bytes().len())
+            })
+            .collect();
+        Self {
+            bodies,
+            ..Self::default()
+        }
+    }
+
+    /// The shared variables `ssa` names, by symbol.
+    pub(crate) fn variables(ssa: &SsaFunction) -> impl Iterator<Item = (Symbol, VariableCellKey)> {
+        ssa.cell_symbols()
+            .filter_map(|(symbol, cell)| Some((symbol, shared_variable(cell)?)))
+    }
+
+    /// Give each shared variable its value on entry: what some function
+    /// stores there, or clean when none stores anything tainted.
+    fn seed_incoming(&self, taints: &mut HashMap<ValueKey, TaintLattice>, ssa: &SsaFunction) {
+        for (symbol, root) in Self::variables(ssa) {
+            let unknown = self.opaque
+                || matches!(
+                    &root,
+                    VariableCellKey::Namespace { simple, .. }
+                    | VariableCellKey::Activation { simple, .. }
+                        if self.unplaced.contains(simple.as_bytes())
+                );
+            let stored = if unknown {
+                TaintLattice::tainted()
+            } else {
+                self.variables
+                    .get(&root)
+                    .copied()
+                    .unwrap_or_else(TaintLattice::clean)
+            };
+            taints
+                .entry((symbol, 0))
+                .and_modify(|value| *value = value.join(stored))
+                .or_insert(stored);
+        }
+    }
+
+    /// Note the stores in `fu` whose variable or value its SSA does not give. A
+    /// procedure that only another uncalled procedure calls, for one, has no
+    /// resolved names at all.
+    pub(crate) fn record_unplaced(
+        &mut self,
+        fu: &FunctionUnit,
+        module: &Module,
+        registry: FactView<'_>,
+    ) {
+        let metadata = InvocationMetadataContext::for_module(registry, module);
+        let executed = executed_source(fu, module);
+        let source = executed.map_or(&module.source, |executed| match executed.mapping {
+            ExecutedScriptMapping::Contiguous { .. } => executed.origin.source_image(),
+            ExecutedScriptMapping::Materialised => &executed.text,
+        });
+        for statement in fu.ssa.blocks.values().flat_map(|block| &block.statements) {
+            let (names, known_value) = match &statement.statement {
+                Statement::AssignExpr { name, .. } | Statement::AssignValue { name, .. } => {
+                    (std::slice::from_ref(name), true)
+                }
+                Statement::Call {
+                    defs,
+                    tokens: Some(tokens),
+                    span,
+                    ..
+                } => {
+                    self.opaque |= tokens.synthetic == Some(SyntheticMarker::DictionaryScopeEntry);
+                    if tokens.has_unproved_source_binding() {
+                        self.record_mentions(source.bytes(), *span);
+                    } else {
+                        self.opaque |= possible_variable_name_operands_with_metadata_context(
+                            registry, metadata, tokens,
+                        )
+                        .is_some_and(|names| names.unknown_residual());
+                    }
+                    // The commands inside a condition or a word are not kept,
+                    // so neither are the values they write.
+                    let known_value = !matches!(
+                        tokens.synthetic,
+                        Some(SyntheticMarker::Condition | SyntheticMarker::WordEffects(_))
+                    );
+                    (defs.as_slice(), known_value)
+                }
+                Statement::UpFrame { span, .. } | Statement::Barrier { span, .. } => {
+                    self.record_mentions(source.bytes(), *span);
+                    continue;
+                }
+                _ => continue,
+            };
+            for name in names {
+                let simple = simple_name(name);
+                let placed = statement
+                    .defs
+                    .keys()
+                    .any(|&symbol| simple_name(fu.ssa.var_name(symbol)) == simple);
+                if !placed || !known_value {
+                    self.unplaced.insert(simple.to_vec());
+                }
+            }
+        }
+    }
+
+    /// Any word in code that no analysis follows may name a variable it writes.
+    /// A `$name` there only reads, and a body analysed on its own reports itself.
+    fn record_mentions(&mut self, source: &[u8], span: Span) {
+        let statement = span.start() as usize..span.end() as usize;
+        let Some(text) = source.get(statement.clone()) else {
+            self.opaque = true;
+            return;
+        };
+        let mut text = text.to_vec();
+        for body in &self.bodies {
+            if statement.start < body.start && body.end <= statement.end {
+                text[body.start - statement.start..body.end - statement.start].fill(b' ');
+            }
+        }
+        let breaks = |byte: &u8| byte.is_ascii_whitespace() || b"{}[]();\"".contains(byte);
+        for word in text.split(breaks).filter(|word| !word.contains(&b'$')) {
+            let simple = tcl_syntax::naming::written_command_tail(word);
+            self.unplaced.insert(simple.to_vec());
+        }
+    }
+
+    /// Add what one function stores, and name the variables that changed.
+    pub(crate) fn record(
+        &mut self,
+        taints: &HashMap<ValueKey, TaintLattice>,
+        ssa: &SsaFunction,
+    ) -> Vec<VariableCellKey> {
+        let variables: HashMap<_, _> = Self::variables(ssa).collect();
+        let mut changed = Vec::new();
+        for (&(symbol, version), &taint) in taints {
+            let Some(root) = variables.get(&symbol) else {
+                continue;
+            };
+            if version == 0 || !taint.is_tainted() || taint.is_conservative_global_seed_only() {
+                continue;
+            }
+            let known = self.variables.get(root);
+            let joined = known.map_or(taint, |old| old.join(taint));
+            if known != Some(&joined) {
+                self.variables.insert(root.clone(), joined);
+                changed.push(root.clone());
+            }
+        }
+        changed
+    }
+}
+
+/// The taint of one source read. A read with no single version, such as a
+/// global that a procedure cannot prove set, still sees a value that this
+/// function or another one stored in the variable. Any other value is unknown.
+pub(super) fn read_reference_taint<S: std::hash::BuildHasher>(
+    ssa: &SsaFunction,
+    read: SsaReadReference,
+    taints: &HashMap<ValueKey, TaintLattice, S>,
+) -> TaintLattice {
+    let symbol = read.symbol;
+    if let Some(version) = read.version {
+        return taints
+            .get(&(symbol, version))
+            .copied()
+            .unwrap_or_else(TaintLattice::tainted);
+    }
+    let is_shared = ssa.cell_key(symbol).and_then(shared_variable).is_some();
+    if !is_shared || !taints.contains_key(&(symbol, 0)) {
+        return TaintLattice::tainted();
+    }
+    taints
+        .iter()
+        .filter(|((stored, _), _)| *stored == symbol)
+        .fold(TaintLattice::clean(), |joined, (_, &taint)| {
+            joined.join(taint)
+        })
 }
 
 /// Run intra-procedural taint propagation over one SSA function.
@@ -209,6 +474,7 @@ pub(crate) fn propagate_taints(
         param_taints,
         taint_summaries,
         instance_classes,
+        shared_stores,
     } = inputs;
     let dialect = source.dialect;
     let TaintGraph {
@@ -217,6 +483,7 @@ pub(crate) fn propagate_taints(
         sccp,
         preds,
         order,
+        ..
     } = graph;
 
     // Precompute the set of known procedure names once so per-call
@@ -254,6 +521,9 @@ pub(crate) fn propagate_taints(
         registry,
         source,
     );
+    if let Some(stores) = shared_stores {
+        stores.seed_incoming(&mut taints, ssa);
+    }
     seed_original_script_unknown_taints(&mut taints, ssa);
 
     let mut changed = true;
@@ -266,7 +536,7 @@ pub(crate) fn propagate_taints(
             let Some(ssa_block) = ssa.blocks.get(bn) else {
                 continue;
             };
-            changed |= propagate_phi_taints(&mut taints, ssa_block, *bn, preds, sccp);
+            changed |= propagate_phi_taints(&mut taints, ssa_block, *bn, preds, graph);
             changed |=
                 propagate_statement_taints(&mut taints, *bn, ssa_block, ctx, ssa, rendered_props);
             for versions in ssa
@@ -489,7 +759,7 @@ fn propagate_phi_taints(
     ssa_block: &tcl_lowering::ssa::SsaBlock,
     bn: BlockId,
     preds: &FxHashMap<BlockId, FxHashSet<BlockId>>,
-    sccp: &SccpResult,
+    graph: &TaintGraph<'_>,
 ) -> bool {
     let mut changed = false;
     // Phi nodes: join taint from edge-executable predecessors only.
@@ -498,7 +768,7 @@ fn propagate_phi_taints(
     for phi in &ssa_block.phis {
         let exec_preds = preds.get(&bn).map_or_default(|ps| {
             ps.iter()
-                .filter(|p| sccp.executable_edges.contains(&(**p, bn)))
+                .filter(|p| graph.passes(**p, bn))
                 .collect::<Vec<_>>()
         });
 

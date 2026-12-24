@@ -394,6 +394,7 @@ fn diagnostic_fields_equal(
                     message: _,
                     fixes: _,
                     producer: _,
+                    reference: _,
                 },
             evidence:
                 crate::analyser::types::AnalyserEvidence {
@@ -424,7 +425,8 @@ fn diagnostic_fields_equal(
             && a.span == b.span
             && a.message == b.message
             && a.severity == b.severity
-            && a.fixes == b.fixes;
+            && a.fixes == b.fixes
+            && a.reference == b.reference;
     }
     Some(diagnostics_equal)
 }
