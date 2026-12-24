@@ -810,7 +810,7 @@ impl Value {
     }
 
     pub(crate) fn set_normalised_path(&self, path: NormalisedPath) {
-        self.to_text();
+        let _ = self.to_text();
         *self.0.intrep.borrow_mut() = IntRep::Path(Rc::new(path));
         self.0.string_typed.set(false);
     }

@@ -14,11 +14,10 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | definition_body | 0 |
 | options | 2 |
 | special_vars | 0 |
-| irreducible | 78 |
+| irreducible | 77 |
 
 | Axis | Until | Site | Waiver | Reason |
 |---|---|---|---|---|
-| irreducible | never | `rust/.deps/bigip-conf-rs/crates/bigip-conf/src/f5_trailer.rs:566` | site | the keys of the data schema's `ip_fields` table, not a Tcl command word: `offset` coincides with `grapheme`'s subcommand by spelling only |
 | irreducible | never | `rust/.deps/bigip-conf-rs/crates/bigip-conf/src/validator/datagroup_enumeration.rs:101` | site | only this exact option form has been reviewed |
 | irreducible | never | `rust/.deps/bigip-conf-rs/crates/bigip-conf/src/validator/datagroup_enumeration.rs:133` | site | select the registry-resolved names operation that constructs the list |
 | irreducible | never | `rust/.deps/bigip-conf-rs/crates/bigip-conf/src/validator/datagroup_enumeration.rs:157` | site | string is a BIG-IP data-group value type, not a Tcl command |
@@ -36,6 +35,9 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/.deps/bigip-conf-rs/crates/bigip-conf/src/validator/uri_datagroup.rs:180` | site | a BIG-IP data-group type, not a Tcl command word |
 | irreducible | never | `rust/.deps/bigip-conf-rs/crates/bigip-conf/src/validator/uri_datagroup.rs:197` | site | count duplicate BIG-IP config type properties |
 | irreducible | never | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/virtual_server.rs:20` | site | BIG-IP unset pool value |
+| irreducible | never | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/objects.rs:270` | site | tmsh empty parts list marker |
+| irreducible | never | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/objects.rs:316` | site | tmsh monitor expression syntax |
+| irreducible | never | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/objects.rs:377` | site | tmsh unset object link value |
 | irreducible | never | `rust/tcl-cli/src/commands/http.rs:82` | site | HTTP Host header |
 | irreducible | never | `rust/tcl-cli/src/commands/http.rs:85` | site | HTTP Origin header |
 | irreducible | never | `rust/tcl-cli/src/commands/index.rs:197` | site | index producer metadata kind |
@@ -93,7 +95,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:197` | site | component labels describe the inferred request target field |
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:879` | site | this message names the two operands resolved by the component proof |
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:906` | site | whole-query extraction has accessor-specific wording |
-| options | an option descriptor states which form raises on an absent target | `rust/tcl-compiler/src/analyser/diagnostics/dataflow/read_verdict.rs:707` | site | the unbind's quiet form, as `UnbindSemantics` reads it |
+| options | an option descriptor states which form raises on an absent target | `rust/tcl-compiler/src/analyser/diagnostics/dataflow/read_verdict.rs:742` | site | the unbind's quiet form, as `UnbindSemantics` reads it |
 | options | option effects describe class results | `rust/.deps/bigip-conf-rs/crates/bigip-conf/src/validator/datagroup_prefix.rs:82` | site | restrict advice to the measured value-returning form |
 | subcommands | timer cancellation is represented in the registry | `rust/tcl-irules/src/timer_context.rs:84` | site | the iRules timer spec models body roles but has no cancellation subcommand row |
 
@@ -120,7 +122,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/.deps/bigip-conf-rs/crates/bigip-conf/src/tmsh_emit.rs` | 26 |
 | `rust/.deps/bigip-conf-rs/crates/bigip-conf/src/validator.rs` | 4 |
 | `rust/.deps/bigip-conf-rs/crates/bigip-conf/src/wireshark_profile.rs` | 7 |
-| `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/graph.rs` | 33 |
 | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/gen/dispatch.rs` | 16 |
 | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/parser/bespoke.rs` | 28 |
 | `rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/parser/driver.rs` | 13 |

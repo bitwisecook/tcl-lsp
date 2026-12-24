@@ -138,10 +138,6 @@ const RATCHET: &[(&str, usize)] = &[
         "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/conf_tokens.rs",
         10,
     ),
-    (
-        "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/graph.rs",
-        33,
-    ),
     ("rust/.deps/bigip-conf-rs/crates/bigip-conf/src/grep.rs", 3),
     (
         "rust/.deps/bigip-conf-rs/crates/bigip-conf/src/irule_context.rs",

@@ -330,7 +330,13 @@ fn linked_headers(conf: &str, root: &str) -> (BTreeSet<String>, BTreeSet<(String
     lsp.await_diagnostics_version(&uri, Some(1), Duration::from_secs(30));
     let result = lsp.execute_command(
         "tcl-lsp.extractLinkedObjects",
-        serde_json::json!([uri, conf.find(root).expect("root"), 4, 400, serde_json::Value::Null]),
+        serde_json::json!([
+            uri,
+            conf.find(root).expect("root"),
+            4,
+            400,
+            serde_json::Value::Null
+        ]),
     );
     let header_of = |id: &serde_json::Value| -> String {
         result["nodes"]
