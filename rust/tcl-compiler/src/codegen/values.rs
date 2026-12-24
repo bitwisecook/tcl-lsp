@@ -23,7 +23,6 @@
 //! reference markers.
 
 use super::format::esc;
-use super::statements::has_unescaped_subst;
 use super::{CodegenCtx, Op, Operand, bytecode_imm};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -443,19 +442,18 @@ impl CodegenCtx<'_> {
         {
             // Whole bare variable reference: `$var` (the name runs to the end).
             self.load_var(var);
-        } else if has_unescaped_subst(elem)
+        } else if self.has_unescaped_subst(elem)
             && let Some(parts) = super::helpers::parse_subst_template(elem, self.word_config())
             && (parts.len() > 1
                 || matches!(
                     parts.as_slice(),
-                    [
-                        super::helpers::SubstPart::Lit(_)
-                            | super::helpers::SubstPart::EscapedLit(_)
-                    ]
+                    [super::helpers::SubstPart::Lit(_)
+                        | super::helpers::SubstPart::EscapedLit(_)
+                        | super::helpers::SubstPart::Var(_)]
                 ))
         {
             // Composite key with an embedded substitution (`-$opt`, `x$item`,
-            // `${item}suf`, `$a([f])`): build the index string at compile time
+            // `${item}suf`) or one element (`$x(k)`): build the index string at compile time
             // by concatenating the decoded parts. The runtime `subst_word`
             // fallback only resolves a *normalised* `${name}`, so a bare `$item`
             // inside the index would otherwise never expand.
@@ -479,7 +477,7 @@ impl CodegenCtx<'_> {
                     )],
                 );
             }
-        } else if has_unescaped_subst(elem) {
+        } else if self.has_unescaped_subst(elem) {
             // A live `$` / `[` the template parser left whole (`a([f])`): only
             // the VM’s runtime word substitution can resolve it, so this is the
             // one key shape that still goes out through the substituting push.

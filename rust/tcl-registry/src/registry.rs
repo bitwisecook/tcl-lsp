@@ -2245,6 +2245,16 @@ impl CommandRegistry {
             .is_some_and(|spec| surface_admits(spec.lazily_readable, dialect.as_ref()))
     }
 
+    /// Whether the runtime writes the special variable `name` of this
+    /// registry's profile while a script runs
+    /// ([`crate::special_vars::SpecialVarSpec::runtime_written`]).
+    #[must_use]
+    pub fn is_runtime_written(&self, name: &str) -> bool {
+        let dialect = crate::special_vars::surface_query_for_profile(self.profile());
+        self.special_var_in_dialect(name, Some(dialect))
+            .is_some_and(|spec| spec.runtime_written)
+    }
+
     /// Whether the runtime observes a write to `name` in `dialect` — the
     /// registry face of [`crate::special_vars::is_externally_read`], pack
     /// rows included.

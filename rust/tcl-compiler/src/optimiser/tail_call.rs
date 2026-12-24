@@ -786,9 +786,10 @@ fn count_self_calls_in_span(
     span: tcl_lexer::Span,
     self_names: SelfNames<'_>,
 ) -> usize {
+    // Text the source does not hold may call it: one call no rewrite accounts for.
     source
         .get(span.as_range())
-        .map_or(0, |text| count_bracket_self_calls(text, self_names))
+        .map_or(1, |text| count_bracket_self_calls(text, self_names))
 }
 
 fn count_self_calls_in_stmt(
@@ -940,10 +941,6 @@ fn count_self_calls_in_switch(
     }
 }
 
-fn source_slice(source: &str, span: tcl_lexer::Span) -> &str {
-    source.get(span.as_range()).unwrap_or_default()
-}
-
 /// Count the self-calls the command substitutions in `text` run, read by the
 /// shared substitution walk (`ir_helpers`): every command of a bracket
 /// script, wherever a newline or `;` puts it — `[\nwalk …]` runs `walk`
@@ -984,10 +981,11 @@ fn count_expression_self_calls(
         ),
         self_names,
     );
-    walked.max(command_start_mentions(
-        source_slice(source, span),
-        self_names,
-    ))
+    walked.max(
+        source
+            .get(span.as_range())
+            .map_or(1, |text| command_start_mentions(text, self_names)),
+    )
 }
 
 /// Every self-name in `text` where a command can start — after `[`, `;`,
