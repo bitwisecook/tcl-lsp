@@ -28,6 +28,7 @@ mod reports;
 mod rewrite;
 
 use common::tclshs_from;
+use reports::diagnostics_at;
 use rewrite::{opt_under, rewrite_behaves_alike, statements_of};
 
 const PROCEDURES: &str = "\
@@ -135,5 +136,21 @@ fn harmless_code_in_another_frame_keeps_no_store() {
         let source = format!("{PROCEDURES}proc p {{}} {{set n 1; {used}; set n 5; puts $n}}\np\n");
         let optimised = statements_of(&opt_under(&source, "8.6"));
         assert!(!optimised.contains("set n 1"), "{optimised}");
+    }
+}
+
+/// A store that code in another frame reads is not reported dead.
+#[test]
+fn a_store_read_from_another_frame_is_not_dead() {
+    for (used, dead) in [
+        ("puts [lsort -command show {b a}]", false),
+        ("apply $f", false),
+        ("puts [lsort -command pure {b a}]", true),
+    ] {
+        let source = format!("{PROCEDURES}proc p {{f}} {{set n 1; {used}; set n 7; puts $n}}\n");
+        let found = diagnostics_at(&source, "tcl8.6", &["W220"])
+            .iter()
+            .any(|(_, _, code)| code == "W220");
+        assert_eq!(found, dead, "{used}");
     }
 }
