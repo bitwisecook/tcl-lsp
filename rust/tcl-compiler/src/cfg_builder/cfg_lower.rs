@@ -47,6 +47,37 @@ struct SwitchEscape<'a> {
     continue_target: Option<&'a str>,
 }
 
+/// The command that a `Statement::Foreach` was written with.
+///
+/// `array for {k v} a body` binds the array's keys and values, not the elements
+/// of the list `a` (#2397), and `foreachLine` the lines of a file, not the
+/// elements of its name (#3356).
+fn foreach_command_name(stmt: &Statement) -> &'static str {
+    match stmt {
+        Statement::Foreach {
+            is_array_iteration: true,
+            ..
+        } => "array for",
+        Statement::Foreach {
+            is_file_iteration: true,
+            ..
+        } => "foreachLine",
+        Statement::Foreach {
+            is_dict_iteration: true,
+            is_lmap,
+            ..
+        } => {
+            if *is_lmap {
+                "dict map"
+            } else {
+                "dict for"
+            }
+        }
+        Statement::Foreach { is_lmap: true, .. } => "lmap",
+        _ => "foreach",
+    }
+}
+
 /// Per-word token metadata for the synthetic loop-header call
 /// [`CfgBuilder::lower_foreach`] builds.
 ///
@@ -702,9 +733,6 @@ impl CfgBuilder<'_> {
             iterators,
             body,
             body_span,
-            is_lmap,
-            is_dict_iteration,
-            is_array_iteration,
             raw_args,
             raw_tokens,
             ..
@@ -730,16 +758,7 @@ impl CfgBuilder<'_> {
         let group_sizes: Vec<usize> = iterators.iter().map(|it| it.vars.len()).collect();
         let list_args: Vec<String> = iterators.iter().map(|it| it.list_arg.clone()).collect();
 
-        // `array for {k v} a body` binds the array's keys and values, not the
-        // elements of the list `a` (#2397).
-        let fe_cmd = match (*is_dict_iteration, *is_lmap) {
-            _ if *is_array_iteration => "array for",
-            (true, false) => "dict for",
-            (true, true) => "dict map",
-            (false, true) => "lmap",
-            (false, false) => "foreach",
-        };
-
+        let fe_cmd = foreach_command_name(stmt);
         let header_tokens =
             foreach_header_tokens(fe_cmd, *span, iterators, &list_args, raw_tokens.as_ref());
         // An empty list binds nothing, so each variable keeps the value it had
@@ -2595,6 +2614,7 @@ mod tests {
             raw_args: vec![],
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         }]);
 

@@ -684,6 +684,25 @@ mod release_vector_tests {
     ];
 
     #[test]
+    fn f5_reads_two_hex_digits_and_the_rest_as_8_4() {
+        for (src, decoded, width) in [
+            (r"\x4142", "A42", 4),
+            (r"\x0aContent", "\nContent", 4),
+            (r"\U41", "U41", 2),
+            (r"\400", "\0", 4),
+            (r"\1012", "A2", 4),
+            (r"\u00411", "A1", 6),
+        ] {
+            assert_eq!(backslash_subst_in(src, EscapeSyntax::F5), decoded, "{src}");
+            assert_eq!(
+                backslash_escape_end_in(src, 0, EscapeSyntax::F5),
+                width,
+                "{src}"
+            );
+        }
+    }
+
+    #[test]
     fn decoded_value_and_consumed_width_agree_per_release() {
         for vector in VECTORS {
             for &(escapes, decoded, width) in &vector.want {

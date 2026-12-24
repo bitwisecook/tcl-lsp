@@ -2846,6 +2846,7 @@ mod tests {
             raw_args: vec![],
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         }]);
         assert_eq!(defs_from_ir_script(&script), vec!["k", "v"]);

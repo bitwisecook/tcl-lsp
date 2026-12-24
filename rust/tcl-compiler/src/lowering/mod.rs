@@ -3458,6 +3458,7 @@ impl<'r> Lowerer<'r> {
                 raw_args: args.to_vec(),
                 is_dict_iteration: false,
                 is_array_iteration: true,
+                is_file_iteration: false,
                 raw_tokens: Some(self.cmd_tokens(seg)),
             };
         }
@@ -5671,6 +5672,7 @@ mod tests {
     const FOLD_RULES: WordValueRules = WordValueRules {
         brace: tcl_dialect::BraceBackslashNewline::Folds,
         list: tcl_dialect::ListParse::Strict,
+        escapes: tcl_dialect::EscapeSyntax::Tcl90,
     };
 
     /// `JimTcl`: the braced word keeps its bytes, and a malformed remainder is
@@ -5678,6 +5680,7 @@ mod tests {
     const LITERAL_RULES: WordValueRules = WordValueRules {
         brace: tcl_dialect::BraceBackslashNewline::Literal,
         list: tcl_dialect::ListParse::Lenient,
+        escapes: tcl_dialect::EscapeSyntax::Jim,
     };
 
     /// A brace-word line continuation is folded to a space by every build of
@@ -5755,10 +5758,14 @@ mod tests {
             );
         }
         for &release in Family::Tcl.releases() {
-            let config = tcl_lexer::LexerConfig::from_grammar(grammar(Family::Tcl, release));
+            let grammar = grammar(Family::Tcl, release);
+            let config = tcl_lexer::LexerConfig::from_grammar(grammar);
             assert_eq!(
                 WordValueRules::from_config(&config),
-                FOLD_RULES,
+                WordValueRules {
+                    escapes: grammar.escapes,
+                    ..FOLD_RULES
+                },
                 "{release}"
             );
         }
