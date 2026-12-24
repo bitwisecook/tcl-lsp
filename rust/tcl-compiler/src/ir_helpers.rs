@@ -24,7 +24,7 @@
 //! modified before an exception, and at condition sites to track
 //! definitions produced by command substitutions.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use tcl_cmd_core::list::concat_strings;
 use tcl_lexer::{LexerConfig, SourceMap, Span, TokenType};
@@ -1440,6 +1440,12 @@ pub(crate) struct EvaluatedCommandSubstitutions {
     /// own command may bind a name no command here shows (`dict with`), so
     /// what one of these reads by name is live and never a read before set.
     in_body: BTreeSet<usize>,
+    /// The nested script each position in that order stands in directly, by
+    /// that script's place in [`Self::in_frame_texts`].
+    script_of: BTreeMap<usize, usize>,
+    /// Whether one of the nested scripts is protected (the body of a `catch`),
+    /// so that an error in it does not end the statement.
+    has_protected_script: bool,
     /// A malformed fragment, a recursion-limit hit, or a script whose text is
     /// not known (`[catch $script]`) prevented complete recovery.
     pub opaque: bool,
@@ -1486,6 +1492,18 @@ impl EvaluatedCommandSubstitutions {
     /// body.
     pub(crate) fn is_in_body(&self, position: usize) -> bool {
         self.in_body.contains(&position)
+    }
+
+    /// The nested script the command at `position` in [`Self::all_commands`]
+    /// is a command of. Two of one script both run, in order, unless an error
+    /// or a jump leaves it between them.
+    pub(crate) fn script_of(&self, position: usize) -> Option<usize> {
+        self.script_of.get(&position).copied()
+    }
+
+    /// Whether an error in a nested script may leave the statement running.
+    pub(crate) fn has_protected_script(&self) -> bool {
+        self.has_protected_script
     }
 
     /// [`Self::all_commands`], each flagged when it is reached only through a
@@ -2251,7 +2269,9 @@ fn walk_frame_script(
     depth: u32,
     out: &mut EvaluatedCommandSubstitutions,
 ) {
+    let id = out.in_frame_texts.len();
     out.in_frame_texts.push(script.to_owned());
+    out.has_protected_script |= run == ScriptRun::Protected;
     let in_body = context.in_body || run != ScriptRun::Protected;
     let commands = tokenise_command_words(script, context.config);
     for (position, inner) in commands.into_iter().enumerate() {
@@ -2272,6 +2292,7 @@ fn walk_frame_script(
         if let Some(observe) = context.observe {
             observe(&inner, context.reach());
         }
+        out.script_of.insert(out.evaluation_order.len(), id);
         out.record(reach, in_body, inner);
     }
 }

@@ -171,6 +171,39 @@ fn a_nested_script_keeps_the_taint_a_name_had() {
         ("puts [if 1 {set q $l; set b $q}]; eval $b", vec!["T100"]),
         ("puts \"$l [if 1 {set b 2}]\"; eval $b", vec!["T101"]),
         ("puts [if 1 {set b 2}]; eval $b", vec![]),
+        (
+            "set r [if 1 {gets stdin a; set b [string length $a]}]; eval $b",
+            vec![],
+        ),
+        (
+            "set r [if 1 {set q $l; set b [string length $q]}]; eval $b",
+            vec![],
+        ),
+        (
+            "set r [if 1 {gets stdin a; set b x[string trim $a]}]; eval $b",
+            vec!["T100"],
+        ),
+        ("set r [if 1 {append b $a; gets stdin a}]; eval $b", vec![]),
+        (
+            "set r [if 1 {gets stdin a; set a [string length $a]}]; eval $a",
+            vec![],
+        ),
+        (
+            "set r [if 1 {gets stdin a; append a x}]; eval $a",
+            vec!["T100"],
+        ),
+        (
+            "set r [if $c {gets stdin a} else {set a 1}]; eval $a",
+            vec!["T100"],
+        ),
+        (
+            "set r [catch {eval {gets stdin a; error x; set a 1}}]; eval $a",
+            vec!["T100"],
+        ),
+        (
+            "set r [foreach i $c {append b $a; gets stdin a}]; eval $b",
+            vec!["T100"],
+        ),
     ];
     for (body, expected) in cases {
         let source = format!("proc p {{c}} {{gets stdin l; {body}}}\n");
