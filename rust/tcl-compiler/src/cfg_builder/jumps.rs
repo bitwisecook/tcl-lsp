@@ -875,6 +875,23 @@ impl CfgBuilder<'_> {
         jumps
     }
 
+    /// Whether `stmt` jumps only if its computed name (`$cmd`) is that of a
+    /// `break` or the like, which has written nothing when it does.
+    fn only_a_builtin_jumps(&self, stmt: &Statement) -> bool {
+        let Some(words) = crate::ir_helpers::statement_command_words(stmt) else {
+            return false;
+        };
+        words.first().is_some_and(|head| head.literal().is_none())
+            && !self.command_bindings.jumps().procedures.any()
+            && !self.method_jumps(&words).any()
+            && !self.may_end_an_endless_loop(&words)
+            && self
+                .substitutions_of(stmt)
+                .jumping_commands()
+                .next()
+                .is_none()
+    }
+
     /// The jumps out of `script`, which the graph keeps inside one statement.
     /// A loop takes those of its own body, and a `catch` every one.
     pub(super) fn script_jumps(&self, script: &Script, depth: u32) -> LoopJumps {
@@ -999,6 +1016,7 @@ impl CfgBuilder<'_> {
         } else {
             LoopJumps::default()
         };
+        let nothing_ran = jumps.any() && self.only_a_builtin_jumps(stmt);
         let held = self.block_mut(current).statements.len();
         self.push_plain_statement(current, stmt);
         if !jumps.any() {
@@ -1007,7 +1025,9 @@ impl CfgBuilder<'_> {
         // A statement that stores nothing leaves from one state; one that ends
         // the block has none after it.
         let block = self.block_mut(current);
-        let split = block.terminator.is_some() || block.statements[held..].iter().any(may_store);
+        let split = nothing_ran
+            || block.terminator.is_some()
+            || block.statements[held..].iter().any(may_store);
         let after = if split {
             let stored = block.statements.split_off(held);
             let terminator = block.terminator.take();
@@ -1027,6 +1047,9 @@ impl CfgBuilder<'_> {
         } else {
             current.to_owned()
         };
+        if nothing_ran {
+            return after;
+        }
         self.fork_jumps(after, jumps, stmt.span())
     }
 }
