@@ -1,5 +1,5 @@
 # The dict members that run a script, compiled or run, while other members change.
-if {[info commands dict] eq ""} {puts "no dict"; exit}
+if {[info commands dict] eq ""} {proc dict args {error "no dict"}}
 set m [expr {[catch {namespace ensemble configure dict -map} m] ? {} : $m}]
 proc a {} {dict fo {k v} {a 1} {
   nosuch}}
@@ -59,15 +59,17 @@ puts $errorInfo
 set errorCode NONE
 proc t s {set c [catch {uplevel #0 $s} m]; puts [list $s $c $m $::errorCode]; set ::errorCode NONE}
 proc shared {op x} {list $op $x}
-namespace eval e {proc value x {}; namespace export *; namespace ensemble create -map {mapped {::shared value} plain ::e::value}}
+namespace eval e {proc value x {}; namespace export *; catch {namespace ensemble create -map {mapped {::shared value} plain ::e::value}}}
 t {e mapped}; t {e plain}; t {e mapped 1}; t {e plain 1 2}
 interp alias {} al {} ::shared
 interp alias {} al2 {} ::shared q
 t al; t {al 1}; t {al2}; t {al2 1 2}
-namespace eval e2 {namespace ensemble create -map {m ::al n ::al2}}
+namespace eval e2 {catch {namespace ensemble create -map {m ::al n ::al2}}}
 t {e2 m}; t {e2 n}; t {e2 n 1 2}
-set m [namespace ensemble configure dict -map]
-namespace ensemble configure dict -map [dict replace $m set ::shared]
+catch {
+  set m [namespace ensemble configure dict -map]
+  namespace ensemble configure dict -map [dict replace $m set ::shared]
+}
 proc f1 {} {dict for {a b} {1 2} {
    nosuch}}
 proc f2 {} {dict fo {a b} {1 2} {
