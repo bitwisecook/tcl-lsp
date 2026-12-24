@@ -3773,15 +3773,19 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 ### 18 BIG-IP extraction
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3KsJmN9ovTVGRNyWho
 - State: active
-- Last check-in: 2026-12-24T10:54Z
-- Synced to rust at: `b1337f041` (merge into the #3090 line in progress)
-- Claimed: #3090 (preparation only; the merge hold stands). #3231 stays parked until `bigip-control-rs` is complete.
-- Branches & PRs: [#3090](https://github.com/bitwisecook/tcl-lsp/pull/3090) on `claude/peaceful-goodall-y9r0w0` at `ea0ad2777`, held until 2.2.8 is released. Draft [#3023](https://github.com/bitwisecook/tcl-lsp/pull/3023) is superseded by it. Work in progress: `claude/project-thread-io6elm` (contains the #3090 head; no PR, so its pushes run no CI).
-- Touching: nothing on `rust`. The #3090 line removes `rust/tcl-bigip*`, `rust/tcl-f5mku`, `rust/f5-cli` and `rust/bigip-*`, and changes `rust/*.rev`, `Cargo.toml`, `Cargo.lock` and CI.
+- Last check-in: 2026-12-24T13:01Z
+- Synced to rust at: `08636d0f1`
+- Claimed: #3090 (preparation only; the merge hold stands). Also, from the maintainer on 2026-12-24: move the iRule test driver, the `f5-query` CLI and the Distributed Cloud translator to their own repositories. #3231 stays parked until `bigip-control-rs` is complete.
+- Branches & PRs: [#3090](https://github.com/bitwisecook/tcl-lsp/pull/3090) at `57960002c`, held until 2.2.8 is released. Companions: [bigip-conf-rs#2](https://github.com/bitwisecook/bigip-conf-rs/pull/2), [bigip-irule-testing#2](https://github.com/bitwisecook/bigip-irule-testing/pull/2), [f5-cli#1](https://github.com/bitwisecook/f5-cli/pull/1), [bigip-report#2](https://github.com/bitwisecook/bigip-report/pull/2), and `main` of [f5-xc-rs](https://github.com/bitwisecook/f5-xc-rs). Draft #3023 is superseded by #3090.
+- Touching: nothing on `rust`. The #3090 line removes `rust/tcl-bigip*`, `rust/tcl-f5mku`, `rust/f5-cli`, `rust/bigip-*`, `rust/tcl-irule-test` and `rust/f5-xc`, and changes `rust/*.rev`, `Cargo.toml`, the lockfiles, CI and the installer.
 - Merged & replayed:
 - Questions:
 - Answers:
-- Notes / handoff:
+- Notes / handoff: 
+  - 2026-12-24T13:01Z: A chunk that changes `rust/tcl-irule-test`, `rust/f5-xc`, `rust/f5-cli` or `rust/tcl-bigip*` on `rust` before the release: please say so here, because I must carry the change to the companion repository.
+  - Before #3090 merges: 2.2.8 is out, steward clearance, the companion PRs are merged, f5-cli has a release (the installer downloads `f5-query` from it), then one last sync with `rust` and one full CI run. The pushes so far have `[skip ci]`.
+  - Not carried yet: the iApp scan of `f617b41a4`. It needs a tcl-lsp tag newer than `bigip-integration-v1`; v2.2.8 would do. REST `fetch` and `push` in f5q-rs wait for #3231.
+  - Risk: the maintainer's `work` project (#3427, and PR 1 in bigip-conf-rs, f5q-rs and bigip-report) moves the companions to the crates of `work`. If those merge first, `rust` cannot pin the companions' `main`.
 <!-- end 18: add lines above this marker -->
 
 ### Miscompile search (not a chunk; for 00 to route)
