@@ -3406,10 +3406,10 @@
   },
   {
     "key": "C425",
-    "github_issue": 3465,
+    "github_issue": 3453,
     "status": "reproduced",
-    "title": "iRules: `tcl opt` deletes a variable that another iRule on the same virtual server may read (O126)",
-    "evidence": "Read from the optimised text; the sharing between iRules was not run on a BIG-IP. Unmarked until the steward decides. Found by chunk 02. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3465)"
+    "title": "Miscompile: O126 deletes an iRule variable that another iRule on the same virtual server reads",
+    "evidence": "Read from the optimised text; that iRules share these variables is measured on 21.1.0.1. The maintainer decides. Found by chunk 02. #3465 was a duplicate. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3453)"
   },
   {
     "key": "C426",
