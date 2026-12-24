@@ -21,10 +21,7 @@
 //! Extends [`CodegenCtx`] with methods for emitting `beginCatch4`/`endCatch`
 //! bytecodes for `catch` and `try` commands.
 
-use std::borrow::Cow;
-
 use tcl_bytecode::ErrorStackContext;
-use tcl_registry::completion::CompletionCode;
 use tcl_registry::hooks::{CodegenHookId, InlineCodegenHookId, LoweringHookId};
 use tcl_registry::private_tcl_namespaces::classify_private_tcl_namespace_call;
 use tcl_registry::release_compilation::CompileWord;
@@ -107,19 +104,6 @@ fn is_straight_line_body(script: &crate::ir::Script, registry: &CommandRegistry)
     })
 }
 
-#[derive(Clone, Copy)]
-enum InlineBodyEmitter {
-    Catch,
-    TryHandler,
-}
-
-struct TryHandlerBindings<'word> {
-    body_index: usize,
-    handler_body_index: usize,
-    result_var: Option<Cow<'word, str>>,
-    options_var: Option<Cow<'word, str>>,
-}
-
 /// Whether a value already resolved by Tcl's word/list grammar can safely use
 /// the procedure-local scalar bytecodes emitted by the narrow catch/try
 /// specialisers. Other valid Tcl variable names (qualified names, arrays, and
@@ -137,9 +121,9 @@ fn is_release_local_scalar_name(name: &str) -> bool {
 
 /// One word of a command as the release's compiler sees it.
 #[derive(Clone, Copy)]
-struct ReleaseWord<'a> {
-    text: &'a str,
-    braced: bool,
+pub(super) struct ReleaseWord<'a> {
+    pub(super) text: &'a str,
+    pub(super) braced: bool,
 }
 
 impl ReleaseWord<'_> {
@@ -151,7 +135,7 @@ impl ReleaseWord<'_> {
 
     /// One text token (`TCL_TOKEN_SIMPLE_WORD`): known, and no backslash
     /// substitution either.
-    fn simple(self) -> bool {
+    pub(super) fn simple(self) -> bool {
         self.known() && (self.braced || !self.text.contains('\\'))
     }
 }
@@ -471,7 +455,7 @@ impl CodegenCtx<'_> {
         Some((2..2 + vars.len()).fold(0, |mask, word| mask | 1 << word))
     }
 
-    fn try_control_invocation_for_codegen<'word>(
+    pub(super) fn try_control_invocation_for_codegen<'word>(
         &self,
         command: &str,
         args: &[&'word str],
@@ -497,7 +481,7 @@ impl CodegenCtx<'_> {
     /// its variables procedure locals and its script one literal, the
     /// `finally` script one literal, and a handler needs procedure locals of
     /// its own for the result and options.
-    fn release_compiles_try(
+    pub(super) fn release_compiles_try(
         &self,
         words: &[ReleaseWord<'_>],
         invocation: &TryControlInvocation<'_>,
@@ -559,67 +543,15 @@ impl CodegenCtx<'_> {
             })
     }
 
-    /// Resolve the one `try body on error variableList handler` shape this
-    /// inline emitter implements.
-    ///
-    /// The registry owns the typed clause grammar and Tcl's shared list codec
-    /// owns `variableList`. This consumer only adds its code-generation proof:
-    /// body and handler must be closed braced script values, and bound names
-    /// must fit procedure-local scalar bytecodes. Anything else declines to
-    /// the generic, yield-aware runtime `try` implementation.
-    fn try_on_error_inline_bindings<'word>(
-        &self,
-        command: &str,
-        args: &'word [(String, bool)],
-    ) -> Option<TryHandlerBindings<'word>> {
-        let arg_refs: Vec<&str> = args.iter().map(|(arg, _)| arg.as_str()).collect();
-        let invocation = self.try_control_invocation_for_codegen(command, &arg_refs)?;
-        let [clause]: [_; 1] = invocation.clauses.try_into().ok()?;
-        if clause.kind != TryClauseKind::On(CompletionCode::Error)
-            || clause.fallthrough
-            || !args[invocation.body_index].1
-            || !args[clause.body_index].1
-        {
-            return None;
-        }
-        let variable_list_index = clause.variable_list_index?;
-        if tcl_syntax::naming::word_is_dynamic(
-            &args[variable_list_index].0,
-            args[variable_list_index].1,
-        ) || (!args[variable_list_index].1 && args[variable_list_index].0.contains('\\'))
-        {
-            return None;
-        }
-
-        let mut names = clause.variable_names.into_iter();
-        let result_var = names.next().filter(|name| !name.is_empty());
-        // Tcl suppresses an empty first result name, but a present empty
-        // second name is still a real options-variable name.
-        let options_var = names.next();
-        if result_var
-            .iter()
-            .chain(options_var.iter().filter(|name| !name.is_empty()))
-            .any(|name| !is_inline_local_scalar_name(name))
-        {
-            return None;
-        }
-
-        Some(TryHandlerBindings {
-            body_index: invocation.body_index,
-            handler_body_index: clause.body_index,
-            result_var,
-            options_var,
-        })
-    }
-
     /// Emit one complete Tcl body without losing its command boundaries.
     ///
-    /// Both inline `catch` and its nested `try` phases use this owner. Each
-    /// command is delegated to the phase's existing one-command emitter, and
-    /// every non-final result is discarded exactly as script evaluation does.
+    /// Both inline `catch` and the scripts of an inline `try` use this owner.
+    /// Each command goes through [`Self::emit_catch_body`], and every
+    /// non-final result is discarded exactly as script evaluation does.
     /// Fatal/incomplete input takes the runtime evaluator path so the live
     /// surrounding exception range receives the parse error.
-    fn emit_segmented_inline_body(&mut self, body: &str, emitter: InlineBodyEmitter) {
+    /// `line` counts the lines between the command that owns the body and it.
+    pub(super) fn emit_segmented_inline_body(&mut self, body: &str, line: u32) {
         let config = self.lexer_config();
         let segmented = crate::lowering::command_at_time_script_with_config(body, config);
         if segmented.commands.is_empty() && segmented.fatal_tail.is_none() {
@@ -628,25 +560,23 @@ impl CodegenCtx<'_> {
         }
 
         let last_complete = segmented.commands.len().saturating_sub(1);
+        let outer_line = self.inline_line;
         for (index, command) in segmented.commands.iter().enumerate() {
             let execution_span = command.execution_span(body);
             let command_text = body
                 .get(execution_span.start() as usize..execution_span.end() as usize)
                 .expect("execution spans index their source body");
             let emitted_start = self.instructions.len();
-            match emitter {
-                InlineBodyEmitter::Catch => self.emit_catch_body(command_text),
-                InlineBodyEmitter::TryHandler => {
-                    self.emit_try_handler_command(command_text);
-                }
-            }
             let body_prefix = body
                 .get(..command.span.start() as usize)
                 .expect("segment start indexes its source body");
-            let line = self.span_line().saturating_add(
-                u32::try_from(body_prefix.bytes().filter(|byte| *byte == b'\n').count())
-                    .unwrap_or(u32::MAX),
-            );
+            let prefix_lines = body_prefix.bytes().filter(|byte| *byte == b'\n').count();
+            self.inline_line = outer_line
+                .saturating_add(line)
+                .saturating_add(u32::try_from(prefix_lines).unwrap_or(u32::MAX));
+            self.emit_catch_body(command_text);
+            let line = self.span_line().saturating_add(self.inline_line);
+            self.inline_line = outer_line;
             self.restamp_emitted_inline_command_boundaries(emitted_start, command_text, line);
             if segmented.fatal_tail.is_some() || index != last_complete {
                 self.emit(Op::POP, vec![]);
@@ -757,7 +687,7 @@ impl CodegenCtx<'_> {
 
     /// Emit the body of a catch range: `break` and `continue` complete in the
     /// range instead of leaving it for an enclosing loop.
-    fn in_catch_range<T>(&mut self, emit: impl FnOnce(&mut Self) -> T) -> T {
+    pub(super) fn in_catch_range<T>(&mut self, emit: impl FnOnce(&mut Self) -> T) -> T {
         let targets = (self.break_target.take(), self.continue_target.take());
         let outer = std::mem::replace(&mut self.in_catch_range, true);
         let emitted = emit(self);
@@ -1115,6 +1045,12 @@ impl CodegenCtx<'_> {
             || !body_ir.methods.is_empty()
             || body_ir.top_level.statements.is_empty()
             || !is_straight_line_body(&body_ir.top_level, self.registry)
+            // A `return` leaves the range with only its value on the stack.
+            || body_ir
+                .top_level
+                .statements
+                .iter()
+                .any(|statement| matches!(statement, Statement::Return { .. }))
         {
             // `TclCompileDictUpdateCmd` compiles any body with the command,
             // and its variables are locals of the procedure all the same.
@@ -1373,7 +1309,7 @@ impl CodegenCtx<'_> {
         // that prefix finishes normally; substitutions in the bad command do
         // not run.
         self.in_catch_range(|ctx| {
-            ctx.emit_segmented_inline_body(body, InlineBodyEmitter::Catch);
+            ctx.emit_segmented_inline_body(body, 0);
         });
 
         // Normal completion: push code "0".
@@ -1529,22 +1465,22 @@ impl CodegenCtx<'_> {
                 let node = self.parse_compile_expr(expr_text);
                 self.emit_compiled_expr(&node);
             }
-            Some(InlineCodegenHookId::Try) if self.is_proc => {
-                if let Some(bindings) = self.try_on_error_inline_bindings(body_cmd, body_args) {
-                    let try_sc = self.fresh_label("catch_body_end");
-                    self.emit_comment(
-                        Op::START_CMD,
-                        vec![Operand::Label(try_sc.clone()), Operand::Imm(1)],
-                        "",
-                    );
+            Some(InlineCodegenHookId::Try) => {
+                let label = self.fresh_label("catch_body_end");
+                let start = self.instructions.len();
+                self.emit_comment(
+                    Op::START_CMD,
+                    vec![Operand::Label(label.clone()), Operand::Imm(1)],
+                    "",
+                );
+                if self.emit_try_inline(body_cmd, body, body_args) {
                     self.cmd_index += 1;
-                    self.emit_try_on_error_with_bindings(body_args, &try_sc, &bindings);
-                    self.place_label(&try_sc);
-                    self.seen_generic_invoke = true;
+                    self.place_label(&label);
                 } else {
+                    self.instructions.truncate(start);
                     self.emit_generic_cmd_subst(body_cmd, body_args);
-                    self.seen_generic_invoke = true;
                 }
+                self.seen_generic_invoke = true;
             }
             _ => {
                 // One shared fixed-arity generic emitter owns word
@@ -1601,7 +1537,7 @@ impl CodegenCtx<'_> {
             Some((value, braced)) => self.emit_cmd_subst_arg(value, *braced),
             None => self.push_lit(""),
         }
-        self.push_lit("");
+        self.push_lit_no_dedup("");
         self.emit(
             Op::RETURN_IMM,
             vec![
@@ -1623,7 +1559,7 @@ impl CodegenCtx<'_> {
         } else {
             self.push_lit("");
         }
-        self.push_lit(""); // options
+        self.push_lit_no_dedup(""); // options
         let throw = self.emit(
             Op::RETURN_IMM,
             vec![Operand::Imm(1), Operand::Imm(0)], // code=error, level=0
@@ -1634,53 +1570,8 @@ impl CodegenCtx<'_> {
         });
     }
 
-    // Inline try/on error compilation.
-
-    /// Emit the `-during` merge sequence: load saved opts, prepend
-    /// the new error opts, dict-set `-during` key, store back to
-    /// temps slot.  Extracted from
-    /// [`Self::emit_try_on_error_inline`].
-    fn emit_try_during_merge(&mut self, temp_opts_slot: i32) {
-        self.emit_comment(
-            Op::LOAD_SCALAR1,
-            vec![Operand::Imm(temp_opts_slot)],
-            &format!("temp var {temp_opts_slot}"),
-        );
-        self.emit(Op::REVERSE, vec![Operand::Imm(2)]);
-        self.emit_comment(
-            Op::STORE_SCALAR1,
-            vec![Operand::Imm(temp_opts_slot)],
-            &format!("temp var {temp_opts_slot}"),
-        );
-        self.emit(Op::POP, vec![]);
-        self.push_lit("-during");
-        self.emit(Op::REVERSE, vec![Operand::Imm(2)]);
-        self.emit_comment(
-            Op::DICT_SET,
-            vec![Operand::Imm(1), Operand::Imm(temp_opts_slot)],
-            &format!("temp var {temp_opts_slot}"),
-        );
-    }
-
-    /// Emit the no-match (code != 1) re-raise path: pop the
-    /// dispatch flag, reload saved opts + result, and `RETURN_STK`.
-    fn emit_try_no_match_reraise(&mut self, temp_opts_slot: i32, temp_result_slot: i32) {
-        self.emit(Op::POP, vec![]);
-        self.emit_comment(
-            Op::LOAD_SCALAR1,
-            vec![Operand::Imm(temp_opts_slot)],
-            &format!("temp var {temp_opts_slot}"),
-        );
-        self.emit_comment(
-            Op::LOAD_SCALAR1,
-            vec![Operand::Imm(temp_result_slot)],
-            &format!("temp var {temp_result_slot}"),
-        );
-        self.emit(Op::RETURN_STK, vec![]);
-    }
-
     /// Begin one inline exception range and advance the shared range index.
-    fn begin_inline_catch_range(&mut self) -> usize {
+    pub(super) fn begin_inline_catch_range(&mut self) -> usize {
         let begin = self.emit(
             Op::BEGIN_CATCH4,
             vec![Operand::Imm(
@@ -1689,249 +1580,6 @@ impl CodegenCtx<'_> {
         );
         self.catch_depth += 1;
         begin
-    }
-
-    /// Bind the caught error result/options to the handler's declared local
-    /// variables. The typed try-clause parser owns which names are present;
-    /// this helper owns their bytecode transfer from the shared temp slots.
-    fn emit_try_error_bindings(
-        &mut self,
-        bindings: &TryHandlerBindings<'_>,
-        result_slot: Option<i32>,
-        options_slot: Option<i32>,
-        temp_result_slot: i32,
-        temp_opts_slot: i32,
-    ) {
-        if let (Some(name), Some(slot)) = (&bindings.result_var, result_slot) {
-            self.emit_comment(
-                Op::LOAD_SCALAR1,
-                vec![Operand::Imm(temp_result_slot)],
-                &format!("temp var {temp_result_slot}"),
-            );
-            self.emit_comment(
-                Op::STORE_SCALAR1,
-                vec![Operand::Imm(slot)],
-                &format!("var \"{name}\""),
-            );
-            self.emit(Op::POP, vec![]);
-        }
-        if let (Some(name), Some(slot)) = (&bindings.options_var, options_slot) {
-            self.emit_comment(
-                Op::LOAD_SCALAR1,
-                vec![Operand::Imm(temp_opts_slot)],
-                &format!("temp var {temp_opts_slot}"),
-            );
-            self.emit_comment(
-                Op::STORE_SCALAR1,
-                vec![Operand::Imm(slot)],
-                &format!("var \"{name}\""),
-            );
-            self.emit(Op::POP, vec![]);
-        }
-    }
-
-    /// Emit inline `try { body } on error {var} { handler }` bytecodes.
-    pub fn emit_try_on_error_inline(
-        &mut self,
-        command: &str,
-        args: &[(String, bool)],
-        normal_exit: &str,
-    ) {
-        let bindings = self
-            .try_on_error_inline_bindings(command, args)
-            .expect("caller proved the typed literal try/on-error shape");
-        self.emit_try_on_error_with_bindings(args, normal_exit, &bindings);
-    }
-
-    fn emit_try_on_error_with_bindings(
-        &mut self,
-        args: &[(String, bool)],
-        normal_exit: &str,
-        bindings: &TryHandlerBindings<'_>,
-    ) {
-        let try_body_text = &args[bindings.body_index].0;
-        let handler_body_text = &args[bindings.handler_body_index].0;
-
-        // Allocate LVT slots in tclsh order
-        let msg_slot = bindings
-            .result_var
-            .as_ref()
-            .map(|name| bytecode_imm(self.lvt.intern(name)));
-        let handler_opts_slot = bindings
-            .options_var
-            .as_ref()
-            .map(|name| bytecode_imm(self.lvt.intern(name)));
-        let temp_result_name = format!("#temp{}", self.catch_depth);
-        let temp_opts_name = format!("#temp{}", self.catch_depth + 1);
-        let temp_result_slot = bytecode_imm(self.lvt.intern_synthetic(&temp_result_name));
-        let temp_opts_slot = bytecode_imm(self.lvt.intern_synthetic(&temp_opts_name));
-
-        let initial_depth = self.catch_depth;
-
-        // Try body exception range
-        let try_begin_idx = self.begin_inline_catch_range();
-
-        // Compile the complete try body in this activation so a yield freezes
-        // this phase's live exception range.
-        self.in_catch_range(|ctx| {
-            ctx.emit_segmented_inline_body(try_body_text, InlineBodyEmitter::Catch);
-        });
-
-        // Normal exit from try body
-        self.emit(Op::END_CATCH, vec![]);
-        self.emit_comment(
-            Op::JUMP4,
-            vec![Operand::Label(normal_exit.to_owned())],
-            "try_on",
-        );
-
-        // Exception handler for try body. The out-of-band target is the VM's
-        // analogue of C Tcl's exception-range catch offset.
-        let try_exception = self.fresh_label("try_on_body_exception");
-        self.place_label(&try_exception);
-        self.instructions[try_begin_idx].catch_target = Some(try_exception);
-        self.emit(Op::PUSH_RETURN_CODE, vec![]);
-        self.emit(Op::PUSH_RESULT, vec![]);
-        self.emit(Op::PUSH_RETURN_OPTS, vec![]);
-        self.emit(Op::END_CATCH, vec![]);
-
-        // Store return opts and result to temps
-        self.emit_comment(
-            Op::STORE_SCALAR1,
-            vec![Operand::Imm(temp_opts_slot)],
-            &format!("temp var {temp_opts_slot}"),
-        );
-        self.emit(Op::POP, vec![]);
-        self.emit_comment(
-            Op::STORE_SCALAR1,
-            vec![Operand::Imm(temp_result_slot)],
-            &format!("temp var {temp_result_slot}"),
-        );
-        self.emit(Op::POP, vec![]);
-
-        // Return code dispatch: check if code == 1 (TCL_ERROR)
-        self.emit(Op::DUP, vec![]);
-        self.push_lit("1");
-        self.emit(Op::EQ, vec![]);
-        let no_match = self.fresh_label("try_on_nomatch");
-        self.emit_comment(
-            Op::JUMP_FALSE4,
-            vec![Operand::Label(no_match.clone())],
-            "try_on",
-        );
-
-        // Matched error handler (code == 1)
-        self.emit(Op::POP, vec![]);
-        self.emit_try_error_bindings(
-            bindings,
-            msg_slot,
-            handler_opts_slot,
-            temp_result_slot,
-            temp_opts_slot,
-        );
-
-        // Handler body exception range
-        let handler_begin_idx = self.begin_inline_catch_range();
-
-        // Compile handler body
-        self.in_catch_range(|ctx| ctx.emit_try_handler_body(handler_body_text));
-
-        // Normal exit from handler body
-        self.emit(Op::END_CATCH, vec![]);
-        self.emit_comment(
-            Op::JUMP4,
-            vec![Operand::Label(normal_exit.to_owned())],
-            "try_on",
-        );
-
-        // Exception handler for handler body.
-        let handler_exception = self.fresh_label("try_on_handler_exception");
-        self.place_label(&handler_exception);
-        self.instructions[handler_begin_idx].catch_target = Some(handler_exception);
-        self.emit(Op::PUSH_RESULT, vec![]);
-        self.emit(Op::PUSH_RETURN_OPTS, vec![]);
-        self.emit(Op::PUSH_RETURN_CODE, vec![]);
-        self.emit(Op::END_CATCH, vec![]);
-
-        // Check if handler exception code == 1 for -during merge
-        self.push_lit("1");
-        self.emit(Op::EQ, vec![]);
-        let shared_cleanup = self.fresh_label("try_on_cleanup");
-        self.emit(
-            Op::JUMP_FALSE1,
-            vec![Operand::Label(shared_cleanup.clone())],
-        );
-
-        // -during merge
-        self.emit_try_during_merge(temp_opts_slot);
-
-        // Shared cleanup
-        self.place_label(&shared_cleanup);
-        self.emit(Op::REVERSE, vec![Operand::Imm(2)]);
-        self.emit(Op::RETURN_STK, vec![]);
-        self.emit_comment(
-            Op::JUMP4,
-            vec![Operand::Label(normal_exit.to_owned())],
-            "try_on",
-        );
-
-        // No match (code != 1): re-raise
-        self.place_label(&no_match);
-        self.emit_try_no_match_reraise(temp_opts_slot, temp_result_slot);
-
-        // Restore catch depth
-        self.catch_depth = initial_depth;
-    }
-
-    /// Compile a complete try/on handler body inline with `startCommand` at
-    /// each command boundary.
-    pub fn emit_try_handler_body(&mut self, body_text: &str) {
-        self.emit_segmented_inline_body(body_text, InlineBodyEmitter::TryHandler);
-    }
-
-    /// Compile one command of a try/on handler body.
-    fn emit_try_handler_command(&mut self, body_text: &str) {
-        let parts = parse_cmd_parts(body_text, self.word_config());
-        if parts.is_empty() {
-            self.push_lit("");
-            return;
-        }
-
-        let cmd = &parts[0].0;
-        let cmd_args = &parts[1..];
-
-        let sc_label = self.fresh_label("handler_body_end");
-        self.emit_comment(
-            Op::START_CMD,
-            vec![Operand::Label(sc_label.clone()), Operand::Imm(1)],
-            "",
-        );
-        self.cmd_index += 1;
-
-        let arg_refs: Vec<&str> = cmd_args.iter().map(|(arg, _)| arg.as_str()).collect();
-        let inline_lowering = self.inline_lowering_hook(cmd, &arg_refs);
-        match inline_lowering {
-            // The registry's typed lowering hook proves that this is the
-            // two-argument `set` shape, but its first word is still a Tcl
-            // variable-name word. The specialised STORE_SCALAR1 path cannot
-            // perform Tcl's dynamic name substitution (e.g. `set $v value`),
-            // so decline it unless the shared scalar-name shape proves the
-            // target is a procedure-local name.
-            Some((LoweringHookId::Set, binding))
-                if cmd_args.len() == 2
-                    && !tcl_syntax::naming::word_is_dynamic(&cmd_args[0].0, cmd_args[0].1)
-                    && is_inline_local_scalar_name(&cmd_args[0].0) =>
-            {
-                self.require_command_binding(&binding);
-                self.emit_cmd_subst_arg(&cmd_args[1].0, cmd_args[1].1);
-                self.store_var(&cmd_args[0].0);
-            }
-            _ => {
-                self.emit_generic_cmd_subst(cmd, cmd_args);
-            }
-        }
-
-        self.place_label(&sc_label);
     }
 
     // Inline catch compilation.
@@ -2584,10 +2232,9 @@ mod tests {
         let mut ctx = CodegenCtx::new(true, &[], &registry);
         ctx.dialect =
             Some(tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile());
-        let normal = ctx.fresh_label("normal");
-
-        ctx.emit_try_on_error_inline(
+        assert!(ctx.emit_try_inline(
             "try",
+            "",
             &[
                 ("set x ok; error boom-$x".into(), true),
                 ("on".into(), false),
@@ -2598,9 +2245,7 @@ mod tests {
                     true,
                 ),
             ],
-            &normal,
-        );
-        ctx.place_label(&normal);
+        ));
 
         let begin_ranges: Vec<_> = ctx
             .instructions
@@ -2633,10 +2278,9 @@ mod tests {
     fn nested_try_binds_both_typed_handler_variables() {
         let registry = CommandRegistry::build_default();
         let mut ctx = CodegenCtx::new(true, &[], &registry);
-        let normal = ctx.fresh_label("normal");
-
-        ctx.emit_try_on_error_inline(
+        assert!(ctx.emit_try_inline(
             "try",
+            "",
             &[
                 ("error boom".into(), true),
                 ("on".into(), false),
@@ -2644,8 +2288,7 @@ mod tests {
                 ("message options".into(), true),
                 ("list $message [dict get $options -code]".into(), true),
             ],
-            &normal,
-        );
+        ));
 
         let lvt = ctx.lvt.entries();
         assert!(lvt.iter().any(|name| name == "message"), "{lvt:?}");

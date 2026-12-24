@@ -1,0 +1,408 @@
+ByteCode ::top, 48 instructions, 88 bytes, 18 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "alone"
+    2: "x"
+    3: "try {foo $x} finally {bar}"
+    4: "one"
+    5: "try {foo $x} on error {m o} {bar $m} ..."
+    6: "several"
+    7: "try {foo $x} on error {m} {bar $m} on..."
+    8: "ok"
+    9: "try {foo $x} on ok {m} {bar $m} final..."
+    10: "falls"
+    11: "try {foo $x} on error {m} - on break ..."
+    12: "unbound"
+    13: "try {foo $x} on error {} - on break {..."
+    14: "trapfalls"
+    15: "try {foo $x} trap A {m} - trap B {} {..."
+    16: "empty"
+    17: "try {foo $x} on error {} {bar} finall..."
+  Instructions:
+    (0) push1 0	# "proc"
+    (2) push1 1	# "alone"
+    (4) push1 2	# "x"
+    (6) push1 3	# "try {foo $x} finally {bar}"
+    (8) invokeStk1 4	# proc
+    (10) pop
+    (11) push1 0	# "proc"
+    (13) push1 4	# "one"
+    (15) push1 2	# "x"
+    (17) push1 5	# "try {foo $x} on error {m o} {bar $m} ..."
+    (19) invokeStk1 4	# proc
+    (21) pop
+    (22) push1 0	# "proc"
+    (24) push1 6	# "several"
+    (26) push1 2	# "x"
+    (28) push1 7	# "try {foo $x} on error {m} {bar $m} on..."
+    (30) invokeStk1 4	# proc
+    (32) pop
+    (33) push1 0	# "proc"
+    (35) push1 8	# "ok"
+    (37) push1 2	# "x"
+    (39) push1 9	# "try {foo $x} on ok {m} {bar $m} final..."
+    (41) invokeStk1 4	# proc
+    (43) pop
+    (44) push1 0	# "proc"
+    (46) push1 10	# "falls"
+    (48) push1 2	# "x"
+    (50) push1 11	# "try {foo $x} on error {m} - on break ..."
+    (52) invokeStk1 4	# proc
+    (54) pop
+    (55) push1 0	# "proc"
+    (57) push1 12	# "unbound"
+    (59) push1 2	# "x"
+    (61) push1 13	# "try {foo $x} on error {} - on break {..."
+    (63) invokeStk1 4	# proc
+    (65) pop
+    (66) push1 0	# "proc"
+    (68) push1 14	# "trapfalls"
+    (70) push1 2	# "x"
+    (72) push1 15	# "try {foo $x} trap A {m} - trap B {} {..."
+    (74) invokeStk1 4	# proc
+    (76) pop
+    (77) push1 0	# "proc"
+    (79) push1 16	# "empty"
+    (81) push1 2	# "x"
+    (83) push1 17	# "try {foo $x} on error {} {bar} finall..."
+    (85) invokeStk1 4	# proc
+    (87) done
+
+ByteCode ::alone, 32 instructions, 67 bytes, 4 literals, 1 variables
+  Literals:
+    0: "foo"
+    1: "bar"
+    2: "1"
+    3: "-during"
+  Local variables:
+    %v0: "x"
+  Instructions:
+    (0) beginCatch4 0
+    (5) push1 0	# "foo"
+    (7) loadScalar1 %v0	# var "x"
+    (9) invokeStk1 2	# foo
+    (11) jump1 +3	# pc 14
+    (13) pushResult
+    (14) pushReturnOpts
+    (15) endCatch
+    (16) beginCatch4 1
+    (21) push1 1	# "bar"
+    (23) invokeStk1 1	# bar
+    (25) endCatch
+    (26) pop
+    (27) jump1 +33	# pc 60
+    (29) pushResult
+    (30) pushReturnOpts
+    (31) pushReturnCode
+    (32) endCatch
+    (33) push1 2	# "1"
+    (35) eq
+    (36) jumpFalse1 +15	# pc 51
+    (38) push1 3	# "-during"
+    (40) over 3
+    (45) list 2
+    (50) listConcat
+    (51) reverse 4
+    (56) pop
+    (57) pop
+    (58) jump1 +7	# pc 65
+    (60) reverse 2
+    (65) returnStk
+    (66) done
+
+ByteCode ::empty, 30 instructions, 63 bytes, 3 literals, 1 variables
+  Literals:
+    0: "foo"
+    1: "1"
+    2: "-during"
+  Local variables:
+    %v0: "x"
+  Instructions:
+    (0) beginCatch4 0
+    (5) push1 0	# "foo"
+    (7) loadScalar1 %v0	# var "x"
+    (9) invokeStk1 2	# foo
+    (11) jump1 +3	# pc 14
+    (13) pushResult
+    (14) pushReturnOpts
+    (15) endCatch
+    (16) beginCatch4 1
+    (21) endCatch
+    (22) pop
+    (23) jump1 +33	# pc 56
+    (25) pushResult
+    (26) pushReturnOpts
+    (27) pushReturnCode
+    (28) endCatch
+    (29) push1 1	# "1"
+    (31) eq
+    (32) jumpFalse1 +15	# pc 47
+    (34) push1 2	# "-during"
+    (36) over 3
+    (41) list 2
+    (46) listConcat
+    (47) reverse 4
+    (52) pop
+    (53) pop
+    (54) jump1 +7	# pc 61
+    (56) reverse 2
+    (61) returnStk
+    (62) done
+
+ByteCode ::falls, 32 instructions, 67 bytes, 4 literals, 2 variables
+  Literals:
+    0: "foo"
+    1: "baz"
+    2: "1"
+    3: "-during"
+  Local variables:
+    %v0: "x"
+    %v1: "m"
+  Instructions:
+    (0) beginCatch4 0
+    (5) push1 0	# "foo"
+    (7) loadScalar1 %v0	# var "x"
+    (9) invokeStk1 2	# foo
+    (11) jump1 +3	# pc 14
+    (13) pushResult
+    (14) pushReturnOpts
+    (15) endCatch
+    (16) beginCatch4 1
+    (21) push1 1	# "baz"
+    (23) invokeStk1 1	# baz
+    (25) endCatch
+    (26) pop
+    (27) jump1 +33	# pc 60
+    (29) pushResult
+    (30) pushReturnOpts
+    (31) pushReturnCode
+    (32) endCatch
+    (33) push1 2	# "1"
+    (35) eq
+    (36) jumpFalse1 +15	# pc 51
+    (38) push1 3	# "-during"
+    (40) over 3
+    (45) list 2
+    (50) listConcat
+    (51) reverse 4
+    (56) pop
+    (57) pop
+    (58) jump1 +7	# pc 65
+    (60) reverse 2
+    (65) returnStk
+    (66) done
+
+ByteCode ::ok, 32 instructions, 67 bytes, 4 literals, 2 variables
+  Literals:
+    0: "foo"
+    1: "baz"
+    2: "1"
+    3: "-during"
+  Local variables:
+    %v0: "x"
+    %v1: "m"
+  Instructions:
+    (0) beginCatch4 0
+    (5) push1 0	# "foo"
+    (7) loadScalar1 %v0	# var "x"
+    (9) invokeStk1 2	# foo
+    (11) jump1 +3	# pc 14
+    (13) pushResult
+    (14) pushReturnOpts
+    (15) endCatch
+    (16) beginCatch4 1
+    (21) push1 1	# "baz"
+    (23) invokeStk1 1	# baz
+    (25) endCatch
+    (26) pop
+    (27) jump1 +33	# pc 60
+    (29) pushResult
+    (30) pushReturnOpts
+    (31) pushReturnCode
+    (32) endCatch
+    (33) push1 2	# "1"
+    (35) eq
+    (36) jumpFalse1 +15	# pc 51
+    (38) push1 3	# "-during"
+    (40) over 3
+    (45) list 2
+    (50) listConcat
+    (51) reverse 4
+    (56) pop
+    (57) pop
+    (58) jump1 +7	# pc 65
+    (60) reverse 2
+    (65) returnStk
+    (66) done
+
+ByteCode ::one, 32 instructions, 67 bytes, 4 literals, 3 variables
+  Literals:
+    0: "foo"
+    1: "baz"
+    2: "1"
+    3: "-during"
+  Local variables:
+    %v0: "x"
+    %v1: "m"
+    %v2: "o"
+  Instructions:
+    (0) beginCatch4 0
+    (5) push1 0	# "foo"
+    (7) loadScalar1 %v0	# var "x"
+    (9) invokeStk1 2	# foo
+    (11) jump1 +3	# pc 14
+    (13) pushResult
+    (14) pushReturnOpts
+    (15) endCatch
+    (16) beginCatch4 1
+    (21) push1 1	# "baz"
+    (23) invokeStk1 1	# baz
+    (25) endCatch
+    (26) pop
+    (27) jump1 +33	# pc 60
+    (29) pushResult
+    (30) pushReturnOpts
+    (31) pushReturnCode
+    (32) endCatch
+    (33) push1 2	# "1"
+    (35) eq
+    (36) jumpFalse1 +15	# pc 51
+    (38) push1 3	# "-during"
+    (40) over 3
+    (45) list 2
+    (50) listConcat
+    (51) reverse 4
+    (56) pop
+    (57) pop
+    (58) jump1 +7	# pc 65
+    (60) reverse 2
+    (65) returnStk
+    (66) done
+
+ByteCode ::several, 32 instructions, 67 bytes, 4 literals, 2 variables
+  Literals:
+    0: "foo"
+    1: "baz"
+    2: "1"
+    3: "-during"
+  Local variables:
+    %v0: "x"
+    %v1: "m"
+  Instructions:
+    (0) beginCatch4 0
+    (5) push1 0	# "foo"
+    (7) loadScalar1 %v0	# var "x"
+    (9) invokeStk1 2	# foo
+    (11) jump1 +3	# pc 14
+    (13) pushResult
+    (14) pushReturnOpts
+    (15) endCatch
+    (16) beginCatch4 1
+    (21) push1 1	# "baz"
+    (23) invokeStk1 1	# baz
+    (25) endCatch
+    (26) pop
+    (27) jump1 +33	# pc 60
+    (29) pushResult
+    (30) pushReturnOpts
+    (31) pushReturnCode
+    (32) endCatch
+    (33) push1 2	# "1"
+    (35) eq
+    (36) jumpFalse1 +15	# pc 51
+    (38) push1 3	# "-during"
+    (40) over 3
+    (45) list 2
+    (50) listConcat
+    (51) reverse 4
+    (56) pop
+    (57) pop
+    (58) jump1 +7	# pc 65
+    (60) reverse 2
+    (65) returnStk
+    (66) done
+
+ByteCode ::trapfalls, 32 instructions, 67 bytes, 4 literals, 2 variables
+  Literals:
+    0: "foo"
+    1: "baz"
+    2: "1"
+    3: "-during"
+  Local variables:
+    %v0: "x"
+    %v1: "m"
+  Instructions:
+    (0) beginCatch4 0
+    (5) push1 0	# "foo"
+    (7) loadScalar1 %v0	# var "x"
+    (9) invokeStk1 2	# foo
+    (11) jump1 +3	# pc 14
+    (13) pushResult
+    (14) pushReturnOpts
+    (15) endCatch
+    (16) beginCatch4 1
+    (21) push1 1	# "baz"
+    (23) invokeStk1 1	# baz
+    (25) endCatch
+    (26) pop
+    (27) jump1 +33	# pc 60
+    (29) pushResult
+    (30) pushReturnOpts
+    (31) pushReturnCode
+    (32) endCatch
+    (33) push1 2	# "1"
+    (35) eq
+    (36) jumpFalse1 +15	# pc 51
+    (38) push1 3	# "-during"
+    (40) over 3
+    (45) list 2
+    (50) listConcat
+    (51) reverse 4
+    (56) pop
+    (57) pop
+    (58) jump1 +7	# pc 65
+    (60) reverse 2
+    (65) returnStk
+    (66) done
+
+ByteCode ::unbound, 32 instructions, 67 bytes, 4 literals, 1 variables
+  Literals:
+    0: "foo"
+    1: "baz"
+    2: "1"
+    3: "-during"
+  Local variables:
+    %v0: "x"
+  Instructions:
+    (0) beginCatch4 0
+    (5) push1 0	# "foo"
+    (7) loadScalar1 %v0	# var "x"
+    (9) invokeStk1 2	# foo
+    (11) jump1 +3	# pc 14
+    (13) pushResult
+    (14) pushReturnOpts
+    (15) endCatch
+    (16) beginCatch4 1
+    (21) push1 1	# "baz"
+    (23) invokeStk1 1	# baz
+    (25) endCatch
+    (26) pop
+    (27) jump1 +33	# pc 60
+    (29) pushResult
+    (30) pushReturnOpts
+    (31) pushReturnCode
+    (32) endCatch
+    (33) push1 2	# "1"
+    (35) eq
+    (36) jumpFalse1 +15	# pc 51
+    (38) push1 3	# "-during"
+    (40) over 3
+    (45) list 2
+    (50) listConcat
+    (51) reverse 4
+    (56) pop
+    (57) pop
+    (58) jump1 +7	# pc 65
+    (60) reverse 2
+    (65) returnStk
+    (66) done

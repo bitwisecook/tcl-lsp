@@ -5407,6 +5407,20 @@ impl Vm {
                 }
             }
 
+            Op::JUMP_TABLE_NUM => {
+                let Ok(key) = pop(f).as_int() else {
+                    return Tick::Return(err("jumpTableNum: TOS not an integer"));
+                };
+                if let Some(label) = instr
+                    .jump_table
+                    .as_ref()
+                    .and_then(|t| t.get(&key.to_string()))
+                    && let Some(idx) = label_to_idx(&asm, &f.off2idx, label)
+                {
+                    f.pc = idx;
+                }
+            }
+
             // Break / continue.
             Op::BREAK => {
                 return Tick::Return(Completion::new(Code::Break, Value::empty(), Value::empty()));
@@ -5902,6 +5916,35 @@ impl Vm {
             // Reverse the top `N` stack elements in place (C Tcl `INST_REVERSE`;
             // operand = N). Used to reorder operands an inline emitter pushed in
             // the convenient order.
+            Op::SWAP => {
+                let len = f.stack.len();
+                if len < 2 {
+                    return Tick::Return(err("swap: stack underflow"));
+                }
+                f.stack.swap(len - 2, len - 1);
+            }
+            Op::DICT_PUT => {
+                let value = pop(f);
+                let key = pop(f);
+                let dict = pop(f);
+                match self.dict_set_path(&dict, &[key], value) {
+                    Ok(result) => f.stack.push(result),
+                    Err(c) => return Tick::Return(c),
+                }
+            }
+            // C `INST_ERROR_PREFIX_EQ`: a list that ends early compares its
+            // missing elements as empty.
+            Op::ERROR_PREFIX_EQ => {
+                let count = usize::try_from(imm0(instr)).unwrap_or(0);
+                let pattern = try_op!(pop(f).as_list().map_err(|e| err(e.message)));
+                let code = try_op!(pop(f).as_list().map_err(|e| err(e.message)));
+                let element = |list: &[Value], index: usize| {
+                    list.get(index)
+                        .map_or_else(|| Value::empty().to_str(), Value::to_str)
+                };
+                let same = (0..count).all(|i| element(&code, i) == element(&pattern, i));
+                f.stack.push(Value::int(i64::from(same)));
+            }
             Op::REVERSE => {
                 let n = usize::try_from(imm0(instr)).unwrap_or(0);
                 let len = f.stack.len();

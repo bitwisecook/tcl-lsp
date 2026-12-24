@@ -809,6 +809,7 @@ impl CodegenCtx<'_> {
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd) => self.emit_cmd_subst_arg(cmd, false),
                     SubstPart::Var(name) => self.load_var(name),
+                    SubstPart::BracedElement(name) => self.load_braced_var(name),
                 }
             }
             self.emit(
@@ -820,7 +821,7 @@ impl CodegenCtx<'_> {
         if !braced && arg.starts_with('$') {
             // ${var} form
             if let Some(var_name) = parse_simple_var_ref(arg, self.braced_var) {
-                self.load_var(var_name);
+                self.load_braced_var(var_name);
                 return;
             }
             // Bare `$name` / `$name(index)` form (not normalised to `${var}`),
@@ -1021,7 +1022,7 @@ impl CodegenCtx<'_> {
             self.emit_nested_command_word(word, None, None);
         } else if !braced && word.starts_with('$') {
             if let Some(var_name) = parse_simple_var_ref(word, self.braced_var) {
-                self.load_var(var_name);
+                self.load_braced_var(var_name);
             } else {
                 // Bare `$name` / `$name(idx)` — load the variable rather than
                 // pushing the unsubstituted literal, when the whole word is one
@@ -1267,7 +1268,7 @@ impl CodegenCtx<'_> {
     pub fn emit_value(&mut self, value: &str, interpolate: bool) {
         // Variable reference: ${var} → load
         if let Some(var_name) = parse_simple_var_ref(value, self.braced_var) {
-            self.load_var(var_name);
+            self.load_braced_var(var_name);
             return;
         }
         // The `[list …]` / `[format …]` / `[dict create …]` folds and the two
@@ -1303,9 +1304,8 @@ impl CodegenCtx<'_> {
                     SubstPart::Lit(text) => self.push_lit_exact(text),
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd_text) => self.emit_cmd_subst_arg(cmd_text, false),
-                    SubstPart::Var(name) => {
-                        self.load_var(name);
-                    }
+                    SubstPart::Var(name) => self.load_var(name),
+                    SubstPart::BracedElement(name) => self.load_braced_var(name),
                 }
             }
             self.emit(
@@ -1336,6 +1336,7 @@ impl CodegenCtx<'_> {
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd_text) => self.emit_cmd_subst_arg(cmd_text, false),
                     SubstPart::Var(name) => self.load_var(name),
+                    SubstPart::BracedElement(name) => self.load_braced_var(name),
                 }
             }
             if parts.len() > 1 {
@@ -1631,6 +1632,12 @@ impl CodegenCtx<'_> {
                 }
             }
             InlineCodegenHookId::Regexp if self.try_emit_compiled_regexp(&inline_args) => {}
+            InlineCodegenHookId::Try => {
+                let text = self.command_span_text();
+                if !self.emit_try_inline(cmd, &text, &inline_args) {
+                    return false;
+                }
+            }
             hook if self.try_emit_string_subcommand(hook, &inline_args) => {}
             InlineCodegenHookId::Lreplace
                 if self.try_emit_compiled_index_command(cmd, &inline_args) => {}
@@ -1913,6 +1920,9 @@ impl CodegenCtx<'_> {
                 self.emit_catch_inline(body_text, result_var, options_var);
             }
             _ if self.emit_inline_element_unset(cmd, args) => {}
+            Some((InlineCodegenHookId::Try, _)) if self.emit_try_inline(cmd, text, args) => {
+                self.used_inline_cmd_subst = true;
+            }
             _ => {
                 self.used_inline_cmd_subst = false;
                 self.emit_generic_cmd_subst_at(cmd, args, &sites);

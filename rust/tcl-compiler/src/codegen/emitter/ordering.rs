@@ -22,6 +22,7 @@
 
 #![allow(dead_code, clippy::cast_possible_truncation, clippy::doc_markdown)]
 
+use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 
 use crate::cfg::{Function as CfgFunction, Terminator};
@@ -320,9 +321,12 @@ pub fn reorder_bottom_tested(cfg: &CfgFunction, order: Vec<String>) -> Vec<Strin
 /// A `break` in a `for`'s step script ends that loop, but a `continue` there
 /// belongs to the loop around it (`TclCompileForCmd` gives the step's range no
 /// continue offset), so the blocks of a step take the enclosing loop's continue
-/// target, or `None` when there is none.
+/// target, or `None` when there is none or `step_continues_outer` is false.
 #[must_use]
-pub fn build_loop_context(cfg: &CfgFunction) -> HashMap<String, (Option<String>, String)> {
+pub fn build_loop_context(
+    cfg: &CfgFunction,
+    step_continues_outer: bool,
+) -> HashMap<String, (Option<String>, String)> {
     /// One loop's resolved targets and the set of blocks in its body.
     struct LoopInfo {
         step_blocks: HashSet<String>,
@@ -387,11 +391,14 @@ pub fn build_loop_context(cfg: &CfgFunction) -> HashMap<String, (Option<String>,
     for l in &loops {
         for bb in &l.body {
             let cont = (!l.step_blocks.contains(bb)).then(|| l.cont_target.clone());
-            let (own, _) = ctx
-                .entry(bb.clone())
-                .or_insert_with(|| (None, l.end_block.clone()));
-            if own.is_none() {
-                *own = cont;
+            match ctx.entry(bb.clone()) {
+                Entry::Vacant(own) => {
+                    own.insert((cont, l.end_block.clone()));
+                }
+                Entry::Occupied(mut own) if step_continues_outer && own.get().0.is_none() => {
+                    own.get_mut().0 = cont;
+                }
+                Entry::Occupied(_) => {}
             }
         }
     }

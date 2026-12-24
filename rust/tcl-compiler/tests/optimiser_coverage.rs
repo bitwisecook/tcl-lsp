@@ -1285,10 +1285,12 @@ fn o110_reassociation() {
 #[test]
 fn o110_identity_and_annihilator() {
     // Identity/annihilator drops need a provably-INT operand (D5-O110) — wrap in
-    // `int_x`. tclsh sweep (x≥0): x**0==1, x**1==x, x<<0==x, x>>0==x, x&0==0,
+    // `int_x`. tclsh sweep (x≥0): x**0==1, (-x)**1==-x, x<<0==x, x>>0==x, x&0==0,
     // x|0==x, x^0==x, x%1==0, x*0==0, x*1==x, x+0==x, x-0==x, x/1==x.
     assert!(optimised(&int_x("set v [expr {$x ** 0}]"), TCL).contains("set v 1")); // tclsh: 1
-    assert!(opt_fires(&int_x("set v [expr {$x ** 1}]"), TCL, "O110"));
+    // `x ** 1` returns `x` as it is spelt (`0x10`), so only a computed one drops.
+    assert!(optimised(&int_x("set v [expr {$x ** 1}]"), TCL).contains("$x ** 1"));
+    assert!(opt_fires(&int_x("set v [expr {-$x ** 1}]"), TCL, "O110"));
     assert!(opt_fires(&int_x("set v [expr {$x << 0}]"), TCL, "O110"));
     assert!(opt_fires(&int_x("set v [expr {$x >> 0}]"), TCL, "O110"));
     assert!(optimised(&int_x("set v [expr {$x & 0}]"), TCL).contains("set v 0")); // tclsh: 0

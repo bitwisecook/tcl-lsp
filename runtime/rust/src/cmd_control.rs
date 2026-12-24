@@ -189,18 +189,13 @@ fn timerate_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 // tailcall
 
-/// `tailcall command ?arg ...?` — arrange for `command args` to run and its
-/// result to become the enclosing proc's result. Must be called from a proc /
-/// lambda / method, whose caller runs `command args` once it has returned.
+/// `tailcall ?command arg ...?`: `command args` runs in the caller's frame once
+/// the enclosing proc, lambda or method is done, and its result is the call's.
+/// The body ends here with a `TCL_RETURN`, which a `catch` can stop; the
+/// command runs all the same (`TclNRTailcallObjCmd`).
 fn tailcall_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if !interp.in_proc() {
         return interp.set_error(b"tailcall can only be called from a proc, lambda or method");
-    }
-    if argv.len() < 2 {
-        // `tailcall` with no command is a plain return of "".
-        interp.schedule_tailcall(&[]);
-        interp.set_result_bytes(b"");
-        return Code::Return;
     }
     interp.schedule_tailcall(&argv[1..]);
     interp.set_result_bytes(b"");
@@ -702,6 +697,43 @@ mod tests {
                 b"tailcall can only be called from a proc, lambda or method"
             );
         });
+    }
+
+    /// The command waits for the proc to end, so a `catch` around `tailcall`
+    /// does not stop it (tclsh 8.6 to 9.1, #3322).
+    #[test]
+    fn a_tailcall_runs_once_its_proc_is_done() {
+        for (body, result, y) in [
+            ("catch {tailcall set y 3}; return end", "3", "3"),
+            (
+                "catch {tailcall set y 3}; catch {tailcall set y 4}",
+                "4",
+                "4",
+            ),
+            ("catch {tailcall set y 3}; tailcall", "", "-"),
+            ("catch {catch {tailcall set y 3}; error x}", "3", "3"),
+            (
+                "set r [catch {tailcall set y 3} e]; tailcall set y $r<$e>",
+                "2<>",
+                "2<>",
+            ),
+            (
+                "set ::l [list [catch {tailcall error boom}]]; return 1",
+                "boom",
+                "-",
+            ),
+            ("catch {tailcall set y 3}; error x", "x", "-"),
+            ("tailcall name", "N", "-"),
+        ] {
+            leak_free(|i| {
+                let script = format!(
+                    "set y -; namespace eval N {{proc name {{}} {{return N}}; proc p {{}} {{{body}}}}}\n\
+                     catch {{N::p}} m; list $m $y"
+                );
+                let expected = format!("{} {y}", if result.is_empty() { "{}" } else { result });
+                assert_eq!(run(i, script.as_bytes()), expected.as_bytes(), "{body}");
+            });
+        }
     }
 
     #[cfg(have_tommath)]

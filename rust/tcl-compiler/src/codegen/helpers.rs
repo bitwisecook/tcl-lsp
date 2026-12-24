@@ -150,6 +150,8 @@ pub enum SubstPart {
     EscapedLit(String),
     /// Variable reference (`$varname`).
     Var(String),
+    /// `${name(index)}` whose index would substitute if it were not braced.
+    BracedElement(String),
     /// Command substitution (`[cmd ...]`).
     Cmd(String),
 }
@@ -219,7 +221,17 @@ fn scan_dollar(template: &str, at: usize, config: tcl_lexer::LexerConfig) -> Dol
     } else {
         &template[extent.name.start..extent.end]
     };
-    DollarScan::Subst(SubstPart::Var(text.to_owned()), extent.end)
+    let part = if extent.braced && is_substituting_element(text) {
+        SubstPart::BracedElement(text.to_owned())
+    } else {
+        SubstPart::Var(text.to_owned())
+    };
+    DollarScan::Subst(part, extent.end)
+}
+
+/// Whether `name` is an element whose index a bare reference substitutes.
+pub(super) fn is_substituting_element(name: &str) -> bool {
+    super::values::split_array_ref(name).is_some_and(|(_, index)| index.contains(['$', '[', '\\']))
 }
 
 /// Parse a substitution template into parts.

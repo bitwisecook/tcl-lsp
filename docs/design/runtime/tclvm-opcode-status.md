@@ -222,6 +222,16 @@ mnemonic family and size class, and `rust/tcl-vm/tests/opcode_c_parity.rs` +
 - [x] `constImm`
 - [x] `constStk`
 
+## Tcl 9.1 additions
+
+These instructions of 9.1's table are outside the 191 above. The compiler emits
+them for `try` when it targets 9.1.
+
+- [x] `swap`
+- [x] `dictPut`
+- [x] `errorPrefixEq`
+- [x] `jumpTableNum`
+
 ## Notes
 
 Numbered notes referenced from rows above — the documented partials and
@@ -232,10 +242,10 @@ deliberate divergences; everything else matches C per the parity suites.
    (`Instruction::catch_target` — the analogue of C's
    `ExceptionRange.catchOffset`, kept off the operand so the 4-byte operand
    retains C's range-index meaning and the disassembly stays byte-stable).
-   `emit_catch_inline` wires it, making the compiled value-position `catch`'s
-   error path executable; a label-less `beginCatch4` is *decorative* — the
-   C-faithful reference shape for constructs the VM protects via its
-   activation stack instead (`dict for`/`dict map`/`try` epilogues).
+   `emit_catch_inline` and `emit_try_inline` wire it, making the error path of a
+   compiled value-position `catch` and of a compiled `try` executable; a
+   label-less `beginCatch4` is *decorative* — the C-faithful reference shape for
+   constructs the VM protects via its activation stack instead (`dict for`/`dict map` epilogues).
    `pushResult`/`pushReturnCode`/`pushReturnOpts` read the absorbed
    completion (result / numeric code / full options dict, with
    `errorInfo`/`errorCode` published exactly as `finish_catch` does).

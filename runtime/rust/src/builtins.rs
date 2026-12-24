@@ -1022,7 +1022,7 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         .and_then(|word| interp.arg_line(word))
         .and_then(|line| interp.push_cond_line_base(line));
     let mut ctx = InterpExprCtx::new(&mut *interp, src, compiled);
-    let result = crate::expr::eval_expr(&node, &mut ctx);
+    let result = crate::expr::eval_expr_value(&node, &mut ctx);
     let propagated = ctx.propagated;
     let propagated_code = ctx.propagated_code;
     if let Some(old) = saved {
@@ -1083,7 +1083,7 @@ pub(crate) fn eval_expr_obj(interp: &mut Interp, src: &[u8]) -> Result<*mut TclO
     };
     let node = parse_runtime_expr(interp, s).map_err(|e| raise_expr_parse_error(interp, s, &e))?;
     let mut ctx = InterpExprCtx::new(&mut *interp, s, false);
-    let result = crate::expr::eval_expr(&node, &mut ctx);
+    let result = crate::expr::eval_expr_value(&node, &mut ctx);
     let propagated = ctx.propagated;
     let propagated_code = ctx.propagated_code;
     match result {

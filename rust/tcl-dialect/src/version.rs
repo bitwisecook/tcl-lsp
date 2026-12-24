@@ -1013,6 +1013,14 @@ impl TclVersion {
         !matches!(self, Self::V8_4)
     }
 
+    /// Whether a compiled `continue` in the step of a `for` continues the loop
+    /// around it. In 8.4 the range of the step, which has no `continue` target,
+    /// ends the search, so the completion leaves the whole script.
+    #[must_use]
+    pub const fn for_step_continues_outer_loop(self) -> bool {
+        !matches!(self, Self::V8_4)
+    }
+
     /// Tcl 9.1's `TclCompileForCmd` omits a next clause containing only Tcl
     /// whitespace. Earlier releases compile it as an empty script.
     #[must_use]
@@ -1252,6 +1260,14 @@ impl TclVersion {
     /// pass.
     #[must_use]
     pub const fn compacts_hazard_free_bytecode(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
+    /// Does this release send a jump straight to where a jump at its target
+    /// goes? From 8.6, `TclOptimizeBytecode` runs `AdvanceJumps`
+    /// (`generic/tclOptimize.c`). 8.4 and 8.5 have no such pass.
+    #[must_use]
+    pub const fn advances_jumps(self) -> bool {
         !matches!(self, Self::V8_4 | Self::V8_5)
     }
 

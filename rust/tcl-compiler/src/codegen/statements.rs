@@ -732,7 +732,7 @@ impl CodegenCtx<'_> {
     fn emit_value_interpolated_from_word(&mut self, value: &str, word: Option<&WordExpr>) {
         // Variable reference: ${var} → load
         if let Some(var_name) = parse_simple_var_ref(value, self.braced_var) {
-            self.load_var(var_name);
+            self.load_braced_var(var_name);
             return;
         }
         // The `[list …]` / `[format …]` / `[dict create …]` folds and the two
@@ -782,13 +782,13 @@ impl CodegenCtx<'_> {
             && let Some(parts) = parse_subst_template(value, self.word_config())
             && parts.len() > 1
             && (parts.iter().any(|p| match p {
-                SubstPart::EscapedLit(_) => true,
+                SubstPart::EscapedLit(_) | SubstPart::BracedElement(_) => true,
                 SubstPart::Var(name) => split_array_ref(name).is_some(),
                 _ => false,
             }) || (tcl_syntax::word_rules::whole_braced_word(value).is_some()
                 && parts
                     .iter()
-                    .any(|p| matches!(p, SubstPart::Cmd(_) | SubstPart::Var(_)))))
+                    .any(|p| !matches!(p, SubstPart::Lit(_) | SubstPart::EscapedLit(_)))))
         {
             for part in &parts {
                 match part {
@@ -798,6 +798,7 @@ impl CodegenCtx<'_> {
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd_text) => self.emit_inline_cmd_subst(cmd_text),
                     SubstPart::Var(name) => self.load_var(name),
+                    SubstPart::BracedElement(name) => self.load_braced_var(name),
                 }
             }
             self.emit(
@@ -847,6 +848,7 @@ impl CodegenCtx<'_> {
                     SubstPart::EscapedLit(text) => self.push_escaped_word(text),
                     SubstPart::Cmd(cmd_text) => self.emit_inline_cmd_subst(cmd_text),
                     SubstPart::Var(name) => self.load_var(name),
+                    SubstPart::BracedElement(name) => self.load_braced_var(name),
                 }
             }
             if parts.len() > 1 {

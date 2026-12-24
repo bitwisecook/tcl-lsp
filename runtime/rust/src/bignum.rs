@@ -368,6 +368,21 @@ fn to_obj(v: NumVal) -> *mut TclObj {
     }
 }
 
+/// The number `obj` holds under its own spelling (`0x10` → `16`), as an object
+/// of its own; `None` where it is not a number, has no other spelling yet, or
+/// is wider than a release without bignums reads.
+pub fn respelled(obj: *mut TclObj) -> Option<*mut TclObj> {
+    match obj::has_string_rep(obj).then(|| read(obj))?? {
+        NumVal::Big(_) if runtime_syntax().wraps_wide_integers() => None,
+        value => Some(to_obj(value)),
+    }
+}
+
+/// Whether `obj` is a NaN, held as a double or spelt.
+pub fn is_nan(obj: *mut TclObj) -> bool {
+    matches!(compare(obj, obj), Some(NumericCompare::Unordered))
+}
+
 /// The integer binary operators routed through the bignum path.
 #[derive(Clone, Copy)]
 enum IntOp {
@@ -896,6 +911,11 @@ fn saturating_exponent(eb: &Mp) -> i64 {
         (false, true) => MAX_EXPONENT + 1,
         (false, false) => MAX_EXPONENT + 2,
     }
+}
+
+/// Whether `a ** b` is an integer to the power 1.
+pub fn is_integer_to_the_first(a: *mut TclObj, b: *mut TclObj) -> bool {
+    matches!(num(b), Ok(NumVal::Wide(1))) && matches!(num(a), Ok(NumVal::Wide(_) | NumVal::Big(_)))
 }
 
 /// `a ** b` over the tower (TIP 123 integer rules + float `pow`).

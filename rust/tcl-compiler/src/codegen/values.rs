@@ -452,7 +452,7 @@ impl CodegenCtx<'_> {
             // must stay verbatim: the first vector fails at 9.x and the
             // second at **every** release. Composite keys (`x${a\}b}`) are
             // unaffected.
-            self.load_var(inner);
+            self.load_braced_var(inner);
         } else if let Some(var) = tcl_lexer::whole_var_ref(elem, self.lexer_config())
             .filter(|extent| !extent.braced && extent.index.is_none())
             .map(|extent| extent.name_in(elem))
@@ -466,7 +466,8 @@ impl CodegenCtx<'_> {
                     parts.as_slice(),
                     [super::helpers::SubstPart::Lit(_)
                         | super::helpers::SubstPart::EscapedLit(_)
-                        | super::helpers::SubstPart::Var(_)]
+                        | super::helpers::SubstPart::Var(_)
+                        | super::helpers::SubstPart::BracedElement(_)]
                 ))
         {
             // Composite key with an embedded substitution (`-$opt`, `x$item`,
@@ -484,6 +485,7 @@ impl CodegenCtx<'_> {
                     }
                     super::helpers::SubstPart::Cmd(cmd) => self.emit_inline_cmd_subst(cmd),
                     super::helpers::SubstPart::Var(name) => self.load_var(name),
+                    super::helpers::SubstPart::BracedElement(name) => self.load_braced_var(name),
                 }
             }
             if parts.len() > 1 {
@@ -584,10 +586,20 @@ impl CodegenCtx<'_> {
     /// Proc context uses LVT-based opcodes; top-level uses stack-based.
     /// Array references are decomposed into base + element.
     pub fn load_var(&mut self, name: &str) {
+        self.load_var_with_key(name, Self::push_array_key);
+    }
+
+    /// Emit load instructions for the variable `${name}`: nothing in a braced
+    /// name substitutes, an array index included.
+    pub(super) fn load_braced_var(&mut self, name: &str) {
+        self.load_var_with_key(name, Self::push_lit_exact);
+    }
+
+    fn load_var_with_key(&mut self, name: &str, push_key: fn(&mut Self, &str)) {
         if self.compiles_locals() && !is_qualified(name) {
             if let Some((base, elem)) = split_array_ref(name) {
                 let slot = self.lvt.intern(base);
-                self.push_array_key(elem);
+                push_key(self, elem);
                 self.emit_comment(
                     Op::LOAD_ARRAY1,
                     vec![Operand::Imm(bytecode_imm(slot))],
@@ -620,7 +632,7 @@ impl CodegenCtx<'_> {
             // must not collapse — see `push_lit_exact`.
             if let Some((base, elem)) = split_array_ref(name) {
                 self.push_lit_exact(base);
-                self.push_array_key(elem);
+                push_key(self, elem);
                 self.emit(Op::LOAD_ARRAY_STK, vec![]);
             } else {
                 self.push_lit_exact(name);
@@ -796,6 +808,10 @@ impl CodegenCtx<'_> {
         let amt = amount.expect("a missing amount is the immediate 1");
         if is_integer_literal(amt) {
             self.push_lit(amt);
+        } else if let Some(name) =
+            parse_simple_var_ref(amt, self.braced_var).filter(|_| !amount_braced)
+        {
+            self.load_braced_var(name);
         } else {
             self.emit_word(amt, amount_braced);
         }

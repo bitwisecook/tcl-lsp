@@ -744,6 +744,524 @@
 (6) push1 3
 (8) invokeStk1 4
 (10) done
+=== try-finally
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) invokeStk1 4
+(10) pop
+(11) push1 0
+(13) push1 4
+(15) push1 2
+(17) push1 5
+(19) invokeStk1 4
+(21) pop
+(22) push1 0
+(24) push1 6
+(26) push1 2
+(28) push1 7
+(30) invokeStk1 4
+(32) pop
+(33) push1 0
+(35) push1 8
+(37) push1 2
+(39) push1 9
+(41) invokeStk1 4
+(43) pop
+(44) push1 0
+(46) push1 10
+(48) push1 2
+(50) push1 11
+(52) invokeStk1 4
+(54) pop
+(55) push1 0
+(57) push1 12
+(59) push1 2
+(61) push1 13
+(63) invokeStk1 4
+(65) pop
+(66) push1 0
+(68) push1 14
+(70) push1 2
+(72) push1 15
+(74) invokeStk1 4
+(76) pop
+(77) push1 0
+(79) push1 16
+(81) push1 2
+(83) push1 17
+(85) invokeStk1 4
+(87) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) invokeStk1 4
+(10) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) push1 2
+(14) push1 6
+(16) push1 4
+(18) push1 7
+(20) push1 8
+(22) push1 9
+(24) invokeStk1 12
+(26) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) push1 2
+(14) push1 6
+(16) push1 7
+(18) push1 8
+(20) push1 9
+(22) push1 10
+(24) invokeStk1 12
+(26) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) push1 2
+(14) push1 6
+(16) push1 7
+(18) push1 8
+(20) push1 9
+(22) push1 10
+(24) invokeStk1 12
+(26) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) push1 2
+(14) push1 6
+(16) push1 7
+(18) push1 8
+(20) push1 9
+(22) push1 10
+(24) invokeStk1 12
+(26) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) push1 6
+(14) push1 7
+(16) invokeStk1 8
+(18) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) push1 6
+(14) push1 7
+(16) invokeStk1 8
+(18) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) push1 6
+(14) push1 7
+(16) invokeStk1 8
+(18) done
+=== try-in-catch
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) invokeStk1 4
+(10) done
+--
+(0) beginCatch4 0
+(5) push1 0
+(7) push1 1
+(9) push1 2
+(11) push1 3
+(13) push1 4
+(15) push1 5
+(17) invokeStk1 6
+(19) push1 6
+(21) jump1 +4
+(23) pushResult
+(24) pushReturnCode
+(25) endCatch
+(26) reverse 2
+(31) storeScalar1 %v1
+(33) pop
+(34) done
+=== try-in-loop
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) invokeStk1 4
+(10) pop
+(11) push1 0
+(13) push1 4
+(15) push1 5
+(17) push1 6
+(19) invokeStk1 4
+(21) done
+--
+(0) loadScalar1 %v0
+(2) storeScalar1 %v2
+(4) pop
+(5) foreach_start4 0
+(10) foreach_step4 0
+(15) jumpFalse1 +19
+(17) push1 0
+(19) push1 1
+(21) push1 2
+(23) push1 3
+(25) push1 4
+(27) push1 5
+(29) invokeStk1 6
+(31) pop
+(32) jump1 -22
+(34) push1 4
+(36) done
+--
+(0) push1 0
+(2) storeScalar1 %v0
+(4) pop
+(5) jump1 +30
+(7) push1 1
+(9) push1 2
+(11) push1 3
+(13) push1 4
+(15) push1 5
+(17) push1 6
+(19) invokeStk1 6
+(21) pop
+(22) startCommand +12 1
+(31) incrScalar1Imm %v0 +1
+(34) pop
+(35) loadScalar1 %v0
+(37) push1 7
+(39) lt
+(40) jumpTrue1 -33
+(42) push1 5
+(44) done
+=== try-in-while
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) invokeStk1 4
+(10) done
+--
+(0) jump1 +21
+(2) push1 0
+(4) push1 1
+(6) push1 2
+(8) push1 3
+(10) push1 4
+(12) push1 5
+(14) push1 6
+(16) push1 7
+(18) invokeStk1 8
+(20) pop
+(21) loadScalar1 %v0
+(23) tryCvtToNumeric
+(24) jumpTrue1 -22
+(26) push1 8
+(28) done
+=== try-nested
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) invokeStk1 4
+(10) pop
+(11) push1 0
+(13) push1 4
+(15) push1 2
+(17) push1 5
+(19) invokeStk1 4
+(21) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) invokeStk1 4
+(10) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) invokeStk1 4
+(10) storeScalar1 %v1
+(12) done
+=== try-on
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) invokeStk1 4
+(10) pop
+(11) push1 0
+(13) push1 4
+(15) push1 2
+(17) push1 5
+(19) invokeStk1 4
+(21) pop
+(22) push1 0
+(24) push1 6
+(26) push1 2
+(28) push1 7
+(30) invokeStk1 4
+(32) pop
+(33) push1 0
+(35) push1 8
+(37) push1 2
+(39) push1 9
+(41) invokeStk1 4
+(43) pop
+(44) push1 0
+(46) push1 10
+(48) push1 2
+(50) push1 11
+(52) invokeStk1 4
+(54) pop
+(55) push1 0
+(57) push1 12
+(59) push1 2
+(61) push1 13
+(63) invokeStk1 4
+(65) pop
+(66) push1 0
+(68) push1 14
+(70) push1 2
+(72) push1 15
+(74) invokeStk1 4
+(76) pop
+(77) push1 0
+(79) push1 16
+(81) push1 2
+(83) push1 17
+(85) invokeStk1 4
+(87) pop
+(88) push1 0
+(90) push1 18
+(92) push1 2
+(94) push1 19
+(96) invokeStk1 4
+(98) done
+--
+(0) push1 0
+(2) push1 1
+(4) invokeStk1 2
+(6) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 4
+(12) invokeStk1 6
+(14) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) invokeStk1 6
+(14) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) invokeStk1 6
+(14) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) invokeStk1 6
+(14) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) push1 2
+(14) push1 3
+(16) push1 4
+(18) push1 6
+(20) invokeStk1 10
+(22) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) push1 2
+(14) push1 6
+(16) push1 7
+(18) push1 5
+(20) push1 2
+(22) push1 8
+(24) push1 7
+(26) push1 9
+(28) push1 2
+(30) push1 10
+(32) push1 11
+(34) push1 12
+(36) invokeStk1 18
+(38) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) push1 2
+(14) push1 6
+(16) push1 7
+(18) push1 8
+(20) invokeStk1 10
+(22) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) push1 2
+(14) push1 6
+(16) push1 7
+(18) push1 8
+(20) push1 2
+(22) push1 9
+(24) push1 7
+(26) push1 10
+(28) invokeStk1 14
+(30) done
+=== try-trap
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) invokeStk1 4
+(10) pop
+(11) push1 0
+(13) push1 4
+(15) push1 2
+(17) push1 5
+(19) invokeStk1 4
+(21) pop
+(22) push1 0
+(24) push1 6
+(26) push1 2
+(28) push1 7
+(30) invokeStk1 4
+(32) pop
+(33) push1 0
+(35) push1 8
+(37) push1 2
+(39) push1 9
+(41) invokeStk1 4
+(43) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) invokeStk1 6
+(14) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) push1 2
+(14) push1 6
+(16) push1 7
+(18) push1 8
+(20) invokeStk1 10
+(22) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) push1 6
+(14) push1 7
+(16) push1 8
+(18) push1 9
+(20) push1 10
+(22) push1 11
+(24) invokeStk1 12
+(26) done
+--
+(0) push1 0
+(2) push1 1
+(4) push1 2
+(6) push1 3
+(8) push1 4
+(10) push1 5
+(12) push1 6
+(14) push1 7
+(16) push1 8
+(18) push1 9
+(20) push1 6
+(22) push1 10
+(24) push1 8
+(26) push1 11
+(28) invokeStk1 14
+(30) done
 === unset-array
 (0) push1 0
 (2) push1 1

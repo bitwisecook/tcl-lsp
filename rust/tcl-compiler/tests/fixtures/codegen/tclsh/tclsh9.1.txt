@@ -718,6 +718,1764 @@
 (11) push 2
 (16) tailcall 4
 (21) done
+=== try-finally
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) pop
+(26) push 0
+(31) push 4
+(36) push 2
+(41) push 5
+(46) invokeStk 4
+(51) pop
+(52) push 0
+(57) push 6
+(62) push 2
+(67) push 7
+(72) invokeStk 4
+(77) pop
+(78) push 0
+(83) push 8
+(88) push 2
+(93) push 9
+(98) invokeStk 4
+(103) pop
+(104) push 0
+(109) push 10
+(114) push 2
+(119) push 11
+(124) invokeStk 4
+(129) pop
+(130) push 0
+(135) push 12
+(140) push 2
+(145) push 13
+(150) invokeStk 4
+(155) pop
+(156) push 0
+(161) push 14
+(166) push 2
+(171) push 15
+(176) invokeStk 4
+(181) pop
+(182) push 0
+(187) push 16
+(192) push 2
+(197) push 17
+(202) invokeStk 4
+(207) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) endCatch
+(21) jump +96
+(26) pushReturnCode
+(27) pushResult
+(28) pushReturnOpts
+(29) endCatch
+(30) storeScalar %v2
+(35) pop
+(36) storeScalar %v1
+(41) pop
+(42) jumpTableNum 0
+(47) jump +59
+(52) beginCatch 1
+(57) push 1
+(62) invokeStk 1
+(67) endCatch
+(68) jump +49
+(73) pushResult
+(74) pushReturnOpts
+(75) pushReturnCode
+(76) endCatch
+(77) push 2
+(82) eq
+(83) jumpFalse +16
+(88) push 3
+(93) loadScalar %v2
+(98) dictPut
+(99) swap
+(100) returnStk
+(101) jump +16
+(106) loadScalar %v2
+(111) loadScalar %v1
+(116) returnStk
+(117) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) endCatch
+(21) storeScalar %v1
+(26) pop
+(27) push 1
+(32) storeScalar %v2
+(37) pop
+(38) jump +111
+(43) pushReturnCode
+(44) pushResult
+(45) pushReturnOpts
+(46) endCatch
+(47) storeScalar %v2
+(52) pop
+(53) storeScalar %v1
+(58) pop
+(59) jumpTableNum 0
+(64) jump +85
+(69) jump +20
+(74) jump +75
+(79) beginCatch 1
+(84) jump +10
+(89) beginCatch 1
+(94) push 2
+(99) invokeStk 1
+(104) pushReturnOpts
+(105) endCatch
+(106) jump +31
+(111) pushResult
+(112) pushReturnOpts
+(113) pushReturnCode
+(114) endCatch
+(115) push 3
+(120) eq
+(121) jumpFalse +16
+(126) push 4
+(131) loadScalar %v2
+(136) dictPut
+(137) storeScalar %v2
+(142) pop
+(143) storeScalar %v1
+(148) pop
+(149) beginCatch 2
+(154) push 5
+(159) invokeStk 1
+(164) endCatch
+(165) pop
+(166) jump +43
+(171) pushResult
+(172) pushReturnOpts
+(173) pushReturnCode
+(174) endCatch
+(175) push 3
+(180) eq
+(181) jumpFalse +16
+(186) push 4
+(191) loadScalar %v2
+(196) dictPut
+(197) storeScalar %v2
+(202) pop
+(203) storeScalar %v1
+(208) pop
+(209) loadScalar %v2
+(214) loadScalar %v1
+(219) returnStk
+(220) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) endCatch
+(21) storeScalar %v2
+(26) pop
+(27) push 1
+(32) storeScalar %v3
+(37) pop
+(38) jump +166
+(43) pushReturnCode
+(44) pushResult
+(45) pushReturnOpts
+(46) endCatch
+(47) storeScalar %v3
+(52) pop
+(53) storeScalar %v2
+(58) pop
+(59) jumpTableNum 0
+(64) jump +140
+(69) beginCatch 1
+(74) loadScalar %v2
+(79) storeScalar %v1
+(84) pop
+(85) endCatch
+(86) jump +58
+(91) pushResult
+(92) pushReturnOpts
+(93) pushReturnCode
+(94) endCatch
+(95) push 2
+(100) eq
+(101) jumpFalse +16
+(106) push 3
+(111) loadScalar %v3
+(116) dictPut
+(117) storeScalar %v3
+(122) pop
+(123) storeScalar %v2
+(128) pop
+(129) jump +75
+(134) beginCatch 2
+(139) jump +10
+(144) beginCatch 2
+(149) push 4
+(154) invokeStk 1
+(159) pushReturnOpts
+(160) endCatch
+(161) jump +31
+(166) pushResult
+(167) pushReturnOpts
+(168) pushReturnCode
+(169) endCatch
+(170) push 2
+(175) eq
+(176) jumpFalse +16
+(181) push 3
+(186) loadScalar %v3
+(191) dictPut
+(192) storeScalar %v3
+(197) pop
+(198) storeScalar %v2
+(203) pop
+(204) beginCatch 3
+(209) push 5
+(214) invokeStk 1
+(219) endCatch
+(220) pop
+(221) jump +43
+(226) pushResult
+(227) pushReturnOpts
+(228) pushReturnCode
+(229) endCatch
+(230) push 2
+(235) eq
+(236) jumpFalse +16
+(241) push 3
+(246) loadScalar %v3
+(251) dictPut
+(252) storeScalar %v3
+(257) pop
+(258) storeScalar %v2
+(263) pop
+(264) loadScalar %v3
+(269) loadScalar %v2
+(274) returnStk
+(275) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) endCatch
+(21) storeScalar %v2
+(26) pop
+(27) push 1
+(32) storeScalar %v3
+(37) pop
+(38) jump +172
+(43) pushReturnCode
+(44) pushResult
+(45) pushReturnOpts
+(46) endCatch
+(47) storeScalar %v3
+(52) pop
+(53) storeScalar %v2
+(58) pop
+(59) jumpTableNum 0
+(64) jump +146
+(69) beginCatch 1
+(74) loadScalar %v2
+(79) storeScalar %v1
+(84) pop
+(85) push 2
+(90) loadScalar %v1
+(95) invokeStk 2
+(100) pushReturnOpts
+(101) endCatch
+(102) jump +31
+(107) pushResult
+(108) pushReturnOpts
+(109) pushReturnCode
+(110) endCatch
+(111) push 3
+(116) eq
+(117) jumpFalse +16
+(122) push 4
+(127) loadScalar %v3
+(132) dictPut
+(133) storeScalar %v3
+(138) pop
+(139) storeScalar %v2
+(144) pop
+(145) jump +65
+(150) beginCatch 2
+(155) push 5
+(160) invokeStk 1
+(165) pushReturnOpts
+(166) endCatch
+(167) jump +31
+(172) pushResult
+(173) pushReturnOpts
+(174) pushReturnCode
+(175) endCatch
+(176) push 3
+(181) eq
+(182) jumpFalse +16
+(187) push 4
+(192) loadScalar %v3
+(197) dictPut
+(198) storeScalar %v3
+(203) pop
+(204) storeScalar %v2
+(209) pop
+(210) beginCatch 3
+(215) push 6
+(220) invokeStk 1
+(225) endCatch
+(226) pop
+(227) jump +43
+(232) pushResult
+(233) pushReturnOpts
+(234) pushReturnCode
+(235) endCatch
+(236) push 3
+(241) eq
+(242) jumpFalse +16
+(247) push 4
+(252) loadScalar %v3
+(257) dictPut
+(258) storeScalar %v3
+(263) pop
+(264) storeScalar %v2
+(269) pop
+(270) loadScalar %v3
+(275) loadScalar %v2
+(280) returnStk
+(281) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) endCatch
+(21) storeScalar %v2
+(26) pop
+(27) push 1
+(32) storeScalar %v3
+(37) pop
+(38) jump +251
+(43) pushReturnCode
+(44) pushResult
+(45) pushReturnOpts
+(46) endCatch
+(47) storeScalar %v3
+(52) pop
+(53) storeScalar %v2
+(58) pop
+(59) dup
+(60) push 2
+(65) eq
+(66) jumpFalse +101
+(71) loadScalar %v3
+(76) push 3
+(81) dictGet 1
+(86) push 4
+(91) errorPrefixEq 1
+(96) jumpFalse +71
+(101) pop
+(102) beginCatch 1
+(107) loadScalar %v2
+(112) storeScalar %v1
+(117) pop
+(118) endCatch
+(119) jump +101
+(124) pushReturnOpts
+(125) pushReturnCode
+(126) pushResult
+(127) endCatch
+(128) storeScalar %v2
+(133) pop
+(134) push 5
+(139) eq
+(140) jumpFalse +16
+(145) push 6
+(150) loadScalar %v3
+(155) dictPut
+(156) storeScalar %v3
+(161) pop
+(162) jump +127
+(167) dup
+(168) push 7
+(173) eq
+(174) jumpFalse +114
+(179) loadScalar %v3
+(184) push 3
+(189) dictGet 1
+(194) push 8
+(199) errorPrefixEq 1
+(204) jumpFalse +84
+(209) pop
+(210) beginCatch 2
+(215) jump +10
+(220) beginCatch 2
+(225) push 9
+(230) invokeStk 1
+(235) push 10
+(240) pushReturnOpts
+(241) reverse 3
+(246) jump +8
+(251) pushReturnOpts
+(252) pushReturnCode
+(253) pushResult
+(254) endCatch
+(255) storeScalar %v2
+(260) pop
+(261) push 5
+(266) eq
+(267) jumpFalse +16
+(272) push 6
+(277) loadScalar %v3
+(282) dictPut
+(283) storeScalar %v3
+(288) pop
+(289) beginCatch 3
+(294) push 11
+(299) invokeStk 1
+(304) endCatch
+(305) pop
+(306) jump +43
+(311) pushResult
+(312) pushReturnOpts
+(313) pushReturnCode
+(314) endCatch
+(315) push 5
+(320) eq
+(321) jumpFalse +16
+(326) push 6
+(331) loadScalar %v3
+(336) dictPut
+(337) storeScalar %v3
+(342) pop
+(343) storeScalar %v2
+(348) pop
+(349) loadScalar %v3
+(354) loadScalar %v2
+(359) returnStk
+(360) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) endCatch
+(21) storeScalar %v3
+(26) pop
+(27) push 1
+(32) storeScalar %v4
+(37) pop
+(38) jump +118
+(43) pushReturnCode
+(44) pushResult
+(45) pushReturnOpts
+(46) endCatch
+(47) storeScalar %v4
+(52) pop
+(53) storeScalar %v3
+(58) pop
+(59) jumpTableNum 0
+(64) jump +92
+(69) beginCatch 1
+(74) loadScalar %v3
+(79) storeScalar %v1
+(84) pop
+(85) loadScalar %v4
+(90) storeScalar %v2
+(95) pop
+(96) push 2
+(101) loadScalar %v1
+(106) invokeStk 2
+(111) pushReturnOpts
+(112) endCatch
+(113) jump +31
+(118) pushResult
+(119) pushReturnOpts
+(120) pushReturnCode
+(121) endCatch
+(122) push 3
+(127) eq
+(128) jumpFalse +16
+(133) push 4
+(138) loadScalar %v4
+(143) dictPut
+(144) storeScalar %v4
+(149) pop
+(150) storeScalar %v3
+(155) pop
+(156) beginCatch 2
+(161) push 5
+(166) invokeStk 1
+(171) endCatch
+(172) pop
+(173) jump +43
+(178) pushResult
+(179) pushReturnOpts
+(180) pushReturnCode
+(181) endCatch
+(182) push 3
+(187) eq
+(188) jumpFalse +16
+(193) push 4
+(198) loadScalar %v4
+(203) dictPut
+(204) storeScalar %v4
+(209) pop
+(210) storeScalar %v3
+(215) pop
+(216) loadScalar %v4
+(221) loadScalar %v3
+(226) returnStk
+(227) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) jump +6
+(25) pushResult
+(26) pushReturnOpts
+(27) endCatch
+(28) beginCatch 1
+(33) push 1
+(38) invokeStk 1
+(43) endCatch
+(44) pop
+(45) swap
+(46) jump +38
+(51) pushResult
+(52) pushReturnOpts
+(53) pushReturnCode
+(54) endCatch
+(55) push 2
+(60) eq
+(61) jumpFalse +16
+(66) push 3
+(71) over 3
+(76) dictPut
+(77) reverse 4
+(82) pop
+(83) pop
+(84) returnStk
+(85) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) push 1
+(25) swap
+(26) jump +7
+(31) pushReturnCode
+(32) pushResult
+(33) pushReturnOpts
+(34) endCatch
+(35) storeScalar %v3
+(40) pop
+(41) storeScalar %v2
+(46) pop
+(47) jumpTableNum 0
+(52) jump +81
+(57) beginCatch 1
+(62) loadScalar %v2
+(67) storeScalar %v1
+(72) pop
+(73) push 2
+(78) loadScalar %v1
+(83) invokeStk 2
+(88) pushReturnOpts
+(89) endCatch
+(90) jump +31
+(95) pushResult
+(96) pushReturnOpts
+(97) pushReturnCode
+(98) endCatch
+(99) push 3
+(104) eq
+(105) jumpFalse +16
+(110) push 4
+(115) loadScalar %v3
+(120) dictPut
+(121) storeScalar %v3
+(126) pop
+(127) storeScalar %v2
+(132) pop
+(133) beginCatch 2
+(138) push 5
+(143) invokeStk 1
+(148) endCatch
+(149) pop
+(150) jump +43
+(155) pushResult
+(156) pushReturnOpts
+(157) pushReturnCode
+(158) endCatch
+(159) push 3
+(164) eq
+(165) jumpFalse +16
+(170) push 4
+(175) loadScalar %v3
+(180) dictPut
+(181) storeScalar %v3
+(186) pop
+(187) storeScalar %v2
+(192) pop
+(193) loadScalar %v3
+(198) loadScalar %v2
+(203) returnStk
+(204) done
+=== try-in-catch
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) beginCatch 0
+(5) startCommand +142 1
+(14) beginCatch 1
+(19) push 0
+(24) loadScalar %v0
+(29) invokeStk 2
+(34) endCatch
+(35) jump +112
+(40) pushReturnCode
+(41) pushResult
+(42) pushReturnOpts
+(43) endCatch
+(44) storeScalar %v4
+(49) pop
+(50) storeScalar %v3
+(55) pop
+(56) jumpTableNum 0
+(61) jump +75
+(66) loadScalar %v3
+(71) storeScalar %v2
+(76) pop
+(77) beginCatch 2
+(82) push 1
+(87) loadScalar %v2
+(92) invokeStk 2
+(97) endCatch
+(98) jump +49
+(103) pushResult
+(104) pushReturnOpts
+(105) pushReturnCode
+(106) endCatch
+(107) push 2
+(112) eq
+(113) jumpFalse +16
+(118) push 3
+(123) loadScalar %v4
+(128) dictPut
+(129) swap
+(130) returnStk
+(131) jump +16
+(136) loadScalar %v4
+(141) loadScalar %v3
+(146) returnStk
+(147) push 4
+(152) swap
+(153) jump +7
+(158) pushReturnCode
+(159) pushResult
+(160) endCatch
+(161) storeScalar %v1
+(166) pop
+(167) done
+=== try-in-loop
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) pop
+(26) push 0
+(31) push 4
+(36) push 5
+(41) push 6
+(46) invokeStk 4
+(51) done
+--
+(0) loadScalar %v0
+(5) foreach_start 0
+(10) startCommand +126 1
+(19) beginCatch 1
+(24) push 0
+(29) loadScalar %v1
+(34) invokeStk 2
+(39) endCatch
+(40) jump +96
+(45) pushReturnCode
+(46) pushResult
+(47) pushReturnOpts
+(48) endCatch
+(49) storeScalar %v3
+(54) pop
+(55) storeScalar %v2
+(60) pop
+(61) jumpTableNum 1
+(66) jump +59
+(71) beginCatch 2
+(76) startCommand +10 1
+(85) break
+(86) endCatch
+(87) jump +49
+(92) pushResult
+(93) pushReturnOpts
+(94) pushReturnCode
+(95) endCatch
+(96) push 1
+(101) eq
+(102) jumpFalse +16
+(107) push 2
+(112) loadScalar %v3
+(117) dictPut
+(118) swap
+(119) returnStk
+(120) jump +16
+(125) loadScalar %v3
+(130) loadScalar %v2
+(135) returnStk
+(136) pop
+(137) foreach_step
+(138) foreach_end
+(139) push 3
+(144) done
+--
+(0) push 0
+(5) storeScalar %v0
+(10) pop
+(11) jump +148
+(16) startCommand +126 1
+(25) beginCatch 1
+(30) push 1
+(35) loadScalar %v0
+(40) invokeStk 2
+(45) endCatch
+(46) jump +96
+(51) pushReturnCode
+(52) pushResult
+(53) pushReturnOpts
+(54) endCatch
+(55) storeScalar %v2
+(60) pop
+(61) storeScalar %v1
+(66) pop
+(67) jumpTableNum 0
+(72) jump +59
+(77) beginCatch 2
+(82) push 2
+(87) invokeStk 1
+(92) endCatch
+(93) jump +49
+(98) pushResult
+(99) pushReturnOpts
+(100) pushReturnCode
+(101) endCatch
+(102) push 3
+(107) eq
+(108) jumpFalse +16
+(113) push 4
+(118) loadScalar %v2
+(123) dictPut
+(124) swap
+(125) returnStk
+(126) jump +16
+(131) loadScalar %v2
+(136) loadScalar %v1
+(141) returnStk
+(142) pop
+(143) startCommand +15 1
+(152) incrScalarImm %v0 +1
+(158) pop
+(159) loadScalar %v0
+(164) push 5
+(169) lt
+(170) jumpTrue -154
+(175) push 6
+(180) done
+=== try-in-while
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) jump +231
+(5) startCommand +225 1
+(14) beginCatch 1
+(19) push 0
+(24) loadScalar %v0
+(29) invokeStk 2
+(34) endCatch
+(35) storeScalar %v2
+(40) pop
+(41) push 1
+(46) storeScalar %v3
+(51) pop
+(52) jump +107
+(57) pushReturnCode
+(58) pushResult
+(59) pushReturnOpts
+(60) endCatch
+(61) storeScalar %v3
+(66) pop
+(67) storeScalar %v2
+(72) pop
+(73) jumpTableNum 0
+(78) jump +81
+(83) beginCatch 2
+(88) loadScalar %v2
+(93) storeScalar %v1
+(98) pop
+(99) push 2
+(104) loadScalar %v1
+(109) invokeStk 2
+(114) pushReturnOpts
+(115) endCatch
+(116) jump +31
+(121) pushResult
+(122) pushReturnOpts
+(123) pushReturnCode
+(124) endCatch
+(125) push 3
+(130) eq
+(131) jumpFalse +16
+(136) push 4
+(141) loadScalar %v3
+(146) dictPut
+(147) storeScalar %v3
+(152) pop
+(153) storeScalar %v2
+(158) pop
+(159) beginCatch 3
+(164) push 5
+(169) invokeStk 1
+(174) endCatch
+(175) pop
+(176) jump +43
+(181) pushResult
+(182) pushReturnOpts
+(183) pushReturnCode
+(184) endCatch
+(185) push 3
+(190) eq
+(191) jumpFalse +16
+(196) push 4
+(201) loadScalar %v3
+(206) dictPut
+(207) storeScalar %v3
+(212) pop
+(213) storeScalar %v2
+(218) pop
+(219) loadScalar %v3
+(224) loadScalar %v2
+(229) returnStk
+(230) pop
+(231) loadScalar %v0
+(236) nop
+(237) jumpTrue -232
+(242) push 6
+(247) done
+=== try-nested
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) pop
+(26) push 0
+(31) push 4
+(36) push 2
+(41) push 5
+(46) invokeStk 4
+(51) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) jump +6
+(25) pushResult
+(26) pushReturnOpts
+(27) endCatch
+(28) beginCatch 1
+(33) push 1
+(38) invokeStk 1
+(43) endCatch
+(44) pop
+(45) swap
+(46) jump +38
+(51) pushResult
+(52) pushReturnOpts
+(53) pushReturnCode
+(54) endCatch
+(55) push 2
+(60) eq
+(61) jumpFalse +16
+(66) push 3
+(71) over 3
+(76) dictPut
+(77) reverse 4
+(82) pop
+(83) pop
+(84) returnStk
+(85) storeScalar %v1
+(90) done
+--
+(0) beginCatch 0
+(5) startCommand +142 1
+(14) beginCatch 1
+(19) push 0
+(24) loadScalar %v0
+(29) invokeStk 2
+(34) endCatch
+(35) jump +118
+(40) pushReturnCode
+(41) pushResult
+(42) pushReturnOpts
+(43) endCatch
+(44) storeScalar %v3
+(49) pop
+(50) storeScalar %v2
+(55) pop
+(56) jumpTableNum 0
+(61) jump +75
+(66) loadScalar %v2
+(71) storeScalar %v1
+(76) pop
+(77) beginCatch 2
+(82) push 1
+(87) loadScalar %v1
+(92) invokeStk 2
+(97) endCatch
+(98) jump +55
+(103) pushResult
+(104) pushReturnOpts
+(105) pushReturnCode
+(106) endCatch
+(107) push 2
+(112) eq
+(113) jumpFalse +16
+(118) push 3
+(123) loadScalar %v3
+(128) dictPut
+(129) swap
+(130) returnStk
+(131) jump +22
+(136) loadScalar %v3
+(141) loadScalar %v2
+(146) returnStk
+(147) jump +6
+(152) pushResult
+(153) pushReturnOpts
+(154) endCatch
+(155) beginCatch 3
+(160) push 4
+(165) invokeStk 1
+(170) endCatch
+(171) pop
+(172) swap
+(173) jump +38
+(178) pushResult
+(179) pushReturnOpts
+(180) pushReturnCode
+(181) endCatch
+(182) push 2
+(187) eq
+(188) jumpFalse +16
+(193) push 3
+(198) over 3
+(203) dictPut
+(204) reverse 4
+(209) pop
+(210) pop
+(211) returnStk
+(212) done
+=== try-on
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) pop
+(26) push 0
+(31) push 4
+(36) push 2
+(41) push 5
+(46) invokeStk 4
+(51) pop
+(52) push 0
+(57) push 6
+(62) push 2
+(67) push 7
+(72) invokeStk 4
+(77) pop
+(78) push 0
+(83) push 8
+(88) push 2
+(93) push 9
+(98) invokeStk 4
+(103) pop
+(104) push 0
+(109) push 10
+(114) push 2
+(119) push 11
+(124) invokeStk 4
+(129) pop
+(130) push 0
+(135) push 12
+(140) push 2
+(145) push 13
+(150) invokeStk 4
+(155) pop
+(156) push 0
+(161) push 14
+(166) push 2
+(171) push 15
+(176) invokeStk 4
+(181) pop
+(182) push 0
+(187) push 16
+(192) push 2
+(197) push 17
+(202) invokeStk 4
+(207) pop
+(208) push 0
+(213) push 18
+(218) push 2
+(223) push 19
+(228) invokeStk 4
+(233) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) endCatch
+(21) jump +128
+(26) pushReturnCode
+(27) pushResult
+(28) pushReturnOpts
+(29) endCatch
+(30) storeScalar %v4
+(35) pop
+(36) storeScalar %v3
+(41) pop
+(42) jumpTableNum 0
+(47) jump +91
+(52) loadScalar %v3
+(57) storeScalar %v1
+(62) pop
+(63) loadScalar %v4
+(68) storeScalar %v2
+(73) pop
+(74) beginCatch 1
+(79) push 1
+(84) loadScalar %v1
+(89) loadScalar %v2
+(94) invokeStk 3
+(99) endCatch
+(100) jump +49
+(105) pushResult
+(106) pushReturnOpts
+(107) pushReturnCode
+(108) endCatch
+(109) push 2
+(114) eq
+(115) jumpFalse +16
+(120) push 3
+(125) loadScalar %v4
+(130) dictPut
+(131) swap
+(132) returnStk
+(133) jump +16
+(138) loadScalar %v4
+(143) loadScalar %v3
+(148) returnStk
+(149) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) endCatch
+(21) jump +150
+(26) pushReturnCode
+(27) pushResult
+(28) pushReturnOpts
+(29) endCatch
+(30) storeScalar %v2
+(35) pop
+(36) storeScalar %v1
+(41) pop
+(42) jumpTableNum 0
+(47) jump +113
+(52) beginCatch 1
+(57) push 1
+(62) invokeStk 1
+(67) endCatch
+(68) jump +103
+(73) pushResult
+(74) pushReturnOpts
+(75) pushReturnCode
+(76) endCatch
+(77) push 2
+(82) eq
+(83) jumpFalse +16
+(88) push 3
+(93) loadScalar %v2
+(98) dictPut
+(99) swap
+(100) returnStk
+(101) jump +70
+(106) beginCatch 2
+(111) push 4
+(116) invokeStk 1
+(121) endCatch
+(122) jump +49
+(127) pushResult
+(128) pushReturnOpts
+(129) pushReturnCode
+(130) endCatch
+(131) push 2
+(136) eq
+(137) jumpFalse +16
+(142) push 3
+(147) loadScalar %v2
+(152) dictPut
+(153) swap
+(154) returnStk
+(155) jump +16
+(160) loadScalar %v2
+(165) loadScalar %v1
+(170) returnStk
+(171) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) endCatch
+(21) jump +187
+(26) pushReturnCode
+(27) pushResult
+(28) pushReturnOpts
+(29) endCatch
+(30) storeScalar %v4
+(35) pop
+(36) storeScalar %v3
+(41) pop
+(42) jumpTableNum 0
+(47) jump +150
+(52) loadScalar %v3
+(57) storeScalar %v1
+(62) pop
+(63) jump +10
+(68) jump +5
+(73) beginCatch 1
+(78) push 1
+(83) invokeStk 1
+(88) endCatch
+(89) jump +119
+(94) pushResult
+(95) pushReturnOpts
+(96) pushReturnCode
+(97) endCatch
+(98) push 2
+(103) eq
+(104) jumpFalse +16
+(109) push 3
+(114) loadScalar %v4
+(119) dictPut
+(120) swap
+(121) returnStk
+(122) jump +86
+(127) loadScalar %v3
+(132) storeScalar %v2
+(137) pop
+(138) beginCatch 2
+(143) push 4
+(148) loadScalar %v2
+(153) invokeStk 2
+(158) endCatch
+(159) jump +49
+(164) pushResult
+(165) pushReturnOpts
+(166) pushReturnCode
+(167) endCatch
+(168) push 2
+(173) eq
+(174) jumpFalse +16
+(179) push 3
+(184) loadScalar %v4
+(189) dictPut
+(190) swap
+(191) returnStk
+(192) jump +16
+(197) loadScalar %v4
+(202) loadScalar %v3
+(207) returnStk
+(208) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) endCatch
+(21) jump +269
+(26) pushReturnCode
+(27) pushResult
+(28) pushReturnOpts
+(29) endCatch
+(30) storeScalar %v3
+(35) pop
+(36) storeScalar %v2
+(41) pop
+(42) jumpTableNum 0
+(47) jump +232
+(52) loadScalar %v2
+(57) storeScalar %v1
+(62) pop
+(63) beginCatch 1
+(68) startCommand +28 1
+(77) push 1
+(82) push 2
+(87) returnImm +0 1
+(96) endCatch
+(97) jump +193
+(102) pushResult
+(103) pushReturnOpts
+(104) pushReturnCode
+(105) endCatch
+(106) push 1
+(111) eq
+(112) jumpFalse +16
+(117) push 3
+(122) loadScalar %v3
+(127) dictPut
+(128) swap
+(129) returnStk
+(130) jump +160
+(135) beginCatch 2
+(140) startCommand +28 1
+(149) push 4
+(154) push 5
+(159) returnImm +0 1
+(168) endCatch
+(169) jump +121
+(174) pushResult
+(175) pushReturnOpts
+(176) pushReturnCode
+(177) endCatch
+(178) push 1
+(183) eq
+(184) jumpFalse +16
+(189) push 3
+(194) loadScalar %v3
+(199) dictPut
+(200) swap
+(201) returnStk
+(202) jump +88
+(207) beginCatch 3
+(212) startCommand +28 1
+(221) push 6
+(226) push 7
+(231) returnImm +0 1
+(240) endCatch
+(241) jump +49
+(246) pushResult
+(247) pushReturnOpts
+(248) pushReturnCode
+(249) endCatch
+(250) push 1
+(255) eq
+(256) jumpFalse +16
+(261) push 3
+(266) loadScalar %v3
+(271) dictPut
+(272) swap
+(273) returnStk
+(274) jump +16
+(279) loadScalar %v3
+(284) loadScalar %v2
+(289) returnStk
+(290) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) endCatch
+(21) jump +52
+(26) pushReturnCode
+(27) pushResult
+(28) pushReturnOpts
+(29) endCatch
+(30) storeScalar %v2
+(35) pop
+(36) storeScalar %v1
+(41) pop
+(42) jumpTableNum 0
+(47) jump +15
+(52) push 1
+(57) jump +16
+(62) loadScalar %v2
+(67) loadScalar %v1
+(72) returnStk
+(73) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) push 1
+(25) swap
+(26) jump +7
+(31) pushReturnCode
+(32) pushResult
+(33) pushReturnOpts
+(34) endCatch
+(35) storeScalar %v4
+(40) pop
+(41) storeScalar %v3
+(46) pop
+(47) jumpTableNum 0
+(52) jump +145
+(57) loadScalar %v3
+(62) storeScalar %v1
+(67) pop
+(68) beginCatch 1
+(73) push 2
+(78) loadScalar %v1
+(83) invokeStk 2
+(88) endCatch
+(89) jump +119
+(94) pushResult
+(95) pushReturnOpts
+(96) pushReturnCode
+(97) endCatch
+(98) push 3
+(103) eq
+(104) jumpFalse +16
+(109) push 4
+(114) loadScalar %v4
+(119) dictPut
+(120) swap
+(121) returnStk
+(122) jump +86
+(127) loadScalar %v3
+(132) storeScalar %v2
+(137) pop
+(138) beginCatch 2
+(143) push 5
+(148) loadScalar %v2
+(153) invokeStk 2
+(158) endCatch
+(159) jump +49
+(164) pushResult
+(165) pushReturnOpts
+(166) pushReturnCode
+(167) endCatch
+(168) push 3
+(173) eq
+(174) jumpFalse +16
+(179) push 4
+(184) loadScalar %v4
+(189) dictPut
+(190) swap
+(191) returnStk
+(192) jump +16
+(197) loadScalar %v4
+(202) loadScalar %v3
+(207) returnStk
+(208) done
+--
+(0) push 0
+(5) loadScalar %v0
+(10) invokeStk 2
+(15) done
+--
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) push 4
+(25) push 5
+(30) invokeStk 6
+(35) done
+--
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) push 4
+(25) push 5
+(30) invokeStk 6
+(35) done
+=== try-trap
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) pop
+(26) push 0
+(31) push 4
+(36) push 2
+(41) push 5
+(46) invokeStk 4
+(51) pop
+(52) push 0
+(57) push 6
+(62) push 2
+(67) push 7
+(72) invokeStk 4
+(77) pop
+(78) push 0
+(83) push 8
+(88) push 2
+(93) push 9
+(98) invokeStk 4
+(103) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) endCatch
+(21) jump +146
+(26) pushReturnCode
+(27) pushResult
+(28) pushReturnOpts
+(29) endCatch
+(30) storeScalar %v3
+(35) pop
+(36) storeScalar %v2
+(41) pop
+(42) dup
+(43) push 1
+(48) eq
+(49) jumpFalse +106
+(54) loadScalar %v3
+(59) push 2
+(64) dictGet 1
+(69) push 3
+(74) errorPrefixEq 2
+(79) jumpFalse +76
+(84) pop
+(85) loadScalar %v2
+(90) storeScalar %v1
+(95) pop
+(96) beginCatch 1
+(101) push 4
+(106) loadScalar %v1
+(111) invokeStk 2
+(116) endCatch
+(117) jump +50
+(122) pushResult
+(123) pushReturnOpts
+(124) pushReturnCode
+(125) endCatch
+(126) push 5
+(131) eq
+(132) jumpFalse +16
+(137) push 6
+(142) loadScalar %v3
+(147) dictPut
+(148) swap
+(149) returnStk
+(150) jump +17
+(155) pop
+(156) loadScalar %v3
+(161) loadScalar %v2
+(166) returnStk
+(167) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) endCatch
+(21) jump +189
+(26) pushReturnCode
+(27) pushResult
+(28) pushReturnOpts
+(29) endCatch
+(30) storeScalar %v3
+(35) pop
+(36) storeScalar %v2
+(41) pop
+(42) dup
+(43) push 1
+(48) eq
+(49) jumpFalse +52
+(54) loadScalar %v3
+(59) push 2
+(64) dictGet 1
+(69) push 3
+(74) errorPrefixEq 1
+(79) jumpFalse +22
+(84) pop
+(85) loadScalar %v2
+(90) storeScalar %v1
+(95) pop
+(96) jump +48
+(101) dup
+(102) push 4
+(107) eq
+(108) jumpFalse +90
+(113) loadScalar %v3
+(118) push 2
+(123) dictGet 1
+(128) push 5
+(133) errorPrefixEq 1
+(138) jumpFalse +60
+(143) pop
+(144) beginCatch 1
+(149) push 6
+(154) invokeStk 1
+(159) endCatch
+(160) jump +50
+(165) pushResult
+(166) pushReturnOpts
+(167) pushReturnCode
+(168) endCatch
+(169) push 7
+(174) eq
+(175) jumpFalse +16
+(180) push 8
+(185) loadScalar %v3
+(190) dictPut
+(191) swap
+(192) returnStk
+(193) jump +17
+(198) pop
+(199) loadScalar %v3
+(204) loadScalar %v2
+(209) returnStk
+(210) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) endCatch
+(21) jump +280
+(26) pushReturnCode
+(27) pushResult
+(28) pushReturnOpts
+(29) endCatch
+(30) storeScalar %v3
+(35) pop
+(36) storeScalar %v2
+(41) pop
+(42) dup
+(43) push 1
+(48) eq
+(49) jumpFalse +106
+(54) loadScalar %v3
+(59) push 2
+(64) dictGet 1
+(69) push 3
+(74) errorPrefixEq 2
+(79) jumpFalse +76
+(84) pop
+(85) loadScalar %v2
+(90) storeScalar %v1
+(95) pop
+(96) beginCatch 1
+(101) push 4
+(106) loadScalar %v1
+(111) invokeStk 2
+(116) endCatch
+(117) jump +184
+(122) pushResult
+(123) pushReturnOpts
+(124) pushReturnCode
+(125) endCatch
+(126) push 5
+(131) eq
+(132) jumpFalse +16
+(137) push 6
+(142) loadScalar %v3
+(147) dictPut
+(148) swap
+(149) returnStk
+(150) jump +151
+(155) dup
+(156) push 7
+(161) eq
+(162) jumpFalse +60
+(167) pop
+(168) beginCatch 2
+(173) push 8
+(178) invokeStk 1
+(183) endCatch
+(184) jump +117
+(189) pushResult
+(190) pushReturnOpts
+(191) pushReturnCode
+(192) endCatch
+(193) push 5
+(198) eq
+(199) jumpFalse +16
+(204) push 6
+(209) loadScalar %v3
+(214) dictPut
+(215) swap
+(216) returnStk
+(217) jump +84
+(222) dup
+(223) push 9
+(228) eq
+(229) jumpFalse +60
+(234) pop
+(235) beginCatch 3
+(240) push 10
+(245) invokeStk 1
+(250) endCatch
+(251) jump +50
+(256) pushResult
+(257) pushReturnOpts
+(258) pushReturnCode
+(259) endCatch
+(260) push 5
+(265) eq
+(266) jumpFalse +16
+(271) push 6
+(276) loadScalar %v3
+(281) dictPut
+(282) swap
+(283) returnStk
+(284) jump +17
+(289) pop
+(290) loadScalar %v3
+(295) loadScalar %v2
+(300) returnStk
+(301) done
+--
+(0) beginCatch 0
+(5) push 0
+(10) loadScalar %v0
+(15) invokeStk 2
+(20) endCatch
+(21) storeScalar %v2
+(26) pop
+(27) push 1
+(32) storeScalar %v3
+(37) pop
+(38) jump +236
+(43) pushReturnCode
+(44) pushResult
+(45) pushReturnOpts
+(46) endCatch
+(47) storeScalar %v3
+(52) pop
+(53) storeScalar %v2
+(58) pop
+(59) dup
+(60) push 2
+(65) eq
+(66) jumpFalse +126
+(71) loadScalar %v3
+(76) push 3
+(81) dictGet 1
+(86) push 4
+(91) errorPrefixEq 2
+(96) jumpFalse +96
+(101) pop
+(102) beginCatch 1
+(107) loadScalar %v2
+(112) storeScalar %v1
+(117) pop
+(118) push 5
+(123) loadScalar %v1
+(128) invokeStk 2
+(133) push 6
+(138) pushReturnOpts
+(139) reverse 3
+(144) jump +8
+(149) pushReturnOpts
+(150) pushReturnCode
+(151) pushResult
+(152) endCatch
+(153) storeScalar %v2
+(158) pop
+(159) push 7
+(164) eq
+(165) jumpFalse +16
+(170) push 8
+(175) loadScalar %v3
+(180) dictPut
+(181) storeScalar %v3
+(186) pop
+(187) jump +87
+(192) dup
+(193) push 9
+(198) eq
+(199) jumpFalse +74
+(204) pop
+(205) beginCatch 2
+(210) push 10
+(215) invokeStk 1
+(220) push 6
+(225) pushReturnOpts
+(226) reverse 3
+(231) jump +8
+(236) pushReturnOpts
+(237) pushReturnCode
+(238) pushResult
+(239) endCatch
+(240) storeScalar %v2
+(245) pop
+(246) push 7
+(251) eq
+(252) jumpFalse +16
+(257) push 8
+(262) loadScalar %v3
+(267) dictPut
+(268) storeScalar %v3
+(273) pop
+(274) beginCatch 3
+(279) push 11
+(284) invokeStk 1
+(289) endCatch
+(290) pop
+(291) jump +43
+(296) pushResult
+(297) pushReturnOpts
+(298) pushReturnCode
+(299) endCatch
+(300) push 7
+(305) eq
+(306) jumpFalse +16
+(311) push 8
+(316) loadScalar %v3
+(321) dictPut
+(322) storeScalar %v3
+(327) pop
+(328) storeScalar %v2
+(333) pop
+(334) loadScalar %v3
+(339) loadScalar %v2
+(344) returnStk
+(345) done
 === unset-array
 (0) push 0
 (5) push 1

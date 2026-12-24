@@ -321,6 +321,39 @@ fn string_compiles(shape: &InvocationShape) -> bool {
     }
 }
 
+/// The code a release's `TclCompileTryCmd` generates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TryCompilation {
+    /// 8.6 and 9.0 (`IssueTry*Instructions`): each handler tests the code in
+    /// turn, and a `trap` compares `listRangeImm` of the error code.
+    Chain,
+    /// 9.1: a `try` without a `trap` dispatches through `jumpTableNum`
+    /// (`IssueTryTraplessClauses*Instructions`), a `trap` compares with
+    /// `errorPrefixEq`, and an empty `finally` or handler script is dropped.
+    Table,
+}
+
+impl TryCompilation {
+    /// Whether the handlers of a `try` are the arms of a numeric jump table:
+    /// 9.1 builds one whatever their number, and never with a `trap`
+    /// (`anyTrapClauses` in `TclCompileTryCmd`).
+    #[must_use]
+    pub const fn dispatches_through_table(self, any_trap: bool) -> bool {
+        matches!(self, Self::Table) && !any_trap
+    }
+}
+
+/// How `version` compiles `try`; `None` before 8.6, which has no such
+/// command.
+#[must_use]
+pub const fn try_compilation(version: TclVersion) -> Option<TryCompilation> {
+    match version {
+        TclVersion::V8_4 | TclVersion::V8_5 => None,
+        TclVersion::V8_6 | TclVersion::V9_0 => Some(TryCompilation::Chain),
+        TclVersion::V9_1 => Some(TryCompilation::Table),
+    }
+}
+
 /// Whether `version` evaluates the script an invocation of `command` runs
 /// with `script_words` words directly, as `Tcl_EvalEx` does, rather than
 /// compiling it: so each command of the script is looked up, and each script

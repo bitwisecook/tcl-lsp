@@ -232,6 +232,7 @@ impl CodegenCtx<'_> {
                 SubstPart::Lit(t) => self.push_lit_exact(t),
                 SubstPart::EscapedLit(t) => self.push_escaped_word(t),
                 SubstPart::Var(name) => self.load_var(name),
+                SubstPart::BracedElement(name) => self.load_braced_var(name),
                 SubstPart::Cmd(cmd_text) => {
                     let at = word[searched..].find(cmd_text).map(|at| searched + at);
                     searched = at.map_or(searched, |at| at + cmd_text.len());
@@ -526,9 +527,15 @@ impl CodegenCtx<'_> {
             }
 
             ExprNode::Var { text, name, .. } => {
-                let var_ref = tcl_lexer::whole_var_ref(text, self.lexer_config())
+                let extent = tcl_lexer::whole_var_ref(text, self.lexer_config());
+                let var_ref = extent
+                    .as_ref()
                     .map_or(name.as_str(), |extent| extent.variable_in(text));
-                self.load_var(var_ref);
+                if extent.as_ref().is_some_and(|extent| extent.braced) {
+                    self.load_braced_var(var_ref);
+                } else {
+                    self.load_var(var_ref);
+                }
                 false
             }
 
@@ -566,9 +573,11 @@ impl CodegenCtx<'_> {
 
             ExprNode::Raw { text } => {
                 if let Some(var_name) = parse_simple_var_ref(text, self.braced_var) {
-                    self.load_var(var_name);
+                    self.load_braced_var(var_name);
                 } else {
-                    self.push_lit(text);
+                    // Text that does not parse: the runtime reports it, before
+                    // any substitution in it is made (#3396).
+                    self.push_lit_verbatim(text);
                     self.emit(Op::EXPR_STK, vec![]);
                     return false;
                 }

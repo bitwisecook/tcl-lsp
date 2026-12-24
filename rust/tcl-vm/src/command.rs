@@ -1560,6 +1560,8 @@ fn return_option_error(
 }
 
 /// The merged `-code` and `-level` words, each validated as C does.
+/// `-code return` is a normal completion one level further out
+/// (`TclMergeReturnOptions`).
 fn return_code_and_level(
     code_word: Option<&Value>,
     level_word: Option<&Value>,
