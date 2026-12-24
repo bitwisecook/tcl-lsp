@@ -1,0 +1,40 @@
+P proc p {} {array set a {1 x}; set k 1; return -code ok $a([expr {$k}]); return $k}
+  8.4 tcl=[x] v227/tcl=[can't read "k": no such variable] prC6/tcl=[can't read "k": no such variable] ei/tclR=[can't read "k": no such variable] ei/tclY=[can't read "k": no such variable]
+  8.5 tcl=[x] v227/tcl=[can't read "k": no such variable] prC6/tcl=[can't read "k": no such variable] ei/tclR=[can't read "k": no such variable] ei/tclY=[can't read "k": no such variable]
+  8.6 tcl=[x] v227/tcl=[can't read "k": no such variable] prC6/tcl=[can't read "k": no such variable] ei/tclR=[can't read "k": no such variable] ei/tclY=[can't read "k": no such variable]
+  9.0 tcl=[x] v227/tcl=[can't read "k": no such variable] prC6/tcl=[can't read "k": no such variable] ei/tclR=[can't read "k": no such variable] ei/tclY=[can't read "k": no such variable]
+  9.1 tcl=[x] v227/tcl=[can't read "k": no such variable] prC6/tcl=[can't read "k": no such variable] ei/tclR=[can't read "k": no such variable] ei/tclY=[can't read "k": no such variable]
+proc p {} {array set a {1 x}; ; return -code ok $a([expr {$k}]); return 1}
+puts [p]
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O109  Eliminate dead store
+# O100  Fold return of constant variable
+Q proc p {} {set a(1) x; set k 1; return -code ok $a([expr {$k}]); puts $k}
+  8.4 tcl=[x] v227/tcl=[ok] prC6/tcl=[ok] ei/tclR=[ok] ei/tclY=[ok]
+  8.5 tcl=[x] v227/tcl=[ok] prC6/tcl=[ok] ei/tclR=[ok] ei/tclY=[ok]
+  8.6 tcl=[x] v227/tcl=[ok] prC6/tcl=[ok] ei/tclR=[ok] ei/tclY=[ok]
+  9.0 tcl=[x] v227/tcl=[ok] prC6/tcl=[ok] ei/tclR=[ok] ei/tclY=[ok]
+  9.1 tcl=[x] v227/tcl=[ok] prC6/tcl=[ok] ei/tclR=[ok] ei/tclY=[ok]
+T proc p {k} {array set a {1 x}; set k 1; return -code ok $a([expr {$k}]); return $k}
+  8.4 tcl=[x] v227/tcl=[can't read "a(5)": no such element in array] prC6/tcl=[can't read "a(5)": no such element in array] ei/tclR=[can't read "a(5)": no such element in array] ei/tclY=[can't read "a(5)": no such element in array]
+  8.5 tcl=[x] v227/tcl=[can't read "a(5)": no such element in array] prC6/tcl=[can't read "a(5)": no such element in array] ei/tclR=[can't read "a(5)": no such element in array] ei/tclY=[can't read "a(5)": no such element in array]
+  8.6 tcl=[x] v227/tcl=[can't read "a(5)": no such element in array] prC6/tcl=[can't read "a(5)": no such element in array] ei/tclR=[can't read "a(5)": no such element in array] ei/tclY=[can't read "a(5)": no such element in array]
+  9.0 tcl=[x] v227/tcl=[can't read "a(5)": no such element in array] prC6/tcl=[can't read "a(5)": no such element in array] ei/tclR=[can't read "a(5)": no such element in array] ei/tclY=[can't read "a(5)": no such element in array]
+  9.1 tcl=[x] v227/tcl=[can't read "a(5)": no such element in array] prC6/tcl=[can't read "a(5)": no such element in array] ei/tclR=[can't read "a(5)": no such element in array] ei/tclY=[can't read "a(5)": no such element in array]
+U proc p {} {array set a {1 x}; set k 1; return -code ok $a($k); return $k}
+  8.4 tcl=[x] v227/tcl=[ok] prC6/tcl=[ok] ei/tclR=[ok] ei/tclY=[ok]
+  8.5 tcl=[x] v227/tcl=[ok] prC6/tcl=[ok] ei/tclR=[ok] ei/tclY=[ok]
+  8.6 tcl=[x] v227/tcl=[ok] prC6/tcl=[ok] ei/tclR=[ok] ei/tclY=[ok]
+  9.0 tcl=[x] v227/tcl=[ok] prC6/tcl=[ok] ei/tclR=[ok] ei/tclY=[ok]
+  9.1 tcl=[x] v227/tcl=[ok] prC6/tcl=[ok] ei/tclR=[ok] ei/tclY=[ok]
+W proc p {} {array set a {1 x}; set k 1; return $a([expr {$k}]); return $k}
+  8.4 tcl=[x] v227/tcl=[can't read "k": no such variable] prC6/tcl=[can't read "k": no such variable] ei/tclR=[can't read "k": no such variable] ei/tclY=[ok]
+  8.5 tcl=[x] v227/tcl=[can't read "k": no such variable] prC6/tcl=[can't read "k": no such variable] ei/tclR=[can't read "k": no such variable] ei/tclY=[ok]
+  8.6 tcl=[x] v227/tcl=[can't read "k": no such variable] prC6/tcl=[can't read "k": no such variable] ei/tclR=[can't read "k": no such variable] ei/tclY=[ok]
+  9.0 tcl=[x] v227/tcl=[can't read "k": no such variable] prC6/tcl=[can't read "k": no such variable] ei/tclR=[can't read "k": no such variable] ei/tclY=[ok]
+  9.1 tcl=[x] v227/tcl=[can't read "k": no such variable] prC6/tcl=[can't read "k": no such variable] ei/tclR=[can't read "k": no such variable] ei/tclY=[ok]
+
+[exited with code 1]
