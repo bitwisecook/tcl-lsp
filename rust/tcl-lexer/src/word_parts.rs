@@ -376,10 +376,14 @@ fn body_of(parts: Vec<SpannedPart<'_>>) -> WordBody<'_> {
 /// [`MISSING_QUOTE`].
 ///
 /// The one place the `missing "` spelling is decided. Delegates the search to
-/// [`close_quote_offset`], which steps over `\X` pairs and complete `[…]`
-/// substitutions so a `"` inside either does not close the word.
-pub fn quoted_word_close(source: &str, open_quote: usize) -> Result<usize, &'static str> {
-    close_quote_offset(source, open_quote).ok_or(MISSING_QUOTE)
+/// [`close_quote_offset`], which steps over `\X` pairs, variable references and
+/// complete `[…]` substitutions so a `"` inside any does not close the word.
+pub fn quoted_word_close(
+    source: &str,
+    open_quote: usize,
+    config: LexerConfig,
+) -> Result<usize, &'static str> {
+    close_quote_offset(source, open_quote, config).ok_or(MISSING_QUOTE)
 }
 
 /// Scan the `$`-reference at `src[at]`, leaving any array index as raw source.
@@ -1374,10 +1378,19 @@ mod tests {
 
     #[test]
     fn quoted_word_close_reports_missing_quote() {
-        assert_eq!(quoted_word_close("\"abc\" rest", 0), Ok(4));
-        assert_eq!(quoted_word_close("\"abc", 0), Err(MISSING_QUOTE));
+        assert_eq!(
+            quoted_word_close("\"abc\" rest", 0, LexerConfig::default()),
+            Ok(4)
+        );
+        assert_eq!(
+            quoted_word_close("\"abc", 0, LexerConfig::default()),
+            Err(MISSING_QUOTE)
+        );
         // A `"` inside a complete `[…]` of the word does not close it.
-        assert_eq!(quoted_word_close("\"a[foo \"b\"]c\"", 0), Ok(12));
+        assert_eq!(
+            quoted_word_close("\"a[foo \"b\"]c\"", 0, LexerConfig::default()),
+            Ok(12)
+        );
     }
 
     /// A fault's term is the innermost construct that failed, which tclsh

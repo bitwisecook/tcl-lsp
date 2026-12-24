@@ -798,7 +798,7 @@ const EXPR_F5_TCL: ExprGrammar = ExprGrammar {
     precedence: F5_TCL_PRECEDENCE,
     // BIG-IP 21.1 groups `!` and its word spelling `not` before `contains`
     // and `starts_with` (bigip-irule-parser-measurements.md, §4a).
-    measured_word_comparison_prefixes: &["!"],
+    measured_word_comparison_prefixes: &["!", "~", "-", "+"],
     symbolic_operators: &[],
     mathfuncs: tcl_set(Release::TCL_8_4),
     arity: ExprArity::Concatenating,

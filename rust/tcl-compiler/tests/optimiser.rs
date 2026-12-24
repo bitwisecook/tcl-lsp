@@ -4067,3 +4067,17 @@ fn issue_3362_keep_the_code_after_a_for_step_that_jumps() {
         assert_c_tcl_round_trip(source, &optimised(source, TCL));
     }
 }
+
+/// Tcl stops at a command that never closes; a rewrite could close it.
+#[test]
+fn issue_3489_leave_a_script_that_ends_inside_a_word() {
+    for source in [
+        "puts a\nproc p {} {set l \"\\}\"; puts \"{$l\"; puts \"{}$l\"}\nputs b\n",
+        "proc p {} {set l x; puts \"{$l\"}\np\n",
+        "proc p {} {set l x; puts $l}\np\nputs [string length abc\n",
+    ] {
+        assert_eq!(optimised(source, TCL), source);
+    }
+    let continued = "proc p {} {set l x; puts $l}\np \\\n";
+    assert_ne!(optimised(continued, TCL), continued);
+}

@@ -6114,3 +6114,88 @@ fn symbols_of_one_computed_name_have_a_stable_order_3192() {
     assert!(names.is_sorted(), "{first}");
     assert_eq!(list(), first);
 }
+
+/// #3498: BIG-IP 21.1.0.4 refuses `proc p {n}{…}` at the top of a rule posted
+/// to iControl REST. A `${name}` or `\}` word does not end at its brace.
+#[test]
+fn minify_keeps_the_space_big_ip_needs_between_braces_3498() {
+    let source = "proc p {n} { return $n }\nwhen HTTP_REQUEST {\n    if {$x} {log local0. [call p 1]}\n    log local0. [list ${a-b} {x y}][list a\\} {x y}]\n}\n";
+    for tier in [&[][..], &["--compact"], &["--aggressive"]] {
+        let args = [
+            &["minify", "--dialect", "f5-irules", "--source", source],
+            tier,
+        ]
+        .concat();
+        let out = String::from_utf8(run_tcl(&args)).expect("utf-8 output");
+        assert!(out.contains("} {return $"), "{out}");
+        assert!(out.contains("if {$x}{log "), "{out}");
+        assert!(out.contains("[list ${a-b} {x y}]"), "{out}");
+        assert!(out.contains("[list a\\} {x y}]"), "{out}");
+    }
+}
+
+/// #3490: BIG-IP 21.1.0.4 refuses these words shortened, or reads them as
+/// something else, so every tier of `tcl minify` writes them whole. The words
+/// it does take shortened stay short.
+#[test]
+fn minify_keeps_the_irule_words_big_ip_compares_whole_3490() {
+    let minify = |tier: &[&str], body: &str| {
+        let source = format!("when HTTP_REQUEST {{\n    {body}\n}}\n");
+        let args = [
+            &["minify", "--dialect", "f5-irules", "--source", &source],
+            tier,
+        ]
+        .concat();
+        String::from_utf8(run_tcl(&args)).expect("utf-8 output")
+    };
+    let tiers: [&[&str]; 3] = [&[], &["--compact"], &["--aggressive"]];
+    for body in [
+        "class match -value -- a equals dg",
+        "class lookup a dg",
+        "class search -value dg equals a",
+        "class size dg",
+        "class exists dg",
+        "class startsearch dg",
+        "HTTP::header exists a",
+        "HTTP::header names",
+        "HTTP::header count",
+        "HTTP::header replace a b",
+        "HTTP::header remove a",
+        "HTTP::cookie exists a",
+        "HTTP::cookie value a",
+        "HTTP::cookie names",
+        "HTTP::uri -normalized",
+        "HTTP::path -normalized",
+        "HTTP::query -normalized",
+        "HTTP::respond 200 -version 1.1 content x noserver",
+        "LB::status pool p",
+        "trace vinfo s",
+        "lsearch -exact {a b} a",
+        "lsearch -glob {a b} a",
+        "lsearch -regexp {a b} a",
+        "log -noname local0. x",
+        "connect -timeout 100 -idle 30 -status st 192.0.2.1:80",
+        "send -timeout 100 -status st abc x",
+        "recv -timeout 100 -status st 10 abc",
+    ] {
+        for tier in tiers {
+            let out = minify(tier, body);
+            assert!(out.contains(body), "{tier:?} {body}: {out}");
+        }
+    }
+    for (body, short) in [
+        ("string length abc", "string le abc"),
+        ("info exists s", "info ex s"),
+        ("clock seconds", "clock se"),
+        ("array names a", "array na a"),
+        ("table lookup k", "table lo k"),
+        ("SSL::cipher name", "SSL::cipher n"),
+    ] {
+        for tier in tiers {
+            let out = minify(tier, body);
+            assert!(out.contains(short), "{tier:?} {body}: {out}");
+        }
+    }
+    let out = minify(&["--aggressive"], "lsort -integer {2 1}");
+    assert!(out.contains("lsort -int "), "{out}");
+}

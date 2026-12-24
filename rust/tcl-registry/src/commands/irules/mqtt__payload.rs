@@ -164,6 +164,7 @@ pub const fn spec() -> CommandSpec {
             ..BytePayloadSpec::DEFAULT
         }),
         data_collection: Some(MQTT_PAYLOAD),
+        prefix_matching: PrefixMatching::Strict,
         ..CommandSpec::DEFAULT
     }
 }

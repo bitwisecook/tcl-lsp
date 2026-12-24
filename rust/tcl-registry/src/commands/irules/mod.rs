@@ -1011,13 +1011,33 @@ mod xml__disable;
 mod xml__enable;
 mod xml__payload;
 
+use crate::abbrev::PrefixMatching;
 use crate::spec::CommandSpec;
 use crate::traits::Traits;
+use tcl_dialect::model::SpecSurface;
 
 /// Return all iRules command specifications.
 #[must_use]
 pub fn irules_command_specs() -> Vec<CommandSpec> {
-    IRULES_SPECS.to_vec()
+    let mut specs = IRULES_SPECS.to_vec();
+    specs.extend(
+        [
+            crate::commands::tcl::lsearch_::spec(),
+            crate::commands::tcl::trace::spec(),
+        ]
+        .map(checked_by_the_loader),
+    );
+    specs
+}
+
+/// A Tcl command whose keywords the rule loader compares whole: BIG-IP
+/// 21.1.0.4 refuses `lsearch -e` and `trace vi`, which Tcl 8.4 runs (#3490).
+fn checked_by_the_loader(spec: CommandSpec) -> CommandSpec {
+    CommandSpec {
+        surface: Some(SpecSurface::IRULES),
+        prefix_matching: PrefixMatching::Strict,
+        ..spec
+    }
 }
 
 /// Mark a registry spec as requiring the live HTTP transaction context.
