@@ -61,20 +61,25 @@ impl Analyser {
             .find(|candidate| candidate.name == method)
     }
 
-    /// Whether the document re-exports `method` on `class_q` or an ancestor: a
-    /// name a registry class keeps unexported, and so does not list.
+    /// Whether the document re-exports `method` below a registry class, which
+    /// lists only the methods it exports itself.
     pub(super) fn exports_unlisted_method(
         &self,
         class_q: &str,
         method: &str,
         hierarchy: Option<&ClassHierarchy>,
     ) -> bool {
-        hierarchy
-            .and_then(|hierarchy| hierarchy.mro_map.get(class_q))
-            .into_iter()
-            .flatten()
-            .filter_map(|ancestor| self.result.all_classes.get(ancestor))
-            .any(|class| class.exports.contains(method))
+        let Some(mro) = hierarchy.and_then(|hierarchy| hierarchy.mro_map.get(class_q)) else {
+            return false;
+        };
+        mro.iter().any(|ancestor| {
+            self.result
+                .all_classes
+                .get(ancestor)
+                .is_some_and(|class| class.exports.contains(method))
+        }) && mro
+            .iter()
+            .any(|ancestor| self.registry_class_methods(ancestor).is_some())
     }
 
     /// W308 or an arity error for a call on an instance of one registry class,

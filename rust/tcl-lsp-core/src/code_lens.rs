@@ -322,6 +322,11 @@ fn dynamic_anchor(source: &str, span: tcl_lexer::Span) -> bool {
         .is_some_and(tcl_syntax::naming::is_dynamic_word)
 }
 
+/// Whether a lens annotates a method, on either side of the class.
+fn names_method(qname: &str) -> bool {
+    qname.contains("::method::") || qname.contains("::classmethod::")
+}
+
 /// One lens per anchor range. A single statement can define several symbols
 /// at one name span — `foreach n {a b c} { proc ::$n … }` defines `a`, `b`
 /// and `c` there, and a class created in such a loop repeats each of its
@@ -338,7 +343,9 @@ fn coalesce_by_anchor(lenses: Vec<(CodeLens, usize)>) -> Vec<CodeLens> {
         if let Some(&i) = at.get(&key) {
             let merged = &mut out[i];
             merged.1 += count;
-            merged.0.fixed_title = true;
+            // One written `method m` that several classes share is a single
+            // reference target, so its lens still resolves to the call sites.
+            merged.0.fixed_title |= !(names_method(&merged.0.qname) && names_method(&lens.qname));
             merged.0.command_title = reference_count_title(merged.1);
             // Symbol tables are hash maps; pick the representative by name
             // so the lens data does not depend on iteration order.

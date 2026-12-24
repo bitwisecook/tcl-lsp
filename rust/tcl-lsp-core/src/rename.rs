@@ -1944,9 +1944,9 @@ fn rename_object_method(
         .into_iter()
         .flatten()
         .any(|other| other.def.name == new_name)
-        || analysis
-            .all_classes
-            .get(key)
+        || target
+            .class_object(analysis, source)
+            .and_then(|class_q| analysis.all_classes.get(&class_q))
             .is_some_and(|class| class.class_methods.contains_key(new_name))
     {
         return Err(refuse(format!(

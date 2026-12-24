@@ -365,6 +365,10 @@ pub(super) fn innermost_scope_is_callable(root: &Scope, byte_offset: u32) -> boo
     false
 }
 
+/// The scope name a `namespace eval` with a computed target is filed under,
+/// before the target word's offset.
+pub(super) const DYNAMIC_NAMESPACE_PREFIX: &str = "@dynns@";
+
 /// Whether the script at `byte_offset` runs in a namespace the source does not
 /// name: an `uplevel` into a caller, or a computed `namespace eval`.
 #[must_use]
@@ -374,7 +378,7 @@ pub(super) fn runs_in_unknown_namespace(root: &Scope, byte_offset: u32) -> bool 
     while let Some(child) = innermost_containing_child(cursor, byte_offset) {
         unknown = match child.kind {
             ScopeKind::Uplevel => child.name != "#0",
-            ScopeKind::Namespace => crate::naming::is_dynamic_word(&child.name),
+            ScopeKind::Namespace => child.name.starts_with(DYNAMIC_NAMESPACE_PREFIX),
             _ => unknown,
         };
         cursor = child;

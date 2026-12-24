@@ -3329,7 +3329,10 @@ impl Analyser {
         let scope_name = match resolved_dynamic {
             Some(resolved) => resolved,
             None if crate::naming::is_dynamic_word(&ns_name) => match arg_tokens.get(1) {
-                Some(tok) => self.mint_synthetic_offset_name("@dynns@", tok.span.start()),
+                Some(tok) => self.mint_synthetic_offset_name(
+                    super::scope::DYNAMIC_NAMESPACE_PREFIX,
+                    tok.span.start(),
+                ),
                 None => ns_name.clone(),
             },
             None => ns_name,

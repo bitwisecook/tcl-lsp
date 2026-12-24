@@ -112,12 +112,12 @@ use tcl_lsp_core::ilx_navigation as core_ilx;
 use tcl_lsp_core::implementation as core_implementation;
 use tcl_lsp_core::inlay_hints as core_inlay_hints;
 use tcl_lsp_core::linked_editing_range as core_linked_editing_range;
+use tcl_lsp_core::loop_names as core_loop_names;
 use tcl_lsp_core::minify as core_minify;
 use tcl_lsp_core::namespace_rename as core_namespace_rename;
 use tcl_lsp_core::namespace_symbol as core_namespace_symbol;
 use tcl_lsp_core::package_resolver::PackageResolver;
 use tcl_lsp_core::references as core_references;
-use tcl_lsp_core::loop_names as core_loop_names;
 use tcl_lsp_core::rename as core_rename;
 use tcl_lsp_core::rename_safety as core_rename_safety;
 use tcl_lsp_core::selection_range as core_selection_range;
@@ -14664,7 +14664,11 @@ impl Backend {
             message: format!("definition worker panicked: {err}").into(),
             data: None,
         })?;
-        if !in_doc.is_empty() {
+        let elsewhere = !in_doc.is_empty()
+            && self
+                .class_call_reaches_another_class(uri, &doc.text, &analysis, pos)
+                .await;
+        if !in_doc.is_empty() && !elsewhere {
             // Resolved within the current document — but a class-side member
             // dispatch must still honour the *workspace* visibility union
             // before that answer stands.  The declaring document's own
@@ -16511,6 +16515,33 @@ impl Backend {
         index.class_member_dispatch_suppressed(&class_q, &method, access)
     }
 
+    /// Whether the class command at the cursor (`Kid make`) is, once the whole
+    /// workspace is read, a different class from the one this document alone
+    /// suggests: inside `namespace eval other`, another file's `::other::Kid`
+    /// is found before this file's `::Kid`.
+    async fn class_call_reaches_another_class(
+        &self,
+        uri: &Uri,
+        source: &str,
+        analysis: &AnalysisResult,
+        pos: Position,
+    ) -> bool {
+        let Some((local, _, true, _)) =
+            core_rename::method_target_with_access(source, pos.line, pos.character, analysis)
+        else {
+            return false;
+        };
+        let index = self.workspace_index.read().await;
+        core_rename::method_target_with_access_in_workspace(
+            source,
+            pos.line,
+            pos.character,
+            analysis,
+            Some((&index, uri.as_str())),
+        )
+        .is_some_and(|(class_q, ..)| class_q != local)
+    }
+
     async fn resolve_method_target(
         &self,
         uri: &Uri,
@@ -17671,6 +17702,18 @@ impl Backend {
         is_classmethod: bool,
         dialect: &'static tcl_dialect::DialectProfile,
     ) -> Vec<Location> {
+        // An inherited call references the declaration it enters.
+        let declaring = {
+            let index = self.workspace_index.read().await;
+            let access = core_workspace_index::MethodAccess::Internal;
+            let chain = if is_classmethod {
+                index.class_method_dispatch_chain(seed_class, method, access)
+            } else {
+                index.method_dispatch_chain(seed_class, method, access)
+            };
+            chain.first().map(|class| class.qualified_name.clone())
+        };
+        let seed_class = declaring.as_deref().unwrap_or(seed_class);
         let family = self
             .method_family_by_document(dialect, seed_class, method, is_classmethod)
             .await;

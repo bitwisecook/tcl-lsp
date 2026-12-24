@@ -125,6 +125,9 @@ mod issue2602_my_completion;
 mod issue2613_foreign_classes;
 #[path = "e2e/issue2992_ensembles.rs"]
 mod issue2992_ensembles;
+/// Issues #2994, #3007 and #3139 — one `TclOO` method target for every feature.
+#[path = "e2e/issue2994_tcloo_targets.rs"]
+mod issue2994_tcloo_targets;
 #[path = "e2e/issue3109_import_lifetime.rs"]
 mod issue3109_import_lifetime;
 #[path = "e2e/issue3110_failed_rename.rs"]

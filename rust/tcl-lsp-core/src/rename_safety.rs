@@ -197,6 +197,7 @@ pub fn method_rename_hazard(
     line_index: &LineIndex,
 ) -> Option<RenameRefusal> {
     computed_member_declaration(source, analysis, target, line_index)
+        .or_else(|| replaces_object_method(source, analysis, target, line_index))
         .or_else(|| unlocatable_member_reference(source, dialect, analysis, target, line_index))
         .or_else(|| renamed_member_would_abort(source, analysis, target, line_index))
         .or_else(|| dispatch_hazard(source, dialect, analysis, target, line_index))
@@ -232,6 +233,39 @@ fn computed_member_declaration(
         source,
         line_index,
         Some(span),
+    ))
+}
+
+/// The new name is already a method installed on the class's own object by
+/// `oo::objdefine C method …`; both live in one table, so one replaces the other.
+fn replaces_object_method(
+    source: &str,
+    analysis: &AnalysisResult,
+    target: MethodRenameTarget<'_>,
+    line_index: &LineIndex,
+) -> Option<RenameRefusal> {
+    if !target.is_classmethod {
+        return None;
+    }
+    let class_q = target.family.iter().find(|class_q| {
+        crate::workspace_index::class_object_method_names(analysis, class_q)
+            .iter()
+            .any(|name| name == target.new_name)
+    })?;
+    Some(RenameRefusal::new(
+        format!(
+            "`{new}` is already a method of the object `{class_q}`; renaming `{method}` to it \
+             would replace that method",
+            new = target.new_name,
+            method = target.method,
+        ),
+        source,
+        line_index,
+        analysis
+            .all_classes
+            .get(class_q)
+            .and_then(|class| class.class_methods.get(target.method))
+            .map(|m| m.name_span),
     ))
 }
 

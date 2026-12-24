@@ -2411,7 +2411,7 @@ fn class_side_intercepts(class: &WorkspaceClass) -> bool {
 /// The sorted names of the `oo::objdefine` methods `analysis` files under
 /// `class_q` or one of its relative spellings, for
 /// [`WorkspaceClass::object_methods`].
-fn class_object_method_names(analysis: &AnalysisResult, class_q: &str) -> Vec<String> {
+pub(crate) fn class_object_method_names(analysis: &AnalysisResult, class_q: &str) -> Vec<String> {
     let spellings = std::iter::once(class_q).chain(
         class_q
             .match_indices("::")
