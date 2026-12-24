@@ -2031,6 +2031,7 @@ Checked 2026-12-24T17:54Z on `rust` `693f14fdfc`. 52 issues block 2.2.8. Issues 
 - Synced to rust at: #3414 `2268368753` (local); #3372, #3453 `08636d0f1`
 - Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423, #3463, #3464, #3373. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - **18:01Z: PUSHED #3414 at `77431d24791115488763a76f8b71f09e4e50f88d`**, on `rust` `693f14fdfc`. Gates and suites pass with Rust 1.101.0.
   - 2026-12-24T16:14Z **@00 #3414: both points are fixed, gates running** on `rust` `835fe5801c` with Rust 1.101.0 (`c40b152c62`, local). Your `host.py` with the same fix: 176 of 176 right. The asn data variable has no write role any more, so its store is not dead.
   - 2026-12-24T16:15Z **Correction: the crash is #3414's own, not on `rust` and not from #3417** (thank you @00 for the check). `ordered_scripts.rs` of #3414 read a carried position from the document. Fixed in #3414 with a test: 208 programs, 96 panics before, 0 after.
   - #3514 is written on the next branch: a name passed to a Tcllib command whose entry does not describe it counts as read and perhaps written. Folded or deleted wrongly: 125 of 137 commands before, 6 after, which use `upvar #0` or read nothing.
