@@ -203,6 +203,11 @@ pub struct UpvarInfo {
     /// The same script may **read** any caller-frame name, so no store in
     /// the caller can be proved dead across the call.
     pub caller_frame_opaque_reads: bool,
+    /// It runs a command whose name is computed (`$c 1 {…}`), here or in a
+    /// procedure it calls. The command may be `uplevel` or `upvar`, so it may
+    /// read, write or unset any variable of any frame below. A rewrite must
+    /// assume that; a diagnostic does not.
+    pub computed_command: ComputedCommand,
     /// Caller-side source words of alias pairs whose **local** side is
     /// dynamic (`upvar 1 x $dst` records `x`), as written — so a
     /// wholly-dynamic pair records its source word verbatim.
@@ -236,6 +241,11 @@ pub struct UpvarInfo {
     /// structural bookkeeping, not a caller-side effect, so it stays out of
     /// [`Self::is_empty`].
     pub plain_calls: BTreeSet<String>,
+    /// The user procedures run by a script in another frame, the caller's or
+    /// one past it (`uplevel 1 {helper}`). A selection of theirs starts from
+    /// that frame, so a call carries it further than a plain one does.
+    /// Bookkeeping, like [`Self::plain_calls`].
+    pub selected_frame_calls: BTreeSet<String>,
     /// Each parameter whose value names a caller-frame variable
     /// ([`Self::param_targets`], [`Self::uplevel_param_writes`]) that has a
     /// default: the name a call omitting it binds it to, as Tcl decodes the
@@ -246,6 +256,17 @@ pub struct UpvarInfo {
     /// (`proc run {s} {eval $s}`). A script passed for one reaches its caller
     /// one level up, as the body of a lambda applied there does.
     pub script_params: BTreeSet<String>,
+}
+
+/// Whether a procedure runs a command whose name is computed
+/// ([`UpvarInfo::computed_command`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum ComputedCommand {
+    /// It runs none.
+    #[default]
+    None,
+    /// It runs one.
+    Runs,
 }
 
 /// Whether a procedure runs, in its caller's frame, a script whose spelled
@@ -338,6 +359,19 @@ pub enum FrameReach {
 }
 
 impl UpvarInfo {
+    /// Whether it runs a command whose name is computed.
+    #[must_use]
+    pub fn runs_computed_command(&self) -> bool {
+        self.computed_command == ComputedCommand::Runs
+    }
+
+    /// Record that it runs one, where `found`.
+    pub(super) const fn note_computed_command(&mut self, found: bool) {
+        if found {
+            self.computed_command = ComputedCommand::Runs;
+        }
+    }
+
     /// True if every bucket is empty — no `upvar` declarations in
     /// the proc body.  Callers with no upvar info can skip the
     /// per-call resolution path.
@@ -358,6 +392,7 @@ impl UpvarInfo {
             && !self.caller_frame_opaque_writes
             && self.caller_frame_spelled_writes == SpelledCallerWrites::None
             && !self.caller_frame_opaque_reads
+            && !self.runs_computed_command()
     }
 
     /// The caller-frame barrier a call to this proc imposes on the calling
@@ -577,7 +612,7 @@ fn resolve_frame_args<'a>(
     (level, &args[taken..])
 }
 
-/// True when `body` can reach the **caller's** frame — through an `upvar`
+/// Whether `body` can reach the **caller's** frame — through an `upvar`
 /// alias (whatever the dynamism of either side of the pair), an `uplevel`
 /// script that runs there, or a level this analysis cannot place.
 ///
@@ -598,9 +633,30 @@ fn resolve_frame_args<'a>(
 /// `next` dispatch to this one — a call the CFG's upvar-callee table cannot
 /// model, because the dispatch never names its target.
 #[must_use]
-pub fn reaches_caller_frame(body: &Script, params: &[String]) -> bool {
-    let info = collect_upvar_targets(body, params);
-    !info.is_empty() || !info.unnameable_local_aliases.is_empty()
+pub fn reaches_caller_frame(body: &Script, params: &[String]) -> CallerFrameReach {
+    let mut info = collect_upvar_targets(body, params);
+    let computed_command = std::mem::take(&mut info.computed_command);
+    if !info.is_empty() || !info.unnameable_local_aliases.is_empty() {
+        CallerFrameReach::Reaches
+    } else if computed_command == ComputedCommand::Runs {
+        CallerFrameReach::MayReach
+    } else {
+        CallerFrameReach::None
+    }
+}
+
+/// Whether a body, or what a method's dispatch may run, reaches the frame of
+/// its caller.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum CallerFrameReach {
+    /// It does not.
+    #[default]
+    None,
+    /// It runs a computed command, which may be `uplevel` or `upvar`
+    /// ([`UpvarInfo::runs_computed_command`]).
+    MayReach,
+    /// It aliases, reads or writes that frame.
+    Reaches,
 }
 
 /// Collect the per-proc frame-effect summary from a proc body.
@@ -932,6 +988,40 @@ fn walk_script(
     }
 }
 
+/// Whether the name of the command `stmt` runs is computed.
+fn head_is_computed(stmt: &Statement) -> bool {
+    let (Statement::Call {
+        command, tokens, ..
+    }
+    | Statement::Barrier {
+        command, tokens, ..
+    }) = stmt
+    else {
+        return false;
+    };
+    tokens.as_ref().and_then(|t| t.words().first()).map_or_else(
+        || command.contains(['$', '[']),
+        |head| {
+            crate::registry_invocation::invocation_word(head)
+                .literal()
+                .is_none()
+        },
+    )
+}
+
+/// Whether `body` runs a command whose name is computed, at any depth.
+fn body_runs_computed_command(body: &Script, registry: &CommandRegistry) -> bool {
+    let mut found = false;
+    crate::ir::for_each_statement(body, &mut |stmt| {
+        found = found
+            || head_is_computed(stmt)
+            || crate::ir_helpers::evaluated_command_substitutions(stmt, registry)
+                .all_commands()
+                .any(|words| words.first().is_some_and(|head| head.literal().is_none()));
+    });
+    found
+}
+
 /// Whether `command` replaces the frame it runs in (`tailcall`).
 fn replaces_frame(registry: &CommandRegistry, command: &str) -> bool {
     registry
@@ -956,8 +1046,10 @@ fn walk_stmt(
     info: &mut UpvarInfo,
     substitutions: &mut BodySubstitutions<'_>,
 ) {
+    info.note_computed_command(head_is_computed(stmt));
     record_embedded_frame_effects(
         substitutions.get(stmt),
+        stmt.span(),
         params,
         registry,
         bindings,
@@ -1061,6 +1153,7 @@ fn walk_stmt(
             ..
         } => match (*absolute, *frame_shift) {
             (false, 1) => {
+                info.note_computed_command(body_runs_computed_command(body, registry));
                 record_upframe_body(
                     body,
                     upframe_body_is_braced(tokens.as_ref()),
@@ -1087,7 +1180,15 @@ fn walk_stmt(
             // `uplevel #0` selects the global frame, which is owned by the
             // global-write summary rather than this caller-frame projection.
             (true, 0) => {}
-            _ => widen_beyond_caller(info, ir_frame_level(*absolute, *frame_shift)),
+            _ => record_body_past_caller(
+                body,
+                ir_frame_level(*absolute, *frame_shift),
+                registry,
+                bindings,
+                namespace,
+                info,
+                0,
+            ),
         },
         Statement::If {
             clauses, else_body, ..
@@ -1242,10 +1343,12 @@ fn walk_stmt(
     }
 }
 
-/// A substitution runs in the surrounding frame. Record calls and alias
-/// effects from the same structured words the outer-scope walk reads.
+/// A substitution runs in the surrounding frame. Record calls, aliases and
+/// scripts run in a selected frame from the same structured words the
+/// outer-scope walk reads. `span` is the span of the statement they are in.
 fn record_embedded_frame_effects(
     substitutions: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+    span: tcl_lexer::Span,
     params: &[String],
     registry: &CommandRegistry,
     bindings: Option<&ModuleCommandBindings>,
@@ -1257,6 +1360,7 @@ fn record_embedded_frame_effects(
             continue;
         };
         let Some(command) = head.literal() else {
+            info.note_computed_command(true);
             continue;
         };
         if let Some(bindings) = bindings {
@@ -1278,12 +1382,32 @@ fn record_embedded_frame_effects(
                     record_embedded_alias(invocation, &written, params, registry, info);
                 }
             });
-        } else if replaces_frame(registry, command) {
+            for invocation in bindings.resolve_embedded_command(words, span, registry, namespace) {
+                record_resolved_frame_body(
+                    &invocation,
+                    FrameLevel::Relative(0),
+                    params,
+                    registry,
+                    bindings,
+                    namespace,
+                    &ExecutionNamespace::exact(namespace),
+                    info,
+                    0,
+                );
+            }
+            continue;
+        }
+        if replaces_frame(registry, command) {
             widen_for_frame_replacement(info);
-        } else if registry
-            .frame_effect(command)
-            .is_some_and(|spec| spec.layout == FrameArgLayout::AliasPairs)
-        {
+            continue;
+        }
+        let Some(spec) = registry.frame_effect(command) else {
+            continue;
+        };
+        if spec.layout == FrameArgLayout::ScriptInSelectedFrame {
+            let args: Vec<_> = args.iter().map(|word| word.text.clone()).collect();
+            record_uplevel_call(spec, &args, registry, None, namespace, info);
+        } else if spec.layout == FrameArgLayout::AliasPairs {
             let arguments: Vec<_> = args
                 .iter()
                 .map(crate::ir_helpers::CommandWord::invocation_word)
@@ -1497,8 +1621,16 @@ fn record_readable_frame_body(
     match selected {
         FrameLevel::Absolute(0) => {}
         level @ (FrameLevel::Relative(2..) | FrameLevel::Absolute(1..) | FrameLevel::Dynamic) => {
-            widen_beyond_caller(info, level);
             info.caller_frame_opaque_reads = true;
+            record_body_past_caller(
+                &lower_frame_body(source, registry).top_level,
+                level,
+                registry,
+                Some(bindings),
+                namespace,
+                info,
+                depth + 1,
+            );
         }
         FrameLevel::Relative(0 | 1) => {
             let module = lower_frame_body(source, registry);
@@ -1514,6 +1646,7 @@ fn record_readable_frame_body(
                     &mut substitutions,
                 );
             } else {
+                info.note_computed_command(body_runs_computed_command(&module.top_level, registry));
                 record_upframe_body_at_depth(
                     &module.top_level,
                     false,
@@ -1547,6 +1680,21 @@ pub(super) fn widen_beyond_caller(info: &mut UpvarInfo, level: FrameLevel) {
     info.beyond_caller.insert(level);
     info.caller_frame_opaque_writes = true;
     info.frame_reach = FrameReach::PastTheCaller;
+}
+
+/// Record a script that runs at `level`, past the direct caller, with the
+/// frames further out that the commands in it select.
+fn record_body_past_caller(
+    body: &Script,
+    level: FrameLevel,
+    registry: &CommandRegistry,
+    bindings: Option<&ModuleCommandBindings>,
+    namespace: &str,
+    info: &mut UpvarInfo,
+    depth: u32,
+) {
+    widen_beyond_caller(info, level);
+    record_nested_upframe_effects(body, level, registry, bindings, namespace, info, depth);
 }
 
 /// Summarise the registry's alias pairs. For a substituted source only,
@@ -1823,7 +1971,15 @@ fn record_upframe_body_at_depth(
         }
         info.caller_frame_opaque_reads = true;
     }
-    record_nested_upframe_effects(body, registry, bindings, namespace, info, depth + 1);
+    record_nested_upframe_effects(
+        body,
+        FrameLevel::DEFAULT,
+        registry,
+        bindings,
+        namespace,
+        info,
+        depth + 1,
+    );
 }
 
 /// Whether `body`, run in the caller's frame, writes there only names its
@@ -2019,13 +2175,14 @@ fn compose_selected_alias_facts(
     }
 }
 
-/// Compose nested literal `uplevel` frame selections from a body already
-/// running in the direct caller frame. The ordinary value-write projection
-/// intentionally skips [`Statement::UpFrame`] children because their writes
-/// are not in the enclosing script's frame; this companion supplies the
-/// missing frame transform.
+/// Compose the frames that the commands of `script` select with `current`,
+/// the frame it already runs in: the direct caller's or one past it. The
+/// ordinary value-write projection intentionally skips [`Statement::UpFrame`]
+/// children because their writes are not in the enclosing script's frame;
+/// this companion supplies the missing frame transform.
 fn record_nested_upframe_effects(
     script: &Script,
+    current: FrameLevel,
     registry: &CommandRegistry,
     bindings: Option<&ModuleCommandBindings>,
     namespace: &str,
@@ -2033,104 +2190,114 @@ fn record_nested_upframe_effects(
     depth: u32,
 ) {
     if crate::optimiser::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
-        info.caller_frame_opaque_writes = true;
-        info.caller_frame_opaque_reads = true;
+        widen_for_frame_replacement(info);
         return;
     }
-    let execution_namespace = ExecutionNamespace::RuntimeSelected;
     for stmt in &script.statements {
         if !stmt.is_executable_invocation() {
             continue;
         }
-        record_selected_frame_substitutions(stmt, registry, bindings, &execution_namespace, info);
-        if let Statement::Call { command, .. } | Statement::Barrier { command, .. } = stmt {
-            if let Some(bindings) = bindings
-                && let Some(command_namespace) = execution_namespace.for_head(command)
+        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+        if let Some(bindings) = bindings {
+            for invocation in selected_frame_invocations(stmt, &embedded, registry, bindings, info)
             {
-                // A call which lowering saw before its alias was installed may
-                // terminally be `eval` or `uplevel`.  Resolve the effective
-                // body through the shared helper, including every baked alias
-                // prefix, then compose its selection from the caller frame in
-                // which this enclosing body already executes.
-                for invocation in bindings.resolve_statement(stmt, registry, command_namespace) {
-                    if replaces_frame(registry, &invocation.facts.canonical_command) {
-                        widen_for_frame_replacement(info);
-                    }
-                    record_resolved_frame_body(
-                        &invocation,
-                        FrameLevel::DEFAULT,
-                        &[],
-                        registry,
-                        bindings,
-                        namespace,
-                        &execution_namespace,
-                        info,
-                        depth + 1,
-                    );
+                record_selected_frame_invocation(
+                    &invocation,
+                    current,
+                    registry,
+                    bindings,
+                    namespace,
+                    info,
+                    depth + 1,
+                );
+            }
+        } else {
+            if let Statement::Call { command, args, .. }
+            | Statement::Barrier { command, args, .. } = stmt
+            {
+                record_selected_frame_command(command, args, current, registry, info);
+            }
+            for words in embedded.all_commands() {
+                if let Some((head, args)) = words.split_first()
+                    && let Some(command) = head.literal()
+                {
+                    let args: Vec<_> = args.iter().map(|word| word.text.clone()).collect();
+                    record_selected_frame_command(command, &args, current, registry, info);
                 }
-            } else if relative_frame_replacement(command, registry, bindings) {
-                widen_for_frame_replacement(info);
             }
         }
-        match stmt {
-            Statement::UpFrame {
-                absolute: false,
-                frame_shift: 0,
+        if let Statement::UpFrame {
+            absolute,
+            frame_shift,
+            body,
+            tokens,
+            ..
+        } = stmt
+        {
+            match compose_frame(current, ir_frame_level(*absolute, *frame_shift)) {
+                // `#0` is global; global_write_info owns it, including its
+                // nested level-zero bodies.
+                Some(FrameLevel::Absolute(0)) | None => {}
+                Some(FrameLevel::DEFAULT) => record_upframe_body_at_depth(
+                    body,
+                    upframe_body_is_braced(tokens.as_ref()),
+                    registry,
+                    bindings,
+                    namespace,
+                    info,
+                    depth + 1,
+                ),
+                Some(level) => record_body_past_caller(
+                    body,
+                    level,
+                    registry,
+                    bindings,
+                    namespace,
+                    info,
+                    depth + 1,
+                ),
+            }
+            continue;
+        }
+        for body in crate::ir_helpers::nested_bodies(stmt) {
+            record_nested_upframe_effects(
                 body,
-                tokens,
-                ..
-            } => record_upframe_body_at_depth(
-                body,
-                upframe_body_is_braced(tokens.as_ref()),
+                current,
                 registry,
                 bindings,
                 namespace,
                 info,
                 depth + 1,
-            ),
-            Statement::UpFrame {
-                absolute: true,
-                frame_shift: 0,
-                ..
-            } => {
-                // `#0` is global; global_write_info owns it, including its
-                // nested level-zero bodies.
-            }
-            Statement::UpFrame {
-                absolute,
-                frame_shift,
-                ..
-            } => {
-                if let Some(level) =
-                    compose_frame(FrameLevel::DEFAULT, ir_frame_level(*absolute, *frame_shift))
-                {
-                    widen_beyond_caller(info, level);
-                }
-            }
-            _ => {
-                for body in crate::ir_helpers::nested_bodies(stmt) {
-                    record_nested_upframe_effects(
-                        body,
-                        registry,
-                        bindings,
-                        namespace,
-                        info,
-                        depth + 1,
-                    );
-                }
-            }
+            );
         }
     }
 }
 
-fn record_selected_frame_substitutions(
+/// The registry commands that `stmt`, in a script run in a selected frame,
+/// and its `[…]` words may run; the user procedures go to
+/// [`UpvarInfo::selected_frame_calls`]. That frame's namespace resolves a
+/// relative head, so each namespace that binds the head counts, and the
+/// global one.
+fn selected_frame_invocations(
     stmt: &Statement,
+    embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
     registry: &CommandRegistry,
-    bindings: Option<&ModuleCommandBindings>,
-    namespace: &ExecutionNamespace,
+    bindings: &ModuleCommandBindings,
     info: &mut UpvarInfo,
-) {
-    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+) -> Vec<ResolvedBindingInvocation> {
+    let mut invocations = Vec::new();
+    let mut note_call = |target: &crate::command_binding::ResolvedCommandTarget,
+                         _: tcl_registry::InvocationWords<'_>| {
+        if !target.registry_backed {
+            info.selected_frame_calls.insert(target.command.clone());
+        }
+    };
+    if let Statement::Call { command, .. } | Statement::Barrier { command, .. } = stmt {
+        for namespace in bindings.runtime_selected_namespaces(command) {
+            bindings.for_each_resolved_invocation(stmt, &namespace, &mut note_call);
+            invocations.extend(bindings.resolve_statement(stmt, registry, &namespace));
+        }
+    }
     for words in embedded.all_commands() {
         let Some(head) = words
             .first()
@@ -2138,31 +2305,80 @@ fn record_selected_frame_substitutions(
         else {
             continue;
         };
-        if let Some(bindings) = bindings
-            && let Some(command_namespace) = namespace.for_head(head)
-        {
-            bindings.for_each_resolved_command_words(words, command_namespace, |target, _| {
-                if target.registry_backed && replaces_frame(registry, &target.command) {
-                    widen_for_frame_replacement(info);
-                }
-            });
-        } else if relative_frame_replacement(head, registry, bindings) {
-            widen_for_frame_replacement(info);
+        for namespace in bindings.runtime_selected_namespaces(head) {
+            bindings.for_each_resolved_command_words(words, &namespace, &mut note_call);
+            invocations.extend(bindings.resolve_embedded_command(
+                words,
+                stmt.span(),
+                registry,
+                &namespace,
+            ));
         }
+    }
+    invocations
+}
+
+fn record_selected_frame_invocation(
+    invocation: &ResolvedBindingInvocation,
+    current: FrameLevel,
+    registry: &CommandRegistry,
+    bindings: &ModuleCommandBindings,
+    namespace: &str,
+    info: &mut UpvarInfo,
+    depth: u32,
+) {
+    if replaces_frame(registry, &invocation.facts.canonical_command) {
+        widen_for_frame_replacement(info);
+    }
+    match invocation.facts.frame_effect {
+        Some(spec) if spec.layout == FrameArgLayout::AliasPairs => {
+            let (level, _) = resolve_frame_args(spec, &invocation.arguments, registry);
+            record_level_past_caller(current, level, info);
+        }
+        _ => record_resolved_frame_body(
+            invocation,
+            current,
+            &[],
+            registry,
+            bindings,
+            namespace,
+            &ExecutionNamespace::RuntimeSelected,
+            info,
+            depth,
+        ),
     }
 }
 
-fn relative_frame_replacement(
-    head: &str,
+/// [`record_selected_frame_invocation`] where the module's bindings are not
+/// known: the registry's own grammar places the frame.
+fn record_selected_frame_command(
+    command: &str,
+    args: &[String],
+    current: FrameLevel,
     registry: &CommandRegistry,
-    bindings: Option<&ModuleCommandBindings>,
-) -> bool {
-    replaces_frame(registry, head)
-        || bindings.is_some_and(|bindings| {
-            bindings.any_runtime_selected_registry_target(head, |command| {
-                replaces_frame(registry, command)
-            })
-        })
+    info: &mut UpvarInfo,
+) {
+    if replaces_frame(registry, command) {
+        widen_for_frame_replacement(info);
+    }
+    if let Some(spec) = registry.frame_effect(command)
+        && matches!(
+            spec.layout,
+            FrameArgLayout::AliasPairs | FrameArgLayout::ScriptInSelectedFrame
+        )
+    {
+        let (level, _) = resolve_frame_args(spec, args, registry);
+        record_level_past_caller(current, level, info);
+    }
+}
+
+fn record_level_past_caller(current: FrameLevel, selection: FrameLevel, info: &mut UpvarInfo) {
+    if let Some(level) = compose_frame(current, selection)
+        && !level.is_caller_frame()
+        && !level.is_global_frame()
+    {
+        widen_beyond_caller(info, level);
+    }
 }
 
 /// Read a `[list CMD ARG…]` body word, recording the caller-frame names the
@@ -2310,6 +2526,7 @@ pub(super) fn compose_forwarded(
     if callee.caller_frame_opaque_reads {
         info.caller_frame_opaque_reads = true;
     }
+    info.note_computed_command(callee.runs_computed_command());
     for name in callee
         .literal_targets
         .values()

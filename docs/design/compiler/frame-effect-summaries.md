@@ -131,6 +131,10 @@ at level 2, never silently at level 3. These shapes need explicit handling:
   values, unsupported names, and forwarded caller-frame calls widen.
   The resolved binding replay accounts for variable and execution traces
   installed in substitutions and through prefixed aliases.
+- a frame selector in a `[…]` word, such as `return [uplevel 1 {set k}]`,
+  exactly as the same command standing alone. Inside a script that already
+  runs in another frame, the levels add up: `uplevel 1 {uplevel 1 …}`
+  selects level 2.
 - `uplevel #0 …` in a called procedure. A literal or
   `[list set g …]`-constructed script contributes level-1 global names; a
   dynamic script (`uplevel #0 $body`) sets `opaque_global_frame`, which is
@@ -196,9 +200,10 @@ dispatches nothing and is excluded.
   through the caller-frame opaque path rather than being mapped to a
   specific frame.
 - **Relative levels beyond the caller** (`upvar 2` in a callee of a callee)
-  widen only the direct caller's function; the effect is not composed
-  transitively through the call graph, so the grandparent frame relies on
-  the direct caller's own barrier.
+  are carried one frame closer on each ordinary call, up to the procedure
+  they land in, whose every local they may read or write. A helper run by a
+  script in another frame (`uplevel 1 {helper}`) starts from that frame, so
+  its level counts as unknown.
 
 ## Consumers
 

@@ -186,6 +186,7 @@ impl PartialEq for BindingBaseline {
                 == other.semantics.unresolved_command_handlers()
             && self.semantics.autoloaded_library_commands()
                 == other.semantics.autoloaded_library_commands()
+            && self.semantics.procedure_invokers() == other.semantics.procedure_invokers()
             && self.declared == other.declared
             && self.execution_trace == other.execution_trace
             && self.proven_sources == other.proven_sources
@@ -851,6 +852,46 @@ pub(crate) enum ResolvedFrameBody {
 }
 
 impl ResolvedBindingInvocation {
+    /// Join a registry-backed `target` with its source `arguments`, after the
+    /// words an alias prepends. `words` are the same argv, post alias, in the
+    /// registry's vocabulary.
+    fn resolve(
+        target: &ResolvedCommandTarget,
+        words: tcl_registry::InvocationWords<'_>,
+        source_arguments: impl Iterator<Item = String>,
+        source_span: tcl_lexer::Span,
+        registry: &CommandRegistry,
+        context: Option<tcl_registry::model::semantic::SemanticContext>,
+    ) -> Option<Self> {
+        let facts = tcl_registry::model::semantic::resolve_structured_invocation_in_context(
+            registry, context, words,
+        )
+        .resolved()
+        .map(|resolved| Box::new(resolved.facts()))?;
+        let mut arguments = target.prepended.clone();
+        arguments.extend(source_arguments);
+        let invocation_arguments = words.arguments();
+        let exact_argument_count = invocation_arguments.exact_argv_len();
+        let literal_arguments = (0..arguments.len())
+            .map(|index| match invocation_arguments.argv_at(index) {
+                tcl_registry::InvocationArgument::Word(tcl_registry::InvocationWord::Literal(
+                    literal,
+                )) => Some(literal.to_owned()),
+                tcl_registry::InvocationArgument::Word(_)
+                | tcl_registry::InvocationArgument::Indeterminate
+                | tcl_registry::InvocationArgument::Missing => None,
+            })
+            .collect();
+        Some(Self {
+            command: target.command.clone(),
+            source_span,
+            facts,
+            arguments,
+            literal_arguments,
+            exact_argument_count,
+        })
+    }
+
     /// Resolve a frame-evaluated body after alias-prefix composition. This is
     /// the sole owner of body-word positioning for late aliases to `eval`,
     /// `uplevel`, and any dialect command with the same registry descriptor.
@@ -1357,37 +1398,42 @@ impl ModuleCommandBindings {
             if !target.registry_backed {
                 return;
             }
-            let Some(facts) =
-                tcl_registry::model::semantic::resolve_structured_invocation_in_context(
-                    registry, context, words,
-                )
-                .resolved()
-                .map(|resolved| Box::new(resolved.facts()))
-            else {
-                return;
-            };
-            let mut arguments = target.prepended.clone();
-            arguments.extend(args.iter().cloned());
-            let invocation_arguments = words.arguments();
-            let exact_argument_count = invocation_arguments.exact_argv_len();
-            let literal_arguments = (0..arguments.len())
-                .map(|index| match invocation_arguments.argv_at(index) {
-                    tcl_registry::InvocationArgument::Word(
-                        tcl_registry::InvocationWord::Literal(literal),
-                    ) => Some(literal.to_owned()),
-                    tcl_registry::InvocationArgument::Word(_)
-                    | tcl_registry::InvocationArgument::Indeterminate
-                    | tcl_registry::InvocationArgument::Missing => None,
-                })
-                .collect();
-            resolved.push(ResolvedBindingInvocation {
-                command: target.command.clone(),
+            resolved.extend(ResolvedBindingInvocation::resolve(
+                target,
+                words,
+                args.iter().cloned(),
                 source_span,
-                facts,
-                arguments,
-                literal_arguments,
-                exact_argument_count,
-            });
+                registry,
+                context,
+            ));
+        });
+        resolved
+    }
+
+    /// [`Self::resolve_statement`] for the words of a command that a `[…]`
+    /// in the statement at `source_span` runs.
+    pub(crate) fn resolve_embedded_command(
+        &self,
+        words: &[crate::ir_helpers::CommandWord],
+        source_span: tcl_lexer::Span,
+        registry: &CommandRegistry,
+        namespace: &str,
+    ) -> Vec<ResolvedBindingInvocation> {
+        let context = registry
+            .profile()
+            .map(tcl_registry::model::semantic::SemanticContext::for_profile);
+        let mut resolved = Vec::new();
+        self.for_each_resolved_command_words(words, namespace, |target, invocation| {
+            if target.registry_backed {
+                resolved.extend(ResolvedBindingInvocation::resolve(
+                    target,
+                    invocation,
+                    words.iter().skip(1).map(|word| word.text.clone()),
+                    source_span,
+                    registry,
+                    context,
+                ));
+            }
         });
         resolved
     }
@@ -1451,13 +1497,7 @@ impl ModuleCommandBindings {
                         .iter()
                         .map(crate::registry_invocation::invocation_word),
                 );
-                visit(
-                    &target,
-                    tcl_registry::InvocationWords::structured(
-                        tcl_registry::InvocationWord::Literal(&target.command),
-                        &arguments,
-                    ),
-                );
+                self.visit_invocation(&target, &arguments, namespace, &mut visit);
             }
             return;
         }
@@ -1469,14 +1509,69 @@ impl ModuleCommandBindings {
                 .chain(args.iter())
                 .map(|word| tcl_registry::InvocationWord::Literal(word.as_str()))
                 .collect();
+            self.visit_invocation(&target, &arguments, namespace, &mut visit);
+        }
+    }
+
+    /// Visit `target` run with `arguments`, then each procedure it runs where
+    /// it is a command that runs the procedure its first argument names (the
+    /// iRules `call PROC ?args?`).
+    fn visit_invocation<F>(
+        &self,
+        target: &ResolvedCommandTarget,
+        arguments: &[tcl_registry::InvocationWord<'_>],
+        namespace: &str,
+        visit: &mut F,
+    ) where
+        F: for<'w> FnMut(&'w ResolvedCommandTarget, tcl_registry::InvocationWords<'w>),
+    {
+        visit(
+            target,
+            tcl_registry::InvocationWords::structured(
+                tcl_registry::InvocationWord::Literal(&target.command),
+                arguments,
+            ),
+        );
+        let Some((tcl_registry::InvocationWord::Literal(name), rest)) = arguments.split_first()
+        else {
+            return;
+        };
+        for procedure in self.named_procedures(target, name, namespace) {
             visit(
-                &target,
+                &procedure,
                 tcl_registry::InvocationWords::structured(
-                    tcl_registry::InvocationWord::Literal(&target.command),
-                    &arguments,
+                    tcl_registry::InvocationWord::Literal(&procedure.command),
+                    rest,
                 ),
             );
         }
+    }
+
+    /// Whether `target` is a command that runs the procedure its first
+    /// argument names.
+    pub(crate) fn invokes_named_procedure(&self, target: &ResolvedCommandTarget) -> bool {
+        target.registry_backed
+            && self
+                .baseline
+                .semantics
+                .procedure_invokers()
+                .contains(&nqn(&target.command))
+    }
+
+    /// The module's procedures `target` runs by the name `name`, its first
+    /// argument, where it is a command that does so.
+    pub(crate) fn named_procedures(
+        &self,
+        target: &ResolvedCommandTarget,
+        name: &str,
+        namespace: &str,
+    ) -> BTreeSet<ResolvedCommandTarget> {
+        if !self.invokes_named_procedure(target) {
+            return BTreeSet::new();
+        }
+        let mut procedures = self.targets(name, namespace);
+        procedures.retain(|procedure| !procedure.registry_backed && procedure.prepended.is_empty());
+        procedures
     }
 
     /// Visit every effective terminal invocation selected for parsed embedded
@@ -1513,13 +1608,7 @@ impl ModuleCommandBindings {
                     .iter()
                     .map(crate::ir_helpers::CommandWord::invocation_word),
             );
-            visit(
-                &target,
-                tcl_registry::InvocationWords::structured(
-                    tcl_registry::InvocationWord::Literal(&target.command),
-                    &arguments,
-                ),
-            );
+            self.visit_invocation(&target, &arguments, namespace, &mut visit);
         }
     }
 
@@ -1807,25 +1896,21 @@ impl ModuleCommandBindings {
                 .any(|handler| handler == nqn(&target.command))
     }
 
-    /// Whether a relative head can reach a matching registry command from
-    /// the global fallback or a binding in a runtime-selected namespace.
-    pub(crate) fn any_runtime_selected_registry_target(
-        &self,
-        head: &str,
-        mut matches_command: impl FnMut(&str) -> bool,
-    ) -> bool {
-        let suffix = nqn(head);
-        let mut matches_target = |key| {
-            self.targets(key, "::")
-                .into_iter()
-                .any(|target| target.registry_backed && matches_command(&target.command))
-        };
-        matches_target(head)
-            || self
-                .bindings
-                .keys()
-                .filter(|key| **key != suffix && key.ends_with(&suffix))
-                .any(|key| matches_target(key))
+    /// The namespaces in which a runtime-selected namespace may find `head`:
+    /// the global one, and for a relative head each that binds it.
+    pub(crate) fn runtime_selected_namespaces(&self, head: &str) -> BTreeSet<String> {
+        let mut namespaces = BTreeSet::from(["::".to_owned()]);
+        if !head.starts_with("::") {
+            let suffix = nqn(head);
+            namespaces.extend(
+                self.bindings
+                    .keys()
+                    .filter_map(|key| key.strip_suffix(&suffix))
+                    .filter(|namespace| !namespace.is_empty())
+                    .map(str::to_owned),
+            );
+        }
+        namespaces
     }
 
     /// The retained procedure this invocation certainly dispatches, with its

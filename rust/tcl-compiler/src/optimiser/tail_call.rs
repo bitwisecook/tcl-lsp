@@ -433,7 +433,7 @@ pub(super) fn procedures_needing_their_frames(
             || crate::cfg_builder::upvar_info::reaches_caller_frame(
                 &procedure.body,
                 &procedure.params,
-            )
+            ) != crate::cfg_builder::upvar_info::CallerFrameReach::None
             || runs_a_command(body, registry, &needs)
         {
             sensitive.insert(qname);
