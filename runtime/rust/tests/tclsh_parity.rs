@@ -30,6 +30,7 @@
 #![cfg(have_tommath)]
 
 use std::cell::RefCell;
+use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -172,24 +173,20 @@ fn runtime_output(script: &str, release: TclVersion, entry: Entry) -> String {
     let mut interp = Interp::with_host(host.clone());
     interp.set_runtime_version(release);
     let tail = match entry {
-        Entry::File => {
-            let completion = interp
-                .eval_script_file_completion(script.as_bytes(), b"parity.tcl")
-                .expect("no host refusal");
-            if completion.code == CompletionCode::Ok {
-                String::new()
-            } else {
-                format!("{}\n", error_info(&completion.options))
-            }
-        }
+        Entry::File => match interp.eval_script_file_completion(script.as_bytes(), b"parity.tcl") {
+            Ok(completion) if completion.code == CompletionCode::Ok => String::new(),
+            Ok(completion) => format!("{}\n", error_info(&completion.options)),
+            Err(refusal) => format!("--- host refusal\n{refusal:?}\n"),
+        },
         Entry::Stdin => {
             let mut reported = String::new();
-            interp
-                .eval_stdin(script.as_bytes(), |_, message| {
-                    reported.push_str(&String::from_utf8_lossy(message));
-                    reported.push('\n');
-                })
-                .expect("no host refusal");
+            let ran = interp.eval_stdin(script.as_bytes(), |_, message| {
+                reported.push_str(&String::from_utf8_lossy(message));
+                reported.push('\n');
+            });
+            if let Err(refusal) = ran {
+                writeln!(reported, "--- host refusal\n{refusal:?}").expect("write to a string");
+            }
             if reported.is_empty() {
                 reported
             } else {
