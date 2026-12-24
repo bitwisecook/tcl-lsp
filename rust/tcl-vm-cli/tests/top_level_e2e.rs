@@ -2999,6 +2999,29 @@ puts [list [a] [b] [c] [d] [e] [f]]
     );
 }
 
+/// An escaped blank after a substitution is part of the word, and an escaped
+/// newline ends it (#3481).
+#[test]
+fn an_escaped_blank_after_a_nested_substitution_stays_in_the_word() {
+    let script = r#"proc id x {set x}
+proc f args {list [llength $args] $args}
+set q Q
+puts [f [id a]\ y]
+puts [f [id a]$q\ y z]
+puts [f [id a]\
+ y]
+proc p {q} {list [f [id a]\ y $q] [f [id a]\[\ y] [f [id a]\\ y]}
+puts [p Q]
+"#;
+    let expected = "1 {{a y}}\n2 {{aQ y} z}\n2 {a y}\n{2 {{a y} Q}} {1 {{a[ y}}} {2 {a\\\\ y}}\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
 #[test]
 fn adjacent_substitutions_in_a_nested_command_stay_one_word() {
     let script = r"proc id x {set x}
