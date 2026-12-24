@@ -1102,6 +1102,9 @@ struct Frame {
     /// script the release compiles in the frame can reach (C's
     /// `localCachePtr`).
     unit: Option<Rc<crate::compiled_locals::ProcUnit>>,
+    /// The words a `tailcall` leaves to run once this frame is gone, each
+    /// holding a reference (C's `tailcallPtr`).
+    tailcall: Vec<*mut crate::obj::TclObj>,
 }
 
 impl Frame {
@@ -1115,6 +1118,7 @@ impl Frame {
             is_proc: false,
             saved_active: 0,
             unit: None,
+            tailcall: Vec::new(),
         }
     }
 }
@@ -1157,6 +1161,17 @@ impl FrameStack {
     pub fn in_proc(&self) -> bool {
         self.index_of_level(self.active_level)
             .is_some_and(|i| self.frames[i].is_proc)
+    }
+
+    /// Replace the words the active frame's `tailcall` runs, returning the old.
+    pub(crate) fn replace_tailcall(
+        &mut self,
+        words: Vec<*mut crate::obj::TclObj>,
+    ) -> Vec<*mut crate::obj::TclObj> {
+        match self.index_of_level(self.active_level) {
+            Some(i) => std::mem::replace(&mut self.frames[i].tailcall, words),
+            None => words,
+        }
     }
 
     /// Whether the frame at logical `level` is a proc call frame (vs the global

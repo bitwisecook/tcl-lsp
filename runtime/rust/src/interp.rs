@@ -11361,14 +11361,13 @@ impl Interp {
         } else {
             self.frame_teardown_unset_traces(proc_level)
         };
+        let tailcall = self.frames.borrow_mut().replace_tailcall(Vec::new());
         let popped = self.frames.borrow_mut().pop();
         if !self.traces.borrow().traces.is_empty() {
             self.clear_frame_var_traces(proc_level);
         }
         self.current_ns.set(saved_ns);
         self.fire_unset_callbacks(teardown);
-        self.leave_namespace_activation(popped);
-        self.recursion_depth.set(self.recursion_depth.get() - 1);
         // Apply the return boundary (`return`/`return -code -level`), then a
         // bare `break`/`continue` that escaped the body (no enclosing loop) is an
         // error (C Tcl: `invoked "break" outside of a loop`).
@@ -11409,7 +11408,43 @@ impl Interp {
                 self.clear_error_logged();
             }
         }
+        let settled = if settled == Code::Ok && !tailcall.is_empty() {
+            self.dispatch_tailcall(ns, &tailcall)
+        } else {
+            settled
+        };
+        release_all(&tailcall);
+        self.leave_namespace_activation(popped);
+        self.recursion_depth.set(self.recursion_depth.get() - 1);
         settled
+    }
+
+    /// Leave `words` for the active proc frame to run when it is done, in place
+    /// of those an earlier `tailcall` left.
+    pub(crate) fn schedule_tailcall(&self, words: &[*mut TclObj]) {
+        for &word in words {
+            // SAFETY: the words are live for the `tailcall` being dispatched.
+            unsafe { obj::incr_ref_count(word) };
+        }
+        let replaced = self.frames.borrow_mut().replace_tailcall(words.to_vec());
+        release_all(&replaced);
+    }
+
+    /// Run a finished proc's `tailcall` in the caller's frame. The command is
+    /// looked up in the proc's namespace `ns`.
+    fn dispatch_tailcall(&mut self, ns: NsId, words: &[*mut TclObj]) -> Code {
+        let name = obj_bytes(words[0]);
+        let binding = self.resolve_dispatchable(ns, &name).and_then(|command| {
+            let namespaces = self.namespaces.borrow();
+            Some((
+                namespaces.resolve_fqn(ns, &name)?,
+                CommandBinding {
+                    generation: namespaces.resolve_generation(ns, &name)?,
+                    command,
+                },
+            ))
+        });
+        self.dispatch_prebound(words, binding)
     }
 
     /// Run a proc's **compiled** body in the call frame
