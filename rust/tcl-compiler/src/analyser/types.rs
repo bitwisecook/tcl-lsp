@@ -2325,6 +2325,11 @@ pub(super) struct NamespacePathWrite {
 pub struct NamespacePathHistory(pub(super) HashMap<String, Vec<NamespacePathWrite>>);
 
 impl NamespacePathHistory {
+    /// Every recorded write, whichever namespace it applies to.
+    pub(super) fn writes(&self) -> impl Iterator<Item = &NamespacePathWrite> {
+        self.0.values().flatten()
+    }
+
     /// Paths that may be in effect at a call. An entry of `None` means a
     /// computed path. The initial empty path is possible until a definite
     /// replacement has run.

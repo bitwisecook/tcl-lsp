@@ -108,6 +108,12 @@ impl Analyser {
             return false;
         };
         let tails = super::class_hierarchy::build_tail_index(result.all_classes.keys());
+        let overridden_for_all = registry
+            .object_command_destructors()
+            .any(|method| root_class_may_answer(result, registry, method.name));
+        if overridden_for_all {
+            return true;
+        }
         let answers = |class: &ClassDef, class_side: bool| {
             registry.object_command_destructors().any(|method| {
                 if class_side {
@@ -226,7 +232,11 @@ impl Analyser {
         let mut bodies_create = false;
         for call in calls() {
             let at = call.range.start();
-            let in_body = result.offset_is_inside_any_definition_body(at);
+            let in_body = super::scope::innermost_scope_is_callable(&result.global_scope, at);
+            if !in_body && result.offset_is_inside_any_definition_body(at) {
+                // A word of a class definition script, such as `superclass`.
+                continue;
+            }
             if in_body && bodies_create {
                 continue;
             }

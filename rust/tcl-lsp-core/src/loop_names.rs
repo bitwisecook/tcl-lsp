@@ -99,9 +99,9 @@ pub(crate) fn naming_elements(
             })
             .flat_map(|inner| {
                 let args: Vec<&str> = inner.texts.iter().skip(1).map(String::as_str).collect();
-                registry
-                    .arg_indices_for_role(inner.name(), &args, ArgRole::Name)
+                [ArgRole::Name, ArgRole::CommandName]
                     .into_iter()
+                    .flat_map(|role| registry.arg_indices_for_role(inner.name(), &args, role))
                     .filter(|&at| {
                         inner
                             .argv

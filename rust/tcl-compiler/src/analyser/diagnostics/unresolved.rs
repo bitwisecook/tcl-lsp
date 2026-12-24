@@ -550,6 +550,16 @@ impl Analyser {
         })
     }
 
+    /// Whether the command last deleted before `at` may exist again there
+    /// through a call that does not show its name.
+    pub(super) fn retired_name_may_be_back(&self, qualified: &str, at: u32) -> bool {
+        self.result
+            .retired_commands
+            .get(qualified)
+            .and_then(|offsets| offsets.iter().copied().filter(|&off| off < at).max())
+            .is_some_and(|deleted_at| self.may_be_created_unseen(deleted_at, at))
+    }
+
     /// Whether a call between two load-level offsets may have created a
     /// command without the walk seeing its name.
     fn may_be_created_unseen(&self, after: u32, before: u32) -> bool {
@@ -1100,11 +1110,15 @@ impl Analyser {
     /// helpers' namespace: which namespace it applies to is not always known
     /// (`uplevel 1 {namespace path ::oo::Helpers}`).
     fn helper_namespace_may_be_on_path(&self) -> bool {
-        !self.result.namespace_path_computed.is_empty()
-            || self.result.namespace_paths.values().flatten().any(|entry| {
-                let entry = crate::naming::normalise_qualified_name(entry);
-                tcl_registry::definer::TCLOO_MEMBER_BODY_NAMESPACE_PATH.contains(&entry.as_str())
+        self.result.namespace_path_history.writes().any(|write| {
+            write.entries.as_ref().is_none_or(|entries| {
+                entries.iter().any(|entry| {
+                    let entry = crate::naming::normalise_qualified_name(entry);
+                    tcl_registry::definer::TCLOO_MEMBER_BODY_NAMESPACE_PATH
+                        .contains(&entry.as_str())
+                })
             })
+        })
     }
 
     /// The command substitutions that run a script in a namespace they name
