@@ -1511,6 +1511,15 @@ pub enum MemberCurrentNamespace {
 }
 
 impl DefinerFamily {
+    /// Whether the definition body itself runs in an interpreter that holds
+    /// none of the caller's variables or commands. snit evaluates it in a
+    /// compiler interpreter (`snit::Comp.Init`); the member bodies declared
+    /// there still run in the caller's.
+    #[must_use]
+    pub const fn evaluates_definition_apart(self) -> bool {
+        matches!(self, Self::Snit)
+    }
+
     /// Every family, for a consumer that knows only that a body runs in a
     /// [`MemberCurrentNamespace::RuntimeReceiver`] frame and must ask each
     /// family that selects one.

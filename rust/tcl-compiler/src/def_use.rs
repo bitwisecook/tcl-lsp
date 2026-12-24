@@ -308,7 +308,7 @@ pub fn build_def_use_chains(
                 entry_name,
                 ssa,
                 block,
-                cfg_block,
+                (cfg_block, cfg.top_level),
                 (&mut scanner, registry),
             );
         }
@@ -435,7 +435,7 @@ fn add_terminator_uses(
     entry_name: &str,
     ssa: &SsaFunction,
     block: &crate::ssa::SsaBlock,
-    cfg_block: &crate::cfg::Block,
+    (cfg_block, global): (&crate::cfg::Block, bool),
     (scanner, registry): (
         &mut crate::var_refs::VarReferenceScanner,
         &tcl_registry::CommandRegistry,
@@ -481,7 +481,7 @@ fn add_terminator_uses(
         .exit_versions
         .keys()
         .map(|&symbol| ssa.var_name(symbol));
-    for name in ScriptMentions::of_terminator(terminator, registry).among(live) {
+    for name in ScriptMentions::of_terminator(terminator, registry, global).among(live) {
         if read.contains(&name) {
             continue;
         }
