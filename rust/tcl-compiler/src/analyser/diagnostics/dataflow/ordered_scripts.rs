@@ -2419,7 +2419,7 @@ pub(super) fn collect(
             });
         let entry = |name: &str| {
             let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed);
-            if fact == Existence::Unbound
+            if matches!(fact, Existence::Unbound | Existence::MayBound)
                 && (inherited.contains(name)
                     || (selected_script
                         && projected.may_have_bound(
