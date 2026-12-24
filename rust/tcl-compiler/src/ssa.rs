@@ -1421,25 +1421,8 @@ fn collect_array_elems(
                 note(&u, &mut elems);
             }
         }
-        match &block.terminator {
-            Some(cfg::Terminator::Branch { condition, .. }) => {
-                for u in scanner.scan_expression(condition, registry) {
-                    note(&u, &mut elems);
-                }
-            }
-            Some(cfg::Terminator::Return { value, expr, .. }) => {
-                if let Some(v) = value {
-                    for u in scanner.scan_word(v, registry) {
-                        note(&u, &mut elems);
-                    }
-                }
-                if let Some(e) = expr {
-                    for u in scanner.scan_expression(e, registry) {
-                        note(&u, &mut elems);
-                    }
-                }
-            }
-            _ => {}
+        for u in scanner.scan_terminator(block.terminator.as_ref(), registry) {
+            note(&u, &mut elems);
         }
     }
     elems
@@ -1569,20 +1552,7 @@ fn nonlocal_names_and_defsites(
         // condition's `$a(k)` must place the element's phi), and a base
         // read fans over known elements.
         let mut term_uses: Vec<String> = Vec::new();
-        match &block.terminator {
-            Some(cfg::Terminator::Branch { condition, .. }) => {
-                term_uses.extend(scanner.scan_expression(condition, registry));
-            }
-            Some(cfg::Terminator::Return { value, expr, .. }) => {
-                if let Some(v) = value {
-                    term_uses.extend(scanner.scan_word(v, registry));
-                }
-                if let Some(e) = expr {
-                    term_uses.extend(scanner.scan_expression(e, registry));
-                }
-            }
-            _ => {}
-        }
+        term_uses.extend(scanner.scan_terminator(block.terminator.as_ref(), registry));
         for u in term_uses
             .iter()
             .cloned()
@@ -2503,8 +2473,12 @@ pub(crate) fn word_expressions(
             spec.traits
                 .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
         });
-        let indices =
-            registry.arg_indices_for_role(&call.command, &args, tcl_registry::ArgRole::Expr);
+        // Every word of a joined expression is read, not only the first.
+        let indices = if joins {
+            (0..args.len()).collect()
+        } else {
+            registry.arg_indices_for_role(&call.command, &args, tcl_registry::ArgRole::Expr)
+        };
         if joins
             && args.len() > 1
             && call.arg_words.len() == args.len()
@@ -2520,7 +2494,10 @@ pub(crate) fn word_expressions(
                 .iter()
                 .any(|word| matches!(word, WordExpr::BracedLiteral { .. }))
             {
-                let expr = crate::parse_expr_for_profile(&args.join(" "), registry.profile());
+                // `args` keeps each word's braces, which would make a braced
+                // word a string operand: `expr {$k} + 1` reads `k` (#3423).
+                let words: Vec<String> = call.arg_words.iter().map(WordExpr::legacy_text).collect();
+                let expr = crate::parse_expr_for_profile(&words.join(" "), registry.profile());
                 expressions.push((call.command, expr));
             }
             continue;
@@ -2781,21 +2758,8 @@ fn arm_entry_reads(
                 }
             }
         }
-        let terminator_reads = match func.blocks.get(id).and_then(|b| b.terminator.as_ref()) {
-            Some(cfg::Terminator::Branch { condition, .. }) => {
-                scanner.scan_expression(condition, registry)
-            }
-            Some(cfg::Terminator::Return { value, expr, .. }) => {
-                let mut names = value
-                    .as_ref()
-                    .map_or_else(BTreeSet::new, |v| scanner.scan_word(v, registry));
-                if let Some(e) = expr {
-                    names.extend(scanner.scan_expression(e, registry));
-                }
-                names
-            }
-            _ => BTreeSet::new(),
-        };
+        let terminator = func.blocks.get(id).and_then(|b| b.terminator.as_ref());
+        let terminator_reads = scanner.scan_terminator(terminator, registry);
         for name in terminator_reads {
             let version = ssa
                 .var_symbol(&name)
@@ -3291,25 +3255,8 @@ fn intern_terminator_reads(
     registry: &CommandRegistry,
 ) {
     for block in func.blocks.values() {
-        match &block.terminator {
-            Some(cfg::Terminator::Branch { condition, .. }) => {
-                for u in scanner.scan_expression(condition, registry) {
-                    interner.intern(&u);
-                }
-            }
-            Some(cfg::Terminator::Return { value, expr, .. }) => {
-                if let Some(v) = value {
-                    for u in scanner.scan_word(v, registry) {
-                        interner.intern(&u);
-                    }
-                }
-                if let Some(e) = expr {
-                    for u in scanner.scan_expression(e, registry) {
-                        interner.intern(&u);
-                    }
-                }
-            }
-            _ => {}
+        for u in scanner.scan_terminator(block.terminator.as_ref(), registry) {
+            interner.intern(&u);
         }
     }
 }
@@ -5263,6 +5210,7 @@ mod tests {
             raw_args: Vec::new(),
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         });
         let stmt = opaque_switch("$z", "a*", body);
@@ -5288,6 +5236,7 @@ mod tests {
             raw_args: Vec::new(),
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         });
         let stmt = opaque_switch("$z", "a*", body);

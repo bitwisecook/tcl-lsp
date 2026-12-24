@@ -419,6 +419,7 @@ fn rewrite_binding_scope(stmt: &Statement, rename: &Renaming<'_>) -> Statement {
             raw_args,
             is_dict_iteration,
             is_array_iteration,
+            is_file_iteration,
             raw_tokens,
         } => Statement::Foreach {
             span: *span,
@@ -443,6 +444,7 @@ fn rewrite_binding_scope(stmt: &Statement, rename: &Renaming<'_>) -> Statement {
             raw_args: raw_args.clone(),
             is_dict_iteration: *is_dict_iteration,
             is_array_iteration: *is_array_iteration,
+            is_file_iteration: *is_file_iteration,
             raw_tokens: raw_tokens.clone(),
         },
         Statement::Catch {
