@@ -7720,6 +7720,7 @@ impl Analyser {
         // so a reused analyser never carries one document's deferrals into
         // the next.
         self.replay_deferred_class_creations();
+        self.walk_caller_frame_scripts();
     }
 
     fn record_parameterised_class_definitions(&mut self) {
@@ -7930,7 +7931,7 @@ impl Analyser {
         Self::simple_formal_word(seg, 0)
     }
 
-    fn simple_formal_word(seg: &SegmentedCommand, index: usize) -> Option<String> {
+    pub(super) fn simple_formal_word(seg: &SegmentedCommand, index: usize) -> Option<String> {
         let tok = seg.arg_tokens().get(index)?;
         if tok.kind != TokenType::Var || !seg.arg_single_token().get(index).copied()? {
             return None;
@@ -10379,7 +10380,7 @@ impl Analyser {
     /// Direct statements only (no nested body flattening), used by the
     /// static provenance evaluator so a non-selected branch cannot leak a
     /// binding into the outer path.
-    fn direct_statements_in_span(&self, span: Span) -> Option<Vec<SegmentedCommand>> {
+    pub(super) fn direct_statements_in_span(&self, span: Span) -> Option<Vec<SegmentedCommand>> {
         let start = span.start() as usize;
         let end = span.end() as usize;
         let raw = self.source.get(start..end)?;

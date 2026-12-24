@@ -2714,7 +2714,7 @@ impl Analyser {
             .any(|name| self.live_proc_binding(name, at))
     }
 
-    fn live_proc_binding(&self, name: &str, at: u32) -> bool {
+    pub(super) fn live_proc_binding(&self, name: &str, at: u32) -> bool {
         self.result.proc_declarations(name).any(|def| {
             let defined_at = def.name_span.start();
             super::indirection::in_effect(&self.result, defined_at, at)
