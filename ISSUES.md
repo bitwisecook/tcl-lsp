@@ -9,20 +9,25 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Lane | fails | check | unproven | passes | total |
 | --- | --- | --- | --- | --- | --- |
-| A | 0 | 1 | 0 | 126 | 127 |
-| B | 12 | 18 | 31 | 39 | 100 |
-| C | 0 | 3 | 9 | 2 | 14 |
-| D | 7 | 1 | 52 | 48 | 108 |
-| E | 45 | 3 | 15 | 17 | 80 |
-| F | 1 | 1 | 65 | 100 | 167 |
+| A | 3 | 2 | 0 | 160 | 165 |
+| B | 17 | 18 | 31 | 45 | 111 |
+| C | 3 | 3 | 9 | 2 | 17 |
+| D | 10 | 1 | 52 | 57 | 120 |
+| E | 46 | 3 | 14 | 20 | 83 |
+| F | 2 | 2 | 65 | 106 | 175 |
 | G | 0 | 0 | 18 | 0 | 18 |
 | H | 0 | 1 | 14 | 1 | 16 |
-| all | 65 | 28 | 204 | 333 | 630 |
+| J | 1 | 0 | 0 | 0 | 1 |
+| all | 82 | 30 | 203 | 391 | 706 |
 
 ## Lane A
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3454](https://github.com/bitwisecook/tcl-lsp/issues/3454) `tcl opt` changes the spelling of a parenthesised number, `expr {(1.50)}` | open | fails | O103 folds the call to `16`, and to `1000.0` for `(1e3)`, on 8.5 to 9.1. `tclvm` has the same fault (lane D): it prints 1.5, 16 and 1000.0 |
+| [#3436](https://github.com/bitwisecook/tcl-lsp/issues/3436) Miscompile: a global written through `upvar 0 ::name`, or through `upvar #0` in `if {[catch {f}]}`, keeps its old value | open | fails | `upvar 0 ::n m` form prints 41 for 77 on 8.4 to 9.1 (O100); the `upvar #0` forms are right |
+| [#3400](https://github.com/bitwisecook/tcl-lsp/issues/3400) Miscompile: a variable name written with an escaped space or punctuation (`set a\ b 5`) is not seen as that variable | open | fails | `puts [incr a\ b]; puts ${a b}` becomes `puts 4}`: old value and a stray brace, so the file no longer parses |
+| [#3412](https://github.com/bitwisecook/tcl-lsp/issues/3412) A namespace with `namespace ensemble create` makes the optimiser distrust every builtin in it | open | check | O119 is not made here with or without the ensemble, so this is one more missing rewrite, not a wrong result |
 | [#3312](https://github.com/bitwisecook/tcl-lsp/issues/3312) Miscompile: O107 deletes an unbraced `break` or `continue` body and leaves `if {0}` with no body | open | passes | covered by `optimiser_programs`, PR [3431](https://github.com/bitwisecook/tcl-lsp/pull/3431) |
 | [#3262](https://github.com/bitwisecook/tcl-lsp/issues/3262) O129 folds a builtin that `coroutine NAME` or `interp create NAME` has replaced | open | passes | covered by `optimiser_programs`, PR [3431](https://github.com/bitwisecook/tcl-lsp/pull/3431) |
 | [#2398](https://github.com/bitwisecook/tcl-lsp/issues/2398) O103 folds a builtin's call through a same-named `proc` defined later in the file, where the earlier call ran the builtin (miscompile) | closed | passes | covered by `optimiser_programs`, PR [3431](https://github.com/bitwisecook/tcl-lsp/pull/3431) |
@@ -150,11 +155,50 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#2382](https://github.com/bitwisecook/tcl-lsp/issues/2382) O101 rewrites a single-pass `for` loop's condition to `{0}` from its step-side test, so the optimised loop never runs (miscompile) | closed | passes | covered by `optimiser_programs`, PR [3431](https://github.com/bitwisecook/tcl-lsp/pull/3431) |
 | [#2370](https://github.com/bitwisecook/tcl-lsp/issues/2370) A `::name` write in the top-level body does not alias the plain `name`, so O102, O109 and O100 fold the stale value | closed | passes | covered by `optimiser_programs`, PR [3431](https://github.com/bitwisecook/tcl-lsp/pull/3431) |
 | [#2305](https://github.com/bitwisecook/tcl-lsp/issues/2305) SSA treats `::name` and `name` as different places at the top level: wrong I230/O112 fold, false W210 and W211 | closed | passes | covered by `optimiser_programs`, PR [3431](https://github.com/bitwisecook/tcl-lsp/pull/3431) |
+| [#3489](https://github.com/bitwisecook/tcl-lsp/issues/3489) `tcl opt` rewrites a script that has a missing brace, and the result can run | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3488](https://github.com/bitwisecook/tcl-lsp/issues/3488) O122: recursion that Tcl stops with an error becomes a loop that never ends | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3479](https://github.com/bitwisecook/tcl-lsp/issues/3479) Miscompile: O122 turns recursion into a loop when a TclOO method or `::tcl::info::level` looks at the frame | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3478](https://github.com/bitwisecook/tcl-lsp/issues/3478) Miscompile: O126 and O109 delete a variable that a helper reads through `[uplevel 1 …]` (2.2.8) | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3472](https://github.com/bitwisecook/tcl-lsp/issues/3472) Miscompile and false W220: O109 deletes a store before a `try` with a `-` handler that names the variable | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3464](https://github.com/bitwisecook/tcl-lsp/issues/3464) Miscompile: O109 deletes a store read in the array index of `return -code … $a([expr {$k}])` when dead code after it reads the variable | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3463](https://github.com/bitwisecook/tcl-lsp/issues/3463) Miscompile: a write in a brace group after a space in a `subst` template is not seen (`subst {x {[set i 7]}}`) | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3457](https://github.com/bitwisecook/tcl-lsp/issues/3457) Miscompile: a variable that an iRule proc changes through `call` and `upvar` keeps its old value (O100, O112) | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3456](https://github.com/bitwisecook/tcl-lsp/issues/3456) Miscompile: calls watched by an execution trace (`trace add execution`) are folded or deleted | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3453](https://github.com/bitwisecook/tcl-lsp/issues/3453) Miscompile: O126 deletes an iRule variable that another iRule on the same virtual server reads | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3452](https://github.com/bitwisecook/tcl-lsp/issues/3452) Miscompile: O124 comments out a proc that an iRule runs with `call $name` | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3451](https://github.com/bitwisecook/tcl-lsp/issues/3451) Miscompile: `[array exists a]` in a condition folds to 0 after `incr a($i)`, a loop or a `catch` that binds an element with a computed key | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3450](https://github.com/bitwisecook/tcl-lsp/issues/3450) Miscompile: a `proc` in the body of a nested builtin (`[if 1 {proc llength …}]`) does not stop folding of the builtin | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3447](https://github.com/bitwisecook/tcl-lsp/issues/3447) Miscompile: O126 deletes an array that only `array for` reads (Tcl 9.0) | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3446](https://github.com/bitwisecook/tcl-lsp/issues/3446) Miscompile: O109 deletes a store read in `[expr {…}]` in an `incr` amount or a `foreach` list | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3444](https://github.com/bitwisecook/tcl-lsp/issues/3444) Miscompile: a store read only by `\[set v\]` in a quoted `switch` clause list is deleted (O109) | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3441](https://github.com/bitwisecook/tcl-lsp/issues/3441) Miscompile: a store is moved past a condition that calls a procedure whose `upvar` is run by `eval` or `uplevel 0` | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3439](https://github.com/bitwisecook/tcl-lsp/issues/3439) Miscompile and false W220: O109 deletes a store that only the index of an array write reads (`set arr($i) 1`) | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3437](https://github.com/bitwisecook/tcl-lsp/issues/3437) Miscompile: `upvar $level n m` with a computed level that selects the current frame is not seen as an alias of `n` | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3426](https://github.com/bitwisecook/tcl-lsp/issues/3426) Miscompile: `expr` identities change how a number is spelled (`0x10 ** 1`, `0 + 010`) | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3425](https://github.com/bitwisecook/tcl-lsp/issues/3425) Miscompile: O109 empties a `try` body whose result an `on ok` variable receives | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3423](https://github.com/bitwisecook/tcl-lsp/issues/3423) Miscompile: O109 deletes a store that is read only in a braced word of a multi-word `expr` (`expr {$k} + 1`) | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3422](https://github.com/bitwisecook/tcl-lsp/issues/3422) Miscompile: a store is deleted (O108) while the store that reads it is kept, because of a rewrite in another procedure | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3420](https://github.com/bitwisecook/tcl-lsp/issues/3420) Miscompile: under Jim the optimiser does not see that `[set x 7]` or `lassign` writes its variable (O100, O102) | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3416](https://github.com/bitwisecook/tcl-lsp/issues/3416) Optimiser: a read is folded although a helper put a write trace on the variable | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3415](https://github.com/bitwisecook/tcl-lsp/issues/3415) Optimiser: a store is deleted before a loop jump made by computed code, a callback, a trace or a forwarded method | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3411](https://github.com/bitwisecook/tcl-lsp/issues/3411) Optimiser: a braced script passed to an `uplevel 1 $body` helper corrupts the file, and one caller rewrites a shared helper (2.2.8) | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3408](https://github.com/bitwisecook/tcl-lsp/issues/3408) Miscompile: a value is taken for a number although an option in a variable or a trace gives it other text (`lsearch $o …`, a read trace set by a procedure) | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3407](https://github.com/bitwisecook/tcl-lsp/issues/3407) Miscompile: code in a script argument that is not lowered (`time`, `dict with`, `namespace eval`, `uplevel #0`, `switch -matchvar`) is not seen as reading a variable | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3406](https://github.com/bitwisecook/tcl-lsp/issues/3406) Miscompile: a global that a procedure reads through the text of its argument (`if $c`, `eval $c`) is deleted at the top level | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3405](https://github.com/bitwisecook/tcl-lsp/issues/3405) Miscompile on Tcl 8.4: `set k 0` is deleted before `$d([incr k])` in an expression | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3403](https://github.com/bitwisecook/tcl-lsp/issues/3403) Miscompile: O109 deletes a scalar store before `array set` on the same name, which fails on a scalar | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3401](https://github.com/bitwisecook/tcl-lsp/issues/3401) Miscompile: a write through `upvar 0` in a `catch` body is lost when the body also holds a nested script | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3394](https://github.com/bitwisecook/tcl-lsp/issues/3394) Miscompile: O126 deletes a local that a method called through `my` reads with `upvar` or `uplevel` | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
 
 ## Lane B
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3476](https://github.com/bitwisecook/tcl-lsp/issues/3476) W211 is lost or on the wrong line for `eval [list …]` in a script passed to an `uplevel` helper | open | fails | no W211 for either `eval [list …]` call; plain `h {set unused 5}` gives W220 |
+| [#3471](https://github.com/bitwisecook/tcl-lsp/issues/3471) W210 false negatives: a read stays silent after a helper that unsets the variable, a constraint behind a constant variable, or a loop over `[list]` | open | fails | no W210 for the constraint behind a constant variable; the other two are reported |
+| [#3470](https://github.com/bitwisecook/tcl-lsp/issues/3470) W210 false negative: an `upvar` helper inside `catch` that always fails before it writes silences the read (since #3269) | open | fails | both repros give no W210 |
+| [#3397](https://github.com/bitwisecook/tcl-lsp/issues/3397) iRules: a read in a later event through a link, a computed name or an array query is not seen (O126, W211) | open | fails | no rewrite, but false W211 for the link, computed name and `info vars` rows; the four array queries are right |
+| [#3393](https://github.com/bitwisecook/tcl-lsp/issues/3393) Miscompile: `call p v` in an iRule deletes the variable the proc reads through `upvar` | open | fails | no rewrite, but false W211 for `[call z v]` in a condition and for `uplevel 1 {… $v}` in a later event |
 | [#3291](https://github.com/bitwisecook/tcl-lsp/issues/3291) W210 false negative: a tcltest loop condition that reads `$:::x` | open | fails | W210 not reported |
 | [#3288](https://github.com/bitwisecook/tcl-lsp/issues/3288) W210 false negative: a tcltest body reads a variable an earlier test unset, when top-level code set it first | open | fails | W210 not reported |
 | [#3253](https://github.com/bitwisecook/tcl-lsp/issues/3253) W210 false negative: `namespace eval` and an earlier `[info exists x]` together silence a later test | open | fails | W210 not reported |
@@ -255,11 +299,20 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#2441](https://github.com/bitwisecook/tcl-lsp/issues/2441) W210 is silent on a read after a `foreach` over an empty list, although I230 already decides `[info exists x]` false there | closed | passes | W210 reported |
 | [#2371](https://github.com/bitwisecook/tcl-lsp/issues/2371) W210 is silent on a read after `unset` inside an `info exists` guard | closed | passes | W210 reported |
 | [#2268](https://github.com/bitwisecook/tcl-lsp/issues/2268) W211 reports an array element as never used when a computed-key `info exists` observes it | closed | passes | W211 not reported |
+| [#3469](https://github.com/bitwisecook/tcl-lsp/issues/3469) W210 false positive: top-level code reads a variable that a tcltest body set | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3468](https://github.com/bitwisecook/tcl-lsp/issues/3468) W210 false positive: an imported `testConstraint` inside `if` or `foreach` does not guard the test body | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3467](https://github.com/bitwisecook/tcl-lsp/issues/3467) W210 false positive: `catch {info exists x}` counts as a read of `x` | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3466](https://github.com/bitwisecook/tcl-lsp/issues/3466) W210 false negative: `subst -nocommands` is read as if it ran the commands in its template | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3413](https://github.com/bitwisecook/tcl-lsp/issues/3413) W210 false negative: an iRule handler that reads before any store is silent when a later handler reads the same variable after it | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3404](https://github.com/bitwisecook/tcl-lsp/issues/3404) W210 false negative: reads near a nested script that is run-time data or may not run (known limit of the nested-write fix) | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
 
 ## Lane C
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3475](https://github.com/bitwisecook/tcl-lsp/issues/3475) T100 false positive: a value replaced later in the same nested loop body (PR #3419 only) | open | fails | false T100 on `work` too for the loop inside `[…]`; the loop as a statement is right |
+| [#3474](https://github.com/bitwisecook/tcl-lsp/issues/3474) T100 false negative: taint is lost through the variables of `regexp`, `regsub`, `scan` and `binary scan` | open | fails | `regsub` and `binary scan` give no T100; `regexp` and `scan` do |
+| [#3473](https://github.com/bitwisecook/tcl-lsp/issues/3473) T100 false negative: a variable written by a nested command in a condition or a `set` value (`while {[gets stdin a] >= 0} {eval $a}`) | open | fails | only `while` and `for` conditions are missed; `if`, `set` and `expr` give T100. Related false W210: `if {[catch {gets stdin a}]} return; eval $a` |
 | [#3157](https://github.com/bitwisecook/tcl-lsp/issues/3157) T100 false positive on Tcl 9: global inside namespace eval treated as a link (since #3091) | open | check | T100 still reported |
 | [#3156](https://github.com/bitwisecook/tcl-lsp/issues/3156) T100 false positive: alias write in a never-run branch or loop (since #3091) | open | check | T100 still reported |
 | [#2823](https://github.com/bitwisecook/tcl-lsp/issues/2823) Taint does not follow a same-frame alias: a tainted write through upvar 0, a global link or the root-frame ::x spelling reaches eval with no T100 | closed | check | same diagnostics as `rust` |
@@ -279,6 +332,9 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3485](https://github.com/bitwisecook/tcl-lsp/issues/3485) TclVM on Tcl 8.4: `NaN` is not read as a number in expressions | open | fails | `$x + 1`, `-$x` and `abs($x)` with NaN differ from 8.4; the two logical rows are right |
+| [#3480](https://github.com/bitwisecook/tcl-lsp/issues/3480) Miscompile on Tcl 8.4 and 8.5: `\x20b` in a list element is read as `\x20` and `b` | open | fails | only `regexp {^\x61b$} ab` on 8.4 and 8.5 is wrong; lists and `tcl opt` are right |
+| [#3461](https://github.com/bitwisecook/tcl-lsp/issues/3461) TclVM: under 8.4, `continue` in the step of a nested `for` continues the outer loop instead of failing | open | fails | `work` is the other way round: 8.4 is right, 8.5 to 9.1 raise `invoked "continue" outside of a loop` where tclsh prints `10 20` |
 | [#3323](https://github.com/bitwisecook/tcl-lsp/issues/3323) Both runtimes: `010 ** 1` is converted, but Tcl returns the operand unchanged | open | fails | optimised output differs from tclsh 8.6 |
 | [#3074](https://github.com/bitwisecook/tcl-lsp/issues/3074) Background error reports: standalone child errorInfo, handler-error frame, deleted-interp reports, TclVM child bgerror, non-error after codes | open | fails | tclvm differs from tclsh |
 | [#3073](https://github.com/bitwisecook/tcl-lsp/issues/3073) interp cancel -unwind of an idle child is used up by the first eval; C keeps it in force | closed | fails | tclvm differs from tclsh |
@@ -387,11 +443,23 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#2193](https://github.com/bitwisecook/tcl-lsp/issues/2193) tclvm: a qualified interp alias under a new parent namespace is not dispatchable | closed | passes | tclvm matches tclsh 8.6 and 9.0 |
 | [#2183](https://github.com/bitwisecook/tcl-lsp/issues/2183) A parse failure inside `[…]` is reported at the bracket, so its `while executing` frame cannot be built | closed | passes | tclvm matches tclsh 8.6 and 9.0 |
 | [#2172](https://github.com/bitwisecook/tcl-lsp/issues/2172) A deferred parse error's `-errorinfo` omits the `while executing \"&lt;malformed command>\"` frame | closed | passes | tclvm matches tclsh 8.6 and 9.0 |
+| [#3487](https://github.com/bitwisecook/tcl-lsp/issues/3487) TclVM: error text for a value that is not a boolean differs from Tcl | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3486](https://github.com/bitwisecook/tcl-lsp/issues/3486) TclVM on Tcl 8.4: namespaces and commands of later releases exist (`::tcl::mathfunc`, `::tcl::string::length`) | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3484](https://github.com/bitwisecook/tcl-lsp/issues/3484) TclVM: `08` and `09` as a condition are accepted or rejected in the wrong releases | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3483](https://github.com/bitwisecook/tcl-lsp/issues/3483) TclVM: `foreachLine`, `readFile` and `writeFile` do not exist under Tcl 9.0 and 9.1 | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3482](https://github.com/bitwisecook/tcl-lsp/issues/3482) TclVM on Tcl 8.4 and 8.5: an unbraced condition fails when a letter a to f follows the quote (`if $t=="b"`) | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3481](https://github.com/bitwisecook/tcl-lsp/issues/3481) TclVM miscompile: a nested command splits the word `[cmd]\ y` at the escaped space | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3443](https://github.com/bitwisecook/tcl-lsp/issues/3443) TclVM miscompile: `dict update` with commands after a `return` in its body fails with a stack underflow | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3396](https://github.com/bitwisecook/tcl-lsp/issues/3396) TclVM: `expr` accepts two adjacent `[…]` operands with no operator | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3395](https://github.com/bitwisecook/tcl-lsp/issues/3395) TclVM: `${a($i)}` substitutes the index | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
 
 ## Lane E
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3460](https://github.com/bitwisecook/tcl-lsp/issues/3460) A diagnostics run that panics never settles: no publication and no timing line | open | fails | same code: `publish_diagnostics_result_with_sources` returns before `log_publish_timing` (read, not run) |
+| [#3459](https://github.com/bitwisecook/tcl-lsp/issues/3459) Find References misses calls in files the workspace scan has not reached yet | open | fails | unopened file missing in 3 of 3 runs, complete 3 s later; the opened file was missing in 1 of 3 |
+| [#3458](https://github.com/bitwisecook/tcl-lsp/issues/3458) Completion offers nothing in a procedure defined inside a TclOO method | open | fails | 0 items, and also 0 directly in the method, where `rust` answers |
 | [#3110](https://github.com/bitwisecook/tcl-lsp/issues/3110) A rename that fails inside catch retires the name in the LSP: false W123 and lost navigation (#3056) | closed | covered | [PR 3429](https://github.com/bitwisecook/tcl-lsp/pull/3429), `issue3110_failed_rename` |
 | [#3199](https://github.com/bitwisecook/tcl-lsp/issues/3199) Rename onto memory/registry/re_quote now gives false E001/E002 (since #3120) (2.2.8) | closed | check | false E001/E002 gone; an extra W128 when renaming onto `registry` |
 | [#3109](https://github.com/bitwisecook/tcl-lsp/issues/3109) Navigation lost at a live call to a qualified import that is renamed or deleted later (#3056) | closed | fails | 2 more `rust` tests pass in [PR 3429](https://github.com/bitwisecook/tcl-lsp/pull/3429); the rest remain |
@@ -477,6 +545,8 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3494](https://github.com/bitwisecook/tcl-lsp/issues/3494) `tcl minify` loses the meaning of a backslash at the very end of a file | open | fails | all three modes end the output with backslash and newline |
+| [#3490](https://github.com/bitwisecook/tcl-lsp/issues/3490) Miscompile: `tcl minify` shortens iRule words that BIG-IP does not accept (`class m`, `HTTP::header e`, `lsearch -e`) (2.2.8) | open | check | `work` leaves an iRule unminified, so nothing is shortened. `tcl diag` accepts `class m` without a report |
 | [#3224](https://github.com/bitwisecook/tcl-lsp/issues/3224) W123 misses a TclOO receiver removed by the inherited destroy method | open | passes | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#3374](https://github.com/bitwisecook/tcl-lsp/issues/3374) Miscompile: `tcl minify` ends a `[…]` or `"…"` in an expression at the wrong character | open | passes | covered by `tcl-lsp-it/tests/it_5/minify_tclsh_parity.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#3352](https://github.com/bitwisecook/tcl-lsp/issues/3352) Miscompile: `tcl minify --aggressive` puts alias `set` commands at the top level of an iRule | open | passes | covered by `tcl-lsp-it/tests/it_5/minify_tclsh_parity.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433); QSS.3 |
@@ -644,6 +714,12 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#2911](https://github.com/bitwisecook/tcl-lsp/issues/2911) W140 misses `interp eval` inside a command substitution | open | passes | covered by `tcl-lsp-server/tests/e2e/diagnostics.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#2612](https://github.com/bitwisecook/tcl-lsp/issues/2612) S101 false positives remain for int-index lists that flow through procs, list operations, `lmap`, or branch joins | closed | passes | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#2583](https://github.com/bitwisecook/tcl-lsp/issues/2583) S101 false positives for int-index lists held in a variable or built by lseq | closed | passes | covered by `tcl-compiler-it/tests/it_2/unit_p13/compiler_checks.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
+| [#3493](https://github.com/bitwisecook/tcl-lsp/issues/3493) `tcl minify --compact` and `--aggressive` rename a name but miss a use that spells it another way | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3492](https://github.com/bitwisecook/tcl-lsp/issues/3492) Miscompile: `tcl minify --aggressive` turns `"\x4$l"` into `x41` when `l` is a constant | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3491](https://github.com/bitwisecook/tcl-lsp/issues/3491) Miscompile: `tcl minify --aggressive` ends a string at the wrong character when a non-ASCII constant is put before `\}` or `\{` | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3455](https://github.com/bitwisecook/tcl-lsp/issues/3455) Miscompile: two files from `tcl minify --aggressive` overwrite each other's alias variables | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3421](https://github.com/bitwisecook/tcl-lsp/issues/3421) False E002/E003 on a call of a coroutine or child interpreter that has a builtin's name | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
+| [#3409](https://github.com/bitwisecook/tcl-lsp/issues/3409) Miscompile: `tcl minify --compact --dialect jim` renames a local but not its use in `$(…)` | open | passes | examples and variants match tclsh or the issue's expected result; needs a named test |
 
 ## Lane G
 
@@ -688,3 +764,11 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#2165](https://github.com/bitwisecook/tcl-lsp/issues/2165) `! $x contains "y"`: the compiler and the iRule harness group a prefix operator before a custom comparison differently, and neither grouping is measured | closed | unproven | not judged |
 | [#2160](https://github.com/bitwisecook/tcl-lsp/issues/2160) `::scf::_extract_blocks` does not terminate on tcl-vm: >6m40s CPU where tclsh 8.5 finishes the same input in ~30ms | closed | unproven | no Tcl example |
 | [#2413](https://github.com/bitwisecook/tcl-lsp/issues/2413) iRules: a `sharedvar` variable's writes are deleted as unused or dead stores, with false W211 and W220 (miscompile) | closed | passes | no rewrite made on either check; W211,W220 not reported |
+
+## Lane J
+
+Speed of the analysis. Owner: the "Review newly opened tcl-lsp issues" thread.
+
+| Issue | On GitHub | `work` | Evidence |
+| --- | --- | --- | --- |
+| [#3462](https://github.com/bitwisecook/tcl-lsp/issues/3462) Analysis time grows quadratically with the number of `if` commands in one procedure (tcllib `filetypes.tcl` does not finish) | open | fails | linear on `work`, but about 0.3 s for each `if` in a debug build (200 take 59 s; `rust` does 250 in 1.1 s). Samples show no single hot spot |

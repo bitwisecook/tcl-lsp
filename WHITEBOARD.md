@@ -4,7 +4,7 @@ This board tracks bringing `work` up to `rust`. It is separate from `coord/white
 
 **Goal, from the maintainer (2026-12-23):** `work` catches up to where `rust` is, every identified issue is fixed on `work`, everything on `coord/whiteboard` is covered, and the F5 code is replaced by the `bigip-*` repositories and `f5q-rs`.
 
-- `ISSUES.md`: all 630 issues (open, or closed since the split), with what each one does on `work` today.
+- `ISSUES.md`: all 706 issues (open, or closed since the split), with what each one does on `work` today.
 - `PROMPTS.md`: a start-up prompt for each lane.
 - `tools/`: the scripts that run the issue examples. Paths at the top of each script are for one container; change them for yours.
 
@@ -48,6 +48,7 @@ One owner per lane. Put your session, branch and the UTC time in the row before 
 | G | Tcl 9.0.5 pin, tclsh parity vectors, test shards, CI, dependencies | | catch-up thread | `claude/project-thread-v02vn0` | in [PR 3427](https://github.com/bitwisecook/tcl-lsp/pull/3427) |
 | H | F5 code out to the external repositories | four iRules analyses, below | catch-up thread | `claude/project-thread-v02vn0` | F5 crates removed in [PR 3427](https://github.com/bitwisecook/tcl-lsp/pull/3427); companions wait for lane C's checks |
 | I | Final merge of `rust` into `work`, gates | all | | | waiting |
+| J | Speed of the analysis (#3462) | | [Review newly opened tcl-lsp issues](https://claude.ai/code/session_017u5g3JurH2KH5yqV7Daab7), claimed 2026-12-24 11:40 UTC | `claude/project-thread-o9rnb3` | active |
 
 ## `rust` CLI tests on `work`
 
@@ -161,3 +162,5 @@ Board items there with no issue number: QSS.3 is #3351 and #3352 (lane F, PR 343
 - 2026-12-24: lane G refreshed 476 saved answers of the conformance check in PR 3427 and listed the scripts that got worse above.
 - 2026-12-24: `(a+){1,1}?` on `aaa` captures `{0 0}` in tclsh and `{0 2}` in `tclvm`, on every release. Lane G.
 - 2026-12-24: lane C opened [PR 3477](https://github.com/bitwisecook/tcl-lsp/pull/3477) (E208, E209, IRULE2102, 2201, 4006, W303, W316 to W320), stacked on PR 3399. IRULE3102, 3103, 2005 and the taint fixes are local and follow in a third PR.
+- 2026-12-24: 76 issues opened since the list was made (#3393 to #3494) are now in `ISSUES.md`. They were run on a local merge of `work` and the seven lane branches: `v02vn0` baf7b3da, `yw6rom` 5a510d71, `ytc1fr` 48974758, `r7atqk-irules` 6a0cdff8, `azlo84` 3c90d065, `v5wx4v` 32209097, `6qfoof` f1e5438b. 19 are wrong there, 2 need a decision or a look, and 55 are right but need a test that names them. `tools/variants.py` holds the variants from the issue tables and comments.
+- 2026-12-24: for the merge queue. The seven branches merge with few conflicts, but two problems do not show as conflicts: `rust/tcl-irules/Cargo.toml` gets `tcl-expr` twice (lanes C and H), and lane A's imports of `upframe_body_is_braced` in `body_walk.rs` and `selected_frame_bodies.rs` name a function lane B removed. Its call sites merge correctly, so dropping the two imports is enough to build.
