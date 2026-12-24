@@ -40,6 +40,7 @@ proc drop {} {uplevel 1 {unset n}; return 1}
 proc cmp {a b} {upvar 1 n x; incr x; string compare $a $b}
 proc show {a b} {upvar 1 n x; puts $x; string compare $a $b}
 proc pure {a b} {string compare $a $b}
+proc elsewhere {} {set a 1; set r [uplevel #0 {set a 2}]; puts $a$r}
 proc relink {} {set a 1; upvar 0 a b; set b 2; puts $a}
 ";
 
@@ -166,6 +167,7 @@ fn harmless_code_in_another_frame_keeps_no_store() {
         "puts [uplevel #0 {set other 1}]",
         "apply {{a} {puts $a}} 2",
         "relink",
+        "elsewhere",
     ] {
         let source = format!("{PROCEDURES}proc p {{}} {{set n 1; {used}; set n 5; puts $n}}\np\n");
         let optimised = statements_of(&opt_under(&source, "8.6"));

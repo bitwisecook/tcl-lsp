@@ -1764,6 +1764,20 @@ impl<'a> CfgBuilder<'a> {
                 .is_none_or(|linked| linked.contains(name))
     }
 
+    /// Whether code `script` runs in another frame, inside `[…]`, names a
+    /// variable that may be one of this frame ([`nested_frame_effects`]).
+    fn nested_code_names_a_variable(&self, script: &Script) -> bool {
+        let mut found = false;
+        crate::ir::for_each_statement(script, &mut |stmt| {
+            found = found
+                || self
+                    .substitutions_of(stmt)
+                    .all_commands()
+                    .any(|words| !self.nested_frame_effects(words).names.is_empty());
+        });
+        found
+    }
+
     /// Whether every command `script` runs reaches a body the module can read:
     /// a procedure of the module, or a registry command that takes no command
     /// prefix. Only then can [`global_write_info::linked_locals`] name every
@@ -2940,17 +2954,19 @@ impl<'a> CfgBuilder<'a> {
 
     fn build_function_in_role(&mut self, name: &str, script: &Script, top_level: bool) -> Function {
         self.is_proc_body = !top_level || self.top_level_is_proc_body;
-        self.linked_locals = (self.is_proc_body && self.global_observers)
-            .then(|| {
-                global_write_info::linked_locals(
-                    script,
-                    self.registry,
-                    &self.command_bindings,
-                    &self.invocation_namespace,
-                )
-            })
-            .flatten()
-            .filter(|_| self.runs_only_known_bodies(script));
+        self.linked_locals = None;
+        self.linked_locals = (self.is_proc_body
+            && (self.global_observers || self.nested_code_names_a_variable(script)))
+        .then(|| {
+            global_write_info::linked_locals(
+                script,
+                self.registry,
+                &self.command_bindings,
+                &self.invocation_namespace,
+            )
+        })
+        .flatten()
+        .filter(|_| self.runs_only_known_bodies(script));
         let entry = self.new_block("entry");
         let tail = self.lower_script(script, &entry);
         if let Some(tail) = tail {
