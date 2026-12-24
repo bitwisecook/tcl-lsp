@@ -434,7 +434,8 @@ fn settled_result(
     let mut facts = driver.take_run_facts();
     if driver.reads_exits() {
         facts.completion.unproven.extend(unproven_exits(
-            (cfg, ssa, driver.lexer_config()),
+            (cfg, ssa),
+            (driver.lexer_config(), *driver.grammar()),
             (&executable_blocks, &executable_edges),
             &rung.exits,
         ));

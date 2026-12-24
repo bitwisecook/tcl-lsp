@@ -235,7 +235,8 @@ pub(in super::super) fn proved_by_enumeration(cfg: &CfgFunction, result: &mut Sc
 /// the block leaves (`exits`, the existence rung's facts), and a `return`
 /// whose word reads such a variable or substitutes a command.
 pub(super) fn unproven_exits(
-    (cfg, ssa, config): (&CfgFunction, &SsaFunction, tcl_lexer::LexerConfig),
+    (cfg, ssa): (&CfgFunction, &SsaFunction),
+    (config, grammar): (tcl_lexer::LexerConfig, tcl_dialect::LexerGrammar),
     (executable_blocks, executable_edges): (&HashSet<BlockId>, &HashSet<(BlockId, BlockId)>),
     exits: &HashMap<BlockId, Vec<Existence>>,
 ) -> Vec<(BlockId, usize)> {
@@ -247,7 +248,6 @@ pub(super) fn unproven_exits(
                 == Some(&Existence::Bound(BindingKind::Scalar))
         })
     };
-    let grammar = config.grammar_over(tcl_dialect::LexerGrammar::default());
     cfg.blocks
         .iter()
         .filter(|(block, _)| executable_blocks.contains(block))

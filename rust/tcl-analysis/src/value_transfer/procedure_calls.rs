@@ -455,14 +455,15 @@ impl<'a> LatticeDriver<'a> {
             && !pairs.is_empty()
             && pairs.len() % 2 == 0
             && pairs.chunks(2).all(|pair| {
-                exact(&pair[0]).is_some_and(|other| !other.contains("::") && !other.contains('('))
-                    && literal(&pair[1]).is_some_and(|local| {
-                        !local.is_empty()
-                            && local
-                                .bytes()
-                                .all(|b| b.is_ascii_alphanumeric() || b == b'_')
-                            && unbound_or_linked(&local)
-                    })
+                exact(&pair[0]).is_some_and(|other| {
+                    !tcl_syntax::naming::is_qualified(other.as_bytes()) && !other.contains('(')
+                }) && literal(&pair[1]).is_some_and(|local| {
+                    !local.is_empty()
+                        && local
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                        && unbound_or_linked(&local)
+                })
             })
     }
 

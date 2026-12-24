@@ -41,13 +41,15 @@ use tcl_syntax::word_rules::WordValueRules;
 /// Whether `written` may name `incr`, under any name the module gives it.
 fn may_increment(ctx: &PassContext<'_>, written: &str) -> bool {
     use tcl_registry::{SemanticOperationId, hooks::LoweringHookId};
-    use tcl_syntax::naming::{canonical_written_command, key_holder_and_tail};
+    use tcl_syntax::naming::{
+        canonical_written_command, is_absolute, key_holder_and_tail, unroot_rooted_key,
+    };
 
     let Some(registry) = ctx.registry else {
         return true;
     };
     let head = canonical_written_command(written);
-    let bare = head.strip_prefix("::").unwrap_or(&head);
+    let bare = unroot_rooted_key(&head).unwrap_or(&head);
     let mutations = &ctx.command_mutations;
     registry
         .command_names_for_semantic_operation(SemanticOperationId::StructuredLowering(
@@ -56,7 +58,7 @@ fn may_increment(ctx: &PassContext<'_>, written: &str) -> bool {
         .any(|name| name == bare)
         || !mutations.observed_proc_binding(&head)
         || mutations.nameable_rebound_builtins().is_none()
-        || (!head.starts_with("::")
+        || (!is_absolute(&head)
             && mutations.rebinds_tail_outside_global(key_holder_and_tail(&head).1))
 }
 

@@ -524,7 +524,7 @@ fn substitutes_a_rebound_command(
     registry: FactView<'_>,
     depth: u32,
 ) -> bool {
-    use tcl_syntax::naming::{canonical_written_command, key_holder_and_tail};
+    use tcl_syntax::naming::{canonical_written_command, is_absolute, key_holder_and_tail};
 
     if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         return true;
@@ -532,7 +532,7 @@ fn substitutes_a_rebound_command(
     let rebound = |head: &str| {
         let head = canonical_written_command(head);
         !mutations.observed_proc_binding(&head)
-            || (!head.starts_with("::")
+            || (!is_absolute(&head)
                 && mutations.rebinds_tail_outside_global(key_holder_and_tail(&head).1))
     };
     script.statements.iter().any(|stmt| {

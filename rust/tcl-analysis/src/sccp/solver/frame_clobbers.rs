@@ -288,7 +288,9 @@ impl BodyTouch {
 /// Whether a form of the command `head` names destroys a variable.
 fn destroys_a_variable(head: Option<&str>, registry: FactView<'_>) -> bool {
     head.map(tcl_syntax::naming::canonical_written_command)
-        .and_then(|head| registry.get(head.strip_prefix("::").unwrap_or(&head)))
+        .and_then(|head| {
+            registry.get(tcl_syntax::naming::unroot_rooted_key(&head).unwrap_or(&head))
+        })
         .is_some_and(|spec| {
             spec.traits
                 .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
