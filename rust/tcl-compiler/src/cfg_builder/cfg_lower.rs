@@ -582,11 +582,9 @@ impl CfgBuilder<'_> {
         tail
     }
 
-    /// State what a rotated `for`'s first test reads. The branch that carries
-    /// the condition is then the step's, which no path reaches when the body
-    /// always leaves (#3311).
-    fn push_entry_condition_reads(&mut self, condition: &ExprNode, span: Span, header: &str) {
-        let reads: Vec<String> = crate::var_refs::VarReferenceScanner::with_config(
+    /// A scanner that names a read as the SSA form does.
+    fn read_scanner(&self) -> crate::var_refs::VarReferenceScanner {
+        crate::var_refs::VarReferenceScanner::with_config(
             crate::var_refs::VarScanOptions {
                 include_var_read_roles: true,
                 recurse_cmd_substitutions: true,
@@ -595,9 +593,17 @@ impl CfgBuilder<'_> {
             },
             self.config,
         )
-        .scan_expression(condition, self.registry)
-        .into_iter()
-        .collect();
+    }
+
+    /// State what a rotated `for`'s first test reads. The branch that carries
+    /// the condition is then the step's, which no path reaches when the body
+    /// always leaves (#3311).
+    fn push_entry_condition_reads(&mut self, condition: &ExprNode, span: Span, header: &str) {
+        let reads: Vec<String> = self
+            .read_scanner()
+            .scan_expression(condition, self.registry)
+            .into_iter()
+            .collect();
         if reads.is_empty() {
             return;
         }
@@ -754,11 +760,7 @@ impl CfgBuilder<'_> {
             canonical_command: None,
             args: list_args,
             defs: all_vars,
-            reads: stmt
-                .iterated_array()
-                .map(str::to_owned)
-                .into_iter()
-                .collect(),
+            reads: self.foreach_header_reads(stmt),
             reads_own_defs: self.faithful_exceptions && !runs_at_least_once,
             safe_on_uninit: false,
             tokens: Some(header_tokens),
@@ -837,6 +839,41 @@ impl CfgBuilder<'_> {
 
         self.record_loop(stmt, block_name, &end_block);
         end_block
+    }
+
+    /// What a loop reads that its list words do not show: the array an
+    /// `array for` names, and the variables the variable-list words substitute
+    /// (`foreach arr($i) $list …` reads `i`).
+    fn foreach_header_reads(&self, stmt: &Statement) -> Vec<String> {
+        let array = stmt.iterated_array().map(str::to_owned);
+        let Statement::Foreach {
+            iterators,
+            raw_args,
+            raw_tokens,
+            ..
+        } = stmt
+        else {
+            return Vec::new();
+        };
+        if !self.faithful_exceptions {
+            return array.into_iter().collect();
+        }
+        let groups = iterators.len();
+        let mut scanner = self.read_scanner();
+        let names: std::collections::BTreeSet<String> = (0..groups)
+            .filter_map(|group| {
+                crate::ir::foreach_list_word(raw_args.len(), groups, group)?.checked_sub(1)
+            })
+            .filter(|index| {
+                !raw_tokens
+                    .as_ref()
+                    .is_some_and(|t| t.arg_is_braced_literal(*index))
+            })
+            .filter_map(|index| raw_args.get(index))
+            .flat_map(|word| crate::ssa::substituted_text_reads(word, &mut scanner, self.registry))
+            .chain(array)
+            .collect();
+        names.into_iter().collect()
     }
 
     fn foreach_definitions(&self, iterators: &[crate::ir::ForeachIterator]) -> Vec<String> {
