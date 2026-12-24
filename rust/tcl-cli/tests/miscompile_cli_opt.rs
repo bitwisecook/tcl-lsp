@@ -599,7 +599,7 @@ fn a_store_only_an_array_index_reads_is_kept() {
         "set arr(1,$i) 1; set arr(1) 1",
         "set arr($i) [list 1]",
         "set arr($i) [expr {[llength {a b}] - 1}]",
-        "incr arr($i)",
+        "set arr($i) 0; incr arr($i)",
         "foreach arr($i) {0 1} {}",
         "foreach {x y} {5 6} arr($i) {0 1} {}",
         "if {$q} {set arr($i) 1}",
@@ -610,12 +610,19 @@ fn a_store_only_an_array_index_reads_is_kept() {
         let top = format!("set q 1; set i 1; {write}; set i 2; puts $i$arr(1)\n");
         assert_rewrites("8.4", &[(&source, "21\n21\n", ""), (&top, "21\n", "")]);
     }
-    assert_bodies(
+    assert_rewrites(
         "8.4",
-        &[(
-            "set i 1; set {arr($i)} 1; set i 2; puts $i[info exists {arr($i)}]",
-            "21",
-            "",
-        )],
+        &[
+            (
+                "proc p {} {set arr(1) 0; set i 1; incr arr($i); set i 2; puts $i$arr(1)}\np\n",
+                "21\n",
+                "",
+            ),
+            (
+                "proc p {} {set i 1; set {arr($i)} 1; set i 2; puts $i[info exists {arr($i)}]}\np\n",
+                "21\n",
+                "",
+            ),
+        ],
     );
 }

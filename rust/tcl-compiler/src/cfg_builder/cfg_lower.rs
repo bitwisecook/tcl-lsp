@@ -844,7 +844,7 @@ impl CfgBuilder<'_> {
     fn foreach_name_reads(
         &self,
         raw_args: &[String],
-        raw_tokens: Option<&CommandTokens>,
+        raw_tokens: Option<&crate::ir::CommandTokens>,
         groups: usize,
     ) -> Vec<String> {
         if !self.faithful_exceptions {
