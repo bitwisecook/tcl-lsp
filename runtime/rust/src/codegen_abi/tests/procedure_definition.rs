@@ -1045,8 +1045,8 @@ fn original_definition_argv_preserves_pending_host_refusal_and_untouched_output(
         let interp = tcl_runtime_create_interp();
         tcl_runtime_set_current_interp(interp);
         let failing = [
-            owned_word(b"string"),
-            owned_word(b"toupper"),
+            owned_word(b"clock"),
+            owned_word(b"scan"),
             owned_word(b"A\xff"),
         ];
         let words = [

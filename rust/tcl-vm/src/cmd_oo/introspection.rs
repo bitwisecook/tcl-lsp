@@ -820,7 +820,7 @@ pub(super) fn render_call_chain(
         .iter()
         .map(|step| {
             let (call_type, name) = match &step.role {
-                StepRole::Filter(f) => ("filter", f.as_str()),
+                StepRole::Filter(filter) => ("filter", filter.name.as_str()),
                 StepRole::Unknown => ("unknown", "unknown"),
                 StepRole::Method => ("method", method),
             };

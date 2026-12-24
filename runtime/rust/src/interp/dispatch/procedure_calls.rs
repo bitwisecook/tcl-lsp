@@ -25,7 +25,7 @@ use super::super::{
     native_i64_body, native_jim_import, native_jim_namespace_info, native_procedure_resources,
     CmdFrame, Code, Interp, NativeProcEntry, Param, ProcDef,
 };
-use super::{CallMeta, ProcFrame};
+use super::{CallMeta, MethodFrameWhat, ProcFrame};
 use crate::namespace::NsId;
 use crate::obj;
 use crate::obj::TclObj;
@@ -313,6 +313,20 @@ impl Interp {
         };
         let Ok(bindings) = native_compilation::native_parameter_plan(params, supplied, grammar)
         else {
+            // A method reports the caller's own words ahead of its arguments.
+            let method_usage = match (&meta.err, meta.original_argv) {
+                (
+                    ProcFrame::Method {
+                        what: MethodFrameWhat::Named(_) | MethodFrameWhat::Constructor,
+                        ..
+                    },
+                    Some(words),
+                ) if meta.usage_prefix.is_none() && words.len() >= supplied => {
+                    Some(self.argument_usage_prefix(words, words.len() - supplied)?)
+                }
+                _ => None,
+            };
+            let usage = method_usage.as_deref().unwrap_or(usage);
             return Err(
                 match self.proc_wrong_args(usage, params, supplied, meta.quote_name) {
                     Ok(message) => self.wrong_arguments_message(&message),

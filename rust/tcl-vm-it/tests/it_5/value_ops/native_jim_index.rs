@@ -26,3 +26,13 @@ mod original_index_range_native_rows635;
 mod parsed_empty_duplicate_control;
 mod replacement_native_rows629;
 mod tests;
+
+/// A string measured from C as the VM holds it: 8.6 spells a surrogate pair in
+/// six bytes, held here as the four of its character.
+fn held_bytes(dialect: &str, measured: Vec<u8>) -> Vec<u8> {
+    if dialect != "tcl8.6" || !measured.contains(&0xed) {
+        return measured;
+    }
+    let utf = tcl_syntax::native_tcl_utf::NativeTclUtf::for_version(tcl_dialect::TclVersion::V8_6);
+    utf.encode_string(&utf.decode_units(&measured)).unwrap()
+}

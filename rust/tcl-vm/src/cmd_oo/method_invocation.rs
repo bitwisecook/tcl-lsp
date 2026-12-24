@@ -145,7 +145,7 @@ pub(super) fn oo_invoke_value_with_head(
         }
         Err(completion) => return completion,
     };
-    let usage = vec![invoked.clone(), original_method.clone()];
+    let usage = [invoked.clone(), original_method.clone()];
     let original_head = if let Some(head) = private_head {
         head.native_lifetime_lease().into_value()
     } else if external {
@@ -167,7 +167,7 @@ pub(super) fn oo_invoke_value_with_head(
         args,
         external,
         invoked.clone(),
-        usage,
+        &usage,
         call_identity,
     );
     drop(chain);
@@ -244,7 +244,7 @@ pub(super) fn oo_invoke_unknown(
         uargs,
         external,
         invoked.clone(),
-        vec![head],
+        &[head],
         call_identity,
     )
 }
@@ -298,7 +298,7 @@ pub(super) fn run_step(
     args: &[Value],
     external: bool,
     invoked: Value,
-    usage_prefix: Vec<Value>,
+    usage_prefix: &[Value],
     call_identity: Vec<Value>,
 ) -> Completion<Value> {
     let cleanup = crate::interp::oo_cleanup::OriginalOoCleanup::enter(vm);
@@ -351,7 +351,7 @@ fn run_step_inner(
     args: &[Value],
     external: bool,
     invoked: Value,
-    usage_prefix: Vec<Value>,
+    usage_prefix: &[Value],
     call_identity: Vec<Value>,
 ) -> Completion<Value> {
     // A procedure-bodied method recurses natively through this frame (see
@@ -366,7 +366,7 @@ fn run_step_inner(
         args,
         external,
         &invoked,
-        &usage_prefix,
+        usage_prefix,
         call_identity,
     ) {
         MethodStep::Finished(completion) => return completion,
@@ -382,7 +382,6 @@ fn run_step_inner(
         method,
         external,
         invoked,
-        usage_prefix,
     };
     vm.oo_run_method(proc, args, &link_vars, frame)
 }
@@ -405,7 +404,7 @@ fn prepare_method_step(
     call_identity: Vec<Value>,
 ) -> MethodStep {
     let step = chain[index].clone();
-    let filter_name = step.filter().map(str::to_owned);
+    let filter_name = step.filter().map(|filter| filter.name.clone());
     let method = filter_name.as_deref().unwrap_or(method);
     // Only the originally entered record can supply this implementation.
     // An ownerless descriptive context cannot acquire a mutable table record.
@@ -426,7 +425,6 @@ fn prepare_method_step(
             obj_key,
             intrinsic,
             args,
-            invoked,
             usage_prefix,
         ));
     }
@@ -441,22 +439,12 @@ fn prepare_method_step(
             args,
             external,
             invoked,
-            usage_prefix,
             &call_identity,
         ));
     }
     if let Some(prefix) = &m.forward {
         return MethodStep::Finished(run_forward_method(
-            vm,
-            obj_key,
-            chain,
-            index,
-            method,
-            prefix,
-            args,
-            external,
-            invoked,
-            usage_prefix,
+            vm, obj_key, chain, index, method, prefix, args, external, invoked,
         ));
     }
 
@@ -597,7 +585,6 @@ fn run_intrinsic_method(
     obj_key: OoId,
     intrinsic: tcl_runtime_api::native_oo::NativeOoIntrinsicMethod,
     args: &[Value],
-    invoked: &Value,
     usage_prefix: &[Value],
 ) -> Completion<Value> {
     use tcl_runtime_api::native_oo::NativeOoIntrinsicMethod;
@@ -612,21 +599,13 @@ fn run_intrinsic_method(
             }
             oo_destroy(vm, obj_key)
         }
-        NativeOoIntrinsicMethod::Create | NativeOoIntrinsicMethod::New => {
-            let Some(original_method) = usage_prefix.get(1) else {
-                return vm.refuse_host_command(
-                    "original factory method invocation is unavailable".into(),
-                );
-            };
-            factory(
-                vm,
-                obj_key,
-                invoked,
-                original_method,
-                intrinsic == NativeOoIntrinsicMethod::New,
-                args,
-            )
-        }
+        NativeOoIntrinsicMethod::Create | NativeOoIntrinsicMethod::New => factory(
+            vm,
+            obj_key,
+            usage_prefix,
+            intrinsic == NativeOoIntrinsicMethod::New,
+            args,
+        ),
         NativeOoIntrinsicMethod::Configure => configure_method(vm, obj_key, args),
         NativeOoIntrinsicMethod::ClassConstructor
         | NativeOoIntrinsicMethod::ConfigurableConstructor => {
@@ -654,7 +633,6 @@ fn run_property_method(
     args: &[Value],
     external: bool,
     invoked: &Value,
-    usage_prefix: &[Value],
     call_identity: &[Value],
 ) -> Completion<Value> {
     let mut active = crate::interp::oo_cleanup::OriginalOoActivation::enter(vm);
@@ -668,7 +646,6 @@ fn run_property_method(
         method: method.to_owned(),
         external,
         invoked: invoked.clone(),
-        usage_prefix: usage_prefix.to_vec(),
     };
     if let Err(error) = active.push_method(vm, frame) {
         return crate::command::completion_from_cmd_error(vm, error);
@@ -695,7 +672,6 @@ fn run_forward_method(
     args: &[Value],
     external: bool,
     invoked: &Value,
-    usage_prefix: &[Value],
 ) -> Completion<Value> {
     let mut active = crate::interp::oo_cleanup::OriginalOoActivation::enter(vm);
     let mut words: Vec<Value> = prefix.to_vec();
@@ -711,7 +687,6 @@ fn run_forward_method(
         method: method.to_owned(),
         external,
         invoked: invoked.clone(),
-        usage_prefix: usage_prefix.to_vec(),
     };
     if let Err(error) = active.push_method(vm, frame) {
         return crate::command::completion_from_cmd_error(vm, error);
@@ -801,7 +776,6 @@ pub(super) fn builtin_method(
                     method: "eval".into(),
                     external,
                     invoked: invoked.clone(),
-                    usage_prefix: original_call_words([invoked, original_method]),
                 };
                 if let Err(error) = active.push_method(vm, frame) {
                     crate::interp::oo_cleanup::retain_error(vm, &error);

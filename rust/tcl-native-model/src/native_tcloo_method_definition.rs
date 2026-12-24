@@ -315,6 +315,17 @@ impl NativeTclooMethodRenameFailure {
     }
 }
 
+/// The error-code fields for a `nextto` operand naming an object that is not a
+/// class. Tcl 9.1 shares the class lookup of `info class`.
+#[must_use]
+pub fn nextto_class_error_code(version: TclVersion, name: &[u8]) -> Vec<&[u8]> {
+    if version >= TclVersion::V9_1 {
+        vec![b"TCL", b"LOOKUP", b"CLASS", name]
+    } else {
+        vec![b"TCL", b"OO", b"CLASS_REQUIRED"]
+    }
+}
+
 /// The reached call-context role issued by a genuine native entry producer.
 /// A method's name text cannot establish a constructor or destructor role.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

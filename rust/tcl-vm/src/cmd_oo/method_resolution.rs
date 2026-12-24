@@ -19,8 +19,8 @@
 //! Method resolution order: class linearisation, object precedence, visibility and the method chain of one invocation.
 
 use super::{
-    Method, OoState, Step, StepRole, method_report_bytes, native_context, native_method_cache,
-    object_message,
+    FilterStep, Method, OoState, Step, StepRole, method_report_bytes, native_context,
+    native_method_cache, object_message,
 };
 use crate::interp::{Vm, err};
 use crate::value::Value;
@@ -103,7 +103,7 @@ impl OoState {
     /// it, in precedence order. A declared filter nobody implements adds
     /// nothing.
     pub(super) fn active_filters(&self, precedence: &[Step]) -> Vec<Step> {
-        let mut names: Vec<String> = Vec::new();
+        let mut names: Vec<FilterStep> = Vec::new();
         for step in precedence {
             let declared = if step.is_object {
                 self.objects.get(&step.provider).map(|o| &o.filters)
@@ -113,18 +113,22 @@ impl OoState {
             // A name never interned as a method key has no implementation.
             for name in declared.into_iter().flatten() {
                 if let Some(key) = self.method_keys.get(name)
-                    && !names.contains(key)
+                    && !names.iter().any(|filter| filter.name == *key)
                 {
-                    names.push(key.clone());
+                    names.push(FilterStep {
+                        name: key.clone(),
+                        declarer: step.provider,
+                        declared_on_object: step.is_object,
+                    });
                 }
             }
         }
         let mut out = Vec::new();
-        for name in names {
+        for filter in names {
             let steps: Vec<Step> = precedence
                 .iter()
                 .filter(|s| {
-                    self.step_method(s, &name)
+                    self.step_method(s, &filter.name)
                         .is_some_and(|m| !m.visibility_only)
                 })
                 .cloned()
@@ -132,10 +136,10 @@ impl OoState {
             for mut step in native_method_cache::retain_owners(
                 self,
                 steps,
-                &name,
+                &filter.name,
                 NativeTclooMethodReportRole::Named,
             ) {
-                step.role = StepRole::Filter(name.clone());
+                step.role = StepRole::Filter(filter.clone());
                 out.push(step);
             }
         }

@@ -1480,8 +1480,6 @@ mod original_object_tests {
                 );
                 let expected = if input == b"\xff" && !older {
                     b"\xc3\xbf".as_slice()
-                } else if input == b"\xf0\x9f\x98\x80" && environment == "tcl8.6" {
-                    b"\xed\xa0\xbd\xed\xb8\x80".as_slice()
                 } else {
                     input
                 };

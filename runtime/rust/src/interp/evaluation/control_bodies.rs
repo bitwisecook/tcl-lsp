@@ -47,6 +47,19 @@ impl Interp {
         }
     }
 
+    /// Run `run` in the variable scope and namespace of the frame that called
+    /// the running procedure or method.
+    pub(crate) fn in_caller_frame<T>(&mut self, run: impl FnOnce(&mut Self) -> T) -> T {
+        let caller = self.frames.borrow().current_level().saturating_sub(1);
+        let level = self.frames.borrow_mut().set_active_level(caller);
+        let namespace = self.current_ns.get();
+        self.current_ns.set(self.frames.borrow().frame_ns(caller));
+        let result = run(self);
+        self.frames.borrow_mut().set_active_level(level);
+        self.current_ns.set(namespace);
+        result
+    }
+
     /// `uplevel`: evaluate `script` in the variable scope **and** namespace of
     /// frame `target_level` (restore caller ns + frame depth
     /// together), then restore. Transparent — the body's completion

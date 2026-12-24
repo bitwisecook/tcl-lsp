@@ -86,7 +86,7 @@ fn run_destructor(vm: &mut Vm, obj_key: OoId) -> Completion<Value> {
         &[],
         false,
         name.clone(),
-        vec![name, Value::string("destroy")],
+        &[name, Value::string("destroy")],
         Vec::new(),
     );
     if reached.code == Code::Return {

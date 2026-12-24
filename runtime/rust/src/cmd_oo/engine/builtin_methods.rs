@@ -221,7 +221,7 @@ impl Interp {
                         provider,
                         method: b"eval".to_vec(),
                         is_object: false,
-                        is_filter: false,
+                        filter: None,
                         synthetic_type: Some(NativeTclooMethodPayloadType::Core(
                             NativeTclooCoreMethod::Eval,
                         )),

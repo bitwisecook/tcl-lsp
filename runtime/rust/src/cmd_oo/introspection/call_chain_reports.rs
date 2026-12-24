@@ -71,37 +71,7 @@ fn build_call_chain(
     } else {
         interp.method_chain_faceted(id)
     };
-    let mut filters = Vec::new();
-    if !class {
-        if let Some(object) = interp.oo.borrow().objects.get(&id) {
-            filters.extend(object.filters.iter().cloned());
-        }
-    }
-    for (provider, _) in &providers {
-        if let Some(owner) = interp.oo.borrow().classes.get(provider) {
-            for name in &owner.filters {
-                if !filters.contains(name) {
-                    filters.push(name.clone());
-                }
-            }
-        }
-    }
-    let mut steps = Vec::new();
-    for name in filters {
-        for &(provider, is_object) in &providers {
-            if interp.oo_has_method(provider, &name, is_object) {
-                steps.push(CallStep {
-                    method_owner: None,
-                    provider,
-                    method: name.clone(),
-                    is_object,
-                    is_filter: true,
-                    synthetic_type: None,
-                    declaring_facet: None,
-                });
-            }
-        }
-    }
+    let mut steps = interp.active_filters(&providers);
     let exported = providers.iter().any(|&(provider, is_object)| {
         let state = interp.oo.borrow();
         if is_object {
@@ -129,7 +99,7 @@ fn build_call_chain(
                 provider,
                 method: method.to_vec(),
                 is_object,
-                is_filter: false,
+                filter: None,
                 synthetic_type: None,
                 declaring_facet: None,
             });
@@ -148,7 +118,7 @@ fn build_call_chain(
                     provider,
                     method: method.to_vec(),
                     is_object: false,
-                    is_filter: false,
+                    filter: None,
                     synthetic_type: Some(descriptor),
                     declaring_facet: None,
                 });
@@ -166,7 +136,7 @@ fn build_call_chain(
                     provider,
                     method: b"unknown".to_vec(),
                     is_object,
-                    is_filter: false,
+                    filter: None,
                     synthetic_type: None,
                     declaring_facet: None,
                 });
@@ -216,7 +186,7 @@ pub(in super::super) fn original_core_report_step(
         provider,
         method: method.to_vec(),
         is_object: false,
-        is_filter: false,
+        filter: None,
         synthetic_type: Some(descriptor),
         declaring_facet,
     })
@@ -232,7 +202,7 @@ pub(in super::super) fn retain_original_terminal_report(
         if is_object
             || chain
                 .iter()
-                .any(|step| step.provider == provider && !step.is_object && !step.is_filter)
+                .any(|step| step.provider == provider && !step.is_object && !step.filter.is_some())
         {
             None
         } else {
@@ -282,8 +252,11 @@ pub(in super::super) fn render_call_chain(
                 ),
             ));
         };
-        let call_type =
-            NativeTclooCallReportKind::from_flags(step.is_filter, chain.is_unknown(), private);
+        let call_type = NativeTclooCallReportKind::from_flags(
+            step.filter.is_some(),
+            chain.is_unknown(),
+            private,
+        );
         let mut fresh = Vec::new();
         let call_type = if call_type == NativeTclooCallReportKind::Unknown {
             interp.oo.borrow().method_reports.as_ref().map(|reports| reports.unknown.as_ptr())

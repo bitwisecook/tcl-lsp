@@ -63,7 +63,16 @@ pub fn lossy_text(bytes: &[u8], release: TclVersion) -> String {
 
 /// The value `units` spell: text where they are, else the string's bytes.
 pub(crate) fn value<O: ValueOps>(ops: &mut O, units: &[u32], release: TclVersion) -> O::Value {
-    let bytes = encode(units, release);
+    let mut bytes = encode(units, release);
+    // Jim keeps U+0000 as a zero byte, which C Tcl writes as two bytes.
+    if units.contains(&0) && ops.string_character_model() == Some(StringCharacterModel::Jim084Utf8)
+    {
+        bytes = units
+            .split(|&unit| unit == 0)
+            .map(|part| encode(part, release))
+            .collect::<Vec<_>>()
+            .join(&0);
+    }
     match String::from_utf8(bytes) {
         Ok(text) => ops.new_text(text),
         Err(error) => {

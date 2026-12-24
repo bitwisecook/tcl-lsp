@@ -262,15 +262,24 @@ enum StepRole {
     /// An implementation of the invoked method.
     Method,
     /// A filter wrapping the call; runs the named filter method.
-    Filter(String),
+    Filter(FilterStep),
     /// A handler for a lookup miss; runs `unknown`.
     Unknown,
 }
 
+/// A filter's method and the object or class whose `filter` declaration
+/// applies it, which may differ from the provider of the method.
+#[derive(Clone, PartialEq, Eq)]
+struct FilterStep {
+    name: String,
+    declarer: OoId,
+    declared_on_object: bool,
+}
+
 impl Step {
-    fn filter(&self) -> Option<&str> {
+    fn filter(&self) -> Option<&FilterStep> {
         match &self.role {
-            StepRole::Filter(name) => Some(name),
+            StepRole::Filter(filter) => Some(filter),
             _ => None,
         }
     }
@@ -294,8 +303,6 @@ pub(crate) struct OoFrame {
     /// The object as the caller named it (`obj`, `::oo::Obj7`, …), reused by
     /// `my`/`next` to build a `wrong # args` usage that echoes the call site.
     invoked: Value,
-    /// The `wrong # args` leading words for the running step (`obj m`, `C new`).
-    usage_prefix: Vec<Value>,
 }
 
 /// The actual object facet selected by a definition worker's native client data.

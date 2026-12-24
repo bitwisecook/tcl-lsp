@@ -93,7 +93,7 @@ pub(crate) fn running_method_frame_text(vm: &Vm) -> Vec<u8> {
         NativeTclooMethodReportRole::Named => MethodMember::Named(
             match &step.role {
                 super::StepRole::Method => &frame.method,
-                super::StepRole::Filter(name) => name,
+                super::StepRole::Filter(filter) => &filter.name,
                 super::StepRole::Unknown => "unknown",
             }
             .as_bytes(),
