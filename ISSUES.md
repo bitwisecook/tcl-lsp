@@ -14,11 +14,11 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | C | 3 | 3 | 9 | 2 | 17 |
 | D | 10 | 1 | 52 | 57 | 120 |
 | E | 46 | 3 | 14 | 20 | 83 |
-| F | 0 | 2 | 46 | 127 | 175 |
+| F | 0 | 2 | 44 | 129 | 175 |
 | G | 0 | 0 | 18 | 0 | 18 |
 | H | 0 | 1 | 14 | 1 | 16 |
 | J | 1 | 0 | 0 | 0 | 1 |
-| all | 80 | 30 | 184 | 412 | 706 |
+| all | 80 | 30 | 182 | 414 | 706 |
 
 ## Lane A
 
@@ -621,7 +621,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#2992](https://github.com/bitwisecook/tcl-lsp/issues/2992) [audit C6/C202/C203/C209/C210] Resolve ensemble subcommands across files and load order | open | passes | covered by `tcl-lsp-server/tests/e2e.rs`, `tcl-lsp-server/tests/e2e/issue2992_ensembles.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#2990](https://github.com/bitwisecook/tcl-lsp/issues/2990) [audit P64] Use retained word parts for interpolation escape checks | open | unproven | no Tcl example |
 | [#2989](https://github.com/bitwisecook/tcl-lsp/issues/2989) [audit P63] Reuse branch and join facts during bytecode return emission | open | unproven | no Tcl example |
-| [#2988](https://github.com/bitwisecook/tcl-lsp/issues/2988) [audit P62] Use dense block IDs throughout BPF cycle detection | open | unproven | no Tcl example |
+| [#2988](https://github.com/bitwisecook/tcl-lsp/issues/2988) [audit P62] Use dense block IDs throughout BPF cycle detection | open | passes | covered by the cycle tests in `bpf-tcl-ir`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#2987](https://github.com/bitwisecook/tcl-lsp/issues/2987) [audit P61] Index registry wildcard imports for scoped highlighting | open | unproven | no Tcl example |
 | [#2985](https://github.com/bitwisecook/tcl-lsp/issues/2985) [audit P53] Measure and consolidate shared source-decoder scans | open | unproven | no Tcl example |
 | [#2984](https://github.com/bitwisecook/tcl-lsp/issues/2984) [audit P51] Reuse parsed compiled try handler information | closed | unproven | clean-up of `rust`'s own code; nothing to observe on `work` |
@@ -631,7 +631,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#2980](https://github.com/bitwisecook/tcl-lsp/issues/2980) [audit P45] Avoid repeated ancestor-prefix work in fresh VM namespaces | open | unproven | no Tcl example |
 | [#2979](https://github.com/bitwisecook/tcl-lsp/issues/2979) [audit P39] Reuse positioned decomposition for nested template array indices | open | unproven | no Tcl example |
 | [#2978](https://github.com/bitwisecook/tcl-lsp/issues/2978) [audit P38] Profile source compilation during SCF load | open | unproven | no Tcl example |
-| [#2977](https://github.com/bitwisecook/tcl-lsp/issues/2977) [audit P37] Drain differential backend output before waiting for child exit | open | unproven | no Tcl example |
+| [#2977](https://github.com/bitwisecook/tcl-lsp/issues/2977) [audit P37] Drain differential backend output before waiting for child exit | open | passes | covered by `tcl-fuzz/src/harness.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#2976](https://github.com/bitwisecook/tcl-lsp/issues/2976) [audit P35/P36] Reduce duplicate parsing and compilation in Cargo smoke selection | open | unproven | no Tcl example |
 | [#2975](https://github.com/bitwisecook/tcl-lsp/issues/2975) [audit P34/P60] Reuse registry argument roles across script timing and variable analysis | open | unproven | no Tcl example |
 | [#2974](https://github.com/bitwisecook/tcl-lsp/issues/2974) [audit P33/P49] Index package candidates and reuse parsed requirements | open | unproven | no Tcl example |
