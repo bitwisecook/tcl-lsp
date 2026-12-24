@@ -43,7 +43,7 @@ One owner per lane. Put your session, branch and the UTC time in the row before 
 | B | W2xx reads and unused values, tcltest scripts | C for `diag --format` in some tests | [Fix W210 and unused-value warnings](https://claude.ai/code/session_017u5g3KvWVuzWJGZx8Zwe5Z), claimed 2026-12-23 22:31 | `claude/project-thread-ytc1fr` | active |
 | C | `diag --format sarif`, regex checks W316 to W320, iRules checks (IRULE2102, 2201, 4006), URI and hostname advice, taint | | [Port SARIF, regex and iRules checks](https://claude.ai/code/session_017u5g3LCo2yhXUYPAhyTFWS), claimed 2026-12-23 22:28 UTC | `claude/project-thread-r7atqk`, [PR 3399](https://github.com/bitwisecook/tcl-lsp/pull/3399) | active |
 | D | TclVM and the standalone runtime | G for the 9.0.5 pin | [Fix TclVM and runtime issues](https://claude.ai/code/session_017u5g3LncXK9StmM9ox7V1P), claimed 2026-12-23 22:27 | `claude/project-thread-azlo84` | active |
-| E | Editor: navigation, rename, completion, settling | | [Fix editor navigation, rename and completion](https://claude.ai/code/session_017u5g3LUJCSHz3vn951kfEG), claimed 2026-12-23 22:31 | `claude/project-thread-v5wx4v` | active |
+| E | Editor: navigation, rename, completion, settling | | [Fix editor navigation, rename and completion](https://claude.ai/code/session_017u5g3LUJCSHz3vn951kfEG), claimed 2026-12-23 22:31 | `claude/project-thread-v5wx4v`, [PR 3429](https://github.com/bitwisecook/tcl-lsp/pull/3429) | active |
 | F | Minifier, reports, other CLI, registry, the rest | | lane F thread, since 2026-12-23 22:35 UTC | `claude/project-thread-6qfoof` | active |
 | G | Tcl 9.0.5 pin, tclsh parity vectors, test shards, CI, dependencies | | catch-up thread | `claude/project-thread-v02vn0` | 9.0.5 pushed at `f1cae64ea9`; PR to come |
 | H | F5 code out to the external repositories | four iRules analyses, below | catch-up thread | `claude/project-thread-v02vn0` | active |
@@ -88,9 +88,11 @@ Unmodified `work` at `e9dc18bc9f`, over the LSP.
 | of those failures, tests added on `rust` since the split | | 185 |
 | `rust`'s in-crate class, realm and refactoring tests, driven over the LSP | 31 | 37 |
 
-- 302 of the 496 are older than the split, and most have the same body in `work`'s own suite, so they were failing on `work` before this catch-up. `work`'s own suite fails about 200.
+- 302 of the 496 are older than the split, and most have the same body in `work`'s own suite, so they were failing on `work` before this catch-up. `work`'s own suite fails 243 of 1,669.
 - `work` renames only when it can prove the whole command world. One unknown command in any participating file blocks a rename that `rust` does by name. That is behind the largest cluster (23 tests).
 - Extract Variable is never offered on `work`, so "not offered" on its examples proves nothing.
+- [PR 3429](https://github.com/bitwisecook/tcl-lsp/pull/3429) lists and renames by name where proof stops: 42 more of `rust`'s tests pass and 21 more of `work`'s own, with no regressions. It also covers the Tcl cases of #2733 (another lane's row).
+- Not ported, because tclsh supports `work`: `tcl_grouped_computed_head_keeps_ordinary_completion`, `tcl_proc_body_with_rebound_definer_keeps_ordinary_completion`, `tcl_root_control_body_with_later_rebound_owner_keeps_ordinary_completion`, and the two `global_call_…fallback` definition tests (the command is missing at run time).
 
 ## F5 extraction
 
