@@ -3068,8 +3068,8 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JghmUr363WQKN5Hrc (takes over from session_017u5g3LPkqhsb9iAmojSDSd)
-- State: active. #3424 is merged at `470e0631f`; clean build and replay of it running. Full gates of `claude/2.2.8-11-3347` running (suites); #3258 in its runtime suite, then #3247
-- Last check-in: 2026-12-24T12:12Z
+- State: active. #3355 is closed. Full gates of `claude/2.2.8-11-3347` running (suites); #3258: suites pass, `rust-check` and `prep-pr` running; then #3247
+- Last check-in: 2026-12-24T12:24Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
@@ -3087,6 +3087,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
   - [#3218](https://github.com/bitwisecook/tcl-lsp/pull/3218) for #2545 merged at `ccf302b48` and replayed. Branches `codex/2.2.8-11-2545` and `claude/2.2.8-11-2545-wip` are fully merged.
 - Touching: **#3424:** `optimiser/branch_folding.rs`, `sccp.rs`, `taint.rs`, `type_infer.rs`, `value_transfer.rs`, `var_observability.rs`; `tcl-registry` `registry.rs`, `special_vars.rs`; `tcl-spectcl` `loader.rs`. **#3434:** `cfg_builder/inert_text.rs`, `cfg_builder/mod.rs::evaluates_unread_text`. **#3347:** `cfg_builder/nested_frame_effects.rs` (new), `cfg_builder/global_write_info.rs` (`OuterAliasProjection`, `linked_locals`), `cfg_builder/mod.rs` (`EmbeddedReplay`, `observe_in_source_order`, `embedded_subst_extras`, `condition_out_vars`, `upvar_invalidated`, `build_function_in_role`). #3247 and #3258: see their diffs
 - Merged & replayed: #3218 at `ccf302b48`: C181 and C185 verified, C184 partly ([receipt](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/2545/chunk-11/merged-ccf302b48/README.md), [issue](https://github.com/bitwisecook/tcl-lsp/issues/2545#issuecomment-7987665642)).
+  - 2026-12-24T12:24Z #3424 at `470e0631f`: #3355 replayed from a clean build, 20 programs on five releases, 0 of 100 runs wrong; closed ([receipt](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/3355/chunk-11/merged-470e0631f)).
   - #3216 at `c9e1e0db9`: C96, C97, C104, C105, C107, C108, C171 and C230 verified, C106 open ([receipt](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/3008/chunk-11/merged-c9e1e0db9/README.md), [issue](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7967602058)).
   - #3013 (C150, C151, C169, C190, C232) via #3213 at `35d94bd54`. [Clean merged replay](https://github.com/bitwisecook/tcl-lsp/tree/3edb88823/notes/3013/chunk-11/merged-35d94bd54) · [Closed issue](https://github.com/bitwisecook/tcl-lsp/issues/3013#issuecomment-7920173443). The steward independently accepted the merged replay in A00.67.
   - #3026 (C233, C236) via [#3068](https://github.com/bitwisecook/tcl-lsp/pull/3068) at `d457b2d05faf7a492258bb4f9943eb098898164f` after all eight required checks, an ordinary merge and clean exact-head review. Fresh merged TclVM and standalone binaries matched all 96 runtime comparisons against eight C Tcl releases. Fresh probes passed on both controls in ten CLI runs and two settled LSP runs. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3026#issuecomment-7786621017) · [Audit 410da9ee6](https://github.com/bitwisecook/tcl-lsp/tree/410da9ee6/notes/3026/merged)
