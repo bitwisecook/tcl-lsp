@@ -630,7 +630,7 @@ fn an_element_with_a_computed_key_makes_the_array_exist() {
         for bind in [
             "foreach a($i) {5 6} {}",
             "foreach a(1) {5 6} {}",
-            "foreach {x a($i)} {5 6} {}",
+            "foreach \"x a($i)\" {5 6} {}",
             "catch {foo} a($i)",
             "set z [catch {foo} a($i)]",
             "foreach x {5 6} {}; foreach y {1} a($i) {5} {}",
