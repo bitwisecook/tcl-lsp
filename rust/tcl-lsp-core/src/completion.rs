@@ -429,19 +429,6 @@ fn context_aware_completions(
     // (`created_instance_commands`), not merely because some unrelated
     // variable of the same name happens to hold an object elsewhere.
     let line_index = tcl_lexer::LineIndex::new(source);
-    // `my ` / `[self] ` / `callback ` inside a method body: the head is the
-    // object's own dispatch, found from the cursor's immediate command, not
-    // the line's first word (the method body is usually nested in a `method`
-    // statement).
-    if let Some(items) = self_dispatch_completions(
-        (source, line, character),
-        analysis,
-        registry,
-        partial,
-        profile,
-    ) {
-        return Some(items);
-    }
     if word_idx == 1
         && let Some((recv, is_dollar)) = dispatch_receiver_of(&cmd, profile)
         && let Some((class_q, bucket)) = crate::definition::receiver_class_and_bucket_at(
@@ -715,6 +702,25 @@ pub fn completions(
     // Canonicalise once so every dialect-sensitive path below agrees on the
     // interned profile identity, including legacy iRules aliases.
     let profile = dialect;
+
+    // `my ` / `[self] ` / `callback ` inside a method body: the head is the
+    // object's own dispatch. Like a nested ensemble, it is found from the
+    // command at the cursor, not from the line's first word.
+    if let Some(registry) = registry
+        && let Some(items) = self_dispatch_completions(
+            (source, line, character),
+            analysis,
+            registry,
+            &partial,
+            profile,
+        )
+        .or_else(|| {
+            let offset = crate::definition::byte_offset_at(&line_index, source, line, character);
+            nested_subcommand_completions(source, offset, analysis, registry, &partial, profile)
+        })
+    {
+        return items;
+    }
 
     // Context-aware completions — switch + subcommand + event-name.
     // All three require the caller-provided registry to look up
@@ -1977,9 +1983,23 @@ pub fn event_substitution_completions(
         Some(argument) => source.get(argument.start().min(offset) as usize..offset as usize)?,
         None => "",
     };
-    // These spans describe built-in ensembles in the global namespace.
-    // Keep the existing route when the document can rebind them.
-    if analysis.has_dynamic_providers
+    let head = source.get(site.head.as_range())?;
+    if may_be_rebound(head, analysis) {
+        return None;
+    }
+    let spec = registry.get(head)?;
+    if spec.subcommands.is_empty() {
+        return None;
+    }
+    Some(subcommand_completions(spec, analysis, profile, partial))
+}
+
+/// Whether the document may give the global built-in ensemble `head` to another
+/// command. Event handlers and bodies run after later declarations have
+/// loaded, so the order in the source proves nothing.
+fn may_be_rebound(head: &str, analysis: &AnalysisResult) -> bool {
+    let qualified = tcl_compiler::naming::qualify("::", head);
+    analysis.has_dynamic_providers
         || !analysis.command_aliases.is_empty()
         || !analysis.rename_offsets.is_empty()
         || !analysis.namespace_imports.is_empty()
@@ -1987,21 +2007,62 @@ pub fn event_substitution_completions(
         || !analysis.namespace_path_computed.is_empty()
         || !analysis.stub_commands.is_empty()
         || !analysis.ensemble_subcommand_targets.is_empty()
-    {
+        || analysis.all_procs.contains_key(&qualified)
+        || analysis.destroyed_commands.contains_key(&qualified)
+}
+
+/// Whether an iRule names a command that runs a script at run time. Such a
+/// script can rebind a command for every event, even with `rename`, which the
+/// rule compiler refuses in source.
+fn writes_runtime_eval(source: &str, registry: &CommandRegistry) -> bool {
+    source
+        .split(|c: char| c.is_whitespace() || matches!(c, ';' | '{' | '}' | '"' | '[' | ']'))
+        .filter_map(|word| registry.get(word))
+        .any(|spec| {
+            spec.traits
+                .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
+                && tcl_registry::irules_policy::irules_disabled_class(spec.name).is_none()
+        })
+}
+
+/// Subcommands of the ensemble being typed anywhere a script is written, where
+/// the first word of the line is another command's (#3540).
+fn nested_subcommand_completions(
+    source: &str,
+    offset: u32,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    partial: &str,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<Vec<CompletionItem>> {
+    // A cheap reading of the text first: most positions stop here.
+    let (words, index) = crate::expr_context::command_words_at(source, offset as usize)?;
+    let [head] = words.as_slice() else {
         return None;
-    }
-    let head = source.get(site.head.as_range())?;
-    let qualified_head = tcl_compiler::naming::qualify("::", head);
-    // Event execution can occur after later declarations have loaded or
-    // after other handlers have run. A source-order test against this
-    // deferred call would be too strong for excluding a takeover.
-    if analysis.all_procs.contains_key(&qualified_head)
-        || analysis.destroyed_commands.contains_key(&qualified_head)
-    {
-        return None;
-    }
+    };
     let spec = registry.get(head)?;
-    if spec.subcommands.is_empty() {
+    if index != 1 || spec.subcommands.is_empty() || may_be_rebound(head, analysis) {
+        return None;
+    }
+    let at = crate::cursor_command::command_at(source, offset as usize, registry, profile)?;
+    if at.head != *head || at.word != 1 {
+        return None;
+    }
+    if profile.is_irules() && writes_runtime_eval(source, registry) {
+        return None;
+    }
+    // The command, and each one whose body it is written in, must keep its
+    // built-in meaning in every namespace: a body may run in any of them.
+    let written = tcl_compiler::command_binding::written_rebindings(source, registry);
+    let tail = tcl_compiler::naming::key_tail;
+    let rebound = |name: &str| {
+        written.names.contains(tail(name))
+            || analysis
+                .all_procs
+                .keys()
+                .any(|proc| tail(proc) == tail(name))
+    };
+    if written.unnamed || rebound(head) || at.owners.iter().any(|owner| rebound(owner)) {
         return None;
     }
     Some(subcommand_completions(spec, analysis, profile, partial))

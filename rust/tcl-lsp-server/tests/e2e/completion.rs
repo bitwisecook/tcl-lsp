@@ -1324,6 +1324,8 @@ fn completion_3019_inside_eval_bodies() {
             "eval {set c [string le abc]}\n",
             "proc p {} {eval {set c [string le abc]}}\n",
             "puts [eval {set c [string le abc]}]\n",
+            // The words after the script only add to its end.
+            "eval {set c [string le abc]} {}\n",
             "if {1} {eval {if {1} {set c [string le abc]}}}\n",
         ],
     );
@@ -1331,7 +1333,6 @@ fn completion_3019_inside_eval_bodies() {
         false,
         &[
             "proc eval {args} {}\neval {set c [string le abc]}\n",
-            "eval {set c [string le abc]} {}\n",
             "eval set c {[string le abc]}\n",
             "namespace eval n {proc string {a b} {}\neval {set c [string le abc]}}\n",
             "proc string {a b} {}\neval {set c [string le abc]}\n",
@@ -1398,6 +1399,59 @@ fn completion_3019_beside_a_dynamic_command() {
             "puts \"usage: proc string args body\"\nset c [string le abc]\n",
         ],
     );
+}
+
+#[test]
+fn completion_3540_wherever_a_command_is_written() {
+    assert_string_length_offered(
+        true,
+        &[
+            "set a 1; string le",
+            "if {1} {string le abc}\n",
+            "proc p {} {string le abc}\n",
+            "time {set c [string le abc]} 3\n",
+            "after 10 {set c [string le abc]}\n",
+            "try {set c [string le abc]} finally {}\n",
+            "try {} finally {set c [string le abc]}\n",
+            "oo::define C {method m {} {set c [string le abc]}}\n",
+            "if {[catch {set c [string le abc]} m]} {}\n",
+            "if {1} {set c [expr {[string le",
+        ],
+    );
+    assert_string_length_offered(
+        false,
+        &[
+            "set a {x; string le}\n",
+            "set a 1; # string le\n",
+            "puts a; puts string le\n",
+            "namespace eval n {proc string {a b} {}; string le abc}\n",
+            "rename string old; if {1} {string le abc}\n",
+            "proc if {a b} {}\nif {1} {string le abc}\n",
+            "foreach n {string} {proc $n {a b} {}}; string le abc\n",
+        ],
+    );
+}
+
+#[test]
+fn irule_clock_completes_in_a_body_on_one_line_3540() {
+    let mut lsp = irule_completion_server_2733();
+    for (line, offered) in [
+        ("    set a 1; clock s", true),
+        ("    if {1} {clock s}", true),
+        ("    log local0. {clock s}", false),
+    ] {
+        let uri = unique_uri("irule");
+        let source = format!("when CLIENT_DATA {{\n{line}\n}}\n");
+        lsp.open_ready_lang(&uri, &source, "tcl-irule");
+        let column = line.find("clock s").expect("the call") + "clock s".len();
+        let column = u32::try_from(column).expect("a column");
+        let items = by_label(&mut lsp, &uri, 1, column);
+        assert_eq!(
+            items.contains_key("seconds"),
+            offered,
+            "{line:?}: {items:?}"
+        );
+    }
 }
 
 #[test]

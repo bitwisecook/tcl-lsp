@@ -157,7 +157,7 @@ fn innermost_unclosed_opener(source: &str, probe: usize) -> Option<(usize, char)
 /// it, the command starts after the last `\n` / `;` at depth 0.  Braced,
 /// bracketed, and quoted words are consumed opaquely, so a nested body counts
 /// as exactly one word.
-fn command_words_at(source: &str, probe: usize) -> Option<(Vec<String>, usize)> {
+pub(crate) fn command_words_at(source: &str, probe: usize) -> Option<(Vec<String>, usize)> {
     let region_start = innermost_unclosed_opener(source, probe).map_or(0, |(pos, _)| pos + 1);
     let text = source.get(region_start..probe)?;
     let bytes = source.as_bytes();
