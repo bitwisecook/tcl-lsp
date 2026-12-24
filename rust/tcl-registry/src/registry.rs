@@ -1170,6 +1170,39 @@ pub(crate) fn sort_role_table(roles: &mut Vec<(usize, ArgRole)>) {
     roles.dedup();
 }
 
+/// Whether an option of `options` gives its value `role`.
+fn options_may_have_role(options: &[crate::hover::OptionSpec], role: ArgRole) -> bool {
+    options
+        .iter()
+        .any(|option| option.value_role() == Some(role) || option.value_also_role() == Some(role))
+}
+
+/// Whether `spec`'s own layouts, its subcommands' aside, can assign `role`.
+fn spec_may_have_arg_role(spec: &CommandSpec, role: ArgRole) -> bool {
+    spec.arg_role_resolver_roles.contains(&role)
+        || spec.arg_roles.iter().any(|(_, found)| *found == role)
+        || spec
+            .clause_grammar
+            .is_some_and(|grammar| grammar.may_assign(role))
+        || spec.repeated_args.iter().any(|layout| layout.role == role)
+        || options_may_have_role(spec.options, role)
+        || spec.command_forms.iter().any(|form| {
+            form.arg_roles.iter().any(|(_, found)| *found == role)
+                || options_may_have_role(form.options, role)
+        })
+}
+
+/// Whether a layout of `sub` can assign `role`.
+fn subcommand_may_have_arg_role(sub: &crate::spec::SubCommand, role: ArgRole) -> bool {
+    sub.arg_role_resolver_roles.contains(&role)
+        || sub.arg_roles.iter().any(|(_, found)| *found == role)
+        || sub
+            .clause_grammar
+            .is_some_and(|grammar| grammar.may_assign(role))
+        || sub.repeated_args.iter().any(|layout| layout.role == role)
+        || options_may_have_role(sub.options, role)
+}
+
 /// The `(position, role)` pairs one call to `spec` carries, for every role
 /// `wanted` admits — post-head coordinates, the selecting word first, in
 /// [`sort_role_table`]'s order: the one rule behind
@@ -5795,29 +5828,50 @@ impl CommandRegistry {
         let Some(spec) = self.get(name) else {
             return false;
         };
-        let options_have = |options: &[crate::hover::OptionSpec]| {
-            options.iter().any(|option| {
-                option.value_role() == Some(role) || option.value_also_role() == Some(role)
-            })
-        };
-        spec.arg_role_resolver_roles.contains(&role)
-            || spec.arg_roles.iter().any(|(_, found)| *found == role)
+        spec_may_have_arg_role(spec, role)
             || spec
-                .clause_grammar
-                .is_some_and(|grammar| grammar.may_assign(role))
-            || spec.repeated_args.iter().any(|layout| layout.role == role)
-            || options_have(spec.options)
-            || spec.command_forms.iter().any(|form| {
-                form.arg_roles.iter().any(|(_, found)| *found == role) || options_have(form.options)
+                .subcommands
+                .iter()
+                .any(|sub| subcommand_may_have_arg_role(sub, role))
+    }
+
+    /// Whether some call of `name` runs a script, a template or an expression
+    /// it is given in the caller's frame, for a consumer that cannot tell
+    /// which word holds it (`if {*}$words`). `subcommand` is the first
+    /// argument where it is known.
+    #[must_use]
+    pub fn may_evaluate_in_caller_frame(&self, name: &str, subcommand: Option<&str>) -> bool {
+        use crate::frame_effect::FrameArgLayout;
+        let Some(spec) = self.get(name) else {
+            return false;
+        };
+        let evaluates = Traits::PERFORMS_SUBSTITUTION | Traits::EXPR_CONCATENATES_ARGS;
+        if spec.case_list.is_some()
+            || spec.traits.intersects(evaluates)
+            || spec.frame_effect.is_some_and(|effect| {
+                matches!(
+                    effect.layout,
+                    FrameArgLayout::ScriptInCurrentFrame | FrameArgLayout::ScriptInSelectedFrame
+                )
             })
-            || spec.subcommands.iter().any(|sub| {
-                sub.arg_role_resolver_roles.contains(&role)
-                    || sub.arg_roles.iter().any(|(_, found)| *found == role)
-                    || sub
-                        .clause_grammar
-                        .is_some_and(|grammar| grammar.may_assign(role))
-                    || sub.repeated_args.iter().any(|layout| layout.role == role)
-                    || options_have(sub.options)
+        {
+            return true;
+        }
+        let evaluated = |body_kind, may_have: &dyn Fn(ArgRole) -> bool| {
+            may_have(ArgRole::Expr)
+                || (body_kind == crate::body_kind::BodyKind::Plain && may_have(ArgRole::Body))
+        };
+        if evaluated(spec.body_kind, &|role| spec_may_have_arg_role(spec, role)) {
+            return true;
+        }
+        let selected = subcommand.and_then(|word| spec.resolve_subcommand(word));
+        spec.subcommands
+            .iter()
+            .filter(|sub| selected.is_none_or(|selected| selected.name == sub.name))
+            .any(|sub| {
+                evaluated(sub.body_kind, &|role| {
+                    subcommand_may_have_arg_role(sub, role)
+                })
             })
     }
 

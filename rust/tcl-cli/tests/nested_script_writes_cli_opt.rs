@@ -118,6 +118,83 @@ fn a_nested_script_write_is_seen() {
     assert_rewrites_keep("8.6", &newer);
 }
 
+/// Which word holds the script, or what the script is, may not be known: an
+/// expanded word, a computed option, a computed or malformed template (#3344).
+#[test]
+fn a_nested_script_that_cannot_be_located_may_write() {
+    let caller = |alias: &str, body: &str, expected: &str| {
+        (
+            format!(
+                "{alias}\nproc p {{o t g}} {{\nset n 41\n{body}\nputs $n\n}}\n\
+                 p -nobackslashes {{[incr n]}} -glob\n"
+            ),
+            expected.to_owned(),
+        )
+    };
+    let bodies = [
+        "set r [subst $o {[incr n]}]",
+        "set r [subst $t]",
+        "set r [subst -nocommands {$d([incr n])}]",
+        "catch {puts [subst {a[incr n]b[}]}",
+        "set r [switch [set o -exact] a a {incr n}]",
+        "set r [switch $g -- abc {a* {incr n} default {}}]",
+        "set r [switch $g abc a* {incr n} default {}]",
+    ];
+    let mut programs = bodies
+        .map(|body| caller("", &format!("set d(42) x\n{body}"), "42\n"))
+        .to_vec();
+    for prefix in [
+        "subst {[incr n]}",
+        "if 1 {incr n}",
+        "eval {incr n}",
+        "catch {incr n}",
+        "expr {[incr n]}",
+        "switch a a {incr n}",
+        "switch a {a {incr n}}",
+    ] {
+        let alias = format!("interp alias {{}} run {{}} {prefix}");
+        programs.push(caller(&alias, "set r [run]", "42\n"));
+    }
+    programs.push(caller(
+        "",
+        "set r [subst -nocommands $o {[incr n]}]",
+        "41\n",
+    ));
+    assert_rewrites_keep("8.4", &programs);
+    let expanded = [
+        "if {*}{1 {incr n}}",
+        "if 1 {*}{{incr n}}",
+        "foreach {*}{i 1 {incr n}}",
+        "eval {*}{{incr n}}",
+        "catch {*}{{incr n}}",
+        "subst {*}{{[incr n]}}",
+        "expr {*}{{[incr n]}}",
+        "switch {*}{a a {incr n}}",
+        "uplevel {*}{0 {incr n}}",
+    ]
+    .map(|script| caller("", &format!("set r [{script}]"), "42\n"));
+    assert_rewrites_keep("8.5", &expanded);
+}
+
+/// A computed word that cannot move the script leaves its writes known, and an
+/// expansion no script can come from is no barrier.
+#[test]
+fn a_located_nested_script_is_no_barrier() {
+    for (body, folded) in [
+        ("puts [switch $o {a {incr n}}]", true),
+        ("puts [switch -- $o a {incr n}]", true),
+        ("puts [list {*}$o]", true),
+        ("puts [dict create {*}$o]", true),
+        ("puts [subst -nocommands -novariables $o]", true),
+        ("puts [subst $o]", false),
+        ("puts [if {*}$o]", false),
+    ] {
+        let source = format!("proc p {{o}} {{\nset k 7\n{body}\nputs $k\n}}\n");
+        let rewritten = opt_under(&source, "8.6");
+        assert_eq!(rewritten.contains("puts 7"), folded, "{source}{rewritten}");
+    }
+}
+
 /// A `catch` in a condition may leave its script before, or without, a write
 /// (#3313).
 #[test]

@@ -2015,22 +2015,25 @@ fn walk_in_frame_words(
         depth,
         reach,
     };
-    if let Some(text) =
-        joined.filter(|_| !dynamic_join && words.iter().skip(1).any(|word| word.braced_literal))
-    {
+    if let Some(text) = joined.filter(|_| {
+        !dynamic_join && (shift > 0 || words.iter().skip(1).any(|word| word.braced_literal))
+    }) {
         if !indices.is_empty() {
             analysis.walk(&text, out);
             out.in_frame_texts.push(text);
         }
     } else {
         for index in indices {
-            // A prepended word is a value the alias already holds. Unbraced
-            // words already substituted before the call.
-            let Some(word) = index
-                .checked_sub(shift)
-                .and_then(|index| words.get(index + 1))
-                .filter(|word| word.braced_literal)
-            else {
+            // A prepended word is a value, as a braced one is. Unbraced words
+            // already substituted before the call.
+            let text = match index.checked_sub(shift) {
+                None => prepended.get(index).map(String::as_str),
+                Some(index) => words
+                    .get(index + 1)
+                    .filter(|word| word.braced_literal)
+                    .map(|word| word.text.as_str()),
+            };
+            let Some(text) = text else {
                 continue;
             };
             if dynamic_join {
@@ -2038,11 +2041,11 @@ fn walk_in_frame_words(
                     conditional: true,
                     ..*context
                 };
-                walk_text(&word.text, &conditional, depth + 1, reach, None, out);
+                walk_text(text, &conditional, depth + 1, reach, None, out);
             } else {
-                analysis.walk(&word.text, out);
+                analysis.walk(text, out);
             }
-            out.in_frame_texts.push(word.text.clone());
+            out.in_frame_texts.push(text.to_owned());
         }
     }
 
@@ -2110,6 +2113,16 @@ fn walk_frame_scripts(
             .collect()
     });
     let written = |index: usize| words.get(index.checked_sub(shift)? + 1);
+    let first = args.first().copied().filter(|word| !word.is_empty());
+    if !unresolved
+        && words.iter().skip(1).any(|word| word.expanded)
+        && registry.may_evaluate_in_caller_frame(lookup, first)
+    {
+        // Which words the expansion gives, and so which is the script, is not
+        // known here.
+        out.opaque = true;
+        return;
+    }
     // The script is the text of a brace-quoted word, or what a quoted or bare
     // word that substitutes no variable or command evaluates to.
     let script_text = |word: &CommandWord| {
@@ -2121,14 +2134,20 @@ fn walk_frame_scripts(
             })
         }
     };
+    // A word an alias prepends is a value already.
+    let script_at = |index: usize| {
+        if index < shift {
+            args.get(index).map(|text| (*text).to_owned())
+        } else {
+            written(index).and_then(script_text)
+        }
+    };
     let joined = registry
         .frame_effect(lookup)
         .filter(|_| !unresolved)
         .and_then(|effect| effect.current_frame_script_start(args, registry));
     if let Some(start) = joined {
-        let script: Option<Vec<String>> = (start..args.len())
-            .map(|index| written(index).and_then(script_text))
-            .collect();
+        let script: Option<Vec<String>> = (start..args.len()).map(script_at).collect();
         match script {
             Some(script) => {
                 let run = ScriptRun::Joined(reach);
@@ -2156,8 +2175,7 @@ fn walk_frame_scripts(
     let list = args
         .len()
         .checked_sub(1)
-        .and_then(written)
-        .map(|word| script_text(word).unwrap_or_else(|| "{} {}".to_owned()));
+        .map(|index| script_at(index).unwrap_or_else(|| "{} {}".to_owned()));
     let mut case_args = args.to_vec();
     if let (Some(last), Some(list)) = (case_args.last_mut(), &list) {
         *last = list;
@@ -2165,15 +2183,15 @@ fn walk_frame_scripts(
     let case = registry
         .case_invocation(lookup, &case_args, registry.own_surface_query())
         .filter(|_| !unresolved);
+    if !unresolved && !case_layout_is_known(registry, lookup, &case_args, words, shift) {
+        out.opaque = true;
+    }
     bodies.extend(case.as_ref().and_then(|(_, call)| call.clause_list_index));
     bodies.sort_unstable();
     bodies.dedup();
     let fallthrough = case.as_ref().and_then(|(spec, _)| spec.fallthrough_body);
     for index in bodies {
-        let Some(word) = written(index) else {
-            continue;
-        };
-        match script_text(word) {
+        match script_at(index) {
             Some(script) if fallthrough == Some(script.as_str()) => {}
             Some(list)
                 if case
@@ -2203,7 +2221,50 @@ fn walk_frame_scripts(
     }
 }
 
+/// Whether a command that takes a clause list has one layout whatever its
+/// computed words hold: `switch $o a {…}` may read `$o` as an option.
+fn case_layout_is_known(
+    registry: &CommandRegistry,
+    lookup: &str,
+    args: &[&str],
+    words: &[CommandWord],
+    shift: usize,
+) -> bool {
+    if registry
+        .get(lookup)
+        .is_none_or(|spec| spec.case_list.is_none())
+    {
+        return true;
+    }
+    let last = args.len().saturating_sub(1);
+    let arguments: Vec<InvocationWord<'_>> = args
+        .iter()
+        .enumerate()
+        .map(|(index, text)| {
+            let computed = index != last
+                && index
+                    .checked_sub(shift)
+                    .and_then(|index| words.get(index + 1))
+                    .is_some_and(|word| word.literal().is_none());
+            if computed {
+                InvocationWord::Dynamic
+            } else {
+                InvocationWord::Literal(text)
+            }
+        })
+        .collect();
+    registry
+        .resolve_structured_invocation(
+            InvocationWords::structured(InvocationWord::Literal(lookup), &arguments),
+            registry.own_surface_query(),
+        )
+        .resolved()
+        .is_some_and(|call| call.case_invocation().is_some())
+}
+
 /// Descend the command regions of the `subst` template a command evaluates.
+/// A template that is run-time data, or that `subst` rejects part way, may
+/// run any command.
 fn walk_template_regions(
     words: &[CommandWord],
     (lookup, args, shift): (&str, &[&str], usize),
@@ -2218,20 +2279,30 @@ fn walk_template_regions(
     }) {
         return;
     }
-    let source = |index: usize| {
-        let written = index
+    let written = |index: usize| {
+        index
             .checked_sub(shift)
-            .and_then(|index| words.get(index + 1));
+            .and_then(|index| words.get(index + 1))
+    };
+    let texts: Vec<&str> = args
+        .iter()
+        .enumerate()
+        .map(|(index, text)| written(index).map_or(*text, |word| word.text.as_str()))
+        .collect();
+    let source = |index: usize| {
         crate::value_transfer::SourceWord::of(
-            args.get(index).copied(),
-            written.is_some_and(|word| word.braced_literal),
+            texts.get(index).copied(),
+            index < shift || written(index).is_some_and(|word| word.braced_literal),
         )
     };
-    if let Some(plan) = crate::value_transfer::literal_template_plan(registry, lookup, args, source)
-    {
-        for region in &plan.script_regions {
-            walk_frame_script(&region.script.script, ScriptRun::Body, context, depth, out);
+    match crate::value_transfer::literal_template_plan(registry, lookup, &texts, source) {
+        Some(plan) => {
+            out.opaque |= plan.dynamic && (plan.kinds.commands || plan.kinds.variables);
+            for region in &plan.script_regions {
+                walk_frame_script(&region.script.script, ScriptRun::Body, context, depth, out);
+            }
         }
+        None => out.opaque = true,
     }
 }
 
