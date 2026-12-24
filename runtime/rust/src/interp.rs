@@ -5516,8 +5516,8 @@ impl Interp {
                 } else {
                     tcl_runtime_api::ArrayInvalidation::Unset
                 };
-                trace_failure.map_or_else(
-                    || tcl_runtime_api::ArrayElementRead::ArrayInvalidated(invalidation),
+                trace_failure.map_or(
+                    tcl_runtime_api::ArrayElementRead::ArrayInvalidated(invalidation),
                     |(message, code, info, line)| {
                         tcl_runtime_api::ArrayElementRead::TraceError(
                             tcl_runtime_api::ArrayReadFailure::new(
@@ -5530,8 +5530,8 @@ impl Interp {
                     },
                 )
             }
-            None => trace_failure.map_or_else(
-                || {
+            None => trace_failure.map_or(
+                {
                     tcl_runtime_api::ArrayElementRead::ArrayInvalidated(
                         tcl_runtime_api::ArrayInvalidation::Unset,
                     )
