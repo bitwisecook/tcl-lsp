@@ -43,10 +43,10 @@ fn theme_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
     match operation {
         "settings" if args.len() == 3 => vec![(2, ArgRole::Body)],
         "create" if args.len().is_multiple_of(2) => (2..args.len())
-            .step_by(2)
-            .filter(|&at| unique(&["-parent", "-settings"], args[at]) == Some("-settings"))
+            .rev()
+            .filter(|at| at.is_multiple_of(2))
             // A repeated `-settings` replaces the earlier script.
-            .next_back()
+            .find(|&at| unique(&["-parent", "-settings"], args[at]) == Some("-settings"))
             .and_then(|at| u8::try_from(at + 1).ok())
             .map(|at| (at, ArgRole::Body))
             .into_iter()
