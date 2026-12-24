@@ -632,6 +632,16 @@ fn a_call_that_breaks_leaves_the_loop() {
                 "after4",
                 "proc stop {n} {if {$n > 3} {return -code break}}",
             ),
+            (
+                "foreach i {1 2 3} {set n $i; my_next $i; set n 9}; puts $n",
+                "2",
+                "proc my_next {i} {if {$i == 2} {return -code break}}",
+            ),
+            (
+                "set n none; foreach i {1 2 3} {set n $i; if {$i > 1} {skip}; set n x}; puts $n",
+                "3",
+                "proc skip {} {return -code continue}",
+            ),
         ],
     );
     assert_bodies(
