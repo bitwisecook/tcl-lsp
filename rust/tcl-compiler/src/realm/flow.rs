@@ -632,9 +632,10 @@ impl<'a> Scan<'a> {
         else {
             return;
         };
+        let rules = tcl_syntax::word_rules::WordValueRules::from_config(&self.config);
         let entries: Vec<String> = path
             .literal()
-            .and_then(|path| tcl_syntax::list::split_list(path).ok())
+            .and_then(|path| rules.split_list(path).ok())
             .unwrap_or_default()
             .iter()
             .map(|entry| tcl_syntax::naming::qualify(namespace, entry))
