@@ -653,6 +653,41 @@ fn a_read_in_a_return_value_keeps_its_store_3368() {
     }
 }
 
+/// A variable name written with escapes is the variable Tcl reads it as
+/// (#3372, #3375, #3383).
+#[test]
+fn an_escaped_variable_name_is_that_variable_3372() {
+    for body in [
+        r"set n 1; set \x6e 5; return $n",
+        r"set n 1; set \156 5; return $n",
+        r"set n 1; incr \x6e; return $n",
+        r#"set n 1; append "\x6e" 5; return $n"#,
+        r"set n 1; unset \x6e; return [info exists n]",
+        r"set n 1; puts [set \x6e]; set n 4; return $n",
+        r"set n 1; return [info exists \x6e]",
+        r"set n 1; if {[info exists \x6e]} {return y}; return z",
+        r"set n 1; foreach {\x6e m} {5 6} {}; return $n",
+        r"set n 1; set z [set \x6e 5]; return $n",
+        r"set n 1; catch {error x} \x6e; return $n",
+        r"set n 1; regsub a abc b \x6e; return $n",
+        r"set n 1; upvar 0 \x6e m; set m 5; return $n",
+        r"global \x6e; set n 1; return $::n",
+        r"set n 1; for {set \x6e 3} {$n < 5} {incr \x6e} {}; return $n",
+        r"set {a b} 1; append a\ b c; return ${a b}",
+        r"set v(x\ y) [expr {1 + 2}]; return $v(x\ y)",
+        r"set a\{b [expr {1 + 2}]; return [set a\{b]",
+        r"set {a$b} 1; set z [set a\$b]; return $z",
+        r"set a(b) 1; set a(\x62) 5; return $a(b)",
+        r"set a(b) 1; set z $a(\x62); return $z",
+        r"set {a(x y)} 1; set z $a(x\ y); return $z",
+        r"set {a(x y)} 1; set a(x\ y) 5; return $a(x\ y)",
+        r"set \x3a:g 5; return $::g",
+        r"set n 1; se\x74 n 5; return $n",
+    ] {
+        rewrites_that_behave_alike(&format!("proc p {{}} {{{body}}}\nputs [p]\n"), &[]);
+    }
+}
+
 /// #3087: O125 moves no store past a write in a substitution, to the store's
 /// variable in a nested decision's header or to a variable its value reads.
 #[test]

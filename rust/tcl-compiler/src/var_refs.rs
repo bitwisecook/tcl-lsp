@@ -29,6 +29,7 @@
 //! [`VarReferenceScanner::scan_script`]) can legitimately disagree about
 //! the same text.
 
+use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, VecDeque};
 
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType};
@@ -1013,7 +1014,8 @@ fn scan_var_read_role_names(
             return;
         }
         let cmd_name = &words[0].text;
-        let args: Vec<&str> = words[1..].iter().map(|w| w.text.as_str()).collect();
+        let names: Vec<Cow<'_, str>> = words[1..].iter().map(ScannedWord::name).collect();
+        let args: Vec<&str> = names.iter().map(AsRef::as_ref).collect();
         let mut read_idx: Vec<usize> =
             registry.arg_indices_for_role(cmd_name, &args, ArgRole::VarRead);
         // A read-modify-write command (`incr` / `append` / `lappend`) reads
@@ -1094,6 +1096,17 @@ struct ScannedWord {
     /// The word as the segmenter spells it.
     spelt: String,
     braced: bool,
+}
+
+impl ScannedWord {
+    /// The word's text, or the plain name it spells with character codes.
+    fn name(&self) -> Cow<'_, str> {
+        if self.braced {
+            return Cow::Borrowed(&self.text);
+        }
+        crate::naming::decoded_identifier(&self.text)
+            .map_or(Cow::Borrowed(self.text.as_str()), Cow::Owned)
+    }
 }
 
 /// Extract variable names from Tcl words without caching.
