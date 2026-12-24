@@ -40,7 +40,8 @@ use super::same_frame_links;
 use super::{
     ArrayDefaults, array_base_may_be_defined, barrier_body_locally_sets, embedded_cell_update_read,
     is_existence_query_word, may_define_at, reads_only_array_base, reportable,
-    statement_is_synthetic_effect, unbound_element_base, use_site_safe_initialises,
+    statement_is_synthetic_effect, substituted_before_it_is_set, unbound_element_base,
+    use_site_safe_initialises,
 };
 use crate::analyser::state::Analyser;
 use crate::cfg::{BlockId, Terminator};
@@ -441,9 +442,16 @@ impl Analyser {
         {
             return Verdict::Silent;
         }
-        if use_site_safe_initialises(read.statement, read.name)
-            || embedded_cell_update_read(read.statement, read.name)
-            || facts.startup.readable
+        let sets_it_itself = use_site_safe_initialises(read.statement, read.name)
+            || embedded_cell_update_read(read.statement, read.name);
+        if facts.startup.readable
+            || (sets_it_itself
+                && !substituted_before_it_is_set(
+                    read.statement,
+                    read.name,
+                    self.registry.as_deref(),
+                    self.lexer_config(),
+                ))
         {
             return Verdict::Silent;
         }

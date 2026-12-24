@@ -2981,6 +2981,62 @@ fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
     check_w210(&cases);
 }
 
+/// #3373: a command that writes the variable it substitutes reads it first.
+/// Each program raises `can't read` exactly where it is reported.
+#[test]
+fn w210_a_command_reads_a_word_before_it_writes_the_variable_3373() {
+    let reported = [
+        ("regsub b $n X n", 10),
+        ("scan $n %d n", 6),
+        ("regexp x $n n", 10),
+        ("binary scan $n a n", 13),
+        ("append n $n", 10),
+        ("lappend n x$n", 12),
+        ("incr n $n", 8),
+        ("append n(k) $n(k)", 13),
+        ("append n $n[set n 1]", 10),
+    ];
+    let silent = [
+        "append n [set n 1]$n",
+        "append n [set n 1] $n",
+        "append n {$n}",
+        "lappend n 1 2",
+        "set n 4; regsub 4 $n 5 n",
+        "set n 4; append n $n; incr n $n",
+        "if {[catch {set n}]} {set n 1}; append n $n",
+        "puts [append n x]$n",
+    ];
+    let mut cases: Vec<(String, Vec<(u64, u64)>)> = reported
+        .iter()
+        .map(|(body, column)| {
+            (
+                format!("proc a {{}} {{\n{body}\n}}\na\n"),
+                vec![(2, *column)],
+            )
+        })
+        .collect();
+    cases.extend(
+        silent
+            .iter()
+            .map(|body| (format!("proc a {{}} {{\n{body}\n}}\na\n"), Vec::new())),
+    );
+    check_w210(&cases);
+    let with_lassign = "proc a {} {\nlassign $n n\n}\na\n";
+    check_w210_on(&RELEASES[1..], &[(with_lassign, vec![(2, 9)])]);
+
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, expected) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            assert_eq!(
+                run.success(),
+                expected.is_empty(),
+                "tclsh{series}: {source}"
+            );
+        }
+    }
+}
+
 /// #3466: `subst -nocommands` runs no command of its template, but for one in
 /// an array index.
 #[test]
@@ -3015,4 +3071,18 @@ fn w210_subst_without_commands_writes_nothing_3466() {
             );
         }
     }
+}
+
+/// #3467: a query in a top-level `catch` body is no read.
+#[test]
+fn w210_a_query_in_a_top_level_catch_is_no_read_3467() {
+    check_w210(&[
+        ("catch {info exists x} h\nputs $h\n", vec![]),
+        ("catch {info exists x}\n", vec![]),
+        ("catch {set y [info exists x]}\n", vec![]),
+        ("catch {array exists x}\n", vec![]),
+        ("catch {puts $x}\n", vec![(1, 1)]),
+        ("catch {info exists x; puts $x}\n", vec![(1, 1)]),
+        ("catch {info exists x; set x}\n", vec![(1, 1)]),
+    ]);
 }
