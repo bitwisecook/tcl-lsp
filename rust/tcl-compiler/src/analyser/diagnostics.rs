@@ -659,6 +659,27 @@ impl Analyser {
         );
 
         self.emit_cross_function_diagnostics(cu, registry);
+        self.place_carried_diagnostics(cu);
+    }
+
+    /// Move each finding in a carried script ([`crate::carried`]) to the
+    /// statement that runs the script, without the fixes that would edit its
+    /// text.
+    fn place_carried_diagnostics(&mut self, cu: &crate::compilation_unit::CompilationUnit) {
+        let diagnostics = &mut self.result.diagnostics;
+        if !diagnostics
+            .iter()
+            .any(|d| crate::carried::is_carried(d.span))
+        {
+            return;
+        }
+        let sites = crate::carried::written_sites(&cu.ir_module);
+        for d in diagnostics {
+            if crate::carried::is_carried(d.span) {
+                d.span = crate::carried::written_span(d.span, &sites);
+                d.fixes.clear();
+            }
+        }
     }
 
     /// The post-passes over the whole unit's walk-collected sites, run once
