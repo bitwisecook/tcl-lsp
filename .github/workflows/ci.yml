@@ -634,7 +634,7 @@ jobs:
         if: env.RUN_EXT == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       # Pin the npm CLI via the `packageManager` field in
       # editors/vscode/package.json. Corepack downloads and activates the
@@ -829,7 +829,7 @@ jobs:
         if: env.RUN_EXT == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       # Pin the npm CLI via the `packageManager` field in
       # editors/vscode/package.json. Corepack downloads and activates the
@@ -1058,7 +1058,7 @@ jobs:
         if: env.RUN_EXT_WEB == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       - name: Enable Corepack (pin npm via packageManager)
         if: env.RUN_EXT_WEB == 'true'
@@ -2033,7 +2033,7 @@ jobs:
         if: env.RUN_LSP_WASM == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       - name: Build and exercise the browser LSP server
         if: env.RUN_LSP_WASM == 'true'
@@ -2126,7 +2126,7 @@ jobs:
         if: env.RUN_LSP_WASI == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       - name: Build and exercise the WASI LSP server
         if: env.RUN_LSP_WASI == 'true'
@@ -2720,7 +2720,7 @@ jobs:
         if: env.RUN_WEB_FRONTENDS == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       # Both front-end package.json files pin the npm CLI through
       # `packageManager`, and this job's entire value is how npm resolves a
@@ -3313,7 +3313,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       # Pin the npm CLI via the `packageManager` field in
       # editors/vscode/package.json. Corepack downloads and activates the
@@ -3516,7 +3516,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       - name: Enable Corepack (pin npm via packageManager)
         env:
@@ -3816,7 +3816,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       - name: Enable Corepack (pin npm via packageManager)
         env:
@@ -3901,7 +3901,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "26"
+          node-version: ">=26.15.1 <27"
 
       - name: Enable Corepack (pin npm via packageManager)
         env:
