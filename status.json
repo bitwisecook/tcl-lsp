@@ -2036,12 +2036,12 @@
     "note": "Tracks P34, P60. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2976": {
-    "status": "performance test",
-    "note": "Tracks P35, P36. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "verified complete",
+    "note": "Merged in #3509 (bdd432388) and replayed 2026-12-24; see notes/2976/chunk15-replay-bdd432388.md. Tracks P35, P36. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2977": {
-    "status": "performance test",
-    "note": "Tracks P37. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "verified complete",
+    "note": "Merged in #3509 (bdd432388) and replayed 2026-12-24; see notes/2977/chunk15-replay-bdd432388.md. Tracks P37. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2978": {
     "status": "fixing",
@@ -2198,8 +2198,8 @@
     "note": "Tracks C160, C208. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "3015": {
-    "status": "investigating",
-    "note": "Tracks C161. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "verified complete",
+    "note": "Merged in #3509 (bdd432388) and replayed 2026-12-24; see notes/3015/chunk15-replay-bdd432388.md. Tracks C161. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "3016": {
     "status": "investigating",

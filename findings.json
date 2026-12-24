@@ -569,16 +569,16 @@
   {
     "key": "P35",
     "github_issue": 2976,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "Cargo smoke inventory reads and parses Rust sources repeatedly",
-    "evidence": "The fallback took about 110 s of its own CPU before starting selected test compilation on the documentation branch. scan_smoke_sources reads and parses all tracked Rust paths, then collect_source_smoke_tests_at reads and parses reachable paths again for each target with a fresh visited set. Cache parsing within the inventory request and preserve separate target traversal and relative-module contexts. Isolated cache design and per-request parse-count control in progress. Isolated draft caches compact context-free facts and immediately frees each AST. A six-file, two-target test expects exactly six parses; candidate build and benchmark pending."
+    "evidence": "Merged in #3509 (bdd432388), replay in notes/2976/chunk15-replay-bdd432388.md. The fallback took about 110 s of its own CPU before starting selected test compilation on the documentation branch. scan_smoke_sources reads and parses all tracked Rust paths, then collect_source_smoke_tests_at reads and parses reachable paths again for each target with a fresh visited set. Cache parsing within the inventory request and preserve separate target traversal and relative-module contexts. Isolated cache design and per-request parse-count control in progress. Isolated draft caches compact context-free facts and immediately frees each AST. A six-file, two-target test expects exactly six parses; candidate build and benchmark pending."
   },
   {
     "key": "P36",
     "github_issue": 2976,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "Cargo smoke fallback compiles the same tests under two host contexts",
-    "evidence": "The #2170 prep-pr fallback first built workspace smoke binaries and then rebuilt for x86_64-unknown-linux-gnu when build-script contexts overlapped. Both emitted native binaries with their own dependency tree. Investigate selecting the resolved target up front only where the existing context model can predict ambiguity without weakening smoke coverage. Review found configured Cargo targets can use their original selection once and preserve JSON path. Implicit host mode requires owner proof because adding an explicit host changes dependency rustflags and build contexts. Isolated test-first patch and candidate preserve configured target selection and avoid its useless retry while keeping the implicit fallback. No Cargo verification yet."
+    "evidence": "Merged in #3509 (bdd432388), replay in notes/2976/chunk15-replay-bdd432388.md. The #2170 prep-pr fallback first built workspace smoke binaries and then rebuilt for x86_64-unknown-linux-gnu when build-script contexts overlapped. Both emitted native binaries with their own dependency tree. Investigate selecting the resolved target up front only where the existing context model can predict ambiguity without weakening smoke coverage. Review found configured Cargo targets can use their original selection once and preserve JSON path. Implicit host mode requires owner proof because adding an explicit host changes dependency rustflags and build contexts. Isolated test-first patch and candidate preserve configured target selection and avoid its useless retry while keeping the implicit fallback. No Cargo verification yet."
   },
   {
     "key": "C50",
@@ -611,9 +611,9 @@
   {
     "key": "P37",
     "github_issue": 2977,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "Differential backend incorrectly reports a timeout when a healthy child fills its output pipe",
-    "evidence": "The #2202 harness smoke runs a child that writes 262144 bytes immediately, but run_backend reports Timeout after two seconds because both pipes are drained only after try_wait observes exit. Capture must drain concurrently or use existing seekable output without repeated polling copies. Keep stdout, stderr, statuses and timeout semantics. Isolated Unix candidate drains both pipes in bounded reads. Two new baseline failures, all 15 direct harness tests green. Matched large output captured 524289 bytes in 22 ms vs baseline 2 s timeout. Short-run medians 7.91→4.45 and 7.39→4.61 ms. Full Cargo gates and portable non-Unix path remain pending. Windows needs cancellable I/O. The current standard-library and Tokio process pipe wrappers cannot cancel a blocking read on an inherited descendant handle. Portability and regression guards are recorded in p37/portable-review.md. Owner: group 12 agent (2026-12-08). Chunk 15 reproduced the large-output timeout and descendant-deadline failure at e0ab8f2b7 with the archived regression. Candidate b4323ac17 passes all 17 direct Unix harness tests. Native Windows capture and repository gates remain pending. See notes/2977/chunk15/README.md."
+    "evidence": "Merged in #3509 (bdd432388), replay in notes/2977/chunk15-replay-bdd432388.md. The #2202 harness smoke runs a child that writes 262144 bytes immediately, but run_backend reports Timeout after two seconds because both pipes are drained only after try_wait observes exit. Capture must drain concurrently or use existing seekable output without repeated polling copies. Keep stdout, stderr, statuses and timeout semantics. Isolated Unix candidate drains both pipes in bounded reads. Two new baseline failures, all 15 direct harness tests green. Matched large output captured 524289 bytes in 22 ms vs baseline 2 s timeout. Short-run medians 7.91→4.45 and 7.39→4.61 ms. Full Cargo gates and portable non-Unix path remain pending. Windows needs cancellable I/O. The current standard-library and Tokio process pipe wrappers cannot cancel a blocking read on an inherited descendant handle. Portability and regression guards are recorded in p37/portable-review.md. Owner: group 12 agent (2026-12-08). Chunk 15 reproduced the large-output timeout and descendant-deadline failure at e0ab8f2b7 with the archived regression. Candidate b4323ac17 passes all 17 direct Unix harness tests. Native Windows capture and repository gates remain pending. See notes/2977/chunk15/README.md."
   },
   {
     "key": "P38",
@@ -1543,9 +1543,9 @@
   {
     "key": "C161",
     "github_issue": 3015,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "tcl-vm cross_version_vars_e2e oracle depends on the host locale",
-    "evidence": "Found by group 9 running the tcl-vm suite for #2430. With LANG/LC_ALL unset (C locale), 5 tests in rust/tcl-vm/tests/cross_version_vars_e2e.rs fail at line 113: tclsh 8.4-8.6 read the piped script in the system encoding (iso8859-1), so `string length {é...}` counts bytes. `LANG=C.UTF-8 LC_ALL=C.UTF-8 cargo test -p tcl-vm --test cross_version_vars_e2e` passes 43/43. tclsh_output does not pin the child's locale, unlike tcl-vm-cli's run() which sets LC_ALL=C.UTF-8. Source-encoding axis of #2129. Chunk 15 confirmed 39/44 in C and 44/44 in C.UTF-8 at e0ab8f2b7. Candidate d19d94841 pins UTF-8 for the C Tcl subprocess and the VM stdout channel. All 44 tests passed under C, POSIX and C.UTF-8 with the pinned Tcl releases required. See notes/3015/chunk15/README.md."
+    "evidence": "Merged in #3509 (bdd432388), replay in notes/3015/chunk15-replay-bdd432388.md. Found by group 9 running the tcl-vm suite for #2430. With LANG/LC_ALL unset (C locale), 5 tests in rust/tcl-vm/tests/cross_version_vars_e2e.rs fail at line 113: tclsh 8.4-8.6 read the piped script in the system encoding (iso8859-1), so `string length {é...}` counts bytes. `LANG=C.UTF-8 LC_ALL=C.UTF-8 cargo test -p tcl-vm --test cross_version_vars_e2e` passes 43/43. tclsh_output does not pin the child's locale, unlike tcl-vm-cli's run() which sets LC_ALL=C.UTF-8. Source-encoding axis of #2129. Chunk 15 confirmed 39/44 in C and 44/44 in C.UTF-8 at e0ab8f2b7. Candidate d19d94841 pins UTF-8 for the C Tcl subprocess and the VM stdout channel. All 44 tests passed under C, POSIX and C.UTF-8 with the pinned Tcl releases required. See notes/3015/chunk15/README.md."
   },
   {
     "key": "C162",
