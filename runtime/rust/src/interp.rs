@@ -6241,9 +6241,7 @@ impl Interp {
         self.oo_namespace_deleted(ns);
         self.delete_namespace_token(ns);
         self.sweep_dying_namespace(ns, &teardown_ids);
-        self.namespaces
-            .borrow_mut()
-            .finish_namespace_teardown(&teardown_ids);
+        self.namespaces.borrow_mut().finish_namespace_teardown(ns);
     }
 
     /// C's `activationCount > (nsPtr == globalNsPtr)` branch of
@@ -6315,19 +6313,15 @@ impl Interp {
     /// this token becomes dying and loses its ordinary command table. Children
     /// receive the same lifecycle recursively after the parent's callbacks.
     fn delete_namespace_token(&mut self, ns: NsId) {
-        // Variables in this namespace are about to be unset. Names are captured
-        // while the token is live, then callbacks run after this exact token is
-        // marked dying (C's order; oo-11.8).
-        let victims = self.take_ns_unset_traces(ns);
         // Ensemble commands are tied to their configured namespace, even when
         // their binding lives elsewhere (for example the default global `::ns`
         // command), so they retire before this token is marked dying. Every
         // other command in the table retires one token at a time below.
         self.retire_namespace_owned_ensembles(ns);
         self.namespaces.borrow_mut().begin_namespace_teardown(ns);
-        self.namespaces.borrow_mut().clear_namespace_token(ns);
-        self.fire_unset_callbacks(victims);
+        self.tear_down_namespace_variables(ns);
         self.tear_down_command_table(ns);
+        self.namespaces.borrow_mut().begin_child_teardown(ns);
 
         // Tcl snapshots and recursively deletes children only after this
         // token's ordinary command callbacks have completed. A callback may
@@ -6337,6 +6331,25 @@ impl Interp {
             if self.namespaces.borrow().namespace_is_live(child) {
                 self.delete_namespace_token_checked(child);
             }
+        }
+        // The callbacks above can have set variables here.
+        self.tear_down_namespace_variables(ns);
+    }
+
+    /// Unset the variables of the dying namespace `ns`, those an unset callback
+    /// sets included. As in C (`TclDeleteNamespaceVars`), a variable a callback
+    /// sets again goes without a second callback.
+    fn tear_down_namespace_variables(&mut self, ns: NsId) {
+        let mut unset = std::collections::HashSet::<Vec<u8>>::new();
+        loop {
+            let mut victims = self.take_ns_unset_traces(ns);
+            self.namespaces.borrow_mut().clear_namespace_token(ns);
+            victims.retain(|(name, ..)| !unset.contains(name));
+            if victims.is_empty() {
+                break;
+            }
+            unset.extend(victims.iter().map(|(name, ..)| name.clone()));
+            self.fire_unset_callbacks(victims);
         }
     }
 

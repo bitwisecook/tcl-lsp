@@ -1132,6 +1132,9 @@ pub struct InterpState {
     /// table remains live until token deletion completes. Descendants are not
     /// marked dying until their own recursive teardown begins.
     dying_namespaces: HashSet<NsId>,
+    /// The dying namespaces whose own commands are gone and whose children are
+    /// being torn down.
+    child_teardown_namespaces: HashSet<NsId>,
     /// Namespace-owned ensemble tokens in C's intrusive-list order: oldest at
     /// the front, newest at the back. `Tcl_CreateEnsemble` pushes at the head
     /// and `Tcl_DeleteNamespace` repeatedly removes that live head, so a token
@@ -2413,6 +2416,7 @@ impl InterpState {
             ns_id_stack: vec![ROOT_NS],
             namespaces: std::collections::HashSet::new(),
             dying_namespaces: HashSet::new(),
+            child_teardown_namespaces: HashSet::new(),
             namespace_ensembles: HashMap::new(),
             ns_exports: HashMap::new(),
             imported_commands: HashMap::new(),
@@ -7292,7 +7296,7 @@ impl Vm {
         let mut parent = path.clone();
         let tail = parent.pop().expect("non-root namespace has a tail");
         let parent_id = self.activate_namespace_path(parent);
-        if self.namespace_in_dying_subtree_path(&path) {
+        if self.namespace_path_is_closed(&path) {
             return self
                 .ns_intern
                 .get(&path)
@@ -7489,25 +7493,16 @@ impl Vm {
             .is_some_and(|id| self.dying_namespaces.contains(id))
     }
 
-    /// Whether `ns` lies at or below a namespace whose token is currently
-    /// being torn down. Existing descendants remain live until recursive
-    /// teardown reaches them, but Tcl must reject attempts to create a new
-    /// namespace anywhere below a dying ancestor.
-    fn namespace_in_dying_subtree_path(&self, ns: &[String]) -> bool {
-        let mut candidate = ns.to_vec();
-        loop {
-            if self
-                .ns_intern
-                .get(&candidate)
-                .is_some_and(|id| self.dying_namespaces.contains(id))
-            {
-                return true;
-            }
-            if candidate.is_empty() {
-                return false;
-            }
-            candidate.pop();
-        }
+    /// Whether no namespace can be created at `ns` because of a teardown in
+    /// progress. The name of a token being torn down is taken. Below it, a
+    /// callback can still create a namespace until the token's commands are
+    /// gone, and the child teardown then takes that one too.
+    fn namespace_path_is_closed(&self, ns: &[String]) -> bool {
+        let id_of = |path: &[String]| self.ns_intern.get(path);
+        id_of(ns).is_some_and(|id| self.dying_namespaces.contains(id))
+            || (0..ns.len()).any(|end| {
+                id_of(&ns[..end]).is_some_and(|id| self.child_teardown_namespaces.contains(id))
+            })
     }
 
     /// Whether a qualified command definition may name `namespace` (C's
@@ -7539,7 +7534,7 @@ impl Vm {
 
     fn declare_namespace_path_with_origin(&mut self, path: NamespacePath, from_root: bool) {
         if path.is_empty()
-            || self.namespace_in_dying_subtree_path(&path)
+            || self.namespace_path_is_closed(&path)
             // A name the current frame reaches only through its retained token
             // is that token's, and must not republish the spelling. An absolute
             // lookup is rooted outside that activation and may recreate it.
@@ -8708,6 +8703,12 @@ impl Vm {
                 self.var_arena.unbind(recreated);
             }
         }
+    }
+
+    /// The last of a dying namespace's variables: those the callbacks of its
+    /// commands and children set, then the table itself.
+    fn finish_namespace_variables(&mut self, canonical: &str, id: NsId) {
+        self.teardown_namespace_variables(canonical, id);
         if id != ROOT_NS {
             self.ns_vars.remove(&id);
         }
@@ -8792,12 +8793,15 @@ impl Vm {
 
         // Parent commands have finished while children were still live. Now
         // each child gets its own full ensemble-before-dying lifecycle.
+        self.child_teardown_namespaces.insert(id);
         let children = self.child_namespace_ids_hash_order(id);
         for child in children {
             if self.namespaces.contains(&self.ns_path(child)) {
                 self.delete_namespace_token(child, false);
             }
         }
+        self.child_teardown_namespaces.remove(&id);
+        self.finish_namespace_variables(&canonical, id);
 
         self.ns_exports.remove(&id);
         self.ns_child_order.remove(&id);
@@ -8994,6 +8998,7 @@ impl Vm {
         for child in children {
             self.delete_retained_token(record, child);
         }
+        self.finish_namespace_variables(&canonical, id);
         record.exports.remove(&id);
         record.child_orders.remove(&id);
         record.command_orders.remove(&id);
