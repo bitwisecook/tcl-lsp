@@ -2130,7 +2130,8 @@ fn opt_keeps_a_catch_whose_callee_may_raise() {
         ("set value [p maybe]", "bad\n2\n", true),
         ("p 0", "2\n", false),
         ("p 1", "2\n", false),
-        ("error direct", "bad\n2\n", false),
+        // The error writes `errorCode`, which a script can read (#3355).
+        ("error direct", "bad\n2\n", true),
     ];
     for (series, tclsh) in tclshs_from("8.4") {
         for (body, printed, keeps_catch) in programs {

@@ -59,6 +59,7 @@ Each entry is a `SpecialVarSpec`:
 | `startup_binding` | Why the entry is readable (`Interpreter`, `TclInit`, `TclMain`, `AppInit`, `ReadTrace`, or `None`). |
 | `keys` | Known array keys, each with its own surface (per-key version gating). |
 | `externally_read` | A write is runtime-observed → not a dead store / unused variable. |
+| `runtime_written` | The runtime writes it while a script runs, with no command that names it (`errorInfo`, `errorCode`, `auto_index`, `auto_execs`) → a root-frame value is never folded or its store removed. |
 | `cmp_unsafe` | iRules: plain access demotes the virtual server from CMP; use `static::`. |
 | `write_effect` | `Option<SideEffectTarget>` — the interpreter state a write mutates. |
 | `read_taint` | `Option<TaintColour>` — the taint a read produces (external input). |
