@@ -46,6 +46,7 @@
 )]
 
 use core::cmp::Ordering;
+use std::borrow::Cow;
 
 use tcl_dialect::TclVersion;
 use tcl_syntax::value::{ValueError, ValueOps};
@@ -54,7 +55,7 @@ use tcl_syntax::list::split_list;
 
 use crate::index;
 use crate::prefix::OptionTable;
-use crate::regex::{RegexEngine, RegexFlags, decode_utf8};
+use crate::regex::{RegexEngine, RegexFlags, compile_error, decode_utf8};
 use crate::sort::{self, SortMode};
 
 // C's `options[]` in `Tcl_LsearchObjCmd` (`tclCmdIL.c`) for each release,
@@ -175,7 +176,7 @@ enum SearchMode {
 /// WASM runtime sets it; the VM ignores it).
 pub struct LsearchError {
     pub message: Vec<u8>,
-    pub code: Option<&'static [u8]>,
+    pub code: Option<Cow<'static, [u8]>>,
 }
 
 impl LsearchError {
@@ -188,7 +189,7 @@ impl LsearchError {
     fn coded(m: impl Into<Vec<u8>>, code: &'static [u8]) -> Self {
         Self {
             message: m.into(),
-            code: Some(code),
+            code: Some(code.into()),
         }
     }
 }
@@ -198,7 +199,7 @@ impl From<ValueError> for LsearchError {
     fn from(error: ValueError) -> Self {
         Self {
             message: error.message().into_bytes(),
-            code: error.error_code().map(str::as_bytes),
+            code: error.error_code().map(|code| code.as_bytes().into()),
         }
     }
 }
@@ -208,7 +209,7 @@ impl From<index::IndexPathError> for LsearchError {
     fn from(error: index::IndexPathError) -> Self {
         Self {
             message: error.message,
-            code: error.code,
+            code: error.code.map(Into::into),
         }
     }
 }
@@ -217,14 +218,17 @@ const BADSTRIDE: &[u8] = b"TCL OPERATION LSEARCH BADSTRIDE";
 
 fn bad_index(spec: &[u8]) -> LsearchError {
     let (message, code) = index::bad_index_parts(spec);
-    LsearchError { message, code }
+    LsearchError {
+        message,
+        code: code.map(Into::into),
+    }
 }
 
 impl From<sort::RealKeyError> for LsearchError {
     fn from(error: sort::RealKeyError) -> Self {
         Self {
             message: error.message,
-            code: error.code,
+            code: error.code.map(Into::into),
         }
     }
 }
@@ -421,10 +425,12 @@ pub fn lsearch<O: ValueOps, E: RegexEngine>(
             nocase: o.nocase,
             ..RegexFlags::for_release(version)
         };
-        Some(E::compile(&pattern, flags).map_err(|d| {
-            let mut m = version.regex_compile_error_prefix().as_bytes().to_vec();
-            m.extend_from_slice(&d);
-            LsearchError::msg(m)
+        Some(E::compile(&pattern, flags).map_err(|detail| {
+            let error = compile_error(version, &detail);
+            LsearchError {
+                message: error.message,
+                code: error.code.map(|code| code.into_bytes().into()),
+            }
         })?)
     } else {
         None

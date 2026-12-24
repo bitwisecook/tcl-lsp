@@ -1955,8 +1955,15 @@ impl Interp {
                 ns.resolve_generation(origin, name),
             )
         };
-        self.command_visible_for_surface_at(&command, &fqn, generation)
-            .then_some(command)
+        if self.command_visible_for_surface_at(&command, &fqn, generation) {
+            return Some(command);
+        }
+        // A member command of a later release (`::tcl::array::set` on 8.5)
+        // does not hide the global command of its name.
+        if origin == GLOBAL || name.starts_with(b"::") {
+            return None;
+        }
+        self.resolve_dispatchable(GLOBAL, name)
     }
 
     /// Convert `obj` to the byte view consumed by Tcl's `binary` command.
