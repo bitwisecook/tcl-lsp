@@ -40,6 +40,11 @@ followed the body (`cfg_builder/called_bodies.rs`, #3287):
 
 - a body word of a command the IR keeps whole (`dict with d {…}`,
   `[if 1 {…}]`, a `[switch …]` clause);
+- a script such a command builds from words that substitute
+  (`eval [list upvar 1 $nm v]`, `uplevel 0 …`, `catch "upvar 1 $nm v"`), as the
+  text it is built from: it runs in the frame that builds it, so `$nm` is the
+  same parameter there (#3441). A script kept in a variable
+  (`set s [list upvar …]; eval $s`) stays computed;
 - the command a command prefix names (`lsort -command cmp`);
 - a coroutine's command, as an `uplevel #0` body, since it runs directly above
   the global frame.

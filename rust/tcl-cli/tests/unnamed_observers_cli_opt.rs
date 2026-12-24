@@ -277,3 +277,66 @@ fn a_trace_on_a_quoted_or_later_added_name_is_seen_3294() {
         ),
     ]);
 }
+
+/// A callee's link counts when a script the callee builds makes it.
+#[test]
+fn a_link_made_by_a_built_script_is_seen_3441() {
+    let links = [
+        "eval [list upvar 1 $nm v]",
+        "eval \"upvar 1 $nm v\"",
+        "eval \"upvar 1 \\$nm v\"",
+        "eval upvar 1 $nm v",
+        "uplevel 0 [list upvar 1 $nm v]",
+        "catch \"upvar 1 $nm v\"",
+        "if 1 \"upvar 1 $nm v\"",
+    ];
+    let calls = [
+        "set x 9; if {[bump x] > 3} {puts $x}",
+        "set x 9; if {[bump x] > 3} {puts hi}",
+        "set x 9; switch [bump x] {10 {puts $x} default {puts other}}",
+        "set x 9; set y [bump x]; puts $y",
+        "set x 9; return [expr {[bump x] + 1}]",
+        "set x 9; bump x",
+    ];
+    let programs: Vec<String> = links
+        .iter()
+        .flat_map(|link| {
+            calls.iter().map(move |call| {
+                format!("proc bump {{nm}} {{{link}; incr v}}\nproc p {{}} {{{call}}}\nputs [p]\n")
+            })
+        })
+        .collect();
+    let programs: Vec<(&str, &str)> = programs.iter().map(|it| ("8.4", it.as_str())).collect();
+    assert_rewrites_behave_alike(&programs);
+}
+
+/// A store is not moved past a callee that writes a global it computes.
+#[test]
+fn a_store_stays_before_a_condition_that_writes_a_computed_global_3441() {
+    assert_rewrites_behave_alike(&[
+        (
+            "8.4",
+            "proc w {nm} {set ::$nm 7; return 1}\nset g 1\nif {[w g]} {puts $g}\n",
+        ),
+        (
+            "8.4",
+            "proc w {nm} {global $nm; set $nm 7; return 1}\nset g 1\nif {[w g]} {puts $g}\n",
+        ),
+        (
+            "8.4",
+            "proc w {nm} {uplevel #0 [list set $nm 7]; return 1}\nset g 1\nif {[w g]} {puts $g}\n",
+        ),
+        (
+            "8.4",
+            "proc w {nm} {eval [list set ::$nm 7]; return 1}\nset g 1\nif {[w g]} {puts $g}\n",
+        ),
+        (
+            "8.4",
+            "proc w {nm} {set ::$nm 7; return 1}\nset g 1\nswitch [w g] {1 {puts $g} default {puts other}}\n",
+        ),
+        (
+            "8.4",
+            "proc w {nm} {set ::$nm 7; return 0}\nset g 1\nif {[w g]} {puts a} else {puts $g}\n",
+        ),
+    ]);
+}
