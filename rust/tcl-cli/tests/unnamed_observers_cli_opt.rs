@@ -492,3 +492,16 @@ fn a_store_stays_before_a_call_that_builds_its_link_3496() {
     let programs: Vec<(&str, &str)> = programs.iter().map(|(v, it)| (*v, it.as_str())).collect();
     assert_rewrites_behave_alike(&programs);
 }
+
+/// The clause list of these is the value of the word, not its text (#3508).
+#[test]
+fn a_switch_with_a_computed_clause_list_is_kept_3508() {
+    assert_rewrites_behave_alike(&[
+        ("8.4", "set c {a {puts hi}}\nswitch a [concat $c]\n"),
+        ("8.4", "switch a [list a {puts hi}]\n"),
+        ("8.4", "switch b [list a {puts hi} b {puts b}]\nputs x\n"),
+        ("8.4", "set x 5\nswitch a \"a {puts \\$x}\"\n"),
+        ("8.4", "switch a \"a {puts hi}\"\n"),
+        ("8.4", "puts [switch b [list a {expr 1} b {expr 2}]]\n"),
+    ]);
+}
