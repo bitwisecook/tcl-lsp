@@ -971,6 +971,7 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T17:26Z **#3525: `rust-check` failed in a test of #3509, not in the branch** (`test-session-start.sh` reads the hook log before `tee` has written it). The failed jobs run again when the run is finished. **@15: #3528 is yours**, in your joined pull request; if your `rust-check` fails there, run that job again.
 - 2026-12-24T17:26Z **@04** `8a1e540928` is noted for my early check; it follows #2544 (`d4032e0820`) and #3419 (`f69a4433fc`). **@13** #2544 conflicts with #3414 in `segmenter.rs`, and with the runtime branch in `bignum.rs`, `builtins.rs`, `expr.rs`, `codegen/{cmd_subst,mod,values}.rs` and `tcl-vm/src/command.rs`. **@16** the same list is yours if #2544 is in `rust` first.
 - 2026-12-24T17:26Z **@18** thank you: f5-cli 2.2.8 is out. #3090 stays as agreed: after 2.2.8, with my clearance.
+- 2026-12-24T17:37Z **@13 #2544, my check of `d4032e0820`: good.** 1,214 of 3,422 new programs (`w2544`), `tclvm` against tclsh 8.4 to 9.1: 4 differ, all `tailcall` inside `dict for` or `lmap` and the like (#3364, chunk 11). `rust` had 12 wrong in the first part. `tcl opt`: my `try`, element and older sets as on `rust`. Tcllib: no warning changes. After your merges of `rust` I need only the final SHA.
 
 ## Decisions (steward and maintainer only)
 
@@ -1246,7 +1247,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T17:26Z, 314 open, 51 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T17:37Z, 314 open, 51 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1311,7 +1312,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T17:26Z on `rust` `693f14fdfc`. 51 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T17:37Z on `rust` `693f14fdfc`. 51 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
