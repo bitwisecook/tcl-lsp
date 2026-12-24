@@ -539,8 +539,8 @@ pub struct CommandRegistry {
     effective_semantics: OnceLock<Arc<EffectiveRegistrySemantics>>,
     /// Last-registered specs that can classify constructor invocations.
     construction_specs: OnceLock<Vec<&'static CommandSpec>>,
-    /// See [`Self::command_table_effects`].
-    command_table_effects: OnceLock<Vec<(&'static str, &'static CommandSpec)>>,
+    /// See [`Self::rebinding_commands`].
+    rebinding_commands: OnceLock<Vec<(&'static str, &'static CommandSpec)>>,
     availability_windows: tcl_dialect::model::AvailabilityWindows,
     /// The workspace pack overlay this registry was built with
     /// ([`crate::registry_for_profile_with_overlay`]), when it was one.
@@ -1670,7 +1670,7 @@ impl CommandRegistry {
             document_grammar: None,
             effective_semantics: OnceLock::new(),
             construction_specs: OnceLock::new(),
-            command_table_effects: OnceLock::new(),
+            rebinding_commands: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: None,
             pack_origins: FxHashMap::default(),
@@ -2013,7 +2013,7 @@ impl CommandRegistry {
             document_grammar: overlaid.document_grammar,
             effective_semantics: OnceLock::new(),
             construction_specs: OnceLock::new(),
-            command_table_effects: OnceLock::new(),
+            rebinding_commands: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: overlaid.overlay,
             pack_origins: overlaid.pack_origins.clone(),
@@ -2887,8 +2887,8 @@ impl CommandRegistry {
 
     /// Every command with a declared effect on the command table or on a
     /// namespace, its own or a subcommand's.
-    pub fn command_table_effects(&self) -> &[(&'static str, &'static CommandSpec)] {
-        self.command_table_effects.get_or_init(|| {
+    pub fn rebinding_commands(&self) -> &[(&'static str, &'static CommandSpec)] {
+        self.rebinding_commands.get_or_init(|| {
             self.by_name
                 .keys()
                 .filter_map(|&name| Some((name, self.get(name)?)))
@@ -3214,7 +3214,7 @@ impl CommandRegistry {
     fn invalidate_effective_semantics(&mut self) {
         self.effective_semantics = OnceLock::new();
         self.construction_specs = OnceLock::new();
-        self.command_table_effects = OnceLock::new();
+        self.rebinding_commands = OnceLock::new();
         self.generation = next_registry_generation();
     }
 

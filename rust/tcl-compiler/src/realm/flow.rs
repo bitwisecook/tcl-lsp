@@ -312,7 +312,7 @@ fn mutators(registry: &CommandRegistry, source: &str) -> Vec<Mutator> {
         })
     };
     let mut found: Vec<Mutator> = Vec::new();
-    for &(name, spec) in registry.command_table_effects() {
+    for &(name, spec) in registry.rebinding_commands() {
         if !mentions_word(source, name, |_| true) {
             continue;
         }

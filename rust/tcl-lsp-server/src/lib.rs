@@ -31259,13 +31259,11 @@ impl W120Availability {
         store: &dyn vfs::SourceStore,
         registry: &CommandRegistry,
     ) -> Self {
-        let unknowable = package_requires
-            .iter()
-            .any(|p| {
-                !registry.interpreter_provides_package(p)
-                    && !registry.provides_package(p)
-                    && !resolver.provides(p)
-            });
+        let unknowable = package_requires.iter().any(|p| {
+            !registry.interpreter_provides_package(p)
+                && !registry.provides_package(p)
+                && !resolver.provides(p)
+        });
         if unknowable {
             return Self {
                 unknowable,
