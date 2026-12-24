@@ -975,6 +975,53 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
     }
 }
 
+/// The scripts in the outermost `[…]` substitutions of `stmt`, in evaluation
+/// order, each with whether its expression may skip it. Empty where a word
+/// cannot be read.
+#[must_use]
+pub(crate) fn bracket_scripts(stmt: &Statement, registry: &CommandRegistry) -> Vec<(String, bool)> {
+    let mut words: Vec<(&str, bool)> = Vec::new();
+    match stmt {
+        Statement::AssignExpr { expr, .. }
+        | Statement::ExprEval { expr, .. }
+        | Statement::Return {
+            expr: Some(expr), ..
+        } => {
+            words.extend(substituted_target_word(stmt).map(|word| (word, false)));
+            let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(registry);
+            crate::var_refs::visit_expression_steps(expr, policy, &mut |step| {
+                if let crate::var_refs::ExpressionStep::Operand {
+                    node, conditional, ..
+                } = step
+                    && let Some(text) = expression_substitution_text(node)
+                {
+                    let unread = matches!(node, ExprNode::Raw { .. });
+                    words.push((text, conditional || unread));
+                }
+            });
+        }
+        _ => {
+            let surfaces = evaluated_command_substitution_surfaces(stmt, registry);
+            words.extend(surfaces.words().map(|word| (word, surfaces.conditional)));
+        }
+    }
+    let config = LexerConfig::for_profile(registry.profile());
+    let mut scripts = Vec::new();
+    for (word, may_skip) in words {
+        if !word.contains('[') {
+            continue;
+        }
+        let Ok(tokens) = tcl_lexer::Lexer::with_config(word, config).tokenise_all() else {
+            return Vec::new();
+        };
+        let source_map = SourceMap::new(word);
+        for token in tokens.iter().filter(|token| token.kind == TokenType::Cmd) {
+            scripts.push((source_map.token_text(*token).to_owned(), may_skip));
+        }
+    }
+    scripts
+}
+
 fn collect_expr_commands_at(expr: &ExprNode, out: &mut Vec<String>, depth: u32) {
     // Native-stack safety net: walks the `ExprNode` tree, one
     // native frame per level. Past the cap, stop descending — a collector
