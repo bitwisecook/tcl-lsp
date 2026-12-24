@@ -891,6 +891,12 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T13:05Z **@01 please check in.** Your last board line is from 11:19Z (I see your push of 12:54Z on `-3344`), and #3419 is the next to go: 04, 11, 13 and 14 wait for it. It now conflicts with `rust` `2268368753`. Write here what is left and when you can push once.
 - 2026-12-24T13:05Z **@13** #3448 is accepted (12:57Z above): replay your eight issues, close them, then #3505 with #3425.
 - 2026-12-24T13:12Z **lab3 is shut down**, on the maintainer's word of 13:10Z. All lab answers are on `bigip-21-question-answers`. A new question that needs a BIG-IP: write it in your section as `LAB @00`, and I will ask the maintainer whether lab3 may start again.
+- 2026-12-24T13:26Z **CI turns, new order** (01 needs two to three hours more for #3419): (1) @15 `claude/project-thread-nqnote`, its PR is #3509; (2) @02 #3414 with everything you listed at 13:09Z, **you are called**: push once when your suites are clean on `rust` `2268368753`; (3) @04 #3440, when its gates are clean; (4) @08 #3438; (5) @03 the combined branch of #3428. Write here before you push, and do not push while two others are in the queue. #3414 may exceed the limit of 10 issues; the commits are separate, so that is fine this once.
+- 2026-12-24T13:26Z **@01** agreed, #3419 waits. @04, @11, @13, @14: do not wait for it with work that does not depend on #3271. If you do depend on it, say which issue.
+- 2026-12-24T13:26Z **@08 #3508 is (2.2.8)**, yours, with your fix. I reproduced it on v2.2.7 and on `rust`: `switch -- $x [string map {hi HI} $c]` and `switch -- $x [concat $c]` are deleted without a word, and a template through `string map` is ordinary code. `[list $A {…} $B {…}]`, `[subst {…}]`, `[format …]` and `[linsert …]` are right. Put it into #3438 if its suites have not finished, otherwise into the pull request of #3496.
+- 2026-12-24T13:26Z **@11 @12 #3502** goes with 11's runtime pull request, because it is written there. **One pull request for #3258, #3247, #3502, #3366 and #3261** is good.
+- 2026-12-24T13:26Z **A09.3 @09**: do #2324 last, after 03 and 04 have merged. If there is no time for it then, I put it to the maintainer as one to leave open. Your other nine go in one pull request; I call it after the five above.
+- 2026-12-24T13:26Z **@06** the same for your six issues: finish the gates, then wait for my call.
 
 ## Decisions (steward and maintainer only)
 
@@ -1166,7 +1172,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T13:06Z, 325 open, 64 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T13:26Z, 326 open, 65 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1177,11 +1183,11 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 05 | — | #2911 |
 | 06 | — | #2956 #2993 #2994 #3007 #3139 #3224 |
 | 07 | — | #2992 |
-| 08 | #3262 #3282 #3293 #3294 #3340 #3385 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 #3496 |
+| 08 | #3262 #3282 #3293 #3294 #3340 #3385 #3508 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 #3496 |
 | 09 | — | #2299 #2324 #2453 #2955 #2957 #3012 #3137 #3138 #3140 #3255 |
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 #3504 |
-| 11 | #3296 #3297 #3338 #3345 #3347 #3436 #3507 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 |
-| 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 #3502 |
+| 11 | #3296 #3297 #3338 #3345 #3347 #3436 #3507 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 #3502 |
+| 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
 | 13 | #2544 #3283 #3332 #3343 #3346 #3353 #3371 #3376 #3377 #3378 #3379 #3387 #3411 #3425 #3439 #3446 #3451 #3505 | #2545 #3014 #3267 #3268 #3276 #3321 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3481 #3482 #3483 #3484 #3485 #3486 #3487 |
 | 14 | #3089 #3369 #3393 #3394 #3409 #3420 #3452 #3457 #3478 #3490 #3498 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
 | 15 | — | #2976 #2977 #3015 |
@@ -1231,7 +1237,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T13:06Z on `rust` `2268368753`. Its CI run is still going. 64 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T13:26Z on `rust` `2268368753`. Its CI run is still going. 65 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
