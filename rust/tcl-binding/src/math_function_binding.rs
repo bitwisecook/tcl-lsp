@@ -185,13 +185,12 @@ impl<'a> ExpressionMathBindings<'a> {
         let preparation = self.preparation_for_context(context)?;
         crate::native_numeric::expression_operands(preparation.witness.tree(), |node| {
             let (_, source) = preparation.original_variable_source(node)?;
-            let mut accesses = self
-                .reads
-                .iter()
-                .filter(|access| {
-                    access.source == source
-                        && matches!(&access.owner, crate::command_binding::SourceVariableEvaluationOwner::NativeExpression { invocation, .. } if invocation == &preparation.invocation)
-                });
+            let mut accesses = self.reads.iter().filter(|access| {
+                access.source == source
+                    && access
+                        .owner
+                        .evaluates_expression_of(&preparation.invocation)
+            });
             let access = accesses.next()?;
             if accesses.next().is_some() {
                 return None;
@@ -218,7 +217,9 @@ impl<'a> ExpressionMathBindings<'a> {
             let (_, source) = preparation.original_variable_source(node)?;
             let mut accesses = self.reads.iter().filter(|access| {
                 access.source == source
-                    && matches!(&access.owner, crate::command_binding::SourceVariableEvaluationOwner::NativeExpression { invocation, .. } if invocation == &preparation.invocation)
+                    && access
+                        .owner
+                        .evaluates_expression_of(&preparation.invocation)
             });
             let access = accesses.next()?;
             accesses.next().is_none().then_some(access)
@@ -271,7 +272,9 @@ impl<'a> ExpressionMathBindings<'a> {
         };
         let mut accesses = self.reads.iter().filter(|access| {
             access.source == source
-                && matches!(&access.owner, crate::command_binding::SourceVariableEvaluationOwner::NativeExpression { invocation, .. } if invocation == &preparation.invocation)
+                && access
+                    .owner
+                    .evaluates_expression_of(&preparation.invocation)
                 && access.original_spelling == *text
         });
         let Some(access) = accesses.next() else {

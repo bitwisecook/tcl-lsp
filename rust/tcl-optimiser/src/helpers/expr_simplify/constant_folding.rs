@@ -304,64 +304,6 @@ fn scalar_expression_reference_name(written: &str, config: tcl_lexer::LexerConfi
     std::str::from_utf8(root).ok()
 }
 
-/// Substitute constants only with actual retained-operand execution evidence.
-/// The mathematical helper above has no native-object provenance: its newly
-/// parsed literals must never be used to erase conversions of the original
-/// retained references. Missing evidence leaves those references unchanged.
-#[must_use]
-pub fn substitute_expr_constants_for_execution<S: std::hash::BuildHasher>(
-    expr: &str,
-    constants: &std::collections::HashMap<String, String, S>,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
-    operands: &tcl_binding::native_numeric::SourceOperandProofs,
-) -> SubstitutionResult {
-    let selected = dialect.map(tcl_native_model::InvocationDialect::of_profile);
-    let proved = constants
-        .iter()
-        .filter(|(name, _)| {
-            operands
-                .get(*name)
-                .is_some_and(|proof| Some(proof.dialect) == selected)
-        })
-        .map(|(name, value)| (name.clone(), value.clone()))
-        .collect::<std::collections::HashMap<_, _>>();
-    if proved.is_empty() {
-        return SubstitutionResult {
-            text: expr.to_owned(),
-            changed: false,
-            substituted: HashSet::new(),
-        };
-    }
-    let original = parse_expr_for_profile(expr, dialect);
-    let env = constants
-        .iter()
-        .map(|(name, value)| {
-            (
-                name.clone(),
-                tcl_values::expr::EnvValue::text(value.as_str()),
-            )
-        })
-        .collect();
-    let policy =
-        tcl_values::expr::FoldPolicy::for_profile(dialect.and_then(leading_zero_is_octal), dialect);
-    if tcl_values::expr::eval_tcl_expr_with_proved_operands(
-        &original,
-        &env,
-        policy,
-        &|_, _| None,
-        operands,
-    )
-    .is_none()
-    {
-        return SubstitutionResult {
-            text: expr.to_owned(),
-            changed: false,
-            substituted: HashSet::new(),
-        };
-    }
-    substitute_expr_constants(expr, &proved, dialect)
-}
-
 /// Whether `text` is safe to inline as a bare (unquoted) token when
 /// substituting a constant into `expr` text. Delegates to
 /// [`is_numeric_string`] — the same Tcl-number grammar, not a locally

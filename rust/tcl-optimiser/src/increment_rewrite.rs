@@ -186,7 +186,9 @@ fn prove_integer_read_store(
     let (_, source) = preparation.original_variable_source(operand)?;
     let mut accesses = tokens.facts.variable_accesses.iter().filter(|access| {
         access.source == source
-            && matches!(&access.owner, tcl_binding::command_binding::SourceVariableEvaluationOwner::NativeExpression { invocation, .. } if invocation == &preparation.invocation)
+            && access
+                .owner
+                .evaluates_expression_of(&preparation.invocation)
     });
     let read = accesses.next()?;
     if accesses.next().is_some()

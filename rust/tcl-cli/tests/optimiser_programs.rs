@@ -186,11 +186,51 @@ fn procedures_with_several_callers_run_alike() {
 /// that comes from one caller's arguments.
 #[test]
 fn a_body_with_several_callers_folds_its_own_constants() {
-    let source = "proc p {c} {\n    set x 1\n    if {$x} {puts [expr {$x + 2}]$c}\n}\np a\np a\n";
+    let source = "proc p {c} {\n    set x 1\n    if {$x} {puts [expr {$x + 2}]}\n    if {$c == $x} {puts $c}\n}\np 4\np 4\n";
     for release in RELEASES {
         let rewritten = optimised(source, &format!("tcl{release}")).expect("a rewrite");
-        assert!(rewritten.contains("puts 3$c"), "{release}: {rewritten}");
-        assert!(!rewritten.contains("set x 1"), "{release}: {rewritten}");
+        assert!(rewritten.contains("if {1} {puts 3}"), "{release}: {rewritten}");
+        assert!(rewritten.contains("if {$c == 1}"), "{release}: {rewritten}");
+    }
+}
+
+#[test]
+fn known_operands_and_loops_that_never_run_keep_their_programs_alike() {
+    assert_programs_run_alike(include_str!("fixtures/optimiser/known_operands.txt"));
+}
+
+/// A condition with one known operand states it, whatever the other holds.
+#[test]
+fn a_condition_states_the_operand_it_knows() {
+    for (condition, expected) in [
+        ("if {$c == $x} {puts y}", "if {$c == 1}"),
+        ("if {$x < $c} {puts y}", "if {1 < $c}"),
+        ("while {$c < $x} {incr c}", "while {$c < 1}"),
+        ("for {} {$c < $x} {incr c} {puts $c}", "{$c < 1}"),
+        ("set y [expr {$c + $x}]; puts $y", "$c + 1"),
+    ] {
+        let source = format!("proc p {{c}} {{set x 1; {condition}}}\np 4\n");
+        for release in RELEASES {
+            let rewritten = optimised(&source, &format!("tcl{release}")).expect("a rewrite");
+            assert!(rewritten.contains(expected), "{release}: {rewritten}");
+        }
+    }
+}
+
+/// A loop whose body never runs leaves every value known after it.
+#[test]
+fn a_loop_that_never_runs_keeps_the_values_after_it() {
+    for never in [
+        "while {$c < 3} {puts $x}",
+        "while {0} {puts $x; break}",
+        "for {set i 0} {$i < 0} {incr i} {puts $x}",
+        "foreach i {} {puts $x}",
+    ] {
+        let source = format!("set c 4; set x 1; {never}; puts $x\n");
+        for release in RELEASES {
+            let rewritten = optimised(&source, &format!("tcl{release}")).expect("a rewrite");
+            assert!(rewritten.contains("; puts 1"), "{release}: {rewritten}");
+        }
     }
 }
 

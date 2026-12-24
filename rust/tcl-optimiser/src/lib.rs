@@ -518,6 +518,35 @@ impl<'a> PassContext<'a> {
         Some(value)
     }
 
+    /// `text`, whose tree is `original`, with the variables `constants` knows
+    /// written as their values, when only those operands change.
+    pub(crate) fn with_constant_operands(
+        &self,
+        original: &tcl_expr::ast::ExprNode,
+        text: &str,
+        constants: &std::collections::HashMap<String, String>,
+    ) -> Option<String> {
+        let substitution =
+            helpers::expr_simplify::substitute_expr_constants(text, constants, self.dialect);
+        let environment = constants
+            .iter()
+            .map(|(name, value)| {
+                (
+                    name.clone(),
+                    tcl_values::expr::EnvValue::text(value.as_str()),
+                )
+            })
+            .collect();
+        (substitution.changed
+            && tcl_analysis::expression_rewrite::writes_constant_operands(
+                original,
+                &substitution.text,
+                &environment,
+                self.fold_policy(),
+            ))
+        .then_some(substitution.text)
+    }
+
     /// License an executable expression rewrite from its original source tree.
     /// Type/value constants cannot stand in for retained operand object evidence.
     pub fn expression_rewrite_equivalence_at(
@@ -539,6 +568,14 @@ impl<'a> PassContext<'a> {
             )
             .is_ok()
         {
+            return Ok(());
+        }
+        if tcl_analysis::expression_rewrite::writes_constant_operands(
+            original,
+            proposed,
+            environment,
+            policy,
+        ) {
             return Ok(());
         }
         let numeric = bindings.and_then(|bindings| {

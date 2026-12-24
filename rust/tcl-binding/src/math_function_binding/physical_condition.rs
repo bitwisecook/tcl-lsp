@@ -21,9 +21,7 @@
 
 use super::ExpressionMathBindings;
 use crate::command_binding::ir_facts::CommandTokensBinding;
-use crate::command_binding::{
-    SourceVariableAccess, SourceVariableEvaluationOwner, SourceVariableReadResidual,
-};
+use crate::command_binding::{SourceVariableAccess, SourceVariableReadResidual};
 use tcl_names::place::PlaceKind;
 
 /// Original physical scalar reads, retaining their preparation and read issuers.
@@ -93,9 +91,13 @@ impl<'a> ExpressionMathBindings<'a> {
                 tcl_expr::ast::ExprNode::Var { text, .. } => {
                     let (_, site) =
                         preparation.original_variable_source_with_config(node, config)?;
-                    let mut matching = self.reads.iter().filter(|access| access.source == site && access.original_spelling == *text
-                        && matches!(&access.owner, SourceVariableEvaluationOwner::NativeExpression { invocation, .. }
-                            if invocation == &preparation.invocation));
+                    let mut matching = self.reads.iter().filter(|access| {
+                        access.source == site
+                            && access.original_spelling == *text
+                            && access
+                                .owner
+                                .evaluates_expression_of(&preparation.invocation)
+                    });
                     let access = matching.next()?;
                     if matching.next().is_some()
                         || access.context_residual() != SourceVariableReadResidual::Closed
