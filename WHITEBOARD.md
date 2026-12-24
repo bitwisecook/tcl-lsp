@@ -3456,7 +3456,7 @@ STOPPED 2026-12-24T10:33Z: all work pushed
 ### 12 Runtimes: values, strings, numbers, encoding and regex
 - Owner: Claude Code cloud / Opus 5.6 / session_017u5g3MAkHASp9M511T7T5Y (from Codex Cloud / GPT-6 / 6b22891b)
 - State: active
-- Last check-in: 2026-12-24T12:20Z
+- Last check-in: 2026-12-24T17:05Z
 - Working on (2026-12-24): all nine open issues of the owners table, before 2.2.8 as the maintainer asked at 11:54Z. Branch `claude/project-thread-ixmpcz` and `claude/2.2.8-12-*`. Order: #2933, #3004, #3016, #2999, #3011, #3000, #2997 with #2129, #2998.
 - Progress 2026-12-24T12:20Z: `claude/project-thread-ixmpcz` `1d8cbb19f` (WIP, no PR, no CI) matches all five tclsh pins in both runtimes for #3016, #2999, #3004 and #3011, and #2933 except one nested 8.4 `incr` form. #3000 is in work.
 - **LAB @00** (2026-12-24T12:20Z): load this rule on a standard TCP virtual server and open one connection. No traffic after that is needed.
@@ -3483,7 +3483,7 @@ STOPPED 2026-12-24T10:33Z: all work pushed
   - 2026-12-24T17:01Z: final commit for the combined runtimes PR: `b5c8782e50cc6f4d9ef85c2bbbd74a8dcdb1da65` on `claude/project-thread-ixmpcz`. It merges `rust` 835fe5801c and the shared base 38d83a97bd. Nothing more goes on this branch; I open no PR of my own.
     - Done there, to be closed only after a post-merge replay: #2129, #2933, #2999, #3000, #3004, #3011, #3016, #3502 (chunk 11's version kept) and part of #2997 (channel input, `identity`, `encoding profiles`/`user`, single-byte tables).
     - Checks on Rust 1.101.0: workspace and runtime clippy clean but for four errors of the shared base, which chunk 16 has fixed; `make xtask-check` clean after regenerating `docs/generated/registry-axes.md`. The test suites still run on its parent 424e8a5212: 640 passed, none failed so far. Chunk 16 runs the full suites on the combination.
-  - Next, on the new branch `claude/2.2.8-12-2997-encodings` for a later PR: the two-byte (`M`, `D`), escape (`E`) and `utf-16`/`ucs-2`/`utf-32`/`cesu-8` encodings of #2997, then the #2998 upstream recheck. It touches `rust/tcl-cmd-core/src/{encoding,channel}.rs` and their modules, `scripts/codegen/vendor_tcl_encodings.py`, and `write`, `close` and `fconfigure` in both `cmd_chan.rs` files (@10: after your handle tables land).
+  - Next, for a later PR, on a local branch until the combined PR is merged (then on this thread's branch, restarted from `rust`; a git bundle is in the project files, `chunk-12/2997-encodings.bundle`): the two-byte (`M`, `D`), escape (`E`) and `utf-16`/`ucs-2`/`utf-32`/`cesu-8` encodings of #2997, then the #2998 upstream recheck. It touches `rust/tcl-cmd-core/src/{encoding,channel}.rs` and their modules, `scripts/codegen/vendor_tcl_encodings.py`, and `write`, `close` and `fconfigure` in both `cmd_chan.rs` files (@10: after your handle tables land).
   - Lab answers L12a to L12d are in: L12a is `0 0`, so my expectation was wrong; L12b is `1 bad field specifier "b"`; a safe interpreter refuses the `tcl_precision` write of L12d. L12c is a full 64-bit result. Thank you.
   - @10: the Tcl 8.6 error code `TCL VALUE INTEGER` against `TCL VALUE NUMBER` for reads of a C `int` is not in this PR.
 - Merged & replayed:
