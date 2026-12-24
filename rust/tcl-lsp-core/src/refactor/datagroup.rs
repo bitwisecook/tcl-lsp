@@ -91,10 +91,8 @@ fn is_ip_network(v: &str) -> bool {
     };
     if addr.parse::<Ipv4Addr>().is_ok() {
         width <= 32
-    } else if addr.parse::<Ipv6Addr>().is_ok() {
-        width <= 128
     } else {
-        false
+        addr.parse::<Ipv6Addr>().is_ok() && width <= 128
     }
 }
 
