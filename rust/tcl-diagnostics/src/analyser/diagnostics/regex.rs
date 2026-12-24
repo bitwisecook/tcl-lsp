@@ -124,10 +124,7 @@ impl Inspection {
         for &version in versions {
             let recipe = NativeRegexpRecipe::for_version(version);
             let units = recipe.pattern_units(pattern.as_bytes(), NativeCPlainChar::Signed);
-            let flags = RegexFlags {
-                z_anchor: version.regex_z_anchor(),
-                ..flags
-            };
+            let flags = flags.with_release_escapes(version);
             let outcome = tcl_regex::cmd_core::AreEngine::inspect(&units, flags);
             if selected
                 .as_ref()

@@ -286,6 +286,7 @@ impl CfgBuilder<'_> {
             span,
             ..
         } = stmt
+            && !self.faithful_exceptions
             && matches!(condition, ExprNode::Command { .. })
             && !raw_args.is_empty()
         {
@@ -313,6 +314,7 @@ impl CfgBuilder<'_> {
             span,
             ..
         } = stmt
+            && !self.faithful_exceptions
             && matches!(condition, ExprNode::Command { .. })
             && !raw_args.is_empty()
         {

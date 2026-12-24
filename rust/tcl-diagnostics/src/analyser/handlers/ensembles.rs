@@ -36,6 +36,18 @@ fn explicit_ensemble_command(opts: &[String], namespace: &str) -> Option<String>
 }
 
 impl Analyser {
+    fn ensemble_option_specs(&self) -> Vec<&'static tcl_registry::hover::OptionSpec> {
+        self.registry
+            .as_deref()
+            .and_then(|r| r.facts().get("namespace"))
+            .and_then(|spec| spec.subcommand("ensemble").map(|sub| (spec, sub)))
+            .map_or_default(|(spec, sub)| {
+                self.analysis_context()
+                    .context()
+                    .available_sub_option_specs(spec, sub)
+            })
+    }
+
     /// Handle `namespace ensemble create` — record the namespace as
     /// an ensemble so its tail names become valid commands, plus an
     /// explicit `-command name` override when present.
@@ -127,17 +139,7 @@ impl Analyser {
             .or(explicit_command)
             .or_else(|| (is_create && !ns.is_empty() && ns != "::").then(|| ns.clone()));
 
-        let option_specs: Vec<&tcl_registry::hover::OptionSpec> = self
-            .registry
-            .as_deref()
-            .and_then(|r| r.facts().get("namespace"))
-            .and_then(|spec| spec.subcommand("ensemble").map(|sub| (spec, sub)))
-            .map_or_default(|(spec, sub)| {
-                self.analysis_context()
-                    .context()
-                    .available_sub_option_specs(spec, sub)
-            });
-
+        let option_specs = self.ensemble_option_specs();
         let mut explicit_table = false;
         let mut i = 0usize;
         while i < opts.len() {
@@ -180,6 +182,8 @@ impl Analyser {
                             ensemble_key.as_deref(),
                             head,
                         );
+                    } else if let Some(key) = &ensemble_key {
+                        self.remapped_ensembles.insert(key.clone());
                     }
                 }
                 // `-subcommands {a b c}` — each subcommand `a` dispatches to

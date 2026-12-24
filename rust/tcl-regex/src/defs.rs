@@ -81,6 +81,10 @@ pub const REG_ZANCHOR: i32 = 0o040000;
 /// Tcl 8.4/8.5 do, `x{0,n}` as `x{1,n}|` with `x{1,n}` split into a prefix and
 /// a capturing final `x`, instead of 8.6's iteration node.
 pub const REG_SPLITSTAR: i32 = 0o100000;
+/// Project-local: read ARE hex escapes as Tcl 8.4/8.5 do. `\x` takes every
+/// following hex digit and keeps the low 16 bits; `\u` and `\U` need all four
+/// and all eight digits. From 8.6 the widths 2, 4 and 8 are upper limits.
+pub const REG_LONGHEX: i32 = 0o400000;
 /// Project-local: a star over an empty extent prefers one empty iteration, as
 /// Tcl 9.0.5's `citerdissect` does.
 pub const REG_EMPTYSTAR: i32 = 0o200000;

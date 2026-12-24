@@ -124,11 +124,24 @@ impl CaseListSpec {
                 .collect()
         } else {
             let start = inline_start?;
+            // A computed pattern selects no other body, so only the bodies
+            // must be literal, once the subject's place is certain. No keyword
+            // or fall-through marker holds a NUL.
+            if selection_unknown && values[start..].iter().any(Option::is_none) {
+                return None;
+            }
+            let clauses = self.inline_clause_positions(&values[start..], 0)?;
+            if clauses
+                .iter()
+                .filter_map(|clause| clause.body_index)
+                .any(|body| values[start + body].is_none())
+            {
+                return None;
+            }
             let literals = values[start..]
                 .iter()
-                .copied()
-                .collect::<Option<Vec<_>>>()?;
-            let clauses = self.inline_clauses(&literals, 0)?;
+                .map(|value| value.unwrap_or("\0"))
+                .collect::<Vec<_>>();
             no_match_possible = !self.clauses_are_exhaustive(&literals, &clauses);
             patterns = clauses
                 .iter()

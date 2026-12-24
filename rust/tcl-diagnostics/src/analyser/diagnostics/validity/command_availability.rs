@@ -240,6 +240,37 @@ impl Analyser {
         );
     }
 
+    /// Drop W001 for a word the script may have added to a builtin ensemble:
+    /// it computes the ensemble's `-map` and defines a procedure of that name
+    /// where the ensemble keeps its own implementations, as tcllib's
+    /// `dicttool` does for `dict`.
+    pub(in crate::analyser) fn withdraw_mapped_subcommand_diagnostics(&mut self) {
+        if self.remapped_ensembles.is_empty() {
+            return;
+        }
+        let registry = self.profile_registry();
+        let (ensembles, procedures) = (&self.remapped_ensembles, &self.result.all_procs);
+        self.result.diagnostics.retain(|diagnostic| {
+            let mapped = || {
+                let crate::analyser::DiagnosticSubject::RegistrySource(subject) =
+                    diagnostic.subject()?
+                else {
+                    return None;
+                };
+                let words = subject.words();
+                let command = words.command();
+                let word = std::str::from_utf8(words.arguments().first()?.literal_bytes()?).ok()?;
+                let namespace = registry.get(command)?.implementation_namespace?;
+                Some(
+                    ensembles.contains(&crate::analyser::handlers::qualify("::", command))
+                        && procedures
+                            .contains_key(&tcl_syntax::naming::rooted_member_key(namespace, word)),
+                )
+            };
+            diagnostic.code != DiagCode::W001 || mapped() != Some(true)
+        });
+    }
+
     /// Publish current whole-command advice and legacy subcommand reports.
     /// Typed original publication geometry owns whole-command shadowing.
     pub(in crate::analyser) fn flush_disabled_command_diagnostics(&mut self) {

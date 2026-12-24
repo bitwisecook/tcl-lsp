@@ -65,6 +65,8 @@ rust/tcl-model/src/environment_ingress.rs	analysis-memo	CELL:Box	-	1	input
 rust/tcl-model/src/environment_ingress.rs	analysis-memo	CELL:OnceLock	-	1	input
 rust/tcl-unit/src/interprocedural.rs	analysis-memo	EMPTY_OBJECT_TYPES:LazyLock	-	1	constant
 rust/tcl-lowering/src/lowering/configuration.rs	analysis-memo	MEMO:OnceLock	-	1	delete
+rust/tcl-unit/src/interprocedural/transfer/source_context.rs	analysis-memo	SourceSummaryContext:OnceCell	-	1	state
+rust/tcl-optimiser/src/chain_fold.rs	analysis-memo	ScriptWrites:OnceCell	-	1	state
 rust/tcl-unit/src/object_types.rs	analysis-memo	EMPTY:OnceLock	-	1	constant
 rust/tcl-binding/src/realm.rs	analysis-memo	EMPTY_REALM:LazyLock	-	1	constant
 rust/tcl-binding/src/realm/original_bindings.rs	analysis-memo	OriginalInvocationBindingCache:Mutex	-	1	delete
@@ -211,6 +213,7 @@ rust/tcl-registry/src/value_transfer/reference_body.rs	analysis-memo	MEMO:Mutex	
 rust/tcl-registry/src/value_transfer/reference_body.rs	analysis-memo	MEMO:OnceLock	-	1	delete
 rust/tcl-source-store/src/vfs.rs	analysis-memo	MemoryStore:Mutex	-	2	state
 rust/tcl-source-store/src/vfs.rs	analysis-memo	UriAliases:Mutex	-	1	state
+rust/tcl-unit/src/uri_split/path_queries.rs	analysis-memo	Evidence:OnceCell	-	1	delete
 rust/tcl-values/src/expr/services.rs	analysis-memo	NO_ENV:LazyLock	-	1	constant
 rust/tcl-lsp-session/src/db_state.rs	analysis-memo	DbState:Mutex	-	3	state
 rust/tcl-lsp-session/src/token_state.rs	analysis-memo	ConvergenceInFlight:Mutex	-	1	state

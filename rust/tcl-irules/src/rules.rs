@@ -18,7 +18,7 @@
 
 use std::sync::{Arc, OnceLock};
 use tcl_core_types::{DiagCode, Severity};
-use tcl_diagnostics::rules::{DeprecatedCommand, PatternSite, ProcedureCall};
+use tcl_diagnostics::rules::{DeprecatedCommand, PatternSite, ProcedureCall, Revision};
 use tcl_diagnostics::rules::{RuleSet, RuleSetId, SiteContext, SiteRule, UnitRule, UnitSource};
 use tcl_model::diagnostic::{CodeFix, Diagnostic, Producer};
 use tcl_model::input::ResolvedAnalysisInput;
@@ -38,6 +38,7 @@ impl SiteRule for Irules {
 
     fn check_site(&self, site: &SiteContext<'_>, out: &mut Vec<Diagnostic>) {
         super::irules_event_checks::check(site, out);
+        out.extend(super::advisory_check::check(site));
     }
 
     fn check_pattern(&self, pattern: &PatternSite<'_>, out: &mut Vec<Diagnostic>) {
@@ -173,6 +174,31 @@ impl UnitRule for Irules {
         out: &mut Vec<Diagnostic>,
     ) {
         super::irules_cells::check(unit, registry, source, out);
+    }
+
+    fn revisions(
+        &self,
+        unit: &CompilationUnit,
+        registry: FactView<'_>,
+        reported: &dyn Fn(DiagCode) -> bool,
+    ) -> Vec<Revision> {
+        if !reported(DiagCode::Irule3102) {
+            return Vec::new();
+        }
+        let logged = super::irules_checks::logged_getters(unit, registry)
+            .into_iter()
+            .map(|span| (span, None));
+        let decoded = super::irules_checks::decoded_path_advice(unit, registry)
+            .into_iter()
+            .map(|(span, message)| (span, Some(message)));
+        logged
+            .chain(decoded)
+            .map(|(span, message)| Revision {
+                code: DiagCode::Irule3102,
+                span,
+                message,
+            })
+            .collect()
     }
 }
 

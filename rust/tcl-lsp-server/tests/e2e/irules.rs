@@ -1489,3 +1489,21 @@ fn repeated_uri_decode_follows_a_known_scalar_copy() {
         "{diagnostics:?}"
     );
 }
+
+#[test]
+fn irule_advisory_links_to_vendor_and_highlights_the_selector() {
+    let mut lsp = Lsp::irules();
+    let (_, published) = open_irule_with(
+        &mut lsp,
+        "when MR_INGRESS {\n    MR::message route\n    MR::message clone\n}",
+        "IRULE2005",
+    );
+    let [finding] = published.as_slice() else {
+        panic!("expected only the route form: {published:?}");
+    };
+    assert_eq!(finding["range"], range((1, 16), (1, 21)));
+    assert_eq!(
+        finding["codeDescription"]["href"],
+        "https://my.f5.com/manage/s/article/K000163940"
+    );
+}

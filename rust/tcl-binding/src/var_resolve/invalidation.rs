@@ -21,6 +21,7 @@
 use super::{
     ContentsOrigin, ContentsPresence, ContentsWorld, NamespaceInventoryClosure, ResolveContext,
 };
+use crate::raw_binding::RawBindingContents;
 use tcl_names::place;
 use tcl_names::place::CellGeneration;
 
@@ -224,8 +225,15 @@ impl ResolveContext {
         self.closed_array_roots.clear();
         self.namespace_inventory = NamespaceInventoryClosure::Open;
         self.captured_cells.widen();
-        for slot in self.raw_bindings.slots.values_mut() {
-            slot.contents = crate::raw_binding::RawBindingContents::Unknown;
+        if self
+            .raw_bindings
+            .slots
+            .values()
+            .any(|slot| slot.contents != RawBindingContents::Unknown)
+        {
+            for slot in self.raw_bindings.slots.values_mut() {
+                slot.contents = RawBindingContents::Unknown;
+            }
         }
         self.namespace_cells.widen();
         self.retain_literal_values(|_| false);
@@ -233,12 +241,8 @@ impl ResolveContext {
         self.contents_world = ContentsWorld::Unknown;
         self.withdraw_activation_contents_closure();
         self.contents_kinds.clear();
-        for origin in self.contents_origins.values_mut() {
-            *origin = ContentsOrigin::Unknown;
-        }
-        for presence in self.contents_presence.values_mut() {
-            *presence = ContentsPresence::Unknown;
-        }
+        self.contents_origins.fill(&ContentsOrigin::Unknown);
+        self.contents_presence.fill(&ContentsPresence::Unknown);
 
         self.original_receiver_variable_candidates = None;
         self.dynamic_bindings = true;
@@ -247,16 +251,11 @@ impl ResolveContext {
             .extend(self.alias_bindings.keys().cloned());
         self.alias_bindings.clear();
         self.name_alias_bindings.clear();
-        for alias in self.namespace_name_alias_bindings.values_mut() {
-            *alias = place::unknown_top();
-        }
-        for alias in self.namespace_alias_bindings.values_mut() {
-            *alias = place::unknown_top();
-        }
+        self.namespace_name_alias_bindings
+            .fill(&place::unknown_top());
+        self.namespace_alias_bindings.fill(&place::unknown_top());
         self.known_namespaces
             .retain(|name| name == "::" || name == &self.namespace);
-        for generation in self.generations.values_mut() {
-            *generation = CellGeneration::Unknown;
-        }
+        self.generations.fill(&CellGeneration::Unknown);
     }
 }

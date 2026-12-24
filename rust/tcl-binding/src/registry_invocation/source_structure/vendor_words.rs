@@ -63,6 +63,7 @@ pub fn original_vendor_registry_words(
                     word,
                     tcl_syntax::naming::VendorSourceNamePurpose::SourceName,
                 )
+                .or_else(|| tcl_syntax::naming::vendor_braced_source_text(word))
                 .map_or(EffectiveInvocationWord::Dynamic, |bytes| {
                     EffectiveInvocationWord::ByteLiteral(std::sync::Arc::from(bytes))
                 })

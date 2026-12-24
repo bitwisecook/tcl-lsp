@@ -18,13 +18,19 @@
 
 //! Conditional transfer queries over one unchanged original Logical source world.
 
+use std::cell::{OnceCell, RefCell};
+use std::collections::HashMap;
+use std::rc::Rc;
+
 use tcl_binding::command_binding::ModuleInvocationSource;
-use tcl_binding::command_binding::ir::{CommandTokens, Module, Procedure, Script, Statement};
+use tcl_binding::command_binding::ir::{
+    CommandTokens, Module, Procedure, ProcedureId, Script, Statement,
+};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::{ExecutedScriptWords, SourceOriginLexical};
 use tcl_binding::native::OriginalInvocationSourcePurpose;
 use tcl_binding::registry_invocation::{InvocationMetadataContext, ResolvedStatementInvocation};
-use tcl_lexer::LexerConfig;
+use tcl_lexer::{LexerConfig, Span};
 use tcl_registry::facts::FactView;
 
 mod native;
@@ -69,7 +75,25 @@ pub(super) struct SourceSummaryContext<'a> {
     /// release unit's authored simulation. Every original query answers only
     /// under this purpose.
     purpose: OriginalInvocationSourcePurpose,
+    /// The original commands of each body asked about, by statement span.
+    commands: RefCell<HashMap<Option<ProcedureId>, Option<BodyCommands>>>,
+    frame_owners: OnceCell<Option<FrameOwners>>,
 }
+
+/// The original command at each statement span, or `None` where the
+/// statements of that span disagree about it.
+type CommandsBySpan = HashMap<Span, Option<CommandTokens>>;
+
+/// Each command with the procedure whose own frame runs it, by where the
+/// command is written.
+type FrameOwners = HashMap<Option<u32>, Vec<(CommandTokens, ProcedureId)>>;
+
+fn invocation_offset(tokens: &CommandTokens) -> Option<u32> {
+    Some(tokens.source_binding()?.invocation_site()?.offset)
+}
+
+/// One map for each lowering of a body.
+type BodyCommands = Rc<[CommandsBySpan]>;
 
 impl<'a> SourceSummaryContext<'a> {
     pub(super) fn for_module(
@@ -115,6 +139,8 @@ impl<'a> SourceSummaryContext<'a> {
             config,
             realm,
             purpose,
+            commands: RefCell::default(),
+            frame_owners: OnceCell::new(),
         })
     }
 
@@ -343,26 +369,17 @@ impl<'a> SourceSummaryContext<'a> {
     /// block run in another frame and own none.
     fn authored_frame(&self, tokens: &CommandTokens) -> Option<AuthoredFrame> {
         let mut owner = None;
-        for id in self.module.procedures.keys() {
-            let (Some(procedure), Some(body)) =
-                (self.procedure(id), self.declared_frame_procedure(id))
-            else {
-                continue;
-            };
-            let in_body = |body: &Procedure| {
-                self.same_frame_commands(body)
-                    .map(|commands| commands.iter().any(|command| command == tokens))
-            };
-            if in_body(body)?
-                || (!std::ptr::eq(body, procedure) && in_body(procedure).unwrap_or(false))
-            {
-                if owner.is_some() {
-                    return None;
-                }
-                owner = Some(procedure);
+        for (command, id) in self
+            .frame_owners
+            .get_or_init(|| self.frame_owners())
+            .as_ref()?
+            .get(&invocation_offset(tokens))?
+        {
+            if command == tokens && owner.replace(*id).is_some_and(|other| other != *id) {
+                return None;
             }
         }
-        let procedure = owner?;
+        let procedure = self.procedure(&owner?)?;
         let namespace = procedure.body.namespace_context.as_deref()?;
         Some(AuthoredFrame {
             frame:
@@ -376,16 +393,40 @@ impl<'a> SourceSummaryContext<'a> {
         })
     }
 
+    /// The commands each release procedure runs in its own frame. `None` where
+    /// one of the procedures cannot be read.
+    fn frame_owners(&self) -> Option<FrameOwners> {
+        let mut owners = FrameOwners::new();
+        for id in self.module.procedures.keys() {
+            let (Some(procedure), Some(body)) =
+                (self.procedure(id), self.declared_frame_procedure(id))
+            else {
+                continue;
+            };
+            let mut commands = self.same_frame_commands(body)?;
+            if !std::ptr::eq(body, procedure) {
+                commands.extend(self.same_frame_commands(procedure).unwrap_or_default());
+            }
+            for command in commands {
+                owners
+                    .entry(invocation_offset(&command))
+                    .or_default()
+                    .push((command, *id));
+            }
+        }
+        Some(owners)
+    }
+
     fn same_frame_commands(&self, procedure: &Procedure) -> Option<Vec<CommandTokens>> {
         let namespace = procedure.body.namespace_context.as_deref()?.display()?;
         let mut commands = Vec::new();
         let mut pending = vec![&procedure.body];
         while let Some(script) = pending.pop() {
-            for statement in &script.statements {
+            for (statement, tokens) in script.statements_with_source_tokens() {
                 if statement.synthetic_marker().is_some() {
                     continue;
                 }
-                let tokens = script.retained_source_tokens_for_statement(statement)?;
+                let tokens = tokens?;
                 self.metadata(tokens)?;
                 commands.push(tokens.clone());
                 commands.extend(self.children(tokens)?);
@@ -966,43 +1007,40 @@ impl<'a> SourceSummaryContext<'a> {
     /// statement cannot manufacture that owner from its reporting head or span.
     pub(super) fn statement_tokens(
         &self,
-        body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
+        body_id: Option<ProcedureId>,
         statement: &Statement,
     ) -> Option<CommandTokens> {
-        let Some(id) = body_id else {
-            return self.statement_tokens_in(&self.module.top_level, statement);
-        };
         // The statement is one of either lowering of the body; each owns its
         // own tokens for the same span.
-        self.bodies(&id)?
-            .into_iter()
-            .find_map(|body| self.statement_tokens_in(body, statement))
+        self.body_index(body_id)?
+            .iter()
+            .find_map(|index| self.statement_tokens_in(index, statement))
     }
 
-    fn statement_tokens_in(&self, body: &Script, statement: &Statement) -> Option<CommandTokens> {
-        let mut pending = vec![body];
-        let mut found = None;
-        while let Some(script) = pending.pop() {
-            for original in &script.statements {
-                if original.span() == statement.span()
-                    && let Some(tokens) = script.retained_source_tokens_for_statement(original)
-                {
-                    self.metadata(tokens)?;
-                    if tokens.source_binding()?.invocation_site()?.offset
-                        != statement.span().start()
-                        || statement.tokens().is_some_and(|current| current != tokens)
-                    {
-                        return None;
-                    }
-                    if found.as_ref().is_some_and(|previous| previous != tokens) {
-                        return None;
-                    }
-                    found = Some(tokens.clone());
-                }
-                pending.extend(tcl_binding::ir_helpers::nested_bodies(original));
-            }
+    fn body_index(&self, body_id: Option<ProcedureId>) -> Option<BodyCommands> {
+        if let Some(index) = self.commands.borrow().get(&body_id) {
+            return index.clone();
         }
-        found
+        let bodies = match body_id {
+            Some(id) => self.bodies(&id),
+            None => Some(vec![&self.module.top_level]),
+        };
+        let index: Option<BodyCommands> =
+            bodies.map(|bodies| bodies.into_iter().map(commands_by_span).collect());
+        self.commands.borrow_mut().insert(body_id, index.clone());
+        index
+    }
+
+    fn statement_tokens_in(
+        &self,
+        index: &CommandsBySpan,
+        statement: &Statement,
+    ) -> Option<CommandTokens> {
+        let tokens = index.get(&statement.span())?.as_ref()?;
+        self.metadata(tokens)?;
+        (tokens.source_binding()?.invocation_site()?.offset == statement.span().start()
+            && statement.tokens().is_none_or(|current| current == tokens))
+        .then(|| tokens.clone())
     }
 
     pub(super) fn body_commands(
@@ -1013,11 +1051,11 @@ impl<'a> SourceSummaryContext<'a> {
         let mut commands = Vec::new();
         let mut pending: Vec<&Script> = vec![&procedure.body];
         while let Some(script) = pending.pop() {
-            for statement in &script.statements {
+            for (statement, tokens) in script.statements_with_source_tokens() {
                 if statement.synthetic_marker().is_some() {
                     continue;
                 }
-                let tokens = script.retained_source_tokens_for_statement(statement)?;
+                let tokens = tokens?;
                 self.metadata(tokens)?;
                 if tokens.source_binding()?.invocation_site()?.offset != statement.span().start() {
                     return None;
@@ -1031,6 +1069,27 @@ impl<'a> SourceSummaryContext<'a> {
     }
 }
 
+/// The original commands of `body` and every script nested in it, by the span
+/// of their statement.
+fn commands_by_span(body: &Script) -> CommandsBySpan {
+    let mut index = CommandsBySpan::new();
+    let mut pending = vec![body];
+    while let Some(script) = pending.pop() {
+        for (statement, tokens) in script.statements_with_source_tokens() {
+            if let Some(tokens) = tokens {
+                let held = index
+                    .entry(statement.span())
+                    .or_insert_with(|| Some(tokens.clone()));
+                if held.as_ref() != Some(tokens) {
+                    *held = None;
+                }
+            }
+            pending.extend(tcl_binding::ir_helpers::nested_bodies(statement));
+        }
+    }
+    index
+}
+
 /// The original commands of `procedure`'s own frame that the lowering
 /// turned into control statements with every script they run lowered in
 /// place (`if`, `for`, `while`, `foreach`, `switch`, `catch`, `try`): a
@@ -1040,7 +1099,7 @@ fn in_place_control_commands(procedure: &Procedure) -> Vec<CommandTokens> {
     let mut commands = Vec::new();
     let mut pending = vec![&procedure.body];
     while let Some(script) = pending.pop() {
-        for statement in &script.statements {
+        for (statement, tokens) in script.statements_with_source_tokens() {
             if matches!(
                 statement,
                 Statement::If { .. }
@@ -1051,7 +1110,7 @@ fn in_place_control_commands(procedure: &Procedure) -> Vec<CommandTokens> {
                     | Statement::Catch { .. }
                     | Statement::Try { .. }
             ) && statement.synthetic_marker().is_none()
-                && let Some(tokens) = script.retained_source_tokens_for_statement(statement)
+                && let Some(tokens) = tokens
             {
                 commands.push(tokens.clone());
             }

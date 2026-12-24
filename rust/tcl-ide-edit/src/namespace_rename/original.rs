@@ -551,13 +551,17 @@ fn record_namespace_invocations(
                 }
                 continue;
             };
-            tcl_syntax::naming::native_command_lookup_context_for_slot(
+            let context = tcl_syntax::naming::native_command_lookup_context_for_slot(
                 input.policy().recipe(),
                 current,
                 input.bytes(),
                 slot,
-            )
-            .ok_or_else(|| {
+            );
+            // A bare name found through `namespace path` spells no namespace.
+            if context.is_none() && !tcl_syntax::naming::is_qualified(input.bytes()) {
+                continue;
+            }
+            context.ok_or_else(|| {
                 plan.refusal(
                     Some(invocation.range),
                     "the written command and called slot disagree",

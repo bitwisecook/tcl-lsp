@@ -39,6 +39,7 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 
+mod advisory_check;
 mod walker;
 pub use walker::{
     IrulesObjectReference, IrulesObjectReferenceCategory, extract_irules_event_object_references,

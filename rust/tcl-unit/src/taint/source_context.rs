@@ -461,4 +461,6 @@ pub(crate) struct TaintPropagationInputs<'a> {
         >,
     >,
     pub(crate) instance_classes: &'a super::LocalInstanceClasses,
+    /// What the unit stores in each namespace variable, once that is known.
+    pub(crate) shared_stores: Option<&'a super::SharedStores>,
 }
