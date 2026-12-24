@@ -1,0 +1,17 @@
+8ad16e595
+    Finished `dev` profile [optimized] target(s) in 8m 02s
+8.4 20 programs 0 wrong
+8.5 20 programs 0 wrong
+8.6 20 programs 0 wrong
+9.0 20 programs 0 wrong
+9.1 20 programs 0 wrong
+cli
+   rc
+   101
+   a_spawned_tcl_keeps_its_pack_cache_out_of_the_user_cache
+122 binaries 13007 pass 1 fail
+rust-check 0
+deny 0
+/dev/vda        252G   40G   29G  58% /
+
+[exited with code 0]

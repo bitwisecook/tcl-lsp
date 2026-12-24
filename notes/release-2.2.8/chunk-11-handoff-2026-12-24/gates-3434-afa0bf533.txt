@@ -1,0 +1,24 @@
+afa0bf533
+clippy 0
+warning: tcl-runtime@0.1.0: libtommath source not found; bignum backend disabled
+    Finished `dev` profile [optimized] target(s) in 4m 42s
+computed_expressions_cli_opt 0
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 89.79s
+miscompile_cli_opt
+   rc
+   101
+   an_operand_that_is_nan_keeps_its_error
+cli
+   rc
+   101
+   a_spawned_tcl_keeps_its_pack_cache_out_of_the_user_cache
+149 binaries 13486 pass 2 fail
+rust-check 0
+prep-pr 0
+/dev/vda        252G   58G   12G  83% /
+tcl-3296 12320 runs, 0 wrong, 9094 rewrites, 0 timeouts
+tepam/tepam_doc_gen.tcl {'O126': 1} {}
+textutil/build/alternates/bench/stats-tables.tcl {'O109': 1, 'O100': 1} {}
+794 files 1 timeouts 1871 -> 1868 lost {'O109': 1, 'O126': 1, 'O100': 1} gained {}
+
+[exited with code 0]
