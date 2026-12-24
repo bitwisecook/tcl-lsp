@@ -773,16 +773,29 @@ pub(crate) fn call_literal_words(
 }
 
 /// The step each place a call statement's `Name` arguments name takes from
-/// its callee's transfer summary, the callee resolved from `function` under
-/// the shared lattice's trust: what the read-before-set check reads of the
+/// its callee's transfer summary: what the read-before-set check reads of the
 /// call. Empty for any other statement, and for a call the summary does not
 /// answer or that never completes normally.
 pub(crate) fn summary_steps(
     module: &crate::interprocedural::ModuleProcedures<'_>,
     function: &str,
     statement: &Statement,
-    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+    view: (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
 ) -> Vec<(String, ExistenceStep)> {
+    match statement_transfer(module, function, statement, view) {
+        Some(crate::interprocedural::CallTransfer::Places(places)) => places,
+        _ => Vec::new(),
+    }
+}
+
+/// The transfer summary of a call statement's callee, resolved from
+/// `function` under the shared lattice's trust.
+fn statement_transfer(
+    module: &crate::interprocedural::ModuleProcedures<'_>,
+    function: &str,
+    statement: &Statement,
+    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+) -> Option<crate::interprocedural::CallTransfer> {
     let Statement::Call {
         command,
         args,
@@ -791,22 +804,15 @@ pub(crate) fn summary_steps(
         ..
     } = statement
     else {
-        return Vec::new();
+        return None;
     };
     if statement.synthetic_marker().is_some() {
-        return Vec::new();
+        return None;
     }
-    let Some(callee) = module.resolve(command, function, FoldTrust::ObservedBindings) else {
-        return Vec::new();
-    };
-    let Some(words) = call_literal_words(args, tokens.as_ref(), config, profile) else {
-        return Vec::new();
-    };
+    let callee = module.resolve(command, function, FoldTrust::ObservedBindings)?;
+    let words = call_literal_words(args, tokens.as_ref(), config, profile)?;
     let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
-    match module.call_transfer(&callee, &words) {
-        Some(crate::interprocedural::CallTransfer::Places(places)) => places,
-        _ => Vec::new(),
-    }
+    module.call_transfer(&callee, &words)
 }
 
 /// Each word's literal text, `None` for a word that substitutes.
@@ -3604,7 +3610,8 @@ impl<'a> LatticeDriver<'a> {
         let (binders, aliases) = binders
             .split_at_checked(binder_count)
             .unwrap_or((binders, &[]));
-        let (bound, existence) = self.evaluate_loop_header(head, args, binders, uses, values, ssa);
+        let (bound, existence) =
+            self.evaluate_loop_header(head, (args, tokens.as_ref()), binders, uses, values, ssa);
         DefValues::PerDef(
             defs.iter()
                 .map(|(name, key)| {
@@ -3903,7 +3910,7 @@ impl<'a> LatticeDriver<'a> {
     fn evaluate_loop_header<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
         &self,
         head: &str,
-        args: &[String],
+        (args, tokens): (&[String], Option<&crate::ir::CommandTokens>),
         defs: &[String],
         uses: &HashMap<Symbol, Version, S1>,
         values: &HashMap<ValueKey, LatticeValue, S2>,
@@ -3963,7 +3970,8 @@ impl<'a> LatticeDriver<'a> {
             return (Vec::new(), MAY_BIND);
         }
         let (rules, config) = (self.policy.word_rules, self.lexer_config);
-        let elements = extract_foreach_elements(list, rules)
+        let braced = tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(iterable.0));
+        let elements = extract_foreach_elements(list, braced, rules)
             .or_else(|| resolve_foreach_list_via_lattice(list, uses, values, ssa, rules, config))
             .or_else(|| self.substituted_list(list, (uses, values, ssa)));
         let existence = match &elements {

@@ -2403,8 +2403,8 @@ pub struct OrderedCallerScripts {
     pub body: Option<usize>,
     /// Runs after setup or body completion.
     pub cleanup: Option<usize>,
-    /// An explicit guard can skip all selected scripts.
-    pub guarded: bool,
+    /// The word that states the guard, which can skip all selected scripts.
+    pub guard: Option<usize>,
 }
 
 /// Resolve the sequence only when the source words prove the argument layout.
@@ -2586,6 +2586,46 @@ fn optional_trailing_placeholders(synopsis: &'static str) -> Vec<&'static str> {
         .collect();
     names.reverse();
     names
+}
+
+/// Where a command's options sit among its arguments, read from its synopsis:
+/// how many mandatory words precede the first option, and how many mandatory
+/// words follow the last. `skip` counts the command (and subcommand) words.
+///
+/// `None` when the synopsis names no option, or an optional word precedes it,
+/// so that no fixed position can be given.
+fn option_position(synopsis: &str, skip: usize) -> Option<(usize, usize)> {
+    let mut words: Vec<&str> = Vec::new();
+    let mut rest = synopsis.trim_start();
+    while !rest.is_empty() {
+        let end = if let Some(group) = rest.strip_prefix('?') {
+            group.find("? ").map_or(rest.len(), |at| at + 2)
+        } else {
+            rest.find(' ').unwrap_or(rest.len())
+        };
+        words.push(&rest[..end]);
+        rest = rest[end..].trim_start();
+    }
+    let words = words.get(skip..)?;
+    let is_option = |word: &&str| {
+        ["?-", "?option", "?switches", "-"]
+            .iter()
+            .any(|prefix| word.starts_with(prefix))
+    };
+    let first = words.iter().position(&is_option)?;
+    let last = words.iter().rposition(is_option)?;
+    let mandatory = |word: &&&str| !word.starts_with('?');
+    (words[..first].iter().filter(mandatory).count() == first)
+        .then(|| (first, words[last + 1..].iter().filter(mandatory).count()))
+}
+
+/// An argument a command reads as one of its options.
+#[derive(Debug, Clone, Copy)]
+pub struct OptionWord {
+    /// The word's index in the argument list the caller passed.
+    pub index: usize,
+    /// The option it names.
+    pub option: &'static OptionSpec,
 }
 
 /// The write classes one of which every `VarWrite` position should declare,
@@ -3117,6 +3157,58 @@ impl CommandSpec {
                 }),
             prefix_override.unwrap_or(self.prefix_matching),
         )
+    }
+
+    /// The words of `args` this command reads as options, by its synopsis:
+    /// the run of options after any mandatory leading words, never one of the
+    /// mandatory trailing words (`lsort -integer` sorts the list `-integer`).
+    ///
+    /// With `subcommand`, `args` starts after the subcommand word. A word the
+    /// caller cannot read is passed as an empty string and ends the run,
+    /// except where it is an option's value.
+    #[must_use]
+    pub fn option_words(&self, subcommand: Option<&str>, args: &[&str]) -> Vec<OptionWord> {
+        let (options, prefix_matching, synopses, skip) = match subcommand {
+            Some(name) => {
+                let Some(sub) = self.subcommands.iter().find(|sub| sub.name == name) else {
+                    return Vec::new();
+                };
+                (sub.options, sub.prefix_matching, vec![sub.synopsis], 2)
+            }
+            None => (
+                self.options,
+                self.prefix_matching,
+                self.forms.iter().map(|form| form.synopsis).collect(),
+                1,
+            ),
+        };
+        let position = synopses
+            .iter()
+            .flat_map(|synopsis| synopsis.lines())
+            .find_map(|line| option_position(line, skip));
+        let Some((start, trailing)) = position else {
+            return Vec::new();
+        };
+        let reserved = if subcommand.is_some() {
+            trailing
+        } else {
+            trailing.max(self.reserved_trailing_words)
+        };
+        let end = args.len().saturating_sub(reserved);
+        let mut out = Vec::new();
+        let mut index = start;
+        while index < end {
+            let Some(option) = resolve_option_prefix_with(options, args[index], prefix_matching)
+            else {
+                break;
+            };
+            if option.name == "--" {
+                break;
+            }
+            out.push(OptionWord { index, option });
+            index += 1 + option.value_word_count(args, index);
+        }
+        out
     }
 
     /// This command's option keyword table (canonical spellings and declared

@@ -33,7 +33,7 @@ use std::collections::{HashMap, HashSet};
 
 use tcl_lexer::Span;
 
-use super::state::{Analyser, CmdCommandSite, VarCommandSite};
+use super::state::{Analyser, CmdCommandSite, LoadTimeEnsembleMap, VarCommandSite};
 use super::types::AnalysisResult;
 
 /// Captured analyser state for chunked re-analysis.
@@ -83,6 +83,8 @@ pub struct AnalyserSnapshot {
     pub command_aliases: HashMap<String, (String, Vec<String>)>,
     /// Static renames: ``new_qname -> old_qname``.
     pub renamed_commands: HashMap<String, String>,
+    /// Known additions and restrictions in the current load-time ensemble maps.
+    load_time_ensemble_maps: HashMap<String, LoadTimeEnsembleMap>,
     /// Per-scope const-string tracker.
     pub const_strings: HashMap<Vec<usize>, HashMap<String, (String, Span)>>,
     /// Per-scope set of const-string names whose current value was written
@@ -153,6 +155,7 @@ impl Analyser {
             irules_debug_gate_depth: self.irules_debug_gate_depth,
             command_aliases: self.command_aliases.clone(),
             renamed_commands: self.renamed_commands.clone(),
+            load_time_ensemble_maps: self.load_time_ensemble_maps.clone(),
             const_strings: self.const_strings.clone(),
             nondominating_consts: self.nondominating_consts.clone(),
             regex_vars: self.regex_vars.clone(),
@@ -193,6 +196,7 @@ impl Analyser {
         self.irules_debug_gate_depth = snap.irules_debug_gate_depth;
         self.command_aliases = snap.command_aliases;
         self.renamed_commands = snap.renamed_commands;
+        self.load_time_ensemble_maps = snap.load_time_ensemble_maps;
         self.const_strings = snap.const_strings;
         self.nondominating_consts = snap.nondominating_consts;
         self.regex_vars = snap.regex_vars;
@@ -334,6 +338,39 @@ mod tests {
         a.restore(snap);
         assert_eq!(a.disabled_diagnostics, disabled);
         assert_eq!(a.file_path.as_deref(), Some("/etc/tcl.conf"));
+    }
+
+    #[test]
+    fn command_replacement_facts_follow_the_document_and_snapshot() {
+        let basis = "oo::class create K {method alpha {} {return hit}}\n\
+            namespace eval shim {}\nK create ::shim::obj\n";
+        let call = "namespace eval app {namespace path ::shim; obj alpha}";
+        let mut analyser = Analyser::new();
+        let replaced = analyser.analyse(
+            &format!("{basis}        proc K args {{}}\n{call}"),
+            "tcl9.1",
+        );
+        assert!(
+            replaced
+                .diagnostics
+                .iter()
+                .any(|d| d.code.as_str() == "W123")
+        );
+
+        // The skipped declaration has the same source offset as the one in
+        // the earlier document, but only the earlier replacement ran.
+        let live = analyser.analyse(
+            &format!("{basis}if {{0}} {{proc K args {{}}}}\n{call}"),
+            "tcl9.1",
+        );
+        assert!(!live.diagnostics.iter().any(|d| d.code.as_str() == "W123"));
+        assert!(live.command_replacements.is_empty());
+
+        analyser.result = replaced;
+        let snapshot = analyser.snapshot();
+        analyser.result = live;
+        analyser.restore(snapshot);
+        assert!(analyser.result.command_replacements.contains_key("::K"));
     }
 
     #[test]

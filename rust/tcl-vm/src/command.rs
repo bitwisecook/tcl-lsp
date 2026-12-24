@@ -29,7 +29,7 @@ use tcl_cmd_core::CmdError;
 use tcl_dialect::TclVersion;
 use tcl_runtime_api::completion_options::{self as shared_options, ErrorOptions, OptionValue};
 use tcl_runtime_api::error_stack::{ErrorStackValueError, validate_error_stack};
-use tcl_runtime_api::{Code, Completion, NsId, OoId};
+use tcl_runtime_api::{Code, CommandEvaluation, Completion, NsId, OoId};
 use tcl_syntax::formal_params::{has_trailing_args, parse_formal_parameters};
 
 use crate::error::TclError;
@@ -70,6 +70,9 @@ pub struct Param {
 /// A user procedure: parameters plus the pre-compiled body.
 #[derive(Clone)]
 pub struct ProcDef {
+    /// Shared by every relocated or recompiled copy of one definition, so a
+    /// running body can be matched to the command that now holds it.
+    pub(crate) identity: Rc<()>,
     /// Canonical (namespace-qualified, no leading `::`) proc name.
     pub name: String,
     /// Stable namespace-table token and simple tail that bind the command.
@@ -94,6 +97,8 @@ pub struct ProcDef {
     pub(crate) body: crate::compiled::CompiledUnit,
     /// Original body source text — used by `info body`.
     pub body_src: Value,
+    /// Physical file and first line of a literal definition body.
+    pub(crate) body_location: Option<crate::cmd_frames::FrameOrigin>,
     /// Overrides the leading token of the `wrong # args` usage message. `None`
     /// uses the (simple) proc name; `apply` sets `"apply lambdaExpr"` so the
     /// message reads `wrong # args: should be "apply lambdaExpr …"` rather than
@@ -316,14 +321,27 @@ fn cmd_source(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Ok(parsed) => parsed,
         Err(error) => return completion_from_cmd_error(error),
     };
-    let path = args[parsed.file].to_str();
+    let filename = args[parsed.file].clone();
+    let path = filename.to_str();
+    // C converts the filename object before opening the file.
+    let _ = vm.normalise_filename(&filename);
     let read = vm
         .host()
         .filesystem()
         .map_or(Err(tcl_platform::HostError::NotFound), |fs| fs.read(&path));
     let bytes = match read {
         Ok(bytes) => bytes,
-        Err(error) => return err(format!("couldn't read file \"{path}\": {}", error.reason())),
+        Err(error) => {
+            let reason = error.reason();
+            let message = format!("couldn't read file \"{path}\": {reason}");
+            return if let Some(code) =
+                tcl_cmd_core::platform::host_posix_error_code(&error, &reason)
+            {
+                err_with_code(message, &code)
+            } else {
+                err(message)
+            };
+        }
     };
     if !parsed.nopkg {
         vm.note_package_file(&path);
@@ -339,11 +357,7 @@ fn cmd_source(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Ok(text) => text,
         Err(error) => return completion_from_cmd_error(error),
     };
-    // Track the path so `info script` resolves relative to this file.
-    vm.push_script(path.to_string());
-    let result = contents.with_unicode(|text| vm.eval_sourced_file(&path, text, &bytes));
-    vm.pop_script();
-    result
+    contents.with_unicode(|text| vm.eval_sourced_file(&path, filename.clone(), text, &bytes))
 }
 
 /// `tcl::build-info ?option?` — report build-time configuration. With no
@@ -400,6 +414,21 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     cleanup_proc: None,
                     fatal_tail: prepared.fatal_tail,
                     level: None,
+                    location: match args {
+                        [body] => vm
+                            .literal_body_location(body)
+                            .or_else(|| vm.forwarded_literal_location(body))
+                            .map_or(crate::cmd_frames::ScriptFrame::Eval, |origin| {
+                                if evaluation == CommandEvaluation::Direct
+                                    && vm.direct_source_frame_active()
+                                {
+                                    crate::cmd_frames::ScriptFrame::DirectSource(origin)
+                                } else {
+                                    crate::cmd_frames::ScriptFrame::Source(origin)
+                                }
+                            }),
+                        _ => crate::cmd_frames::ScriptFrame::Eval,
+                    },
                 });
                 ok(Value::empty())
             }
@@ -480,7 +509,13 @@ pub(crate) fn build_lambda_proc(
     let name = fresh_apply_name();
     let ns_id = vm.definition_namespace_token(&namespace);
     let command_ns_id = vm.definition_namespace_token("tcl::apply");
+    let body_location = call_identity
+        .len()
+        .checked_sub(2)
+        .and_then(|from_end| vm.literal_argument_location(from_end, lambda))
+        .and_then(|origin| origin.list_body(&lambda.to_str()));
     vm.define_proc(ProcDef {
+        identity: Rc::default(),
         name: name.clone(),
         command_ns_id,
         simple_name: String::from_utf8_lossy(tcl_syntax::naming::written_command_tail(
@@ -493,6 +528,7 @@ pub(crate) fn build_lambda_proc(
         has_args,
         body: body_asm,
         body_src: body,
+        body_location,
         usage_name: Some("apply lambdaExpr".to_string()),
         call_identity: Some(call_identity),
         lambda_term: Some(lambda.clone()),
@@ -534,6 +570,7 @@ fn cmd_apply(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 cleanup_proc: Some(name),
                 fatal_tail: None,
                 level: None,
+                location: crate::cmd_frames::ScriptFrame::Transparent,
             });
             ok(Value::empty())
         }
@@ -1066,6 +1103,7 @@ fn interp_invokehidden_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 ///   transfer
 pub(crate) const INTERP_OPTIONS: &[&str] = &[
     "alias",
+    "aliases",
     "bgerror",
     "cancel",
     "children",
@@ -1123,6 +1161,29 @@ pub(crate) fn resolve_interp_option(
     }
 }
 
+fn interp_alias_cmd(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let usage = tcl_cmd_core::alias::interp_alias_usage(vm.runtime_version());
+    let [path, token, rest @ ..] = args else {
+        return err_wrong_args(usage);
+    };
+    let path = path.to_str();
+    let token = token.to_str();
+    match rest {
+        [] => vm.interp_alias_describe(&path, &token),
+        [target_path] if target_path.to_str().is_empty() => vm.interp_alias_delete(&path, &token),
+        [target_path, target, prefix @ ..] => {
+            if vm.runtime_version() < tcl_dialect::TclVersion::V8_6 && target.to_str().is_empty() {
+                if prefix.is_empty() {
+                    return vm.interp_alias_delete(&path, &token);
+                }
+                return err_wrong_args(usage);
+            }
+            vm.interp_alias_create(&path, &token, &target_path.to_str(), rest[1..].to_vec())
+        }
+        _ => err_wrong_args(usage),
+    }
+}
+
 /// `interp` — child-interpreter creation, evaluation, and the single-interp
 /// alias form. A child is a full `Vm` sharing the parent's output and compile
 /// service (see [`Vm::create_child`]); `interp eval`/`delete`/`issafe`/… address
@@ -1140,27 +1201,11 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     match sub {
         "cancel" => interp_cancel_cmd(vm, rest),
         "create" => interp_create_cmd(vm, rest),
-        // interp alias srcPath srcCmd targetPath targetCmd ?arg ...?
-        "alias" => match rest {
-            [src_path, src_cmd, target_path, target @ ..] if !target.is_empty() => {
-                // Routing (same-interp / parent→child / child→parent), the
-                // written-name → key qualification, and C's
-                // `TclPreventAliasLoop` walk all live on the Vm.
-                let res = vm.interp_alias_create(
-                    &src_path.to_str(),
-                    &src_cmd.to_str(),
-                    &target_path.to_str(),
-                    target.to_vec(),
-                );
-                if res.code.is_ok() {
-                    ok(src_cmd.clone())
-                } else {
-                    res
-                }
-            }
-            _ => err(
-                "wrong # args: should be \"interp alias srcPath srcCmd targetPath targetCmd ?arg ...?\"",
-            ),
+        "alias" => interp_alias_cmd(vm, rest),
+        "aliases" => match rest {
+            [] => vm.interp_aliases(""),
+            [path] => vm.interp_aliases(&path.to_str()),
+            _ => err_wrong_args("interp aliases ?path?"),
         },
         "exists" => match rest {
             [] => ok(Value::int(1)),
@@ -1458,6 +1503,7 @@ fn cmd_proc(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         tcl_runtime_api::Namespaces::current(vm)
     };
     vm.define_proc(ProcDef {
+        identity: Rc::default(),
         name: reg_name,
         command_ns_id: ns_id,
         simple_name: String::from_utf8_lossy(tcl_syntax::naming::written_command_tail(
@@ -1470,6 +1516,7 @@ fn cmd_proc(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         has_args,
         body,
         body_src: body_text.clone(),
+        body_location: vm.literal_body_location(body_text),
         usage_name: None,
         call_identity: None,
         lambda_term: None,
@@ -1570,6 +1617,16 @@ pub(crate) fn err_with_code(message: impl Into<String>, code: &str) -> Completio
 }
 
 impl Vm {
+    /// The command words `Tcl_WrongNumArgs` prints for the builtin now called
+    /// with `args`, as the script spelled them.
+    pub(crate) fn invoked_usage(&self, args: &[Value]) -> Option<String> {
+        self.pending
+            .ensemble_usage
+            .as_ref()
+            .and_then(|usage| usage.prefix(args))
+            .or_else(|| self.invoked_name().map(str::to_owned))
+    }
+
     /// A command core's error as this VM's completion, its error code the one
     /// the emulated release sets ([`TclVersion::release_error_code`]).
     pub(crate) fn cmd_error(&self, error: CmdError) -> Completion<Value> {
@@ -2463,8 +2520,9 @@ impl Vm {
             self.publish_error(&einfo, &ecode);
             opts
         } else {
+            let opts = self.completion_options_snapshot(comp);
             let _ = self.take_error_info();
-            completion_options(comp)
+            opts
         }
     }
 }
@@ -2593,6 +2651,9 @@ pub(crate) fn upvar_link_error(
             format!("can't create \"{local}\": parent namespace doesn't exist"),
             &lookup_var_error_code(local),
         ),
+        crate::interp::UpvarLinkError::SelfLink => {
+            err_with_code("can't upvar from variable to itself", "TCL UPVAR SELF")
+        }
         crate::interp::UpvarLinkError::Exists => err_with_code(
             format!("variable \"{local}\" already exists"),
             "TCL UPVAR EXISTS",
@@ -2727,6 +2788,12 @@ fn cmd_uplevel(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     cleanup_proc: None,
                     fatal_tail: prepared.fatal_tail,
                     level: (target != cur).then_some(target),
+                    location: crate::cmd_frames::ScriptFrame::Uplevel(match rest {
+                        [body] => vm
+                            .direct_literal_body_location(body)
+                            .or_else(|| vm.forwarded_literal_location(body)),
+                        _ => None,
+                    }),
                 });
                 ok(Value::empty())
             }

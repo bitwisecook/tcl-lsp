@@ -54,8 +54,9 @@ pub(crate) struct VarCell {
     pins: u64,
     operation_refs: u64,
     array_revision: u64,
-    array_state: Option<Box<ArrayState>>,
+    array_state: Option<Box<ArrayMetadata>>,
     link_origin: FrameLinkOrigin,
+    namespace_declared: bool,
 }
 
 impl VarCell {
@@ -67,18 +68,32 @@ impl VarCell {
         self.link_origin
     }
 
+    pub(crate) const fn is_listed(&self) -> bool {
+        self.namespace_declared || !matches!(self.state, VarState::Undefined)
+    }
+
     pub(crate) fn array_state(&self) -> Option<&ArrayState> {
-        self.array_state.as_deref()
+        self.array_state.as_ref().map(|array| &array.search)
+    }
+
+    pub(crate) fn array_default(&self) -> Option<&Value> {
+        self.array_state.as_ref()?.default.as_ref()
     }
 }
 
-fn array_state(state: &VarState) -> Option<Box<ArrayState>> {
+#[derive(Default)]
+struct ArrayMetadata {
+    search: ArrayState,
+    default: Option<Value>,
+}
+
+fn array_state(state: &VarState) -> Option<Box<ArrayMetadata>> {
     let VarState::Array(elements) = state else {
         return None;
     };
-    let mut metadata = Box::<ArrayState>::default();
+    let mut metadata = Box::<ArrayMetadata>::default();
     for key in elements.keys() {
-        metadata.insert(key.as_bytes());
+        metadata.search.insert(key.as_bytes());
     }
     Some(metadata)
 }
@@ -143,6 +158,7 @@ impl VarArena {
                 operation_refs: 0,
                 array_revision: 0,
                 link_origin,
+                namespace_declared: false,
             },
         );
         if let Some(target) = link
@@ -171,7 +187,7 @@ impl VarArena {
             return false;
         }
         if let Some(state) = &mut cell.array_state {
-            state.insert(key.as_bytes());
+            state.search.insert(key.as_bytes());
         }
         elements.insert(key, element);
         cell.array_revision = cell.array_revision.wrapping_add(1);
@@ -185,7 +201,7 @@ impl VarArena {
         };
         let removed = elements.remove(key)?;
         if let Some(state) = &mut cell.array_state {
-            state.remove(key.as_bytes());
+            state.search.remove(key.as_bytes());
         }
         cell.array_revision = cell.array_revision.wrapping_add(1);
         Some(removed)
@@ -208,7 +224,7 @@ impl VarArena {
             return None;
         }
         if let Some(state) = &mut cell.array_state {
-            state.discard_undefined(key.as_bytes());
+            state.search.discard_undefined(key.as_bytes());
         }
         elements.remove(key)
     }
@@ -238,13 +254,40 @@ impl VarArena {
             .get_mut(&id)
             .and_then(|cell| cell.array_state.as_mut())
         {
-            state.invalidate_searches();
+            state.search.invalidate_searches();
+        }
+    }
+
+    pub(crate) fn set_array_default(&mut self, id: VarId, value: Option<Value>) {
+        if let Some(array) = self
+            .cells
+            .get_mut(&id)
+            .and_then(|cell| cell.array_state.as_mut())
+        {
+            array.default = value;
         }
     }
 
     pub(crate) fn array_revision(&self, id: VarId) -> Option<u64> {
         let cell = self.cells.get(&id)?;
         matches!(cell.state, VarState::Array(_)).then_some(cell.array_revision)
+    }
+
+    pub(crate) fn declare_namespace_variable(&mut self, id: VarId) {
+        if let Some(cell) = self.cells.get_mut(&id) {
+            cell.namespace_declared = true;
+        }
+    }
+
+    pub(crate) fn discardable_variable(&self, id: VarId, operation_refs: u64) -> bool {
+        self.cells.get(&id).is_some_and(|cell| {
+            matches!(cell.state, VarState::Undefined)
+                && !cell.namespace_declared
+                && cell.parent.is_none()
+                && cell.link_refs == 0
+                && cell.pins == 0
+                && cell.operation_refs == operation_refs
+        })
     }
 
     pub(crate) fn has_link_refs(&self, id: VarId) -> bool {
@@ -337,6 +380,7 @@ impl VarArena {
     /// remaining old cells.
     pub(crate) fn take_state(&mut self, id: VarId) -> Option<VarState> {
         let cell = self.cells.get_mut(&id)?;
+        cell.namespace_declared = false;
         let old = std::mem::replace(&mut cell.state, VarState::Undefined);
         if matches!(old, VarState::Array(_)) {
             cell.array_state = None;
@@ -443,12 +487,6 @@ impl VarArena {
         self.cells
             .get(&id)
             .is_some_and(|cell| cell.operation_refs != 0)
-    }
-
-    pub(crate) fn is_final_operation_ref(&self, id: VarId) -> bool {
-        self.cells
-            .get(&id)
-            .is_some_and(|cell| cell.operation_refs == 1)
     }
 
     fn release_link(&mut self, target: VarId) {

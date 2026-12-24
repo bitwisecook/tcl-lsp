@@ -60,6 +60,17 @@ use tcl_registry::CommandRegistry;
 
 // Emission context.
 
+/// The labels of a loop emitted inside one block (`dict for`, `dict map`).
+#[derive(Debug, Clone)]
+pub(crate) struct InlineLoop {
+    /// The first instruction of the loop's body.
+    pub(crate) body: String,
+    /// Where `continue` goes; the body ends here.
+    pub(crate) next: String,
+    /// Where `break` goes.
+    pub(crate) exit: String,
+}
+
 /// Mutable context for bytecode emission.
 ///
 /// Replaces `_Emitter` class-level state (`self.asm`,
@@ -188,6 +199,12 @@ pub struct CodegenCtx<'r> {
     pub break_target: Option<String>,
     /// Loop continue target label (set by the emitter loop).
     pub continue_target: Option<String>,
+    /// Whether the innermost exception range is a catch range rather than a
+    /// loop. C's `TclCompileBreakCmd` then emits `break`, which completes
+    /// inside the range, instead of a jump that would leave it.
+    pub(crate) in_catch_range: bool,
+    /// Loops emitted inside one block, for `FunctionAsm::loop_targets`.
+    pub(crate) inline_loops: Vec<InlineLoop>,
     /// Catch nesting depth for `beginCatch4` operand.
     pub catch_depth: u32,
     /// Whether a generic invoke (`invokeStk1`) has been seen.
@@ -348,6 +365,8 @@ impl<'r> CodegenCtx<'r> {
             start_cmd_end_label: None,
             break_target: None,
             continue_target: None,
+            in_catch_range: false,
+            inline_loops: Vec::new(),
             catch_depth: 0,
             seen_generic_invoke: false,
             used_generic_invoke: false,

@@ -252,15 +252,14 @@ const RATCHET: &[(&str, usize)] = &[
         "rust/tcl-compiler/src/analyser/diagnostics/version_gate.rs",
         1,
     ),
-    ("rust/tcl-compiler/src/analyser/handlers.rs", 9),
+    ("rust/tcl-compiler/src/analyser/handlers.rs", 8),
     ("rust/tcl-compiler/src/analyser/irules_event_checks.rs", 6),
     ("rust/tcl-compiler/src/analyser/oo.rs", 3),
     ("rust/tcl-compiler/src/analyser/per_item.rs", 4),
     ("rust/tcl-compiler/src/analyser/tk_checks.rs", 2),
     ("rust/tcl-compiler/src/auto_path_eval.rs", 6),
     ("rust/tcl-compiler/src/codegen/cmd_subst.rs", 19),
-    ("rust/tcl-compiler/src/codegen/control_flow.rs", 3),
-    ("rust/tcl-compiler/src/codegen/emitter/bytecoded.rs", 11),
+    ("rust/tcl-compiler/src/codegen/emitter/bytecoded.rs", 9),
     ("rust/tcl-compiler/src/codegen/emitter/loop_blocks.rs", 2),
     ("rust/tcl-compiler/src/codegen/emitter/ordering.rs", 2),
     ("rust/tcl-compiler/src/codegen/emitter/try_blocks.rs", 2),
@@ -280,7 +279,7 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-compiler/src/object_types.rs", 2),
     ("rust/tcl-compiler/src/optimiser/end_offset.rs", 7),
     ("rust/tcl-compiler/src/optimiser/profiles.rs", 1),
-    ("rust/tcl-compiler/src/optimiser/propagation.rs", 5),
+    ("rust/tcl-compiler/src/optimiser/propagation.rs", 3),
     ("rust/tcl-compiler/src/place_bridge.rs", 2),
     ("rust/tcl-compiler/src/regex_source.rs", 2),
     ("rust/tcl-compiler/src/scan_predicate.rs", 2),
@@ -593,12 +592,7 @@ fn lint_file(rel: &str, text: &str, vocabulary: &Vocabulary, out: &mut Lint) {
             line: hit.line,
             snippet: snippet(text, hit.line),
         };
-        let waiver = site_waiver(&comments, &hit).or_else(|| {
-            // The upstream model checks a stored BIG-IP pool value.
-            (rel == "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/virtual_server.rs"
-                && site.snippet == r#"if matches!(self.pool.as_str(), "" | "none") {"#)
-                .then(|| parse_waiver("irreducible — BIG-IP unset pool value; until never"))
-        });
+        let waiver = site_waiver(&comments, &hit).or_else(|| upstream_waiver(rel, &site.snippet));
         match waiver {
             Some(Ok(waiver)) => out.waived.push(Waived {
                 axis: waiver.axis,
@@ -628,6 +622,30 @@ fn lint_file(rel: &str, text: &str, vocabulary: &Vocabulary, out: &mut Lint) {
             },
         }
     }
+}
+
+/// BIG-IP configuration values that happen to match words in the Tcl registry.
+fn upstream_waiver(rel: &str, snippet: &str) -> Option<Result<Waiver, String>> {
+    let reason = match (rel, snippet) {
+        (
+            "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/virtual_server.rs",
+            r#"if matches!(self.pool.as_str(), "" | "none") {"#,
+        ) => "irreducible — BIG-IP unset pool value; until never",
+        (
+            "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/objects.rs",
+            r#"if value == "none" {"#,
+        ) => "irreducible — tmsh empty parts list marker; until never",
+        (
+            "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/objects.rs",
+            r#""and" | "min" | "of" | "{" | "}" | "none" | "default" => word.to_owned(),"#,
+        ) => "irreducible — tmsh monitor expression syntax; until never",
+        (
+            "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src/objects.rs",
+            r#"if name.starts_with('/') || name == "none" || name.is_empty() {"#,
+        ) => "irreducible — tmsh unset object link value; until never",
+        _ => return None,
+    };
+    Some(parse_waiver(reason))
 }
 
 /// Recursively collect `.rs` files under `dir` (skipping `target/`).

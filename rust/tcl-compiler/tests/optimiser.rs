@@ -399,9 +399,13 @@ fn instcombine_reassociation_and_identity_annihilator() {
 
 #[test]
 fn instcombine_boolean_simplifications() {
-    // tclsh sweep: x && 0 == 0, x || 1 == 1 (annihilators).
-    assert!(optimised("set v [expr {$x && 0}]", TCL).contains("set v 0"));
-    assert!(optimised("set v [expr {$x || 1}]", TCL).contains("set v 1"));
+    // tclsh sweep: x && 0 == 0, x || 1 == 1 (annihilators), for an `$x` that
+    // is a number. Reading an unset `x`, or a word such as `abc`, raises.
+    assert!(optimised(&int_x("set v [expr {$x && 0}]"), TCL).contains("set v 0"));
+    assert!(optimised(&int_x("set v [expr {$x || 1}]"), TCL).contains("set v 1"));
+    for unproven in ["set v [expr {$x && 0}]", "set v [expr {$x || 1}]"] {
+        assert!(optimised(unproven, TCL).contains(unproven));
+    }
 
     // Boolean canonicalisation: x && 1 → !!x, x || 0 → !!x (tclsh sweep == ).
     let and1 = optimised("set v [expr {$x && 1}]", TCL);
@@ -599,7 +603,7 @@ fn structure_elimination_if_while_for() {
     assert!(!optimised(wf, TCL).contains("puts looping"));
     assert!(optimised(wf, TCL).contains("puts done"));
     assert!(opt_fires(wf, TCL, "O112"));
-    let ff = "for {set i 0} {0} {incr i} {\n    puts looping\n}";
+    let ff = "for {set i 0} {0} {incr i} {\n    puts looping\n}\nputs done";
     assert!(!optimised(ff, TCL).contains("puts looping"));
     assert!(optimised(ff, TCL).contains("set i 0"));
     assert!(opt_fires(ff, TCL, "O112"));
@@ -607,6 +611,9 @@ fn structure_elimination_if_while_for() {
     assert!(!optimised(ffe, TCL).contains("puts looping"));
     assert!(optimised(ffe, TCL).contains("puts done"));
     assert!(opt_fires(ffe, TCL, "O112"));
+
+    // The last command gives the file its result, which `source` returns.
+    assert!(!opt_fires("set x 5\nif {0} {\n    puts no\n}", TCL, "O112"));
 
     // Runtime condition `if {$x}` is untouched.
     assert!(!opt_fires("if {$x} {\n    set y 1\n}", TCL, "O112"));
@@ -1111,7 +1118,7 @@ fn string_compare_eq_ne_o120() {
     // Two SCCP-constant operands: the compare folds outright (better than the
     // eq rewrite). tclsh: "foo" != "bar" ⇒ condition constant-false ⇒ `if {0}`
     // deleted. Confirm neither == nor a residual `eq` survives.
-    let vv = "set a foo\nset b bar\nif {$a == $b} {}";
+    let vv = "set a foo\nset b bar\nif {$a == $b} {}\nputs done";
     let v = optimised(vv, TCL);
     assert!(!v.contains("=="));
     assert!(!v.contains(" eq "));
@@ -2003,7 +2010,7 @@ fn gvn_offers_under_sccp(src: &str) -> (usize, usize) {
 // so both the original and the O112 rewrite produce no output.
 #[test]
 fn licm_offers_no_hoist_inside_a_block_o112_deletes_issue_1385() {
-    let dead = "set lst $argv\nif {0} {\n    for {set i 0} {$i < 3} {incr i} {\n        lindex $lst 0\n    }\n}\n";
+    let dead = "set lst $argv\nif {0} {\n    for {set i 0} {$i < 3} {incr i} {\n        lindex $lst 0\n    }\n}\nputs done\n";
     assert!(
         opt_fires(dead, TCL, "O112"),
         "the constant-false if must still be offered for deletion"
@@ -2025,7 +2032,7 @@ fn licm_offers_no_hoist_inside_a_block_o112_deletes_issue_1385() {
 // point both sit inside the constant-false `if` O112 deletes.
 #[test]
 fn pre_offers_no_hoist_inside_a_block_o112_deletes_issue_1385() {
-    let dead = "set lst $argv\nif {0} {\n    if {$argc} {\n        lindex $lst 0\n    }\n    lindex $lst 0\n}\n";
+    let dead = "set lst $argv\nif {0} {\n    if {$argc} {\n        lindex $lst 0\n    }\n    lindex $lst 0\n}\nputs done\n";
     assert!(
         opt_fires(dead, TCL, "O112"),
         "the constant-false if must still be offered for deletion"
@@ -3278,8 +3285,9 @@ fn a_finally_body_is_reachable_however_the_try_body_leaves() {
 /// global. A rewrite takes the sound policy, so in a procedure any command the
 /// module cannot see counts as well: `foo` may run `uplevel 1 {trace add
 /// variable f write tr}`, and tclsh 8.4.20 through 9.1.0 then print `trace 0`
-/// and `trace 1` for `proc p {} {foo; set f 0; set f 1}`. A store the file
-/// cannot have traced, overwritten before it is sourced, is still dead.
+/// and `trace 1` for `proc p {} {foo; set f 0; set f 1}`. A sourced file can
+/// also change bindings and reenter the procedure, so it may observe stores
+/// that precede the `source` in the procedure body.
 #[test]
 fn a_store_after_a_sourced_file_may_fire_its_trace() {
     for (src, stores) in [
@@ -3294,6 +3302,10 @@ fn a_store_after_a_sourced_file_may_fire_its_trace() {
         ),
         (
             "proc p {} {\n    set f 0\n    source trace.tcl\n    set f 1\n}\np\n",
+            ["set f 0", "set f 1"],
+        ),
+        (
+            "proc p {} {\n    set f 0\n    set f 1\n    source trace.tcl\n}\np\n",
             ["set f 0", "set f 1"],
         ),
         (
@@ -3321,7 +3333,7 @@ fn a_store_after_a_sourced_file_may_fire_its_trace() {
         }
     }
     for src in [
-        "proc p {} {\n    set f 0\n    set f 1\n    source trace.tcl\n}\np\n",
+        "proc p {} {\n    set f 0\n    set f 1\n    puts $f\n}\np\n",
         "proc p {} {\n    set f 0\n    set f 1\n    foo\n}\np\n",
         "set f 0\nset f 1\nputs $f\n",
     ] {
@@ -4038,6 +4050,19 @@ fn issue_2623_replace_the_whole_braced_variable_reference() {
         "proc p {} {set x 7; puts ${x}}; p",
         "proc p {} {set {a b} 7; puts \"${a b}\"}; p",
         "proc p {} {set {} 7; puts ${}}; p",
+    ] {
+        assert_c_tcl_round_trip(source, &optimised(source, TCL));
+    }
+}
+
+#[test]
+fn issue_3362_keep_the_code_after_a_for_step_that_jumps() {
+    for source in [
+        "proc p {} {for {set i 0} {$i<5} {set v 1; break} {}; puts after}; p",
+        "proc p {} {foreach j {1} {set v 0; for {set i 0} {$i<5} {incr i; continue} {}; set v 5}; puts $v}; p",
+        "proc p {} {set v 0; for {set i 0} {$i<5} {incr i; if {$i==2} {set v 7; break}} {set w $i}; puts $v$w}; p",
+        "proc p {} {set v 0; try {for {} 1 {set v 1; continue} {}} on continue {} {if {$v == 0} {puts zero} else {puts one}}}; p",
+        "proc p {} {set r {}; foreach j {1 2} {try {for {set i 0} {$i<5} {continue} {set v $j}} finally {lappend r fin}; lappend r $v}; puts $r}; p",
     ] {
         assert_c_tcl_round_trip(source, &optimised(source, TCL));
     }

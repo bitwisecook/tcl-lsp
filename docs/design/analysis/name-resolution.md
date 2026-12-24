@@ -292,6 +292,27 @@ abstains. `tailcall` (arg 0) and `coroutine` (arg 1) are declared
 `-subcommands` names are recorded as references resolved in the ensemble's
 namespace, with dynamic elements skipped.
 
+For W001, the ensemble configure handler also records literal keys contributed
+by a registry-resolved dictionary replacement during a straight-line load
+script. The analyser reads these keys at each subsequent dispatch. Reading
+the map leaves the evidence in force. A later assignment that can execute
+expires it, so a saved map restoration falls back to the release-specific
+registry signature. Setters in command substitutions use the same execution
+facts, including the reachability of expression substitutions. A bare
+receiver can reach the global builtin through
+normal namespace command lookup. An explicit subcommand list can restrict
+access to mapped keys, and leading parameters can shift the subcommand away
+from the first argument. W001 uses the added keys when neither condition
+applies. The configure walk resolves option prefixes through Tcl's shared
+ensemble option table. Empty expansions contribute no words, so expanding
+an empty list in a query leaves the recorded keys in force. An opaque
+expansion can expire the keys and change the dispatch options.
+A reachable map write invalidates the default registry dispatch, even when
+its value is opaque. A direct call to the registry-resolved backing command
+can still supply replacement keys. For an ensemble call, the resolved
+backing command must retain its binding and an abbreviated spelling
+requires prefix matching to be in force.
+
 ### 3.5 Nested definitions and body namespaces
 
 `Analyser::command_resolution_namespace`, built on the shared
@@ -660,6 +681,35 @@ published by the salsa graph and consulted when the local class table misses,
 riding the same rails `external_call_sites` already uses; an empty index is
 stored as `None` so a workspace with no metaclass never moves the input off
 its default.
+
+A creation whose name word interpolates a procedure parameter
+(`oo::class create ::${NSPACE}::class`) becomes a class, and a factory, only
+at a load-time call that proves the name, and only when control certainly
+reaches that call: every earlier statement must complete normally. A call
+to a document procedure is proved by walking its body with its formals bound
+to the call's words. `return` completes normally, its operands' substitutions
+included (C246), and an `if` or `switch` condition's substitutions run before
+any arm. Only the substitutions that can run are read: conditions stop at one
+that is constant true, and the operand `&&`, `||` or `?:` skips under a
+constant guard is not read. A substituted command that runs a body
+(`[eval {error stop}]`) must have that body fall through as well. `eval $formal` runs the formal's value in the procedure's frame: an
+empty script falls through, a script the call spells as one word is walked as
+part of the body (its `return` returns the procedure), and a value Tcl cannot
+parse, or one with no source to walk, abstains. A statement the registry
+projects as writing the formal, a frame-reaching command such as `upvar`, or
+a procedure call forgets the value. This is how Tcllib's `::clay::class`
+factory is proved through `::clay::PROC`'s guarded `eval $ninja` (#1655).
+A procedure called during the prefix walk must have been defined by the
+declaration whose body the walk reads (#3202). The proof uses registry
+transitions in execution order. A body that may be skipped contributes only
+possible changes to the table. A definite declaration supersedes an earlier
+possible binding. Renames and aliases can invalidate an existing fact. A
+namespace path the walk cannot resolve or a table mutation it cannot place
+makes the affected lookup uncertain. Current-frame `eval` requires a
+completion proof for its script, and a bounded collection loop uses the same
+positioned calls when it walks the loop body. Definition bodies keep the
+definer's command context. Argument expansion (`{*}`) leaves procedure and
+`apply` formals unproved.
 
 `DefinitionBodyGrammar::manufacturers` and command-level
 `manufacturer_methods` carry each method's name, visibility, instance-name

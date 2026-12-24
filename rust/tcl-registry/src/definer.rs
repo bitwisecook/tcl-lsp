@@ -1511,6 +1511,15 @@ pub enum MemberCurrentNamespace {
 }
 
 impl DefinerFamily {
+    /// Whether the definition body itself runs in an interpreter that holds
+    /// none of the caller's variables or commands. snit evaluates it in a
+    /// compiler interpreter (`snit::Comp.Init`); the member bodies declared
+    /// there still run in the caller's.
+    #[must_use]
+    pub const fn evaluates_definition_apart(self) -> bool {
+        matches!(self, Self::Snit)
+    }
+
     /// Every family, for a consumer that knows only that a body runs in a
     /// [`MemberCurrentNamespace::RuntimeReceiver`] frame and must ask each
     /// family that selects one.
@@ -2800,10 +2809,15 @@ pub const TCLOO_DIALECT_GRAMMAR: DefinitionBodyGrammar = DefinitionBodyGrammar {
     ..TCLOO_GRAMMAR
 };
 
-const fn tool_members() -> [MemberSpec; TCLOO_MEMBERS.len()] {
-    let mut members = [TCLOO_MEMBERS[0]; TCLOO_MEMBERS.len()];
+const fn tool_members() -> [MemberSpec; TCLOO_MEMBERS.len() + 1] {
+    let mut members = [TCLOO_MEMBERS[0]; TCLOO_MEMBERS.len() + 1];
+    // tcllib tool's `::tool::define::option {name args}` declares a
+    // configuration option: in a definition body `option` is this member,
+    // never Tk's `option` (#3175).
+    members[TCLOO_MEMBERS.len()] =
+        MemberSpec::flat("option", &[], MemberEffect::Configuration).words(Arity::at_least(1));
     let mut index = 0;
-    while index < members.len() {
+    while index < TCLOO_MEMBERS.len() {
         let member = TCLOO_MEMBERS[index];
         members[index] = match member.keyword.as_bytes() {
             b"property" => MemberSpec::flat("property", &[], MemberEffect::Configuration)

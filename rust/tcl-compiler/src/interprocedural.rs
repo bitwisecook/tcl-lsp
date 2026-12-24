@@ -2102,6 +2102,10 @@ impl<'a> ScanCtx<'a> {
     fn surface(&self) -> tcl_registry::model::DocumentCommandSurface<'a> {
         tcl_registry::model::DocumentCommandSurface::new(self.registry, self.declared)
     }
+
+    fn lexer_config(&self) -> tcl_lexer::LexerConfig {
+        tcl_lexer::LexerConfig::for_profile(self.dialect)
+    }
 }
 
 /// `depth` is the nesting level of `script` — see
@@ -2528,6 +2532,47 @@ fn strip_one_brace_layer(word: &str) -> &str {
         .unwrap_or(word)
 }
 
+/// Records the procedures called by the `[cmd …]` substitutions in every word
+/// and expression operand `stmt` evaluates itself: they are reachable from
+/// this unit. Only the call edges are kept; the arms of [`scan_statement`]
+/// say which nested effects join the summary.
+///
+/// A braced word is not substituted. Without word tokens every word of a call
+/// is scanned: an extra edge only keeps a procedure reachable (#3010).
+fn note_substituted_calls(stmt: &crate::ir::Statement, ctx: ScanCtx<'_>, facts: &mut LocalFacts) {
+    use crate::ir::Statement;
+    let mut nested = LocalFacts::default();
+    match stmt {
+        Statement::Call { args, tokens, .. } | Statement::Barrier { args, tokens, .. } => {
+            for (index, arg) in args.iter().enumerate() {
+                if !tokens
+                    .as_ref()
+                    .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
+                {
+                    scan_substituted_text(arg, ctx, &mut nested, 0);
+                }
+            }
+        }
+        // Its raw words are its bodies, which are walked as scripts.
+        Statement::Try { .. } => {}
+        _ => {
+            let surfaces =
+                crate::ir_helpers::evaluated_command_substitution_surfaces(stmt, ctx.registry);
+            for text in surfaces.words() {
+                scan_substituted_text(text, ctx, &mut nested, 0);
+            }
+        }
+    }
+    if let Statement::AssignExpr { expr, .. }
+    | Statement::Return {
+        expr: Some(expr), ..
+    } = stmt
+    {
+        scan_expr_for_calls(expr, ctx, &mut nested, 0);
+    }
+    facts.direct_calls.extend(nested.direct_calls);
+}
+
 /// `depth` is `stmt`'s own nesting level — see
 /// [`MAX_INTERPROCEDURAL_WALK_DEPTH`]. Dispatch-only (no nested `Script`
 /// entered here) keeps the same `depth`; recursing into a nested body
@@ -2544,6 +2589,7 @@ fn scan_statement(
         return;
     }
     let ScanCtx { params, .. } = ctx;
+    note_substituted_calls(stmt, ctx, facts);
     match stmt {
         Statement::Barrier { command, args, .. } => {
             // A barrier makes effects opaque; it does not erase the call's
@@ -2858,9 +2904,11 @@ fn scan_expr_for_calls(
         // a braced `{…}` one does not substitute.
         ExprNode::String { text, .. } => {
             if let Some(inner) = crate::word_subst::quoted_operand_body(text) {
-                scan_source_for_calls(inner, ctx, facts, 0);
+                scan_substituted_text(inner, ctx, facts, 0);
             }
         }
+        // An element's index is substituted.
+        ExprNode::Var { text, .. } => scan_substituted_text(text, ctx, facts, 0),
         ExprNode::Binary { left, right, .. } => {
             scan_expr_for_calls(left, ctx, facts, depth + 1);
             scan_expr_for_calls(right, ctx, facts, depth + 1);
@@ -2987,31 +3035,50 @@ fn script_reads_outer_state(
 /// [`scan_source_for_calls`] (which resolves the head, applies the
 /// callee's effects, and recurses into `BODY`-role args).
 fn scan_value_substitutions(text: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts, depth: u32) {
-    let dialect = ctx.dialect;
-    if !text.contains('[') {
+    let lexer = tcl_lexer::Lexer::with_config(text, ctx.lexer_config());
+    scan_lexed_substitutions(text, lexer, ctx, facts, depth);
+}
+
+/// [`scan_value_substitutions`] for text known to be substituted, where a
+/// brace is an ordinary character (`"{[cmd]}"`).
+fn scan_substituted_text(text: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts, depth: u32) {
+    let lexer = tcl_lexer::Lexer::with_config(text, ctx.lexer_config()).as_quoted_body();
+    scan_lexed_substitutions(text, lexer, ctx, facts, depth);
+}
+
+fn scan_lexed_substitutions(
+    text: &str,
+    lexer: tcl_lexer::Lexer<'_>,
+    ctx: ScanCtx<'_>,
+    facts: &mut LocalFacts,
+    depth: u32,
+) {
+    if !text.contains('[') || MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
         return;
     }
-    let lexer = tcl_lexer::Lexer::with_source_map(
-        tcl_lexer::SourceMap::new(text),
-        tcl_lexer::LexerConfig::for_profile(dialect),
-    );
     let Ok(tokens) = lexer.tokenise_all() else {
         return;
     };
     for tok in &tokens {
-        if tok.kind != tcl_lexer::TokenType::Cmd {
-            continue;
-        }
-        let start = tok.span.start() as usize + tok.content_offset as usize;
+        let start = tok.span.start() as usize;
         let end = tok.span.end() as usize;
-        if start <= end
-            && end <= text.len()
-            && text.is_char_boundary(start)
-            && text.is_char_boundary(end)
-        {
-            // Thin dispatcher — carry the caller's bracket-text depth straight
-            // through; `scan_source_for_calls` enforces the cap.
-            scan_source_for_calls(&text[start..end], ctx, facts, depth);
+        match tok.kind {
+            tcl_lexer::TokenType::Cmd => {
+                // Thin dispatcher — carry the caller's bracket-text depth
+                // straight through; `scan_source_for_calls` enforces the cap.
+                if let Some(script) = text.get(start + tok.content_offset as usize..end) {
+                    scan_source_for_calls(script, ctx, facts, depth);
+                }
+            }
+            // `$name(…)` substitutes its index.
+            tcl_lexer::TokenType::Var => {
+                let index = tcl_lexer::var_ref_extent(text.as_bytes(), start, ctx.lexer_config())
+                    .and_then(|extent| extent.index_in(text));
+                if let Some(index) = index {
+                    scan_substituted_text(index, ctx, facts, depth + 1);
+                }
+            }
+            _ => {}
         }
     }
 }
@@ -4404,6 +4471,29 @@ mod tests {
     /// command name and never reached the real body's own calls, which
     /// would have made `helper` look like dead code (O124) despite being
     /// reachable only from inside the lambda.
+    /// #3010 C149: a `[cmd …]` substitution in an ordinary command's argument
+    /// is a call site, exactly as in an assigned value: `puts [helper]` calls
+    /// `helper`. A braced argument is not substituted and records nothing.
+    #[test]
+    fn call_in_a_command_argument_substitution_is_a_direct_call() {
+        let ia = build(
+            "proc ::helper {} { return 1 }\n\
+             proc ::other {} { return 2 }\n\
+             proc ::f {} { puts [helper]; puts {[other]} }\n",
+        );
+        let s = ia.procedures.get("::f").expect("::f summary");
+        assert!(
+            s.direct_calls.iter().any(|c| c == "::helper"),
+            "expected a direct_calls edge to ::helper; got {:?}",
+            s.direct_calls
+        );
+        assert!(
+            !s.direct_calls.iter().any(|c| c == "::other"),
+            "a braced word is not a call site; got {:?}",
+            s.direct_calls
+        );
+    }
+
     #[test]
     fn call_inside_apply_lambda_body_is_a_direct_call() {
         let ia = build(

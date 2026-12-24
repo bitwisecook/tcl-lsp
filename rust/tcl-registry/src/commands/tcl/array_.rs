@@ -106,7 +106,7 @@ const NAMES_MODE_VALUES: &[ArgValue] = &[
     },
 ];
 
-static SUBCOMMANDS: &[SubCommand] = &[
+pub(super) static SUBCOMMANDS: &[SubCommand] = &[
     SubCommand {
         name: "anymore",
         arity: Arity::exact(2),

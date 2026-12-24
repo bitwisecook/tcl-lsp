@@ -22,6 +22,7 @@
 //! every consumer. Supports dialect filtering and trait-membership
 //! queries.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::{BTreeSet, HashMap};
 use std::hash::{Hash, Hasher};
@@ -145,14 +146,18 @@ pub enum TryClauseKind {
 }
 
 /// Registry-owned word layout for one validated `try` clause.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TryControlClause {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TryControlClause<'word> {
     /// Typed clause kind and, for `on`, its completion selector.
     pub kind: TryClauseKind,
     /// Selector word (`code` / error-code pattern), absent for `finally`.
     pub selector_index: Option<usize>,
     /// Handler variable-list word, absent for `finally`.
     pub variable_list_index: Option<usize>,
+    /// Validated handler binding names in list order.
+    pub variable_names: Vec<Cow<'word, str>>,
+    /// An empty `trap` pattern is valid but has no specialised compile path.
+    pub empty_trap_prefix: bool,
     /// Handler or finally body word.
     pub body_index: usize,
     /// Whether this handler's body is the `-` fallthrough marker.
@@ -161,11 +166,11 @@ pub struct TryControlClause {
 
 /// Registry-owned parsed layout of a complete valid `try` invocation.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TryControlInvocation {
+pub struct TryControlInvocation<'word> {
     /// Main try-body word.
     pub body_index: usize,
     /// Handler clauses followed by an optional final `finally` clause.
-    pub clauses: Vec<TryControlClause>,
+    pub clauses: Vec<TryControlClause<'word>>,
 }
 
 /// The completion effect of one concrete registry invocation.
@@ -260,11 +265,11 @@ fn exact_process_exit_completion(
     }
 }
 
-fn parse_try_control_invocation(
+fn parse_try_control_invocation<'word>(
     plan: &crate::ClausePlan,
-    args: &[&str],
+    args: &[&'word str],
     numbers: tcl_syntax::number::Numbers,
-) -> Option<TryControlInvocation> {
+) -> Option<TryControlInvocation<'word>> {
     // The clause grammar's walk decides the chain — which words introduce a
     // handler, which is `finally`, where the chain stops making sense — and
     // this reads each clause by its timing and its handler vocabulary, never
@@ -282,23 +287,27 @@ fn parse_try_control_invocation(
                 kind: TryClauseKind::Finally,
                 selector_index: None,
                 variable_list_index: None,
+                variable_names: Vec::new(),
+                empty_trap_prefix: false,
                 body_index,
                 fallthrough: false,
             }),
             crate::clause_grammar::ClauseTiming::Selected => {
                 let (selector_index, handler) = clause.handler()?;
                 let selector = *args.get(selector_index)?;
-                let kind = match handler {
-                    crate::value_transfer::HandlerMatch::CompletionCode => TryClauseKind::On(
-                        crate::completion::completion_code_selector(selector, numbers)?,
+                let (kind, empty_trap_prefix) = match handler {
+                    crate::value_transfer::HandlerMatch::CompletionCode => (
+                        TryClauseKind::On(crate::completion::completion_code_selector(
+                            selector, numbers,
+                        )?),
+                        false,
                     ),
                     crate::value_transfer::HandlerMatch::ErrorCodePrefix => {
-                        if tcl_syntax::naming::is_dynamic_word(selector)
-                            || tcl_syntax::list::split_list(selector).is_err()
-                        {
+                        if tcl_syntax::naming::is_dynamic_word(selector) {
                             return None;
                         }
-                        TryClauseKind::Trap
+                        let prefix = tcl_syntax::list::split_list(selector).ok()?;
+                        (TryClauseKind::Trap, prefix.is_empty())
                     }
                 };
                 let variable_list_index = clause.operand(ArgRole::LoopVarList)?;
@@ -306,7 +315,8 @@ fn parse_try_control_invocation(
                 if tcl_syntax::naming::is_dynamic_word(variable_list) {
                     return None;
                 }
-                if tcl_syntax::list::split_list(variable_list).ok()?.len() > 2 {
+                let variable_names = tcl_syntax::list::split_list(variable_list).ok()?;
+                if variable_names.len() > 2 {
                     return None;
                 }
                 // A marker with no later handler to run is Tcl's "last
@@ -319,6 +329,8 @@ fn parse_try_control_invocation(
                     kind,
                     selector_index: Some(selector_index),
                     variable_list_index: Some(variable_list_index),
+                    variable_names,
+                    empty_trap_prefix,
                     body_index,
                     fallthrough,
                 });
@@ -2369,6 +2381,11 @@ impl CommandRegistry {
             if !bare.contains("::") && spec.traits.contains(Traits::TCLOO_METHOD_CONTEXT) {
                 return false;
             }
+            // `memory` needs a debug build, `registry` a Windows package, and
+            // `http` or `filename` name a package and a manual page.
+            if spec.traits.contains(Traits::ABSENT_FROM_STOCK_INTERP) {
+                return false;
+            }
             // The namespaced `::tcl::mathop::+` is in a fresh interpreter's
             // command table; the bare `+` it can be imported to is not.
             bare.contains("::") || !spec.traits.contains(Traits::OPERATOR_COMMAND)
@@ -4098,8 +4115,28 @@ impl CommandRegistry {
             .alias_frame()
     }
 
-    /// When the script at 0-based argument `index` runs relative to this
-    /// concrete invocation.
+    /// When the script at 0-based argument `index` runs relative to this call.
+    ///
+    /// Callers that only need the invocation phase see a conditional body as
+    /// same-invocation. Use [`Self::script_timing_with_reachability`] to check
+    /// whether that body can be skipped.
+    #[must_use]
+    pub fn script_timing(
+        &self,
+        name: &str,
+        args: &[&str],
+        index: usize,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<crate::hover::ScriptTiming> {
+        use crate::hover::ScriptTiming;
+        self.script_timing_with_reachability(name, args, index, dialect)
+            .map(|timing| match timing {
+                ScriptTiming::ConditionalInvocation => ScriptTiming::SameInvocation,
+                other => other,
+            })
+    }
+
+    /// The script's timing, retaining whether a same-invocation body may be skipped.
     ///
     /// Script-valued options carry an exact per-value [`ScriptTiming`] fact, so
     /// one invocation may safely mix immediate, deferred, and reference-only
@@ -4112,7 +4149,7 @@ impl CommandRegistry {
     /// [`ScriptTiming`]: crate::hover::ScriptTiming
     /// [`ScriptTimingResolver`]: crate::spec::ScriptTimingResolver
     #[must_use]
-    pub fn script_timing(
+    pub fn script_timing_with_reachability(
         &self,
         name: &str,
         args: &[&str],
@@ -4538,12 +4575,12 @@ impl CommandRegistry {
     /// typed word layout. `None` means the command does not resolve to the
     /// profile's `try` lowering hook or the invocation is malformed.
     #[must_use]
-    pub fn try_control_invocation(
+    pub fn try_control_invocation<'word>(
         &self,
         name: &str,
-        args: &[&str],
+        args: &[&'word str],
         dialect: Option<SurfaceQuery<'_>>,
-    ) -> Option<TryControlInvocation> {
+    ) -> Option<TryControlInvocation<'word>> {
         let resolved = self.resolve_call(name, args, dialect)?;
         if resolved.lowering_hook != Some(crate::hooks::LoweringHookId::Try) {
             return None;
@@ -13787,6 +13824,8 @@ mod tests {
                     kind: TryClauseKind::On(crate::completion::CompletionCode::Error),
                     selector_index: Some(2),
                     variable_list_index: Some(3),
+                    variable_names: vec![Cow::Borrowed("m o")],
+                    empty_trap_prefix: false,
                     body_index: 4,
                     fallthrough: false,
                 }],
@@ -15207,6 +15246,54 @@ mod tests {
                 .declares_command_at("HTTP::uri"),
             "plain Tcl does not",
         );
+    }
+
+    /// A stock tclsh lacks these names, though the registry knows them:
+    /// `info commands NAME` is empty on tclsh 8.4.20 to 9.1.0, and a
+    /// `rename` onto one succeeds.
+    #[test]
+    fn declares_command_at_omits_what_a_stock_interpreter_lacks() {
+        for dialect in ["tcl8.4", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            let reg = crate::model::ingress::static_context_for(dialect).commands();
+            for name in [
+                "memory",
+                "registry",
+                "re_quote",
+                "regex_quote",
+                "disabled_in_irules",
+                "filename",
+                "http",
+            ] {
+                assert!(!reg.declares_command_at(name), "{name} on {dialect}");
+            }
+        }
+    }
+
+    /// Per release: tclsh 8.4.20 has no `unload` and 8.5.19 has. Tcl 8.6.18
+    /// autoloads `timerate` from `tclIndex` on first use, and 9.0.5 installs
+    /// it at startup.
+    #[test]
+    fn declares_command_at_follows_the_release_a_command_arrived_in() {
+        let declares = |dialect: &str, name: &str| {
+            let context = crate::model::ingress::static_context_for(dialect);
+            context.commands().declares_command_at(name)
+                && context
+                    .context()
+                    .resolve_spec(context.commands(), name)
+                    .is_some()
+        };
+        let autoloads = |dialect: &str, name: &str| {
+            crate::model::ingress::static_context_for(dialect)
+                .commands()
+                .effective_semantics()
+                .autoloaded_library_commands()
+                .contains(name)
+        };
+        assert!(!declares("tcl8.4", "unload"));
+        assert!(declares("tcl8.5", "unload"));
+        assert!(autoloads("tcl8.6", "::timerate"));
+        assert!(!autoloads("tcl9.0", "::timerate"));
+        assert!(declares("tcl9.0", "timerate"));
     }
 
     #[test]

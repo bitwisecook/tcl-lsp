@@ -510,6 +510,156 @@ fn dis_blanks_an_empty_for_start_one_nop_per_byte() {
     }
 }
 
+#[test]
+fn dis_threads_wide_jumps_past_empty_loop_body_nops() {
+    let source = "proc p {x} {while {$x} {}}";
+    for (dialect, branch, load) in [
+        ("tcl9.0", "(8) jumpTrue1 -6", "(5) loadScalar1 %v0"),
+        ("tcl9.1", "(17) jumpTrue -6", "(11) loadScalar %v0"),
+    ] {
+        let listing =
+            String::from_utf8(run_tcl(&["dis", "--dialect", dialect, "--source", source]))
+                .expect("UTF-8");
+        let body = procedure_instructions(&listing).remove(0).1;
+        assert!(
+            body.iter().any(|instruction| instruction == branch),
+            "{dialect}: {body:?}"
+        );
+        assert!(
+            body.iter().any(|instruction| instruction == load),
+            "{dialect}: {body:?}"
+        );
+    }
+}
+
+#[test]
+fn dis_omits_blank_for_next_clauses_on_tcl_nine_one() {
+    let source = concat!(
+        "proc empty {x} {for {} {$x} {} {}}\n",
+        "proc whitespace {x} {for {} {$x} { \t\n\x0b} {}}\n",
+        "proc comment {x} {for {} {$x} {# comment\n} {}}\n",
+        "proc separator {x} {for {} {$x} {;} {}}\n",
+    );
+    for (dialect, blank_nops, other_nops) in [("tcl9.0", 10, 10), ("tcl9.1", 13, 19)] {
+        let listing =
+            String::from_utf8(run_tcl(&["dis", "--dialect", dialect, "--source", source]))
+                .expect("UTF-8");
+        let bodies = procedure_instructions(&listing);
+        assert_eq!(bodies.len(), 4, "{listing}");
+        for (name, instructions) in bodies {
+            let count = instructions
+                .iter()
+                .filter(|instruction| instruction.ends_with(") nop"))
+                .count();
+            let expected = if matches!(name.as_str(), "empty" | "whitespace") {
+                blank_nops
+            } else {
+                other_nops
+            };
+            assert_eq!(count, expected, "{dialect} {name}: {instructions:?}");
+        }
+    }
+}
+
+#[test]
+fn dis_numbers_foreach_labels_reproducibly() {
+    let source = r"proc loops {values} {
+    foreach a $values {set x $a}
+    foreach b $values {set x $b}
+    foreach c $values {set x $c}
+    foreach d $values {if {$d} {continue}}
+    foreach e $values {if {$e} {continue}}
+    foreach f $values {if {$f} {continue}}
+}";
+    let args = ["dis", "--dialect", "tcl8.5", "--source", source];
+    let first = run_tcl(&args);
+    for _ in 0..3 {
+        assert!(
+            run_tcl(&args) == first,
+            "label numbering changed between runs"
+        );
+    }
+}
+
+#[test]
+fn dis_specialises_catch_bodies_list_commands_and_nested_expressions() {
+    let source = r"proc caught_value {x} {set rc [catch {set q $x}]}
+proc caught_condition {x} {if {[catch {set q $x}]} {}}
+proc listed_exists {} {list [info exists pub]}
+proc listed_exists_value {} {set y [list [info exists pub]]}
+proc listed {x} {list $x}
+proc indexed {x} {lindex $x 0}
+proc indexed_end {x} {lindex $x end}
+proc indexed_before {x} {lindex $x -1}
+proc expression_word {x} {puts [expr $x+1]}
+proc expression_braced {x} {puts [expr {$x+1}]}
+";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let listing =
+            String::from_utf8(run_tcl(&["dis", "--dialect", dialect, "--source", source]))
+                .expect("UTF-8");
+        let bodies = procedure_instructions(&listing);
+        let instructions = |name| {
+            bodies
+                .iter()
+                .find(|(procedure, _)| procedure == name)
+                .expect("procedure disassembled")
+                .1
+                .iter()
+                .map(|line| line.split_once(") ").expect("instruction PC").1)
+                .collect::<Vec<_>>()
+        };
+        for (name, slot) in [("caught_value", "%v2"), ("caught_condition", "%v1")] {
+            let body = instructions(name);
+            let store = if dialect == "tcl9.1" {
+                "storeScalar"
+            } else {
+                "storeScalar1"
+            };
+            let store = format!("{store} {slot}");
+            assert!(
+                body.iter().any(|op| op.starts_with("beginCatch")),
+                "{dialect}: {body:?}"
+            );
+            assert!(body.contains(&store.as_str()), "{dialect}: {body:?}");
+            assert!(
+                !body.iter().any(|op| op.starts_with("invokeStk")),
+                "{dialect}: {body:?}"
+            );
+        }
+        for name in ["listed", "listed_exists", "listed_exists_value"] {
+            let body = instructions(name);
+            assert!(body.contains(&"list 1"), "{dialect}: {body:?}");
+            if name != "listed" {
+                assert_eq!(
+                    body.iter().any(|op| op.starts_with("existScalar")),
+                    dialect != "tcl8.4",
+                    "{dialect}: {body:?}"
+                );
+            }
+        }
+        let indexed = instructions("indexed");
+        let index_op = if dialect == "tcl8.4" {
+            "listIndex"
+        } else {
+            "listIndexImm 0"
+        };
+        assert!(indexed.contains(&index_op), "{dialect}: {indexed:?}");
+        for name in ["indexed_end", "indexed_before"] {
+            let body = instructions(name);
+            assert_eq!(
+                body.contains(&"listIndex"),
+                matches!(dialect, "tcl8.4" | "tcl8.5"),
+                "{dialect}: {body:?}"
+            );
+        }
+        let word = instructions("expression_word");
+        assert!(word.contains(&"exprStk"), "{dialect}: {word:?}");
+        let braced = instructions("expression_braced");
+        assert!(!braced.contains(&"exprStk"), "{dialect}: {braced:?}");
+    }
+}
+
 /// `catch` and `info exists` compile in place wherever C compiles them, so a
 /// procedure's local table holds C's slots in C's order (#2207): assigned,
 /// as an `if` condition, as a command argument, as a statement, and with

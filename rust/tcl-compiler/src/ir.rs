@@ -1112,6 +1112,12 @@ pub struct ForeachIterator {
     pub list_braced: bool,
 }
 
+/// Where the list of iterator `group` stands in a loop command of `words`
+/// words that ends `… varlist list body`.
+pub(crate) fn foreach_list_word(words: usize, groups: usize, group: usize) -> Option<usize> {
+    words.checked_sub(2 * groups.checked_sub(group)?)
+}
+
 /// An IR statement — the building block of the compiler pipeline.
 ///
 /// Each variant
@@ -1996,6 +2002,9 @@ pub struct Module {
     /// surface text for `errorInfo` (`while executing "…"`). Empty when not
     /// supplied (older construction paths / hand-built test modules).
     pub source: String,
+    /// Source bytes supplied by the workspace for exact absolute paths.
+    /// Lowering and standalone compilation never discover files here.
+    pub source_binding_files: std::sync::Arc<crate::command_binding::SourceBindingFiles>,
     /// Rooted constructed namespace in which [`Self::top_level`] resolves
     /// command names. This is `"::"` for an ordinary source module and the
     /// procedure's defining namespace for a runtime procedure-body compile.
@@ -2324,6 +2333,16 @@ pub fn when_event_name(qualified_name: &str) -> &str {
         Some(idx) => &bare[..idx],
         None => bare,
     }
+}
+
+/// The place of a `when` handler among those of its event in the file: `1` for
+/// `::when::HTTP_REQUEST#1`, `0` for the first.
+#[must_use]
+pub fn when_event_index(qualified_name: &str) -> usize {
+    qualified_name
+        .rsplit_once('#')
+        .and_then(|(_, index)| index.parse().ok())
+        .unwrap_or(0)
 }
 
 #[cfg(test)]

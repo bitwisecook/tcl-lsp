@@ -68,8 +68,10 @@ use crate::tcl_expr_eval::FoldPolicy;
 use tcl_core_types::DiagCode;
 use tcl_registry::CommandRegistry;
 
-use super::helpers::expr_simplify::{NumericCtx, operand_types, try_unwrap_expr_in_expr};
-use super::helpers::literals::{is_safe_word, is_static_var_word};
+use super::helpers::expr_simplify::{
+    NumericCtx, operand_types, sole_expr_body, try_unwrap_expr_in_expr,
+};
+use super::helpers::literals::{is_safe_word, is_static_var_word, quoted_text};
 use super::helpers::spans::{full_quoted_string_span, full_rewrite_span, line_delete_span};
 use super::{Optimisation, PassContext};
 
@@ -344,6 +346,14 @@ fn run_load_forwarding(
             if use_site.kind != UseKind::Operand {
                 continue;
             }
+            // A loop header that keeps the value names no word to rewrite.
+            if fu
+                .ssa
+                .var_symbol(var_name)
+                .is_some_and(|symbol| fu.ssa.keeping_header(use_site, symbol).is_some())
+            {
+                continue;
+            }
             let Ok(use_idx) = usize::try_from(use_site.statement_index) else {
                 continue;
             };
@@ -460,8 +470,11 @@ fn report_load_forward(
     literal: &str,
 ) {
     let mut emitted_applicable = false;
+    // A `foreach` header is synthetic: each of its words has the whole
+    // command's span, which the literal must not replace (#3306).
     if let Statement::Call {
         tokens: Some(tokens),
+        foreach_groups: None,
         ..
     } = use_stmt
     {
@@ -477,6 +490,9 @@ fn report_load_forward(
                 continue;
             }
             if !simple_var_ref_matches(text, var_name) {
+                continue;
+            }
+            if !preserves_direct_increment_dispatch(ctx, tokens, i, literal) {
                 continue;
             }
             ctx.report(Optimisation::new(
@@ -1559,10 +1575,7 @@ fn walk_statement(
         Statement::If {
             clauses, else_body, ..
         } => {
-            for c in clauses {
-                walk_script(ctx, cu, &c.body, constants, numeric, scope, depth + 1);
-            }
-            if let Some(b) = else_body {
+            for b in clauses.iter().map(|c| &c.body).chain(else_body) {
                 walk_script(ctx, cu, b, constants, numeric, scope, depth + 1);
             }
         }
@@ -1573,9 +1586,16 @@ fn walk_statement(
             walk_script(ctx, cu, next, constants, numeric, scope, depth + 1);
             walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
         }
-        Statement::While { body, .. }
-        | Statement::Catch { body, .. }
-        | Statement::Foreach { body, .. } => {
+        // The list words are ordinary arguments of the loop command (#3306).
+        Statement::Foreach {
+            body, raw_tokens, ..
+        } => {
+            if let Some(tokens) = raw_tokens {
+                visit_call_tokens(ctx, tokens, constants);
+            }
+            walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
+        }
+        Statement::While { body, .. } | Statement::Catch { body, .. } => {
             walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
         }
         Statement::Try {
@@ -1585,11 +1605,8 @@ fn walk_statement(
             ..
         } => {
             walk_script(ctx, cu, body, constants, numeric, scope, depth + 1);
-            for h in handlers {
-                walk_script(ctx, cu, &h.body, constants, numeric, scope, depth + 1);
-            }
-            if let Some(fb) = finally_body {
-                walk_script(ctx, cu, fb, constants, numeric, scope, depth + 1);
+            for b in handlers.iter().map(|h| &h.body).chain(finally_body) {
+                walk_script(ctx, cu, b, constants, numeric, scope, depth + 1);
             }
         }
         Statement::Switch {
@@ -1962,7 +1979,8 @@ fn try_fold_return_terminator(
     // are genuine command substitutions, and a shadowed `expr` no longer
     // has builtin semantics.
     if ctx.command_mutations.trusts("expr")
-        && let Some(collapsed) = value.and_then(|raw| o115_redundant_nested_expr(raw.trim()))
+        && let Some(collapsed) =
+            value.and_then(|raw| o115_redundant_nested_expr(raw.trim(), ctx.dialect))
     {
         ctx.report(Optimisation::new(
             DiagCode::O115,
@@ -1977,33 +1995,18 @@ fn try_fold_return_terminator(
     // (`return [expr {1 + 2}]` → `return 3`). Same trust requirement as
     // the O115 check above — a shadowed `expr` no longer has builtin
     // semantics and must not be folded as if it did.
-    if let Some(inner) = value
-        .map(str::trim)
-        .and_then(|t| t.strip_prefix('[').and_then(|s| s.strip_suffix(']')))
-        && ctx.command_mutations.trusts("expr")
+    if ctx.command_mutations.trusts("expr")
+        && let Some(body) = value.and_then(|raw| sole_expr_body(raw.trim(), ctx.dialect))
+        && let Some(folded) =
+            fold_expr_body(ctx, &body, &std::collections::HashMap::new(), procedures)
     {
-        let mut parts = inner.splitn(2, char::is_whitespace);
-        if parts.next() == Some("expr") {
-            let body = parts.next().unwrap_or("").trim();
-            let body = body
-                .strip_prefix('{')
-                .and_then(|b| b.strip_suffix('}'))
-                .unwrap_or(body);
-            let body_node = crate::expr_parser::parse_expr_for_profile(body, ctx.dialect);
-            if !super::helpers::expr_simplify::expr_uses_shadowed_mathfunc(&body_node, procedures)
-                && let Some(folded) =
-                    super::helpers::expr_simplify::try_fold_expr(body, ctx.rewrite_folds())
-                && !folded.contains(['$', '['])
-            {
-                ctx.report(Optimisation::new(
-                    DiagCode::O101,
-                    "Fold constant expression",
-                    span,
-                    format!("return {}", render_propagation_word(&folded)),
-                ));
-                return;
-            }
-        }
+        ctx.report(Optimisation::new(
+            DiagCode::O101,
+            "Fold constant expression",
+            span,
+            format!("return {folded}"),
+        ));
+        return;
     }
 
     // Only fold `return $v` — numeric/bare literals and complex
@@ -2156,10 +2159,35 @@ fn try_substitute_assign_expr(
 /// would be invalid as a bare value) — or an `[expr {[other]}]` whose
 /// inner is not itself `expr` (not value-equivalent for non-numeric
 /// results) — yields `None`.
-fn o115_redundant_nested_expr(word: &str) -> Option<String> {
-    let expr_arg = try_unwrap_expr_in_expr(word)?;
-    try_unwrap_expr_in_expr(&expr_arg)?;
+fn o115_redundant_nested_expr(
+    word: &str,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> Option<String> {
+    let expr_arg = try_unwrap_expr_in_expr(word, dialect)?;
+    try_unwrap_expr_in_expr(&expr_arg, dialect)?;
     Some(expr_arg)
+}
+
+/// Fold the expression `body` under the known `constants` to one word that
+/// reads as its value in a script: a string result with a space, a `;` or no
+/// characters needs its quoting (#3304). `None` when the body does not fold,
+/// or calls a math function the module redefines.
+fn fold_expr_body(
+    ctx: &PassContext<'_>,
+    body: &str,
+    constants: &std::collections::HashMap<String, String>,
+    procedures: &std::collections::HashMap<String, crate::ir::Procedure>,
+) -> Option<String> {
+    use super::helpers::expr_simplify::{
+        expr_uses_shadowed_mathfunc, try_fold_expr_with_constants,
+    };
+
+    let parsed = crate::expr_parser::parse_expr_for_profile(body, ctx.dialect);
+    if expr_uses_shadowed_mathfunc(&parsed, procedures) {
+        return None;
+    }
+    let folded = try_fold_expr_with_constants(body, constants, true, ctx.rewrite_folds())?;
+    Some(render_propagation_word(&folded))
 }
 
 /// O103 (CMD-subst form): walk each argv word looking for a
@@ -2172,56 +2200,6 @@ fn o115_redundant_nested_expr(word: &str) -> Option<String> {
 /// [`try_fold_static_proc_call`], which stays hint-only because
 /// folding `::answer` as a statement would turn the discarded
 /// call into a bare `42` (invalid as a command name).
-/// Fold a constant `[expr {…}]` command substitution in an argument position,
-/// returning the rewritten word (`[expr {1 + 2}]` → `3`). A *braced* body folds
-/// under the known `constants` (value substitution); a quoted / bare `expr "…"`
-/// folds only as a literal (textual substitution is conservative). `None` when
-/// the inner command is not `expr` or does not fold to a substitution-free
-/// constant. Extracted from [`visit_call_cmd_subst_folds`].
-fn try_o101_expr_arg_fold(
-    ctx: &PassContext<'_>,
-    inner: &str,
-    constants: &std::collections::HashMap<String, String>,
-    procedures: &std::collections::HashMap<String, crate::ir::Procedure>,
-) -> Option<String> {
-    let mut parts = inner.splitn(2, char::is_whitespace);
-    if parts.next() != Some("expr") {
-        return None;
-    }
-    // `expr` renamed/aliased anywhere in the module — a shadowed `expr` no
-    // longer has builtin semantics, so this text no longer means what it
-    // looks like. Mirrors the O129 builtin-fold gate (`try_o129_fold`).
-    if !ctx.command_mutations.trusts("expr") {
-        return None;
-    }
-    let raw_body = parts.next().unwrap_or("").trim();
-    let body = raw_body
-        .strip_prefix('{')
-        .and_then(|b| b.strip_suffix('}'))
-        .unwrap_or(raw_body);
-    // A math-function call shadowed by a user-defined
-    // `::tcl::mathfunc::<name>` proc anywhere in the module means folding
-    // it would use builtin semantics that no longer apply.
-    if super::helpers::expr_simplify::expr_uses_shadowed_mathfunc(
-        &crate::expr_parser::parse_expr_for_profile(body, ctx.dialect),
-        procedures,
-    ) {
-        return None;
-    }
-    let folded =
-        if let Some(braced_body) = raw_body.strip_prefix('{').and_then(|b| b.strip_suffix('}')) {
-            super::helpers::expr_simplify::try_fold_expr_with_constants(
-                braced_body,
-                constants,
-                true,
-                ctx.rewrite_folds(),
-            )
-        } else {
-            super::helpers::expr_simplify::try_fold_expr(raw_body, ctx.rewrite_folds())
-        };
-    folded.filter(|f| !f.contains(['$', '[']))
-}
-
 fn visit_call_cmd_subst_folds(
     ctx: &mut PassContext<'_>,
     cu: &CompilationUnit,
@@ -2250,7 +2228,7 @@ fn visit_call_cmd_subst_folds(
         // `expr` untouched anywhere in the module — both layers are
         // genuine command substitutions.
         if ctx.command_mutations.trusts("expr")
-            && let Some(collapsed) = o115_redundant_nested_expr(text)
+            && let Some(collapsed) = o115_redundant_nested_expr(text, ctx.dialect)
         {
             ctx.report(Optimisation::new(
                 DiagCode::O115,
@@ -2264,8 +2242,9 @@ fn visit_call_cmd_subst_folds(
         // position (`return [expr {1 + 2}]` → `return 3`). The general
         // `AssignExpr` / `ExprEval` expr folds don't reach a cmd-sub
         // embedded in a `Call` argument, so handle it here.
-        if let Some(folded) =
-            try_o101_expr_arg_fold(ctx, inner, constants, &cu.ir_module.procedures)
+        if ctx.command_mutations.trusts("expr")
+            && let Some(body) = sole_expr_body(text, ctx.dialect)
+            && let Some(folded) = fold_expr_body(ctx, &body, constants, &cu.ir_module.procedures)
         {
             ctx.report(Optimisation::new(
                 DiagCode::O101,
@@ -2578,7 +2557,7 @@ fn visit_call_tokens(
             continue;
         }
         if single {
-            visit_simple_var_word(ctx, *span, text, constants);
+            visit_simple_var_word(ctx, *span, text, constants, (tokens, i));
         }
         // `"..."` interpolation substitution — works on both
         // single-token (quoted strings) and composite (mixed
@@ -2586,7 +2565,7 @@ fn visit_call_tokens(
         let Some(word) = tokens.word_exprs.get(i) else {
             continue;
         };
-        visit_string_interpolation(ctx, word, text, constants);
+        visit_string_interpolation(ctx, word, text, constants, (tokens, i));
         // Fold a pure-builtin `[cmd …]` substitution
         // embedded *inside* an interpolation string.
         visit_string_interpolation_cmd_subs(ctx, word, text, constants);
@@ -2718,7 +2697,7 @@ fn visit_string_interpolation_cmd_subs(
             continue;
         }
         out.push_str(prefix);
-        out.push_str(&result);
+        out.push_str(&quoted_text(&result));
         last = range.end;
     }
     if last == 0 {
@@ -2880,6 +2859,7 @@ fn visit_simple_var_word(
     span: tcl_lexer::Span,
     text: &str,
     constants: &std::collections::HashMap<String, String>,
+    (tokens, index): (&CommandTokens, usize),
 ) {
     let Some(varname) = simple_var_ref(text) else {
         return;
@@ -2891,6 +2871,9 @@ fn visit_simple_var_word(
     else {
         return;
     };
+    if !preserves_direct_increment_dispatch(ctx, tokens, index, value) {
+        return;
+    }
     // Re-render a metacharacter-bearing constant as a
     // single self-contained word instead of bailing.
     let word = render_propagation_word(value);
@@ -2918,6 +2901,7 @@ fn visit_string_interpolation(
     word: &WordExpr,
     text: &str,
     constants: &std::collections::HashMap<String, String>,
+    (tokens, index): (&CommandTokens, usize),
 ) {
     // The lexer's argv_text strips outer `"…"` delimiters, so
     // we accept either form. Skip strings whose content is a
@@ -2942,11 +2926,18 @@ fn visit_string_interpolation(
         return;
     }
     let span = word.source().span;
-    let Some(rewritten) = substitute_dollar_refs(
-        inside,
-        constants,
-        tcl_lexer::LexerConfig::for_profile(ctx.dialect),
-    ) else {
+    let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
+    // An unquoted word's own `"` is literal, and would end the quoted word
+    // this writes.
+    let quoted = ctx.source.as_bytes().get(span.start() as usize) == Some(&b'"');
+    if !quoted && inside.contains('"') {
+        return;
+    }
+    let Some(rewritten) =
+        substitute_dollar_refs(inside, constants, config, ctx.dialect, &|before, after| {
+            preserves_increment_dispatch(ctx, config, before, after)
+        })
+    else {
         return;
     };
     if rewritten == inside {
@@ -2956,7 +2947,7 @@ fn visit_string_interpolation(
     // the opening-quote token (e.g. `"$` at 5..7). Extend to the
     // matching close quote so the rewrite target covers the full
     // string — otherwise we leave trailing `$b $c"` garbage.
-    let rewrite_span = if ctx.source.as_bytes().get(span.start() as usize) == Some(&b'"') {
+    let rewrite_span = if quoted {
         full_quoted_string_span(ctx.source, span)
     } else {
         let written = tcl_lexer::word_span_at(ctx.source, span);
@@ -2965,11 +2956,15 @@ fn visit_string_interpolation(
         }
         written
     };
+    let replacement = format!("\"{rewritten}\"");
+    if !preserves_direct_interpolation_dispatch(ctx, tokens, index, &replacement, config) {
+        return;
+    }
     ctx.report(Optimisation::new(
         DiagCode::O100,
         "Inline constant into string interpolation",
         rewrite_span,
-        format!("\"{rewritten}\""),
+        replacement,
     ));
 }
 
@@ -2991,58 +2986,24 @@ fn substitute_dollar_refs(
     text: &str,
     constants: &std::collections::HashMap<String, String>,
     config: tcl_lexer::LexerConfig,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    preserves_dispatch: &impl Fn(&str, &str) -> bool,
 ) -> Option<String> {
     let word = format!("\"{text}\"");
-    let mut refs = Vec::new();
-    collect_var_refs(&word, config, 0, 0, &mut refs)?;
-    refs.sort_unstable_by_key(|r| r.start);
-    let mut out = String::with_capacity(text.len());
-    let mut copied = 0;
-    for r in refs {
-        // Offsets are into `word`, one past `text`'s.
-        let (start, end) = (r.start - 1, r.end - 1);
-        let value = constants.get(&r.name)?;
-        if value.contains(['$', '[', '\\', '"']) {
-            return None;
-        }
-        // Inside a `[…]` command substitution the value becomes a command
-        // word, so it must be a single self-contained word — a value with
-        // whitespace (a list literal like `tran 1n 100n uic`) would split
-        // into multiple arguments. Plain string-text occurrences
-        // (`cmd_depth == 0`) inline the value verbatim.
-        if r.cmd_depth > 0 && !is_value_safe_bare_word(value) {
-            return None;
-        }
-        out.push_str(text.get(copied..start)?);
-        out.push_str(value);
-        copied = end;
-    }
-    out.push_str(text.get(copied..)?);
-    Some(out)
+    let rewritten = rewrite_var_refs(&word, constants, (config, dialect), 0, preserves_dispatch)?;
+    Some(rewritten.strip_prefix('"')?.strip_suffix('"')?.to_owned())
 }
 
-/// One variable substitution [`substitute_dollar_refs`] may rewrite: its byte
-/// range in the lexed word, the variable it names, and how many command
-/// substitutions enclose it.
-struct VarRef {
-    start: usize,
-    end: usize,
-    name: String,
-    cmd_depth: u32,
-}
-
-/// Collect the `Var` tokens of `src` (a script or a quoted word, lexed under
-/// `config`) at offset `base` into `out`, recursing into each command
-/// substitution's script. A braced word is a `Str` token and holds none.
-/// `None` when the text does not lex or holds a substitution this rewrite
-/// cannot map (Jim's `$(…)`).
-fn collect_var_refs(
+fn rewrite_var_refs(
     src: &str,
-    config: tcl_lexer::LexerConfig,
-    base: usize,
+    constants: &std::collections::HashMap<String, String>,
+    (config, dialect): (
+        tcl_lexer::LexerConfig,
+        Option<&'static tcl_dialect::DialectProfile>,
+    ),
     cmd_depth: u32,
-    out: &mut Vec<VarRef>,
-) -> Option<()> {
+    preserves_dispatch: &impl Fn(&str, &str) -> bool,
+) -> Option<String> {
     use tcl_lexer::TokenType;
     if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(cmd_depth) {
         return None;
@@ -3051,14 +3012,14 @@ fn collect_var_refs(
     let tokens = tcl_lexer::Lexer::with_config(src, config)
         .tokenise_all()
         .ok()?;
+    let mut out = String::with_capacity(src.len());
+    let mut copied = 0;
     for tok in tokens {
         let (start, end) = (tok.span.start() as usize, tok.span.end() as usize);
         match tok.kind {
             TokenType::Var => {
                 let name = sm.token_text(tok);
-                // An element index that substitutes (`$arr($idx)`, `$a([k])`,
-                // `$a(\x)`) names the element its value selects, not the one
-                // its spelling does, so it is left as written.
+                // A computed index names the element its value selects.
                 if tok.content_offset != 2
                     && name
                         .split_once('(')
@@ -3066,31 +3027,313 @@ fn collect_var_refs(
                 {
                     continue;
                 }
-                // A `${name}` span stops before its closing brace, but the
-                // empty `${}` span already covers it.
+                let value = constants.get(name)?;
+                if value.contains(['$', '[', '\\', '"'])
+                    || (cmd_depth > 0 && !is_value_safe_bare_word(value))
+                {
+                    return None;
+                }
+                // The `${name}` span excludes its closing brace, except for `${}`.
                 let close =
                     usize::from(tok.content_offset == 2 && src.get(start..end) != Some("${}"));
-                out.push(VarRef {
-                    start: base + start,
-                    end: base + end + close,
-                    name: name.to_owned(),
-                    cmd_depth,
-                });
+                out.push_str(src.get(copied..start)?);
+                // The variable's `$` ends a literal `$`, `$:` or escape before
+                // it (`$$name`, `\x4$digit`); its value could join one.
+                if out.ends_with('$')
+                    || out.ends_with("$:")
+                    || escape_would_absorb(&out, value, config, dialect)
+                {
+                    return None;
+                }
+                if cmd_depth == 0 {
+                    out.push_str(&quoted_text(value));
+                } else {
+                    out.push_str(value);
+                }
+                copied = end + close;
             }
             TokenType::Cmd => {
                 let inner = start + usize::from(tok.content_offset);
-                collect_var_refs(sm.token_text(tok), config, base + inner, cmd_depth + 1, out)?;
+                let script = sm.token_text(tok);
+                let rewritten = rewrite_var_refs(
+                    script,
+                    constants,
+                    (config, dialect),
+                    cmd_depth + 1,
+                    preserves_dispatch,
+                )?;
+                if rewritten != script && preserves_dispatch(script, &rewritten) {
+                    out.push_str(src.get(copied..inner)?);
+                    out.push_str(&rewritten);
+                    copied = inner + script.len();
+                }
             }
             TokenType::ExprSugar => return None,
             _ => {}
         }
     }
-    Some(())
+    out.push_str(src.get(copied..)?);
+    Some(out)
+}
+
+/// #3222: Tcl 9's scalar immediate `incr` can wrap where the command or
+/// the stack-amount instruction widens. A source rewrite can enable that
+/// instruction by making the command, variable name, or amount static.
+fn preserves_increment_dispatch(
+    ctx: &PassContext<'_>,
+    config: tcl_lexer::LexerConfig,
+    before: &str,
+    after: &str,
+) -> bool {
+    use crate::segmenter::segment_commands_with_offset_and_config;
+
+    let Some(release) = native_increment_dispatch_release(ctx) else {
+        return true;
+    };
+    let original = segment_commands_with_offset_and_config(before, 0, config);
+    let replacement = segment_commands_with_offset_and_config(after, 0, config);
+    let sm = tcl_lexer::SourceMap::new(after);
+    original.len() == replacement.len()
+        && original.iter().zip(&replacement).all(|(old, new)| {
+            before.get(old.execution_span(before).as_range())
+                == after.get(new.execution_span(after).as_range())
+                || !may_compile_scalar_increment(ctx, config, release, &sm, new)
+        })
+}
+
+fn may_compile_scalar_increment(
+    ctx: &PassContext<'_>,
+    config: tcl_lexer::LexerConfig,
+    release: tcl_dialect::TclVersion,
+    sm: &tcl_lexer::SourceMap<'_>,
+    command: &crate::segmenter::SegmentedCommand,
+) -> bool {
+    use crate::registry_invocation::{
+        EffectiveInvocationWord, compiled_local_name_value, effective_invocation_word,
+    };
+    use tcl_syntax::word_rules::WordValueRules;
+
+    let tokens = CommandTokens::from_segmented(sm, config, command);
+    let rules = WordValueRules::from_config(&config);
+    let words = tokens.words();
+    let Some(head) = words.first() else {
+        return false;
+    };
+    let head = match effective_invocation_word(head, &config, rules) {
+        EffectiveInvocationWord::Literal(head) => head,
+        // A statically expanded head can supply multiple native argv words.
+        EffectiveInvocationWord::Expanded | EffectiveInvocationWord::Opaque => return true,
+        EffectiveInvocationWord::Dynamic => return false,
+    };
+    if !may_dispatch_native_increment(ctx, &head) {
+        return false;
+    }
+    if command.expand_word.is_some() {
+        return true;
+    }
+    let ([_, name] | [_, name, _]) = words else {
+        return false;
+    };
+    let local_word = |word| compiled_local_name_value(word, config.escapes, rules);
+    if !local_word(name).is_some_and(|name| scalar_increment_local(&name)) {
+        return false;
+    }
+    words.get(2).is_none_or(|amount| {
+        local_word(amount).is_some_and(|amount| nonzero_increment_immediate(&amount, release))
+    })
+}
+
+fn scalar_increment_local(name: &str) -> bool {
+    use tcl_syntax::naming::{is_qualified, split_element_ref};
+
+    !is_qualified(name.as_bytes()) && split_element_ref(name).is_none()
+}
+
+fn nonzero_increment_immediate(amount: &str, release: tcl_dialect::TclVersion) -> bool {
+    use tcl_syntax::number::{Number, reads::NumberRead};
+
+    // TclCompileIncrCmd admits small integers. Zero cannot overflow the cell.
+    matches!(
+        NumberRead::for_release(release).whole_integer(amount),
+        Some(Number::Int(-127..=-1 | 1..=127))
+    )
+}
+
+/// Direct argv edits can be picked independently. A dynamic sibling word may
+/// receive another edit, so a currently dynamic scalar name or amount cannot
+/// rule out immediate dispatch for the proposed literal.
+fn preserves_direct_increment_dispatch(
+    ctx: &PassContext<'_>,
+    tokens: &CommandTokens,
+    edited_index: usize,
+    value: &str,
+) -> bool {
+    use tcl_dialect::TclVersion;
+
+    let words = tokens.words();
+    let expanded = tokens.expand_word.is_some();
+    if !expanded && !(2..=3).contains(&words.len()) {
+        return true;
+    }
+    let legacy_head = edited_index == 0
+        && ctx.dialect.is_none_or(|profile| {
+            profile.runtime_version() == Some(TclVersion::V8_4)
+                || profile.release_ladder().is_some()
+        });
+    let release = native_increment_dispatch_release(ctx);
+    if !legacy_head && release.is_none() {
+        return true;
+    }
+    let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
+    if !direct_increment_binding_possible(ctx, tokens, (edited_index == 0).then_some(value), config)
+    {
+        return true;
+    }
+    // Tcl 8.4's scalar stack increment and the command dispatcher disagree
+    // at the integer boundary even when the amount remains dynamic.
+    if legacy_head || expanded {
+        return false;
+    }
+    let Some(release) = release else {
+        return true;
+    };
+    let name_can_be_local = could_be_compiled_increment_operand(
+        &words[1],
+        (edited_index == 1).then_some(value),
+        config,
+        scalar_increment_local,
+    );
+    let amount_can_be_immediate = words.get(2).is_none_or(|amount| {
+        could_be_compiled_increment_operand(
+            amount,
+            (edited_index == 2).then_some(value),
+            config,
+            |value| nonzero_increment_immediate(value, release),
+        )
+    });
+    !(name_can_be_local && amount_can_be_immediate)
+}
+
+fn direct_increment_binding_possible(
+    ctx: &PassContext<'_>,
+    tokens: &CommandTokens,
+    replacement_head: Option<&str>,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
+    use crate::registry_invocation::{EffectiveInvocationWord, effective_invocation_word};
+    use tcl_syntax::word_rules::WordValueRules;
+
+    let rules = WordValueRules::from_config(&config);
+    if let Some(value) = replacement_head {
+        if tokens.expand_word.as_ref().and_then(|flags| flags.first()) != Some(&true) {
+            return may_dispatch_native_increment(ctx, value);
+        }
+        // A literal expansion may expose the head and operands as separate
+        // simple words, or expose a later head if empty.
+        return rules.split_list(value).is_ok_and(|argv| {
+            argv.first()
+                .is_none_or(|head| may_dispatch_native_increment(ctx, head))
+        });
+    }
+    tokens.words().first().is_some_and(|head| {
+        match effective_invocation_word(head, &config, rules) {
+            EffectiveInvocationWord::Literal(head) => may_dispatch_native_increment(ctx, &head),
+            EffectiveInvocationWord::Expanded | EffectiveInvocationWord::Opaque => true,
+            // An independent literal head rewrite must pass the same check.
+            EffectiveInvocationWord::Dynamic => false,
+        }
+    })
+}
+
+fn could_be_compiled_increment_operand(
+    original: &WordExpr,
+    replacement: Option<&str>,
+    config: tcl_lexer::LexerConfig,
+    admits: impl FnOnce(&str) -> bool,
+) -> bool {
+    use crate::registry_invocation::{
+        CompiledLocalNameWord, EffectiveInvocationWord, compiled_local_name_word,
+        effective_invocation_word,
+    };
+    use tcl_syntax::word_rules::WordValueRules;
+
+    if let Some(value) = replacement {
+        return admits(value);
+    }
+    let rules = WordValueRules::from_config(&config);
+    match effective_invocation_word(original, &config, rules) {
+        EffectiveInvocationWord::Literal(value) => {
+            compiled_local_name_word(original) == CompiledLocalNameWord::Direct && admits(&value)
+        }
+        _ => true,
+    }
+}
+
+fn preserves_direct_interpolation_dispatch(
+    ctx: &PassContext<'_>,
+    tokens: &CommandTokens,
+    index: usize,
+    replacement: &str,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
+    use crate::registry_invocation::{EffectiveInvocationWord, effective_invocation_word};
+    use tcl_syntax::word_rules::WordValueRules;
+
+    if (tokens.argv.len() > 3 && tokens.expand_word.is_none())
+        || (index != 0 && !direct_increment_binding_possible(ctx, tokens, None, config))
+    {
+        return true;
+    }
+    let commands =
+        crate::segmenter::segment_commands_with_offset_and_config(replacement, 0, config);
+    let Some(segment) = commands.first() else {
+        return true;
+    };
+    let sm = tcl_lexer::SourceMap::new(replacement);
+    let parsed = CommandTokens::from_segmented(&sm, config, segment);
+    parsed.words().first().is_none_or(|word| {
+        match effective_invocation_word(word, &config, WordValueRules::from_config(&config)) {
+            EffectiveInvocationWord::Literal(value) => {
+                preserves_direct_increment_dispatch(ctx, tokens, index, &value)
+            }
+            _ => true,
+        }
+    })
+}
+
+/// A release-unspecified Tcl surface includes Tcl 9.0 and 9.1, which
+/// share the numeral grammar and scalar immediate dispatch relevant here.
+fn native_increment_dispatch_release(ctx: &PassContext<'_>) -> Option<tcl_dialect::TclVersion> {
+    use tcl_dialect::TclVersion;
+
+    let release = match ctx.dialect {
+        Some(profile) => profile
+            .runtime_version()
+            .or_else(|| profile.release_ladder().map(|_| TclVersion::V9_0))?,
+        None => TclVersion::V9_0,
+    };
+    (release >= TclVersion::V9_0).then_some(release)
+}
+
+fn may_dispatch_native_increment(ctx: &PassContext<'_>, written: &str) -> bool {
+    use tcl_registry::native_lowering::{CellUpdate, NativeLowering};
+    use tcl_syntax::naming::{canonical_written_command, key_holder_and_tail};
+
+    let head = canonical_written_command(written);
+    ctx.registry.is_none_or(|registry| {
+        registry.get(&head).is_some_and(|spec| {
+            spec.native_lowering == Some(NativeLowering::CellReadModifyWrite(CellUpdate::Increment))
+        })
+    }) || !ctx.command_mutations.observed_proc_binding(&head)
+        || ctx.command_mutations.has_unnameable_rebinding_subject()
+        // The interpolation scanner does not know the executing namespace.
+        || (!head.starts_with("::")
+            && ctx.command_mutations.rebinds_tail_outside_global(key_holder_and_tail(&head).1))
 }
 
 /// Return the variable name inside a `$var` or `${var}` word, or
 /// `None` if the text is not a simple var reference.
-fn simple_var_ref(text: &str) -> Option<&str> {
+pub(super) fn simple_var_ref(text: &str) -> Option<&str> {
     if let Some(rest) = text.strip_prefix("${") {
         return rest.strip_suffix('}').filter(|n| is_static_var_word(n));
     }
@@ -3125,9 +3368,11 @@ fn is_value_safe_bare_word(value: &str) -> bool {
 /// `return {Hello World}` instead of bailing. The quoter never fails —
 /// it always yields a word that re-evaluates to the literal `value` —
 /// so this is total.
-fn render_propagation_word(value: &str) -> String {
+pub(super) fn render_propagation_word(value: &str) -> String {
     if is_value_safe_bare_word(value) {
         value.to_owned()
+    } else if value.contains(super::helpers::literals::REREAD_BY_SOURCE) {
+        format!("\"{}\"", super::helpers::literals::quoted_text(value))
     } else {
         crate::codegen::helpers::tcl_list_element(value)
     }
@@ -3446,6 +3691,14 @@ mod tests {
     }
 
     // internal helpers
+
+    fn substitute_dollar_refs(
+        text: &str,
+        constants: &std::collections::HashMap<String, String>,
+        config: tcl_lexer::LexerConfig,
+    ) -> Option<String> {
+        super::substitute_dollar_refs(text, constants, config, None, &|_, _| true)
+    }
 
     /// The `${…}` closer comes from the shared owner, so the constant this
     /// rewrite inlines belongs to the name the lexer spanned.

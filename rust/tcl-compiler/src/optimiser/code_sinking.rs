@@ -22,8 +22,10 @@
 //! statement is an `if` / `switch`, the variable `X` is read
 //! inside at least one decision body, and `X` is not referenced
 //! by the decision condition / subject nor by any statement
-//! after the decision. Emits a grouped pair of `O125`
-//! optimisations:
+//! after the decision. The def-use chains must then show no read
+//! of the store outside the chosen branches
+//! ([`every_read_follows_a_target`]). Emits a grouped pair of
+//! `O125` optimisations:
 //!
 //! 1. A deletion of the original `set` (replacement = empty
 //!    string over the `set` statement's whole written span plus
@@ -52,7 +54,8 @@
 //! and [`Statement::AssignExpr`] whose expression has no
 //! command substitution.
 
-use crate::compilation_unit::CompilationUnit;
+use crate::compilation_unit::{CompilationUnit, FunctionUnit};
+use crate::def_use::{UseKind, UseSite};
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::ExprNode;
 use crate::ir::{Script, Statement};
@@ -74,7 +77,13 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
     if !cu.top_level.dynamic_barrier_blocks_value_motion() {
         let observers = StoreObservers::of(&cu.top_level, registry, Some(&ctx.interproc));
-        walk_script(ctx, &cu.ir_module.top_level, &observers, 0);
+        sink_in_function(
+            ctx,
+            &cu.top_level,
+            &cu.ir_module.top_level,
+            &observers,
+            registry,
+        );
     }
     for (qname, proc) in &cu.ir_module.procedures {
         let Some(fu) = cu
@@ -85,14 +94,65 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             continue;
         };
         let observers = StoreObservers::of(fu, registry, Some(&ctx.interproc));
-        walk_script(ctx, &proc.body, &observers, 0);
+        sink_in_function(ctx, fu, &proc.body, &observers, registry);
     }
+}
+
+/// Sink the stores of one function body, unless a substitution in it runs a
+/// renamed or aliased command. The scans below ask the registry about the
+/// written spelling, so they cannot see that `[plus n]` updates `n` after
+/// `rename incr plus` (#3230).
+fn sink_in_function(
+    ctx: &mut PassContext<'_>,
+    fu: &FunctionUnit,
+    body: &Script,
+    observers: &StoreObservers<'_>,
+    registry: &tcl_registry::CommandRegistry,
+) {
+    let before = ctx.optimisations.len();
+    walk_script(ctx, fu, body, observers, 0);
+    if ctx.optimisations.len() > before
+        && substitutes_a_rebound_command(body, &ctx.command_mutations, registry, 0)
+    {
+        ctx.optimisations.truncate(before);
+    }
+}
+
+/// Whether a substitution anywhere in `script` runs a command the module
+/// renamed or aliased to the name it is written with.
+fn substitutes_a_rebound_command(
+    script: &Script,
+    mutations: &crate::command_binding::ModuleCommandMutations,
+    registry: &tcl_registry::CommandRegistry,
+    depth: u32,
+) -> bool {
+    use tcl_syntax::naming::{canonical_written_command, key_holder_and_tail};
+
+    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        return true;
+    }
+    let rebound = |head: &str| {
+        let head = canonical_written_command(head);
+        !mutations.observed_proc_binding(&head)
+            || (!head.starts_with("::")
+                && mutations.rebinds_tail_outside_global(key_holder_and_tail(&head).1))
+    };
+    script.statements.iter().any(|stmt| {
+        crate::ir_helpers::evaluated_command_substitutions(stmt, registry)
+            .all_commands()
+            .filter_map(|words| words.first()?.literal())
+            .any(rebound)
+            || crate::ir_helpers::nested_bodies(stmt)
+                .into_iter()
+                .any(|body| substitutes_a_rebound_command(body, mutations, registry, depth + 1))
+    })
 }
 
 /// `depth` is the nesting level of `script` — see
 /// [`super::MAX_OPTIMISER_WALK_DEPTH`].
 fn walk_script(
     ctx: &mut PassContext<'_>,
+    fu: &FunctionUnit,
     script: &Script,
     observers: &StoreObservers<'_>,
     depth: u32,
@@ -102,7 +162,7 @@ fn walk_script(
     }
     let stmts = &script.statements;
     for i in 0..stmts.len().saturating_sub(1) {
-        consider_sink_at(ctx, stmts, i, observers, depth);
+        consider_sink_at(ctx, fu, stmts, i, observers, depth);
     }
 
     // Recurse into nested compound statements.
@@ -112,34 +172,34 @@ fn walk_script(
                 clauses, else_body, ..
             } => {
                 for c in clauses {
-                    walk_script(ctx, &c.body, observers, depth + 1);
+                    walk_script(ctx, fu, &c.body, observers, depth + 1);
                 }
                 if let Some(b) = else_body {
-                    walk_script(ctx, b, observers, depth + 1);
+                    walk_script(ctx, fu, b, observers, depth + 1);
                 }
             }
             Statement::For {
                 init, next, body, ..
             } => {
-                walk_script(ctx, init, observers, depth + 1);
-                walk_script(ctx, next, observers, depth + 1);
-                walk_script(ctx, body, observers, depth + 1);
+                walk_script(ctx, fu, init, observers, depth + 1);
+                walk_script(ctx, fu, next, observers, depth + 1);
+                walk_script(ctx, fu, body, observers, depth + 1);
             }
             Statement::While { body, .. }
             | Statement::Catch { body, .. }
-            | Statement::Foreach { body, .. } => walk_script(ctx, body, observers, depth + 1),
+            | Statement::Foreach { body, .. } => walk_script(ctx, fu, body, observers, depth + 1),
             Statement::Try {
                 body,
                 handlers,
                 finally_body,
                 ..
             } => {
-                walk_script(ctx, body, observers, depth + 1);
+                walk_script(ctx, fu, body, observers, depth + 1);
                 for h in handlers {
-                    walk_script(ctx, &h.body, observers, depth + 1);
+                    walk_script(ctx, fu, &h.body, observers, depth + 1);
                 }
                 if let Some(fb) = finally_body {
-                    walk_script(ctx, fb, observers, depth + 1);
+                    walk_script(ctx, fu, fb, observers, depth + 1);
                 }
             }
             Statement::Switch {
@@ -147,11 +207,11 @@ fn walk_script(
             } => {
                 for a in arms {
                     if let Some(b) = &a.body {
-                        walk_script(ctx, b, observers, depth + 1);
+                        walk_script(ctx, fu, b, observers, depth + 1);
                     }
                 }
                 if let Some(b) = default_body {
-                    walk_script(ctx, b, observers, depth + 1);
+                    walk_script(ctx, fu, b, observers, depth + 1);
                 }
             }
             _ => {}
@@ -163,6 +223,7 @@ fn walk_script(
 /// emitting the O125 when every gate passes. Extracted from [`walk_script`].
 fn consider_sink_at(
     ctx: &mut PassContext<'_>,
+    fu: &FunctionUnit,
     stmts: &[Statement],
     i: usize,
     observers: &StoreObservers<'_>,
@@ -218,6 +279,9 @@ fn consider_sink_at(
     {
         return;
     }
+    let registry = ctx
+        .registry
+        .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
     // Sinking relocates `stmt` past the decision's condition and past the
     // statements that precede its use inside the target branch. If any of
     // those redefine a variable the assignment's RHS *reads*, the moved
@@ -230,12 +294,10 @@ fn consider_sink_at(
         names,
         ctx.dialect
             .map_or_else(tcl_dialect::LexerGrammar::default, |p| p.grammar),
+        registry,
     ) {
         return;
     }
-    let registry = ctx
-        .registry
-        .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
     let Some(targets) = decision_sink_targets(decision, &var, names, registry) else {
         return;
     };
@@ -245,19 +307,178 @@ fn consider_sink_at(
     // real sink, and anchoring one there could move the def past an earlier
     // by-name read the textual scan cannot see. Decline instead.
     if targets.is_empty()
-        || targets
+        || targets.iter().any(|t| {
+            matches!(
+                t.anchor,
+                Statement::Barrier { .. } | Statement::UpFrame { .. }
+            )
+        })
+    {
+        return;
+    }
+    if !every_read_follows_a_target(fu, stmt.span(), &var, decision, &targets)
+        || stmts[i + 1..]
             .iter()
-            .any(|t| matches!(t, Statement::Barrier { .. } | Statement::UpFrame { .. }))
+            .any(|s| substitution_reads_outside_targets(s, &var, &targets, 0, registry))
     {
         return;
     }
     // Nor one code the module cannot see may read before the moved store
     // runs, or whose stores a trace such code added prints.
-    let target_spans: Vec<_> = targets.iter().map(|t| t.span()).collect();
+    let target_spans: Vec<_> = targets.iter().map(|t| t.anchor.span()).collect();
     if observers.unseen_observes_move(stmt.span(), &target_spans) {
         return;
     }
     emit_sink(ctx, span, decision.span().start(), &targets, &var);
+}
+
+/// Where a sunk store lands: before `anchor`, in a body that ends at
+/// `body_end`.
+struct SinkTarget<'a> {
+    anchor: &'a Statement,
+    body_end: u32,
+}
+
+impl SinkTarget<'_> {
+    fn covers(&self, span: tcl_lexer::Span) -> bool {
+        (self.anchor.span().start()..=self.body_end).contains(&span.start())
+    }
+}
+
+/// Whether every read of the store at `store` sits in a target's body, at or
+/// after the statement the store would move to (#3235). The scans above read
+/// one script's text; the def-use chains also cover a by-name read in a
+/// substitution, another arm, the script around this one and the next
+/// iteration of a loop.
+///
+/// A value reaches further reads through a phi, and through a definition that
+/// left the place as it was, which records no use of the version before it.
+/// A store to another element renews an array's version without reading it, so
+/// an element store counts every read of any part of the array.
+///
+/// A decision the CFG keeps whole (`switch -glob`) is one use, at its own
+/// span. [`substitution_reads_outside_targets`] looks inside it.
+fn every_read_follows_a_target(
+    fu: &FunctionUnit,
+    store: tcl_lexer::Span,
+    var: &str,
+    decision: &Statement,
+    targets: &[SinkTarget<'_>],
+) -> bool {
+    let Some(definition) = fu
+        .ssa
+        .blocks
+        .values()
+        .flat_map(|block| &block.statements)
+        .find(|s| {
+            s.statement.synthetic_marker().is_none() && fu.abs_span(s.statement.span()) == store
+        })
+    else {
+        return false;
+    };
+    let follows_a_target = |site: &UseSite| {
+        use_site(fu, site).is_some_and(|(span, written)| {
+            targets.iter().any(|t| t.covers(span)) || (written && span == decision.span())
+        })
+    };
+    let base = array_base(var);
+    if base != var {
+        return fu
+            .def_use
+            .chains
+            .iter()
+            .filter(|((name, _), _)| array_base(name) == base)
+            .flat_map(|(_, chain)| &chain.uses)
+            .all(|site| site.kind == UseKind::PhiIncoming || follows_a_target(site));
+    }
+    let mut pending: Vec<_> = definition.defs.iter().map(|(&s, &v)| (s, v)).collect();
+    let mut seen = std::collections::HashSet::new();
+    while let Some((symbol, version)) = pending.pop() {
+        if !seen.insert((symbol, version)) {
+            continue;
+        }
+        let name = fu.ssa.var_name(symbol);
+        for site in fu.def_use.uses_of(name, version) {
+            if site.kind == UseKind::PhiIncoming {
+                pending.push((symbol, site.phi_version));
+            } else if !follows_a_target(site) {
+                return false;
+            }
+        }
+        pending.extend(
+            fu.sccp
+                .preserved
+                .iter()
+                .filter(|&(key, &prior)| key.0 == symbol && prior == version)
+                .map(|(&key, _)| key),
+        );
+        pending.extend(
+            fu.def_use
+                .chains
+                .keys()
+                .filter(|(n, v)| n == name && fu.ssa.binding_version(symbol, *v) == version)
+                .map(|&(_, v)| (symbol, v)),
+        );
+    }
+    true
+}
+
+/// The source span of a use, where it has one, and whether a written
+/// statement makes it rather than a terminator or a synthetic marker.
+fn use_site(fu: &FunctionUnit, site: &UseSite) -> Option<(tcl_lexer::Span, bool)> {
+    let block = fu.cfg.blocks.get(&fu.cfg.block_id(&site.block)?)?;
+    let (span, written) = match usize::try_from(site.statement_index) {
+        Ok(index) => {
+            let stmt = block.statements.get(index)?;
+            (stmt.span(), stmt.synthetic_marker().is_none())
+        }
+        Err(_) => (block.terminator.as_ref()?.span()?, false),
+    };
+    Some((fu.abs_span(span), written))
+}
+
+/// Whether a command substitution in `stmt`, outside every target, may read
+/// `var` by name. The def-use chains record no read inside a nested script
+/// (`[uplevel 0 {set n}]`) or inside a decision the CFG keeps whole. A word
+/// that could be such a script counts when it mentions the name.
+fn substitution_reads_outside_targets(
+    stmt: &Statement,
+    var: &str,
+    targets: &[SinkTarget<'_>],
+    depth: u32,
+    registry: &tcl_registry::CommandRegistry,
+) -> bool {
+    if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        return true;
+    }
+    if targets.iter().any(|t| t.covers(stmt.span())) {
+        return false;
+    }
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+    let writes =
+        crate::ir_helpers::variable_write_effects_from_commands(embedded.all_commands(), registry);
+    let reads =
+        crate::ir_helpers::variable_read_effects_from_commands(embedded.all_commands(), registry);
+    embedded.opaque
+        || writes.opaque
+        || reads.opaque
+        || writes
+            .read_names
+            .iter()
+            .chain(&reads.names)
+            .any(|name| array_base(name) == array_base(var))
+        || embedded
+            .all_commands()
+            .flatten()
+            .filter_map(crate::ir_helpers::CommandWord::literal)
+            .any(|word| {
+                word.contains(char::is_whitespace)
+                    && bareword_occurrences(word, array_base(var)) > 0
+            })
+        || crate::ir_helpers::nested_bodies(stmt)
+            .into_iter()
+            .flat_map(|body| &body.statements)
+            .any(|s| substitution_reads_outside_targets(s, var, targets, depth + 1, registry))
 }
 
 /// Emit the O125 sink. The assignment is sunk into the **deepest** branch
@@ -270,7 +491,7 @@ fn emit_sink(
     ctx: &mut PassContext<'_>,
     original_span: tcl_lexer::Span,
     decision_start: u32,
-    targets: &[&Statement],
+    targets: &[SinkTarget<'_>],
     var: &str,
 ) {
     // Widen past the inner-end convention so the replayed text and the
@@ -280,7 +501,7 @@ fn emit_sink(
     let original_span = full_rewrite_span(ctx.source, original_span);
     let target_spans: Vec<tcl_lexer::Span> = targets
         .iter()
-        .map(|s| full_rewrite_span(ctx.source, s.span()))
+        .map(|s| full_rewrite_span(ctx.source, s.anchor.span()))
         .collect();
 
     if let Some(set_text) = extract_source(ctx.source, original_span)
@@ -340,7 +561,7 @@ fn decision_sink_targets<'a>(
     var: &str,
     names: VarNames,
     registry: &tcl_registry::CommandRegistry,
-) -> Option<Vec<&'a Statement>> {
+) -> Option<Vec<SinkTarget<'a>>> {
     let mut targets = Vec::new();
     for body in decision_branch_bodies(decision) {
         targets.extend(find_deepest_targets(body, var, 0, names, registry)?);
@@ -401,7 +622,7 @@ fn find_deepest_targets<'a>(
     depth: u32,
     names: VarNames,
     registry: &tcl_registry::CommandRegistry,
-) -> Option<Vec<&'a Statement>> {
+) -> Option<Vec<SinkTarget<'a>>> {
     let using: Vec<usize> = body
         .statements
         .iter()
@@ -427,12 +648,16 @@ fn find_deepest_targets<'a>(
     {
         return Some(deeper);
     }
-    Some(vec![&body.statements[first]])
+    Some(vec![SinkTarget {
+        anchor: &body.statements[first],
+        body_end: body.statements.last()?.span().end(),
+    }])
 }
 
 /// Descend into a decision's branches for a deeper sink — but only when
-/// the var's value is not read by any condition (which would make sinking
-/// past it unsound). `None` when a branch writes the var before reading it;
+/// no condition reads the var's value or writes the var in a substitution
+/// (`if {[set x 9] > 5} …`, #3087), either of which would make sinking
+/// past it unsound. `None` when a branch writes the var before reading it;
 /// the caller then anchors at the decision itself.
 fn try_deeper_sink<'a>(
     stmt: &'a Statement,
@@ -440,8 +665,10 @@ fn try_deeper_sink<'a>(
     depth: u32,
     names: VarNames,
     registry: &tcl_registry::CommandRegistry,
-) -> Option<Vec<&'a Statement>> {
-    if decision_condition_uses_var(stmt, var, names) {
+) -> Option<Vec<SinkTarget<'a>>> {
+    if decision_condition_uses_var(stmt, var, names)
+        || decision_condition_substitution_touches_var(stmt, var, Some(registry))
+    {
         return Some(Vec::new());
     }
     let mut targets = Vec::new();
@@ -539,13 +766,57 @@ fn sink_rhs_clobbered_by_decision(
     decision: &Statement,
     names: VarNames,
     grammar: tcl_dialect::LexerGrammar,
+    registry: &tcl_registry::CommandRegistry,
 ) -> bool {
     if assignment_reads_any_var(sink, grammar) && decision_condition_has_command_subst(decision) {
         return true;
     }
     decision_branch_bodies(decision)
         .iter()
-        .any(|body| script_redefines_sink_read(body, sink, 0, names))
+        .any(|body| script_redefines_sink_read(body, sink, 0, names, registry))
+}
+
+/// The names `text` spells other than as `$name` or `${name}`, which only
+/// read.
+fn named_without_dollar(text: &str) -> impl Iterator<Item = &str> {
+    let in_name = |c: char| c.is_alphanumeric() || c == '_' || c == ':';
+    text.split(move |c| !in_name(c)).filter(move |name| {
+        let before = &text[..name.as_ptr() as usize - text.as_ptr() as usize];
+        !name.is_empty() && !before.ends_with('$') && !before.ends_with("${")
+    })
+}
+
+/// Whether `sink` reads `name`, or an element of it: `[array set a …]` writes
+/// `a` whole, and `set x $a(k)` reads one element.
+fn sink_reads_variable(
+    sink: &Statement,
+    name: &str,
+    names: VarNames,
+    grammar: tcl_dialect::LexerGrammar,
+) -> bool {
+    let element = |text: &str| {
+        !name.contains('(')
+            && (text.contains(&format!("${name}(")) || text.contains(&format!("${{{name}(")))
+    };
+    statement_uses_var(sink, name, 0, names)
+        || match sink {
+            Statement::AssignConst { name: target, .. } => element(target),
+            Statement::AssignValue {
+                name: target,
+                value,
+                ..
+            } => element(target) || element(value),
+            Statement::AssignExpr {
+                name: target, expr, ..
+            } => {
+                element(target)
+                    || expr
+                        .vars_with_grammar(grammar)
+                        .iter()
+                        .any(|read| array_base(read) == name)
+            }
+            _ => false,
+        }
 }
 
 /// Whether the assignment `sink` reads at least one variable in its RHS.
@@ -580,11 +851,12 @@ fn script_redefines_sink_read(
     sink: &Statement,
     depth: u32,
     names: VarNames,
+    registry: &tcl_registry::CommandRegistry,
 ) -> bool {
     script
         .statements
         .iter()
-        .any(|s| stmt_redefines_sink_read(s, sink, depth, names))
+        .any(|s| stmt_redefines_sink_read(s, sink, depth, names, registry))
 }
 
 /// `depth` is this recursion's own nesting level (independent of
@@ -599,13 +871,35 @@ fn stmt_redefines_sink_read(
     sink: &Statement,
     depth: u32,
     names: VarNames,
+    registry: &tcl_registry::CommandRegistry,
 ) -> bool {
     if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         return true;
     }
-    if stmt_defined_vars(stmt)
-        .iter()
-        .any(|d| statement_uses_var(sink, d, 0, names))
+    let grammar = registry
+        .profile()
+        .map_or_else(tcl_dialect::LexerGrammar::default, |p| p.grammar);
+    let read = |name: &str| sink_reads_variable(sink, name, names, grammar);
+    if stmt_defined_vars(stmt).into_iter().any(read) {
+        return true;
+    }
+    // A substitution writes too: `set y [incr c]`, or a nested header's
+    // `[set c 9]` (#3087). A word that could be a script it runs
+    // (`[eval {set c 9}]`) counts when it names a variable `sink` reads.
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+    let writes =
+        crate::ir_helpers::variable_write_effects_from_commands(embedded.all_commands(), registry);
+    let reads_a_variable =
+        !matches!(sink, Statement::AssignConst { name, .. } if !name.contains('$'));
+    if (reads_a_variable && (embedded.opaque || writes.opaque))
+        || writes.names.iter().any(|name| read(name))
+        || embedded
+            .all_commands()
+            .flatten()
+            .filter_map(crate::ir_helpers::CommandWord::literal)
+            .filter(|word| word.contains(char::is_whitespace))
+            .flat_map(named_without_dollar)
+            .any(read)
     {
         return true;
     }
@@ -617,47 +911,49 @@ fn stmt_redefines_sink_read(
         } => {
             clauses
                 .iter()
-                .any(|c| script_redefines_sink_read(&c.body, sink, depth + 1, names))
-                || else_body
-                    .as_ref()
-                    .is_some_and(|b| script_redefines_sink_read(b, sink, depth + 1, names))
+                .any(|c| script_redefines_sink_read(&c.body, sink, depth + 1, names, registry))
+                || else_body.as_ref().is_some_and(|b| {
+                    script_redefines_sink_read(b, sink, depth + 1, names, registry)
+                })
         }
         Statement::For {
             init, next, body, ..
         } => {
-            script_redefines_sink_read(init, sink, depth + 1, names)
-                || script_redefines_sink_read(next, sink, depth + 1, names)
-                || script_redefines_sink_read(body, sink, depth + 1, names)
+            script_redefines_sink_read(init, sink, depth + 1, names, registry)
+                || script_redefines_sink_read(next, sink, depth + 1, names, registry)
+                || script_redefines_sink_read(body, sink, depth + 1, names, registry)
         }
         Statement::While { body, .. }
         | Statement::Foreach { body, .. }
         | Statement::Catch { body, .. }
         | Statement::UpFrame { body, .. }
-        | Statement::Block { body, .. } => script_redefines_sink_read(body, sink, depth + 1, names),
+        | Statement::Block { body, .. } => {
+            script_redefines_sink_read(body, sink, depth + 1, names, registry)
+        }
         Statement::Try {
             body,
             handlers,
             finally_body,
             ..
         } => {
-            script_redefines_sink_read(body, sink, depth + 1, names)
+            script_redefines_sink_read(body, sink, depth + 1, names, registry)
                 || handlers
                     .iter()
-                    .any(|h| script_redefines_sink_read(&h.body, sink, depth + 1, names))
-                || finally_body
-                    .as_ref()
-                    .is_some_and(|fb| script_redefines_sink_read(fb, sink, depth + 1, names))
+                    .any(|h| script_redefines_sink_read(&h.body, sink, depth + 1, names, registry))
+                || finally_body.as_ref().is_some_and(|fb| {
+                    script_redefines_sink_read(fb, sink, depth + 1, names, registry)
+                })
         }
         Statement::Switch {
             arms, default_body, ..
         } => {
             arms.iter().any(|a| {
-                a.body
-                    .as_ref()
-                    .is_some_and(|b| script_redefines_sink_read(b, sink, depth + 1, names))
+                a.body.as_ref().is_some_and(|b| {
+                    script_redefines_sink_read(b, sink, depth + 1, names, registry)
+                })
             }) || default_body
                 .as_ref()
-                .is_some_and(|b| script_redefines_sink_read(b, sink, depth + 1, names))
+                .is_some_and(|b| script_redefines_sink_read(b, sink, depth + 1, names, registry))
         }
         _ => false,
     }
@@ -1209,6 +1505,18 @@ mod tests {
             opts.iter().all(|o| o.code != DiagCode::O125),
             "later use must suppress O125, got {opts:?}",
         );
+    }
+
+    /// #3235: the def-use chains record no read in a nested script.
+    #[test]
+    fn a_later_nested_script_read_suppresses_sink() {
+        let source = |later: &str| {
+            format!("proc p {{x}} {{set n 41; if {{$x}} {{puts $n}}; set y {later}; puts $y}}")
+        };
+        for later in ["[eval {set n}]", "[uplevel 0 {set n}]", "[eval \"set n\"]"] {
+            assert!(run_pass(&source(later)).is_empty(), "{later}");
+        }
+        assert!(!run_pass(&source("[eval {set m 1}]")).is_empty());
     }
 
     #[test]

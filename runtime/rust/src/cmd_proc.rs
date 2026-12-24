@@ -150,7 +150,7 @@ fn apply_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         b"apply lambdaExpr",
         CallMeta {
             err: ProcFrame::Lambda(&lambda),
-            fqn: None,
+            identity: None,
             source,
             body_line_base,
             link_vars: &[],

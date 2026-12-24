@@ -51,6 +51,7 @@ mod coroinject;
 mod coroprobe;
 mod coroutine;
 mod dict;
+pub use dict::{DICT_IMPLEMENTATIONS, dict_ensemble_map};
 mod disabled_in_irules;
 mod encoding_;
 mod eof_;
@@ -275,17 +276,13 @@ pub(crate) fn release_gated_runtime_member(
     name: &str,
 ) -> Option<(&'static str, &str, &'static [SpecSurface])> {
     let name = name.strip_prefix("::").unwrap_or(name);
-    if let Some(member) = name.strip_prefix("tcl::array::") {
-        return match member {
-            "for" => Some(("array", member, &[])),
-            "anymore" | "donesearch" | "nextelement" | "startsearch" | "statistics" => {
-                let array = crate::private_tcl_namespaces::PRIVATE_TCL_NAMESPACES
-                    .iter()
-                    .find(|row| row.namespace == "array")?;
-                Some(("array", member, array.ensemble_surface))
-            }
-            _ => None,
-        };
+    if let Some(member) = name.strip_prefix("tcl::array::")
+        && array_::SUBCOMMANDS.iter().any(|sub| sub.name == member)
+    {
+        let array = crate::private_tcl_namespaces::PRIVATE_TCL_NAMESPACES
+            .iter()
+            .find(|row| row.namespace == "array")?;
+        return Some(("array", member, array.ensemble_surface));
     }
     (name == "tcl::string::insert").then_some(("string", "insert", &[]))
 }
@@ -438,6 +435,7 @@ fn tcl_specs_m_through_z() -> Vec<CommandSpec> {
         throw_::spec(),
         time::spec(),
         timer::spec(),
+        timerate::spec_tcl86(),
         timerate::spec(),
         trace::spec(),
         try_::spec(),

@@ -43,9 +43,8 @@ use super::CfgBuilder;
 /// within the argument limit.
 struct SwitchEscape<'a> {
     can_break: bool,
-    can_continue: bool,
     break_target: &'a str,
-    continue_target: &'a str,
+    continue_target: Option<&'a str>,
 }
 
 /// Per-word token metadata for the synthetic loop-header call
@@ -58,15 +57,25 @@ struct SwitchEscape<'a> {
 /// lower to the same `list_arg` *text*, so without this the read harvest saw a
 /// substitution in the braced word and draw a false `W210`.
 ///
-/// Every span is the whole-command `span`: the iterator carries no per-word
-/// span, and the command span is exactly what the span-less consumers
-/// (`shimmer::use_site`'s `fallback_span`) already used.
+/// Each value word has the span of its source word, found in `source_words`
+/// from the end of the command: `… varlist list body`. A rewrite of the word
+/// replaces that span and nothing else (#3305).
 fn foreach_header_tokens(
     fe_cmd: &str,
     span: Span,
     iterators: &[crate::ir::ForeachIterator],
     list_args: &[String],
+    source_words: Option<&crate::ir::CommandTokens>,
 ) -> crate::ir::CommandTokens {
+    let mut argv = vec![span];
+    argv.extend((0..iterators.len()).map(|index| {
+        source_words
+            .and_then(|words| {
+                let word = crate::ir::foreach_list_word(words.argv.len(), iterators.len(), index)?;
+                words.argv.get(word).copied()
+            })
+            .unwrap_or(span)
+    }));
     let mut argv_kinds = vec![tcl_lexer::TokenType::Esc];
     argv_kinds.extend(iterators.iter().map(|it| {
         if it.list_braced {
@@ -78,7 +87,7 @@ fn foreach_header_tokens(
     let mut argv_texts = vec![fe_cmd.to_owned()];
     argv_texts.extend(list_args.iter().cloned());
     crate::ir::CommandTokens::from_lossy_parts(
-        vec![span; iterators.len() + 1],
+        argv,
         argv_texts,
         argv_kinds,
         vec![true; iterators.len() + 1],
@@ -393,6 +402,20 @@ impl CfgBuilder<'_> {
         });
     }
 
+    fn omits_blank_for_next(&self, next_word: Option<&str>) -> bool {
+        // A Tcl 9.1 comment-only clause still compiles as an empty script.
+        let profile = self.registry.profile();
+        TargetSemantics::of(profile)
+            .release
+            .is_some_and(TclVersion::omits_blank_for_next_clause)
+            && next_word.is_some_and(|word| {
+                tcl_syntax::word_rules::WordValueRules::of_profile(profile)
+                    .collapse_braced_word(word)
+                    .bytes()
+                    .all(tcl_syntax::list::is_list_space)
+            })
+    }
+
     pub(super) fn lower_for(&mut self, stmt: &Statement, block_name: &str) -> Option<String> {
         let Statement::For {
             span,
@@ -405,6 +428,7 @@ impl CfgBuilder<'_> {
             next_span,
             body,
             body_span,
+            raw_args,
             ..
         } = stmt
         else {
@@ -453,15 +477,16 @@ impl CfgBuilder<'_> {
 
         // `break` exits to `end_block`; `continue` runs the step at `step_block`.
         self.loop_stack
-            .push((end_block.clone(), step_block.clone()));
+            .push((end_block.clone(), Some(step_block.clone())));
         let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
         self.loop_stack.pop();
         if let Some(tail) = body_tail {
             self.ensure_goto(&tail, &step_block, Some(*body_span));
         }
 
-        // Placeholder for empty next clause.
-        if next.statements.is_empty() {
+        if next.statements.is_empty()
+            && !self.omits_blank_for_next(raw_args.get(2).map(String::as_str))
+        {
             self.push_empty_clause(&step_block, *next_span);
         }
         // Analysis builds rotate a `for` whose condition is statically true on
@@ -476,7 +501,7 @@ impl CfgBuilder<'_> {
         // exits remain sound); `loop_nodes` + the init exit versions are
         // unchanged, so the solver enumerates the loop from the same state.
         let rotate = self.faithful_exceptions && self.for_runs_at_least_once(stmt);
-        let step_tail = self.lower_body(owner.as_ref(), next, &step_block);
+        let step_tail = self.lower_for_step(owner.as_ref(), next, &step_block, &end_block);
         let rotated = rotate && step_tail.is_some();
         self.condition_owners.insert(
             *condition_span,
@@ -488,20 +513,20 @@ impl CfgBuilder<'_> {
         );
         if let Some(step_tail) = step_tail {
             if rotate {
-                self.block_mut(&header).terminator = Some(Terminator::Branch {
-                    condition: literal_true_expr(),
-                    true_target: body_id,
-                    false_target: end_id,
-                    span: None,
-                    condition_base: None,
-                });
-                self.block_mut(&step_tail).terminator = Some(Terminator::Branch {
-                    condition: condition.clone(),
-                    true_target: body_id,
-                    false_target: end_id,
-                    span: Some(*condition_span),
-                    condition_base: *condition_base,
-                });
+                self.push_entry_condition_reads(condition, *condition_span, &header);
+                let test = self
+                    .block_mut(&header)
+                    .terminator
+                    .replace(Terminator::Branch {
+                        condition: literal_true_expr(),
+                        true_target: body_id,
+                        false_target: end_id,
+                        span: None,
+                        condition_base: None,
+                    });
+                // A step that always jumps never tests the condition again.
+                let step_end = &mut self.block_mut(&step_tail).terminator;
+                *step_end = step_end.take().or(test);
             } else {
                 self.ensure_goto(&step_tail, &header, Some(*next_span));
             }
@@ -509,17 +534,75 @@ impl CfgBuilder<'_> {
 
         let entry_block = self.bid(block_name);
         let start = self.bid(&init_tail);
+        let step = Some(self.bid(&step_block));
         self.loop_nodes.insert(
             end_block.clone(),
             LoopNode {
                 entry_block,
                 start,
+                step,
                 span: *span,
                 statement: stmt.clone(),
             },
         );
 
         Some(end_block)
+    }
+
+    /// Lower the step script of a `for`. A `break` there ends this loop; a
+    /// `continue` belongs to the loop around it. The code generator resolves
+    /// that one itself, so its loop keeps to its own blocks.
+    fn lower_for_step(
+        &mut self,
+        owner: Option<&crate::ir::CommandBindingSite>,
+        next: &crate::ir::Script,
+        step_block: &str,
+        end_block: &str,
+    ) -> Option<String> {
+        let outer_continue = self
+            .loop_stack
+            .last()
+            .filter(|_| self.faithful_exceptions)
+            .and_then(|(_, continue_target)| continue_target.clone());
+        self.loop_stack.push((end_block.to_owned(), outer_continue));
+        let tail = self.lower_body(owner, next, step_block);
+        self.loop_stack.pop();
+        tail
+    }
+
+    /// State what a rotated `for`'s first test reads. The branch that carries
+    /// the condition is then the step's, which no path reaches when the body
+    /// always leaves (#3311).
+    fn push_entry_condition_reads(&mut self, condition: &ExprNode, span: Span, header: &str) {
+        let reads: Vec<String> = crate::var_refs::VarReferenceScanner::with_config(
+            crate::var_refs::VarScanOptions {
+                include_var_read_roles: true,
+                recurse_cmd_substitutions: true,
+                include_reads_before_write: false,
+                element_qualified: true,
+            },
+            self.config,
+        )
+        .scan_expression(condition, self.registry)
+        .into_iter()
+        .collect();
+        if reads.is_empty() {
+            return;
+        }
+        self.block_mut(header).statements.push(Statement::Call {
+            span,
+            command: "<cond>".into(),
+            canonical_command: None,
+            args: Vec::new(),
+            defs: Vec::new(),
+            reads,
+            reads_own_defs: false,
+            safe_on_uninit: false,
+            tokens: Some(crate::ir::CommandTokens::marker(
+                crate::ir::SyntheticMarker::Condition,
+            )),
+            foreach_groups: None,
+        });
     }
 
     /// Record the loop `stmt`, which starts in `block_name` and leaves to
@@ -531,6 +614,7 @@ impl CfgBuilder<'_> {
             LoopNode {
                 entry_block,
                 start: entry_block,
+                step: None,
                 span: stmt.span(),
                 statement: stmt.clone(),
             },
@@ -590,7 +674,8 @@ impl CfgBuilder<'_> {
         });
 
         // `break` exits to `end_block`; `continue` re-tests at `header`.
-        self.loop_stack.push((end_block.clone(), header.clone()));
+        self.loop_stack
+            .push((end_block.clone(), Some(header.clone())));
         let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
         self.loop_stack.pop();
         if let Some(tail) = body_tail {
@@ -614,6 +699,7 @@ impl CfgBuilder<'_> {
             is_lmap,
             is_dict_iteration,
             is_array_iteration,
+            raw_tokens,
             ..
         } = stmt
         else {
@@ -647,7 +733,15 @@ impl CfgBuilder<'_> {
             (false, false) => "foreach",
         };
 
-        let header_tokens = foreach_header_tokens(fe_cmd, *span, iterators, &list_args);
+        let header_tokens =
+            foreach_header_tokens(fe_cmd, *span, iterators, &list_args, raw_tokens.as_ref());
+        // An empty list binds nothing, so each variable keeps the value it had
+        // (#3314).
+        let runs_at_least_once = self.faithful_exceptions
+            && crate::cfg_builder::foreach_runs_at_least_once(
+                stmt,
+                tcl_syntax::word_rules::WordValueRules::from_config(&self.config),
+            );
 
         // Synthetic def node for iteration variables (placed at the header for
         // the normal shape, or at the top of the body when rotated).
@@ -658,7 +752,7 @@ impl CfgBuilder<'_> {
             args: list_args,
             defs: all_vars,
             reads: vec![],
-            reads_own_defs: false,
+            reads_own_defs: self.faithful_exceptions && !runs_at_least_once,
             safe_on_uninit: false,
             tokens: Some(header_tokens),
             foreach_groups: Some(group_sizes),
@@ -674,12 +768,7 @@ impl CfgBuilder<'_> {
         // stay real edges, so partial-def exits remain sound.
         let body_id = self.bid(&body_block);
         let end_id = self.bid(&end_block);
-        if self.faithful_exceptions
-            && crate::cfg_builder::foreach_runs_at_least_once(
-                stmt,
-                tcl_syntax::word_rules::WordValueRules::from_config(&self.config),
-            )
-        {
+        if runs_at_least_once {
             let latch_block = self.new_block("foreach_latch");
             // Entry guard: the list is a non-empty literal, so the body always
             // runs at least once. A statically-true condition SCCP folds, so the
@@ -697,7 +786,7 @@ impl CfgBuilder<'_> {
             self.block_mut(&body_block).statements.push(var_def);
             // `continue` re-checks via the latch; `break` exits the loop.
             self.loop_stack
-                .push((end_block.clone(), latch_block.clone()));
+                .push((end_block.clone(), Some(latch_block.clone())));
             let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
             self.loop_stack.pop();
             if let Some(tail) = body_tail {
@@ -706,7 +795,7 @@ impl CfgBuilder<'_> {
             // Back-edge re-check: another element → body, else → exit.
             self.block_mut(&latch_block).terminator = Some(Terminator::Branch {
                 condition: ExprNode::Raw {
-                    text: "<foreach_has_next>".into(),
+                    text: crate::cfg::FOREACH_HAS_NEXT.into(),
                 },
                 true_target: body_id,
                 false_target: end_id,
@@ -722,7 +811,7 @@ impl CfgBuilder<'_> {
         // Opaque condition: non-deterministic branch.
         self.block_mut(&header).terminator = Some(Terminator::Branch {
             condition: ExprNode::Raw {
-                text: "<foreach_has_next>".into(),
+                text: crate::cfg::FOREACH_HAS_NEXT.into(),
             },
             true_target: body_id,
             false_target: end_id,
@@ -731,7 +820,8 @@ impl CfgBuilder<'_> {
         });
 
         // `break` exits to `end_block`; `continue` advances at `header`.
-        self.loop_stack.push((end_block.clone(), header.clone()));
+        self.loop_stack
+            .push((end_block.clone(), Some(header.clone())));
         let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
         self.loop_stack.pop();
         if let Some(tail) = body_tail {
@@ -825,9 +915,8 @@ impl CfgBuilder<'_> {
             if can_break || can_continue {
                 let escape = SwitchEscape {
                     can_break,
-                    can_continue,
+                    continue_target: continue_target.as_deref().filter(|_| can_continue),
                     break_target: &break_target,
-                    continue_target: &continue_target,
                 };
                 return self.wire_opaque_switch_jumps(stmt, block_name, completion, &escape);
             }
@@ -861,8 +950,8 @@ impl CfgBuilder<'_> {
         if escape.can_break {
             targets.push(escape.break_target.to_owned());
         }
-        if escape.can_continue {
-            targets.push(escape.continue_target.to_owned());
+        if let Some(target) = escape.continue_target {
+            targets.push(target.to_owned());
         }
         self.branch_to_any(block_name, &targets, Some(stmt.span()));
         continuation.unwrap_or_else(|| self.new_block("switch_jump_dead"))
@@ -1378,7 +1467,7 @@ impl CfgBuilder<'_> {
     /// 9.0 dropped a live 8.x handler — found in review). Which handler a
     /// completion reaches, which can never run and which scripts a `-` handler
     /// shares are the chain's answers; nothing here reads the list again.
-    fn handler_chain(&self, handlers: &[crate::ir::TryHandler]) -> HandlerChain {
+    pub(super) fn handler_chain(&self, handlers: &[crate::ir::TryHandler]) -> HandlerChain {
         HandlerChain::new(
             handlers.iter().map(|handler| HandlerLink {
                 matches: handler.kind,
@@ -2150,7 +2239,11 @@ impl CfgBuilder<'_> {
                 .then_some(super::SplitRegion::Catch),
         );
         let outer_split_points = std::mem::take(&mut self.split_points);
+        // A `break` or `continue` of the body completes in the `catch`: no
+        // enclosing loop takes it.
+        let outer_loops = std::mem::take(&mut self.loop_stack);
         let raw_body_tail = self.lower_body(owner.as_ref(), body, &body_block);
+        self.loop_stack = outer_loops;
         let split_points = std::mem::replace(&mut self.split_points, outer_split_points);
         self.split_region = outer_region;
         let body_terminal = self.last_terminal_block.take();

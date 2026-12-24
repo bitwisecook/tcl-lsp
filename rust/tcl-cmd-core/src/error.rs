@@ -148,6 +148,21 @@ impl CmdError {
         Self::with_error_code(message, "TCL ARGUMENT FORMAT")
     }
 
+    /// The release-specific wrapper for a failed regexp or regsub store.
+    /// The variable spelling remains byte-exact for the runtime adapters.
+    #[must_use]
+    pub fn regex_variable_store_message(
+        version: tcl_dialect::TclVersion,
+        name: &[u8],
+    ) -> Option<Vec<u8>> {
+        version.regex_store_error_names_variable().then(|| {
+            let mut message = b"couldn't set variable \"".to_vec();
+            message.extend_from_slice(name);
+            message.push(b'"');
+            message
+        })
+    }
+
     /// A failed variable access, `can't <op> "<name>": <reason>`, with the
     /// code of the stage that failed (`tclVar.c`): a lookup by name sets
     /// `TCL LOOKUP VARNAME <base>`, or `TCL LOOKUP ELEMENT <key>` for an
@@ -188,6 +203,7 @@ impl CmdError {
                 | VarMiss::UndefinedElement
                 | VarMiss::IsArray
                 | VarMiss::NoSuchElement
+                | VarMiss::DetachedElement
                 | VarMiss::Constant,
                 _,
             ) => (op.access_code(), None),
@@ -267,6 +283,8 @@ pub enum VarMiss {
     NoSuchElement,
     /// The element was found (a traced cell) but holds no value.
     UndefinedElement,
+    /// An alias to an element of a deleted array.
+    DetachedElement,
     /// A scalar access of an array.
     IsArray,
     /// An element access of a scalar.
@@ -302,6 +320,7 @@ impl VarMiss {
         match self {
             Self::NoSuchVariable | Self::Undefined => "no such variable",
             Self::NoSuchElement | Self::UndefinedElement => "no such element in array",
+            Self::DetachedElement => "upvar refers to element in deleted array",
             Self::IsArray => "variable is array",
             Self::NotArray => "variable isn't array",
             Self::ParentNamespace => "parent namespace doesn't exist",

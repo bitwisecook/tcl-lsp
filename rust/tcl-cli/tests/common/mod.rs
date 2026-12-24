@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Helpers shared by the `value_transfers_cli_*` test binaries: the built
-//! `tcl` binary isolated from the machine's configuration, the tclsh
-//! oracles of each release, and the diagnostic reader. Helpers only some
-//! binaries use live beside this module, in `rewrite.rs` and `program_four.rs`.
+//! Helpers shared by the test binaries that check `tcl` against tclsh: the
+//! built `tcl` binary isolated from the machine's configuration, and the tclsh
+//! oracles of each release. Helpers only some binaries use live beside this
+//! module, in `reports.rs`, `rewrite.rs` and `program_four.rs`.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -62,17 +62,8 @@ pub fn run_tcl(args: &[&str]) -> String {
 /// The releases the oracle runs, oldest first.
 pub const RELEASES: [&str; 5] = ["8.4", "8.5", "8.6", "9.0", "9.1"];
 
-/// Run `script` from a file under `tclsh`: whether it exited cleanly and
-/// what it printed. A script run from a file exits non-zero on an error,
-/// where one read from stdin does not.
-pub fn run_tclsh(tclsh: &str, script: &str) -> Option<(bool, String)> {
-    let output = run_tclsh_file(Path::new(tclsh), script)?;
-    Some((
-        output.success(),
-        String::from_utf8_lossy(&output.stdout).into_owned(),
-    ))
-}
-
+/// Run `script` from a file under `tclsh`. A script run from a file exits
+/// non-zero on an error, where one read from stdin does not.
 pub fn run_tclsh_file(tclsh: &Path, script: &str) -> Option<tcl_test_support::ScriptOutcome> {
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let path = std::env::temp_dir().join(format!(
@@ -108,40 +99,6 @@ pub fn tclshs_from(first: &str) -> Vec<(&'static str, String)> {
             let version = tcl_dialect::TclVersion::from_version_string(series)?;
             let tclsh = tcl_test_support::witness_tclsh(version)?;
             Some((series, tclsh.path.to_string_lossy().into_owned()))
-        })
-        .collect()
-}
-
-/// `(line, column, code)` of every diagnostic `tcl diag` reports for
-/// `source` under `dialect`, with `enable` turned on.
-pub fn diagnostics_at(source: &str, dialect: &str, enable: &[&str]) -> Vec<(u64, u64, String)> {
-    let mut args = vec!["diag", "--json", "--source", source, "--dialect", dialect];
-    for code in enable {
-        args.extend(["--enable", code]);
-    }
-    let output = tcl()
-        .args(&args)
-        .output()
-        .expect("failed to spawn tcl binary");
-    // `tcl diag` exits 1 when it reports a warning or an error, 0 otherwise.
-    assert!(
-        matches!(output.status.code(), Some(0 | 1)),
-        "tcl {args:?} exited {:?}\nstderr: {}",
-        output.status.code(),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).expect("diag JSON");
-    report
-        .as_array()
-        .expect("a report per input")
-        .iter()
-        .flat_map(|file| file["diagnostics"].as_array().expect("diagnostics").iter())
-        .map(|diagnostic| {
-            (
-                diagnostic["line"].as_u64().expect("a line"),
-                diagnostic["column"].as_u64().expect("a column"),
-                diagnostic["code"].as_str().expect("a code").to_owned(),
-            )
         })
         .collect()
 }

@@ -18,15 +18,18 @@
 
 //! The `dict` ensemble over the VM's typed dictionary representation.
 
+use std::rc::Rc;
+
+use tcl_cmd_core::ensemble::EnsembleToken;
+use tcl_registry::commands::tcl::dict_ensemble_map;
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::{Code, Completion};
 
-use crate::command::{BuiltinFn, settle_control_options};
+use crate::command::{BuiltinFn, EnsembleDef, settle_control_options};
 use crate::interp::{Vm, err, ok};
 use crate::value::Value;
 
 pub(crate) fn register(vm: &mut Vm) {
-    vm.register("dict", cmd_dict);
     // Ensemble member commands the codegen rewrites `dict <sub>` into, each
     // under the rooted spelling the registry names it by.
     let mut member = |name: &'static str, handler: BuiltinFn| vm.register_spelled(name, handler);
@@ -45,79 +48,56 @@ pub(crate) fn register(vm: &mut Vm) {
     member("::tcl::dict::info", |vm, a| member_op(vm, "info", a));
     member("::tcl::dict::append", |vm, a| member_op(vm, "append", a));
     member("::tcl::dict::lappend", |vm, a| member_op(vm, "lappend", a));
-}
+    member("::tcl::dict::filter", |vm, a| member_op(vm, "filter", a));
+    member("::tcl::dict::getdef", |vm, a| member_op(vm, "getdef", a));
+    member("::tcl::dict::getwithdefault", |vm, a| {
+        member_op(vm, "getwithdefault", a)
+    });
+    member("::tcl::dict::remove", |vm, a| member_op(vm, "remove", a));
+    member("::tcl::dict::replace", |vm, a| member_op(vm, "replace", a));
+    member("::tcl::dict::update", |vm, a| member_op(vm, "update", a));
+    member("::tcl::dict::with", |vm, a| member_op(vm, "with", a));
 
-/// `dict`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it. The
-/// registry filters this full implemented table for the selected Tcl release.
-const DICT_SUBS: &[&str] = &[
-    "append",
-    "create",
-    "exists",
-    "filter",
-    "for",
-    "get",
-    "getdef",
-    "getwithdefault",
-    "incr",
-    "info",
-    "keys",
-    "lappend",
-    "map",
-    "merge",
-    "remove",
-    "replace",
-    "set",
-    "size",
-    "unset",
-    "update",
-    "values",
-    "with",
-];
+    let namespace = vm
+        .namespace_token_for_written("::tcl::dict")
+        .expect("the dict member commands opened their namespace");
+    let def = EnsembleDef {
+        namespace,
+        map: Vec::new(),
+        subcommands: None,
+        prefixes: true,
+        parameters: Vec::new(),
+        unknown: None,
+    };
+    let token = Rc::new(EnsembleToken::new_shipped(
+        def,
+        "::dict".to_owned(),
+        "dict",
+        |def, release| {
+            def.map = dict_ensemble_map(release)
+                .iter()
+                .map(|&(sub, target)| {
+                    (
+                        sub.to_owned(),
+                        vec![Value::string(target.trim_start_matches("::"))],
+                    )
+                })
+                .collect();
+        },
+    ));
+    vm.register_namespace_ensemble("dict", &token);
+}
 
 type StringPairs = Vec<(String, Value)>;
 type DictPathFrame = (StringPairs, String, Option<usize>);
-
-/// `dict subcommand ?arg ...?` — dispatch to the subcommand handler.
-fn cmd_dict(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    let Some((sub, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"dict subcommand ?arg ...?\"");
-    };
-    let word = sub.to_str();
-    // `dict` is a `TclMakeEnsemble` command: exact match, else a unique
-    // prefix, so `dict k` is `dict keys`.
-    // `getdef`/`getwithdefault` are Tcl 9 (TIP 342): under an 8.6 pin they
-    // must not resolve, and — the reason this matters for words that have
-    // nothing to do with them — must not make `dict g` ambiguous either.
-    let subs = crate::environment::release_subcommands(
-        vm.command_surface_profile(),
-        vm.runtime_version(),
-        "dict",
-        DICT_SUBS,
-    );
-    let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(subs, word.as_bytes(), true)
-    else {
-        return err(
-            String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-                subs,
-                word.as_bytes(),
-                true,
-                b"::tcl::dict",
-            ))
-            .into_owned(),
-        );
-    };
-    let invoked = vm.invoked_name().unwrap_or("dict").to_owned();
-    let usage_prefix = format!("{invoked} {}", subs[index]);
-    dict_op(vm, subs[index], rest, &usage_prefix)
-}
 
 /// Dispatch a separately invocable ensemble implementation command. Its arity
 /// text uses the actual command spelling, including a name installed by
 /// `rename`, rather than reconstructing `dict <subcommand>`.
 fn member_op(vm: &mut Vm, sub: &str, args: &[Value]) -> Completion<Value> {
     let invoked = vm
-        .invoked_name()
-        .map_or_else(|| format!("::tcl::dict::{sub}"), str::to_owned);
+        .invoked_usage(args)
+        .unwrap_or_else(|| format!("::tcl::dict::{sub}"));
     dict_op(vm, sub, args, &invoked)
 }
 
@@ -328,7 +308,8 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
     // and not merely inert: a `create` arm built with a plain `Value::list` of
     // the arguments would re-introduce the duplicate-key bug these
     // subcommands must avoid, so no such arm exists here.
-    if let Some(result) = tcl_cmd_core::dict::dispatch_canon(vm, invoked, sub, rest) {
+    let release = vm.runtime_version();
+    if let Some(result) = tcl_cmd_core::dict::dispatch_canon(vm, invoked, sub, rest, release) {
         return match result {
             Ok(v) => ok(v),
             // A *value-parse* failure is re-worded to C's dict spelling and
@@ -342,10 +323,10 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         "set" => {
             // dict set dictVarName key ?key ...? value
             let [varname, keys @ .., value] = rest else {
-                return err("wrong # args: should be \"dict set dictVarName key ?key ...? value\"");
+                return mutation_wrong_args(vm, invoked, "key ?key ...? value");
             };
             if keys.is_empty() {
-                return err("wrong # args: should be \"dict set dictVarName key ?key ...? value\"");
+                return mutation_wrong_args(vm, invoked, "key ?key ...? value");
             }
             let name = varname.to_str();
             let cur = vm.get_var(&name).unwrap_or_else(Value::empty);
@@ -360,10 +341,10 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         }
         "unset" => {
             let [varname, keys @ ..] = rest else {
-                return err("wrong # args: should be \"dict unset dictVarName key ?key ...?\"");
+                return mutation_wrong_args(vm, invoked, "key ?key ...?");
             };
             if keys.is_empty() {
-                return err("wrong # args: should be \"dict unset dictVarName key ?key ...?\"");
+                return mutation_wrong_args(vm, invoked, "key ?key ...?");
             }
             let name = varname.to_str();
             let cur = vm.get_var(&name).unwrap_or_else(Value::empty);
@@ -378,7 +359,7 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         }
         "incr" => {
             let [varname, key, amt @ ..] = rest else {
-                return err("wrong # args: should be \"dict incr dictVarName key ?increment?\"");
+                return mutation_wrong_args(vm, invoked, "key ?increment?");
             };
             // The same tower addition `incr` uses (`value_ops::int_add`): a sum
             // past `i64` promotes to `i128` and past that to an
@@ -391,7 +372,7 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         }
         "append" => {
             let [varname, key, strs @ ..] = rest else {
-                return err("wrong # args: should be \"dict append dictVarName key ?value ...?\"");
+                return mutation_wrong_args(vm, invoked, "key ?value ...?");
             };
             dict_update(vm, varname, key, |old| {
                 let mut s = old.map_or_default(|v| v.to_str().to_string());
@@ -403,7 +384,7 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
         }
         "lappend" => {
             let [varname, key, vals @ ..] = rest else {
-                return err("wrong # args: should be \"dict lappend dictVarName key ?value ...?\"");
+                return mutation_wrong_args(vm, invoked, "key ?value ...?");
             };
             dict_update(vm, varname, key, |old| {
                 let mut items = match old {
@@ -417,27 +398,74 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
                 Ok(Value::list(items))
             })
         }
-        "for" => cmd_dict_for(vm, rest),
-        "map" => cmd_dict_map(vm, rest),
-        "update" => cmd_dict_update(vm, rest),
-        "filter" => cmd_dict_filter(vm, rest),
-        "with" => cmd_dict_with(vm, rest),
-        // Unreachable from `cmd_dict` (every `DICT_SUBS` name is handled above
-        // or by the shared core); the registered `::tcl::dict::*` entry points
-        // pass canonical names.
-        other => err(
-            String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-                DICT_SUBS,
-                other.as_bytes(),
-                true,
-                b"::tcl::dict",
-            ))
-            .into_owned(),
-        ),
+        "for" => cmd_dict_for(vm, rest, invoked),
+        "map" => cmd_dict_map(vm, rest, invoked),
+        "update" => cmd_dict_update(vm, rest, invoked),
+        "filter" => cmd_dict_filter(vm, rest, invoked),
+        "with" => cmd_dict_with(vm, rest, invoked),
+        _ => unreachable!("registered dict implementation {sub}"),
     }
 }
 
-/// `dict for {keyVar valueVar} dictionary body`.
+fn dict_wrong_args(invoked: &str, suffix: &str) -> Completion<Value> {
+    err(format!("wrong # args: should be \"{invoked} {suffix}\""))
+}
+
+fn mutation_wrong_args(vm: &Vm, invoked: &str, operands: &str) -> Completion<Value> {
+    let usage = tcl_cmd_core::dict::mutation_usage(vm.runtime_version(), operands);
+    dict_wrong_args(invoked, &usage)
+}
+
+/// Store each `(key, variable)` of `bindings` in the dictionary at `path` of
+/// the variable `name`, however the body of a `dict with` or `dict update`
+/// ended: a key whose variable is unset is removed. A dictionary variable the
+/// body unset, or a path it removed, stays that way; a value that is no longer
+/// a dictionary is an error, which replaces the body's outcome.
+///
+/// `snapshot` is the dictionary the compiled `dict with` still holds, which
+/// counts as two handles of its own when the variable still has that object.
+pub(crate) fn write_back(
+    vm: &mut Vm,
+    name: &str,
+    path: &[Value],
+    bindings: &[(String, String)],
+    snapshot: Option<&Value>,
+) -> Result<(), Completion<Value>> {
+    let Some(root) = vm.get_var(name) else {
+        return Ok(());
+    };
+    let owned = if snapshot.is_some_and(|snapshot| root.is_same_object(snapshot)) {
+        4
+    } else {
+        2
+    };
+    let (mut bucket_count, mut copied) = mutation_hash_state(&root, owned, false)?;
+    let mut node = root.clone();
+    let mut entries = pairs(vm, &node)?;
+    for key in path {
+        let Some(next) = lookup(&entries, &key.to_str()).cloned() else {
+            return Ok(());
+        };
+        drop(entries);
+        node = next;
+        (bucket_count, copied) = mutation_hash_state(&node, 2, copied)?;
+        entries = pairs(vm, &node)?;
+    }
+    for (key, var) in bindings {
+        match vm.get_var(var) {
+            Some(value) => upsert(&mut entries, key, value),
+            None => entries.retain(|(k, _)| k != key),
+        }
+    }
+    let leaf = from_pairs_with_hash_bucket_count(&entries, bucket_count);
+    let updated = if path.is_empty() {
+        leaf
+    } else {
+        set_path(vm, &root, path, leaf)?
+    };
+    vm.set_var(name, updated)
+}
+
 /// `dict with dictVarName ?key ...? body` — map the keys of the dict (at the
 /// `key` path) to like-named local variables, run `body`, then reflect the
 /// variables back into the dictionary and store it: an originally-mapped key
@@ -446,12 +474,12 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
 /// happens even when the body raises (matching C), after which the body's
 /// completion (its result on success, else the error/break/continue/return) is
 /// returned.
-fn cmd_dict_with(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+fn cmd_dict_with(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
     let Some((dictvar, tail)) = rest.split_first() else {
-        return err("wrong # args: should be \"dict with dictVarName ?key ...? script\"");
+        return dict_wrong_args(invoked, "dictVarName ?key ...? script");
     };
     let Some((body, keys)) = tail.split_last() else {
-        return err("wrong # args: should be \"dict with dictVarName ?key ...? script\"");
+        return dict_wrong_args(invoked, "dictVarName ?key ...? script");
     };
     let varname = dictvar.to_str().to_string();
     let Some(root_dict) = vm.get_var(&varname) else {
@@ -479,37 +507,12 @@ fn cmd_dict_with(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let evaluation = vm.script_evaluation(std::slice::from_ref(body));
     let outcome = vm.eval_source_as(&body.to_str(), evaluation);
 
-    // Reflect the mapped variables back into the dictionary. Re-read the
-    // variable first (the body may have replaced it outright); if the body
-    // unset it, skip the write-back entirely (matching C).
-    if let Some(cur) = vm.get_var(&varname)
-        && let Ok((_, root_was_copied)) = mutation_hash_state(&cur, 2, false)
-        && let Ok(cur_leaf) = get_path(vm, &cur, keys)
-        && let Ok((bucket_count, _)) = mutation_hash_state(
-            &cur_leaf,
-            if keys.is_empty() { 3 } else { 2 },
-            root_was_copied,
-        )
-        && let Ok(mut new_pairs) = pairs(vm, &cur_leaf)
-    {
-        for (k, _) in &leaf_pairs {
-            match vm.get_var(k) {
-                Some(val) => upsert(&mut new_pairs, k, val),
-                None => new_pairs.retain(|(pk, _)| pk != k),
-            }
-        }
-        let new_leaf = from_pairs_with_hash_bucket_count(&new_pairs, bucket_count);
-        let new_dict = if keys.is_empty() {
-            new_leaf
-        } else {
-            match set_path(vm, &cur, keys, new_leaf) {
-                Ok(d) => d,
-                Err(c) => return c,
-            }
-        };
-        if let Err(e) = vm.set_var(&varname, new_dict) {
-            return e;
-        }
+    let bindings: Vec<_> = leaf_pairs
+        .into_iter()
+        .map(|(k, _)| (k.clone(), k))
+        .collect();
+    if let Err(c) = write_back(vm, &varname, keys, &bindings, None) {
+        return c;
     }
 
     match outcome {
@@ -519,10 +522,10 @@ fn cmd_dict_with(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     }
 }
 
-fn cmd_dict_for(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+fn cmd_dict_for(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
     let compiled = vm.pending.release_compiled.take().is_some();
     let [vars, dict, body] = rest else {
-        return err("wrong # args: should be \"dict for {keyVar valueVar} dictionary script\"");
+        return dict_wrong_args(invoked, tcl_cmd_core::dict::for_usage(vm.runtime_version()));
     };
     let vnames = match vars.as_list() {
         Ok(v) => v,
@@ -577,12 +580,10 @@ fn each_body_error(
 /// each iteration's body result into a new dictionary keyed by the (possibly
 /// body-modified) `keyVar`. `continue` drops the pair, `break` stops, and an
 /// error/`return` propagates.
-fn cmd_dict_map(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+fn cmd_dict_map(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
     let compiled = vm.pending.release_compiled.take().is_some();
     let [vars, dict, body] = rest else {
-        return err(
-            "wrong # args: should be \"dict map {keyVarName valueVarName} dictionary script\"",
-        );
+        return dict_wrong_args(invoked, tcl_cmd_core::dict::for_usage(vm.runtime_version()));
     };
     let vnames = match vars.as_list() {
         Ok(v) => v,
@@ -641,20 +642,21 @@ fn cmd_dict_map(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 /// dictionary (an unset variable removes its key). The write-back re-reads the
 /// dict variable (the body may have changed it) and runs even when the body
 /// raises, after which the body's completion is returned.
-fn cmd_dict_update(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
-    const USAGE: &str =
-        "wrong # args: should be \"dict update dictVarName key varName ?key varName ...? script\"";
+fn cmd_dict_update(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
+    const ARGUMENTS: &str = "dictVarName key varName ?key varName ...? script";
     let [dictvar, pairs_and_body @ ..] = rest else {
-        return err(USAGE);
+        return dict_wrong_args(invoked, ARGUMENTS);
     };
     let Some((body, kv)) = pairs_and_body.split_last() else {
-        return err(USAGE);
+        return dict_wrong_args(invoked, ARGUMENTS);
     };
     if kv.is_empty() || !kv.len().is_multiple_of(2) {
-        return err(USAGE);
+        return dict_wrong_args(invoked, ARGUMENTS);
     }
     let dname = dictvar.to_str().to_string();
-    let cur = vm.get_var(&dname).unwrap_or_else(Value::empty);
+    let Some(cur) = vm.get_var(&dname) else {
+        return vm.read_miss(&dname);
+    };
     let ps = match pairs(vm, &cur) {
         Ok(p) => p,
         Err(c) => return c,
@@ -688,27 +690,14 @@ fn cmd_dict_update(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         Ok(c) => c,
         Err(e) => return err(e.message),
     };
-    // Write-back (always, even on error): re-read the dict, apply each variable.
-    let cur2 = vm.get_var(&dname).unwrap_or_else(Value::empty);
-    if let Ok((bucket_count, _)) = mutation_hash_state(&cur2, 2, false)
-        && let Ok(mut ps2) = pairs(vm, &cur2)
-    {
-        let mut i = 0;
-        while i + 1 < kv.len() {
-            let key = kv[i].to_str().to_string();
-            let var = kv[i + 1].to_str();
-            match vm.get_var(&var) {
-                Some(v) => upsert(&mut ps2, &key, v),
-                None => ps2.retain(|(k, _)| k != &key),
-            }
-            i += 2;
-        }
-        if let Err(e) = vm.set_var(
-            &dname,
-            from_pairs_with_hash_bucket_count(&ps2, bucket_count),
-        ) {
-            return e;
-        }
+    let bindings: Vec<_> = kv
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|[key, var]| (key.to_str().to_string(), var.to_str().to_string()))
+        .collect();
+    if let Err(c) = write_back(vm, &dname, &[], &bindings, None) {
+        return c;
     }
     comp
 }
@@ -718,10 +707,11 @@ fn cmd_dict_update(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 /// `tcl_cmd_core::dict` core, which returns `None` only for `script`). Keeps each
 /// pair whose body result is true; the body's completion code drives the loop
 /// (OK ⇒ keep iff true; CONTINUE ⇒ skip; BREAK ⇒ stop; else ⇒ propagate).
-fn cmd_dict_filter(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+fn cmd_dict_filter(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
     let [dict, _script, vars, body] = rest else {
-        return err(
-            "wrong # args: should be \"dict filter dictionary script {keyVarName valueVarName} filterScript\"",
+        return dict_wrong_args(
+            invoked,
+            "dictionary script {keyVarName valueVarName} filterScript",
         );
     };
     let ps = match pairs(vm, dict) {

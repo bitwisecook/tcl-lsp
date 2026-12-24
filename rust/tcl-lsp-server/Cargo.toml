@@ -42,6 +42,8 @@ tcl-registry = { path = "../tcl-registry" }
 tcl-spectcl = { path = "../tcl-spectcl" }
 tcl-compiler = { path = "../tcl-compiler" }
 bigip-conf = { path = "../.deps/bigip-conf-rs/crates/bigip-conf", features = ["vex-export"] }
+# The view behind the linked-objects and cleanup commands.
+bigip-object = { path = "../.deps/bigip-conf-tree-rs/crates/bigip-object" }
 # Without `probes`: those builtins pull a socket and TLS stack the server has
 # no use for and the wasm hosts cannot link. The rename rewrite is offline.
 f5q-query = { path = "../.deps/f5q-rs/crates/f5q-query", default-features = false }

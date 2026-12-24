@@ -32,6 +32,7 @@
 /// The INI parse and the three-layer merge, shared with every surface
 /// through `tcl-lsp-core`.
 pub use tcl_lsp_core::config_ini;
+mod bigip_objects;
 mod dialect_choice;
 #[cfg(not(target_family = "wasm"))]
 mod editor_index_actions;
@@ -4108,6 +4109,7 @@ async fn run_diagnostics_f5_dialect(
     {
         return None;
     }
+    let started = crate::rt::Instant::now();
     let encoding_abstains =
         tcl_lsp_core::source_decode::should_abstain(inputs.decode_report.as_ref());
     // A non-text byte signature makes every parser/model verdict untrustworthy.
@@ -4146,7 +4148,11 @@ async fn run_diagnostics_f5_dialect(
     // guard the analyser path applies before publishing), and keep the
     // pull-diagnostic cache in lock-step so `textDocument/diagnostic`
     // returns the same set.
-    delivery.deliver_if_current(diags).await;
+    let diag_count = diags.len();
+    if delivery.deliver_if_current(diags).await {
+        let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
+        log_deep_diagnostics(delivery, elapsed_ms, diag_count).await;
+    }
     Some(true)
 }
 
@@ -5240,6 +5246,7 @@ struct EvidenceHandles {
     live_publication_gate: Arc<Mutex<()>>,
     /// Serialises class-factory oracle changes with standalone index seeds.
     class_factory_generation: Arc<tokio::sync::RwLock<u64>>,
+    store: Arc<dyn vfs::SourceStore>,
 }
 
 struct CrossFileEvidenceSnapshot {
@@ -5250,12 +5257,13 @@ struct CrossFileEvidenceSnapshot {
     revision: salsa::Revision,
 }
 
-type CrossFileEvidenceUpdate = (
-    Uri,
-    tcl_lsp_db::SourceFile,
-    Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
-    bool,
-);
+struct CrossFileEvidenceUpdate {
+    uri: Uri,
+    file: tcl_lsp_db::SourceFile,
+    call_sites: Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
+    source_bindings: Option<tcl_lsp_db::SourceBindingSnapshot>,
+    requires_self_refresh: bool,
+}
 
 #[derive(Default)]
 struct CrossFileEvidenceChanges {
@@ -5275,6 +5283,7 @@ impl EvidenceHandles {
             rehoming_gate: Arc::clone(&inputs.rehoming_gate),
             live_publication_gate: Arc::clone(&inputs.live_publication_gate),
             class_factory_generation: Arc::clone(&inputs.class_factory_generation),
+            store: Arc::clone(&inputs.store),
         }
     }
 }
@@ -5341,15 +5350,27 @@ async fn apply_cross_file_evidence_if_current(
         changed: Vec::with_capacity(pending.len()),
         requires_self_refresh: HashSet::new(),
     };
-    for (uri, file, want, requires_self_refresh) in pending {
-        if call_site_evidence_matches(file.external_call_sites(&*db).as_ref(), want.as_ref()) {
+    for update in pending {
+        let file = update.file;
+        let calls_changed = !call_site_evidence_matches(
+            file.external_call_sites(&*db).as_ref(),
+            update.call_sites.as_ref(),
+        );
+        let bindings_changed = file.source_binding_snapshot(&*db) != &update.source_bindings;
+        if !calls_changed && !bindings_changed {
             continue;
         }
-        file.set_external_call_sites(&mut *db).to(want);
-        if requires_self_refresh {
-            changes.requires_self_refresh.insert(uri.clone());
+        if calls_changed {
+            file.set_external_call_sites(&mut *db).to(update.call_sites);
         }
-        changes.changed.push(uri);
+        if bindings_changed {
+            file.set_source_binding_snapshot(&mut *db)
+                .to(update.source_bindings);
+        }
+        if update.requires_self_refresh || bindings_changed {
+            changes.requires_self_refresh.insert(update.uri.clone());
+        }
+        changes.changed.push(update.uri);
     }
     changes
 }
@@ -5421,26 +5442,35 @@ async fn sync_cross_file_evidence(handles: &EvidenceHandles) -> CrossFileEvidenc
     // `AssertUnwindSafe`: the closure only *reads* the database, and a
     // cancellation unwind discards the whole `pending` list without applying
     // anything, so no torn state can be observed afterwards.
+    let store = Arc::clone(&handles.store);
     let pending = crate::rt::spawn_blocking(move || {
         salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
             let covered = files_with_covered_load_targets(&snapshot, &files, &members);
             files
                 .into_iter()
                 .filter_map(|(uri, file)| {
-                    let want = if members.contains(&uri) {
-                        wanted_call_site_evidence(&snapshot, &uri, file, project, &covered)
-                    } else {
-                        None
-                    };
+                    let is_member = members.contains(&uri);
+                    let call_sites = is_member
+                        .then(|| {
+                            wanted_call_site_evidence(&snapshot, &uri, file, project, &covered)
+                        })
+                        .flatten();
+                    let source_bindings = is_member
+                        .then(|| wanted_source_bindings(&snapshot, file, project, store.as_ref()))
+                        .flatten();
                     let have = file.external_call_sites(&*snapshot).as_ref();
                     let requires_self_refresh =
-                        members.contains(&uri) && !covered.contains(&uri) && have.is_some();
-                    (!call_site_evidence_matches(have, want.as_ref())).then_some((
-                        uri,
-                        file,
-                        want,
-                        requires_self_refresh,
-                    ))
+                        is_member && !covered.contains(&uri) && have.is_some();
+                    let bindings_changed =
+                        file.source_binding_snapshot(&*snapshot) != &source_bindings;
+                    (bindings_changed || !call_site_evidence_matches(have, call_sites.as_ref()))
+                        .then_some(CrossFileEvidenceUpdate {
+                            uri,
+                            file,
+                            call_sites,
+                            source_bindings,
+                            requires_self_refresh,
+                        })
                 })
                 .collect::<Vec<_>>()
         }))
@@ -5859,6 +5889,34 @@ fn wanted_call_site_evidence(
     covered
         .contains(uri)
         .then(|| tcl_lsp_db::file_external_call_sites(db, file, project))
+}
+
+/// Read only admitted, exact absolute filenames. An indexed relative edge
+/// uses the editor's project convention, which cannot prove Tcl's runtime
+/// working directory. An unsaved buffer cannot certify different disk bytes.
+fn wanted_source_bindings(
+    db: &tcl_lsp_db::TclDatabase,
+    file: tcl_lsp_db::SourceFile,
+    project: tcl_lsp_db::Project,
+    store: &dyn vfs::SourceStore,
+) -> Option<tcl_lsp_db::SourceBindingSnapshot> {
+    let source = tcl_lsp_db::source_binding_dependency(db, file, project)?;
+    let path = source.path(db).as_deref()?;
+    if !tcl_lsp_db::file_source_targets(db, file)
+        .iter()
+        .any(|target| target.is_literal && target.raw_path == path)
+    {
+        return None;
+    }
+    let text = store.read_to_string(Path::new(path)).ok()?;
+    (source.text(db) == &text).then(|| tcl_lsp_db::SourceBindingSnapshot {
+        project,
+        files: Arc::new(tcl_compiler::command_binding::SourceBindingFiles::from([(
+            path.to_owned(),
+            text,
+        )])),
+        disk_epoch: source.source_binding_disk_epoch(db),
+    })
 }
 
 /// Whether a file's stored cross-file evidence already equals what the project
@@ -7719,6 +7777,24 @@ async fn publish_diagnostics_result(
     true
 }
 
+/// Log that the full diagnostic pass for this document has been published.
+///
+/// Every route that publishes a complete set must reach this line. Tooling
+/// that waits for a document to settle (`tcl_probe.py --settle`, the VS Code
+/// harness' `waitForDeepDiagnostics`) keys on this exact text and `uri=`.
+async fn log_deep_diagnostics(delivery: &DeliveryCtx<'_>, elapsed_ms: f64, diag_count: usize) {
+    delivery
+        .client
+        .log_message(
+            MessageType::LOG,
+            format!(
+                "[timing] deep diagnostics {elapsed_ms:.0}ms (uri={uri}, diags={diag_count})",
+                uri = delivery.uri.as_str(),
+            ),
+        )
+        .await;
+}
+
 /// Emit the two compatibility timing markers after diagnostic publication.
 async fn log_publish_timing(
     delivery: &DeliveryCtx<'_>,
@@ -7726,23 +7802,7 @@ async fn log_publish_timing(
     diag_count: usize,
 ) {
     let elapsed_ms = timing.started.elapsed().as_secs_f64() * 1000.0;
-    // The analyser runs a single, full ("deep") pass per publish — there is
-    // no separate fast/deep split.  Emit the
-    // `[timing] deep diagnostics` marker anyway so tooling that waits for the
-    // deep pass to finish (the VS Code test harness' `waitForDeepDiagnostics`,
-    // which keys on this exact line + `uri=`) has a reliable signal that O1xx /
-    // analysis-level diagnostics for this URI have been published.
-    delivery
-        .client
-        .log_message(
-            MessageType::LOG,
-            format!(
-                "[timing] deep diagnostics {elapsed_ms:.0}ms \
-                 (uri={uri_str}, diags={diag_count})",
-                uri_str = timing.uri_str,
-            ),
-        )
-        .await;
+    log_deep_diagnostics(delivery, elapsed_ms, diag_count).await;
     delivery
         .client
         .log_message(
@@ -10116,6 +10176,24 @@ impl Backend {
         }
     }
 
+    /// A disk event must invalidate a previous source proof even while the
+    /// corresponding editor buffer remains unchanged.
+    async fn invalidate_source_binding_disk_files<'a>(
+        &self,
+        uris: impl IntoIterator<Item = &'a Uri>,
+    ) {
+        use salsa::Setter as _;
+
+        let mut db = self.db.lock().await;
+        let files = self.db_files.lock().await;
+        for uri in uris {
+            if let Some(&file) = files.get(uri) {
+                let next = file.source_binding_disk_epoch(&*db).wrapping_add(1);
+                file.set_source_binding_disk_epoch(&mut *db).to(next);
+            }
+        }
+    }
+
     /// Retire the salsa `SourceFile` input for `uri` (on `did_close`).  Lock
     /// order is `db` → `db_files` → `db_tombstones` →
     /// `db_project_members` → `db_project`, matching [`Self::db_set_source`].
@@ -10156,6 +10234,7 @@ impl Backend {
         };
         file.set_text(db).to(String::new());
         file.set_external_call_sites(db).to(None);
+        file.set_source_binding_snapshot(db).to(None);
         tombstones.insert(uri.clone(), file);
         true
     }
@@ -12201,7 +12280,9 @@ impl Backend {
             let config = self.resolved_db_config(uri).await;
             let snapshot = self.db.snapshot("event_substitution_completion").await;
             let read = crate::rt::spawn_blocking(move || {
-                salsa::Cancelled::catch(|| {
+                use salsa::Database as _;
+
+                let read = salsa::Cancelled::catch(|| {
                     let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
                     let sites = if config.spec_pack_key(&*snapshot) == overlay {
                         tcl_lsp_db::file_event_substitutions(&*snapshot, file, config, generation)
@@ -12209,7 +12290,20 @@ impl Backend {
                         Arc::default()
                     };
                     (analysis, sites)
-                })
+                });
+                // A peer query unwinding for a pending write can propagate a
+                // panic to its waiters. This snapshot keeps that write pending
+                // until it drops, so probe it before deciding to retry.
+                if matches!(&read, Err(salsa::Cancelled::PropagatedPanic))
+                    && matches!(
+                        salsa::Cancelled::catch(|| snapshot.unwind_if_revision_cancelled()),
+                        Err(salsa::Cancelled::PendingWrite)
+                    )
+                {
+                    Err(salsa::Cancelled::PendingWrite)
+                } else {
+                    read
+                }
             })
             .await
             .ok()?;
@@ -18903,190 +18997,11 @@ impl Backend {
         // Parsing and the graph walk are pure CPU over the whole config, so
         // they run off the LSP event loop.
         let value = crate::rt::spawn_blocking(move || {
-            Self::linked_objects_payload(&sources, &cursors, max_depth, max_nodes)
+            bigip_objects::linked_objects_payload(&sources, &cursors, max_depth, max_nodes)
         })
         .await
         .unwrap_or(None);
         Ok(value)
-    }
-
-    /// One object as the clients model it, at the depth it was reached.
-    ///
-    /// `sourceOrigin` is always null: the clients read the field, but the
-    /// graph does not track how a stanza reached the file, and inventing a
-    /// value would be worse than saying nothing.
-    fn linked_object_node(node: &bigip_conf::graph::ObjectNode, depth: u64) -> serde_json::Value {
-        serde_json::json!({
-            "id": node.node_id,
-            "uri": node.uri,
-            "module": node.module,
-            "objectType": node.object_type,
-            "identifier": node.identifier,
-            "kind": node.kind,
-            "header": node.header,
-            "depth": depth,
-            "sourceOrigin": serde_json::Value::Null,
-            "range": {
-                "start": { "line": node.range.start.line, "character": node.range.start.character },
-                "end": { "line": node.range.end.line, "character": node.range.end.character },
-            },
-        })
-    }
-
-    /// Breadth-first from every root, out to `max_depth` hops and at most
-    /// `max_nodes` objects.
-    ///
-    /// Returns the nodes in the order they were reached and the depth each was
-    /// first reached at. Stopping the walk on `max_nodes`, rather than
-    /// truncating afterwards, is what lets the caller emit only edges whose
-    /// both ends are present.
-    fn walk_linked_objects<'a>(
-        root_ids: &[&'a str],
-        outgoing: &HashMap<&'a str, Vec<&'a bigip_conf::graph::ObjectEdge>>,
-        by_id: &HashMap<&'a str, &'a bigip_conf::graph::ObjectNode>,
-        max_depth: u64,
-        max_nodes: usize,
-    ) -> (Vec<&'a str>, HashMap<&'a str, u64>) {
-        use std::collections::VecDeque;
-
-        let mut depth_of: HashMap<&str, u64> = HashMap::new();
-        let mut order: Vec<&str> = Vec::new();
-        let mut queue: VecDeque<(&str, u64)> = VecDeque::new();
-        for id in root_ids {
-            if depth_of.contains_key(id) {
-                continue;
-            }
-            depth_of.insert(id, 0);
-            order.push(id);
-            queue.push_back((id, 0));
-        }
-        while let Some((id, depth)) = queue.pop_front() {
-            if depth >= max_depth || order.len() >= max_nodes {
-                continue;
-            }
-            for edge in outgoing.get(id).into_iter().flatten() {
-                let target = edge.target_id.as_str();
-                if depth_of.contains_key(target) || !by_id.contains_key(target) {
-                    continue;
-                }
-                if order.len() >= max_nodes {
-                    break;
-                }
-                depth_of.insert(target, depth + 1);
-                order.push(target);
-                queue.push_back((target, depth + 1));
-            }
-        }
-        (order, depth_of)
-    }
-
-    /// The graph walk behind `tcl-lsp.extractLinkedObjects`.
-    fn linked_objects_payload(
-        sources: &[(String, String)],
-        cursors: &[(String, usize)],
-        max_depth: u64,
-        max_nodes: usize,
-    ) -> Option<serde_json::Value> {
-        let ctx = bigip_conf::graph::GraphContext::new();
-        let parsed: Vec<(String, bigip_conf::parser::driver::BigipConfig)> = sources
-            .iter()
-            .map(|(uri, text)| {
-                (
-                    uri.clone(),
-                    bigip_conf::parser::driver::parse_bigip_conf(text, "Common"),
-                )
-            })
-            .collect();
-        let configs: Vec<(String, &bigip_conf::parser::driver::BigipConfig)> =
-            parsed.iter().map(|(u, c)| (u.clone(), c)).collect();
-        let graph = bigip_conf::graph::build_bigip_object_graph(sources, &configs, &ctx);
-
-        let nodes: Vec<&bigip_conf::graph::ObjectNode> = graph
-            .nodes_by_uri
-            .iter()
-            .flat_map(|(_uri, ns)| ns.iter())
-            .collect();
-
-        // The stanza a cursor sits in. The innermost match wins, so a cursor
-        // inside a nested block still names the object that contains it.
-        let root_ids: Vec<&str> = cursors
-            .iter()
-            .filter_map(|(uri, offset)| {
-                nodes
-                    .iter()
-                    .filter(|n| {
-                        &n.uri == uri && *offset >= n.header_start_offset && *offset < n.end_offset
-                    })
-                    .min_by_key(|n| n.end_offset - n.header_start_offset)
-                    .map(|n| n.node_id.as_str())
-            })
-            .collect();
-        let first_root = *root_ids.first()?;
-
-        let mut outgoing: HashMap<&str, Vec<&bigip_conf::graph::ObjectEdge>> = HashMap::new();
-        for edge in &graph.edges {
-            outgoing
-                .entry(edge.source_id.as_str())
-                .or_default()
-                .push(edge);
-        }
-        let by_id: HashMap<&str, &bigip_conf::graph::ObjectNode> =
-            nodes.iter().map(|n| (n.node_id.as_str(), *n)).collect();
-
-        let (order, depth_of) =
-            Self::walk_linked_objects(&root_ids, &outgoing, &by_id, max_depth, max_nodes);
-
-        let node_values: Vec<serde_json::Value> = order
-            .iter()
-            .filter_map(|id| {
-                by_id
-                    .get(id)
-                    .map(|n| Self::linked_object_node(n, depth_of.get(id).copied().unwrap_or(0)))
-            })
-            .collect();
-
-        // Only edges whose both ends survived the walk, so the client never
-        // draws an arrow to a node it was not given.
-        let edge_values: Vec<serde_json::Value> = graph
-            .edges
-            .iter()
-            .filter(|e| {
-                depth_of.contains_key(e.source_id.as_str())
-                    && depth_of.contains_key(e.target_id.as_str())
-            })
-            .map(|e| {
-                serde_json::json!({
-                    "source": e.source_id,
-                    "target": e.target_id,
-                    "viaProperty": e.via_property,
-                    "viaKind": e.via_kind,
-                })
-            })
-            .collect();
-
-        let root = by_id.get(first_root)?;
-        let roots: Vec<serde_json::Value> = root_ids
-            .iter()
-            .filter_map(|id| by_id.get(id))
-            .map(|n| {
-                serde_json::json!({
-                    "id": n.node_id,
-                    "uri": n.uri,
-                    "header": n.header,
-                })
-            })
-            .collect();
-
-        Some(serde_json::json!({
-            "root": root.node_id,
-            "rootUri": root.uri,
-            "rootHeader": root.header,
-            "roots": roots,
-            "maxDepth": max_depth,
-            "maxNodes": max_nodes,
-            "nodes": node_values,
-            "edges": edge_values,
-        }))
     }
 
     /// Assess a live BIG-IP document with arguments `[uri, rules?, complete?]`.
@@ -19188,27 +19103,7 @@ impl Backend {
         }
 
         let value = crate::rt::spawn_blocking(move || {
-            let ctx = bigip_conf::graph::GraphContext::new();
-            let parsed: Vec<(String, bigip_conf::parser::driver::BigipConfig)> = sources
-                .iter()
-                .map(|(uri, text)| {
-                    (
-                        uri.clone(),
-                        bigip_conf::parser::driver::parse_bigip_conf(text, "Common"),
-                    )
-                })
-                .collect();
-            let configs: Vec<(String, &bigip_conf::parser::driver::BigipConfig)> =
-                parsed.iter().map(|(u, c)| (u.clone(), c)).collect();
-            let graph = bigip_conf::graph::build_bigip_object_graph(&sources, &configs, &ctx);
-
-            let mut uri_list: Vec<String> = sources.iter().map(|(u, _)| u.clone()).collect();
-            uri_list.sort();
-            let report = bigip_conf::cleanup::compute_cleanup(&graph, &uri_list, &keep_paths, &[]);
-            // The crate already renders this report in the shape the clients
-            // read, so it is parsed rather than rebuilt field by field.
-            serde_json::from_str::<serde_json::Value>(&bigip_conf::cleanup::report_to_json(&report))
-                .ok()
+            bigip_objects::cleanup_payload(&sources, &keep_paths)
         })
         .await
         .unwrap_or(None);
@@ -24615,6 +24510,7 @@ impl Backend {
             rehoming_gate: Arc::clone(&self.rehoming_gate),
             live_publication_gate: Arc::clone(&self.live_publication_gate),
             class_factory_generation: Arc::clone(&self.class_factory_generation),
+            store: Arc::clone(&self.store),
         };
         let factory_sync = sync_workspace_class_factories(
             &scan_handles,
@@ -25717,6 +25613,52 @@ impl Backend {
             self.live_publication_advanced.notify_waiters();
         }
     }
+
+    async fn reschedule_watched_diagnostics(
+        &self,
+        domain_changed: bool,
+        config_changed: bool,
+        revived_while_open: Vec<Uri>,
+    ) {
+        // A watched (non-open) file's create/change/delete shifts the cross-file
+        // resolution domain *and* `workspace_index` (the always-on W120/W123
+        // workspace-refinement input), but no open document's own edit triggered
+        // it — so a push-diagnostic client would keep stale cross-file results (a
+        // suppressed W123, an arity error sourced from the now-changed file, or a
+        // false W120 the refinement would now resolve via a `source` ancestor)
+        // until the caller is next edited. Reschedule every open document — not
+        // just `crossFileResolution`-enabled ones, since the W120/W123 refinement
+        // is unconditional — so both the cross-file pass and the refinement re-run
+        // against the new domain.
+        if domain_changed {
+            self.reschedule_all_open_documents().await;
+        } else {
+            // The buffer remains authoritative, but any entry proof derived
+            // from its former disk bytes must be refreshed for its sourcers.
+            let modified: Vec<_> = {
+                let docs = self.documents.lock("source_binding_disk_change").await;
+                revived_while_open
+                    .into_iter()
+                    .filter_map(|uri| docs.get(&uri).map(|doc| (uri, doc.dialect.clone())))
+                    .collect()
+            };
+            for (uri, dialect) in modified {
+                self.reschedule_diagnostics(uri, dialect).await;
+            }
+        }
+        // Re-read config.ini / .tcl-lsp.ini and re-apply with full precedence,
+        // then rebuild the package database (libraryPaths may have changed) and
+        // re-run open documents so the new settings take effect immediately.
+        if config_changed {
+            // `tclLsp.specPacks` is part of what was just re-applied, so the
+            // pack set may point somewhere else now.
+            self.reload_spec_packs(ReloadTrigger::Config).await;
+            self.reschedule_all_open_documents().await;
+            // Closed files that carry a badge follow the same reconfigured
+            // disabled-code / master-switch state.
+            self.reschedule_closed_file_diagnostics().await;
+        }
+    }
 }
 
 impl LanguageServer for Backend {
@@ -25855,11 +25797,11 @@ impl LanguageServer for Backend {
     #[cfg(not(target_family = "wasm"))]
     async fn did_save(&self, params: DidSaveTextDocumentParams) {
         let uri = params.text_document.uri;
+        self.invalidate_source_binding_disk_files(std::iter::once(&uri))
+            .await;
         self.schedule_workspace_cache_refresh(std::iter::once(&uri))
             .await;
-        if self.index_write_permission().await.is_none() {
-            return;
-        }
+        let persist = self.index_write_permission().await.is_some();
         let edited = self
             .documents
             .lock("did_save: diagnostic revision")
@@ -25868,12 +25810,14 @@ impl LanguageServer for Backend {
             .filter(|doc| doc.decode_report.is_none() && !doc.outside_index())
             .map(|doc| (doc.revision, doc.dialect.clone()));
         if let Some((revision, dialect)) = edited {
-            self.diag_slots
-                .lock()
-                .await
-                .entry(uri.clone())
-                .or_default()
-                .saved_revision = Some(revision);
+            if persist {
+                self.diag_slots
+                    .lock()
+                    .await
+                    .entry(uri.clone())
+                    .or_default()
+                    .saved_revision = Some(revision);
+            }
             self.schedule_diagnostics(uri, dialect).await;
         }
     }
@@ -26435,10 +26379,15 @@ impl LanguageServer for Backend {
         }
         // Apply the orphan marks before any re-analysis is scheduled, so the
         // publish path (which consults the flag under the `documents` lock)
-        // cannot re-add a just-retired path.
+        // cannot re-add a just-retired path. Publish those marks before
+        // waiting on the database lock to invalidate source proof.
         let (revived_publications, deleted_revisions) = self
             .update_watched_open_paths(&deleted_while_open, &revived_while_open)
             .await;
+        self.invalidate_source_binding_disk_files(
+            deleted.iter().chain(&changed).chain(&revived_while_open),
+        )
+        .await;
         if !sidecar_dirs.is_empty() {
             changed.extend(
                 self.closed_sidecar_dependants(&sidecar_dirs, &deleted)
@@ -26505,31 +26454,12 @@ impl LanguageServer for Backend {
         drop(scan_guard);
         self.refresh_watched_badges(&closed_badge_clear, &closed_badge_refresh)
             .await;
-        // A watched (non-open) file's create/change/delete shifts the cross-file
-        // resolution domain *and* `workspace_index` (the always-on W120/W123
-        // workspace-refinement input), but no open document's own edit triggered
-        // it — so a push-diagnostic client would keep stale cross-file results (a
-        // suppressed W123, an arity error sourced from the now-changed file, or a
-        // false W120 the refinement would now resolve via a `source` ancestor)
-        // until the caller is next edited. Reschedule every open document — not
-        // just `crossFileResolution`-enabled ones, since the W120/W123 refinement
-        // is unconditional — so both the cross-file pass and the refinement re-run
-        // against the new domain.
-        if domain_changed || package_changed {
-            self.reschedule_all_open_documents().await;
-        }
-        // Re-read config.ini / .tcl-lsp.ini and re-apply with full precedence,
-        // then rebuild the package database (libraryPaths may have changed) and
-        // re-run open documents so the new settings take effect immediately.
-        if config_changed {
-            // `tclLsp.specPacks` is part of what was just re-applied, so the
-            // pack set may point somewhere else now.
-            self.reload_spec_packs(ReloadTrigger::Config).await;
-            self.reschedule_all_open_documents().await;
-            // Closed files that carry a badge follow the same reconfigured
-            // disabled-code / master-switch state.
-            self.reschedule_closed_file_diagnostics().await;
-        }
+        self.reschedule_watched_diagnostics(
+            domain_changed || package_changed,
+            config_changed,
+            revived_while_open,
+        )
+        .await;
     }
 
     async fn will_save_wait_until(
@@ -39259,17 +39189,27 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn substitution_completion_retries_a_pending_salsa_write() {
-        use salsa::Database as _;
+        assert_substitution_completion_retries_pending_write(false).await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn substitution_completion_retries_a_peer_cancelled_by_pending_write() {
+        assert_substitution_completion_retries_pending_write(true).await;
+    }
+
+    async fn assert_substitution_completion_retries_pending_write(peer_owns_analysis: bool) {
         use std::sync::atomic::{AtomicUsize, Ordering};
         use std::time::Duration;
 
         let timeout = Duration::from_secs(30);
         let read_started = Arc::new(tokio::sync::Notify::new());
+        let waiting_for_peer = Arc::new(tokio::sync::Notify::new());
         let (pending_write, release_reader) = std::sync::mpsc::channel();
         let release_reader = std::sync::Mutex::new(release_reader);
         let analyses = Arc::new(AtomicUsize::new(0));
         let db = tcl_lsp_db::TclDatabase::with_salsa_events({
             let read_started = Arc::clone(&read_started);
+            let waiting_for_peer = Arc::clone(&waiting_for_peer);
             let analyses = Arc::clone(&analyses);
             move |event| match event.kind {
                 salsa::EventKind::WillExecute { database_key }
@@ -39282,6 +39222,11 @@ mod tests {
                         .unwrap()
                         .recv_timeout(timeout)
                         .expect("the writer must raise Salsa's cancellation flag");
+                }
+                salsa::EventKind::WillBlockOn { database_key, .. }
+                    if format!("{database_key:?}").contains("file_analysis_incremental") =>
+                {
+                    waiting_for_peer.notify_one();
                 }
                 // Salsa emits this event after setting its flag and before
                 // waiting for the completion snapshot to drop.
@@ -39305,20 +39250,14 @@ mod tests {
             .db_set_source(&uri, source, dialect.to_owned())
             .await;
         let params = substitution_completion_params(uri, 1, 18);
-        let request = crate::rt::spawn({
-            let backend = Arc::clone(&backend);
-            let params = params.clone();
-            async move { backend.completion(params).await.unwrap().unwrap() }
-        });
-        crate::rt::timeout(timeout, read_started.notified())
-            .await
-            .expect("completion must reach incremental analysis");
-        backend
-            .db
-            .lock()
-            .await
-            .synthetic_write(salsa::Durability::LOW);
-        let first = crate::rt::timeout(timeout, request).await.unwrap().unwrap();
+        let first = complete_during_salsa_write(
+            &backend,
+            &params,
+            &read_started,
+            peer_owns_analysis.then_some(waiting_for_peer.as_ref()),
+            timeout,
+        )
+        .await;
         let CompletionResponse::Array(items) = &first else {
             panic!("expected completion items, got {first:?}");
         };
@@ -39336,6 +39275,46 @@ mod tests {
             analyses.load(Ordering::Relaxed),
             analyses_before_warm_completion
         );
+    }
+
+    async fn complete_during_salsa_write(
+        backend: &Arc<Backend>,
+        params: &CompletionParams,
+        read_started: &tokio::sync::Notify,
+        waiting_for_peer: Option<&tokio::sync::Notify>,
+        timeout: std::time::Duration,
+    ) -> CompletionResponse {
+        use salsa::Database as _;
+
+        let owner = if waiting_for_peer.is_some() {
+            let owner = backend
+                .db_file_analysis_handle(&params.text_document_position.text_document.uri)
+                .await
+                .unwrap();
+            crate::rt::timeout(timeout, read_started.notified())
+                .await
+                .expect("the peer must own the analysis before completion requests it");
+            Some(owner)
+        } else {
+            None
+        };
+        let request = crate::rt::spawn({
+            let backend = Arc::clone(backend);
+            let params = params.to_owned();
+            async move { backend.completion(params).await.unwrap().unwrap() }
+        });
+        crate::rt::timeout(timeout, waiting_for_peer.unwrap_or(read_started).notified())
+            .await
+            .expect("completion must reach incremental analysis");
+        backend
+            .db
+            .lock()
+            .await
+            .synthetic_write(salsa::Durability::LOW);
+        if let Some(owner) = owner {
+            assert!(owner.await.unwrap().is_none(), "the peer must be cancelled");
+        }
+        crate::rt::timeout(timeout, request).await.unwrap().unwrap()
     }
 
     /// The inline closed-file republish must not memoise the deep compiler
@@ -40290,6 +40269,7 @@ mod tests {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
 
         let first = sync_cross_file_evidence(&handles).await;
@@ -40366,6 +40346,7 @@ mod tests {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
         let captured = capture_cross_file_evidence_snapshot(&handles)
             .await
@@ -40409,6 +40390,7 @@ mod tests {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
         let initial = sync_cross_file_evidence(&handles).await;
         assert!(initial.changed.contains(&main));
@@ -40468,6 +40450,7 @@ mod tests {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
         let slots = Arc::new(Mutex::new(HashMap::from([(
             uri.clone(),
@@ -40510,6 +40493,7 @@ mod tests {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
         assert!(
             sync_cross_file_evidence(&handles)
@@ -40573,6 +40557,7 @@ mod tests {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
         assert!(
             sync_cross_file_evidence(&handles)
@@ -40596,7 +40581,13 @@ mod tests {
         let changed = apply_cross_file_evidence_if_current(
             &handles,
             captured_revision,
-            vec![(lib.clone(), lib_file, stale_want, false)],
+            vec![CrossFileEvidenceUpdate {
+                uri: lib.clone(),
+                file: lib_file,
+                call_sites: stale_want,
+                source_bindings: None,
+                requires_self_refresh: false,
+            }],
         )
         .await;
         assert!(
@@ -40647,6 +40638,7 @@ mod tests {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
 
         let database = backend.db.lock().await;
@@ -40733,6 +40725,7 @@ mod tests {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
 
         let publication = backend.live_publication_gate.lock().await;
@@ -41185,10 +41178,12 @@ mod tests {
             }),
         };
         // `did_change_configuration` ends by pulling config from the client,
-        // which errors fast against the test's detached socket; the timeout is
-        // a backstop so a future transport change can't hang the suite.
+        // which errors fast against the test's detached socket, then loading
+        // the bundled packs, which takes seconds in an unoptimised build. The
+        // timeout is a backstop so a future transport change can't hang the
+        // suite.
         crate::rt::timeout(
-            std::time::Duration::from_secs(10),
+            std::time::Duration::from_secs(60),
             backend.did_change_configuration(params),
         )
         .await
@@ -43637,6 +43632,7 @@ proc p {} {
             rehoming_gate: Arc::clone(&backend.rehoming_gate),
             live_publication_gate: Arc::clone(&backend.live_publication_gate),
             class_factory_generation: Arc::clone(&backend.class_factory_generation),
+            store: Arc::clone(&backend.store),
         };
         let (revision, file, factories) = {
             let db = backend.db.lock().await;

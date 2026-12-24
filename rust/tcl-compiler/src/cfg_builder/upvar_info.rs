@@ -110,6 +110,16 @@ use crate::command_binding::{
 use crate::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
 use crate::signature_scan::arity::is_variadic_formal_name;
 
+/// Where a procedure first certainly leaves.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum FirstExit {
+    /// Past a command that may write to the caller, or at its end.
+    #[default]
+    AfterWrites,
+    /// Before any: `proc p n {upvar 1 $n v; error no; set v 1}`.
+    BeforeWrites,
+}
+
 /// Per-proc summary of every `upvar` declaration in the body.
 ///
 /// `literal_targets` /
@@ -142,6 +152,10 @@ pub struct UpvarInfo {
     /// [`Self::caller_side_defs`] under-approximates and the call site must
     /// widen to an opaque caller-frame clobber instead of trusting it.
     pub has_unresolvable_caller_target: bool,
+    /// Where the body first leaves at a command that never completes.
+    /// The effects are still summarised, since the command may be rebound;
+    /// only the read-before-set verdict asks.
+    pub first_exit: FirstExit,
     /// Literal caller-frame names the proc may write with **no nameable
     /// local alias** to key on: an `uplevel` script that runs in the
     /// caller's frame (`uplevel 1 {set n 1}`, `uplevel 1 [list ::set n 1]`),
@@ -355,8 +369,10 @@ impl UpvarInfo {
         crate::dynamic_names::DynamicNameBarrier {
             writes: self.caller_frame_unspelled_writes()
                 || self.caller_frame_spelled_writes == SpelledCallerWrites::UnlessShadowed,
-            destroys: self.caller_frame_opaque_reads,
-            reads: self.caller_frame_opaque_reads,
+            // A link to a caller name the summary cannot place reads and
+            // unsets it as freely as it writes it: `upvar 1 $v x; return $x`.
+            destroys: self.caller_frame_opaque_reads || self.has_unresolvable_caller_target,
+            reads: self.caller_frame_opaque_reads || self.has_unresolvable_caller_target,
         }
     }
 
@@ -640,6 +656,63 @@ pub(super) fn collect_upvar_targets_with_bindings(
     )
 }
 
+/// Whether `procedure` is [`FirstExit::BeforeWrites`], whose statement `leaves` where
+/// it never completes normally.
+pub(super) fn leaves_before_writing(
+    procedure: &crate::ir::Procedure,
+    registry: &CommandRegistry,
+    leaves: impl Fn(&Statement) -> bool,
+) -> bool {
+    use tcl_registry::Traits;
+    let statements = &procedure.body.statements;
+    let Some(at) = statements.iter().position(leaves) else {
+        return false;
+    };
+    let traits = |command: &str| registry.get(command).map(|spec| spec.traits);
+    let runs_no_script = |command: &str| {
+        traits(command).is_some_and(|traits| !traits.contains(Traits::CREATES_BARRIER))
+    };
+    let mut aliases: Vec<&String> = Vec::new();
+    let mut writers = Script::default();
+    for statement in &statements[..at] {
+        match statement {
+            Statement::Call { command, args, .. } | Statement::Barrier { command, args, .. } => {
+                if traits(command)
+                    .is_some_and(|traits| traits.contains(Traits::CREATES_SCOPE_ALIAS))
+                {
+                    aliases.extend(args);
+                } else if runs_no_script(command) {
+                    writers.statements.push(statement.clone());
+                } else {
+                    return false;
+                }
+            }
+            Statement::AssignConst { .. }
+            | Statement::AssignExpr { .. }
+            | Statement::AssignValue { .. }
+            | Statement::Incr { .. } => writers.statements.push(statement.clone()),
+            _ => return false,
+        }
+        let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
+        let known = |words: &Vec<_>| {
+            words
+                .first()
+                .is_some_and(|head: &crate::ir_helpers::CommandWord| {
+                    !head.substituted && !head.expanded && runs_no_script(&head.text)
+                })
+        };
+        if embedded.opaque || !embedded.all_commands().all(known) {
+            return false;
+        }
+    }
+    let mut written = BTreeSet::new();
+    crate::ssa::nested_writes(&writers, registry, &mut written);
+    written.iter().all(|name| {
+        let base = crate::naming::split_element_ref(name).map_or(name.as_str(), |(base, _)| base);
+        !base.contains(['$', '[', ':']) && !aliases.iter().any(|alias| *alias == base)
+    })
+}
+
 fn collect_upvar_targets_inner(
     body: &Script,
     params: &[String],
@@ -854,6 +927,20 @@ fn walk_script(
     }
 }
 
+/// Whether `command` replaces the frame it runs in (`tailcall`).
+fn replaces_frame(registry: &CommandRegistry, command: &str) -> bool {
+    registry
+        .invocation_traits(command, &[], registry.own_surface_query())
+        .contains(tcl_registry::Traits::REPLACES_FRAME)
+}
+
+/// The replacement command executes in the caller's frame. Its frame
+/// selections can read, write or link cells in any ancestor of that frame.
+fn widen_for_frame_replacement(info: &mut UpvarInfo) {
+    widen_beyond_caller(info, FrameLevel::Dynamic);
+    info.caller_frame_opaque_reads = true;
+}
+
 #[allow(clippy::too_many_lines)] // One exhaustive IR walk keeps frame-context transitions coupled.
 fn walk_stmt(
     stmt: &Statement,
@@ -890,6 +977,9 @@ fn walk_stmt(
                 // consulting the source head would drop a leading frame level
                 // or miss the effect entirely.
                 for invocation in bindings.resolve_statement(stmt, registry, namespace) {
+                    if replaces_frame(registry, &invocation.facts.canonical_command) {
+                        widen_for_frame_replacement(info);
+                    }
                     let Some(spec) = invocation.facts.frame_effect else {
                         continue;
                     };
@@ -928,6 +1018,9 @@ fn walk_stmt(
                     info.caller_frame_opaque_reads = true;
                 }
                 return;
+            }
+            if replaces_frame(registry, command) {
+                widen_for_frame_replacement(info);
             }
             match registry.frame_effect(command) {
                 Some(spec) if spec.layout == FrameArgLayout::AliasPairs => {
@@ -1165,6 +1258,8 @@ fn record_embedded_frame_effects(
             bindings.for_each_resolved_command_words(words, namespace, |target, invocation| {
                 if !target.registry_backed {
                     record_plain_call(&target.command, info);
+                } else if replaces_frame(registry, &target.command) {
+                    widen_for_frame_replacement(info);
                 } else if registry
                     .frame_effect(&target.command)
                     .is_some_and(|spec| spec.layout == FrameArgLayout::AliasPairs)
@@ -1178,6 +1273,8 @@ fn record_embedded_frame_effects(
                     record_embedded_alias(invocation, &written, params, registry, info);
                 }
             });
+        } else if replaces_frame(registry, command) {
+            widen_for_frame_replacement(info);
         } else if registry
             .frame_effect(command)
             .is_some_and(|spec| spec.layout == FrameArgLayout::AliasPairs)
@@ -1935,12 +2032,13 @@ fn record_nested_upframe_effects(
         info.caller_frame_opaque_reads = true;
         return;
     }
+    let execution_namespace = ExecutionNamespace::RuntimeSelected;
     for stmt in &script.statements {
         if !stmt.is_executable_invocation() {
             continue;
         }
+        record_selected_frame_substitutions(stmt, registry, bindings, &execution_namespace, info);
         if let Statement::Call { command, .. } | Statement::Barrier { command, .. } = stmt {
-            let execution_namespace = ExecutionNamespace::RuntimeSelected;
             if let Some(bindings) = bindings
                 && let Some(command_namespace) = execution_namespace.for_head(command)
             {
@@ -1950,6 +2048,9 @@ fn record_nested_upframe_effects(
                 // prefix, then compose its selection from the caller frame in
                 // which this enclosing body already executes.
                 for invocation in bindings.resolve_statement(stmt, registry, command_namespace) {
+                    if replaces_frame(registry, &invocation.facts.canonical_command) {
+                        widen_for_frame_replacement(info);
+                    }
                     record_resolved_frame_body(
                         &invocation,
                         FrameLevel::DEFAULT,
@@ -1962,6 +2063,8 @@ fn record_nested_upframe_effects(
                         depth + 1,
                     );
                 }
+            } else if relative_frame_replacement(command, registry, bindings) {
+                widen_for_frame_replacement(info);
             }
         }
         match stmt {
@@ -2013,6 +2116,48 @@ fn record_nested_upframe_effects(
             }
         }
     }
+}
+
+fn record_selected_frame_substitutions(
+    stmt: &Statement,
+    registry: &CommandRegistry,
+    bindings: Option<&ModuleCommandBindings>,
+    namespace: &ExecutionNamespace,
+    info: &mut UpvarInfo,
+) {
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+    for words in embedded.all_commands() {
+        let Some(head) = words
+            .first()
+            .and_then(crate::ir_helpers::CommandWord::literal)
+        else {
+            continue;
+        };
+        if let Some(bindings) = bindings
+            && let Some(command_namespace) = namespace.for_head(head)
+        {
+            bindings.for_each_resolved_command_words(words, command_namespace, |target, _| {
+                if target.registry_backed && replaces_frame(registry, &target.command) {
+                    widen_for_frame_replacement(info);
+                }
+            });
+        } else if relative_frame_replacement(head, registry, bindings) {
+            widen_for_frame_replacement(info);
+        }
+    }
+}
+
+fn relative_frame_replacement(
+    head: &str,
+    registry: &CommandRegistry,
+    bindings: Option<&ModuleCommandBindings>,
+) -> bool {
+    replaces_frame(registry, head)
+        || bindings.is_some_and(|bindings| {
+            bindings.any_runtime_selected_registry_target(head, |command| {
+                replaces_frame(registry, command)
+            })
+        })
 }
 
 /// Read a `[list CMD ARG…]` body word, recording the caller-frame names the

@@ -1462,7 +1462,7 @@ check-all: ## Full lint + typecheck: TypeScript (extension, spec studio) + edito
 	@echo "==> check-all: PASSED"
 
 .PHONY: ensure-bigip-control-rs
-ensure-bigip-control-rs: ## Fetch the tagged BIG-IP Rust dependencies
+ensure-bigip-control-rs: ## Fetch the pinned BIG-IP Rust dependencies
 	@bash "$(ROOT)scripts/dev/sync-bigip-control-rs.sh"
 
 ensure-test-deps: ensure-bigip-control-rs ## Install optional host test deps for the host platform

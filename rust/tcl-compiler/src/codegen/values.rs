@@ -131,9 +131,7 @@ impl CodegenCtx<'_> {
             self.place_label(&end);
             return true;
         }
-        // Inline [list {*}$a {*}$b] → load a, load b, listConcat. tclsh 9.0
-        // compiles two-list expansion as a specialised listConcat opcode
-        // rather than a generic `list` invoke.
+        // Tcl 8.6 and later can compile [list {*}$a {*}$b] to listConcat.
         if self.try_list_expand_concat(value) {
             return true;
         }
@@ -235,14 +233,13 @@ impl CodegenCtx<'_> {
 
     /// Decode a literal word's escapes. Preserve the source spelling for the
     /// VM if the decoded Tcl text cannot be stored in the Rust literal table.
-    pub(super) fn push_escaped_word(&mut self, source: &str, exact: bool) {
+    ///
+    /// The decoded text is the word's value, so a `$` or `[` an escape
+    /// produced is data and is never substituted again.
+    pub(super) fn push_escaped_word(&mut self, source: &str) {
         let bytes = tcl_syntax::backslash::decode_value_bytes(source.as_bytes(), self.escapes);
         if let Ok(value) = std::str::from_utf8(&bytes) {
-            if exact {
-                self.push_lit_exact(value);
-            } else {
-                self.push_word_value(value);
-            }
+            self.push_lit_exact(value);
         } else {
             self.push_lit_exact(source);
             self.instructions
@@ -449,7 +446,14 @@ impl CodegenCtx<'_> {
             self.load_var(var);
         } else if has_unescaped_subst(elem)
             && let Some(parts) = super::helpers::parse_subst_template(elem, self.word_config())
-            && parts.len() > 1
+            && (parts.len() > 1
+                || matches!(
+                    parts.as_slice(),
+                    [
+                        super::helpers::SubstPart::Lit(_)
+                            | super::helpers::SubstPart::EscapedLit(_)
+                    ]
+                ))
         {
             // Composite key with an embedded substitution (`-$opt`, `x$item`,
             // `${item}suf`, `$a([f])`): build the index string at compile time
@@ -462,18 +466,20 @@ impl CodegenCtx<'_> {
                     // see the finished-key arms below.
                     super::helpers::SubstPart::Lit(text) => self.push_lit_exact(text),
                     super::helpers::SubstPart::EscapedLit(text) => {
-                        self.push_escaped_word(text, true);
+                        self.push_escaped_word(text);
                     }
                     super::helpers::SubstPart::Cmd(cmd) => self.emit_inline_cmd_subst(cmd),
                     super::helpers::SubstPart::Var(name) => self.load_var(name),
                 }
             }
-            self.emit(
-                Op::STR_CONCAT1,
-                vec![Operand::Imm(
-                    i32::try_from(parts.len()).expect("array-key part count fits in i32"),
-                )],
-            );
+            if parts.len() > 1 {
+                self.emit(
+                    Op::STR_CONCAT1,
+                    vec![Operand::Imm(
+                        i32::try_from(parts.len()).expect("array-key part count fits in i32"),
+                    )],
+                );
+            }
         } else if has_unescaped_subst(elem) {
             // A live `$` / `[` the template parser left whole (`a([f])`): only
             // the VM’s runtime word substitution can resolve it, so this is the
@@ -733,9 +739,9 @@ impl CodegenCtx<'_> {
 
     /// Push the `incr` target's name halves. A resolved name / array base is a
     /// finished literal and goes out verbatim (see
-    /// [`push_var_ref`](CodegenCtx::push_var_ref)); an element key keeps the
-    /// substituting `push_lit` path until `key_is_literal` says it is finished
-    /// too.
+    /// [`push_var_ref`](CodegenCtx::push_var_ref)); an element key is built by
+    /// [`push_array_key`](CodegenCtx::push_array_key) unless `key_is_literal`
+    /// says it is finished too.
     fn push_incr_target(&mut self, name: &str, key_is_literal: bool) {
         match split_array_ref(name) {
             Some((base, elem)) => {
@@ -743,7 +749,7 @@ impl CodegenCtx<'_> {
                 if key_is_literal {
                     self.push_lit_exact(elem);
                 } else {
-                    self.push_lit(elem);
+                    self.push_array_key(elem);
                 }
             }
             None => self.push_lit_exact(name),
@@ -817,7 +823,7 @@ impl CodegenCtx<'_> {
     /// ```
     ///
     /// So the halves are pushed separately — the resolved base verbatim, the
-    /// live key through the substituting path — and joined into the one word
+    /// live key as [`push_array_key`](Self::push_array_key) builds it — and joined into the one word
     /// the command takes. A fully resolved name (the scalar case, and any
     /// braced or escape-only target) is a single verbatim push as before.
     fn invoke_incr_fallback(
@@ -832,7 +838,7 @@ impl CodegenCtx<'_> {
             Some((base, elem)) if !key_is_literal => {
                 self.push_lit_exact(base);
                 self.push_lit_exact("(");
-                self.push_lit(elem);
+                self.push_array_key(elem);
                 self.push_lit_exact(")");
                 self.emit(Op::STR_CONCAT1, vec![Operand::Imm(4)]);
             }

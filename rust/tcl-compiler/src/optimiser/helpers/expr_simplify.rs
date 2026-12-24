@@ -112,14 +112,22 @@ pub type NumericCtx<'a> = Option<&'a OperandTypes>;
 /// **every** SSA version of it is a known numeric (resp. integer) type. A name
 /// absent from a set is treated as not provably that type, so the corresponding
 /// identity is kept. Using the function-level join (all versions must agree) is
-/// a sound over-approximation of the proper per-use check.
+/// a sound over-approximation of the proper per-use check. A name some read may
+/// find without a value (`unset a`, or a branch that never set it) is in
+/// neither set: that read raises.
 #[must_use]
 pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
     use std::collections::HashMap;
     // symbol → (all-versions-numeric, all-versions-integer).
     let mut acc: HashMap<crate::ssa::Symbol, (bool, bool)> = HashMap::new();
+    // NaN is typed as a double, and a copy of it is too.
+    let holds_nan = fu.sccp.values.values().any(|value| {
+        matches!(value, crate::analyses::LatticeValue::Const(constant)
+            if super::literals::format_constant(constant)
+                .is_some_and(|text| is_nan_string_in_any_release(&text)))
+    });
     for ((sym, _ver), lattice) in fu.types.iter() {
-        let is_num = lattice_is_numeric(lattice);
+        let is_num = lattice_is_numeric(lattice) && (!holds_nan || lattice_is_integer(lattice));
         let is_int = lattice_is_integer(lattice);
         acc.entry(*sym)
             .and_modify(|v| {
@@ -129,6 +137,12 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
             .or_insert((is_num, is_int));
     }
     let mut out = OperandTypes::default();
+    if fu.dynamic_names.destroys {
+        return out;
+    }
+    for symbol in read_without_a_value(fu) {
+        acc.remove(&symbol);
+    }
     for (sym, (is_num, is_int)) in acc {
         let name = fu.ssa.var_name(sym).to_owned();
         if is_num {
@@ -139,6 +153,57 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
         }
     }
     out
+}
+
+/// The variables an executed read may find with no typed value: what `unset`
+/// leaves, or the version at entry, directly or through a phi.
+fn read_without_a_value(fu: &FunctionUnit) -> HashSet<crate::ssa::Symbol> {
+    use crate::def_use::UseKind;
+
+    let phis: std::collections::HashMap<_, _> = fu
+        .ssa
+        .blocks
+        .iter()
+        .flat_map(|(&block, ssa)| {
+            ssa.phis
+                .iter()
+                .map(move |phi| ((phi.name, phi.version), (block, phi)))
+        })
+        .collect();
+    let mut pending: Vec<_> = fu
+        .def_use
+        .chains
+        .values()
+        .filter(|chain| {
+            chain
+                .uses
+                .iter()
+                .any(|site| matches!(site.kind, UseKind::Operand | UseKind::Terminator))
+        })
+        .filter_map(|chain| Some((fu.ssa.var_symbol(&chain.key.0)?, chain.key.1)))
+        .collect();
+    let mut seen = HashSet::new();
+    let mut missing = HashSet::new();
+    while let Some(key) = pending.pop() {
+        if !seen.insert(key) {
+            continue;
+        }
+        if let Some((block, phi)) = phis.get(&key) {
+            pending.extend(
+                phi.incoming
+                    .iter()
+                    .filter(|(from, _)| fu.sccp.executable_edges.contains(&(**from, *block)))
+                    .map(|(_, &version)| (phi.name, version)),
+            );
+        } else if fu
+            .types
+            .get(&key)
+            .is_none_or(|t| t.kind() == TypeKind::Unknown)
+        {
+            missing.insert(key.0);
+        }
+    }
+    missing
 }
 
 /// Whether a type-lattice element is a known numeric Tcl type.
@@ -159,17 +224,18 @@ fn lattice_is_integer(t: &TypeLattice) -> bool {
 }
 
 /// Whether `node` is provably numeric for `expr` arithmetic — so dropping it
-/// from an identity rewrite cannot hide Tcl's numeric-coercion error.
+/// from an identity rewrite cannot hide Tcl's numeric-coercion error. NaN is
+/// not: arithmetic on it, or a boolean test of it, raises.
 /// With no type context (`None`) every node is assumed numeric.
 fn node_provably_numeric(node: &ExprNode, numeric: NumericCtx<'_>) -> bool {
     let Some(ctx) = numeric else {
         return true;
     };
     match node {
-        ExprNode::Literal { .. } => true,
-        ExprNode::String { text, .. } => {
-            fixed_operand_text(text).is_some_and(is_numeric_string_in_every_release)
-        }
+        ExprNode::Literal { text, .. } => !is_nan_string_in_any_release(text),
+        ExprNode::String { text, .. } => fixed_operand_text(text).is_some_and(|value| {
+            is_numeric_string_in_every_release(value) && !is_nan_string_in_any_release(value)
+        }),
         ExprNode::Var { name, .. } => ctx.numeric.contains(name.as_str()),
         _ => false,
     }
@@ -426,40 +492,83 @@ pub fn try_fold_expr_with_constants<S: std::hash::BuildHasher>(
 
 // Landed: try_unwrap_expr_in_expr (O115 — redundant nested expr)
 
-/// Detect and strip a redundant `[expr {…}]` wrapper in
-/// expression context. Returns the inner expression text when the
-/// whole input is of the form `[expr {body}]` or `[expr body]`;
-/// otherwise `None`.
+/// The script of the command substitution `word` and its command, when that
+/// is all `word` is and all it runs.
+fn sole_command<'w>(
+    word: &'w str,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> Option<(&'w str, crate::segmenter::SegmentedCommand)> {
+    use tcl_lexer::TokenType;
+
+    let config = tcl_lexer::LexerConfig::for_profile(dialect);
+    let tokens = tcl_lexer::Lexer::with_config(word, config)
+        .tokenise_all()
+        .ok()?;
+    let mut words = tokens
+        .iter()
+        .filter(|token| !matches!(token.kind, TokenType::Sep | TokenType::Eol | TokenType::Eof));
+    if words.next()?.kind != TokenType::Cmd || words.next().is_some() {
+        return None;
+    }
+    let script = word.strip_prefix('[')?.strip_suffix(']')?;
+    let mut commands = crate::segmenter::segment_commands_with_offset_and_config(script, 0, config);
+    let command = commands.pop()?;
+    (commands.is_empty() && !command.is_partial && command.expand_word.is_none())
+        .then_some((script, command))
+}
+
+/// The expression the command substitution `word` evaluates when it is one
+/// `[expr …]` whose words are all literal, so the text is parsed as written.
 ///
-/// The unwrap is sound because in *expression* context Tcl already
-/// re-evaluates the text via `expr`, so the inner `[expr {…}]`
-/// runs the evaluator twice on the same body. Branch folding
-/// reports this as **O115**.
+/// `[expr {A}] - [expr {B}]` and `[expr {A}; f]` also start with `[expr` and
+/// end with `]`, and only the lexer says which brackets match (#3303). An
+/// operand `expr` substitutes before it parses (`[expr $x]`, `[expr "$x + 1"]`)
+/// is not that text: with `x` holding `1 + 2` it is a sum, while `$x` in a
+/// braced expression is a string.
 #[must_use]
-pub fn try_unwrap_expr_in_expr(expr_text: &str) -> Option<String> {
-    let s = expr_text.trim();
-    let inner = s
-        .strip_prefix('[')
-        .and_then(|rest| rest.strip_suffix(']'))?;
-    let inner = inner.trim();
-    let rest = inner.strip_prefix("expr")?;
-    // Must have a word boundary after "expr".
-    let rest_first = rest.chars().next()?;
-    if !(rest_first.is_whitespace() || rest_first == '{' || rest_first == '"') {
+pub fn sole_expr_body(
+    word: &str,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> Option<String> {
+    use tcl_lexer::TokenType;
+
+    let (_, command) = sole_command(word, dialect)?;
+    // registry-axis-ok: irreducible — O115 unwraps `expr`'s own argument, whose text is the expression around it; until never
+    if command.name() != "expr" {
         return None;
     }
-    let rest = rest.trim_start();
-    // Body can be braced, quoted, or bare.
-    let body = if let Some(inside) = rest.strip_prefix('{').and_then(|r| r.strip_suffix('}')) {
-        inside.trim().to_owned()
-    } else if let Some(inside) = rest.strip_prefix('"').and_then(|r| r.strip_suffix('"')) {
-        inside.trim().to_owned()
-    } else {
-        rest.trim().to_owned()
-    };
-    if body.is_empty() || body == s {
-        return None;
-    }
+    let literal = command
+        .argv
+        .iter()
+        .zip(&command.single_token_word)
+        .zip(&command.texts)
+        .skip(1)
+        .all(|((token, single), text)| {
+            *single
+                && match token.kind {
+                    TokenType::Str => true,
+                    TokenType::Esc => !text.contains('\\'),
+                    _ => false,
+                }
+        });
+    let body = command.args().join(" ");
+    (literal && !body.trim().is_empty()).then(|| body.trim().to_owned())
+}
+
+/// The expression inside a redundant `[expr {…}]` in expression context, or
+/// `None` when `expr_text` is anything else.
+///
+/// The unwrap is sound because an expression evaluates `[expr {A}]` to the
+/// value of `A`, which is what evaluating `A` in place gives. Reported as
+/// **O115**. The caller writes the result inside braces, so an expression
+/// whose braces do not balance there is left alone.
+#[must_use]
+pub fn try_unwrap_expr_in_expr(
+    expr_text: &str,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> Option<String> {
+    let body = sole_expr_body(expr_text.trim(), dialect)?;
+    tcl_syntax::word_rules::whole_braced_word(&format!("{{{body}}}"))?;
     Some(body)
 }
 
@@ -482,9 +591,9 @@ pub struct SubstitutionResult {
 /// keep the resulting text valid as an `expr` body. Returns the
 /// new text plus book-keeping.
 ///
-/// Numeric literals (parseable as integer or float) are
-/// substituted verbatim; anything else is wrapped in `"…"` with
-/// backslashes and quotes escaped.
+/// A number is substituted verbatim where an expression reads it back as the
+/// same text ([`is_operand_as_written`]); anything else is a `"…"` operand
+/// ([`quoted_text`](super::literals::quoted_text)).
 #[must_use]
 pub fn substitute_expr_constants<S: std::hash::BuildHasher>(
     expr: &str,
@@ -512,11 +621,10 @@ pub fn substitute_expr_constants<S: std::hash::BuildHasher>(
         if tok.kind == ExprTokenType::Variable {
             let name = normalise_var_name(&tok.text).to_owned();
             if let Some(value) = constants.get(&name) {
-                if is_numeric_literal(value) {
+                if is_operand_as_written(value) {
                     pieces.push(value.clone());
                 } else {
-                    let escaped = value.replace('\\', r"\\").replace('"', "\\\"");
-                    pieces.push(format!("\"{escaped}\""));
+                    pieces.push(format!("\"{}\"", super::literals::quoted_text(value)));
                 }
                 changed = true;
                 substituted.insert(name);
@@ -545,8 +653,19 @@ pub fn substitute_expr_constants<S: std::hash::BuildHasher>(
 /// substituting a constant into `expr` text. Delegates to
 /// [`is_numeric_string`] — the same Tcl-number grammar, not a locally
 /// re-implemented Rust-`str::parse` approximation.
-fn is_numeric_literal(text: &str) -> bool {
+#[must_use]
+pub fn is_numeric_literal(text: &str) -> bool {
     is_numeric_string_in_every_release(text)
+}
+
+/// Whether `value` written bare in an expression is the operand `value`.
+/// Spaces around a number are lost there, and a sign is an operator: `-0x10`
+/// is the number -16, which no longer `eq`s `-0x10`.
+fn is_operand_as_written(value: &str) -> bool {
+    if value.starts_with(['-', '+']) {
+        return value.parse::<i64>().is_ok_and(|n| n.to_string() == value);
+    }
+    is_numeric_literal(value) && value.trim() == value
 }
 
 // instcombine / strength-reduce / strlen / streq
@@ -628,10 +747,20 @@ fn simplify_node_once(
     let lowered = match node {
         ExprNode::Binary { op, left, right } => {
             let child_bool = matches!(op, BinOp::And | BinOp::Or | BinOp::WordAnd | BinOp::WordOr);
+            let child = |operand: &ExprNode, other: &ExprNode| {
+                let simplified = simplify_node_once(operand, child_bool, numeric, depth + 1);
+                if op_reads_spelling(*op, other, numeric)
+                    && drops_the_computation(operand, &simplified)
+                {
+                    operand.clone()
+                } else {
+                    simplified
+                }
+            };
             ExprNode::Binary {
                 op: *op,
-                left: Box::new(simplify_node_once(left, child_bool, numeric, depth + 1)),
-                right: Box::new(simplify_node_once(right, child_bool, numeric, depth + 1)),
+                left: Box::new(child(left, right)),
+                right: Box::new(child(right, left)),
             }
         }
         ExprNode::Unary { op, operand } => {
@@ -675,6 +804,65 @@ fn simplify_node_once(
         return rewritten;
     }
     lowered
+}
+
+/// Whether `op` may compare an operand with `other` as strings, so the
+/// operand's spelling matters and not only its number. An ordered comparison
+/// does so unless both sides are numbers.
+fn op_reads_spelling(op: BinOp, other: &ExprNode, numeric: NumericCtx<'_>) -> bool {
+    if matches!(op, BinOp::Lt | BinOp::Gt | BinOp::Le | BinOp::Ge) {
+        return !yields_a_number(other, numeric);
+    }
+    matches!(
+        op,
+        BinOp::StrEq
+            | BinOp::StrNe
+            | BinOp::StrLt
+            | BinOp::StrGt
+            | BinOp::StrLe
+            | BinOp::StrGe
+            | BinOp::In
+            | BinOp::Ni
+    )
+}
+
+/// Whether `node` is a number whenever it has a value.
+fn yields_a_number(node: &ExprNode, numeric: NumericCtx<'_>) -> bool {
+    matches!(node, ExprNode::Unary { .. } | ExprNode::Binary { .. })
+        || node_provably_numeric(node, numeric)
+}
+
+/// Whether a rewrite left a bare operand where `node` computed a value, in the
+/// expression itself or in a branch of a ternary. `$x + 0` spells its number
+/// canonically and `$x` keeps the spelling it was given: with `x` holding
+/// `0x10`, only the first is `eq "16"`.
+fn drops_the_computation(node: &ExprNode, rewritten: &ExprNode) -> bool {
+    let mut before = Vec::new();
+    bare_results(node, &mut before, 0);
+    let mut after = Vec::new();
+    bare_results(rewritten, &mut after, 0);
+    after.iter().any(|text| {
+        !before.contains(text)
+            && text
+                .parse::<i64>()
+                .map_or(true, |value| value.to_string() != *text)
+    })
+}
+
+/// The operands `node` may return as they are written.
+fn bare_results(node: &ExprNode, out: &mut Vec<String>, depth: u32) {
+    match node {
+        ExprNode::Unary { .. } | ExprNode::Binary { .. } => {}
+        ExprNode::Ternary {
+            true_branch,
+            false_branch,
+            ..
+        } if !MAX_EXPR_NODE_DEPTH.exceeded(depth) => {
+            bare_results(true_branch, out, depth + 1);
+            bare_results(false_branch, out, depth + 1);
+        }
+        _ => out.push(render_expr(node)),
+    }
 }
 
 /// **O110 constant reassociation.** Combine the integer-literal constants
@@ -995,21 +1183,9 @@ pub fn try_strlen_simplify_expr(
     if lit.trim() != "0" {
         return (expr.to_owned(), false);
     }
-    let Some(inner) = cmd.strip_prefix('[').and_then(|s| s.strip_suffix(']')) else {
+    let Some(operand) = string_length_operand(cmd, dialect) else {
         return (expr.to_owned(), false);
     };
-    let inner = inner.trim();
-    let Some(rest) = inner.strip_prefix("string length") else {
-        return (expr.to_owned(), false);
-    };
-    let rest = rest.trim();
-    if rest.is_empty() {
-        return (expr.to_owned(), false);
-    }
-    // Preserve `{…}` / `"…"` wrapping when deciding how to emit
-    // the operand: if the user wrote `string length "foo bar"`,
-    // keep the quoting.
-    let operand = rest.to_owned();
     let new_op = match op {
         BinOp::Eq | BinOp::StrEq => "eq",
         BinOp::Ne | BinOp::StrNe => "ne",
@@ -1017,6 +1193,27 @@ pub fn try_strlen_simplify_expr(
     };
     let new_text = format!("{operand} {new_op} \"\"");
     (new_text, true)
+}
+
+/// The word `[string length WORD]` measures, as written, when an expression
+/// can take the same text as one operand: a variable, a command substitution,
+/// or a quoted or braced string. A composite word (`x$a`) is no operand.
+fn string_length_operand(
+    command: &str,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> Option<String> {
+    let (script, command) = sole_command(command, dialect)?;
+    // registry-axis-ok: irreducible — O117 rewrites `string length` itself into the `eq ""` it stands for; until never
+    if command.texts.len() != 3 || command.texts[0] != "string" || command.texts[1] != "length" {
+        return None;
+    }
+    let word = script.get(tcl_lexer::word_span_at(script, command.argv[2].span).as_range())?;
+    let operand = match word.as_bytes().first()? {
+        b'"' => true,
+        b'$' | b'[' | b'{' => command.single_token_word[2],
+        _ => false,
+    };
+    operand.then(|| word.to_owned())
 }
 
 /// Promote numeric `==` / `!=` against a quoted-string
@@ -1201,7 +1398,34 @@ fn reduce_binary(
         .or_else(|| reduce_mod(op, left, lit_right, numeric))
         .or_else(|| reduce_shift(op, left, lit_right, numeric))
         .or_else(|| reduce_bitwise(op, left, right, lit_left, lit_right, numeric))
-        .or_else(|| reduce_logical(op, left, right, lit_left, lit_right, bool_context))
+        .or_else(|| reduce_logical(op, left, right, lit_left, lit_right, bool_context, numeric))
+}
+
+/// Whether both operands read one variable. An array element's `name` is its
+/// array's, so two elements are one only where they are written alike and the
+/// index runs no command, which may give another index each time.
+fn reads_one_variable(left: &ExprNode, right: &ExprNode) -> bool {
+    let (
+        ExprNode::Var {
+            text: left_text,
+            name: left_name,
+            ..
+        },
+        ExprNode::Var {
+            text: right_text,
+            name: right_name,
+            ..
+        },
+    ) = (left, right)
+    else {
+        return false;
+    };
+    left_name == right_name
+        && if left_text.contains('(') || right_text.contains('(') {
+            left_text == right_text && !left_text.contains('[')
+        } else {
+            true
+        }
 }
 
 /// `$x <cmp> $x` collapses to 0/1 when both sides are the same variable.
@@ -1218,10 +1442,7 @@ fn reduce_self_comparison(
     right: &ExprNode,
     numeric: NumericCtx<'_>,
 ) -> Option<ExprNode> {
-    let (ExprNode::Var { name: l, .. }, ExprNode::Var { name: r, .. }) = (left, right) else {
-        return None;
-    };
-    if l != r {
+    if !reads_one_variable(left, right) {
         return None;
     }
     let k = match op {
@@ -1425,8 +1646,9 @@ fn reduce_bitwise(
 
 /// Logical reductions for `&&` / `||` (O110).
 ///
-/// Absorbing cases collapse to a constant boolean: `x && 0 → 0`,
-/// `x || 1 → 1`. The identity cases (`x && 1`, `x || 0`) are subtler —
+/// Absorbing cases collapse to a constant boolean: `0 && x → 0` always, since
+/// `x` never runs, and `x && 0 → 0` only when `x` cannot raise
+/// ([`evaluates_as_boolean`]). `||` is the dual. The identity cases (`x && 1`, `x || 0`) are subtler —
 /// Tcl's `&&`/`||` return the normalised boolean (`0`/`1`), **not** the
 /// operand value (`expr {2 && 1}` is `1`, not `2`), so the operand can be
 /// returned bare only when its result is already a `0`/`1` boolean or is
@@ -1439,12 +1661,14 @@ fn reduce_logical(
     lit_left: Option<i64>,
     lit_right: Option<i64>,
     bool_context: bool,
+    numeric: NumericCtx<'_>,
 ) -> Option<ExprNode> {
     // `x && y` where y is a non-`1` literal keeps absorbing behaviour;
     // the `WordAnd`/`WordOr` spellings share the same semantics.
     match op {
         BinOp::And | BinOp::WordAnd => {
-            if lit_right == Some(0) || lit_left == Some(0) {
+            if lit_left == Some(0) || (lit_right == Some(0) && evaluates_as_boolean(left, numeric))
+            {
                 return Some(make_int_literal(0));
             }
             if lit_right == Some(1) {
@@ -1456,7 +1680,10 @@ fn reduce_logical(
             None
         }
         BinOp::Or | BinOp::WordOr => {
-            if lit_right == Some(1) || lit_left == Some(1) {
+            if lit_left.is_some_and(|value| value != 0)
+                || (lit_right.is_some_and(|value| value != 0)
+                    && evaluates_as_boolean(left, numeric))
+            {
                 return Some(make_int_literal(1));
             }
             if lit_right == Some(0) {
@@ -1468,6 +1695,32 @@ fn reduce_logical(
             None
         }
         _ => None,
+    }
+}
+
+/// Whether evaluating `node` as an operand of `&&` / `||` always succeeds, so
+/// that dropping it hides no error: a number, or a comparison of operands that
+/// are fixed strings or proven numbers.
+fn evaluates_as_boolean(node: &ExprNode, numeric: NumericCtx<'_>) -> bool {
+    let fixed = |operand: &ExprNode| {
+        node_provably_numeric(operand, numeric)
+            || matches!(operand, ExprNode::String { text, .. } if fixed_operand_text(text).is_some())
+    };
+    match node {
+        ExprNode::Binary {
+            op:
+                BinOp::Eq
+                | BinOp::Ne
+                | BinOp::Lt
+                | BinOp::Gt
+                | BinOp::Le
+                | BinOp::Ge
+                | BinOp::StrEq
+                | BinOp::StrNe,
+            left,
+            right,
+        } => fixed(left) && fixed(right),
+        _ => node_provably_numeric(node, numeric),
     }
 }
 
@@ -1849,37 +2102,67 @@ mod tests {
 
     // try_unwrap_expr_in_expr
 
-    #[test]
-    fn unwrap_braced_body() {
-        assert_eq!(
-            try_unwrap_expr_in_expr("[expr {$x + 1}]").as_deref(),
-            Some("$x + 1"),
-        );
+    fn unwrap(text: &str) -> Option<String> {
+        try_unwrap_expr_in_expr(text, None)
     }
 
     #[test]
-    fn unwrap_quoted_body() {
-        assert_eq!(
-            try_unwrap_expr_in_expr(r#"[expr "$x + 1"]"#).as_deref(),
-            Some("$x + 1"),
-        );
+    fn unwrap_reads_one_expr_command_with_literal_words() {
+        for (text, want) in [
+            ("[expr {$x + 1}]", "$x + 1"),
+            (" [expr { $x + 1 }] ", "$x + 1"),
+            ("[expr {[expr {$x}] + [f]}]", "[expr {$x}] + [f]"),
+            ("[expr {$x eq {}}]", "$x eq {}"),
+            ("[expr {$a} + {$b}]", "$a + $b"),
+            ("[expr 1 + 2]", "1 + 2"),
+            ("[expr \"1 + 2\"]", "1 + 2"),
+        ] {
+            assert_eq!(unwrap(text).as_deref(), Some(want), "{text}");
+        }
+    }
+
+    /// #3303: the outer brackets of these belong to different commands.
+    #[test]
+    fn unwrap_rejects_more_than_one_command() {
+        for text in [
+            "[expr {$x - 2}] - [expr {$x - 4}]",
+            "[expr {$x > 1}] && [expr {$y > 1}]",
+            "[expr {$x}][expr {$y}]",
+            "[expr {$x}; expr {$y}]",
+            "[expr {$x}\nexpr {$y}]",
+        ] {
+            assert_eq!(unwrap(text), None, "{text}");
+        }
+    }
+
+    /// `expr` parses what these words substitute to, so `$x` holding `1 + 2`
+    /// is a sum there and a string in a braced expression.
+    #[test]
+    fn unwrap_rejects_a_body_the_word_substitutes() {
+        for text in [
+            "[expr $x]",
+            "[expr \"$x + 1\"]",
+            "[expr $x + 1]",
+            "[expr {$x} + $y]",
+            "[expr {*}$x]",
+            "[expr \"\\$x\"]",
+        ] {
+            assert_eq!(unwrap(text), None, "{text}");
+        }
     }
 
     #[test]
-    fn unwrap_bare_body() {
-        assert_eq!(try_unwrap_expr_in_expr("[expr $x]").as_deref(), Some("$x"),);
-    }
-
-    #[test]
-    fn unwrap_rejects_non_expr_wrapping() {
-        assert!(try_unwrap_expr_in_expr("[foo bar]").is_none());
-        assert!(try_unwrap_expr_in_expr("$x + 1").is_none());
-        assert!(try_unwrap_expr_in_expr("[express]").is_none());
-    }
-
-    #[test]
-    fn unwrap_rejects_empty_body() {
-        assert!(try_unwrap_expr_in_expr("[expr {}]").is_none());
+    fn unwrap_rejects_anything_but_an_expr_with_a_body() {
+        for text in [
+            "[foo bar]",
+            "$x + 1",
+            "[express]",
+            "[expr]",
+            "[expr {}]",
+            "[expr { }]",
+        ] {
+            assert_eq!(unwrap(text), None, "{text}");
+        }
     }
 
     // substitute_expr_constants

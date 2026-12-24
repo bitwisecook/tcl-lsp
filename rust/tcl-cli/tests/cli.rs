@@ -693,6 +693,36 @@ fn aggressive_minify_preserves_braced_unicode_expression_variable() {
 }
 
 #[test]
+fn aggressive_minify_keeps_words_tcl_reads_in_full_3324() {
+    use tcl_dialect::TclVersion;
+    use tcl_test_support::{run_script, witness_tclsh};
+
+    let source = "proc p {} {return -code error oops}\nunset -nocomplain x\n\
+                  puts -nonewline [catch p m]:$m\n\
+                  puts {hello-world hello-world hello-world hello-world hello-world}\n";
+    for version in [TclVersion::V8_4, TclVersion::V8_6, TclVersion::V9_1] {
+        let dialect = format!("tcl{}", version.version_string());
+        let args = [
+            "minify",
+            "--aggressive",
+            "--dialect",
+            &dialect,
+            "--source",
+            source,
+        ];
+        let minified = String::from_utf8(run_tcl(&args)).expect("utf-8 output");
+        assert!(minified.contains("return -code 1 oops"), "{minified}");
+        assert!(minified.contains("unset -nocomplain x"), "{minified}");
+        assert!(minified.contains("puts -nonewline "), "{minified}");
+        if let Some(tclsh) = witness_tclsh(version) {
+            let original = run_script(&tclsh.path, source.as_bytes()).expect("run original");
+            let rewritten = run_script(&tclsh.path, minified.as_bytes()).expect("run minified");
+            assert_eq!(rewritten, original, "{dialect}: {minified}");
+        }
+    }
+}
+
+#[test]
 fn compact_minify_keeps_tcl84_low_byte_variable_reads_2667() {
     use tcl_dialect::TclVersion;
     use tcl_test_support::{run_script_utf8, witness_tclsh};
@@ -1401,6 +1431,126 @@ fn diag_shares_procs_across_inputs_and_sourced_files() {
     assert_eq!(
         diag_rows_in(&scratch, &["nosrc.tcl", "plib.tcl"]),
         vec![row("nosrc.tcl", "E003", 2, 1)]
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn diag_uses_the_current_absolute_source_for_dead_store_checks() {
+    let scratch = Scratch::new("issue2953-source-bindings");
+    let library = scratch
+        .write("lib.tcl", "proc peek {} {upvar 1 s v; puts $v}\n")
+        .canonicalize()
+        .expect("canonical library path");
+    let source = tcl_syntax::list::join_list(["source", library.to_str().expect("UTF-8 path")]);
+    scratch.write(
+        "main.tcl",
+        &format!("{source}\nproc p {{}} {{set s 1; set s 2; peek}}\np\n"),
+    );
+    let dead_stores = || {
+        diag_rows_in_with(&scratch, &["--dialect", "tcl8.6"], &["main.tcl"])
+            .into_iter()
+            .filter(|(_, code, _, _)| code == "W220")
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(dead_stores(), [row("main.tcl", "W220", 2, 16)]);
+
+    // The source path and the caller stay identical, but the first store
+    // now prints its value through the replacement, so it is observable.
+    scratch.write(
+        "lib.tcl",
+        "rename ::set ::original_set\n\
+         proc ::set {name value} {puts $value; uplevel 1 [list ::original_set $name $value]}\n\
+         proc peek {} {upvar 1 s v; puts $v}\n",
+    );
+    assert!(dead_stores().is_empty());
+
+    // Invoking a declaration loaded from disk can also replace the builtin.
+    scratch.write(
+        "lib.tcl",
+        "proc setup {} {rename ::set ::original_set; \
+         proc ::set {name value} {puts $value; uplevel 1 [list ::original_set $name $value]}}\n",
+    );
+    scratch.write(
+        "main.tcl",
+        &format!("{source}\nproc p {{}} {{set s 1; set s 2; puts $s}}\nsetup\np\n"),
+    );
+    assert!(dead_stores().is_empty());
+
+    std::fs::remove_file(library).expect("remove sourced file");
+    assert!(dead_stores().is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn diag_workspace_requires_an_entry_for_source_binding_evidence() {
+    let scratch = Scratch::new("issue2953-nested-source");
+    let library = scratch
+        .write("lib.tcl", "proc peek {} {upvar 1 s v; puts $v}\n")
+        .canonicalize()
+        .expect("canonical library path");
+    let source = tcl_syntax::list::join_list(["source", library.to_str().expect("UTF-8 path")]);
+    let main = scratch.write(
+        "main.tcl",
+        &format!("{source}\nproc p {{}} {{set s 1; set s 2; peek}}\np\n"),
+    );
+    let load_main = tcl_syntax::list::join_list(["source", main.to_str().expect("UTF-8 path")]);
+    for invocation in [
+        &load_main,
+        &format!("list [{load_main}]"),
+        &format!("if {{(\"x {{[{load_main}]}}\") ne \"\"}} {{}}"),
+        &format!("proc run {{}} {{{load_main}}}; run"),
+        &format!(
+            "interp alias {{}} enter {{}} source; enter {{{}}}",
+            main.display()
+        ),
+        &format!("set script {{{load_main}}}; eval $script"),
+    ] {
+        scratch.write(
+            "driver.tcl",
+            &format!(
+                "proc observe {{command op}} {{if {{[lindex $command 1] eq \"s\"}} {{puts [lindex $command 2]}}}}\n\
+                 trace add execution set enter observe\n{invocation}\n"
+            ),
+        );
+        assert!(
+            diag_rows_in_with(
+                &scratch,
+                &["--dialect", "tcl8.6"],
+                &["driver.tcl", "main.tcl"]
+            )
+            .into_iter()
+            .all(|(path, code, _, _)| path != "main.tcl" || code != "W220"),
+            "{invocation}"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn diag_workspace_keeps_a_trailing_namespace_separator_distinct() {
+    let scratch = Scratch::new("issue2953-trailing-command-separator");
+    let library = scratch
+        .write("lib.tcl", "proc hello {} {}\n")
+        .canonicalize()
+        .expect("canonical library path");
+    let source = tcl_syntax::list::join_list(["source", library.to_str().expect("UTF-8 path")]);
+    scratch.write(
+        "main.tcl",
+        &format!(
+            "{source}\nproc p {{}} {{set s 1; set s 2; puts $s}}\n\
+             set auto_index(hello::) {{\n\
+                 rename ::set ::original_set\n\
+                 proc ::set {{name value}} {{puts $value; uplevel 1 ::original_set $name $value}}\n\
+                 namespace eval hello {{}}\n\
+                 proc hello:: {{}} {{}}\n\
+             }}\nhello::\np\n"
+        ),
+    );
+    assert!(
+        diag_rows_in_with(&scratch, &["--dialect", "tcl8.6"], &["main.tcl"])
+            .into_iter()
+            .all(|(path, code, _, _)| path != "main.tcl" || code != "W220")
     );
 }
 
@@ -2521,6 +2671,288 @@ fn tcl_diag_rows(tag: &str, text: &str) -> Vec<(String, u64)> {
             )
         })
         .collect()
+}
+
+#[test]
+fn diag_resolves_tcloo_instance_commands_through_namespace_path() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         proc uncalled {} {K create ::shim::unmade}\n\
+         if {0} {K create ::shim::skipped}\n\
+         K create ::shim::obj\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             obj alpha\n\
+             ::shim::obj alpha\n\
+             catch {unmade alpha}\n\
+             catch {skipped alpha}\n\
+             namespace path {}\n\
+             obj alpha\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [10, 11, 13], "{rows:?}");
+}
+
+#[test]
+fn diag_resolves_tcloo_path_receivers_only_while_established() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-lifetime",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             catch {obj alpha}\n\
+             K create ::shim::obj\n\
+             obj alpha\n\
+             rename ::shim::obj ::shim::moved\n\
+             catch {obj alpha}\n\
+             moved alpha\n\
+             K create ::shim::obj\n\
+             obj alpha\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [5, 9], "{rows:?}");
+}
+
+#[test]
+fn diag_path_does_not_revive_destroyed_or_failed_tcloo_instances() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-destruction",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         oo::class create R {method alpha {} {return hit}}\n\
+         oo::class create F {constructor {} {error abort}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::deleted\n\
+         R create ::shim::kept\n\
+         rename K {}\n\
+         rename R Renamed\n\
+         proc R args {}\n\
+         rename R {}\n\
+         catch {F create ::shim::failed}\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             catch {deleted alpha}\n\
+             catch {failed alpha}\n\
+             kept alpha\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [14, 15], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_keeps_class_retirements_at_the_call_site() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-class-retirements",
+        "oo::class create Base {method alpha {} {return hit}}\n\
+         oo::class create Kid {superclass Base}\n\
+         oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         Kid create ::shim::child\n\
+         K create ::shim::original\n\
+         rename K {}\n\
+         rename Base {}\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             catch {original alpha}\n\
+             catch {child alpha}\n\
+         }\n\
+         proc K args {}\n\
+         rename K {}\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [11, 12], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_observes_class_replacement_by_a_procedure() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-class-replacement",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         oo::class create M {method alpha {} {return moved}}\n\
+         oo::class create A {method alpha {} {return alias}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::original\n\
+         rename M Current\n\
+         Current create ::shim::relocated\n\
+         A create ::shim::aliased\n\
+         proc uncalled {} {proc ::K args {}}\n\
+         if {0} {proc K args {}}\n\
+         catch {proc K {{a b c}} {}}\n\
+         catch {proc K {} [error stop]}\n\
+         catch {proc K {*}{ } {}}\n\
+         catch {interp alias {} ::K {*}{ } list}\n\
+         catch {set unused [proc K {*}{ } {}]}\n\
+         set unused [expr {0 && [proc K args {}]}]\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             puts [original alpha]\n\
+             proc ::K args {}\n\
+             puts [catch {original alpha} message]; puts $message\n\
+             proc ::M args {}\n\
+             puts [relocated alpha]\n\
+             proc ::Current args {}\n\
+             rename ::Current ::Latest\n\
+             puts [catch {relocated alpha} message]; puts $message\n\
+             puts [aliased alpha]\n\
+             interp alias {} ::A {} list\n\
+             puts [catch {aliased alpha} message]; puts $message\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [21, 26, 29], "{rows:?}");
+}
+
+#[test]
+fn diag_resolves_a_tcloo_path_receiver_after_a_local_shadow_moves() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-shadow",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         namespace eval app {\n\
+             proc obj {args} {return local}\n\
+             namespace path ::shim\n\
+         }\n\
+         K create ::shim::obj\n\
+         rename ::app::obj ::app::moved\n\
+         namespace eval app {obj alpha}\n",
+    );
+    assert!(!rows.iter().any(|(code, _)| code == "W123"), "{rows:?}");
+}
+
+#[test]
+fn diag_path_does_not_revive_a_tcloo_instance_in_a_deleted_namespace() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-deleted-namespace",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::obj\n\
+         namespace eval app {\n\
+             namespace path ::shim\n\
+             obj alpha\n\
+         }\n\
+         namespace delete ::shim\n\
+         namespace eval app {catch {obj alpha}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::obj\n\
+         namespace eval app {\n\
+             catch {obj alpha}\n\
+             namespace path ::shim\n\
+             obj alpha\n\
+         }\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [9, 13], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_observes_namespace_teardown_through_an_alias() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-aliased-namespace",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         K create ::shim::obj\n\
+         namespace eval app {namespace path ::shim; obj alpha}\n\
+         interp alias {} ns {} namespace\n\
+         ns delete shim\n\
+         namespace eval app {obj alpha}\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [7], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_observes_teardown_of_a_moved_class() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-moved-class",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval makers {}\n\
+         namespace eval shim {}\n\
+         rename K ::makers::Moved\n\
+         ::makers::Moved create ::shim::obj\n\
+         namespace eval app {namespace path ::shim; obj alpha}\n\
+         namespace delete ::makers\n\
+         namespace eval app {obj alpha}\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [8], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_observes_retirement_after_a_class_name_is_reused() {
+    let rows = tcl_diag_rows(
+        "tcloo-instance-path-reused-class-name",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {}\n\
+         rename K Old\n\
+         Old create ::shim::obj\n\
+         oo::class create K {method alpha {} {return other}}\n\
+         rename Old {}\n\
+         namespace eval app {namespace path ::shim; obj alpha}\n",
+    );
+    let unknown_lines: Vec<_> = rows
+        .iter()
+        .filter_map(|(code, line)| (code == "W123").then_some(*line))
+        .collect();
+    assert_eq!(unknown_lines, [7], "{rows:?}");
+}
+
+#[test]
+fn diag_tcloo_path_follows_the_release_during_active_namespace_teardown() {
+    let scratch = Scratch::new("tcloo-active-namespace-teardown");
+    scratch.write(
+        "active.tcl",
+        "oo::class create K {method alpha {} {return hit}}\n\
+         namespace eval shim {\n\
+             K create ::shim::obj\n\
+             namespace eval ::app {\n\
+                 namespace path ::shim\n\
+                 namespace delete ::shim\n\
+                 puts [obj alpha]\n\
+             }\n\
+         }\n\
+         namespace eval app {obj alpha}\n",
+    );
+    for (dialect, expected) in [
+        ("tcl8.6", &[7, 10][..]),
+        ("tcl9.0", &[10][..]),
+        ("tcl9.1", &[10][..]),
+    ] {
+        let rows = diag_rows_in_with(&scratch, &["--dialect", dialect], &["active.tcl"]);
+        let unknown_lines: Vec<_> = rows
+            .iter()
+            .filter_map(|(_, code, line, _)| (code == "W123").then_some(*line))
+            .collect();
+        assert_eq!(unknown_lines, expected, "{dialect}: {rows:?}");
+    }
 }
 
 /// `::tcl::dict::with` reads its dictionary as `dict with` does; only the
@@ -5215,6 +5647,339 @@ fn diag_orders_reads_in_a_nested_body_of_an_opaque_switch_arm() {
     }
 }
 
+/// #3010 C141: an iRules value one event writes and a later event reads only
+/// in an `if` condition is a cross-event flow. `tcl diag` reports no W210,
+/// W211 or W220, and `tcl opt --profile full` keeps both writes, as it does
+/// when the read is a `log` statement (the control).
+#[test]
+fn irules_cross_event_read_in_a_branch_condition_3010() {
+    let condition = "when CLIENT_ACCEPTED {\n    set mode 1\n}\nwhen SERVER_CONNECTED {\n    if {$mode == 1} { log local0. \"one\" }\n    set mode 2\n}\n";
+    let statement = "when CLIENT_ACCEPTED {\n    set mode 1\n}\nwhen SERVER_CONNECTED {\n    log local0. \"mode $mode\"\n    set mode 2\n}\n";
+    for source in [condition, statement] {
+        let scratch = Scratch::new("cr-3010-c141");
+        let path = scratch.write("doc.irul", source);
+        let out = run_tcl_allow_failure(&[
+            "diag",
+            "--dialect",
+            "f5-irules",
+            path.to_str().expect("utf-8 path"),
+            "--json",
+        ]);
+        let report: serde_json::Value = serde_json::from_slice(&out).expect("diag JSON");
+        let codes: Vec<&str> = report[0]["diagnostics"]
+            .as_array()
+            .expect("diagnostics array")
+            .iter()
+            .filter_map(|d| d["code"].as_str())
+            .collect();
+        assert!(
+            !codes.iter().any(|c| matches!(*c, "W210" | "W211" | "W220")),
+            "{source}: {codes:?}"
+        );
+        let out = String::from_utf8(run_tcl(&[
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            "f5-irules",
+            "--source",
+            source,
+        ]))
+        .expect("utf-8 output");
+        assert!(
+            out.contains("set mode 1") && out.contains("set mode 2"),
+            "{source}: {out}"
+        );
+        assert!(
+            !out.contains("O126") && !out.contains("O109"),
+            "{source}: {out}"
+        );
+    }
+}
+
+/// A later event's read inside a command substitution or a loop condition is a
+/// cross-event flow (#3166): no W210 there, and `tcl opt` keeps the earlier
+/// event's write. Without that write, or after one of its own, the reading
+/// event is reported as before.
+#[test]
+fn irules_cross_event_reads_in_every_condition_form_3166() {
+    for body in [
+        "if {[string match a* $v]} { log local0. one }",
+        "if {[llength $v]} { log local0. one }",
+        "if {[string length [string trim $v]]} { log local0. one }",
+        "if {[expr {$v ? 1 : 0}]} { log local0. one }",
+        "if {[class match $v equals dg]} { log local0. one }",
+        "if {[HTTP::uri] eq \"/\"} { log local0. a } elseif {[string length $v]} { log local0. b }",
+        "if {\"$v\" eq \"1\"} { log local0. one }",
+        "if \"$v == 1\" { log local0. one }",
+        "switch -- [string tolower $v] { a { log local0. one } }",
+        "while {$v < 3} { incr v }",
+        "while {[string length $v] < 3} { append v x }",
+        "for {} {$v < 3} {incr v} { log local0. one }",
+        "foreach e {1 2} { log local0. $v; set v $e }",
+    ] {
+        let reader = |before: &str| format!("when HTTP_REQUEST {{\n    {before}{body}\n}}\n");
+        let flow = format!("when CLIENT_ACCEPTED {{\n    set v 1\n}}\n{}", reader(""));
+        let codes = irules_diag_codes(&flow);
+        assert!(
+            !codes.iter().any(|code| code == "W210"),
+            "{flow}: {codes:?}"
+        );
+        let out = irules_opt(&flow);
+        assert!(!out.contains("O126"), "{flow}: {out}");
+
+        let unset = reader("");
+        let codes = irules_diag_codes(&unset);
+        assert!(
+            codes.iter().any(|code| code == "W210"),
+            "{unset}: {codes:?}"
+        );
+
+        let own = format!(
+            "when CLIENT_ACCEPTED {{\n    set v 1\n}}\n{}",
+            reader("set v 2; ")
+        );
+        let out = irules_opt(&own);
+        assert!(out.contains("O126"), "{own}: {out}");
+    }
+}
+
+/// An event that runs for each request reads what the last request left
+/// (#3390); one that runs once per connection does not.
+#[test]
+fn irules_a_store_for_the_next_request_is_kept_3390() {
+    let when = |event: &str, body: &str| format!("when {event} {{\n    {body}\n}}\n");
+    let seen = "if {[info exists v]} { pool a }";
+    for source in [
+        when("HTTP_REQUEST", &format!("{seen}; set v 1")),
+        when(
+            "HTTP_REQUEST",
+            "if {![info exists v]} { log local0. first; set v 1 }",
+        ),
+        when("HTTP_REQUEST", seen) + &when("HTTP_RESPONSE", "set v 1"),
+        when("HTTP_REQUEST", "if {[catch {pool $v}]} { reject }") + &when("LB_SELECTED", "set v a"),
+    ] {
+        let out = irules_opt(&source);
+        assert!(!out.contains("# O"), "{source}: {out}");
+        assert!(
+            !irules_diag_codes(&source).iter().any(|code| code == "W211"),
+            "{source}"
+        );
+    }
+    for source in [
+        when("CLIENT_ACCEPTED", &format!("{seen}; set v 1")),
+        when("HTTP_REQUEST", "set v 1; set v 2; log local0. $v"),
+        when("HTTP_REQUEST", "log local0. hi") + &when("HTTP_RESPONSE", "set v 1"),
+    ] {
+        let out = irules_opt(&source);
+        assert!(
+            out.contains("# O109") || out.contains("# O126"),
+            "{source}: {out}"
+        );
+    }
+}
+
+/// A store is kept for a handler that may run after it: one of a later event
+/// that fires once, or another of the same event (#3390).
+#[test]
+fn irules_a_store_a_later_handler_reads_is_kept_3390() {
+    let when = |event: &str, body: &str| format!("when {event} {{\n    {body}\n}}\n");
+    for source in [
+        when("HTTP_REQUEST", "set v 5") + &when("CLIENT_CLOSED", "log local0. $v"),
+        when("HTTP_RESPONSE", "set v 5")
+            + &when("CLIENT_CLOSED", "if {[info exists v]} { log local0. $v }"),
+        when("CLIENT_ACCEPTED priority 100", "set v a")
+            + &when("CLIENT_ACCEPTED priority 200", "pool $v"),
+        when("HTTP_REQUEST", "set v 1; SSL::renegotiate")
+            + &when(
+                "CLIENTSSL_HANDSHAKE",
+                "if {[info exists v]} { HTTP::release }",
+            ),
+        when(
+            "HTTP_REQUEST",
+            "set v 0; if {[catch {after 9 { log local0. $v }}]} { reject }",
+        ) + &when("HTTP_RESPONSE", "set v 1"),
+        when(
+            "CLIENT_ACCEPTED",
+            "set v a; catch {after 9 { log local0. $v }}; set v b",
+        ),
+    ] {
+        let out = irules_opt(&source);
+        assert!(
+            !out.contains("# O109") && !out.contains("# O126"),
+            "{source}: {out}"
+        );
+        let codes = irules_diag_codes(&source);
+        assert!(
+            !codes.iter().any(|code| code == "W211" || code == "W210"),
+            "{source}: {codes:?}"
+        );
+    }
+    // The reader runs first: by event, by priority, or by place in the file.
+    for (writer, reader) in [
+        ("CLIENT_CLOSED", "CLIENT_ACCEPTED"),
+        (
+            "CLIENT_ACCEPTED priority 200",
+            "CLIENT_ACCEPTED priority 100",
+        ),
+        ("CLIENT_ACCEPTED priority 501", "CLIENT_ACCEPTED"),
+        ("CLIENT_ACCEPTED", "CLIENT_ACCEPTED"),
+    ] {
+        let source = when(reader, "log local0. $v") + &when(writer, "set v 1");
+        assert!(irules_opt(&source).contains("# O126"), "{source}");
+        let codes = irules_diag_codes(&source);
+        assert!(
+            codes.iter().any(|code| code == "W210"),
+            "{source}: {codes:?}"
+        );
+    }
+}
+
+/// A script inside a command (`[catch {…}]`), or one `after` leaves to a timer,
+/// reads what another event set (#3358).
+#[test]
+fn irules_nested_and_timer_scripts_read_across_events_3358() {
+    let set = "when CLIENT_ACCEPTED {\n    set v a1\n}\n";
+    let request = |body: &str| format!("when HTTP_REQUEST {{\n    {body}\n}}\n");
+    let unused = |source: &str| {
+        let codes = irules_diag_codes(source);
+        let flagged = codes.iter().any(|code| code == "W211" || code == "W220");
+        assert_eq!(irules_opt(source).contains("O126"), flagged, "{source}");
+        flagged
+    };
+    for body in [
+        "if {[catch {pool $v}]} { reject }",
+        "if {[catch {HTTP::header insert X $v} err]} { log local0. $err }",
+        "while {[catch {pool $v}]} { break }",
+        "switch [catch {pool $v}] { 1 { reject } }",
+        "if {[catch {pool $v}]} { reject }; set v b; log local0. $v",
+        "log local0. [eval {set v}]",
+        "after 100 { log local0. $v }",
+        "after 100 -periodic { log local0. $v }",
+        "if {[catch {after 100 { log local0. $v }}]} { reject }",
+    ] {
+        assert!(!unused(&format!("{set}{}", request(body))), "{body}");
+    }
+    for body in [
+        "set v a; after 100 { log local0. $v }",
+        "after 100 { log local0. $v }; set v b",
+    ] {
+        assert!(!unused(&request(body)), "{body}");
+    }
+    for body in [
+        "if {[catch {pool other}]} { reject }",
+        "set v b; if {[catch {pool $v}]} { reject }",
+        "after 100 { log local0. other }",
+        "return {$v}",
+    ] {
+        assert!(unused(&format!("{set}{}", request(body))), "{body}");
+    }
+
+    let codes = irules_diag_codes(&request("pool $v"));
+    assert!(codes.iter().any(|code| code == "W210"), "{codes:?}");
+    let racy = "when CLIENT_ACCEPTED {\n    set static::p x\n}\n";
+    let nested = request("if {[catch {pool $static::p}]} { reject }");
+    let codes = irules_diag_codes(&format!("{racy}{nested}"));
+    assert!(codes.iter().any(|code| code == "IRULE4005"), "{codes:?}");
+}
+
+fn irules_opt(source: &str) -> String {
+    String::from_utf8(run_tcl(&[
+        "opt",
+        "--profile",
+        "full",
+        "--dialect",
+        "f5-irules",
+        "--source",
+        source,
+    ]))
+    .expect("utf-8 output")
+}
+
+fn irules_diag_codes(source: &str) -> Vec<String> {
+    let scratch = Scratch::new("irules-codes");
+    let path = scratch.write("doc.irul", source);
+    let out = run_tcl_allow_failure(&[
+        "diag",
+        "--dialect",
+        "f5-irules",
+        path.to_str().expect("utf-8 path"),
+        "--json",
+    ]);
+    let report: serde_json::Value = serde_json::from_slice(&out).expect("diag JSON");
+    report[0]["diagnostics"]
+        .as_array()
+        .expect("diagnostics array")
+        .iter()
+        .filter_map(|d| d["code"].as_str().map(str::to_owned))
+        .collect()
+}
+
+/// #3010 C149: `tcl opt` must not comment out a proc that an event reaches by
+/// `call` inside a command substitution in an argument. The `set v [call …]`
+/// form is the control, and a proc nothing calls is still reported.
+#[test]
+fn irules_opt_keeps_a_proc_called_in_an_argument_substitution_3010() {
+    let opt = |source: &str| {
+        String::from_utf8(run_tcl(&[
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            "f5-irules",
+            "--source",
+            source,
+        ]))
+        .expect("utf-8 output")
+    };
+    for source in [
+        "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [call echo [HTTP::uri]]\n}\n",
+        "proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    set v [call echo [HTTP::uri]]\n    log local0. $v\n}\n",
+    ] {
+        let out = opt(source);
+        assert!(!out.contains("O124"), "{source}: {out}");
+    }
+    let out =
+        opt("proc echo {a} { return $a }\nwhen HTTP_REQUEST {\n    log local0. [HTTP::uri]\n}\n");
+    assert!(out.contains("O124"), "uncalled control: {out}");
+}
+
+/// `tcl opt` must not comment out a proc called from any word or expression
+/// operand an event evaluates (#3167). A braced word runs nothing.
+#[test]
+fn irules_opt_keeps_a_proc_called_from_any_evaluated_word_3167() {
+    let opt = |source: &str| {
+        let args = ["opt", "--dialect", "f5-irules", "--source", source];
+        String::from_utf8(run_tcl(&args)).expect("utf-8 output")
+    };
+    let source =
+        |body: &str| format!("proc p {{}} {{ return 1 }}\nwhen HTTP_REQUEST {{\n    {body}\n}}\n");
+    for body in [
+        "switch [call p] { 1 { log local0. a } default { log local0. b } }",
+        "switch \"[call p]\" { 1 { log local0. a } }",
+        "foreach x [call p] { log local0. $x }",
+        "foreach {x y} \"[call p] 2\" { log local0. $x$y }",
+        "log local0. $a([call p])",
+        "log local0. \"{[call p]}\"",
+        "set x \"{[call p]}\"; log local0. $x",
+        "set a([call p]) 1",
+        "set x [expr {[call p] + 1}]; log local0. $x",
+        "set x [expr {$a([call p])}]; log local0. $x",
+        "return [expr {$a([call p])}]",
+        "if {$a([call p])} { log local0. one }",
+        "if {\"[call p]\" eq \"1\"} { log local0. one }",
+    ] {
+        let source = source(body);
+        let out = opt(&source);
+        assert!(!out.contains("O124"), "{source}: {out}");
+    }
+    for body in ["log local0. {[call p]}", "log local0. \"call p\""] {
+        let source = source(body);
+        let out = opt(&source);
+        assert!(out.contains("O124"), "{source}: {out}");
+    }
+}
+
 /// #2996: `tcl opt` must keep a store that a quoted `if` script reads, under
 /// each release's bare-name rule. tclsh 8.4.20-9.1.0 print `3` for the
 /// colon-run program, and 8.4.20 prints `3تغير` for the Arabic one (its name
@@ -5243,4 +6008,48 @@ fn opt_keeps_a_store_read_by_a_colon_run_or_tcl84_name_2996() {
     );
     let out = opt("tcl8.6", arabic);
     assert!(out.contains("O126"), "tcl8.6 control: {out}");
+}
+
+/// #2954 C154 and C155: `tcl diag` must not report W230 for a `[lindex]` in a
+/// braced word (tclsh prints the text) or for one that reads an index an
+/// earlier word of the same command has just written (tclsh prints `0 a`).
+/// The whole-word read after the loop is the control.
+#[test]
+fn diag_interval_w230_reads_only_substituted_words_in_order_2954() {
+    let head = "set l {a b c}\nfor {set i 0} {$i < 5} {incr i} {}\n";
+    let w230 = |dialect: &str, source: &str| -> usize {
+        let scratch = Scratch::new("cr-2954");
+        let path = scratch.write("w.tcl", source);
+        let out = run_tcl_allow_failure(&[
+            "diag",
+            "--dialect",
+            dialect,
+            path.to_str().expect("utf-8 path"),
+            "--json",
+        ]);
+        let report: serde_json::Value = serde_json::from_slice(&out).expect("diag JSON");
+        report[0]["diagnostics"]
+            .as_array()
+            .expect("diagnostics array")
+            .iter()
+            .filter(|d| d["code"] == "W230")
+            .count()
+    };
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for tail in [
+            "puts {[lindex $l $i]}\n",
+            "lappend out [set i 0] [lindex $l $i]\nputs $out\n",
+        ] {
+            assert_eq!(
+                w230(dialect, &format!("{head}{tail}")),
+                0,
+                "{dialect} {tail}"
+            );
+        }
+        assert_eq!(
+            w230(dialect, &format!("{head}puts [lindex $l $i]\n")),
+            1,
+            "{dialect} control"
+        );
+    }
 }

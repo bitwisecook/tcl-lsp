@@ -195,6 +195,12 @@ pub struct UnitBuildOptions<'a> {
     /// `Some(&empty)` — is the host asserting it enumerated the project, so
     /// the merged evidence is the whole picture.
     pub external_call_sites: Option<&'a crate::unit_scope::CallSiteEvidence>,
+    /// Exact bytes of a closed workspace entry's sole source dependency.
+    /// The host checks project membership and the dependency's absolute
+    /// filename. Compilation proves the effects of both scripts before
+    /// trusting their command bindings. Standalone optimisation and
+    /// compilation leave this empty.
+    pub source_binding_files: Option<&'a crate::command_binding::SourceBindingFiles>,
     /// The document's own command declarations — its inline `# tcl-lsp:
     /// stub` block and the nearest `<dialect>.tcl.stubs` sidecar, ingested
     /// by
@@ -1481,6 +1487,9 @@ fn lower_and_build_cfg(
         Some(bc) => crate::lowering::lower_to_ir_with(lowerer.with_body_cache(bc), source),
         None => crate::lowering::lower_to_ir_with(lowerer, source),
     };
+    if let Some(files) = options.source_binding_files {
+        ir_module.source_binding_files = std::sync::Arc::new(files.clone());
+    }
     // Specialise Option-shape factories before any other
     // module-level passes so the synthesised child procs
     // appear in module.procedures for the inline_uplevel pass
@@ -1937,6 +1946,7 @@ impl CompilationUnit {
                 config,
                 dialect: None,
                 external_call_sites: None,
+                source_binding_files: None,
                 declared_commands: None,
             },
             None,
@@ -1979,6 +1989,7 @@ impl CompilationUnit {
                 config: tcl_lexer::LexerConfig::from_grammar(effective_dialect.grammar),
                 dialect: Some(effective_dialect),
                 external_call_sites: None,
+                source_binding_files: None,
                 declared_commands: None,
             },
             None,
@@ -2013,6 +2024,7 @@ impl CompilationUnit {
                 // `build_for_profile_retains_the_tk_set_only_bit`.
                 dialect: Some(profile),
                 external_call_sites: None,
+                source_binding_files: None,
                 declared_commands: None,
             },
             None,
@@ -2046,6 +2058,7 @@ impl CompilationUnit {
                 config: tcl_lexer::LexerConfig::for_profile(dialect),
                 dialect,
                 external_call_sites: Some(&crate::unit_scope::CallSiteEvidence::default()),
+                source_binding_files: None,
                 declared_commands: None,
             },
         )
@@ -2192,7 +2205,7 @@ impl CompilationUnit {
         };
         let methods = Self::build_method_units(&ir_module, &extra_callers, body_unit_context);
         let body_units = Self::build_body_units(&ir_module, &extra_callers, body_unit_context);
-        let connection_scope = Self::build_connection_scope(&procedures);
+        let connection_scope = Self::build_connection_scope(&procedures, &ir_module, registry);
         Self {
             transfers: module_procedures.into_summaries(),
             source: source.to_owned(),
@@ -2314,14 +2327,21 @@ impl CompilationUnit {
     /// `None` lets non-iRules consumers skip the empty sweep.
     fn build_connection_scope(
         procedures: &HashMap<String, FunctionUnit>,
+        module: &IrModule,
+        registry: &CommandRegistry,
     ) -> Option<crate::connection_scope::ConnectionScope> {
         let when_procs: HashMap<String, FunctionUnit> = procedures
             .iter()
             .filter(|(qname, _)| qname.starts_with("::when::"))
             .map(|(qname, unit)| (qname.clone(), unit.clone()))
             .collect();
-        (!when_procs.is_empty())
-            .then(|| crate::connection_scope::build_connection_scope(&when_procs))
+        let priority = |qname: &str| {
+            let handler = module.procedures.get(qname);
+            handler.map_or(500, |handler| handler.base_priority)
+        };
+        (!when_procs.is_empty()).then(|| {
+            crate::connection_scope::build_connection_scope(&when_procs, priority, registry)
+        })
     }
 
     /// Lower the synthetic *body units* (`apply` lambdas and `namespace eval`
@@ -4484,6 +4504,7 @@ apply {{} {set lambdaLocal lambda; return $lambdaLocal} ::oo}
                         config: tcl_lexer::LexerConfig::default(),
                         dialect: None,
                         external_call_sites: Some(evidence),
+                        source_binding_files: None,
                         declared_commands: None,
                     },
                 )

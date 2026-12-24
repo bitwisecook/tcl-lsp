@@ -30,10 +30,100 @@ use tcl_lexer::Span;
 
 use super::types::AnalysisResult;
 
-/// One captured instance-creation site on the per-item path: the raw
-/// `(command, args, creation namespace, site offset)` handed back to
-/// [`Analyser::record_instance_creation`] by the post-graft replay.
-pub(super) type PendingInstanceCreation = (String, Vec<String>, String, u32);
+/// One instance-creation site captured for the post-graft replay.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct PendingInstanceCreation {
+    pub(super) command: String,
+    pub(super) args: Vec<String>,
+    pub(super) namespace: String,
+    pub(super) offset: u32,
+    pub(super) execution: InterpreterExecution,
+}
+
+/// The commands a class-factory prefix walk has seen defined, in the order
+/// its statements run. A command counts only once a statement the walk has
+/// already passed defines it.
+#[derive(Debug, Clone, Default)]
+pub(super) struct PrefixWalkCommands {
+    /// Each defined command's fully-qualified name, mapped to the span of
+    /// the statement that defined it.
+    pub(super) defined: HashMap<String, Span>,
+    /// Some walked statement changed the command table in a way this walk
+    /// cannot name, so an undefined name may yet exist.
+    pub(super) opaque: bool,
+    /// Relative lookups in these namespaces may use a path the walk cannot model.
+    pub(super) unmodelled_paths: std::collections::HashSet<String>,
+    /// How many bodies the walk is inside whose frame is chosen at run
+    /// time (`uplevel 1`), where a relative name's namespace is unknown.
+    pub(super) unknown_frames: u32,
+    /// Names a body that may not have run defined, redefined or removed:
+    /// each may or may not be bound, so neither it nor a fallback past it
+    /// resolves.
+    pub(super) maybe: std::collections::HashSet<String>,
+}
+
+impl PrefixWalkCommands {
+    pub(super) fn invalidate(&mut self, name: Option<String>) {
+        if let Some(name) = name {
+            self.maybe.insert(name);
+        } else {
+            self.opaque = true;
+        }
+    }
+
+    pub(super) fn note_possible_removal(
+        &mut self,
+        namespace: &str,
+        name: Option<&str>,
+        unknown_frame: bool,
+    ) {
+        let Some(name) = name else {
+            self.opaque = true;
+            return;
+        };
+        if !name.starts_with("::") && (unknown_frame || self.unmodelled_paths.contains(namespace)) {
+            self.opaque = true;
+            return;
+        }
+        self.maybe
+            .extend(crate::naming::command_resolution_candidates::<&str>(
+                namespace,
+                &[],
+                name,
+            ));
+    }
+
+    pub(super) fn can_shadow_registry(&self, namespace: &str, name: &str) -> bool {
+        crate::naming::command_resolution_candidates::<&str>(namespace, &[], name)
+            .iter()
+            .any(|key| self.defined.contains_key(key) || self.maybe.contains(key))
+    }
+
+    pub(super) fn lookup_is_unproven(&self, namespace: &str, name: &str) -> bool {
+        self.opaque || (!name.starts_with("::") && self.unmodelled_paths.contains(namespace))
+    }
+
+    /// Restore the walk to `self`, its state before a body that may not have
+    /// run, keeping what that body may have changed as possible bindings.
+    pub(super) fn merge_maybe_run(&mut self, after: Self) {
+        let changed: Vec<String> = after
+            .defined
+            .iter()
+            .filter(|(name, span)| self.defined.get(*name) != Some(span))
+            .map(|(name, _)| name.clone())
+            .chain(
+                self.defined
+                    .keys()
+                    .filter(|name| !after.defined.contains_key(*name))
+                    .cloned(),
+            )
+            .collect();
+        self.maybe.extend(changed);
+        self.maybe.extend(after.maybe);
+        self.unmodelled_paths.extend(after.unmodelled_paths);
+        self.opaque |= after.opaque;
+    }
+}
 
 /// A registry subcommand can name an instance only if the factory head
 /// still resolves to that registry command at the creation site.
@@ -122,6 +212,24 @@ pub(super) struct PendingEnsembleSubcommand {
     /// Arguments *after* the consumed subcommand word (`None` when any is
     /// `{*}`-expanded), the same convention the immediate path uses.
     pub argc: Option<usize>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub(super) struct LoadTimeEnsembleMap {
+    /// Keys proved by the last map write. `None` means no reachable map write.
+    pub added_keys: Option<HashSet<String>>,
+    /// A reachable assignment may limit dispatch to explicit subcommands.
+    pub possibly_restricted: bool,
+    /// A reachable assignment may place parameter words before the subcommand.
+    pub possibly_parameterised: bool,
+    /// A reachable assignment may disable matching abbreviated subcommands.
+    pub possibly_prefixless: bool,
+}
+
+impl LoadTimeEnsembleMap {
+    pub(super) fn allows_map_evidence(&self) -> bool {
+        !self.possibly_restricted && !self.possibly_parameterised
+    }
 }
 
 /// One W315 candidate from an `oo::objdefine` walk, held
@@ -537,6 +645,8 @@ fn shift_span(span: Span, delta: u32) -> Span {
 pub struct Analyser {
     pub(super) capture_event_substitutions: bool,
     pub(super) original_event_bodies: Vec<tcl_lexer::Span>,
+    /// Set while a class-factory prefix walk runs: see [`PrefixWalkCommands`].
+    pub(super) prefix_walk_commands: Option<PrefixWalkCommands>,
     /// Set once the run's substitution capture is withdrawn (an iRules
     /// runtime eval, an unknown binding in an unfinished event): nothing
     /// further is captured for the rest of the run.
@@ -882,6 +992,18 @@ pub struct Analyser {
     /// Every offset at which an alias, a rename target or a class
     /// established each qualified name, in source order (#973).
     pub(crate) command_establishments: HashMap<String, Vec<u32>>,
+    /// Name offsets of the procedure and class declarations made in a
+    /// straight-line body (`control_flow_body_depth == 0`), which run
+    /// whenever their script does (#3110).
+    pub(crate) straight_line_definitions: HashSet<u32>,
+    /// Offsets of every post-head word, keyed by the command-name tail its
+    /// value spells, and the first word whose value is unknown: a word that
+    /// names a command as data may have made or removed it (#3110).
+    pub(crate) data_word_offsets: HashMap<String, Vec<u32>>,
+    pub(crate) first_unresolved_data_word: Option<u32>,
+    /// Strings with whitespace, which may later run as scripts: a name they
+    /// contain anywhere counts as named.
+    pub(crate) data_strings: Vec<(u32, String)>,
     /// Byte offset of the `rename` command token that established each
     /// [`Self::renamed_commands`] entry (keyed by `new_qname`) — the
     /// same order-gating role as [`Self::alias_offsets`], kept parallel
@@ -1030,6 +1152,8 @@ pub struct Analyser {
     /// ...` → target) is still flagged, mirroring a literal call to the
     /// target.
     pub ensemble_command_maps: HashMap<String, HashMap<String, String>>,
+    /// Map additions and dispatch restrictions that W001 reads during load.
+    pub(super) load_time_ensemble_maps: HashMap<String, LoadTimeEnsembleMap>,
     /// Vars where ``oo::objdefine`` was applied — the per-instance
     /// method table may extend the class definition.
     pub objdefined_vars: HashSet<String>,
@@ -1058,6 +1182,9 @@ pub struct Analyser {
     /// existence is then unknowable and the W140 unknown-interpreter
     /// diagnostic abstains file-wide.
     pub(super) dynamic_interp_ops: bool,
+    /// An `interp hide` of the main interpreter has been walked, so a
+    /// command name may no longer be visible there (#3110).
+    pub(super) main_interp_hides: bool,
     /// Creations of each named child in a procedure, method or conditional
     /// script, with their positions in the load-time deletion history.
     pub(super) possible_interp_creates: HashMap<String, Vec<PossibleInterpCreation>>,
@@ -1448,11 +1575,9 @@ pub struct Analyser {
     pub(super) positioned_variable_constructors: std::collections::BTreeMap<u32, (String, String)>,
     pub(super) subcommand_instance_creations: Vec<SubcommandInstanceCreation>,
     /// Post-graft instance-creation replay queue for
-    /// [`Self::replay_deferred_instances`]: `(site offset, from a method
-    /// body, command, args, creation namespace)` — the shell's captures
-    /// plus every grafted body's (already rebased to absolute offsets),
-    /// merged so the replay can run in one global source-order pass.
-    pub(super) deferred_instance_replays: Vec<(u32, bool, String, Vec<String>, String)>,
+    /// [`Self::replay_deferred_instances`], tagged with whether each site
+    /// comes from a method body. Grafted body offsets are already rebased.
+    pub(super) deferred_instance_replays: Vec<(PendingInstanceCreation, bool)>,
     /// Bareword `objcmd method` dispatch sites captured while
     /// `pending_instances` is active — a `CLASS create NAME` creation earlier
     /// in the same deferred pass has not resolved `instance_classes` yet (it
@@ -1874,6 +1999,7 @@ impl Analyser {
             result: AnalysisResult::default(),
             capture_event_substitutions: false,
             original_event_bodies: Vec::new(),
+            prefix_walk_commands: None,
             event_capture_revoked: false,
             event_control_owner: None,
             event_control_body: None,
@@ -1930,6 +2056,10 @@ impl Analyser {
             renamed_commands: HashMap::new(),
             alias_offsets: HashMap::new(),
             command_establishments: HashMap::new(),
+            straight_line_definitions: HashSet::new(),
+            data_word_offsets: HashMap::new(),
+            first_unresolved_data_word: None,
+            data_strings: Vec::new(),
             rename_offsets: HashMap::new(),
             deleted_commands: HashMap::new(),
             reachable_call_offsets: HashMap::new(),
@@ -1945,6 +2075,7 @@ impl Analyser {
             class_command_sites: Vec::new(),
             ensemble_namespaces: HashSet::new(),
             ensemble_command_maps: HashMap::new(),
+            load_time_ensemble_maps: HashMap::new(),
             ensemble_record_offsets: HashMap::new(),
             export_ensembles: Vec::new(),
             export_word_references: HashSet::new(),
@@ -1955,6 +2086,7 @@ impl Analyser {
             objdefine_unresolved_receiver: false,
             interpreters: HashMap::new(),
             dynamic_interp_ops: false,
+            main_interp_hides: false,
             possible_interp_creates: HashMap::new(),
             interp_load_deletion_epochs: HashMap::new(),
             created_interp_keys: HashSet::new(),
@@ -3824,6 +3956,7 @@ impl Analyser {
         self.created_interp_keys.clear();
         self.deferred_diagnostics.pending_w140.clear();
         self.interpreter_execution = InterpreterExecution::Definite;
+        self.load_time_ensemble_maps.clear();
         self.context = None;
         self.environment = None;
         self.command_trust = None;

@@ -148,6 +148,478 @@ fn assert_releases(releases: &[&str], script: &str, stdin: bool, expected: (&str
 }
 
 #[test]
+fn info_frame_reports_command_locations_and_levels() {
+    let script = r"proc location {frame} {
+    if {[dict exists $frame file]} {
+        dict set frame file [file tail [dict get $frame file]]
+    }
+    return $frame
+}
+puts [list root [info frame] [location [info frame 0]]]
+proc inspect {} {
+    puts [list depth [info frame]]
+    puts [list self [location [info frame 0]]]
+    puts [list relative [location [info frame -1]]]
+    puts [list absolute [location [info frame 1]]]
+    eval {puts [list literal [location [info frame 0]]]}
+    set script {puts [list dynamic [location [info frame 0]]]}
+    eval $script
+    uplevel 1 {puts [list redirected [location [info frame 0]]]}
+}
+inspect
+catch {info frame -99} message options
+puts [list bad-level $message [dict get $options -errorcode]]
+catch {info frame 0 1} message
+puts [list arity $message]
+";
+    let frames = concat!(
+        "root 1 {type source line 7 file script.tcl cmd {info frame 0} level 0}\n",
+        "depth 2\n",
+        "self {type source line 10 file script.tcl cmd {info frame 0} proc ::inspect level 0}\n",
+        "relative {type source line 18 file script.tcl cmd inspect level 1}\n",
+        "absolute {type source line 18 file script.tcl cmd inspect level 1}\n",
+        "literal {type source line 13 file script.tcl cmd {info frame 0} proc ::inspect level 0}\n",
+        "dynamic {type eval line 1 cmd {info frame 0} proc ::inspect level 0}\n",
+        "redirected {type eval line 1 cmd {info frame 0} proc ::inspect}\n",
+    );
+    let expected = |error_code| {
+        format!(
+            "{frames}bad-level {{bad level \"-99\"}} {error_code}\n\
+             arity {{wrong # args: should be \"info frame ?number?\"}}\n"
+        )
+    };
+    assert_releases(&["8.5"], script, false, (&expected("NONE"), "", 0));
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        (&expected("{TCL LOOKUP LEVEL -99}"), "", 0),
+    );
+    assert_releases(
+        &["8.4"],
+        "puts [catch {info frame}]\n",
+        true,
+        ("1\n", "", 0),
+    );
+}
+
+#[test]
+fn literal_uplevel_reports_its_body_location_only_in_a_direct_file() {
+    let script = r"proc frame_summary {frame} {
+    set file {}
+    if {[dict exists $frame file]} {set file [file tail [dict get $frame file]]}
+    return [list [dict get $frame type] [dict get $frame line] $file]
+}
+puts [frame_summary [uplevel 0 {info frame 0}]]
+puts [frame_summary [uplevel 0 {
+    info frame 0
+}]]
+set body {info frame 0}
+puts [frame_summary [uplevel 0 $body]]
+proc compiled {} {uplevel #0 {info frame 0}}
+puts [frame_summary [compiled]]
+set levels 0
+puts [frame_summary [uplevel {*}$levels {info frame 0}]]
+puts [frame_summary [uplevel 0 {*}[list {info frame 0}]]]
+eval {puts [frame_summary [uplevel 0 {info frame 0}]]}
+set evalCmd eval
+puts [frame_summary [$evalCmd {uplevel 0 {info frame 0}}]]
+eval {puts [frame_summary [set n 1; uplevel 0 {info frame 0}]]}
+";
+    let file = concat!(
+        "source 6 script.tcl\nsource 8 script.tcl\neval 1 {}\neval 1 {}\n",
+        "source 15 script.tcl\neval 1 {}\n",
+    );
+    let tcl85 = format!("{file}source 17 script.tcl\nsource 19 script.tcl\nsource 20 script.tcl\n");
+    let later = format!("{file}eval 1 {{}}\neval 1 {{}}\neval 1 {{}}\n");
+    assert_releases(&["8.5"], script, false, (&tcl85, "", 0));
+    assert_releases(&["8.6", "9.0", "9.1"], script, false, (&later, "", 0));
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        true,
+        (
+            concat!(
+                "eval 1 {}\neval 2 {}\neval 1 {}\neval 1 {}\n",
+                "eval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\neval 1 {}\n",
+            ),
+            "",
+            0,
+        ),
+    );
+}
+
+#[test]
+fn info_frame_tracks_source_methods_and_the_current_coroutine_caller() {
+    let script = r#"proc describe {frame} {
+    set result {}
+    foreach key {type line file cmd method class level} {
+        if {[dict exists $frame $key]} {
+            set value [dict get $frame $key]
+            if {$key eq "file"} {set value [file tail $value]}
+            lappend result $key $value
+        }
+    }
+    return $result
+}
+set channel [open sourced.tcl w]
+puts $channel {puts [list source [info frame] [describe [info frame 0]]]}
+puts $channel {oo::class create C {method where {} {return [info frame 0]}}}
+puts $channel {set dynamic {return [info frame 0]}}
+puts $channel {oo::define C method dynamic {} $dynamic}
+close $channel
+source sourced.tcl
+set object [C new]
+puts [list method [describe [$object where]]]
+puts [list dynamic [describe [$object dynamic]]]
+proc pause {} {
+    puts [list first [info frame] [describe [info frame -1]]]
+    yield
+    puts [list resumed [info frame] [describe [info frame -1]]]
+}
+coroutine c pause
+c
+"#;
+    let prefix = concat!(
+        "source 2 {type source line 1 file sourced.tcl cmd {info frame 0} level 0}\n",
+        "method {type source line 2 file sourced.tcl cmd {info frame 0} method where class ::C level 0}\n",
+    );
+    let suffix = concat!(
+        "first 2 {type source line 27 file script.tcl cmd {coroutine c pause} level 1}\n",
+        "resumed 2 {type source line 28 file script.tcl cmd c level 1}\n",
+    );
+    let expected = |dynamic| {
+        format!(
+            "{prefix}dynamic {{{dynamic} cmd {{info frame 0}} method dynamic class ::C level 0}}\n{suffix}"
+        )
+    };
+    assert_releases(
+        &["8.6"],
+        script,
+        false,
+        (&expected("type source line 4 file sourced.tcl"), "", 0),
+    );
+    assert_releases(
+        &["9.0", "9.1"],
+        script,
+        false,
+        (&expected("type proc line 1"), "", 0),
+    );
+}
+
+#[test]
+fn info_frame_uses_the_release_selected_method_definition_word() {
+    let script = r"oo::class create C
+set body {return [info frame 0]}
+oo::define C method inlineDynamic {} $body
+oo::define C {
+    method blockDynamic {} $::body
+    method blockLiteral {
+    } {return [info frame 0]}
+}
+oo::define C method inlineLiteral {
+} {return [info frame 0]}
+set dynamicName namedDynamic
+oo::define C method $dynamicName {} {return [info frame 0]}
+set prefix {C method}
+oo::define {*}$prefix expandedPrefix {} {return [info frame 0]}
+C create o
+foreach method {inlineDynamic blockDynamic blockLiteral inlineLiteral namedDynamic expandedPrefix} {
+    set frame [o $method]
+    puts [list $method [dict get $frame type] [dict get $frame line] [dict exists $frame file]]
+}
+";
+    assert_releases(
+        &["8.6"],
+        script,
+        false,
+        (
+            "inlineDynamic source 3 1\nblockDynamic proc 1 0\nblockLiteral source 7 1\ninlineLiteral source 9 1\nnamedDynamic proc 1 0\nexpandedPrefix source 14 1\n",
+            "",
+            0,
+        ),
+    );
+    assert_releases(
+        &["9.0", "9.1"],
+        script,
+        false,
+        (
+            "inlineDynamic proc 1 0\nblockDynamic proc 1 0\nblockLiteral source 7 1\ninlineLiteral source 10 1\nnamedDynamic source 12 1\nexpandedPrefix source 14 1\n",
+            "",
+            0,
+        ),
+    );
+}
+
+#[test]
+fn info_frame_counts_separately_evaluated_bodies() {
+    let script = r"proc depth {} {expr {[info frame] - 1}}
+puts [depth]
+if 1 {puts [depth]}
+while 1 {puts [depth]; break}
+for {set i 0} {$i < 1} {incr i} {puts [depth]}
+switch a {a {puts [depth]}}
+eval {puts [depth]}
+eval {
+    if 1 {puts [depth]}
+}
+proc p {} {eval {if 1 {puts [depth]}; while 1 {puts [depth]; break}}}
+p
+";
+    // A file is evaluated command by command, so each body is apart from it.
+    // Before 8.6 `eval` evaluates its script that way as well.
+    assert_releases(
+        &["8.5"],
+        script,
+        false,
+        ("1\n2\n2\n2\n2\n2\n3\n4\n4\n", "", 0),
+    );
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("1\n2\n2\n2\n2\n2\n2\n3\n3\n", "", 0),
+    );
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        true,
+        ("1\n1\n1\n1\n1\n2\n2\n3\n3\n", "", 0),
+    );
+}
+
+#[test]
+fn info_frame_locates_only_literals_forwarded_by_direct_commands() {
+    let script = r#"proc runner {b} {eval $b}
+proc place {tag frame} {puts "$tag [dict get $frame type] [dict get $frame line]"}
+proc second {a b} {eval $b}
+place expanded [second {*}{x} {info frame 0}]
+place quoted [runner "info frame 0"]
+place escaped [runner info\ frame\ 0]
+oo::object create o
+oo::objdefine o method m {b} {eval $b}
+place method [o m {info frame 0}]
+proc body {b} {yield [eval $b]}
+place coroutine [coroutine c body {info frame 0}]
+proc compiled {} {
+    runner {info frame 0}
+}
+place compiled [compiled]
+place inlined [eval {runner {info frame 0}}]
+proc resumed {b} {yield; yield [eval $b]}
+coroutine d resumed {info frame 0}
+place resumed [d]
+"#;
+    let expected = concat!(
+        "expanded source 4\n",
+        "quoted source 5\n",
+        "escaped source 6\n",
+        "method source 9\n",
+        "coroutine source 11\n",
+        "compiled eval 1\n",
+        "inlined eval 1\n",
+        "resumed eval 1\n",
+    );
+    assert_releases(&["8.6", "9.0", "9.1"], script, false, (expected, "", 0));
+}
+
+#[test]
+fn info_frame_locates_the_words_of_a_literal_expansion() {
+    let script = r#"proc place {tag frame} {
+    lappend ::placed "$tag [dict get $frame type] [dict get $frame line]"
+}
+{*}{proc a {} {info frame 0}}
+place command [a]
+proc b {*}{{} {
+    info frame 0
+}}
+place multi-line [b]
+proc c {*}"{} {info frame 0}"
+place quoted [c]
+proc d {*}{{}} {*}{{info frame 0}}
+place two-lists [d]
+proc e {*}{{} info\ frame\ 0}
+place escaped-element [e]
+proc f {*}[list {} {info frame 0}]
+place computed [f]
+proc g {*}{{} {info frame 0} \
+}
+place continued [g]
+place eval [eval {*}{{info frame 0}}]
+proc runner {body} {eval $body}
+place forwarded [runner {*}{{info frame 0}}]
+place namespace [namespace eval {*}{:: {info frame 0}}]
+place apply [apply {*}{{{} {info frame 0}}}]
+puts [join $placed \n]
+"#;
+    let expected = concat!(
+        "command source 4\n",
+        "multi-line source 7\n",
+        "quoted source 10\n",
+        "two-lists source 12\n",
+        "escaped-element proc 1\n",
+        "computed proc 1\n",
+        "continued proc 1\n",
+        "eval source 21\n",
+        "forwarded source 23\n",
+        "namespace source 24\n",
+        "apply source 25\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn info_frame_locates_class_bodies_by_the_name_word() {
+    let script = r#"proc place {tag frame} {
+    lappend ::placed "$tag [dict get $frame type] [dict get $frame line]"
+}
+oo::class create A {
+    method m {} {info frame 0}
+}
+place class [[A new] m]
+oo::class create B {*}{{
+    method m {} {info frame 0}
+}}
+place expanded-class [[B new] m]
+oo::class create C \
+{
+    method m {} {info frame 0}
+}
+place name-line [[C new] m]
+set name D
+oo::class create $name {
+    method m {} {info frame 0}
+}
+place substituted-name [[D new] m]
+interp alias {} class {} oo::class create
+class E {
+    method m {} {info frame 0}
+}
+place alias [[E new] m]
+set body {
+    method m {} {info frame 0}
+}
+oo::class create F
+oo::define F $body
+place definition-variable [[F new] m]
+oo::objdefine F {*}{method own {} {info frame 0}}
+place object-method [F own]
+puts [join $placed \n]
+"#;
+    let expected = concat!(
+        "class source 5\n",
+        "expanded-class source 9\n",
+        "name-line source 13\n",
+        "substituted-name proc 1\n",
+        "alias source 24\n",
+        "definition-variable proc 1\n",
+        "object-method source 33\n",
+    );
+    assert_releases(&["8.6", "9.0", "9.1"], script, false, (expected, "", 0));
+}
+
+/// The pinned releases read freed memory here, so there is no reference run.
+/// `ObjectRenamedTrace` clears the object's command, which then has no name.
+#[test]
+fn info_frame_has_no_name_for_a_destroyed_declarer() {
+    let script = r"oo::object create o
+oo::objdefine o method m {} {rename ::o {}; dict get [info frame 0] object}
+puts <[o m]>
+";
+    assert_releases(&["8.6", "9.0", "9.1"], script, false, ("<>\n", "", 0));
+}
+
+#[test]
+fn info_frame_locates_aliased_lifecycle_bodies() {
+    let script = r"proc record {label frame} {
+    puts [list $label [dict get $frame type] [dict get $frame line] [dict exists $frame file]]
+}
+oo::class create C
+interp alias {} define {} oo::define C
+define constructor {} \
+    {record new [info frame 0]}
+define destructor {record end [info frame 0]}
+[C new] destroy
+";
+    assert_releases(
+        &["8.6"],
+        script,
+        false,
+        ("new source 7 1\nend proc 1 0\n", "", 0),
+    );
+    assert_releases(
+        &["9.0", "9.1"],
+        script,
+        false,
+        ("new source 7 1\nend source 8 1\n", "", 0),
+    );
+}
+
+#[test]
+fn info_frame_reads_the_caller_of_a_tailcall() {
+    let script = r"proc summary {frame} {
+    set owner {}
+    if {[dict exists $frame proc]} {set owner [dict get $frame proc]}
+    list [dict get $frame cmd] $owner
+}
+proc direct {} {tailcall info frame 0}
+proc dynamic {} {
+    set dispatch tailcall
+    $dispatch info frame 0
+}
+proc nested {} {direct}
+interp alias {} aliased {} direct
+puts [list direct [summary [direct]]]
+puts [list dynamic [summary [dynamic]]]
+puts [list nested [summary [nested]]]
+puts [list aliased [summary [aliased]]]
+puts [list coroutine [summary [coroutine c direct]]]
+";
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            concat!(
+                "direct {direct {}}\n",
+                "dynamic {dynamic {}}\n",
+                "nested {direct ::nested}\n",
+                "aliased {aliased {}}\n",
+                "coroutine {{coroutine c direct} {}}\n",
+            ),
+            "",
+            0,
+        ),
+    );
+}
+
+#[test]
+fn info_frame_retains_literal_bodies_defined_in_a_namespace() {
+    let script = r"namespace eval N {
+    proc p {} {return [info frame 0]}
+}
+set frame [N::p]
+dict set frame file [file tail [dict get $frame file]]
+puts $frame
+";
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            "type source line 2 file script.tcl cmd {info frame 0} proc ::N::p level 0\n",
+            "",
+            0,
+        ),
+    );
+}
+
+#[test]
 fn returned_increment_uses_the_substituted_variable_name() {
     let script = r"proc scalar {name} {
     set n 40
@@ -455,6 +927,245 @@ puts b
 "#,
             1,
         ),
+    );
+}
+
+#[test]
+fn compiled_catch_body_revalidates_its_local_store() {
+    let script = r"proc rebind {} {rename ::set ::stockset; proc ::set args {return NEW}}
+proc p {} {list [catch {rebind; set q ORIGINAL} m] $m}
+puts [p]
+";
+    assert_releases(&["8.4"], script, false, ("0 ORIGINAL\n", "", 0));
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("0 NEW\n", "", 0),
+    );
+}
+
+#[test]
+fn compiled_list_templates_can_suspend_and_resume() {
+    let script = r"proc p {} {set x [list pre[yield PAUSE]post]; return $x}
+puts [coroutine co p]
+puts [co RESUME]
+";
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("PAUSE\npreRESUMEpost\n", "", 0),
+    );
+}
+
+#[test]
+fn compiled_list_replays_only_the_rebound_substitution() {
+    let script = r"set ::q 1
+set ::reads 0
+proc tracedRead args {
+    incr ::reads
+    if {$::reads == 1} {
+        rename ::info ::originalInfo
+        proc ::info args {return rebound}
+    }
+}
+trace add variable ::q read tracedRead
+proc p {} {
+    set answer [list [set ::q] [info exists whatever]]
+    puts $answer
+}
+p
+puts reads=$::reads
+";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("1 rebound\nreads=1\n", "", 0),
+    );
+}
+
+#[test]
+fn compiled_lindex_keeps_earlier_argument_values_during_rebinding() {
+    let script = r"set ::q {first second}
+set ::reads 0
+proc tracedRead args {
+    if {[incr ::reads] == 1} {
+        rename ::llength ::originalLlength
+        proc ::llength args {return 0}
+    }
+}
+trace add variable ::q read tracedRead
+proc p {} {lindex [set ::q] INDEX}
+puts [p]
+puts reads=$::reads
+";
+    for index in ["[llength {}]", r#""[llength {}]""#] {
+        assert_releases(
+            &["8.4", "8.5", "8.6", "9.0", "9.1"],
+            &script.replace("INDEX", index),
+            false,
+            ("first\nreads=1\n", "", 0),
+        );
+    }
+}
+
+#[test]
+fn compiled_lindex_replays_nested_expressions_in_each_word_form() {
+    let script = r"set ::q {first second}
+set ::reads 0
+proc tracedRead args {
+    if {[incr ::reads] == 1} {
+        rename ::expr ::originalExpr
+        proc ::expr args {return 0}
+    }
+}
+trace add variable ::q read tracedRead
+BODY
+puts reads=$::reads
+";
+    for index in ["[expr {1+0}]", r#""[expr {1+0}]""#, "+[expr {1+0}]"] {
+        let body = format!("proc p {{}} {{puts start; lindex [set ::q] {index}}}\nputs [p]");
+        let script = script.replace("BODY", &body);
+        assert_releases(
+            &["8.4"],
+            &script,
+            false,
+            ("start\nsecond\nreads=1\n", "", 0),
+        );
+        assert_releases(
+            &["8.5", "8.6", "9.0", "9.1"],
+            &script,
+            false,
+            ("start\nfirst\nreads=1\n", "", 0),
+        );
+    }
+    let eval = script.replace(
+        "BODY",
+        "puts [eval {puts start; lindex [set ::q] [expr {1+0}]}]",
+    );
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        &eval,
+        false,
+        ("start\nfirst\nreads=1\n", "", 0),
+    );
+}
+
+#[test]
+fn compiled_list_and_lindex_statements_can_suspend_and_resume() {
+    let script = r"proc indexComposite {} {lindex a[yield PAUSE] 0}
+proc indexScript {} {lindex [set mark 1; yield PAUSE] 0}
+proc listComposite {} {list a[yield PAUSE]}
+proc listScript {} {list [set mark 1; yield PAUSE]}
+foreach name {indexComposite indexScript listComposite listScript} {
+    puts [list $name [coroutine co $name] [co RESUME]]
+}
+";
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            "indexComposite PAUSE aRESUME\nindexScript PAUSE RESUME\nlistComposite PAUSE aRESUME\nlistScript PAUSE RESUME\n",
+            "",
+            0,
+        ),
+    );
+}
+
+#[test]
+fn compiled_list_arguments_keep_delimiters_inside_nested_scripts() {
+    let script = r#"proc listBraced {} {list pre[set x {]}]post; return $x}
+proc indexQuoted {} {lindex pre[set x "]"]post 0; return $x}
+proc listEscaped {} {list pre[set x \]]post; return $x}
+proc listComment {} {list pre[# ] inside a comment
+set x ready]post; return $x}
+proc listValue {} {set q [list pre[set x {] space}]post]; return $x}
+proc listQuotedValue {} {set q [list "pre[set x "]"]post"]; return $x}
+puts [listBraced]
+puts [indexQuoted]
+puts [listEscaped]
+puts [listComment]
+puts [listValue]
+puts [listQuotedValue]
+"#;
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("]\n]\n]\nready\n] space\n]\n", "", 0),
+    );
+}
+
+#[test]
+fn list_in_an_eval_uses_the_releases_command_entry_rules() {
+    let script = r"proc replaceList {} {rename ::list ::originalList; proc ::list args {return NEW}; return X}
+puts [eval {list [replaceList]}]
+";
+    assert_releases(&["8.4", "8.5"], script, false, ("NEW\n", "", 0));
+    assert_releases(&["8.6", "9.0", "9.1"], script, false, ("X\n", "", 0));
+}
+
+#[test]
+fn expanded_list_load_errors_name_the_inner_command() {
+    let releases = ["8.5", "8.6", "9.0", "9.1"];
+    assert_releases(
+        &releases,
+        "set r [list {*}$a {*}$b]\n",
+        false,
+        (
+            "",
+            r#"can't read "a": no such variable
+    while executing
+"list {*}$a {*}$b"
+    invoked from within
+"set r [list {*}$a {*}$b]"
+    (file "script.tcl" line 1)
+"#,
+            1,
+        ),
+    );
+    assert_releases(
+        &releases,
+        "proc run {} {\n  set a {x y}\n  set r [list {*}$a {*}$b]\n}\nrun\n",
+        false,
+        (
+            "",
+            r#"can't read "b": no such variable
+    while executing
+"list {*}$a {*}$b"
+    (procedure "run" line 3)
+    invoked from within
+"run"
+    (file "script.tcl" line 5)
+"#,
+            1,
+        ),
+    );
+}
+
+#[test]
+fn expanded_list_checks_its_operands_in_release_order() {
+    let script = r"proc run {} {
+    set a [format %c 123]
+    set r [list {*}$a {*}$b]
+}
+catch run result
+puts $result
+";
+    assert_releases(
+        &["8.5"],
+        script,
+        false,
+        ("unmatched open brace in list\n", "", 0),
+    );
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("can't read \"b\": no such variable\n", "", 0),
     );
 }
 
@@ -1230,5 +1941,823 @@ existing(nested) 1 {can't read "existing(nested)": variable isn't array}
             "",
             0,
         ),
+    );
+}
+
+/// #2996 C176: `tclvm` reads `[list ${n}(z)]` and `[list $n\(z)]` as
+/// `a(z)`, a variable read then literal text, as tclsh 8.4.20-9.1.0 do. The
+/// script and their output are the shared parity vector.
+#[test]
+fn a_braced_or_escaped_name_before_a_paren_is_not_an_element() {
+    let data = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../tcl-vm/tests/data/tclsh_parity/variable_reference_words"
+    );
+    let script = std::fs::read_to_string(format!("{data}.tcl")).expect("vector script");
+    let expect = std::fs::read_to_string(format!("{data}.expect")).expect("vector output");
+    let file = expect
+        .split("==== 9.1 file ====\n")
+        .nth(1)
+        .and_then(|rest| rest.split("\n==== ").next())
+        .map(|section| format!("{}\n", section.trim_end_matches('\n')))
+        .expect("9.1 file section");
+    assert!(file.starts_with("a(z)\na(z)\n"), "{file}");
+    for stdin in [false, true] {
+        assert_releases(
+            &["8.4", "8.5", "8.6", "9.0", "9.1"],
+            &script,
+            stdin,
+            (&file, "", 0),
+        );
+    }
+}
+
+#[test]
+fn info_script_tracks_file_and_stdin_context() {
+    const RELEASES: &[&str] = &["8.4", "8.5", "8.6", "9.0", "9.1"];
+    let script = r"proc script_name {} {info script}
+puts [list outer [info script] [script_name]]
+puts [list set [info script outer.tcl] [info script]]
+set child [open child.tcl w]
+puts $child {list [script_name] [info script inner.tcl] [info script]}
+close $child
+puts [list child [source child.tcl] [info script]]
+set child [open child.tcl w]
+puts $child {info script transient.tcl; error witness}
+close $child
+puts [list failed [catch {source child.tcl} result] $result [info script]]
+puts [list surplus [catch {info script a b} result] $result [info script]]
+rename info show
+puts [list renamed [catch {show script a b} result] $result [show script]]
+";
+    // The file entry and nested-source behavior is identical on all five
+    // pinned C Tcl releases, including restoration after an error.
+    assert_releases(
+        RELEASES,
+        script,
+        false,
+        (
+            "outer script.tcl script.tcl\nset outer.tcl outer.tcl\nchild {child.tcl inner.tcl inner.tcl} outer.tcl\nfailed 1 witness outer.tcl\nsurplus 1 {wrong # args: should be \"info script ?filename?\"} outer.tcl\nrenamed 1 {wrong # args: should be \"show script ?filename?\"} outer.tcl\n",
+            "",
+            0,
+        ),
+    );
+    assert_releases(
+        RELEASES,
+        "puts [list initial [info script]]\nputs [list set [info script contextual] [info script]]\nputs [list again [info script]]\n",
+        true,
+        (
+            "initial {}\nset contextual contextual\nagain contextual\n",
+            "",
+            0,
+        ),
+    );
+    assert_releases(
+        &["8.6"],
+        "info script [format %c 55296]; scan [info script] %c code; puts [list [string length [info script]] $code]\n",
+        true,
+        ("1 55296\n", "", 0),
+    );
+}
+
+#[test]
+fn info_script_keeps_object_and_is_shared_across_coroutines() {
+    let script = r"info script parent
+proc inside {} {
+    puts [list started [info script]]
+    puts [list set [info script child] [info script]]
+    yield wait
+    puts [list resumed [info script]]
+}
+puts [list returned [coroutine c inside] [info script]]
+puts [list outside [info script outer]]
+puts [list end [c] [info script]]
+info script [list 12 34]
+puts [string match {value is a list *} [tcl::unsupported::representation [info script]]]
+";
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        true,
+        (
+            "started parent\nset child child\nreturned wait child\noutside outer\nresumed outer\nend {} outer\n1\n",
+            "",
+            0,
+        ),
+    );
+}
+
+#[test]
+fn info_script_override_does_not_rename_the_error_frame() {
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        "info script pretend.tcl\nerror witness\n",
+        false,
+        (
+            "",
+            "witness\n    while executing\n\"error witness\"\n    (file \"script.tcl\" line 2)\n",
+            1,
+        ),
+    );
+}
+
+#[test]
+fn direct_source_substitution_normalises_the_shared_filename_object() {
+    let script = r"set item word
+set spelling [list $item 123]
+set setterList [string match {value is a list *} [::tcl::unsupported::representation [info script $spelling]]]
+set getterPath [string match {value is a path *} [::tcl::unsupported::representation [info script]]]
+set inputPath [string match {value is a path *} [::tcl::unsupported::representation $spelling]]
+set frame [info frame 0]
+puts [list $setterList $getterPath $inputPath [info script] [file tail [dict get $frame file]]]
+";
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        ("1 1 1 {word 123} {word 123}\n", "", 0),
+    );
+}
+
+#[test]
+fn direct_script_filename_paths_follow_the_working_directory_and_keep_empty_names() {
+    let script = r"proc capture {} {
+    set isPath [string match {value is a path *} [::tcl::unsupported::representation [info script]]]
+    set isPhysical [string equal [dict get [info frame 0] file] [file join [pwd] script.tcl]]
+    puts [list initial $isPath $isPhysical [info script]]
+}
+capture
+set spelling relative.tcl
+info script $spelling
+puts [list before [string equal [dict get [info frame 0] file] [file join [pwd] relative.tcl]]]
+file mkdir lower
+cd lower
+puts [list after [string equal [dict get [info frame 0] file] [file join [pwd] relative.tcl]] $spelling]
+set empty {}
+info script $empty
+set file [dict get [info frame 0] file]
+puts [list empty $file [string match {value is a path *} [::tcl::unsupported::representation $empty]]]
+";
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            "initial 1 1 script.tcl\nbefore 1\nafter 1 relative.tcl\nempty {} 1\n",
+            "",
+            0,
+        ),
+    );
+}
+
+#[test]
+fn compiled_source_keeps_the_normalised_filename_on_the_caller_object() {
+    let script = r"set channel [open compiled.tcl w]
+puts $channel {
+    proc capture {} {
+        set isPath [string match {value is a path *} [::tcl::unsupported::representation [info script]]]
+        set isPhysical [string equal [dict get [info frame 0] file] [file join [pwd] compiled.tcl]]
+        list $isPath $isPhysical [info script]
+    }
+    capture
+}
+close $channel
+set filename [join {compiled tcl} .]
+set observed [source $filename]
+set callerIsPath [string match {value is a path *} [::tcl::unsupported::representation $filename]]
+puts [list $observed $callerIsPath]
+set absent [join {./absent tcl} .]
+catch {source -encoding badEncoding $absent} missingMessage options
+set missingIsPath [string match {value is a path *} [::tcl::unsupported::representation $absent]]
+puts [list $missingMessage [dict get $options -errorcode] $missingIsPath]
+set existing [join {./compiled tcl} .]
+catch {source -encoding badEncoding $existing} encodingMessage options
+set encodingIsPath [string match {value is a path *} [::tcl::unsupported::representation $existing]]
+puts [list $encodingMessage [dict get $options -errorcode] $encodingIsPath]
+";
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        true,
+        (
+            concat!(
+                "{1 1 compiled.tcl} 1\n",
+                "{couldn't read file \"./absent.tcl\": no such file or directory} ",
+                "{POSIX ENOENT {no such file or directory}} 1\n",
+                "{unknown encoding \"badEncoding\"} {TCL LOOKUP ENCODING badEncoding} 1\n",
+            ),
+            "",
+            0,
+        ),
+    );
+}
+
+#[test]
+fn info_locals_follows_compiled_slot_order() {
+    let script = r"set exterior 7
+proc inspect {arg_z arg_a} {
+    set local_y 1
+    array set local_b {k 2}
+    global exterior
+    set gone 0
+    unset gone
+    return [list [info locals] [info locals *_?]]
+}
+puts [inspect 3 4]
+puts [list [info locals]]
+";
+    for stdin in [true, false] {
+        assert_releases(
+            &["8.4", "8.5", "8.6", "9.0", "9.1"],
+            script,
+            stdin,
+            (
+                "{arg_z arg_a local_y local_b} {arg_z arg_a local_y local_b}\n{}\n",
+                "",
+                0,
+            ),
+        );
+    }
+}
+
+/// A braced word is its own text and an escape is decoded once, for values and
+/// for variable names, whichever opcode the command compiles to (#3315).
+#[test]
+fn typed_commands_store_the_value_of_a_literal_word() {
+    let script = r#"proc x {} {return RAN}
+proc show args {puts [join $args |]}
+proc values {} {
+    append s {[x]}; append s "\n" "\x41"; append s {\t}
+    append many {$s} {[x]} b\ c
+    lappend l {[x]} a\ b "\x41"
+    set m {1 2}; lset m 0 {[x]}; lset m 1 "\t"
+    set a(k) {}; append a(k) {[x]}; lappend a(l) {$s}
+    show $s $many $l $m $a(k) $a(l)
+}
+values
+proc names {} {
+    set i 1
+    append {a($i)} v; lappend a(\$i) w; append a($i) one; append a({$}) d; append "b\x41" n
+    set {c($i)} 5; incr {c($i)}; set c({$}) 2
+    show [lsort [array names a]] [set {a($i)}] $a(1) $bA [set {c($i)}] [incr {c($i)} 4] [lsort [array names c]]
+    show [info exists {a($i)}] [info exists {a($j)}] [info exists a(\$i)] [info exists a($i)]
+    set n(b)c$i v
+    show [info exists n] [set n(b)c1]
+    unset {a($i)}
+    show [lsort [array names a]]
+}
+names
+set m {1 2}; lset m 0 {[x]}; show $m
+foreach v {{[x]} \x41} {show $v}
+"#;
+    let expected = concat!(
+        "[x]\n",
+        "A\\t|$s[x]b c|{[x]} {a b} A|{[x]} {\t}|[x]|{$s}\n",
+        "{$i} 1 {{$}}|v w|one|n|6|10|{$i} {{$}}\n",
+        "1|0|1|1\n",
+        "0|v\n",
+        "1 {{$}}\n",
+        "{[x]} 2\n",
+        "[x]\n",
+        "A\n",
+    );
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn dict_writers_store_the_value_of_a_literal_word() {
+    let script = r#"proc x {} {return RAN}
+proc show args {puts [join $args |]}
+proc values {} {
+    set d {}
+    dict set d k {[x]}; dict append d k "\n"; dict lappend d l {$d} a\ b; dict set d {[x]} "\x41"
+    show $d
+    dict unset d {[x]}
+    dict update d {k} v {append v {[x]}}
+    show $d
+    dict for {k v} {{[x]} {$d}} {show $k $v}
+}
+values
+set d {}; dict set d k {[x]}; dict append d k "\n"; show $d
+"#;
+    let expected = concat!(
+        "k {[x]\n",
+        "} l {{$d} {a b}} {[x]} A\n",
+        "k {[x]\n",
+        "[x]} l {{$d} {a b}}\n",
+        "[x]|$d\n",
+        "k {[x]\n",
+        "}\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn a_math_function_operand_is_evaluated_only_when_reached() {
+    let script = r#"proc q {{r 1}} {puts called; return $r}
+proc lazy {x} {
+    puts [list [expr {int($x || [q])}] [expr {int(!$x && [q])}] [expr {int($x ? 5 : [q])}]]
+    puts [list [expr {round(1.5 + ($x || [q]))}] [expr {hypot(int($x || [q]), 0)}]]
+    if {int($x || [q])} {puts taken}
+    puts [expr {int([q 3]) + int("[q 4]")}]
+}
+proc depth {n} {return [expr {int($n == 0 ? 1 : [depth [expr {$n-1}]] + 1)}]}
+lazy 1
+puts [depth 3]
+set x 1
+puts [expr {int($x || [q])}]
+puts [list [catch {expr {int($x || [error no])}} m] $m [catch {expr {int(0 || [error no])}} m] $m]
+"#;
+    let expected = concat!(
+        "1 0 5\n",
+        "3 1.0\n",
+        "taken\n",
+        "called\n",
+        "called\n",
+        "7\n",
+        "4\n",
+        "1\n",
+        "0 1 1 no\n",
+    );
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn a_switch_keeps_its_result_when_an_arm_substitutes_a_catch() {
+    let script = r"proc empty {} {foreach i {} {}; if {1} {}; switch -- 1 {a {puts [catch {} e]} default {set x 1}}}
+proc loop {} {foreach i {1 2} {set y $i}; if {1} {}; switch -- a {a {set z [string length [catch {} e]]} default {set x 1}}}
+proc late {} {foreach i {} {}; switch -- b {a {set x [catch {error no} e]} default {set x 2}}}
+puts <[empty]>[loop][late]
+";
+    let expected = "<1>12\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn an_unset_switch_subject_logs_the_switch() {
+    let script = r"proc jump {} {
+    foreach n 7 {switch -- $q {a {puts a} default {puts b}}}
+}
+proc table {} {
+    puts -nonewline {}
+    switch -- $q {a {puts a} b {puts b} c {puts c}}
+}
+proc element {} {switch -- $a(k) {a {puts a} default {puts b}}}
+proc body {} {
+    switch -- a {a {
+        puts $q
+    } default {puts b}}
+}
+foreach p {jump table element body} {catch $p; puts $errorInfo}
+";
+    let expected = concat!(
+        "can't read \"q\": no such variable\n",
+        "    while executing\n",
+        "\"switch -- $q {a {puts a} default {puts b}}\"\n",
+        "    (procedure \"jump\" line 2)\n",
+        "    invoked from within\n",
+        "\"jump\"\n",
+        "    invoked from within\n",
+        "\"catch $p\"\n",
+        "can't read \"q\": no such variable\n",
+        "    while executing\n",
+        "\"switch -- $q {a {puts a} b {puts b} c {puts c}}\"\n",
+        "    (procedure \"table\" line 3)\n",
+        "    invoked from within\n",
+        "\"table\"\n",
+        "    invoked from within\n",
+        "\"catch $p\"\n",
+        "can't read \"a(k)\": no such variable\n",
+        "    while executing\n",
+        "\"switch -- $a(k) {a {puts a} default {puts b}}\"\n",
+        "    (procedure \"element\" line 1)\n",
+        "    invoked from within\n",
+        "\"element\"\n",
+        "    invoked from within\n",
+        "\"catch $p\"\n",
+        "can't read \"q\": no such variable\n",
+        "    while executing\n",
+        "\"puts $q\"\n",
+        "    (procedure \"body\" line 3)\n",
+        "    invoked from within\n",
+        "\"body\"\n",
+        "    invoked from within\n",
+        "\"catch $p\"\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn name_words_are_built_once_whatever_they_escape_or_brace() {
+    let script = r#"proc x {} {puts RAN; return z}
+proc a1 {} {set i K; set a(K) 1; set r [incr a\($i)]; list $r [array names a] [info locals]}
+proc a2 {} {set i K; set r [incr a($i\)]; list $r [array names a]}
+proc a3 {} {set i K; set a\($i) 1; append a\($i) 2; lappend a\($i) 3; incr b\($i); list [array get a] [array get b] [lsort [info locals]]}
+proc a4 {} {set i K; set a($i\) 1; append a($i\) 2; lappend a($i\) 3; incr b($i\); list [array get a] [array get b] [lsort [info locals]]}
+proc a5 {} {set k K; set a(K) 1; unset a\($k); array names a}
+proc g1 {} {global {$k} \$j}
+proc g2 {} {global "a b"}
+proc g3 {} {upvar 0 q b\ c}
+proc g4 {} {set a 1; global b\tc}
+proc g5 {} {upvar 0 q "b\nc" r s}
+proc i1 {} {set n 5; eval {incr ::g({$i}) 1000; incr ::g({[x]}) $n}; incr ::g({$k}) $n; lsort [array names ::g]}
+proc s1 {} {set {a([x])} 2; return [set {a([x])}]}
+proc s2 {} {set i K; set {a($i)} 2; set q [set {a($i)}]; set q}
+proc s3 {} {set {::zq($k)} 4; set q [set {::zq($k)}]; return $q}
+proc f1 {} {foreach {b\x41 c} {1 2} {}; lsort [info locals]}
+proc f2 {} {foreach "b\\x41 \$c" {1 2} {}; lsort [info locals]}
+proc f3 {} {foreach {a\ b "c d" {$e}} {1 2 3} {}; lsort [info locals]}
+proc u1 {} {set o -nocomplain; catch {unset $o nosuch} m; set m}
+proc u2 {} {set v 1; catch {unset \-nocomplain nosuch v} m; list $m [info exists v]}
+proc u3 {} {set v 1; catch {unset -nocomplain \-- v} m; list $m [info exists v]}
+proc u4 {} {set o --; set v 1; catch {unset -nocomplain $o v} m; list $m [info exists v]}
+foreach p {a1 a2 a3 a4 a5 g1 g2 g3 g4 g5 i1 s1 s2 s3 f1 f2 f3 u1 u2 u3 u4} {puts "$p [catch $p m] <$m>"}
+set i K; set n 5
+incr g2({$i}) 1000; incr g2({[x]}) $n; puts [lsort [array names g2]]
+"#;
+    let expected = concat!(
+        "a1 0 <2 K {i a r}>\n",
+        "a2 0 <1 K>\n",
+        "a3 0 <{K {12 3}} {K 1} {a b i}>\n",
+        "a4 0 <{K {12 3}} {K 1} {a b i}>\n",
+        "a5 0 <>\n",
+        "g1 0 <>\n",
+        "g2 0 <>\n",
+        "g3 0 <>\n",
+        "g4 0 <>\n",
+        "g5 0 <>\n",
+        "i1 1 <can't read \"i\": no such variable>\n",
+        "s1 0 <2>\n",
+        "s2 0 <2>\n",
+        "s3 0 <4>\n",
+        "f1 0 <bA c>\n",
+        "f2 0 <{$c} bA>\n",
+        "f3 0 <{$e} {a b} {c d}>\n",
+        "u1 0 <>\n",
+        "u2 0 <{} 0>\n",
+        "u3 0 <{} 0>\n",
+        "u4 0 <{} 0>\n",
+        "RAN\n",
+        "{{K}} {{z}}\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn dict_for_decodes_its_variable_names() {
+    let script = r"proc p {} {dict for {b\x41 c} {1 2} {}; lsort [info locals]}
+puts [p]
+";
+    let expected = "bA c\n";
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn an_inline_catch_takes_loop_control_and_the_value_of_a_return() {
+    let script = r#"proc show args {puts [join $args |]}
+proc statements {} {
+    set n 0
+    foreach i {1 2 3} {catch {break}; show each $i}
+    for {set i 0} {$i < 2} {incr i} {catch {set z $i; continue} m; show for $i $z <$m>}
+    while {[incr n] < 3} {catch {catch {break}; show inner $n; continue}; show while $n}
+    foreach i {1 2} {catch {puts [break]}; catch {list a [continue]}; show nested $i}
+    foreach i {1 2} {show value [catch {break}] [catch {set z 5; continue} m] $z}
+    foreach i {1 2 3} {catch {continue}; if {$i == 2} break; show after $i}
+    foreach i {1 2} {catch {break foo} m; show $m}
+}
+statements
+proc results {code} {
+    set v hi
+    show [catch {return $v} m] $m [catch {return "$v\n"} m] $m [catch {return {$v}} m] $m
+    show [catch {return -code break $v} m] $m [catch {return -code $code $v} m] $m
+    show [catch {return -code 7 $v} m] $m [catch {return [string length $v]} m] $m
+    show [catch {return $nosuch} m] $m [catch {return} m] <$m> [catch {return a\ b} m] $m
+    eval {show [catch {return $v} m] $m}
+}
+results error
+"#;
+    let expected = concat!(
+        "each|1\n",
+        "each|2\n",
+        "each|3\n",
+        "for|0|0|<>\n",
+        "for|1|1|<>\n",
+        "inner|1\n",
+        "while|1\n",
+        "inner|2\n",
+        "while|2\n",
+        "nested|1\n",
+        "nested|2\n",
+        "value|3|4|5\n",
+        "value|3|4|5\n",
+        "after|1\n",
+        "wrong # args: should be \"break\"\n",
+        "wrong # args: should be \"break\"\n",
+        "2|hi|2|hi\n",
+        "|2|$v\n",
+        "2|hi|2|hi\n",
+        "2|hi|2|2\n",
+        "1|can't read \"nosuch\": no such variable|2|<>|2|a b\n",
+        "2|hi\n",
+    );
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn dict_bodies_take_loop_control_and_write_back_when_left_early() {
+    let script = r"proc show args {puts [join $args |]}
+proc brk {} {return -code break}
+proc cont {} {return -code continue}
+proc boom {} {error boom}
+proc leave {} {return -code return left}
+proc loops {} {
+    dict for {k v} {a 1 b 2} {show for $k; puts [continue]}
+    dict for {k v} {a 1 b 2} {show for $k; cont; show no}
+    dict for {k v} {a 1 b 2} {show for $k; brk; show no}
+    foreach i {1 2} {
+        dict for {k v} {a 1 b 2} {show for $i $k; puts [break]}
+        dict for {k v} {a 1 b 2} {catch {break}; show caught $k}
+        show after $i
+    }
+}
+loops
+proc with {command} {upvar #0 d d; dict with d {incr k; $command; incr k 100}}
+proc update {command} {upvar #0 d d; dict update d k v {incr v; $command; incr v 100}}
+proc loop {} {
+    upvar #0 d d
+    foreach i {1 2 3} {dict with d {incr k; puts [continue]}}
+    foreach i {1 2 3} {dict update d k v {incr v; puts [break]}}
+}
+foreach p {with update} {
+    foreach c {boom leave brk cont} {
+        set d {k 1}
+        show $p $c [catch {$p $c} m] $m $d
+    }
+}
+set d {k 1}; loop; show $d
+";
+    let expected = concat!(
+        "for|a\n",
+        "for|b\n",
+        "for|a\n",
+        "for|b\n",
+        "for|a\n",
+        "for|1|a\n",
+        "caught|a\n",
+        "caught|b\n",
+        "after|1\n",
+        "for|2|a\n",
+        "caught|a\n",
+        "caught|b\n",
+        "after|2\n",
+        "with|boom|1|boom|k 2\n",
+        "with|leave|0|left|k 2\n",
+        "with|brk|1|invoked \"break\" outside of a loop|k 2\n",
+        "with|cont|1|invoked \"continue\" outside of a loop|k 2\n",
+        "update|boom|1|boom|k 2\n",
+        "update|leave|0|left|k 2\n",
+        "update|brk|1|invoked \"break\" outside of a loop|k 2\n",
+        "update|cont|1|invoked \"continue\" outside of a loop|k 2\n",
+        "k 5\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn dict_map_takes_loop_control() {
+    let script = r#"proc show args {puts [join $args |]}
+proc brk {} {return -code break}
+proc maps {} {
+    show [dict map {k v} {a 1 b 2} {if {$k eq "a"} continue; set v}]
+    show [dict map {k v} {a 1 b 2} {show map $k; set r x[brk]}]
+    show [dict map {k v} {a 1 b 2} {show $k; set r x[continue]}]
+    foreach i {1 2} {show $i [dict map {k v} {a 1 b 2} {list $v [break]}]}
+}
+maps
+"#;
+    let expected = concat!("b 2\n", "map|a\n", "\n", "a\n", "b\n", "\n", "1|\n", "2|\n",);
+    assert_releases(&["8.6", "9.0", "9.1"], script, false, (expected, "", 0));
+}
+
+#[test]
+fn dict_write_back_leaves_an_unset_variable_and_rejects_a_value_that_is_no_dict() {
+    let script = r#"proc t {script} {puts [catch {uplevel #0 $script} m]:$m}
+foreach body {{set d a} {unset d} {set d a; error boom} {set d {}}} {
+    foreach command {{dict with d} {dict with d k} {dict update d k v}} {
+        foreach form {"%s" "proc p {} {global d; %s}; p"} {
+            unset -nocomplain d
+            set d {k {j 1}}
+            t [format $form [concat $command [list $body]]]
+            puts [catch {set d} m]:$m
+        }
+    }
+}
+"#;
+    let expected = concat!(
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "0:\n",
+        "1:can't read \"d\": no such variable\n",
+        "0:\n",
+        "1:can't read \"d\": no such variable\n",
+        "0:\n",
+        "1:can't read \"d\": no such variable\n",
+        "0:\n",
+        "1:can't read \"d\": no such variable\n",
+        "0:\n",
+        "1:can't read \"d\": no such variable\n",
+        "0:\n",
+        "1:can't read \"d\": no such variable\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "1:missing value to go with key\n",
+        "0:a\n",
+        "0:\n",
+        "0:k {j 1}\n",
+        "0:\n",
+        "0:k {j 1}\n",
+        "0:\n",
+        "0:\n",
+        "0:\n",
+        "0:\n",
+        "0:\n",
+        "0:k {j 1}\n",
+        "0:\n",
+        "0:k {j 1}\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn loop_control_in_the_step_of_a_for() {
+    let script = r#"proc a {} {set r {}; for {set i 0} {$i<4} {incr i; if {$i==3} break} {lappend r $i}; list $r $i}
+proc b {} {set r {}; for {set i 0} {$i<4} {incr i; if {$i==2} continue; incr i} {lappend r $i}; list $r $i}
+proc b2 {} {set r {}; for {set i 0} {$i<4} {incr i; if {$i==1} continue; incr i} {lappend r $i}; list $r $i}
+proc c {} {set r {}; foreach j {1 2} {for {set i 0} {$i<4} {incr i; if {$i==2} break} {lappend r $j$i}; lappend r x}; set r}
+proc c2 {} {set r {}; foreach j {1 2} {for {set i 0} {$i<4} {incr i; if {$i==2} continue} {lappend r $j$i}; lappend r x}; set r}
+proc d {} {set r {}; for {set i 0} {$i<4} {incr i; break} {lappend r $i}; list $r $i}
+proc e {} {set r {}; for {set i 0} {$i<4} {incr i; catch {break} m; append r $m} {lappend r $i}; list $r $i}
+proc f {} {set r {}; for {break} {1} {} {lappend r x; break}; set r}
+proc g {} {set r {}; foreach j {1 2} {for {if {$j==1} break} {1} {} {lappend r $j; break}; lappend r y}; set r}
+proc g2 {} {set r {}; foreach j {1 2} {for {if {$j==1} continue} {1} {} {lappend r $j; break}; lappend r y}; set r}
+proc h {} {set r {}; for {set i 0} {$i<4} {incr i; for {} 1 {} break} {lappend r $i}; list $r $i}
+proc k {} {set r {}; for {set i 0} {$i<4 && [set i]<3} {incr i; foreach q 1 {break}; if {$i>1} {break}} {lappend r $i}; list $r $i}
+foreach p {a b b2 c c2 d e f g g2 h k} {puts "$p [catch $p m]:$m"}
+set r {}; for {set i 0} {$i<4} {incr i; if {$i==3} break} {lappend r $i}; puts $r
+puts [catch {for {set i 0} {$i<4} {incr i; if {$i==3} continue} {lappend r $i}} m]:$m:$r
+proc m {} {set r {}; foreach j {1 2 3} {for {set i 0} {$i<9} {incr i; if {$i==2} break; if {$j==2} {continue}} {lappend r $j$i}; if {$j==3} break; lappend r x}; set r}
+proc n {} {set r {}; set j 0; while {[incr j]<4} {for {set i 0} {$i<9} {incr i; if {$i==2} break; if {$j==2} {continue}} {lappend r $j$i; if {$i>5} continue}; lappend r x}; set r}
+proc o {} {set r {}; for {set k 0} {$k<3} {incr k} {for {set i 0} {$i<9} {incr i; switch $i {2 break 1 {if {$k==1} continue}}} {lappend r $k$i}; lappend r x}; set r}
+proc q {} {set r {}; for {set k 0} {$k<3} {incr k; for {set i 0} {$i<9} {incr i; if {$i==2} break} {lappend r $k$i}} {lappend r x$k}; set r}
+proc s {} {set r {}; set c break; for {set k 0} {$k<5} {incr k; if {$k==2} $c} {lappend r x$k}; foreach i {1 2} {for {set k 0} {$k<5} {incr k; if {$k==2} {eval $c}} {lappend r $i$k}; lappend r y}; set r}
+proc t {} {set r {}; foreach i {1 2} {set c continue; for {set k 0} {$k<5} {incr k; if {$k==2} {eval $c}} {lappend r $i$k}; lappend r y}; set r}
+foreach p {m n o q s t} {puts "$p [catch $p m]:$m"}
+"#;
+    let expected = concat!(
+        "a 0:{0 1 2} 3\n",
+        "b 0:{0 2} 4\n",
+        "b2 1:invoked \"continue\" outside of a loop\n",
+        "c 0:10 11 x 20 21 x\n",
+        "c2 0:10 11 20 21\n",
+        "d 0:0 1\n",
+        "e 0:{0 1 2 3} 4\n",
+        "f 1:invoked \"break\" outside of a loop\n",
+        "g 0:\n",
+        "g2 0:2 y\n",
+        "h 0:{0 1 2 3} 4\n",
+        "k 0:{0 1} 2\n",
+        "0 1 2\n",
+        "4::0 1 2 0 1 2\n",
+        "m 0:10 11 x 20 30 31\n",
+        "n 0:10 11 x 20 30 31 x\n",
+        "o 0:00 01 x 10 20 21 x\n",
+        "q 0:x0 10 11 x1 20 21 x2 30 31\n",
+        "s 0:x0 x1 10 11 y 20 21 y\n",
+        "t 0:10 11 20 21\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn a_catch_in_a_same_frame_eval_stores_its_variables() {
+    let script = r#"proc a {} {set m old; eval {catch {set z 1} m}; list $m}
+proc b {} {eval {catch {set z 1} m o}; list $m [dict get $o -code]}
+proc c {} {eval {catch {error no} a(k) a(o)}; list $a(k) [dict get $a(o) -code]}
+proc d {} {eval {catch {error no} ::nn(k) ::oo; set x 1}; list $::nn(k) [dict get $::oo -code]}
+proc e {} {set r {}; foreach i {1 2 3} {eval {catch {break} m\x41 o; lappend r [dict get $o -code] $mA}}; set r}
+proc f {} {eval {eval {catch {error q} m}}; set m}
+foreach p {a b c d e f} {puts "$p [catch $p m]:$m"}
+"#;
+    let expected = concat!(
+        "a 0:1\n",
+        "b 0:1 0\n",
+        "c 0:no 1\n",
+        "d 0:no 1\n",
+        "e 0:3 {} 3 {} 3 {}\n",
+        "f 0:q\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
+fn dict_update_reads_its_variable() {
+    let script = r"array set e {k 1}
+puts [catch {dict update e k v {set v 2}} m]:$m
+puts [catch {dict update d k v {set v 1}} m]:$m:[info exists d]
+puts [catch {dict with e {set v 2}} m]:$m
+proc p {} {array set e {k 1}; list [catch {dict update e k v {set v 2}} m] $m [catch {dict update d k v {set v 1}} m] $m [info exists d]}
+proc q {} {array set e {k 1}; list [catch {set r [dict update e k v {set v 2}]} m] $m [catch {set r [dict update d k v {set v 1}]} m] $m [info exists d]}
+puts [p]; puts [q]
+";
+    let expected = concat!(
+        "1:can't read \"e\": variable is array\n",
+        "1:can't read \"d\": no such variable:0\n",
+        "1:can't read \"e\": variable is array\n",
+        "1 {can't read \"e\": variable is array} 1 {can't read \"d\": no such variable} 0\n",
+        "1 {can't read \"e\": variable is array} 1 {can't read \"d\": no such variable} 0\n",
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
     );
 }

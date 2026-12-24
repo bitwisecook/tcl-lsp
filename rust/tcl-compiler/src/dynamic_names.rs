@@ -133,6 +133,7 @@
 use tcl_lexer::LexerConfig;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameEffectSpec};
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
+use tcl_syntax::naming::split_written_element_ref;
 
 use crate::cfg::{Function as CfgFunction, Terminator};
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
@@ -208,7 +209,9 @@ impl DynamicNameBarrier {
 /// - `a($k)` — a run-time-chosen *element* of the statically named array
 ///   `a`. The [place model](crate::place) already tracks element identity;
 ///   treating it as a whole-name clobber would silence array diagnostics
-///   wholesale.
+///   wholesale. A name that does not end in `)` is no element, so
+///   `a(b)c$k` is a computed scalar name, and `a\($k)`, whose `(` is
+///   escaped, is an element only once the word is built.
 /// - `${ns}::tail` — a `::`-qualified name binds or targets its **tail**, so
 ///   a computed *namespace* leaves the name itself known.  `variable
 ///   ${name}::graphAttr` creates the local `graphAttr` whatever `$name`
@@ -219,7 +222,7 @@ pub fn names_a_dynamic_variable(word: &str) -> bool {
     if word.is_empty() {
         return false;
     }
-    let base = word.split_once('(').map_or(word, |(base, _)| base);
+    let base = split_written_element_ref(word).map_or(word, |(base, _)| base);
     let tail = base.rsplit("::").next().unwrap_or(base);
     tail.contains('$') || tail.contains('[')
 }
@@ -756,6 +759,35 @@ fn scan_script_text(
     scan_text(text, commands, barrier, depth, config);
 }
 
+/// The computed-name facts the invocation `words` raises itself, its nested
+/// substitutions left to the walk that recovered it.
+pub(crate) fn invocation_barrier(
+    words: &[crate::ir_helpers::CommandWord],
+    registry: &CommandRegistry,
+    declared: &DeclaredFrameEffects,
+    config: LexerConfig,
+) -> DynamicNameBarrier {
+    let mut barrier = DynamicNameBarrier::default();
+    if let Some((command, args)) = words.split_first()
+        && !command.substituted
+    {
+        let texts: Vec<String> = args.iter().map(|word| word.raw.clone()).collect();
+        let braced: Vec<bool> = args.iter().map(|word| word.braced_literal).collect();
+        let words = CommandWords {
+            args: &texts,
+            braced: Some(&braced),
+        };
+        scan_command(
+            &command.text,
+            &words,
+            Commands { registry, declared },
+            &mut barrier,
+            (0, config),
+        );
+    }
+    barrier
+}
+
 /// Raise the flags a frame-crossing command imposes on the frame it is
 /// *written in*.
 ///
@@ -1094,6 +1126,9 @@ mod tests {
         // The base array `a` is statically named; only the element key is
         // computed, which the place model already tracks.
         assert!(!names_a_dynamic_variable("a($k)"));
+        assert!(names_a_dynamic_variable("a(b)c$k"));
+        assert!(names_a_dynamic_variable(r"a\($k)"));
+        assert!(names_a_dynamic_variable(r"a($k\)"));
         assert!(names_a_dynamic_variable("$a(k)"));
     }
 

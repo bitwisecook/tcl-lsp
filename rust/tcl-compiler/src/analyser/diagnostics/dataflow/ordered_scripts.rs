@@ -29,7 +29,8 @@ use tcl_registry::{
     InvocationArguments, InvocationWord, InvocationWords, ResolvedInvocation, ScriptTiming, Traits,
 };
 
-use super::read_verdict::{OrderedEntry, ReadFrame, TraceEvidence};
+use super::ordered_guards::Guards;
+use super::read_verdict::{EarlierScript, OrderedEntry, ReadFrame, TraceEvidence};
 use crate::analyser::bounds_checks::loop_termination_candidate;
 use crate::analyser::state::Analyser;
 use crate::cfg::BlockId;
@@ -41,25 +42,94 @@ use crate::naming::{bareword_resolution_candidates, qualify};
 use crate::realm::HeadVerdict;
 use crate::registry_invocation::effective_invocation_word;
 use crate::segmenter::segment_commands_with_offset_and_config;
-use crate::tcl_expr_eval::{ConditionReading, EdgeFacts, PlaceFact, condition_edge_facts};
+use crate::tcl_expr_eval::{
+    ConditionReading, EdgeFacts, EnvValue, PlaceFact, condition_edge_facts,
+    eval_tcl_expr_with_policy,
+};
+
+/// `array unset`: may take elements from the array it names, and binds nothing.
+pub(super) const ARRAY_REDUCTION: Traits =
+    Traits::CONDITIONAL_VARIABLE_WRITE.union(Traits::FIRE_AND_FORGET_TEARDOWN);
 
 #[derive(Clone, Default)]
 struct Facts {
     places: FxHashMap<String, Existence>,
     written: FxHashSet<String>,
+    /// Names a command unbound and nothing has written since, whatever a
+    /// variable trace may have done about it.
+    unbound: FxHashSet<String>,
+    /// The literal each place was last given.
+    values: FxHashMap<String, String>,
     opaque: bool,
     dispatch_uncertain: bool,
+    /// The scripts run in the root frame, where `x` and `::x` are one place.
+    root: bool,
 }
 
 impl Facts {
+    /// The spelling `name` is kept under.
+    fn place<'n>(&self, name: &'n str) -> &'n str {
+        if self.root {
+            crate::naming::root_variable_spelling(name)
+        } else {
+            name
+        }
+    }
+
     fn widen_places(&mut self) {
         self.places.clear();
         self.written.clear();
+        self.unbound.clear();
+        self.values.clear();
         self.opaque = true;
+    }
+
+    fn unbind(&mut self, name: &str, fact: Existence) {
+        self.write(name.to_owned(), fact);
+        self.unbound.insert(globalless(name).to_owned());
+    }
+
+    /// Whether some path unset `name`, or the array it is an element of, and
+    /// has not written that name since.
+    fn unset_on_some_path(&self, name: &str) -> bool {
+        let array = crate::naming::split_element_ref(name).map(|(array, _)| array);
+        [Some(name), array]
+            .into_iter()
+            .flatten()
+            .any(|name| self.unbound.contains(globalless(name)))
+    }
+
+    /// What these facts, once their script has completed, leave of `name` as
+    /// it was before. A `guarded` script may not have run.
+    fn leave(&self, name: &str, guarded: bool) -> EarlierScript {
+        let base = crate::naming::split_element_ref(name).map(|(base, _)| base);
+        let place = |name: &str| {
+            let mut places = self.places.iter();
+            places.find_map(|(place, fact)| (globalless(place) == globalless(name)).then_some(fact))
+        };
+        let exact = place(name);
+        let unbound = [Some(name), base.filter(|_| exact.is_none())]
+            .into_iter()
+            .flatten()
+            .any(|name| self.unbound.contains(globalless(name)));
+        let fact = exact.or_else(|| base.and_then(place));
+        match fact {
+            _ if unbound && !guarded => EarlierScript::Unbinds,
+            Some(Existence::Unbound | Existence::MayBound) if !guarded => EarlierScript::Unbinds,
+            // A test its constraint may skip proves no binding.
+            Some(Existence::Bound(_)) if guarded => EarlierScript::Keeps,
+            Some(Existence::Bound(_)) => EarlierScript::Binds,
+            None if !self.opaque && !self.dispatch_uncertain => EarlierScript::Keeps,
+            _ => EarlierScript::Unknown,
+        }
     }
 
     fn write(&mut self, name: String, fact: Existence) {
         use crate::naming::split_element_ref;
+        let name = match self.place(&name) {
+            place if place.len() < name.len() => place.to_owned(),
+            _ => name,
+        };
         if let Some((array, _)) = split_element_ref(&name) {
             if matches!(fact, Existence::Bound(_)) {
                 self.places
@@ -70,6 +140,8 @@ impl Facts {
                 split_element_ref(element).is_none_or(|(array, _)| array != name)
             });
         }
+        self.unbound.remove(globalless(&name));
+        self.values.remove(&name);
         self.written.insert(name.clone());
         self.places.insert(name, fact);
     }
@@ -100,8 +172,18 @@ impl Flow {
 #[derive(Default)]
 struct Condition {
     truth: Option<bool>,
+    /// Its value where it is first read, under the literals known there.
+    first: Option<bool>,
     edges: EdgeFacts,
-    truthy_outputs: Vec<String>,
+    truthy_outputs: Option<TruthyOutputs>,
+}
+
+/// The names a condition's command binds when its result is truthy.
+struct TruthyOutputs {
+    names: Vec<String>,
+    /// `Bound` where the builtin is proven to run untraced, `Pending` where
+    /// neither that nor a rebinding is.
+    fact: Existence,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -124,6 +206,11 @@ struct Reads<'a> {
     may_have_trace: bool,
     unbind_evidence: UnbindEvidence,
     work_left: usize,
+    guards: &'a Guards<'a>,
+    /// The guard of the scripts being replayed.
+    guard: Option<Span>,
+    /// [`Facts::root`].
+    root: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -170,10 +257,11 @@ enum CaseSelection {
 
 impl Reads<'_> {
     fn at(&self, facts: &Facts, name: &str) -> Existence {
-        if let Some(&fact) = facts.places.get(name) {
+        let place = facts.place(name);
+        if let Some(&fact) = facts.places.get(place) {
             return fact;
         }
-        if let Some((array, _)) = crate::naming::split_element_ref(name)
+        if let Some((array, _)) = crate::naming::split_element_ref(place)
             && let Some(base) = facts.places.get(array)
         {
             return match base {
@@ -184,7 +272,14 @@ impl Reads<'_> {
         if facts.opaque {
             return Existence::Pending;
         }
-        (self.entry)(name)
+        match ((self.entry)(name), self.guard) {
+            (Existence::Unbound | Existence::MayBound, Some(guard))
+                if self.guards.may_rest_on(guard, name) =>
+            {
+                Existence::Pending
+            }
+            (fact, _) => fact,
+        }
     }
 
     fn join(&self, slot: &mut Option<Facts>, incoming: Option<Facts>) {
@@ -212,11 +307,18 @@ impl Reads<'_> {
             })
             .collect();
         current.written.extend(incoming.written);
+        current.unbound.extend(incoming.unbound);
+        current
+            .values
+            .retain(|name, value| incoming.values.get(name) == Some(value));
         *current = Facts {
             places,
             written: std::mem::take(&mut current.written),
+            unbound: std::mem::take(&mut current.unbound),
+            values: std::mem::take(&mut current.values),
             opaque: current.opaque || incoming.opaque,
             dispatch_uncertain: current.dispatch_uncertain || incoming.dispatch_uncertain,
+            root: current.root,
         };
     }
 
@@ -271,7 +373,8 @@ impl Reads<'_> {
                 *flow = None;
             }
             (Existence::Pending | Existence::MayBound, _) => {
-                facts.places.insert(place.clone(), *expected);
+                let place = facts.place(place).to_owned();
+                facts.places.insert(place, *expected);
             }
             _ => {}
         }
@@ -282,7 +385,11 @@ impl Reads<'_> {
             return;
         };
         let fact = self.at(facts, name);
-        if matches!(fact, Existence::Unbound | Existence::MayBound) {
+        // Code the module cannot see is taken to set a global by its full name,
+        // unless the script itself unset it on some path.
+        let shared =
+            tcl_syntax::naming::is_qualified(name.as_bytes()) && !facts.unset_on_some_path(name);
+        if fact == Existence::Unbound || (fact == Existence::MayBound && !shared) {
             self.first
                 .entry(name.to_owned())
                 .and_modify(|first| {
@@ -414,6 +521,7 @@ impl Reads<'_> {
             let unknown = Some(Facts {
                 opaque: true,
                 dispatch_uncertain: true,
+                root: self.root,
                 ..Facts::default()
             });
             self.join_completion(flow, None, unknown.clone());
@@ -543,20 +651,47 @@ impl Reads<'_> {
         });
         Condition {
             truth: constant_condition(&expr, policy),
+            first: self.first_truth(&expr, policy, flow.normal.as_ref()),
             edges: local_predicate_edges(&expr, reading, bracket, flow.normal.as_ref()),
-            truthy_outputs: self.truthy_outputs(&expr, base, flow).unwrap_or_default(),
+            truthy_outputs: self.truthy_outputs(&expr, base, flow),
         }
     }
 
-    fn truthy_outputs(&self, expr: &ExprNode, base: u32, flow: &Flow) -> Option<Vec<String>> {
+    fn first_truth(
+        &self,
+        expr: &ExprNode,
+        policy: crate::tcl_expr_eval::FoldPolicy,
+        facts: Option<&Facts>,
+    ) -> Option<bool> {
+        let facts = facts?;
+        if self.unbind_evidence == UnbindEvidence::TracePossible || facts.values.is_empty() {
+            return None;
+        }
+        // The expression may name a root variable either way.
+        let twin = |name: &str| {
+            facts
+                .root
+                .then(|| crate::cell_reads::root_twin(name))
+                .flatten()
+        };
+        let env = facts
+            .values
+            .iter()
+            .flat_map(|(name, value)| {
+                std::iter::once(name.clone())
+                    .chain(twin(name))
+                    .map(|name| (name, EnvValue::Str(value.clone())))
+            })
+            .collect();
+        eval_tcl_expr_with_policy(expr, &env, policy).map(|value| value.is_truthy())
+    }
+
+    fn truthy_outputs(&self, expr: &ExprNode, base: u32, flow: &Flow) -> Option<TruthyOutputs> {
         let ExprNode::Command { text, start, .. } = expr else {
             return None;
         };
         let facts = flow.normal.as_ref()?;
-        if facts.opaque
-            || facts.dispatch_uncertain
-            || self.unbind_evidence == UnbindEvidence::TracePossible
-        {
+        if facts.opaque {
             return None;
         }
         let script = text.strip_prefix('[')?.strip_suffix(']')?;
@@ -570,15 +705,23 @@ impl Reads<'_> {
         let lookup = resolved_head(self.analyser, head, 0)?;
         let source_head = effective_invocation_word(head, &config, self.analyser.word_rules());
         let source_head = source_head.as_registry_word().literal()?;
-        let trusted = self.command_mutations.is_some_and(|mutations| {
-            mutations.observed_binding_is_the_builtin(&lookup)
-                && bareword_resolution_candidates(self.execution_namespace, source_head)
-                    .iter()
-                    .all(|candidate| mutations.observed_binding_is_the_builtin(candidate))
-        });
-        if !trusted || is_declared_head(self.declared_heads, self.execution_namespace, &lookup) {
+        if is_declared_head(self.declared_heads, self.execution_namespace, &lookup) {
             return None;
         }
+        let mut candidates = bareword_resolution_candidates(self.execution_namespace, source_head);
+        candidates.push(lookup.clone());
+        let mutations = self.command_mutations?;
+        if candidates
+            .iter()
+            .any(|name| mutations.names_rebinding_of(name))
+        {
+            return None;
+        }
+        let proven = !facts.dispatch_uncertain
+            && self.unbind_evidence != UnbindEvidence::TracePossible
+            && candidates
+                .iter()
+                .all(|name| mutations.observed_binding_is_the_builtin(name));
         let args = arguments(args);
         let words = InvocationWords::structured(InvocationWord::Literal(&lookup), &args);
         let resolution = self
@@ -604,14 +747,26 @@ impl Reads<'_> {
             })
             .map(str::to_owned)
             .collect();
-        Some(names)
+        let fact = if proven {
+            Existence::Bound(BindingKind::Scalar)
+        } else {
+            Existence::Pending
+        };
+        Some(TruthyOutputs { names, fact })
     }
 
     fn refine_true(&self, path: &mut Option<Facts>, condition: &Condition) {
         self.refine_existence(path, &condition.edges.on_true);
-        if let Some(facts) = path {
-            for name in &condition.truthy_outputs {
-                facts.write(name.clone(), Existence::Bound(BindingKind::Scalar));
+        if let (Some(facts), Some(outputs)) = (path, &condition.truthy_outputs) {
+            for name in &outputs.names {
+                if outputs.fact != Existence::Pending
+                    || matches!(
+                        self.at(facts, name),
+                        Existence::Unbound | Existence::MayBound
+                    )
+                {
+                    facts.write(name.clone(), outputs.fact);
+                }
             }
         }
     }
@@ -1032,6 +1187,11 @@ impl Reads<'_> {
                     {
                         flow.normal = body.normal;
                     } else {
+                        if loop_condition.first != Some(false)
+                            && !self.iterates_nothing(call, plan, args, flow.normal.as_ref())
+                        {
+                            self.assume_a_pass_ran(&mut flow.normal, body.normal.as_ref());
+                        }
                         self.refine_existence(&mut flow.normal, &loop_condition.edges.on_false);
                         self.join(&mut flow.normal, body.normal);
                     }
@@ -1044,6 +1204,25 @@ impl Reads<'_> {
             }
         }
         self.join(&mut flow.normal, alternative);
+    }
+
+    /// A loop that may run is taken to run, as for a loop in the CFG
+    /// ([`super::super::helpers::UndefSuppression::after_loop_defined`]): a
+    /// place each pass binds leaves no warning on the route that skips it.
+    fn assume_a_pass_ran(&self, skipped: &mut Option<Facts>, pass: Option<&Facts>) {
+        let (Some(skipped), Some(pass)) = (skipped.as_mut(), pass) else {
+            return;
+        };
+        for (name, fact) in &pass.places {
+            if matches!(fact, Existence::Bound(_))
+                && matches!(
+                    self.at(skipped, name),
+                    Existence::Unbound | Existence::MayBound
+                )
+            {
+                skipped.places.insert(name.clone(), Existence::Pending);
+            }
+        }
     }
 
     fn widen_conditional_bindings(
@@ -1189,6 +1368,40 @@ impl Reads<'_> {
                             self.registry.own_surface_query(),
                         ) == Some(ScriptTiming::SameInvocation)
                 })
+            })
+    }
+
+    /// Whether a list loop walks a variable last set to an empty list.
+    fn iterates_nothing(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        plan: &tcl_registry::ClausePlan,
+        args: &[WordExpr],
+        facts: Option<&Facts>,
+    ) -> bool {
+        let Some(facts) = facts else {
+            return false;
+        };
+        let mut lists = plan
+            .clauses
+            .iter()
+            .filter(|clause| clause.timing == ClauseTiming::PerIteration)
+            .filter_map(|clause| {
+                clause.operand(ArgRole::LoopVarList)?;
+                clause.operand(ArgRole::Value)
+            })
+            .peekable();
+        lists.peek().is_some()
+            && self.unbind_evidence != UnbindEvidence::TracePossible
+            && lists.all(|list| {
+                let text = call.words.arguments().literal_at(list).or_else(|| {
+                    let WordExpr::Variable { spelling, .. } = args.get(list)? else {
+                        return None;
+                    };
+                    let name = crate::naming::normalise_var_name(spelling);
+                    facts.values.get(facts.place(name)).map(String::as_str)
+                });
+                text.is_some_and(|text| text.trim().is_empty())
             })
     }
 
@@ -1354,7 +1567,7 @@ impl Reads<'_> {
         let mut failed = facts.clone();
         for store in outcome.ordered_stores.iter().take(written) {
             if let StoreOutcome::Unbind { target } = store {
-                failed.write((*texts.get(target.0.0)?).to_owned(), Existence::Unbound);
+                failed.unbind(texts.get(target.0.0)?, Existence::Unbound);
             }
         }
         Some(failed)
@@ -1557,10 +1770,27 @@ impl Reads<'_> {
                 facts.widen_places();
             }
         }
+        let assigned = (call.semantics.value.writes_value_word() && args.len() == 2)
+            .then(|| call.words.arguments().literal_at(1))
+            .flatten();
+        let assigned = assigned.and_then(|value| {
+            let [name] = writes.literal_names.as_slice() else {
+                return None;
+            };
+            Some((facts.place(name).to_owned(), value.to_owned()))
+        });
         let must_write = call.semantics.value.writes_value_word()
             || traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
             || initialises;
+        // `array unset` says only which array it may take elements from.
+        let reduced = traits
+            .contains(ARRAY_REDUCTION)
+            .then(|| writes.literal_names.clone());
         self.write_outputs(call, args, writes.literal_names, must_write, facts);
+        facts.values.extend(assigned);
+        for name in reduced.into_iter().flatten() {
+            facts.unbound.insert(globalless(&name).to_owned());
+        }
         if traits.contains(Traits::DESTROYS_VARIABLE) {
             let removed = if self.unbind_evidence == UnbindEvidence::TracePossible {
                 Existence::Pending
@@ -1572,7 +1802,7 @@ impl Reads<'_> {
                 .variable_read_projection(call.words)
                 .literal_names
             {
-                facts.write(name, removed);
+                facts.unbind(&name, removed);
             }
         }
         self.finish_invocation(call, flow, dispatch_uncertain);
@@ -1625,6 +1855,9 @@ impl Reads<'_> {
         flow: &mut Flow,
     ) {
         self.words(args, base, flow, 0);
+        self.guard = phases
+            .guard
+            .and_then(|index| Some(absolute_span(args.get(index)?.source().span, base)));
         let mut scripts = Flow {
             normal: flow.normal.take(),
             ..Flow::default()
@@ -1637,6 +1870,7 @@ impl Reads<'_> {
             self.script_word(&args[index], base, &mut scripts, 0);
         }
         self.observe_completion(&mut scripts);
+        self.guard = None;
         flow.normal = scripts.normal;
     }
 }
@@ -1680,14 +1914,17 @@ fn local_predicate_edges(
     bracket: Option<u32>,
     facts: Option<&Facts>,
 ) -> EdgeFacts {
-    if bracket.is_none() || facts.is_none_or(|facts| facts.opaque || facts.dispatch_uncertain) {
+    let Some(facts) = facts.filter(|facts| !facts.opaque && !facts.dispatch_uncertain) else {
+        return EdgeFacts::default();
+    };
+    if bracket.is_none() {
         return EdgeFacts::default();
     }
     let edges = condition_edge_facts(expr, reading);
     if let ([on_true], [on_false]) = (&edges.on_true[..], &edges.on_false[..])
         && on_true.place == on_false.place
         && tcl_syntax::naming::is_bare_var_name(&on_true.place)
-        && !tcl_syntax::naming::is_qualified(on_true.place.as_bytes())
+        && !tcl_syntax::naming::is_qualified(facts.place(&on_true.place).as_bytes())
     {
         edges
     } else {
@@ -1902,6 +2139,7 @@ impl ProjectionCall<'_> {
         frame: &ReadFrame<'_>,
         registry: &CommandRegistry,
         name: &str,
+        replayed: &FxHashMap<(BlockId, usize), (Facts, bool)>,
     ) -> Existence {
         let point = eager_entry_index(
             fu,
@@ -1919,7 +2157,14 @@ impl ProjectionCall<'_> {
         } else {
             OrderedEntry::Invocation
         };
-        analyser.ordered_entry_existence(fu, frame, self.block, point, name, entry)
+        let earlier = |at: usize, name: &str| {
+            replayed
+                .get(&(self.block, at))
+                .map_or(EarlierScript::Unknown, |(facts, guarded)| {
+                    facts.leave(name, *guarded)
+                })
+        };
+        analyser.ordered_entry_existence(fu, frame, self.block, point, name, (entry, &earlier))
     }
 
     fn trace_evidence(
@@ -1945,7 +2190,10 @@ impl ProjectionCall<'_> {
     }
 
     fn replay(&self, reads: &mut Reads<'_>, base: u32) -> Option<Flow> {
-        let mut flow = Flow::continuing(Facts::default());
+        let mut flow = Flow::continuing(Facts {
+            root: reads.root,
+            ..Facts::default()
+        });
         match self.projection {
             Projection::Phases(phases) => reads.phases(self.args, base, phases, &mut flow),
             Projection::Invocation => reads.command(
@@ -2065,7 +2313,9 @@ pub(super) fn collect(
         || frame.trace_evidence != TraceEvidence::TopLevelTraceFree
         || host_count != 1;
     let map = analyser.cached_source_map();
+    let guards = Guards::new(analyser, registry, frame);
     let mut previous = None;
+    let mut replayed = FxHashMap::default();
     for call in calls {
         let ProjectionCall {
             block,
@@ -2082,7 +2332,7 @@ pub(super) fn collect(
                 prior_script_writes(analyser, fu, registry, (block, index), prior)
             });
         let entry = |name: &str| {
-            let fact = call.entry_existence(analyser, fu, frame, registry, name);
+            let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed);
             if fact == Existence::Unbound && inherited.contains(name) {
                 Existence::Pending
             } else {
@@ -2112,16 +2362,17 @@ pub(super) fn collect(
             may_have_trace,
             unbind_evidence,
             work_left,
+            guards: &guards,
+            guard: None,
+            root: fu.cfg.root_frame,
         };
         if let Some(flow) = call.replay(&mut reads, base) {
-            for (name, span) in ordered {
-                let prior = first.entry(name).or_insert(span);
-                if span.start() < prior.start() {
-                    *prior = span;
-                }
-            }
+            keep_first(first, ordered);
             projected.insert((block, index));
             if let Projection::Phases(phases) = projection {
+                if let (Some(facts), Ok(at)) = (&flow.normal, usize::try_from(index)) {
+                    replayed.insert((block, at), (facts.clone(), phases.guard.is_some()));
+                }
                 previous = flow
                     .normal
                     .filter(|facts| !facts.opaque && !facts.dispatch_uncertain)
@@ -2138,6 +2389,23 @@ pub(super) fn collect(
         }
     }
     projected
+}
+
+/// `name` without the marker of the global namespace, where test scripts run.
+fn globalless(name: &str) -> &str {
+    name.strip_prefix("::").unwrap_or(name)
+}
+
+fn keep_first(
+    first: &mut std::collections::HashMap<String, Span>,
+    found: std::collections::HashMap<String, Span>,
+) {
+    for (name, span) in found {
+        let prior = first.entry(name).or_insert(span);
+        if span.start() < prior.start() {
+            *prior = span;
+        }
+    }
 }
 
 /// The ordered scripts can supply a place to a later call in the same
@@ -2163,6 +2431,11 @@ fn prior_script_writes(
             between.iter().all(|statement| {
                 !statement.defs.keys().any(|&symbol| {
                     let written = fu.ssa.var_name(symbol);
+                    let written = if fu.cfg.root_frame {
+                        crate::naming::root_variable_spelling(written)
+                    } else {
+                        written
+                    };
                     written == *name || written == base
                 }) && !crate::sccp::may_clobber_existence(
                     &statement.statement,
@@ -2183,11 +2456,14 @@ fn completed_script_writes(
     phases: OrderedCallerScripts,
 ) -> FxHashSet<String> {
     earlier.retain(|name| {
-        !facts.written.contains(name)
+        // `incr n` leaves an unproven place unproven.
+        let kept = facts.places.get(name) == Some(&Existence::Pending)
+            && !facts.unbound.contains(globalless(name));
+        (kept || !facts.written.contains(name))
             && crate::naming::split_element_ref(name)
                 .is_none_or(|(array, _)| !facts.written.contains(array))
     });
-    if !phases.guarded {
+    if phases.guard.is_none() {
         earlier.extend(
             facts
                 .written

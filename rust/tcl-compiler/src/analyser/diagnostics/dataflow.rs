@@ -45,10 +45,12 @@ use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::ExprNode;
 use crate::unseen_effects::Policy;
 
+mod ordered_guards;
 mod ordered_scripts;
 mod read_verdict;
 mod same_frame_links;
 
+pub(super) use ordered_guards::GuardCache;
 use read_verdict::{Read, Verdict};
 pub(super) use read_verdict::{ReadFrame, TraceEvidence};
 
@@ -657,7 +659,8 @@ file; this call falls through to the 'unknown' handler."
                 continue;
             }
             let cmd_span = fu.abs_span(stmt.span());
-            if cmd_span.is_empty() {
+            // A rebound command can have observable effects beyond the store.
+            if cmd_span.is_empty() || fu.cfg.rebound_command_bindings.contains(&stmt.span()) {
                 continue;
             }
             // Anchor at the variable name (the assignment target), not the

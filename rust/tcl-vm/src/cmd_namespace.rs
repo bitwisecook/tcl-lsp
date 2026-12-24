@@ -59,6 +59,7 @@ pub(crate) fn eval_in_ns(
     body: &str,
     evaluation: CommandEvaluation,
     call_argv: Vec<Value>,
+    location: Option<crate::cmd_frames::FrameOrigin>,
 ) -> Completion<Value> {
     let target = vm.namespace_display_for_written(written);
     let frame_ns = target.clone();
@@ -92,7 +93,7 @@ pub(crate) fn eval_in_ns(
         vm.push_ns_token(target, id);
     }
     vm.enter_ns_script();
-    let result = vm.eval_source_as(body, evaluation);
+    let result = vm.eval_source_with_location(body, evaluation, location);
     vm.leave_ns_script();
     vm.pop_ns();
     vm.pop_call_frame();
@@ -712,7 +713,7 @@ fn ns_ensemble_configure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             );
         }
     };
-    let def = token.config();
+    let def = token.config_for(vm.runtime_version());
     if rest.is_empty() {
         let mut pairs: Vec<Value> = Vec::new();
         for &option in ConfigOption::all(vm.runtime_version()) {
@@ -736,12 +737,14 @@ fn ns_ensemble_configure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // `namespace eval M {namespace ensemble configure …}` shape, but
     // configuring an ensemble from outside its namespace resolves relative
     // targets against the caller.
+    let mut changes_map = false;
     for pair in rest.as_chunks::<2>().0 {
         let resolved =
             match ConfigOption::resolve(pair[0].to_str().as_bytes(), vm.runtime_version()) {
                 Ok(resolved) => resolved,
                 Err(error) => return vm.cmd_error(error),
             };
+        changes_map |= resolved == ConfigOption::Map;
         let Some(shared) = resolved.shared() else {
             return err_with_code("option -namespace is read-only", "TCL ENSEMBLE READ_ONLY");
         };
@@ -749,14 +752,20 @@ fn ns_ensemble_configure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             return completion;
         }
     }
-    token.configure(crate::command::EnsembleDef {
-        namespace: def.namespace,
-        map: opts.map,
-        subcommands: opts.subcommands,
-        prefixes: opts.prefixes,
-        parameters: opts.parameters,
-        unknown: opts.unknown,
-    });
+    token.configure(
+        crate::command::EnsembleDef {
+            namespace: def.namespace,
+            map: opts.map,
+            subcommands: opts.subcommands,
+            prefixes: opts.prefixes,
+            parameters: opts.parameters,
+            unknown: opts.unknown,
+        },
+        changes_map,
+    );
+    if token.shipped_name().is_some() {
+        vm.bump_trace_deopt_epoch();
+    }
     ok(Value::empty())
 }
 
@@ -836,6 +845,7 @@ fn ns_inscope(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         &body,
         evaluation,
         call_argv,
+        None,
     )
 }
 
@@ -900,6 +910,12 @@ fn ns_eval(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let evaluation = vm.script_evaluation_for("namespace eval", body_parts);
     let mut call_argv = vec![Value::string("namespace"), Value::string("eval")];
     call_argv.extend(rest.iter().cloned());
+    let location = match body_parts {
+        [body] => vm
+            .literal_body_location(body)
+            .or_else(|| vm.forwarded_literal_location(body)),
+        _ => None,
+    };
     eval_in_ns(
         vm,
         ScriptLabel::Namespace("eval"),
@@ -907,5 +923,6 @@ fn ns_eval(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         &body,
         evaluation,
         call_argv,
+        location,
     )
 }

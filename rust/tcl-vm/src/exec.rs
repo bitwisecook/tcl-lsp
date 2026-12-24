@@ -37,6 +37,7 @@ use tcl_cmd_core::{CmdError, VarLookup, VarMiss, VarOp};
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, FatalTail, ScriptCompileTarget};
 use tcl_syntax::expr::{BinOp, UnaryOp};
 
+use crate::cmd_frames::{CommandFrame, FrameOwner, ScriptFrame};
 use crate::command::{Command, ProcDef, command_lookup_error};
 use crate::expr;
 use crate::interp::{CmdTraceEntry, CommandSidecarHandle, CommandSidecarKey, Vm, err, ok};
@@ -123,6 +124,8 @@ struct CaughtState {
 /// pushes its resume value via [`Frame::push_operand`]).
 pub(crate) struct Frame {
     asm: Rc<FunctionAsm>,
+    location: ScriptFrame,
+    command_location: Option<Rc<CommandFrame>>,
     /// The objects the unit has pushed for its literal words.
     literal_values: Rc<crate::compiled::LiteralValues>,
     /// Canonical unrooted namespace whose command bindings this bytecode was
@@ -316,6 +319,7 @@ pub(crate) struct CatchCtx {
 /// script activation, whose result replaces the builtin's placeholder.
 pub(crate) struct EvalReq {
     pub(crate) script: crate::compiled::CompiledUnit,
+    pub(crate) location: ScriptFrame,
     /// The `errorInfo` body-frame label (`Some("eval")`/`Some("uplevel")`), or
     /// `None` for a command substitution.
     pub(crate) label: Option<&'static str>,
@@ -343,6 +347,25 @@ pub(crate) struct CatchReq {
     /// The release compiles this `catch` and evaluates its script word inside
     /// the catch range of the code that holds it.
     pub(crate) evaluates_word: bool,
+}
+
+/// Original command words replaced by an ensemble implementation.
+pub(crate) struct EnsembleUsage {
+    args_address: usize,
+    source: Vec<Value>,
+    removed: usize,
+}
+
+impl EnsembleUsage {
+    /// A nested dispatch has a different argument vector and its own usage.
+    fn words(&self, args: &[Value]) -> Option<&[Value]> {
+        (self.args_address == args.as_ptr() as usize).then(|| &self.source[..self.removed])
+    }
+
+    pub(crate) fn prefix(&self, args: &[Value]) -> Option<String> {
+        self.words(args)
+            .map(|words| Value::list(words.to_vec()).to_str().to_string())
+    }
 }
 
 /// A `subst` deferred to the explicit stack: the template plus its three
@@ -452,6 +475,8 @@ impl Frame {
         let foreach_pairs = Rc::new(pair_foreach(&asm));
         Self {
             asm,
+            location: ScriptFrame::Eval,
+            command_location: None,
             literal_values,
             source_namespace,
             profile_generation,
@@ -526,10 +551,25 @@ impl Frame {
         Self::new(unit, false)
     }
 
+    fn new_procedure(proc: &ProcDef, owner: Option<FrameOwner>) -> Self {
+        let mut frame = Self::new(proc.body.clone(), true);
+        frame.location = ScriptFrame::Procedure {
+            origin: proc.body_location.clone(),
+            owner: owner.unwrap_or_else(|| {
+                proc.lambda_term.as_ref().map_or_else(
+                    || FrameOwner::Proc(Rc::clone(&proc.identity)),
+                    |term| FrameOwner::Lambda(term.clone()),
+                )
+            }),
+        };
+        frame
+    }
+
     /// A coroutine's base activation; `top_level` when the coroutine was
     /// created with no other command active.
     pub(crate) fn coroutine_base(unit: crate::compiled::CompiledUnit, top_level: bool) -> Self {
         let mut frame = Self::new(unit, false);
+        frame.location = ScriptFrame::Transparent;
         if top_level {
             frame.role = ActivationRole::TopLevel { direct: false };
         }
@@ -570,6 +610,7 @@ impl Frame {
     /// scanner instead of the bytecode dispatch when `subst` is set.
     pub(crate) fn new_subst(req: SubstReq, placeholder: crate::compiled::CompiledUnit) -> Self {
         let mut f = Self::new(placeholder, false);
+        f.location = ScriptFrame::Transparent;
         f.subst = Some(Box::new(crate::subst::SubstState::new(
             req.template,
             req.backslashes,
@@ -600,6 +641,7 @@ impl Frame {
                 line.saturating_sub(1)
             });
         let mut f = Self::new(placeholder, false);
+        f.location = ScriptFrame::Transparent;
         f.body_invocation = req.invocation;
         f.each_loop = Some(Box::new(EachLoopState {
             name: req.name,
@@ -636,20 +678,8 @@ impl Frame {
     /// The innermost literal `eval` body at the faulting instruction. The VM
     /// can inline it while Tcl still compiles it as a separate unit.
     fn inlined_eval_region(&self) -> Option<&ErrorRegion> {
-        let span = self
-            .asm
-            .instructions
-            .get(self.pc.wrapping_sub(1))?
-            .source_span?;
-        self.asm
-            .error_regions
-            .iter()
-            .filter(|region| {
-                matches!(&region.frame, ErrorRegionFrame::Body(label) if label == "eval")
-                    && region.start <= span.start()
-                    && span.end() <= region.end
-            })
-            .max_by_key(|region| region.start)
+        let instruction = self.asm.instructions.get(self.pc.wrapping_sub(1))?;
+        crate::cmd_frames::inlined_eval_region(&self.asm, instruction)
     }
 
     /// Whether an abnormal return remains in the caller's bytecode unit.
@@ -783,7 +813,10 @@ enum ScriptNamespace {
     CommandBoundary(String),
     /// Run at the existing call-frame level `N` (`uplevel N`), in that
     /// frame's namespace, carrying the frames above it on the activation.
-    Level(usize),
+    CommandBody {
+        target: Option<usize>,
+        location: ScriptFrame,
+    },
 }
 
 /// A coroutine suspend request, produced by the `yield`/`yieldto` builtins and
@@ -1410,7 +1443,7 @@ fn irule(f: &mut Frame, op: BinOp) -> Result<(), Completion<Value>> {
 }
 
 /// The Tcl `wrong # args` usage message for a proc.
-fn proc_usage(proc: &ProcDef) -> String {
+fn proc_usage(proc: &ProcDef, rewritten: Option<&EnsembleUsage>, argv: &[Value]) -> String {
     // `proc.name` is the VM's unrooted key: construction-inverse tail —
     // an `rsplit` would misread a lone-colon name.
     let simple = proc.usage_name.as_deref().map_or_else(
@@ -1425,11 +1458,16 @@ fn proc_usage(proc: &ProcDef) -> String {
     // A multi-word `usage_name` (`apply lambdaExpr`, a method's `<obj> <method>`)
     // is already several leading words, not one name — split it so each is its
     // own (unbraced) list element rather than one `{apply lambdaExpr}` blob.
-    let mut elems: Vec<Value> = if proc.usage_name.is_some() {
-        simple.split(' ').map(Value::string).collect()
-    } else {
-        vec![Value::string(simple)]
-    };
+    let mut elems: Vec<Value> = rewritten.and_then(|usage| usage.words(argv)).map_or_else(
+        || {
+            if proc.usage_name.is_some() {
+                simple.split(' ').map(Value::string).collect()
+            } else {
+                vec![Value::string(simple)]
+            }
+        },
+        <[Value]>::to_vec,
+    );
     let mut suffix = "";
     for p in &proc.params {
         if p.name == "args" {
@@ -1492,7 +1530,7 @@ impl Vm {
 
     /// Run a module just returned by this VM's current compile service.
     pub(crate) fn run_current_module(&mut self, module: &ModuleAsm) -> Completion<Value> {
-        self.run_current_module_as(module, ActivationRole::Plain, None)
+        self.run_current_module_as(module, ActivationRole::Plain, None, ScriptFrame::Eval)
     }
 
     /// [`Self::run_current_module`], its activation standing for `role`; a
@@ -1503,6 +1541,7 @@ impl Vm {
         module: &ModuleAsm,
         role: ActivationRole,
         words: Option<Vec<Value>>,
+        location: ScriptFrame,
     ) -> Completion<Value> {
         if let Err(error) = self.validate_module_profile(module) {
             return crate::command::completion_from_tcl_error(error);
@@ -1526,6 +1565,7 @@ impl Vm {
         }
         let mut initial = Frame::new(unit, false);
         initial.role = role;
+        initial.location = location;
         self.run_activation(initial)
     }
 
@@ -1599,7 +1639,18 @@ impl Vm {
     fn drive(&mut self, acts: &mut Vec<Frame>, mode: DriveMode) -> RunExit {
         self.activation_depth += 1;
         self.pending.evaluation_depth += 1;
-        let exit = self.drive_loop(acts, mode);
+        let caller = self.command_frame.clone();
+        let mut previous = caller.as_ref();
+        for frame in acts.iter().filter_map(|act| act.command_location.as_ref()) {
+            frame.attach(previous);
+            previous = Some(frame);
+        }
+        let exit = self.drive_loop(acts, mode, caller.as_ref());
+        if let Some(frame) = acts.iter().find_map(|act| act.command_location.as_ref()) {
+            // On yield the suspended chain will be attached to its next caller.
+            frame.attach(None);
+        }
+        self.command_frame = caller;
         self.pending.evaluation_depth -= 1;
         self.finish_cancellation();
         self.activation_depth -= 1;
@@ -1688,7 +1739,7 @@ impl Vm {
                 argv,
             } => match self.enter_proc(&proc, &invoked, &argv) {
                 Ok(()) => {
-                    let mut frame = Frame::new(proc.body.clone(), true);
+                    let mut frame = Frame::new_procedure(&proc, None);
                     frame.handler_words = std::mem::take(&mut self.pending.handler_words);
                     self.push_frame(acts, frame);
                     TickAction::Resume
@@ -1710,7 +1761,15 @@ impl Vm {
                 frame.cleanup_proc = cleanup_proc;
                 frame.fatal_tail = fatal_tail;
                 match namespace {
-                    ScriptNamespace::Inherit => {}
+                    ScriptNamespace::Inherit => {
+                        let parent = acts.last().expect("child script has a parent");
+                        if parent.subst.is_none()
+                            && parent.each_loop.as_ref().is_none_or(|state| state.compiled)
+                        {
+                            frame.location =
+                                self.substitution_location(parent, frame.script_line_base);
+                        }
+                    }
                     ScriptNamespace::CommandBoundary(namespace) => {
                         match self.enter_replay_namespace(namespace) {
                             Ok(previous) => frame.replay_namespace_restore = previous,
@@ -1724,8 +1783,11 @@ impl Vm {
                             }
                         }
                     }
-                    ScriptNamespace::Level(target) => {
-                        frame.level_restore = Some(Box::new(self.enter_level(target)));
+                    ScriptNamespace::CommandBody { target, location } => {
+                        frame.location = location;
+                        if let Some(target) = target {
+                            frame.level_restore = Some(Box::new(self.enter_level(target)));
+                        }
                     }
                 }
                 self.push_frame(acts, frame);
@@ -1761,8 +1823,65 @@ impl Vm {
         }
     }
 
-    fn drive_loop(&mut self, acts: &mut Vec<Frame>, mode: DriveMode) -> RunExit {
+    fn substitution_location(&self, parent: &Frame, line_base: u32) -> ScriptFrame {
+        let direct_subst = parent
+            .asm
+            .instructions
+            .get(parent.pc.saturating_sub(1))
+            .is_some_and(|instruction| {
+                instruction.op == Op::EVAL_STK
+                    && instruction.evaluation == CommandEvaluation::Direct
+            });
+        let display_file = if direct_subst && self.direct_source_frame_active() {
+            self.normalised_script_filename()
+        } else {
+            None
+        };
+        ScriptFrame::Substitution {
+            first_line: Some(line_base.saturating_add(1)),
+            display_file,
+        }
+    }
+
+    fn select_command_frame(&mut self, acts: &mut [Frame], caller: Option<&Rc<CommandFrame>>) {
+        let (top, parents) = acts
+            .split_last_mut()
+            .expect("activation stack is non-empty");
+        let parent = parents
+            .iter()
+            .rev()
+            .find_map(|frame| frame.command_location.as_ref())
+            .or(caller);
+        if top.command_location.is_none()
+            && let Some(context) = top
+                .location
+                .context(self.current_frame_id(), parent.map(Rc::as_ref))
+        {
+            let frame = Rc::new(CommandFrame::new(
+                Rc::clone(&top.asm),
+                context,
+                top.part_of_procedure,
+            ));
+            frame.attach(parent);
+            top.command_location = Some(frame);
+        }
+        if let Some(frame) = &top.command_location {
+            frame.set_pc(top.pc, || self.normalised_script_filename());
+        }
+        let active = top.command_location.as_ref().or(parent);
+        if self.command_frame.as_ref().map(Rc::as_ptr) != active.map(Rc::as_ptr) {
+            self.command_frame = active.cloned();
+        }
+    }
+
+    fn drive_loop(
+        &mut self,
+        acts: &mut Vec<Frame>,
+        mode: DriveMode,
+        caller: Option<&Rc<CommandFrame>>,
+    ) -> RunExit {
         loop {
+            self.select_command_frame(acts, caller);
             // Catch's result and option stores finish before the command's
             // successful completion exposes any pending cancellation.
             let completing_catch = acts.last().and_then(Self::innermost_caught).is_some();
@@ -2182,34 +2301,10 @@ impl Vm {
     /// `invoked from within "…"` frame, whose line then drives the next-outer
     /// frame (an enclosing region, or this activation's proc frame).
     fn apply_error_regions(&mut self, act: &Frame) {
-        if act.asm.error_regions.is_empty() {
-            return;
-        }
-        // The failing instruction's source span — a region covers it when the
-        // span lies within the region's (the enclosing command's). Containment,
-        // not an index range, so an interleaved non-body instruction is excluded
-        // and layout reordering is irrelevant.
-        let Some(span) = act
-            .asm
-            .instructions
-            .get(act.pc.saturating_sub(1))
-            .and_then(|i| i.source_span)
-        else {
-            return;
-        };
-        let (s, e) = (span.start(), span.end());
-        let mut covering: Vec<&ErrorRegion> = act
-            .asm
-            .error_regions
-            .iter()
-            .filter(|r| r.start <= s && e <= r.end)
-            .filter(|r| !(r.compiled_in_procedure && act.part_of_procedure))
-            .collect();
-        // Innermost first: a deeper body has the larger start (ties broken by the
-        // smaller end). Each appends its body frame then its enclosing command's
-        // `invoked from within` frame, whose line drives the next-outer frame.
-        covering.sort_by(|a, b| b.start.cmp(&a.start).then(a.end.cmp(&b.end)));
-        for r in covering {
+        let failing = act.asm.instructions.get(act.pc.saturating_sub(1));
+        // Each appends its body frame then its enclosing command's `invoked from
+        // within` frame, whose line drives the next-outer frame.
+        for r in crate::cmd_frames::separate_evaluations(&act.asm, failing, act.part_of_procedure) {
             let body_line = self.error_line().saturating_sub(r.line_base).max(1);
             match &r.frame {
                 ErrorRegionFrame::Body(label) => self.append_body_frame_line(label, body_line),
@@ -2765,6 +2860,9 @@ impl Vm {
             }
         }
         let scheduled_tailcall = self.current_frame_tailcall().and_then(Option::take);
+        if scheduled_tailcall.is_some() {
+            self.retire_tailcall_command_frame(act);
+        }
         self.pop_call_frame();
         self.pop_ns();
         if c.code == Code::Return {
@@ -3025,12 +3123,20 @@ impl Vm {
                 self.set_local(&p.name, d.clone());
             } else {
                 self.pop_call_frame();
-                return Err(err(proc_usage(proc)));
+                return Err(err(proc_usage(
+                    proc,
+                    self.pending.ensemble_usage.as_ref(),
+                    argv,
+                )));
             }
         }
         if i < argv.len() {
             self.pop_call_frame();
-            return Err(err(proc_usage(proc)));
+            return Err(err(proc_usage(
+                proc,
+                self.pending.ensemble_usage.as_ref(),
+                argv,
+            )));
         }
         // The body resolves names in the proc's defining namespace — the exact
         // token it was bound in, not whatever currently answers to that name.
@@ -3404,6 +3510,7 @@ impl Vm {
                 let mut after = f.pc + 1;
                 while after < asm.instructions.len() {
                     let candidate = &asm.instructions[after];
+                    let spans = instr.source_span.zip(candidate.source_span);
                     if candidate.source_command_boundary.is_start() {
                         // A command substitution has its own executable source
                         // boundary inside the enclosing command. Replaying the
@@ -3414,14 +3521,25 @@ impl Vm {
                         // give the nesting relation without naming either
                         // command; the first non-contained boundary is this
                         // command's continuation.
-                        let nested = instr.source_span.zip(candidate.source_span).is_some_and(
-                            |(outer, inner)| {
-                                outer.start() <= inner.start() && inner.end() <= outer.end()
-                            },
-                        );
+                        let nested = spans.is_some_and(|(outer, inner)| {
+                            outer.start() <= inner.start() && inner.end() <= outer.end()
+                        });
                         if !nested {
                             break;
                         }
+                    }
+                    // Control flow such as an inline loop test has a source
+                    // span but no replayable command. Keep it as a continuation
+                    // when it follows the owning command's result discard.
+                    let preceding = &asm.instructions[after - 1];
+                    if preceding.op == Op::POP
+                        && preceding.source_span == instr.source_span
+                        && candidate.source_cmd_text.is_empty()
+                        && spans.is_some_and(|(command, control)| {
+                            command.end() <= control.start() || control.end() <= command.start()
+                        })
+                    {
+                        break;
                     }
                     after += 1;
                 }
@@ -3978,7 +4096,7 @@ impl Vm {
                 let l = pop(f);
                 match tcl_cmd_core::list::lindex(self, &l, std::slice::from_ref(&idx)) {
                     Ok(v) => f.stack.push(v),
-                    Err(e) => return Tick::Return(err(e.into_message())),
+                    Err(e) => return Tick::Return(self.cmd_error(e)),
                 }
             }
             Op::LIST_INDEX_IMM => {
@@ -4626,31 +4744,13 @@ impl Vm {
                     Ok(l) => l.iter().map(|e| e.to_str().to_string()).collect(),
                     Err(e) => return Tick::Return(err(e.message)),
                 };
-                let cur = self.get_var(&dict_name).unwrap_or_else(Value::empty);
-                let (bucket_count, _) = match cur.dict_mutation_hash_state(2, false) {
-                    Ok(state) => state,
-                    Err(e) => return Tick::Return(dict_parse_err(&e.message)),
-                };
-                let mut ps = match self.dict_pairs(&cur) {
-                    Ok(p) => p,
-                    Err(c) => return Tick::Return(c),
-                };
-                for (i, key) in keys.iter().enumerate() {
-                    let Some(var) = vars.get(i) else { break };
-                    match self.get_var(var) {
-                        Some(val) => {
-                            if let Some(slot) = ps.iter_mut().find(|(k, _)| k == key) {
-                                slot.1 = val;
-                            } else {
-                                ps.push((key.clone(), val));
-                            }
-                        }
-                        None => ps.retain(|(k, _)| k != key),
-                    }
-                }
-                try_op!(self.set_var(
+                let bindings: Vec<_> = keys.into_iter().zip(vars).collect();
+                try_op!(crate::cmd_dict::write_back(
+                    self,
                     &dict_name,
-                    dict_from_pairs_with_hash_bucket_count(&ps, bucket_count),
+                    &[],
+                    &bindings,
+                    None
                 ));
             }
             Op::DICT_EXPAND => {
@@ -4682,40 +4782,16 @@ impl Vm {
                 } else {
                     lvt_name(imm0(instr))
                 };
-                let keys: Vec<String> = match self.dict_pairs(&state) {
-                    Ok(p) => p.into_iter().map(|(k, _)| k).collect(),
+                let bindings: Vec<_> = match self.dict_pairs(&state) {
+                    Ok(p) => p.into_iter().map(|(k, _)| (k.clone(), k)).collect(),
                     Err(c) => return Tick::Return(c),
                 };
-                let cur = self.get_var(&dict_name).unwrap_or_else(Value::empty);
-                // `DICT_EXPAND` retains the original dictionary in a private
-                // temp, then `LOAD_SCALAR1` adds the operand moved into `state`.
-                // Discount both handles when the body left the variable pointing
-                // at that object; a distinct state owns none of the current value.
-                let owned_references = if cur.is_same_object(&state) { 4 } else { 2 };
-                let (bucket_count, _) = match cur.dict_mutation_hash_state(owned_references, false)
-                {
-                    Ok(state) => state,
-                    Err(e) => return Tick::Return(dict_parse_err(&e.message)),
-                };
-                let mut ps = match self.dict_pairs(&cur) {
-                    Ok(p) => p,
-                    Err(c) => return Tick::Return(c),
-                };
-                for key in &keys {
-                    match self.get_var(key) {
-                        Some(val) => {
-                            if let Some(slot) = ps.iter_mut().find(|(k, _)| k == key) {
-                                slot.1 = val;
-                            } else {
-                                ps.push((key.clone(), val));
-                            }
-                        }
-                        None => ps.retain(|(k, _)| k != key),
-                    }
-                }
-                try_op!(self.set_var(
+                try_op!(crate::cmd_dict::write_back(
+                    self,
                     &dict_name,
-                    dict_from_pairs_with_hash_bucket_count(&ps, bucket_count),
+                    &[],
+                    &bindings,
+                    Some(&state),
                 ));
             }
 
@@ -5302,9 +5378,8 @@ impl Vm {
             // implementation word on top. The first `opnd` original words (e.g.
             // `string equal`) are replaced by the popped implementation
             // (`::tcl::string::equal`); the effective command is
-            // `impl + words[opnd..]`. (The ensemble error-message rewrite C does
-            // via `TclInitRewriteEnsemble` is omitted — only the dispatch
-            // matters for execution.)
+            // `impl + words[opnd..]`. Keep the replaced words available for a
+            // native implementation's arity error (C's `TclInitRewriteEnsemble`).
             Op::INVOKE_REPLACE => {
                 let objc = usize::try_from(imm0(instr)).unwrap_or(0);
                 let opnd = usize::try_from(imm_at(instr, 1)).unwrap_or(0);
@@ -5321,11 +5396,13 @@ impl Vm {
                 let _entered_range = f.take_entered_command();
                 let mut rewritten = Vec::with_capacity(objc.saturating_sub(opnd) + 1);
                 rewritten.push(repl);
-                if opnd < words.len() {
-                    rewritten.extend_from_slice(&words[opnd..]);
-                }
+                let removed = opnd.min(words.len());
+                rewritten.extend_from_slice(&words[removed..]);
                 self.pending.release_compiled = None;
-                match self.dispatch_words_in_unit(f, &rewritten, None, None) {
+                let outcome = self.with_ensemble_usage(&rewritten[1..], words, removed, |vm| {
+                    vm.dispatch_words_in_unit(f, &rewritten, None, None)
+                });
+                match outcome {
                     Ok(Some(call)) => return call,
                     Ok(None) => {}
                     Err(c) => {
@@ -5580,7 +5657,7 @@ impl Vm {
                 };
                 match tcl_cmd_core::list::lindex_flat(self, list, idxs) {
                     Ok(v) => f.stack.push(v),
-                    Err(e) => return Tick::Return(err(e.into_message())),
+                    Err(e) => return Tick::Return(self.cmd_error(e)),
                 }
             }
             // `string replace $s $first $last $new` — C Tcl `INST_STR_REPLACE`.
@@ -6446,9 +6523,10 @@ impl Vm {
                 label: req.label,
                 cleanup_proc: req.cleanup_proc,
                 fatal_tail: req.fatal_tail,
-                namespace: req
-                    .level
-                    .map_or(ScriptNamespace::Inherit, ScriptNamespace::Level),
+                namespace: ScriptNamespace::CommandBody {
+                    target: req.level,
+                    location: req.location,
+                },
             }));
         }
         // A `catch` defers its body the same way, but into a catch frame
@@ -6596,20 +6674,26 @@ impl Vm {
             // (current namespace's own, else the global namespace's — TIP
             // 181, not inherited, tclsh-pinned) takes the miss first,
             // invoked as `handler… name arg…` and guarded against a handler
-            // whose own head is unresolvable; else Tcl's plain `unknown`
-            // proc as `unknown name arg…` (the basis for auto-loading,
+            // whose own head is unresolvable; else Tcl's global `::unknown`
+            // proc as `::unknown name arg…` (the basis for auto-loading,
             // ensembles, and the iRule command mocks); else a hard error.
-            None if &*name != "unknown" => {
+            None => {
                 let (dispatched, added) = if let Some(handler) = self.ns_unknown_handler() {
+                    let Some(head) = handler.first() else {
+                        return Err(command_lookup_error(&name));
+                    };
+                    if self.lookup_command(&head.to_str()).is_none() {
+                        return Err(command_lookup_error(&name));
+                    }
                     let added = handler.len();
                     let mut handler_words = handler;
                     handler_words.extend_from_slice(words);
                     let dispatched =
                         self.with_ns_unknown_guard(|vm| vm.dispatch_words(f, &handler_words));
                     (dispatched, added)
-                } else if self.lookup_command("unknown").is_some() {
+                } else if self.lookup_command("::unknown").is_some() {
                     let mut unknown_words = Vec::with_capacity(words.len() + 1);
-                    unknown_words.push(Value::string("unknown"));
+                    unknown_words.push(Value::string("::unknown"));
                     unknown_words.extend_from_slice(words);
                     (self.dispatch_words(f, &unknown_words), 1)
                 } else {
@@ -6620,8 +6704,24 @@ impl Vm {
                 }
                 dispatched
             }
-            None => Err(command_lookup_error(&name)),
         }
+    }
+
+    pub(crate) fn with_ensemble_usage<T>(
+        &mut self,
+        args: &[Value],
+        source: Vec<Value>,
+        removed: usize,
+        invoke: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        let saved = self.pending.ensemble_usage.replace(EnsembleUsage {
+            args_address: args.as_ptr() as usize,
+            source,
+            removed,
+        });
+        let result = invoke(self);
+        self.pending.ensemble_usage = saved;
+        result
     }
 
     /// Dispatch a fully-resolved command by `name` + `argv` to a completion —
@@ -6821,6 +6921,7 @@ impl Vm {
             // nested drive must not get a different lifecycle from the
             // trampoline's `PushScript`.
             let mut frame = Frame::new_script(req.script, req.label);
+            frame.location = req.location;
             frame.fatal_tail = req.fatal_tail;
             if let Some(target) = req.level {
                 frame.level_restore = Some(Box::new(self.enter_level(target)));
@@ -6893,23 +6994,25 @@ impl Vm {
                     sidecar_handle.filter(|handle| handle.key().as_ref() == sidecar.as_ref());
                 self.invoke_resolved_command_inner(name, command, argv, sidecar, sidecar_handle)
             }
-            None if name != "unknown" => {
+            None => {
                 if let Some(handler) = self.ns_unknown_handler() {
                     let mut handler_words = handler;
                     handler_words.push(Value::string(name));
                     handler_words.extend_from_slice(argv);
-                    let head = handler_words[0].to_str().to_string();
+                    let head = handler_words[0].to_str();
+                    if self.lookup_command(&head).is_none() {
+                        return command_lookup_error(name);
+                    }
                     self.with_ns_unknown_guard(|vm| vm.invoke_command(&head, &handler_words[1..]))
-                } else if self.lookup_command("unknown").is_some() {
+                } else if self.lookup_command("::unknown").is_some() {
                     let mut full = Vec::with_capacity(argv.len() + 1);
                     full.push(Value::string(name));
                     full.extend_from_slice(argv);
-                    self.invoke_command("unknown", &full)
+                    self.invoke_command("::unknown", &full)
                 } else {
                     command_lookup_error(name)
                 }
             }
-            None => command_lookup_error(name),
         }
     }
 
@@ -6942,7 +7045,7 @@ impl Vm {
                     Err(error) => return crate::command::completion_from_tcl_error(error),
                 };
                 match self.enter_proc(&p, &Value::string(name), argv) {
-                    Ok(()) => self.run_activation(Frame::new(p.body.clone(), true)),
+                    Ok(()) => self.run_activation(Frame::new_procedure(&p, None)),
                     Err(c) => c,
                 }
             }
@@ -6972,7 +7075,7 @@ impl Vm {
             Command::Ensemble(e) => self.dispatch_ensemble(name, &e, argv),
             Command::Object(key) => crate::cmd_oo::oo_dispatch(self, key, name, argv),
             // Miss fallback chain (see `dispatch_words`): `namespace unknown`
-            // handler first, then the plain `unknown` proc, then a hard error.
+            // handler first, then the global `::unknown` proc, then a hard error.
         }
     }
 
@@ -7008,8 +7111,9 @@ impl Vm {
                 return crate::command::upvar_link_error(error, storage, local);
             }
         }
+        let owner = frame.command_frame_owner();
         self.oo.call_stack.push(frame);
-        let result = self.run_activation(Frame::new(proc.body.clone(), true));
+        let result = self.run_activation(Frame::new_procedure(proc, Some(owner)));
         self.oo.call_stack.pop();
         result
     }
@@ -7052,7 +7156,7 @@ impl Vm {
         // enclosing proc itself leaves. An apply wrapper also owns its temporary
         // command, removed below when its lambda has tailcalled through it.
         while acts.len() > proc_index + 1 {
-            let mut frame = acts.pop().expect("transparent tailcall frame present");
+            let mut frame = self.pop_tailcall_activation(acts);
             if let Some(previous) = frame.replay_namespace_restore.take() {
                 self.leave_replay_namespace(previous);
             }
@@ -7071,7 +7175,7 @@ impl Vm {
         // The issuing proc is already complete before its replacement starts:
         // C fires its leave trace with OK/empty before the target's enter trace.
         // A leave failure prevents target dispatch altogether.
-        let mut issuer = acts.pop().expect("tailcall procedure activation present");
+        let mut issuer = self.pop_tailcall_activation(acts);
         self.pop_call_frame();
         self.pop_ns();
         let issuer_completion = self.settle_exec_leaves(&mut issuer.exec_leave, ok(Value::empty()));
@@ -7153,6 +7257,18 @@ impl Vm {
         }
     }
 
+    fn pop_tailcall_activation(&mut self, acts: &mut Vec<Frame>) -> Frame {
+        let frame = acts.pop().expect("tailcall activation present");
+        self.retire_tailcall_command_frame(&frame);
+        frame
+    }
+
+    fn retire_tailcall_command_frame(&mut self, frame: &Frame) {
+        if let Some(location) = &frame.command_location {
+            self.command_frame = location.physical_caller();
+        }
+    }
+
     /// Log a tailcalled command that failed as it was dispatched: its words,
     /// then the call of the procedure it replaced, which a scheduled
     /// replacement activation logs as it unwinds.
@@ -7215,6 +7331,7 @@ impl Vm {
         let unit = self.compiled_unit(Rc::new(FunctionAsm::default()), self.current_ns());
         let mut frame = Frame::new_script(unit, None);
         frame.role = ActivationRole::TailcallReplacement;
+        frame.location = ScriptFrame::Transparent;
         frame.body_invocation = Some((invocation, 1));
         frame.deferred_tailcall = Some((namespace, words));
         frame

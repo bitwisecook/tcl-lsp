@@ -2388,9 +2388,8 @@ fn the_increment_route_reads_numerals_under_the_target_release() {
         increment_result(evaluate_increment(cell, None, exact(1), Some(" 5"))),
         Ok(built_int(6))
     );
-    // Past the wide boundary 8.5 onward widens; 8.4 prints a value the
-    // model does not compute; a profile naming no release cannot say.
-    for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+    // Both dispatch paths widen on 8.5 and 8.6.
+    for dialect in ["tcl8.5", "tcl8.6"] {
         let value = increment_result(evaluate_increment(
             cell,
             Some(dialect),
@@ -2401,15 +2400,20 @@ fn the_increment_route_reads_numerals_under_the_target_release() {
         assert_eq!(value.bytes, b"9223372036854775808", "{dialect}");
         assert_eq!(value.numeric, None, "{dialect}");
     }
-    assert_eq!(
-        increment_result(evaluate_increment(
-            cell,
-            Some("tcl8.4"),
-            exact(i64::MAX),
-            None
-        )),
-        Err(DeclineReason::WrongRepresentation)
-    );
+    // Tcl 8.4 can narrow a held long at the C-int boundary. Tcl 9 can
+    // wrap the compiled scalar immediate at the wide boundary.
+    for (dialect, old) in [
+        ("tcl8.4", i64::from(i32::MAX)),
+        ("tcl8.4", i64::MAX),
+        ("tcl9.0", i64::MAX),
+        ("tcl9.1", i64::MAX),
+    ] {
+        assert_eq!(
+            increment_result(evaluate_increment(cell, Some(dialect), exact(old), None)),
+            Err(DeclineReason::Unsupported),
+            "{dialect}: {old}"
+        );
+    }
     assert_eq!(
         increment_result(evaluate_increment(cell, None, exact(i64::MAX), None)),
         Err(DeclineReason::ReleaseAmbiguous(Axis::IntTower))
@@ -8174,7 +8178,7 @@ fn a_read_of_nothing_and_a_non_integer_are_errors() {
             FactView::Exact(ExactValue::int(i64::MAX), None),
             None
         ),
-        EvalAnswer::Declined(DeclineReason::WrongRepresentation)
+        EvalAnswer::Declined(DeclineReason::Unsupported)
     );
 }
 

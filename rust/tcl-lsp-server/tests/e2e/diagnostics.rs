@@ -324,6 +324,38 @@ ltm rule /Common/route {
     assert!(!has_code(&revised, "W316"), "{revised:?}");
 }
 
+/// The model validators publish through their own path, so each revision needs
+/// the settling marker the analyser path logs.
+#[test]
+fn f5_model_diagnostics_log_the_deep_marker_3006() {
+    let timeout = std::time::Duration::from_secs(20);
+    for (extension, language, source, code) in [
+        (
+            "conf",
+            "tcl-bigip",
+            "ltm rule /Common/r {\n  when HTTP_REQUEST {\n    pool /Common/no_such_pool\n  }\n}\n",
+            "BIGIP6002",
+        ),
+        (
+            "apl",
+            "tcl-apl",
+            "#include \"missing.apl\"\nsection basic {\n  string addr\n}\n",
+            "IAPP7003",
+        ),
+    ] {
+        let mut lsp = Lsp::tcl();
+        let uri = unique_uri(extension);
+        lsp.open_document_lang(&uri, source, language, 1);
+        let opened = lsp.await_deep_diagnostics(&uri, timeout, 0);
+        assert!(has_code(&opened, code), "{language}: {opened:?}");
+
+        let since = lsp.notification_cursor();
+        lsp.replace_document(&uri, 2, "");
+        let cleared = lsp.await_deep_diagnostics(&uri, timeout, since);
+        assert!(!has_code(&cleared, code), "{language}: {cleared:?}");
+    }
+}
+
 #[test]
 fn w316_repeated_grouped_ipv4_octet_keeps_utf16_range_in_embedded_bigip_rule() {
     let source = r"#TMSH-VERSION: 21.1.0.1
@@ -2513,6 +2545,64 @@ fn tcltest_w210_points_at_the_read_2912() {
 }
 
 #[test]
+fn w210_follows_ordered_loops_and_condition_outputs_3153_3154() {
+    let source = |body: &str| {
+        format!(
+            "proc p {{s re}} {{\n    while {{[regexp -indices -- $re $s m sub]}} {{\n{body}\n    }}\n}}\n\
+             set calls 0\ntrace add variable calls write {{apply {{args {{}}}}}}\n"
+        )
+    };
+    assert_w210_reads(&source("foreach {a b} $sub break\nputs $a$b"), &[]);
+    assert_w210_reads(
+        &source("puts $a\nforeach {a b} $sub break"),
+        &[("Variable 'a' is read before it is set", 2, 5)],
+    );
+}
+
+#[test]
+fn w210_keeps_a_caught_helper_write_unproven_3084() {
+    let helper = "proc h {l x} {foreach n $l {upvar 1 $n v; set v $x}}\n";
+    assert_w210_reads(
+        &format!("{helper}proc q {{}} {{catch {{h {{a b}} 1}}; puts $a}}\nq\n"),
+        &[],
+    );
+    assert_w210_reads(
+        &format!("{helper}proc q {{}} {{catch {{h {{a b}} 1}}; puts $c}}\nq\n"),
+        &[("Variable 'c' is read before it is set", 1, 35)],
+    );
+}
+
+#[test]
+fn tcltest_w210_keeps_a_place_past_an_earlier_test_3145() {
+    let source = |body: &str| {
+        format!(
+            "package require tcltest\nnamespace import ::tcltest::*\nset i 1\n\
+             test a$i d -body {{{body}}}\ntest b$i d -body {{}}\n"
+        )
+    };
+    assert_w210_reads(&source(""), &[]);
+    assert_w210_reads(
+        &source("unset i"),
+        &[("Variable 'i' is read before it is set", 4, 6)],
+    );
+}
+
+#[test]
+fn tcltest_w210_waits_on_a_computed_constraint_3144() {
+    let source = |guard: &str| {
+        format!(
+            "package require tcltest\n::tcltest::testConstraint hasx [info exists x]\n\
+             ::tcltest::test t1 {{d}} -constraints {guard} -body {{puts $x}}\n"
+        )
+    };
+    assert_w210_reads(&source("hasx"), &[]);
+    assert_w210_reads(
+        &source("unix"),
+        &[("Variable 'x' is read before it is set", 2, 53)],
+    );
+}
+
+#[test]
 fn tcltest_w210_checks_a_second_imported_test_2913() {
     assert_w210_reads(
         "package require tcltest\nnamespace import ::tcltest::*\n\
@@ -2804,6 +2894,119 @@ fn w220_dead_store_fires() {
     );
     assert!(has_code(&diags, "W220"), "{:?}", codes(&diags));
     assert!(on_line(&diags, "W220").contains(&1));
+}
+
+#[cfg(unix)]
+#[test]
+fn w220_requires_current_disk_evidence_for_an_absolute_source() {
+    const CONTROL: &str = "proc peek {} {upvar 1 s v; puts $v}\n";
+    const REBOUND: &str = "rename ::set ::original_set\n\
+        proc ::set {name args} {\n\
+            if {[llength $args] == 1} {puts [lindex $args 0]}\n\
+            uplevel 1 [linsert $args 0 ::original_set $name]\n\
+        }\n\
+        proc peek {} {upvar 1 s v; puts $v}\n";
+
+    let root = std::env::temp_dir().join(format!(
+        "tcl-lsp-e2e-c221-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos(),
+    ));
+    std::fs::create_dir_all(&root).expect("create workspace");
+    let root = root.canonicalize().expect("canonical workspace");
+    let library = root.join("lib.tcl");
+    let main = root.join("main.tcl");
+    std::fs::write(&library, CONTROL).expect("write ordinary library");
+    let text = format!(
+        "source {{{}}}\nproc p {{}} {{set s 1; set s 2; peek}}\np\n",
+        library.display()
+    );
+    std::fs::write(&main, &text).expect("write main");
+
+    let mut lsp = Lsp::at_workspace_root(&root);
+    let main_uri = tower_lsp_server::ls_types::Uri::from_file_path(&main).expect("main URI");
+    let lib_uri = tower_lsp_server::ls_types::Uri::from_file_path(&library).expect("library URI");
+    let dead_first_store = |diags: &[Value]| {
+        diags.iter().any(|diagnostic| {
+            diagnostic.get("code").and_then(Value::as_str) == Some("W220")
+                && diagnostic
+                    .pointer("/range/start/line")
+                    .and_then(Value::as_u64)
+                    == Some(1)
+                && diagnostic
+                    .pointer("/range/start/character")
+                    .and_then(Value::as_u64)
+                    == Some(15)
+        })
+    };
+    let timeout = Duration::from_secs(20);
+    lsp.open_document(main_uri.as_str(), &text);
+    lsp.await_diagnostics_settled(main_uri.as_str(), timeout, dead_first_store);
+
+    // A differing unsaved buffer cannot certify the disk source or leave a
+    // proof attached to a stale project revision.
+    lsp.open_document(lib_uri.as_str(), REBOUND);
+    lsp.await_diagnostics_settled(main_uri.as_str(), timeout, |diags| !dead_first_store(diags));
+    lsp.replace_document(lib_uri.as_str(), 2, CONTROL);
+    lsp.await_diagnostics_settled(main_uri.as_str(), timeout, dead_first_store);
+
+    // A disk edit must also revoke proof when the live buffer stays unchanged.
+    std::fs::write(&library, REBOUND).expect("write rebound library");
+    lsp.notify(
+        "workspace/didChangeWatchedFiles",
+        serde_json::json!({ "changes": [{ "uri": lib_uri.as_str(), "type": 2 }] }),
+    );
+    lsp.await_diagnostics_settled(main_uri.as_str(), timeout, |diags| !dead_first_store(diags));
+
+    std::fs::write(&library, CONTROL).expect("restore ordinary library");
+    lsp.notify(
+        "workspace/didChangeWatchedFiles",
+        serde_json::json!({ "changes": [{ "uri": lib_uri.as_str(), "type": 2 }] }),
+    );
+    lsp.await_diagnostics_settled(main_uri.as_str(), timeout, dead_first_store);
+
+    // A workspace driver can make the dead store observable before it
+    // executes the otherwise clean main script in the same interpreter.
+    let driver = root.join("driver.tcl");
+    let driver_uri = tower_lsp_server::ls_types::Uri::from_file_path(&driver).expect("driver URI");
+    let source = format!("source {{{}}}", main.display());
+    for invocation in [
+        &source,
+        &format!("list [{source}]"),
+        &format!("if {{(\"x {{[{source}]}}\") ne \"\"}} {{}}"),
+        &format!("proc run {{}} {{{source}}}; run"),
+        &format!(
+            "interp alias {{}} enter {{}} source; enter {{{}}}",
+            main.display()
+        ),
+        &format!("set script {{{source}}}; eval $script"),
+    ] {
+        std::fs::write(
+            &driver,
+            format!(
+                "proc ::observe {{command operation}} {{puts $command}}\n\
+                 trace add execution ::set enter ::observe\n{invocation}\n"
+            ),
+        )
+        .expect("write driver");
+        lsp.notify(
+            "workspace/didChangeWatchedFiles",
+            serde_json::json!({ "changes": [{ "uri": driver_uri.as_str(), "type": 1 }] }),
+        );
+        lsp.await_diagnostics_settled(main_uri.as_str(), timeout, |diags| !dead_first_store(diags));
+
+        std::fs::remove_file(&driver).expect("delete driver");
+        lsp.notify(
+            "workspace/didChangeWatchedFiles",
+            serde_json::json!({ "changes": [{ "uri": driver_uri.as_str(), "type": 3 }] }),
+        );
+        lsp.await_diagnostics_settled(main_uri.as_str(), timeout, dead_first_store);
+    }
+    drop(lsp);
+    std::fs::remove_dir_all(root).expect("remove workspace");
 }
 
 #[test]

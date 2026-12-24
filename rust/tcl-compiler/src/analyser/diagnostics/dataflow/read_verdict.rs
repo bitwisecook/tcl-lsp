@@ -65,6 +65,8 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     /// Namespace used by bare command names in this frame.
     pub execution_namespace: &'a str,
     pub trace_evidence: TraceEvidence,
+    /// The document's test guards, shared by its functions.
+    pub guards: &'a super::GuardCache,
     /// Locals the registry says alias the global namespace (`global name`).
     pub global_aliases: &'a HashSet<String>,
     /// Every name the function assigns, for the "did you mean" suffix.
@@ -181,6 +183,23 @@ pub(super) enum OrderedEntry {
     SelectedScript,
 }
 
+/// What an earlier selected script in the block leaves of a place.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum EarlierScript {
+    /// The place is as it was.
+    Keeps,
+    /// The place is bound, if the script ran.
+    Binds,
+    /// The script may have unbound it.
+    Unbinds,
+    /// No replay of the statement says.
+    Unknown,
+}
+
+/// The [`EarlierScript`] a statement of the block, by its index, leaves of a
+/// place.
+pub(super) type EarlierScripts<'a> = &'a dyn Fn(usize, &str) -> EarlierScript;
+
 impl Analyser {
     /// The caller's place fact before one invocation's eager words run.
     /// A name used only by a projected script may have no SSA symbol.
@@ -207,6 +226,9 @@ impl Analyser {
         {
             return Existence::Pending;
         }
+        if let Some(fact) = root_twin_existence(fu, frame, block, index, name) {
+            return fact;
+        }
         match place_fact_at(fu, block, index, name) {
             FactView::Domain(DomainFact::Existence(fact)) => fact,
             FactView::Pending if fu.ssa.var_symbol(name).is_none() => Existence::Unbound,
@@ -224,7 +246,7 @@ impl Analyser {
         block: BlockId,
         index: i32,
         name: &str,
-        entry: OrderedEntry,
+        (entry, earlier): (OrderedEntry, EarlierScripts<'_>),
     ) -> Existence {
         let fact = self.script_entry_existence(fu, frame, block, index, name);
         if entry == OrderedEntry::Invocation && fact != Existence::MayBound {
@@ -289,18 +311,31 @@ impl Analyser {
             _ => fact,
         };
         let start = defining.map_or(0, |(at, _)| at + 1);
-        if projected != fact
-            && body.statements[start..index].iter().all(|statement| {
-                !crate::sccp::may_clobber_existence(
-                    &statement.statement,
-                    (&fu.ssa, &fu.cfg),
-                    registry,
-                    self.lexer_config(),
-                    (name, projected),
-                )
-            })
-        {
-            if entry != OrderedEntry::SelectedScript && fact == Existence::MayBound {
+        let mut clobbers = (start..index).rev().filter(|&at| {
+            crate::sccp::may_clobber_existence(
+                &body.statements[at].statement,
+                (&fu.ssa, &fu.cfg),
+                registry,
+                self.lexer_config(),
+                (name, projected),
+            )
+        });
+        if projected != fact && entry == OrderedEntry::SelectedScript {
+            // No statement since the place's last binding names it, so only
+            // what an earlier script's replay shows of it is evidence.
+            let mut entered = projected;
+            for at in clobbers {
+                match (earlier(at, name), fact) {
+                    (EarlierScript::Keeps, _) => {}
+                    (EarlierScript::Binds, Existence::MayBound) => break,
+                    (EarlierScript::Unknown, Existence::MayBound) => entered = Existence::Pending,
+                    _ => return fact,
+                }
+            }
+            return entered;
+        }
+        if projected != fact && clobbers.next().is_none() {
+            if fact == Existence::MayBound {
                 Existence::Pending
             } else {
                 projected
@@ -756,6 +791,55 @@ fn place_fact_at(fu: &FunctionUnit, block: BlockId, index: i32, name: &str) -> F
         Err(_) => ExistencePoint::Exit(block),
     };
     fu.existence(symbol, point)
+}
+
+/// What the root frame's `::name` says of `name` before `index` of `block`:
+/// `None` when nothing there has written, unset or tested it.
+fn root_twin_existence(
+    fu: &FunctionUnit,
+    frame: &ReadFrame<'_>,
+    block: BlockId,
+    index: i32,
+    name: &str,
+) -> Option<Existence> {
+    if !fu.cfg.root_frame {
+        return None;
+    }
+    let base = crate::naming::split_element_ref(name).map(|(base, _)| base);
+    let mut found = None;
+    for name in [Some(name), base].into_iter().flatten() {
+        let Some(twin) = crate::cell_reads::root_twin(name) else {
+            continue;
+        };
+        let Some(symbol) = fu.ssa.var_symbol(&twin) else {
+            continue;
+        };
+        let body = fu.ssa.blocks.get(&block)?;
+        let before = usize::try_from(index).unwrap_or(body.statements.len());
+        let version = body.statements[..before]
+            .iter()
+            .rev()
+            .find_map(|statement| statement.defs.get(&symbol))
+            .or_else(|| body.entry_versions.get(&symbol))
+            .copied()
+            .unwrap_or_default();
+        let binding = fu.ssa.binding_version(symbol, version);
+        let key = (twin, binding);
+        // A merge some path reaches without a write says no more than none.
+        let written = binding != 0
+            && (frame.supp.killed.contains(&key) || !frame.supp.can_undef.contains(&key));
+        if !written {
+            if !fu.sccp.guard_tests(&fu.ssa, &key.0, block).is_empty() {
+                return Some(Existence::Pending);
+            }
+            continue;
+        }
+        if !frame.supp.killed.contains(&key) {
+            return Some(Existence::Pending);
+        }
+        found = Some(Existence::Unbound);
+    }
+    found
 }
 
 /// Whether one of the `info exists` tests guarding `block` found `name`

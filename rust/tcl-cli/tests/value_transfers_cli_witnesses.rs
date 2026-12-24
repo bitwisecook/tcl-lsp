@@ -22,16 +22,191 @@
 
 mod common;
 
+#[path = "common/reports.rs"]
+mod reports;
+
 #[path = "common/program_four.rs"]
 mod program_four;
 #[path = "common/rewrite.rs"]
 mod rewrite;
 
-use common::{RELEASES, diagnostics_at, run_tcl, run_tclsh, run_tclsh_file, tcl, tclshs_from};
+use common::{RELEASES, run_tcl, run_tclsh_file, tcl, tclshs_from};
 use program_four::{PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, scratch_workspace};
+use reports::{diagnostics_at, run_tclsh};
 use rewrite::{opt_under, rewrite_behaves_alike, statements_of};
 use std::path::Path;
 use std::process::Command;
+
+/// #3222: spelling a substituted operand as a literal can select a
+/// different Tcl bytecode instruction.
+#[test]
+fn forwarding_an_increment_operand_preserves_native_dispatch() {
+    let program = r#"
+proc positive {} {
+    set n 9223372036854775807
+    set d 1
+    puts "positive=[incr n $d]"
+}
+proc negative {} {
+    set n -9223372036854775808
+    set d -1
+    puts "negative=[incr n $d]"
+}
+proc literal_positive {} {
+    set n 9223372036854775807
+    puts "literal positive=[incr n 1]"
+}
+proc literal_negative {} {
+    set n -9223372036854775808
+    puts "literal negative=[incr n -1]"
+}
+proc compound {} {
+    set n 9223372036854775807
+    set d 1
+    puts "compound=[list [::incr n "0${d}"]]"
+}
+proc outside_immediate_range {} {
+    set n -9223372036854775808
+    set d -128
+    puts "outside=[incr n $d]"
+}
+proc ordinary {} {
+    set n 40
+    set d 1
+    puts "ordinary=[incr n $d]"
+    puts "plain=$d"
+    puts "nested=[set ordinary_target $d]"
+}
+positive
+negative
+literal_positive
+literal_negative
+compound
+outside_immediate_range
+ordinary
+"#;
+    for (series, tclsh) in tclshs_from("8.4") {
+        let shell = Path::new(&tclsh);
+        let original = run_tclsh_file(shell, program).expect("reference run");
+        for dialect in [series, ""] {
+            let rewritten = statements_of(&opt_under(program, dialect));
+            assert_eq!(
+                run_tclsh_file(shell, &rewritten).as_ref(),
+                Some(&original),
+                "profile tcl{dialect}, Tcl {series}:\n{rewritten}"
+            );
+            assert!(rewritten.contains(r#"puts "plain=1""#), "{rewritten}");
+            assert!(rewritten.contains("[incr n -128]"), "{rewritten}");
+            assert!(rewritten.contains("[set ordinary_target 1]"), "{rewritten}");
+        }
+    }
+}
+
+/// Native Tcl retains the compiler callback when `incr` is renamed.
+#[test]
+fn interpolating_an_increment_under_a_namespace_local_rename_preserves_dispatch() {
+    let program = r#"
+namespace eval ns::nested {}
+rename incr ns::nested::plus
+proc ::ns::nested::bare_head {} {
+    set n 9223372036854775807
+    set d 1
+    puts "bare=[plus n $d]"
+    puts $n
+}
+proc ::ns::relative_head {} {
+    set n 9223372036854775807
+    set d 1
+    puts "relative=[nested::plus n $d]"
+    puts $n
+}
+ns::nested::bare_head
+ns::relative_head
+"#;
+    for (series, tclsh) in tclshs_from("9.0") {
+        for dialect in ["tcl".to_owned(), format!("tcl{series}")] {
+            // Isolate the interpolation rewrite from generic-call liveness.
+            let rewritten = run_tcl(&[
+                "opt",
+                "--source",
+                program,
+                "--profile",
+                "off",
+                "--enable",
+                "O100",
+                "--dialect",
+                &dialect,
+            ]);
+            let shell = Path::new(&tclsh);
+            let original = run_tclsh_file(shell, program).expect("reference run");
+            assert_eq!(
+                run_tclsh_file(shell, &statements_of(&rewritten)).as_ref(),
+                Some(&original),
+                "profile {dialect}, Tcl {series}:\n{rewritten}"
+            );
+        }
+    }
+}
+
+/// #2933: a command can store a different value from the inline opcode.
+#[test]
+fn an_increment_whose_result_depends_on_dispatch_is_not_forwarded() {
+    let program = r"
+set n 2147483647
+expr {$n+1}
+incr n
+puts $n
+set n -2147483648
+expr {$n-1}
+incr n -1
+puts $n
+proc implicit_step {} {
+    set n 9223372036854775807
+    incr n
+    return $n
+}
+proc explicit_step {} {
+    set n 9223372036854775807
+    incr n 1
+    return $n
+}
+proc negative_step {} {
+    set n -9223372036854775808
+    incr n -1
+    return $n
+}
+proc in_range {} {
+    set n 40
+    incr n
+    return $n
+}
+puts [implicit_step]
+puts [explicit_step]
+puts [negative_step]
+puts [in_range]
+set n 9223372036854775807
+expr {$n+1}
+incr n
+puts $n
+";
+    for (series, tclsh) in tclshs_from("8.4") {
+        let tclsh = Path::new(&tclsh);
+        let original = run_tclsh_file(tclsh, program).expect("reference run");
+        for dialect in [series, ""] {
+            let optimised = statements_of(&opt_under(program, dialect));
+            let actual = run_tclsh_file(tclsh, &optimised);
+            assert_eq!(
+                actual.as_ref(),
+                Some(&original),
+                "profile tcl{dialect}, Tcl {series}:\n{optimised}"
+            );
+            assert!(
+                optimised.lines().any(|line| line == "puts 41"),
+                "{optimised}"
+            );
+        }
+    }
+}
 
 /// #2305, #2370: at the top level of the root namespace `go`, `::go` and
 /// `::::go` name one variable, so a write through one spelling is seen by a

@@ -102,6 +102,8 @@ pub type OptionValueHook = fn(args: &[&str], start: usize) -> OptionValueOutcome
 pub enum ScriptTiming {
     /// The script may run before the receiving invocation returns.
     SameInvocation,
+    /// The script can run before the invocation returns, but may be skipped.
+    ConditionalInvocation,
     /// The receiving invocation stores the script for a later callback.
     Deferred,
     /// The invocation identifies executable text but neither evaluates nor
@@ -830,6 +832,18 @@ impl OptionSpec {
             .position(|w| w.as_ref() == "--")
             .map_or(window_end, |p| start + p);
         start..term
+    }
+
+    /// The number that means the same as the enumerated value `word`, when
+    /// this option accepts an integer in its place (`return -code error` is
+    /// `return -code 1`).
+    #[must_use]
+    pub fn value_code(&self, word: &str) -> Option<i64> {
+        let OptionValue::Takes(arg) = self.value else {
+            return None;
+        };
+        arg.integer?;
+        arg.values.iter().find(|value| value.value == word)?.code
     }
 
     /// The absolute indices into `args` this option consumes as its value(s)

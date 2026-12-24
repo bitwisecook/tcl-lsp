@@ -721,6 +721,13 @@ pub(crate) struct EvaluatedCommandSubstitutionSurfaces<'a> {
     pub target: bool,
 }
 
+impl<'a> EvaluatedCommandSubstitutionSurfaces<'a> {
+    /// The source words and operands, without the function calls.
+    pub fn words(&self) -> impl Iterator<Item = &'a str> + '_ {
+        self.surfaces.iter().filter_map(CommandSurface::word)
+    }
+}
+
 /// The variable-name word of an assignment statement, when Tcl substitutes it
 /// (a braced name is literal text).
 fn substituted_target_word(stmt: &Statement) -> Option<&str> {
@@ -1049,6 +1056,17 @@ pub(crate) struct CommandWord {
 }
 
 impl CommandWord {
+    /// A word whose value is exactly `text`.
+    pub(crate) fn braced(text: String) -> Self {
+        Self {
+            raw: text.clone(),
+            text,
+            substituted: false,
+            expanded: false,
+            braced_literal: true,
+        }
+    }
+
     /// Project this source word into the registry's value-conservative
     /// invocation vocabulary. Expansion takes precedence because it changes
     /// argv shape even when the wrapped value is otherwise literal.
@@ -1789,6 +1807,57 @@ pub(crate) fn in_frame_expression_arg_indices(
     descend
 }
 
+/// Recover the written substitutions in one expression using expression
+/// token boundaries. A braced expression operand is literal, while a quoted
+/// operand substitutes brackets even when they are surrounded by braces.
+pub(crate) fn expression_substitution_tokens(
+    expression: &str,
+    base: u32,
+    registry: Option<&CommandRegistry>,
+    config: LexerConfig,
+) -> Option<Vec<tcl_lexer::Token>> {
+    use tcl_lexer::{ExprTokenType, Token};
+
+    let profile = registry
+        .and_then(CommandRegistry::profile)
+        .unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
+    let (tokens, incomplete) = tcl_lexer::tokenise_expr_checked_for_profile(expression, profile);
+    if incomplete {
+        return None;
+    }
+    let mut substitutions = Vec::new();
+    for token in tokens {
+        let start = base + token.start;
+        let end = base + token.end;
+        match token.kind {
+            ExprTokenType::Command => substitutions.push(Token::with_content_offset(
+                TokenType::Cmd,
+                Span::new(start, end),
+                1,
+            )),
+            ExprTokenType::Variable => substitutions.push(Token::with_content_offset(
+                TokenType::Var,
+                Span::new(start, end + 1),
+                if token.text.starts_with("${") { 2 } else { 1 },
+            )),
+            ExprTokenType::String if token.text.starts_with('"') => {
+                for mut inner in tcl_lexer::Lexer::with_config(&token.text, config)
+                    .tokenise_all()
+                    .ok()?
+                {
+                    if matches!(inner.kind, TokenType::Cmd | TokenType::Var) {
+                        inner.span =
+                            Span::new(start + inner.span.start(), start + inner.span.end());
+                        substitutions.push(inner);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    Some(substitutions)
+}
+
 /// Descend the brace-quoted words a recovered command evaluates **in this
 /// frame**: an expression, and a protected script.
 ///
@@ -2241,6 +2310,28 @@ pub(crate) fn expression_command_substitutions_with_replay(
     )
 }
 
+/// The commands the `[…]` substitutions of a value word run, as
+/// [`evaluated_command_substitutions`] recovers them for a statement.
+#[must_use]
+pub(crate) fn text_command_substitutions(
+    text: &str,
+    registry: &CommandRegistry,
+) -> EvaluatedCommandSubstitutions {
+    let mut surfaces = Vec::new();
+    push_command_substitution_text(text, &mut surfaces);
+    walk_surfaces(
+        &EvaluatedCommandSubstitutionSurfaces {
+            surfaces,
+            opaque: false,
+            conditional: false,
+            target: false,
+        },
+        registry,
+        None,
+        None,
+    )
+}
+
 /// The commands of `expr` that Tcl may skip: those in the right operand of
 /// `&&`/`||`, in a ternary branch, or in an operand the walk cannot read.
 #[must_use]
@@ -2343,6 +2434,55 @@ pub(crate) fn condition_substituted_reads(
         reads.extend(scanner.scan_word(text, registry));
     }
     reads
+}
+
+/// The words of the command `stmt` dispatches, as an embedded command's are
+/// recovered; `None` for a statement that is not a written command.
+pub(crate) fn statement_command_words(stmt: &Statement) -> Option<Vec<CommandWord>> {
+    let (Statement::Call {
+        command,
+        args,
+        tokens,
+        ..
+    }
+    | Statement::Barrier {
+        command,
+        args,
+        tokens,
+        ..
+    }) = stmt
+    else {
+        return None;
+    };
+    if tokens
+        .as_ref()
+        .is_some_and(|tokens| tokens.synthetic.is_some())
+    {
+        return None;
+    }
+    let word = |index: usize, text: &String| {
+        let source = tokens
+            .as_ref()
+            .and_then(|tokens| tokens.words().get(index))
+            .map(crate::registry_invocation::invocation_word);
+        CommandWord {
+            text: text.clone(),
+            raw: text.clone(),
+            substituted: source.is_some_and(|word| word.literal().is_none()),
+            expanded: matches!(source, Some(InvocationWord::Expanded)),
+            braced_literal: index > 0
+                && tokens
+                    .as_ref()
+                    .is_some_and(|tokens| tokens.arg_is_braced_literal(index - 1)),
+        }
+    };
+    Some(
+        std::iter::once(command)
+            .chain(args)
+            .enumerate()
+            .map(|(index, text)| word(index, text))
+            .collect(),
+    )
 }
 
 /// Map one segmented command onto its per-word [`CommandWord`] facts.

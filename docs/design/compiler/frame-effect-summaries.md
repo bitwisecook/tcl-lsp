@@ -29,8 +29,27 @@ A call also writes a caller variable that the callee's `upvar 1` link names
 (`bump ::g` when `bump` does `upvar 1 $name v; incr v`, or `bump x` after
 `upvar #0 g x`). The callee's composed `UpvarInfo::caller_side_effects` name
 that variable, so `GlobalWriteInfo` is computed a second time once the upvar
-summaries exist (`CallerLinks`, #2410). A computed name argument stays with
-the dynamic-name barrier.
+summaries exist (`CallerLinks`, #2410). A computed name argument (`bump $n`)
+may be a `::` spelling of any global, so it makes the summary opaque, as
+`set $n v` does; so does a computed loop, result or handler variable
+(`foreach $n …`, `catch … $n`) (#3085).
+
+Both summaries read a body without regard to order, so they read each script
+the body's commands run in the same frame before they return as if it
+followed the body (`cfg_builder/called_bodies.rs`, #3287):
+
+- a body word of a command the IR keeps whole (`dict with d {…}`,
+  `[if 1 {…}]`, a `[switch …]` clause);
+- the command a command prefix names (`lsort -command cmp`);
+- a coroutine's command, as an `uplevel #0` body, since it runs directly above
+  the global frame.
+
+A computed script, prefix or option that may take a prefix is read as a call
+of a computed command. A stored callback runs later and belongs to
+`deferred_writes`. A lambda a body applies runs in a frame of its own, so
+`GlobalWriteInfo` summarises its body as a procedure's and adds the result; a
+lambda that is computed, or reaches the frame that applies it, makes the
+summary opaque.
 
 The frame table (pinned on tclsh 9.0.4 / 8.6.14, see `upvar_info.rs`'s module
 doc for transcripts):
@@ -54,6 +73,19 @@ respect the ordering — a level may only ever be *widened*:
    `uplevel_param_writes`, `args_tail_upvar`). The call site widens exactly
    those names (merged into the call's `defs`, so SCCP/O102 see a fresh
    definition).
+   A `GlobalWriteInfo` name is spelled the way the callee's body spelled it
+   (`variable n` gives `n`), so in a procedure caller a plain name defines
+   the caller's local of that spelling only when a scope alias anywhere in
+   the caller's body may link it (`linked_locals`, the same flow-insensitive
+   scan the summary makes of the callee); a qualified name always counts, as
+   does every name at the top level or when a runtime-chosen local name is
+   linked. `ns::inc` doing `variable n; incr n` therefore leaves a caller's
+   own `n` foldable (#3001 C52). The scan sees only the caller's own text,
+   so it holds only when every command the caller runs reaches a module
+   procedure or a registry command with no command-prefix argument
+   (`runs_only_known_bodies`); a computed head, an object, an ensemble or a
+   forward can run `uplevel 1 {global n}`, and then every name counts
+   (#3168).
 2. **Opaque frame** — the effect is real but no name is enumerable
    (`has_unresolvable_caller_target`, `caller_frame_opaque_writes/reads`,
    `GlobalWriteInfo::opaque_global_frame`). The call site widens with a

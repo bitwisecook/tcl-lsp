@@ -862,9 +862,9 @@ The dynamic sibling of the command-prefix positions: a hook for when *which* wor
 
 ### `script_timing_resolver` — Script-timing resolver
 
-*command and subcommand* — Callback assigning SameInvocation, Deferred, or ReferenceOnly to executable positions from the actual argument list.
+*command and subcommand* — Callback assigning SameInvocation, ConditionalInvocation, Deferred, or ReferenceOnly to executable positions from the actual argument list.
 
-The dynamic sibling of per-option `script_timing`: use it when the same executable position runs now in one invocation shape but is stored in another, as with `send -async`. It emits an exact index plus `SameInvocation`, `Deferred`, or `ReferenceOnly`; the index must already be a `Body`, `LambdaLiteral`, or `CommandPrefix`. Silence leaves the option timing or command-level compatibility fallback in force. In SpecTcl the body calls `timing IDX SameInvocation|Deferred|ReferenceOnly`.
+The dynamic sibling of per-option `script_timing`: use it when the same executable position runs now in one invocation shape but is stored in another, as with `send -async`. It emits an exact index plus `SameInvocation`, `ConditionalInvocation`, `Deferred`, or `ReferenceOnly`; the index must already be a `Body`, `LambdaLiteral`, or `CommandPrefix`. Silence leaves the option timing or command-level compatibility fallback in force. In SpecTcl the body calls `timing IDX SameInvocation|ConditionalInvocation|Deferred|ReferenceOnly`.
 
 ### `command_forms` — Invocation refinements
 
@@ -1445,6 +1445,7 @@ When a script-valued option is evaluated relative to the command that receives i
 | Value | Meaning |
 |---|---|
 | `SameInvocation` | may run before the receiving invocation returns |
+| `ConditionalInvocation` | can run before the invocation returns, but may be skipped |
 | `Deferred` | stored by the receiving invocation for a later callback |
 | `ReferenceOnly` | identified for registration matching or lookup, but not invoked |
 
@@ -1519,7 +1520,7 @@ The definition-body grammars the registry ships and a pack may name: `TclOO`'s c
 | `tcloo` | the shipped TclOo grammar (20 members) |
 | `tcloo-configurable` | the shipped TclOo grammar (20 members) |
 | `tcloo-dialect` | the shipped TclOo grammar (20 members) |
-| `tool` | the shipped TclOo grammar (20 members) |
+| `tool` | the shipped TclOo grammar (21 members) |
 | `snit` | the shipped Snit grammar (15 members) |
 | `snit-widget` | the shipped Snit grammar (15 members) |
 | `itcl` | the shipped Itcl grammar (10 members) |
@@ -1695,6 +1696,8 @@ The registry's behavioural vocabulary — one flag per fact a consumer might nee
 | `SAFE_INTERP_HIDDEN` | hidden in a safe interpreter |
 | `PROVIDES_PACKAGE` | declares this file a loadable package |
 | `LOADS_EXTERNAL_UNIT` | runs another unit's script in this interpreter |
+| `LOADS_NATIVE_EXTENSION` | executes a native extension initializer |
+| `PRESERVES_COMMAND_BINDINGS` | preserves command bindings in a stock interpreter |
 | `EXPORTS_COMMAND` | publishes a command name for another unit |
 | `UNRESOLVED_COMMAND_HANDLER` | handles the dialect's unresolved command words |
 | `EVALUATES_IN_SHIFTED_FRAME` | runs its body script in another stack frame |
@@ -1714,6 +1717,7 @@ The registry's behavioural vocabulary — one flag per fact a consumer might nee
 | `DEFAULT_WHITESPACE_TRIM` | trims boundary whitespace with no explicit character set |
 | `READS_HTTP_HEADER_VALUE` | reads a single named HTTP header value |
 | `AUTOLOADED_LIBRARY_PROC` | loads through the unresolved-command handler on first use |
+| `ABSENT_FROM_STOCK_INTERP` | absent from a stock interpreter's command table |
 
 ### Transform conditions
 

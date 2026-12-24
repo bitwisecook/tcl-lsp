@@ -49,6 +49,7 @@ use core::ffi::{c_char, c_void};
 use std::alloc::{alloc, dealloc, realloc, Layout};
 
 use crate::counters;
+use tcl_cmd_core::path::NormalisedPath;
 use tcl_syntax::number::DoubleReadBack;
 
 /// `Tcl_Size` — `ptrdiff_t` in `tcl.h` (Tcl 9 width-agnostic size type).
@@ -97,6 +98,52 @@ pub static TCL_DOUBLE_TYPE: TclObjType = TclObjType {
     update_string_proc: Some(double_update_string),
     set_from_any_proc: None,
 };
+
+static TCL_PATH_TYPE: TclObjType = TclObjType {
+    name: c"path".as_ptr(),
+    free_int_rep_proc: Some(path_free),
+    dup_int_rep_proc: Some(path_dup),
+    update_string_proc: Some(path_update_string),
+    set_from_any_proc: None,
+};
+
+extern "C" fn path_free(obj: *mut TclObj) {
+    // SAFETY: this object owns the boxed path handed to change_type.
+    unsafe {
+        drop(Box::from_raw(
+            internal_rep(obj) as usize as *mut NormalisedPath
+        ))
+    }
+}
+
+extern "C" fn path_dup(src: *mut TclObj, dst: *mut TclObj) {
+    let path = normalised_path(src).expect("path duplication uses a path object");
+    set_normalised_path(dst, path);
+}
+
+extern "C" fn path_update_string(obj: *mut TclObj) {
+    let path = normalised_path(obj).expect("path string update uses a path object");
+    // SAFETY: the update callback has a live object of this type.
+    unsafe { set_string_rep(obj, path.bytes()) };
+}
+
+pub(crate) fn normalised_path(obj: *mut TclObj) -> Option<NormalisedPath> {
+    if obj_type_ptr(obj) != &TCL_PATH_TYPE {
+        return None;
+    }
+    // SAFETY: the path type owns this live boxed Rc.
+    let path = unsafe { &*(internal_rep(obj) as usize as *const NormalisedPath) };
+    Some(NormalisedPath::clone(path))
+}
+
+/// Cache the normalised path without replacing the object's original spelling.
+pub(crate) fn set_normalised_path(obj: *mut TclObj, path: NormalisedPath) {
+    change_type(
+        obj,
+        &TCL_PATH_TYPE,
+        Box::into_raw(Box::new(path)) as usize as u64,
+    );
+}
 
 extern "C" fn int_update_string(obj: *mut TclObj) {
     // SAFETY: `obj` is a live int object whose string rep needs generating.
@@ -702,6 +749,48 @@ pub unsafe fn decr_ref_count(obj: *mut TclObj) {
         if (*obj).ref_count <= 0 {
             free_obj(obj);
         }
+    }
+}
+
+/// An owned Tcl object reference that releases its count on drop.
+pub struct Owned(*mut TclObj);
+
+impl Owned {
+    /// Take one reference on an object.
+    ///
+    /// # Safety
+    /// `obj` must be null or a live Tcl object.
+    pub(crate) unsafe fn retain_live(obj: *mut TclObj) -> Self {
+        // SAFETY: the caller guarantees a live object or null.
+        unsafe { incr_ref_count(obj) };
+        Self(obj)
+    }
+
+    /// Adopt a fresh object with a reference count of zero.
+    pub(crate) fn fresh(obj: *mut TclObj) -> Self {
+        // SAFETY: the caller passes an object from a Tcl constructor.
+        unsafe { Self::retain_live(obj) }
+    }
+
+    /// Borrow the object while this reference is held.
+    #[inline]
+    #[must_use]
+    pub fn as_ptr(&self) -> *mut TclObj {
+        self.0
+    }
+
+    /// Hand the reference to the caller without releasing it.
+    pub fn into_raw(self) -> *mut TclObj {
+        let obj = self.0;
+        core::mem::forget(self);
+        obj
+    }
+}
+
+impl Drop for Owned {
+    fn drop(&mut self) {
+        // SAFETY: this wrapper owns one reference.
+        unsafe { decr_ref_count(self.0) };
     }
 }
 

@@ -22,13 +22,16 @@
 
 mod common;
 
+#[path = "common/reports.rs"]
+mod reports;
+
 #[path = "common/rewrite.rs"]
 mod rewrite;
 
-use common::{
-    RELEASES, absent_config_home, diagnostics_at, run_tcl, run_tclsh, run_tclsh_file, tclshs_from,
-};
-use rewrite::{opt_under, rewrite_behaves_alike, statements_of};
+use common::{RELEASES, absent_config_home, run_tcl, run_tclsh_file, tclshs_from};
+use reports::{diagnostics_at, run_tclsh};
+use rewrite::{opt_under, rewrite_behaves_alike, rewrite_behaves_alike_under, statements_of};
+use std::fmt::Write as _;
 use std::path::Path;
 
 #[test]
@@ -36,6 +39,96 @@ fn string_is_double_folds_under_the_selected_release() {
     let source = "puts [string is double 09]\nputs [string is double 0x1p3]\n";
     for (series, tclsh) in tclshs_from("8.4") {
         rewrite_behaves_alike(source, series, &tclsh);
+    }
+}
+
+/// Direct forwarding must preserve the compiled increment dispatch chosen by
+/// Tcl, whether the candidate edit changes the amount, the head, or both.
+#[test]
+fn direct_increment_forwarding_preserves_dispatch() {
+    let programs = [
+        "rename incr plus\nproc p {} {set n 9223372036854775807; set d 1; plus n $d; puts $n}\np\n",
+        "proc p {} {set n 9223372036854775807; set d 1; set cmd incr; $cmd n $d; puts $n}\np\n",
+        "proc p {} {set n 9223372036854775807; set cmd incr; $cmd n 1; puts $n}\np\n",
+        "proc p {} {set n 9223372036854775807; set d 1; incr n $d; puts $n}\np\n",
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for source in programs {
+            let original = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            let optimised = run_tcl(&[
+                "opt",
+                "--source",
+                source,
+                "--profile",
+                "off",
+                "--enable",
+                "O102",
+                "--dialect",
+                &format!("tcl{series}"),
+            ]);
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+        }
+    }
+}
+
+#[test]
+fn direct_interpolation_keeps_dynamic_increment_heads() {
+    let programs = [
+        (
+            "proc p {} {set n 9223372036854775807; set prefix in; \"${prefix}cr\" n 1; puts $n}\np\n",
+            false,
+        ),
+        (
+            "proc p {} {set n 9223372036854775807; set argv {incr n 1}; {*}$argv; puts $n}\np\n",
+            true,
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        let dialect = format!("tcl{series}");
+        for (source, expands) in programs {
+            if expands && series == "8.4" {
+                continue;
+            }
+            let original = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            let optimised = run_tcl(&[
+                "opt",
+                "--source",
+                source,
+                "--profile",
+                "off",
+                "--enable",
+                "O100",
+                "--dialect",
+                &dialect,
+            ]);
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+        }
+        let control = "proc p {} {set d 42; puts \"value=$d\"}\np\n";
+        let optimised = run_tcl(&[
+            "opt",
+            "--source",
+            control,
+            "--profile",
+            "off",
+            "--enable",
+            "O100",
+            "--dialect",
+            &dialect,
+        ]);
+        assert!(
+            optimised.contains("puts \"value=42\""),
+            "tclsh{series}:\n{optimised}"
+        );
     }
 }
 
@@ -70,6 +163,452 @@ fn opt_keeps_the_store_behind_a_nested_increment() {
         "tcl8.6",
     ]);
     assert!(out.contains("set n 1"), "{out}");
+}
+
+/// A renamed read-modify-write still reads the incoming cell and changes the
+/// value observed by the next command, for both call and assignment hosts.
+#[test]
+fn renamed_nested_increment_preserves_liveness() {
+    let programs = [
+        "namespace eval ns {}\nrename incr ns::plus\n\
+         proc ::ns::p {} {set unused 33; set n 41; puts [plus n]; puts $n}\nns::p\n",
+        "namespace eval ns {}\nrename incr ns::plus\n\
+         proc ::ns::p {} {set n 41; set result [plus n]; puts $result; puts $n}\nns::p\n",
+        "interp alias {} plus {} incr n\nproc p {} {set n 41; puts [plus]; puts $n}\np\n",
+        "namespace eval ns {}\n\
+         proc ::ns::p {} {set n 41; puts [rename ::incr ::ns::plus][plus n]; puts $n}\nns::p\n",
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for source in programs {
+            let original = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            assert_eq!(original.stdout, b"42\n42\n", "tclsh{series}: {source}");
+
+            let optimised = statements_of(&opt_under(source, series));
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            assert!(!optimised.contains("set unused 33"), "{optimised}");
+        }
+    }
+}
+
+/// #3230: the same holds where the substitution sits in a condition, a skipped
+/// operand's included: the cell keeps its value when the update never runs.
+#[test]
+fn renamed_increment_in_a_condition_preserves_liveness() {
+    let programs = [
+        (
+            "proc p {} {set unused 33; set n 41; if {[plus n] > 0} {puts yes}; puts $n}\np\n",
+            "yes\n42\n",
+        ),
+        (
+            "proc p {x} {set unused 33; set n 41; \
+             if {$x} {puts a} elseif {[plus n] > 0} {puts b}; puts $n}\np 0\np 1\n",
+            "b\n42\na\n41\n",
+        ),
+        (
+            "proc p {} {set unused 33; set n 0; while {[plus n] < 5} {}; puts $n}\np\n",
+            "5\n",
+        ),
+        (
+            "proc p {x} {set unused 33; set n 41; if {$x || [plus n]} {puts $n}}\np 0\np 1\n",
+            "42\n41\n",
+        ),
+        (
+            "interp alias {} bump {} plus n\n\
+             proc p {} {set unused 33; set n 41; if {[bump] > 0} {puts yes}; puts $n}\np\n",
+            "yes\n42\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (body, expected) in programs {
+            let source = format!("rename incr plus\n{body}");
+            let original = run_tclsh_file(Path::new(&tclsh), &source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            assert_eq!(
+                original.stdout,
+                expected.as_bytes(),
+                "tclsh{series}: {source}"
+            );
+
+            let optimised = statements_of(&opt_under(&source, series));
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            assert!(!optimised.contains("set unused 33"), "{optimised}");
+        }
+    }
+}
+
+/// #3230: O125 moves no store past a renamed update, whichever word or
+/// condition runs it, and still sinks a store where no substitution runs one.
+#[test]
+fn a_store_does_not_sink_past_a_renamed_increment() {
+    let kept = [
+        ("if {[plus n]} {puts $n}", "42\n42\n"),
+        ("if {[plus n]} {if {$n > 0} {puts $n}}", "42\n42\n"),
+        ("switch [plus n] {42 {puts $n}}", "42\n42\n"),
+        (
+            "if {$x} {set y [plus n]; puts $n} else {puts $n}",
+            "41\n42\n",
+        ),
+        ("if {$x} {while {[plus n] < 50} {}; puts $n}", "50\n"),
+        ("if {$x} {puts $n}; set y [plus n]; puts $y", "42\n41\n42\n"),
+        (
+            "if {$x} {set y [plus n]; puts $y}; catch {if {[info exists n]} {puts e}}",
+            "e\n42\ne\n",
+        ),
+        ("set k -3; if {$x} {while {[plus k]} {}; puts $k}", "0\n"),
+        ("catch {set k 1; if {[plus k]} {puts $k}}", "2\n2\n"),
+        (
+            "switch -glob -- $x {* {set k 1; if {[plus k]} {puts $k}}}",
+            "2\n2\n",
+        ),
+    ];
+    let sunk = ("if {$x} {puts $n} else {plus m; puts $m}", "8\n41\n");
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (body, expected) in kept.into_iter().chain([sunk]) {
+            let source =
+                format!("rename incr plus\nproc p {{x}} {{set m 7; set n 41; {body}}}\np 0\np 1\n");
+            let original = run_tclsh_file(Path::new(&tclsh), &source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            assert_eq!(
+                original.stdout,
+                expected.as_bytes(),
+                "tclsh{series}: {source}"
+            );
+
+            let optimised = statements_of(&opt_under(&source, series));
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            assert_eq!(
+                optimised.contains("if {$x} {set n 41; puts $n}"),
+                body == sunk.0,
+                "tclsh{series}:\n{optimised}"
+            );
+        }
+    }
+}
+
+/// #3235's programs, each with whether O125 may sink its store. `N` and `A`
+/// become variables of the program's own: sinks of one name in two
+/// procedures cancel each other.
+fn sink_programs() -> Vec<(String, bool)> {
+    const READ: &str = "if {$x} {puts $N}";
+    let after = [
+        "while {[incr N] < 44} {puts loop}",
+        "set y [incr N]; puts $y",
+        "catch {set y [incr N]; error x}; puts $y",
+        "return [incr N]",
+        "foreach i [list [incr N] 2] {puts $i}",
+        "for {set i [incr N]} {$i < 44} {incr i} {puts $i}",
+        "if {[incr N] > 5} {puts big}",
+        "switch [incr N] 42 {puts yes} default {puts no}",
+        "expr {[incr N]}",
+        "set m 0; incr m [incr N]; puts $m",
+        "set y \"v=[set N]\"; puts $y",
+        "set y [format %s \"a[set N]\"]; puts $y",
+        "set y [catch {unset N}]; puts $y",
+        "set y [uplevel 0 {set N}]; puts $y",
+        "set y [eval {set N}]; puts $y",
+        "catch {set N 5; error x}; puts $N",
+        "catch {error x; set N 5}; puts $N",
+    ]
+    .map(|later| format!("set N 41; {READ}; {later}"));
+    let elsewhere = [
+        "set N 41; if {$x} {puts $N} else {while {[incr N] < 44} {puts loop}}",
+        "set N 41; if {$x} {puts $N} elseif {$x == 0} {set y [set N]; puts $y}",
+        "set N 41; switch $x 1 {puts $N} default {set y [incr N]; puts $y}",
+        "set N 41; switch -glob -- $x 1* {puts $N} default {set y [incr N]; puts $y}",
+        "set N 41; switch -glob -- $x 1* {set y [set N]; puts $y; puts $N}",
+        "set N 41; switch -glob -- $x 1* {puts $N}; set y [incr N]; puts $y",
+        "set N 41; if {$x} {set y [set N]; puts $y; puts $N}",
+        "set N 41; if {$x} {catch {set y [info exists N]}; puts $y; puts $N}",
+        "set N 41; if {$x < 2} {if {$x} {puts $N}; set y [set N]; puts $y}",
+        "foreach i {1} {set N 41; if {$x} {puts $N}}; puts $N",
+        "foreach i {1 2} {if {$i == 1} {set N 41; if {$x} {puts $N}} else {puts $N}}",
+        "set N 1; foreach i {1 2} {puts $N; set N 41; if {$x} {puts $N}}",
+        "set N 1; while {$N < 9} {set N 41; if {$x} {puts $N}}; puts end",
+        "catch {set N 41; if {$x} {puts $N}}; puts $N",
+        "set A(k) 41; if {$x} {puts $A(k)}; set y [incr A(k)]; puts $y",
+        "set A(k) 41; if {$x} {puts $A(k)}; set y [array get A]; puts $y",
+        "set A(k) 41; if {$x} {puts $A(k)}; set i k; set y [set A($i)]; puts $y",
+        "set A(k) 41; set i k; if {$x} {puts $A(k)} else {puts $A($i)}",
+        "foreach i {1} {set A(k) 41; if {$x} {puts $A(k)}}; puts $A(k)",
+    ]
+    .map(str::to_owned);
+    let sunk = [
+        "set N 41; if {$x} {puts $N}; puts z",
+        "set N 41; if {$x} {puts $N; set y [incr N]; puts $y}; puts z",
+        "set N 41; if {$x} {puts $N; while {$N < 43} {puts $N; incr N}}",
+        "foreach i {1 2} {set N 41; if {$x} {puts $N}}; puts z",
+        "set N 41; switch -glob -- $x 1* {puts $N} default {puts z}",
+        "set A(k) 41; if {$x} {puts $A(k)}; puts z",
+    ]
+    .map(str::to_owned);
+    after
+        .into_iter()
+        .chain(elsewhere)
+        .map(|body| (body, false))
+        .chain(sunk.into_iter().map(|body| (body, true)))
+        .enumerate()
+        .map(|(index, (body, sinks))| {
+            let body = body
+                .replace('N', &format!("n{index}"))
+                .replace('A', &format!("a{index}"));
+            (body, sinks)
+        })
+        .collect()
+}
+
+/// #3235: O125 keeps a store that anything outside its target reads: a later
+/// statement, another arm, an enclosing script or the next loop iteration.
+#[test]
+fn a_store_does_not_sink_away_from_another_read() {
+    let programs = sink_programs();
+    let mut source = String::new();
+    for (index, (body, _)) in programs.iter().enumerate() {
+        let _ = writeln!(source, "proc p{index} {{x}} {{{body}}}");
+    }
+    for index in 0..programs.len() {
+        let _ = writeln!(
+            source,
+            "puts \"{index} [p{index} 0]\"\nputs \"{index} [p{index} 1]\""
+        );
+    }
+    for (series, tclsh) in tclshs_from("8.4") {
+        let original = run_tclsh_file(Path::new(&tclsh), &source).expect("run original");
+        assert!(
+            original.success() && original.stderr.is_empty(),
+            "{original:?}"
+        );
+        let optimised = statements_of(&run_tcl(&[
+            "opt",
+            "--source",
+            &source,
+            "--profile",
+            "off",
+            "--enable",
+            "O125",
+            "--dialect",
+            &format!("tcl{series}"),
+        ]));
+        for (index, (body, sinks)) in programs.iter().enumerate() {
+            let proc = optimised
+                .lines()
+                .find(|line| line.starts_with(&format!("proc p{index} ")))
+                .expect("each procedure keeps its line");
+            let moved = [
+                format!("{{set n{index} 41; puts $n{index}"),
+                format!("{{set a{index}(k) 41; puts $a{index}(k)"),
+            ]
+            .iter()
+            .any(|sink| proc.contains(sink));
+            assert_eq!(moved, *sinks, "tclsh{series}: {body}\n{proc}");
+        }
+        let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+        assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+    }
+}
+
+/// Runs `source` and its `opt` rewrite under every release, asserts they
+/// behave alike, and returns each rewrite with its release.
+fn rewrites_that_behave_alike(source: &str, options: &[&str]) -> Vec<(&'static str, String)> {
+    tclshs_from("8.4")
+        .into_iter()
+        .map(|(series, tclsh)| {
+            let dialect = format!("tcl{series}");
+            let mut args = vec!["opt", "--source", source, "--dialect", &dialect];
+            args.extend(options);
+            let optimised = statements_of(&run_tcl(&args));
+            let original = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            (series, optimised)
+        })
+        .collect()
+}
+
+/// #3244: a store whose `$n` reads were all propagated stays when a
+/// substitution in a quoted word or a braced body reads it by name.
+#[test]
+fn a_propagated_store_stays_for_a_by_name_read_in_a_nested_word() {
+    let kept = [
+        r#"puts "v=[set N]"; puts $N"#,
+        r#"puts "$N [set N]""#,
+        "if {$x} {puts [set N]; puts $N}",
+        r#"if {$x} {puts "$N [set N]"}"#,
+        "if {$x} {puts [info exists N]; puts $N}",
+        "if {$x} {puts [expr {[set N] + 1}]; puts $N}",
+        "if {$x} {puts [eval {set N}]; puts $N}",
+        "if {$x} {puts [subst {[set N]}]; puts $N}",
+        "if {$x} {puts [string trim \"]\" {]}][set N]; puts $N}",
+        "if {$x} {puts [set \"N\"]; puts $N}",
+        "if {$x} {foreach i {1} {puts [set N]}; puts $N}",
+        "catch {puts $N; error [set N]} m; puts $m",
+        "foreach i {1} {puts [set N]; puts $N}",
+        "set i 0; while {$i < 1} {puts [set N]; puts $N; incr i}",
+        "switch $x 1 {puts [set N]; puts $N}",
+        "switch $x {1 {puts [set N]; puts $N}}",
+        "switch -glob -- $x 1* {puts [set N]; puts $N}",
+        "switch -glob -- $x 1* {puts $N} default {puts [set N]}",
+        "switch -glob -- $x 1* {if {[info exists N]} {puts $N}}",
+        "switch -regexp -- $x 1 {puts [set N]; puts $N}",
+    ];
+    let dropped = [
+        r#"puts "N=$N""#,
+        "if {$x} {puts $N}",
+        r#"if {$x} {puts "N is $N"}"#,
+        r#"puts "[string length abc] N $N""#,
+        r#"switch -glob -- $x 1* {puts $N} default {puts "N $N"}"#,
+    ];
+    let programs: Vec<String> = kept
+        .iter()
+        .chain(&dropped)
+        .enumerate()
+        .map(|(index, body)| body.replace('N', &format!("n{index}")))
+        .collect();
+    let mut source = String::new();
+    for (index, body) in programs.iter().enumerate() {
+        let _ = writeln!(
+            source,
+            "proc p{index} {{x}} {{\nset n{index} 41\nputs a\n{body}\n}}"
+        );
+        let _ = writeln!(source, "p{index} 0\np{index} 1");
+    }
+    for (series, optimised) in rewrites_that_behave_alike(&source, &["--profile", "full"]) {
+        for (index, body) in programs.iter().enumerate() {
+            assert_eq!(
+                optimised.contains(&format!("set n{index} 41")),
+                index < kept.len(),
+                "tclsh{series}: {body}\n{optimised}"
+            );
+        }
+    }
+}
+
+/// #3244: the one bareword a propagated store may leave is its own target, so
+/// a quoted or braced target does not hide a by-name read.
+#[test]
+fn a_store_with_a_quoted_target_stays_for_a_by_name_read() {
+    let source = r#"proc quoted {} {set "q" 41; puts a; puts "v=[set q]"; puts $q}
+proc braced {} {set {b} 41; puts a; puts "v=[set b]"; puts $b}
+proc nested {x} {set "n" 41; puts a; if {$x} {puts [set n]; puts $n}}
+quoted
+braced
+nested 1
+"#;
+    for (series, optimised) in rewrites_that_behave_alike(source, &["--profile", "full"]) {
+        for store in [r#"set "q" 41"#, "set {b} 41", r#"set "n" 41"#] {
+            assert!(optimised.contains(store), "tclsh{series}: {optimised}");
+        }
+    }
+}
+
+/// #3281: a command's words are substituted before it writes, so the store
+/// feeding a word stays when the command writes the same variable.
+#[test]
+fn a_store_stays_for_a_command_that_reads_and_writes_its_variable() {
+    let bodies = [
+        "set N abc; regsub b $N X N; puts $N",
+        "set N abc; regsub -all {b} ${N} X N; puts $N",
+        "set N abc; regsub b [string toupper $N] X N; puts $N",
+        "set N abc; regsub b $N X N; regsub c $N Y N; puts $N",
+        "set N abc; set o $N; regsub b $o X o; puts $o$N",
+        "set N 1; set M 2; foreach {N M} [list $M $N] break; puts $N$M",
+        "if {[info commands lassign] ne {}} {set N {1 2}; lassign $N M N; puts $M$N}",
+        "set N abc; regsub b [set N xbx]$N Y N; puts $N",
+        "set N {set M 3}; catch $N N; puts $N",
+        "set b break; set N 1; set M 2; foreach {N M} [list $M $N] $b; puts $N$M",
+    ];
+    let mut source = String::new();
+    for (index, body) in bodies.iter().enumerate() {
+        let body = body
+            .replace('N', &format!("n{index}"))
+            .replace('M', &format!("m{index}"));
+        let _ = writeln!(source, "proc p{index} {{}} {{{body}}}\np{index}");
+    }
+    let _ = writeln!(
+        source,
+        "proc dead {{}} {{set gone 1; regsub b xbx X gone; puts $gone}}\ndead"
+    );
+    for (series, optimised) in rewrites_that_behave_alike(&source, &["--profile", "full"]) {
+        assert!(
+            !optimised.contains("set gone 1"),
+            "tclsh{series}: {optimised}"
+        );
+    }
+}
+
+/// #3087: O125 moves no store past a write in a substitution, to the store's
+/// variable in a nested decision's header or to a variable its value reads.
+#[test]
+fn a_store_does_not_sink_past_a_write_in_a_nested_substitution() {
+    let kept = [
+        "set N $c; if {$c} {if {[incr c] > 1} {puts $N}}",
+        "set N $c; if {$c} {set y [incr c]; puts $N}",
+        "set N [expr {$c * 2}]; if {$c} {if {[set c 9] > 1} {puts $N}}",
+        "set N $c; if {$c} {while {[incr c] < 5} {}; puts $N}",
+        "set N $c; if {$c} {switch -- [incr c] 2 {puts $N} default {puts -$N}}",
+        "set N $c; if {$c} {catch {set y [incr c]}; puts $N}",
+        "set N $c; if {$c} {puts [eval {set c 9}]; puts $N}",
+        "set a(k) $c; set N $a(k); if {$c} {puts [array set a {k 9}]; puts $N}",
+        "set a(k) $c; set N [expr {$a(k)}]; if {$c} {array set a {k 9}; puts $N}",
+    ];
+    // Moved, but no further than the decision whose header writes.
+    let above = [
+        "set N $c; if {$c} {if {[set N 9] > 5} {puts $N}}",
+        "set N $c; if {$c} {if {$c < 9} {if {[set N 9] > 5} {puts $N}}}",
+        "set N $c; if {$c == 7} {puts seven} elseif {$c} {if {[set N 9] > 5} {puts $N}}",
+        "set N $c; if {$c} {if {$c == 7} {puts seven} elseif {[incr N] > 2} {puts $N}}",
+    ];
+    let below = [
+        "set N $c; if {$c} {if {$c > 2} {puts $N}}",
+        "set N $c; if {$c} {if {[string length $c] > 0} {puts $N}}",
+        "set N $c; if {$c} {set y [incr z]; if {$c > 2} {puts $N}}",
+        "set N $c; if {$c} {if {$c > 2} {puts $N; puts [expr {1 + $c}]}}",
+    ];
+    let programs: Vec<String> = kept
+        .iter()
+        .chain(&above)
+        .chain(&below)
+        .enumerate()
+        .map(|(index, body)| body.replace('N', &format!("n{index}")))
+        .collect();
+    let mut source = String::new();
+    for (index, body) in programs.iter().enumerate() {
+        let _ = writeln!(source, "proc p{index} {{c}} {{set z 0; {body}}}");
+        let _ = writeln!(source, "p{index} 0\np{index} 1\np{index} 3");
+    }
+    let options = ["--profile", "off", "--enable", "O125"];
+    for (series, optimised) in rewrites_that_behave_alike(&source, &options) {
+        for (index, body) in programs.iter().enumerate() {
+            let line = optimised
+                .lines()
+                .find(|line| line.starts_with(&format!("proc p{index} ")))
+                .expect("each procedure keeps its line");
+            let beside_the_read = line.contains(&format!("; puts $n{index}"))
+                && !line.contains(&format!("{{set z 0; set n{index}"));
+            if index < kept.len() {
+                assert!(line.contains(body.as_str()), "tclsh{series}: {line}");
+            } else {
+                let sinks_to_the_read = index >= kept.len() + above.len();
+                assert_eq!(beside_the_read, sinks_to_the_read, "tclsh{series}: {line}");
+            }
+        }
+    }
 }
 
 /// #2822: a read-modify-write inside a substitution observes an earlier
@@ -196,6 +735,378 @@ fn opt_sees_a_global_a_callee_writes_through_a_caller_link() {
             );
             let optimised = rewrite_behaves_alike(&source, series, &tclsh);
             assert!(optimised.contains("set g 1"), "tclsh{series}:\n{optimised}");
+        }
+    }
+}
+
+/// #3001 (C52): `ns::inc` writes `::ns::n` through `variable n`, which a
+/// caller's own local `n` is not, so the caller's `return $n` folds whether
+/// the call is a command, a substitution or a condition. A caller that links
+/// its `n` to an outer cell, by any alias or by a runtime-chosen name, keeps
+/// reading it.
+#[test]
+fn opt_folds_a_local_that_a_namespace_callee_cannot_reach() {
+    let callees = "namespace eval ns {\n    variable n 0\n    proc inc {} {variable n; incr n}\n}\n\
+                   proc inc2 {} {global n; incr n}\n";
+    let programs = [
+        (
+            "proc q {} {set n 1; ns::inc; return $n}\nputs [q]\n",
+            "1\n",
+            true,
+            "8.4",
+        ),
+        (
+            "proc q {} {set n 1; set r [ns::inc]; return $n}\nputs [q]\n",
+            "1\n",
+            true,
+            "8.4",
+        ),
+        (
+            "proc q {} {set n 1; if {[ns::inc]} {}; return $n}\nputs [q]\n",
+            "1\n",
+            true,
+            "8.4",
+        ),
+        (
+            "namespace eval ns {proc r {} {variable n; set n 1; inc; return $n}}\nputs [ns::r]\n",
+            "2\n",
+            false,
+            "8.4",
+        ),
+        (
+            "proc q {} {upvar #0 ns::n n; set n 1; ns::inc; return $n}\nputs [q]\n",
+            "2\n",
+            false,
+            "8.4",
+        ),
+        (
+            "proc q {} {global n; set n 1; inc2; return $n}\nputs [q]\n",
+            "2\n",
+            false,
+            "8.4",
+        ),
+        (
+            "proc q {} {namespace upvar ns n n; set n 1; ns::inc; return $n}\nputs [q]\n",
+            "2\n",
+            false,
+            "8.5",
+        ),
+        (
+            "proc q {{l n}} {namespace upvar ns n $l; set n 1; ns::inc; return $n}\nputs [q]\n",
+            "2\n",
+            false,
+            "8.5",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (program, printed, folds, from) in programs {
+            if series < from {
+                continue;
+            }
+            let source = format!("{callees}{program}");
+            assert_eq!(
+                run_tclsh(&tclsh, &source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}: {program}"
+            );
+            let optimised = rewrite_behaves_alike(&source, series, &tclsh);
+            assert_eq!(
+                optimised.contains("return 1}"),
+                folds,
+                "tclsh{series}:\n{optimised}"
+            );
+        }
+    }
+}
+
+/// #3168: a call the optimiser cannot resolve to a known body may link the
+/// caller's local to a global through `uplevel 1`, so its local stays live.
+#[test]
+fn opt_keeps_a_local_that_an_unresolved_call_may_link() {
+    let callees =
+        "proc linkg {} {uplevel 1 {global n}}\nproc ginc {} {global n; incr n}\nset ::n 0\n";
+    let oo = "oo::class create C {method l {} {uplevel 1 {global n}}; forward l2 my l}\n";
+    let programs = [
+        (
+            "proc q {} {set c linkg; $c; set n 1; ginc; return $n}\nputs [q]\n",
+            "8.4",
+        ),
+        (
+            "proc q {} {linkg; set n 1; ginc; return $n}\nputs [q]\n",
+            "8.4",
+        ),
+        (
+            "proc q {} {set c linkg; {*}$c; set n 1; ginc; return $n}\nputs [q]\n",
+            "8.5",
+        ),
+        (
+            "namespace eval ens {proc l {} {uplevel 1 {global n}}; namespace export l; namespace ensemble create}\n\
+             proc q {} {ens l; set n 1; ginc; return $n}\nputs [q]\n",
+            "8.5",
+        ),
+        (
+            "namespace eval ens {proc _l {} {uplevel 1 {global n}}; namespace ensemble create -map {l _l}}\n\
+             proc q {} {ens l; set n 1; ginc; return $n}\nputs [q]\n",
+            "8.5",
+        ),
+        (
+            "C create o\nproc q {} {o l; set n 1; ginc; return $n}\nputs [q]\n",
+            "8.6",
+        ),
+        (
+            "C create o\nproc q {} {o l2; set n 1; ginc; return $n}\nputs [q]\n",
+            "8.6",
+        ),
+        (
+            "proc q {} {[C new] l; set n 1; ginc; return $n}\nputs [q]\n",
+            "8.6",
+        ),
+        (
+            "proc q {} {o l; set n 1; ginc; return $n}\nC create o\nputs [q]\n",
+            "8.6",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (program, from) in programs {
+            if series < from {
+                continue;
+            }
+            let prelude = if from == "8.6" { oo } else { "" };
+            let source = format!("{callees}{prelude}{program}");
+            assert_eq!(
+                run_tclsh(&tclsh, &source),
+                Some((true, "2\n".to_owned())),
+                "tclsh{series}: {program}"
+            );
+            let optimised = rewrite_behaves_alike(&source, series, &tclsh);
+            assert!(
+                !optimised.contains("return 1}"),
+                "tclsh{series}:\n{optimised}"
+            );
+        }
+    }
+}
+
+/// #3184: a callee that links a caller variable through a computed name
+/// (`upvar 1 $v x`) can read and write any caller local, wherever its call
+/// sits: an `if` condition defines the caller's `n`, and a store ahead of a
+/// call that reads it stays live.
+#[test]
+fn opt_keeps_a_local_a_computed_upvar_callee_reaches() {
+    let callees = "proc ginc {} {set v n; upvar 1 $v x; incr x}\n\
+                   proc gread {} {set v n; upvar 1 $v x; return $x}\n";
+    let programs = [
+        (
+            "proc q {} {set n 1; if {[ginc]} {}; return $n}\nputs [q]\n",
+            "2\n",
+        ),
+        (
+            "proc q {} {set n 1; if {[ginc] > 0} {} else {}; return $n}\nputs [q]\n",
+            "2\n",
+        ),
+        (
+            "proc q {} {set n 1; if {0} {} elseif {[ginc]} {}; return $n}\nputs [q]\n",
+            "2\n",
+        ),
+        (
+            "proc q {} {set n 1; ginc; set n 2; return $n}\nputs [q]\n",
+            "2\n",
+        ),
+        (
+            "proc q {} {set n 5; set r [gread]; set n 2; return $r}\nputs [q]\n",
+            "5\n",
+        ),
+        ("proc q {} {set n 5; puts [gread]; set n 2}\nq\n", "5\n"),
+        (
+            "proc q {} {set n 5; if {[gread] == 5} {puts yes}; set n 2}\nq\n",
+            "yes\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (program, printed) in programs {
+            let source = format!("{callees}{program}");
+            assert_eq!(
+                run_tclsh(&tclsh, &source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}: {program}"
+            );
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+}
+
+/// #3191, #3190: `tailcall` runs its command in the caller's frame, so a
+/// known callee that tailcalls can link or write any caller local.
+#[test]
+fn opt_keeps_a_local_a_tailcalling_callee_reaches() {
+    let callees = "proc ginc {} {global n; incr n}\nproc lk {} {uplevel 1 {global n}}\n\
+                   proc w {} {upvar 1 n x; set x 7}\nset ::n 0\n";
+    let programs = [
+        (
+            "proc t {} {tailcall global n}\nproc q {} {t; set n 1; ginc; return $n}\nputs [q]\n",
+            "2\n",
+        ),
+        (
+            "proc t {} {tailcall upvar #0 n n}\nproc q {} {t; set n 1; ginc; return $n}\nputs [q]\n",
+            "2\n",
+        ),
+        (
+            "proc t {} {tailcall lk}\nproc q {} {t; set n 1; ginc; set r $n; return $r}\nputs [q]\n",
+            "2\n",
+        ),
+        (
+            "proc t {} {tailcall {*}[list lk]}\nproc q {} {t; set n 1; ginc; return $n}\nputs [q]\n",
+            "2\n",
+        ),
+        (
+            "namespace eval ns2 {variable n 0; proc t {} {tailcall variable n}; \
+             proc q {} {t; set n 1; incr ::ns2::n; return $n}}\nputs [ns2::q]\n",
+            "2\n",
+        ),
+        (
+            "proc t {} {tailcall w}\nproc q {} {set n 1; t; return $n}\nputs [q]\n",
+            "7\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.6") {
+        for (program, printed) in programs {
+            let source = format!("{callees}{program}");
+            assert_eq!(
+                run_tclsh(&tclsh, &source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}: {program}"
+            );
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+}
+
+/// #3198: a tailcalled command can read or write an ancestor of the
+/// caller's frame. Each intervening ordinary call must carry that effect.
+#[test]
+fn opt_keeps_ancestor_stores_and_reads_across_tailcalls() {
+    let programs = [
+        (
+            "proc t {} {tailcall uplevel 1 {set n 7}}\nproc q {} {t}\n\
+             proc r {} {set n 1; q; return $n}\nputs [r]\n",
+            "7\n",
+        ),
+        (
+            "proc w {} {upvar 2 n x; set x 7}\nproc t {} {tailcall w}\nproc q {} {t}\n\
+             proc r {} {set n 1; set call [q]; set value $n; return $value}\nputs [r]\n",
+            "7\n",
+        ),
+        (
+            "proc t {} {tailcall upvar 1 n x}\nproc q {} {t; incr x}\n\
+             proc r {} {set n 1; if {[q] > 0} {}; return $n}\nputs [r]\n",
+            "2\n",
+        ),
+        (
+            "proc t {} {tailcall uplevel 2 {set n 7}}\nproc q {} {t}\nproc r {} {q}\n\
+             proc s {} {set n 1; r; return $n}\nputs [s]\n",
+            "7\n",
+        ),
+        (
+            "proc t {} {tailcall uplevel 1 {puts $n}}\nproc q {} {t}\n\
+             proc r {} {set n 5; q; set n 2; return $n}\nputs [r]\n",
+            "5\n2\n",
+        ),
+        (
+            "proc t {} {return [tailcall uplevel 1 {set n 7}]}\nproc q {} {t}\n\
+             proc r {} {set n 1; q; return $n}\nputs [r]\n",
+            "7\n",
+        ),
+        (
+            "proc t {} {uplevel 1 {::tailcall ::uplevel 1 {set n 9}}}\n\
+             proc q {} {t}\nproc r {} {q}\nproc s {} {set n 1; r; return $n}\nputs [s]\n",
+            "9\n",
+        ),
+        (
+            "interp alias {} tc {} ::tailcall\n\
+             proc t {} {uplevel 1 {return [::tc ::uplevel 1 {puts $n}]}}\n\
+             proc q {} {t}\nproc r {} {q}\nproc s {} {set n 5; r; set n 2; return $n}\nputs [s]\n",
+            "5\n2\n",
+        ),
+        (
+            "interp alias {} tc {} ::tailcall\n\
+             proc t {} {uplevel 1 {return [tc ::uplevel 1 {puts $n}]}}\n\
+             proc q {} {t}\nproc r {} {q}\nproc s {} {set n 5; r; set n 2; return $n}\nputs [s]\n",
+            "5\n2\n",
+        ),
+        (
+            "namespace eval room {interp alias {} ::room::tc {} ::tailcall; proc q {} {::t}}\n\
+             proc t {} {uplevel 1 {return [tc ::uplevel 1 {puts $n}]}}\n\
+             proc r {} {room::q}\nproc s {} {set n 5; r; set n 2; return $n}\nputs [s]\n",
+            "5\n2\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.6") {
+        for (program, printed) in programs {
+            assert_tclsh_output(&tclsh, program, printed, series);
+            for profile in ["full", "aggressive"] {
+                rewrite_behaves_alike_under(program, series, &tclsh, profile);
+            }
+        }
+    }
+}
+
+/// #3134: a relatively qualified name (`a::b`, `c::d` inside `a`) names a
+/// namespace variable that outlives the procedure, as a rooted `::a::b`
+/// does, so O126, the manager's const-dead-store coupling and O108
+/// (`aggressive`, after the read is folded) keep the store. tclsh 8.4 to 9.1 print the stored value
+/// where the rewrite had deleted it. A local array whose index holds `::`
+/// is still a local, and its unused store still goes.
+#[test]
+fn opt_keeps_a_store_to_a_relatively_qualified_variable() {
+    let programs = [
+        (
+            "namespace eval a {}\nproc p {} {set a::b 3; return}\np\nputs $a::b\n",
+            "3\n",
+        ),
+        (
+            "namespace eval a {variable b 0}\nproc p {} {set x 1; set a::b $x; set x 2; return}\n\
+             p\nputs $a::b\n",
+            "1\n",
+        ),
+        (
+            "namespace eval a::c {variable d 0}\nproc p {} {set a::c::d 3; return}\np\n\
+             puts $a::c::d\n",
+            "3\n",
+        ),
+        (
+            "namespace eval a {namespace eval c {variable d 0}; proc p {} {set c::d 3; return}}\n\
+             a::p\nputs $a::c::d\n",
+            "3\n",
+        ),
+        (
+            "namespace eval a {variable b 0}\nproc p {} {set a::b 3; set y $a::b; return $y}\n\
+             puts [p]\nputs $a::b\n",
+            "3\n3\n",
+        ),
+        (
+            "namespace eval a {variable b 0}\nproc p {} {set a::b 3; puts $a::b; return}\n\
+             p\nputs $a::b\n",
+            "3\n3\n",
+        ),
+    ];
+    let control = "proc p {} {set y(a::b) 3; return 5}\nputs [p]\n";
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, printed) in programs {
+            assert_eq!(
+                run_tclsh(&tclsh, source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}: {source}"
+            );
+            for profile in ["full", "aggressive"] {
+                rewrite_behaves_alike_under(source, series, &tclsh, profile);
+            }
+        }
+        for profile in ["full", "aggressive"] {
+            let optimised = rewrite_behaves_alike_under(control, series, &tclsh, profile);
+            assert!(
+                !optimised.contains("set y(a::b) 3"),
+                "tclsh{series} {profile}:\n{optimised}"
+            );
         }
     }
 }
@@ -957,25 +1868,45 @@ fn a_substitution_read_under_an_unseen_call() {
 /// `tcl opt` keeps a store that a write trace a sourced file added may
 /// observe: the file runs in the procedure's frame (#2142). With a
 /// `trace.tcl` that traces `f`, tclsh 8.6.18 and 9.0.5 print `0`, `1` and
-/// `boom`; deleting both stores left only `boom`. A store overwritten before
-/// the file is sourced is still removed.
+/// `boom`; deleting both stores left only `boom`. Without a source, an
+/// overwritten store is still removed.
 #[test]
 fn opt_keeps_a_store_a_sourced_trace_observes() {
     let traced = "proc p {} {\n    source trace.tcl\n    set f 0\n    \
                   try {error boom} finally {set f 1}\n}\ncatch {p} m\nputs $m\n";
-    let before = "proc p {} {\n    set f 0\n    set f 1\n    source trace.tcl\n}\np\n";
+    let unsourced = "proc p {} {\n    set f 0\n    set f 1\n    puts $f\n}\np\n";
     for series in ["8.6", "9.0"] {
         let program = statements_of(&opt_under(traced, series));
         assert!(
             program.contains("set f 0") && program.contains("set f 1"),
             "{series}: {program}"
         );
-        let program = statements_of(&opt_under(before, series));
+        let program = statements_of(&opt_under(unsourced, series));
         assert!(
             !program.contains("set f 0") && program.contains("set f 1"),
             "{series}: {program}"
         );
     }
+}
+
+/// An unread source runs after the stores on the initial call, but can
+/// replace `set` and reenter the procedure before that call finishes.
+#[test]
+fn opt_keeps_a_store_observed_by_a_reentrant_sourced_command() {
+    let library = "if {![info exists ::reentered]} {\n\
+        set ::reentered 1\n\
+        rename ::set ::original_set\n\
+        proc ::set {name value} {puts $value; uplevel 1 [list ::original_set $name $value]}\n\
+        p\n}\n";
+    assert_rewrites_keep(
+        "8.4",
+        &[("lib.tcl", library)],
+        &[(
+            "proc p {} {set f 0; set f 1; source lib.tcl}\np\n",
+            "0\n1\n",
+            "set f 0",
+        )],
+    );
 }
 
 /// `tcl opt` keeps a store that a write trace a command the file cannot see
@@ -2624,9 +3555,40 @@ fn opt_keeps_a_store_only_unseen_code_reads() {
     );
 }
 
-/// The controls: a store nothing but SSA reads is still sunk, folded and
-/// removed, at the top level and in a procedure, including one before a
-/// command the module cannot see that the store is overwritten ahead of.
+/// #2953: an unread source can replace the `set` that a later procedure
+/// invokes. The optimiser keeps the earlier store for either library.
+#[test]
+fn opt_keeps_stores_after_an_unread_source() {
+    let program = "source lib.tcl\nproc p {} {set s 1; set s 2; peek}\np\n";
+    let ordinary = "proc peek {} {upvar 1 s v; puts $v}\n";
+    let rebound = format!(
+        "rename ::set ::original_set\n\
+         proc ::set {{name args}} {{\n\
+             if {{[llength $args] == 1}} {{puts [lindex $args 0]}}\n\
+             uplevel 1 [linsert $args 0 ::original_set $name]\n\
+         }}\n{ordinary}"
+    );
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (library, expected) in [(rebound.as_str(), "1\n2\n2\n"), (ordinary, "2\n")] {
+            let files = [("lib.tcl", library)];
+            let original = run_tclsh_beside(&tclsh, program, &files);
+            assert_eq!(original, Some((true, expected.to_owned())), "tclsh{series}");
+            for profile in ["full", "aggressive"] {
+                let optimised =
+                    statements_of(&rewrite::opt_under_profile(program, series, profile));
+                assert_eq!(
+                    run_tclsh_beside(&tclsh, &optimised, &files),
+                    original,
+                    "tclsh{series} {profile}:\n{optimised}"
+                );
+                assert!(optimised.contains("set s 1"), "{optimised}");
+            }
+        }
+    }
+}
+
+/// A store nothing but SSA reads is still sunk, folded and removed at the
+/// top level and in a procedure.
 #[test]
 fn opt_still_rewrites_a_store_nothing_else_observes() {
     let programs = [
@@ -2640,10 +3602,6 @@ fn opt_still_rewrites_a_store_nothing_else_observes() {
         ),
         ("proc p {} {set s a; append s b; puts $s}\np\n", "set s ab"),
         ("proc p {} {set f 0; set f 1; puts $f}\np\n", "{; set f 1"),
-        (
-            "source lib.tcl\nproc p {} {set s 1; set s 2; peek}\np\n",
-            "{; set s 2; peek}",
-        ),
     ];
     for (program, rewritten) in programs {
         for series in RELEASES {
@@ -2658,8 +3616,8 @@ fn opt_still_rewrites_a_store_nothing_else_observes() {
         for (program, _) in programs {
             let optimised = statements_of(&opt_under(program, series));
             assert_eq!(
-                run_tclsh_beside(&tclsh, program, &[("lib.tcl", PEEK_LIB)]),
-                run_tclsh_beside(&tclsh, &optimised, &[("lib.tcl", PEEK_LIB)]),
+                run_tclsh(&tclsh, program),
+                run_tclsh(&tclsh, &optimised),
                 "tclsh{series}:\n{program}\n---\n{optimised}"
             );
         }
@@ -2685,5 +3643,58 @@ puts [::apply#0 [lindex $argv 0]]
             !statements_of(&collision).contains("set unused"),
             "the live procedure's definition reach must survive the synthetic body label: {collision}"
         );
+    }
+}
+
+/// #3382: two elements of one array are two variables. A comparison of one
+/// variable with itself still folds.
+#[test]
+fn two_elements_of_an_array_are_not_one_operand() {
+    let programs = [
+        (
+            "proc f {} {array set d {a 1 b 2}; return [expr {$d(a) < $d(b)}]}\nputs [f]\n",
+            "",
+        ),
+        (
+            "proc f {} {array set d {a 1 b 2}; return [expr {$d(a) == $d(b)}]}\nputs [f]\n",
+            "",
+        ),
+        (
+            "proc f {x} {array set d {a 1 b 2}; set y [expr {$d(a) & $d(b)}]; set z [expr {$d(a) | $d(b)}]; puts $y$z; while {$d(a) < $d(b)} {incr d(a)}; puts $d(a)}\nf 1\n",
+            "",
+        ),
+        (
+            "proc f {n} {set d(b) 9; set d(a) [expr {$n % 7}]; if {$d(a) < $d(b)} {return less}; return more}\nputs [f 3]\n",
+            "if {$d(a) < $d(b)}",
+        ),
+        (
+            "proc g {n} {upvar 1 $n d; if {$d(x) < $d(y)} {return less}; return more}\nset q(x) 1; set q(y) 2; puts [g q]\n",
+            "if {$d(x) < $d(y)}",
+        ),
+        (
+            "proc f {i} {set d(1) 5; set d(2) 6; puts [expr {$d([incr i]) - $d([incr i])}]; puts [expr {$d($i) - $d($i)}]}\nf 0\n",
+            "{$d([incr i]) - $d([incr i])}",
+        ),
+        (
+            "proc f {n} {set d(b) 9; set d(a) [expr {$n % 7}]; return [expr {!($d(a) < $d(b))}][expr {$d(a) <= $d(b)}][expr {$d(a) - $d(b)}][expr {$d(a) / $d(b)}][expr {$d(a) % $d(b)}][expr {$d(a) ^ $d(b)}][expr {$d(a) & $d(b)}][expr {$d(a) | $d(b)}][expr {$d(a) == $d(b) ? 1 : 2}]}\nputs [f 3]\n",
+            "",
+        ),
+        (
+            "proc f {n} {set a 1; set d(b) 2; set d(c) 3; set r [expr {$d(b) * $d(b)}]; return $r[expr {$d(b) != $d(c)}][expr {$d(c) >= $d(c)}]}\nputs [f 3]\n",
+            "",
+        ),
+        (
+            "proc f {x} {return [expr {$x < $x}]}\nputs [f 3]\n",
+            "return 0",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, written) in programs {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert!(
+                optimised.contains(written),
+                "tcl{series}: expected {written}\n{source}\n---\n{optimised}"
+            );
+        }
     }
 }

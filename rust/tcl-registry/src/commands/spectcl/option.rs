@@ -70,7 +70,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-script-timing",
-        value: OptionValue::value("SameInvocation|Deferred|ReferenceOnly"),
+        value: OptionValue::value("SameInvocation|ConditionalInvocation|Deferred|ReferenceOnly"),
         detail: "for an executable value, whether it runs now, is stored for later, or is only identified",
         ..OptionSpec::DEFAULT
     },

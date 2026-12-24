@@ -123,6 +123,76 @@ has already placed the document's own at the call. Go-to-definition at such a
 retired call answers none of the document's own declarations, whichever tier
 asks (#973).
 
+A call through a qualified import (`dst::p` after `namespace eval dst
+{namespace import ::src::p}`) resolves in its own document through the import
+edge live at the call, as a bare call inside `dst` does. A later `rename dst::p
+…` retires the link for the workspace but not for the calls that ran before it.
+A relative qualified call resolves this way only from `::` with no `namespace
+path`, and only while no procedure, alias or nearer slot holds the name first;
+anywhere else it is left to the ordinary resolvers. A slot along the chain,
+the source included, ends the walk when the import that reached it captured an
+alias there (one that no later procedure declaration or import into the slot
+had replaced before the capture), or when an alias has since replaced the
+captured command, either where it stands or where a static rename made after
+the capture moved it, and no later procedure declaration or import there has
+taken the slot back. The same holds for an alias on the call's own slot. Only
+an alias that certainly ran counts: one inside a procedure that may never be
+called replaces nothing. An import made after its source was deleted (and not
+declared again) reaches nothing. A declaration replaces an alias only once it
+is in effect at the call. An alias made into a slot the command had already left
+fills an empty slot and does not, and a rename made before the capture moved
+some other command (#3109).
+
+A load-level `rename OLD NEW` whose `NEW` already names a command fails
+(`can't rename to "NEW": command already exists`) and changes nothing: it
+neither retires `OLD` nor binds `NEW`. Analysis proves the destination exists
+when it is `OLD` itself, a procedure (not a class, whose destruction the walk
+does not model) declared earlier in straight-line
+code (outside any control-flow body, so `if {0} {proc b {} {}}` is no proof, and
+not after another command of a `catch` body, which may have stopped it) and
+still live, or a builtin that a fresh interpreter of the document's dialect
+holds in its global command table (`dict` is not in Tcl 8.4's; nor is `my`,
+`next` or a bare `tcl::mathop` operator in any) that nothing has retired.
+No library procedure counts (an autoloaded one such as `parray`, or `timerate`
+on Tcl 8.6, which `tclIndex` imports on first use; an application-defined
+callback such as `bgerror`; or even `unknown`, since the registry does not
+record which ones Tcl defines at startup), and no package's command does. Nor
+does a spec marked `ABSENT_FROM_STOCK_INTERP`: `memory` (debug builds only),
+`registry` (a Windows package), `http` (a package name), `filename` (a manual
+page) and the regex-quote idiom names. A command from a later release than the
+dialect's is not in its table either (`unload` arrived in 8.5) (#3199). Only a `NEW` in the global
+namespace is judged, since any other namespace may have gone with a `namespace
+delete` the walk does not model, and a relative `NEW` only from there. After an
+`interp hide` in the main interpreter, or a `namespace import` into the global
+namespace (a later `namespace forget` or `namespace delete` may free the name),
+nothing is judged. Nor is a destination when an earlier word other than a
+command head has `NEW` as its value (`interp create NEW`, `coroutine NEW`,
+`oo::class create NEW`, an alias or import of it), or has a value the walk
+cannot resolve, because the command made there may have replaced the
+destination and then gone away. A script that is not a braced body or
+expression the walk reads (`eval "rename b {}"`, `proc k {} $s`) is such a
+word, and so is a string holding a command substitution. Every name in any
+other string counts as named, since the string may later run as a script.
+Code from outside the document ends the proof too: a `source`d file, or a call
+to a command that neither the registry nor this document declares. Packages
+loaded by `package require` are assumed not to delete global commands. A
+self-rename is judged only once both names resolve from `::` (#3110).
+
+The compiler's typed command-binding sites also track whether `source` or a
+native extension initializer may execute code outside the analysed module
+before the site runs. The positioned state carries this fact into later
+procedure entries. A store whose original command may have been replaced
+cannot be removed as a builtin assignment (#2953). A package load retains
+its existing, more general command-domain opacity.
+
+Workspace diagnostics may prove an initial absolute source against the exact
+file bytes the host read. The proof models a project entry in a stock Tcl
+interpreter. It requires a declaration-only library and checks the entry
+script and every declared body for calls that preserve the binding table.
+An unread library, a relative source path, or a known workspace caller
+that may supply an inherited interpreter state keeps the typed sites
+conservative. Single-file optimisation does not supply workspace evidence.
+
 ### interp alias
 The alias trampoline re-resolves the stored target **by name on every
 dispatch, anchored at the global namespace**, and prepends the frozen prefix
@@ -157,9 +227,13 @@ An ensemble command maps `ens sub …` → a target: default `::ens::sub`, or vi
 `-prefix 0`; `-subcommands` restricts the set; `-unknown` handles misses.
 Treat ensemble subcommand dispatch as a **resolution step declared in the
 registry**, so `string cat`, `dict get`, `info exists` resolve uniformly. The
-compiler rewrites `dict for`/`dict map` to the canonical
-`::tcl::dict::for` / `::tcl::dict::map` (an interpreter barrier) — that
-rewrite *is* the ensemble alias; generalise it rather than special-casing each.
+two runtimes install `::dict` as a configurable ensemble on Tcl 8.5 and
+later. Its initial map comes from the registry's subcommands for the active
+release and points to the `::tcl::dict::*` implementations. The TclVM
+compiled `dict for` and `dict map` paths check the live ensemble and target
+before using the built-in loop. A configured target otherwise runs through
+ordinary ensemble dispatch. The same check keeps intrinsic guards tied to
+the shipped map and its live backing commands.
 
 ## AOT compiler implications — the binding lattice
 
