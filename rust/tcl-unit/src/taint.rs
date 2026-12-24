@@ -619,12 +619,17 @@ fn local_instance_classes_with_source(
         return LocalInstanceClasses::default();
     }
     let predecessors = cfg.predecessors();
-    let mut outputs: HashMap<tcl_binding::command_binding::cfg::BlockId, InstanceClassState> =
-        HashMap::new();
-    let mut changed = true;
-    while changed {
-        changed = false;
-        for (&block_id, block) in &cfg.blocks {
+    let order = cfg.reverse_postorder();
+    let mut outputs: HashMap<BlockId, InstanceClassState> = HashMap::new();
+    let mut pending: HashSet<BlockId> = order.iter().copied().collect();
+    while !pending.is_empty() {
+        for &block_id in &order {
+            if !pending.remove(&block_id) {
+                continue;
+            }
+            let Some(block) = cfg.blocks.get(&block_id) else {
+                continue;
+            };
             let mut state = if block_id == cfg.entry {
                 initial.clone()
             } else {
@@ -648,7 +653,7 @@ fn local_instance_classes_with_source(
             }
             if outputs.get(&block_id) != Some(&state) {
                 outputs.insert(block_id, state);
-                changed = true;
+                pending.extend(cfg.block_successors(block_id));
             }
         }
     }

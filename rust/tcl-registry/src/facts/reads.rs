@@ -964,6 +964,15 @@ impl<'g> FactView<'g> {
         self.registry.command_names_in_any_dialect()
     }
 
+    /// [`crate::CommandRegistry::command_names_in_any_dialect_where`] under
+    /// this view.
+    pub fn command_names_in_any_dialect_where(
+        self,
+        keep: impl Fn(&str) -> bool,
+    ) -> impl Iterator<Item = &'static str> {
+        self.registry.command_names_in_any_dialect_where(keep)
+    }
+
     /// [`crate::CommandRegistry::control_arm_semantics`] under this view.
     #[must_use]
     pub fn control_arm_semantics(
