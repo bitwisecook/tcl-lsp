@@ -106,8 +106,9 @@ impl RunHazards {
     }
 }
 
-/// Whether an executable statement writes a variable nothing selects there, so
-/// the write reaches one SSA does not record.
+/// Whether an executable statement writes a variable nothing states, so the
+/// write reaches one SSA does not record. An alias of an unnamed variable is
+/// stated: the frame it reaches is accounted for elsewhere.
 fn store_is_unplaced(inputs: &SolveInputs<'_>, executable: &dyn Fn(&BlockId) -> bool) -> bool {
     let Some(points) = inputs.ssa.point_contexts.as_ref() else {
         return false;
@@ -120,9 +121,7 @@ fn store_is_unplaced(inputs: &SolveInputs<'_>, executable: &dyn Fn(&BlockId) -> 
         .filter(|(id, _)| executable(id))
         .flat_map(|(id, block)| block.statements.iter().enumerate().map(move |at| (*id, at)))
         .any(|(id, (index, statement))| {
-            tcl_binding::place_bridge::def_places_at(statement, id, index, points, registry)
-                .iter()
-                .any(|place| place.kind == tcl_names::place::PlaceKind::Unknown)
+            tcl_binding::place_bridge::store_is_unstated_at(statement, id, index, points, registry)
         })
 }
 
