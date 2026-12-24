@@ -680,7 +680,7 @@ fn a_read_in_a_loop_list_or_an_amount_keeps_its_store_3368() {
             }
         }
     }
-    let braced = "proc p {} {set k 1; foreach q {[expr {$k}]} {puts $q}}\np\n";
+    let braced = "proc p {} {set k 1; foreach q {[expr $k]} {puts $q}}\np\n";
     for (series, optimised) in rewrites_that_behave_alike(braced, &[]) {
         assert!(!optimised.contains("set k 1"), "tclsh{series}: {optimised}");
     }
