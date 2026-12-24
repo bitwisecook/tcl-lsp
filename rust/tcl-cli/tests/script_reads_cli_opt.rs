@@ -477,8 +477,11 @@ fn a_helper_reads_the_variable_a_variable_names_3516() {
     behave_alike("8.4", &programs);
     behave_alike(
         "8.5",
-        &["proc bump {nm} {upvar 1 {*}[list $nm v]; incr v}\n\
-           proc p {} {set x 9; set n x; puts [bump $n]}\np\n"
-            .to_owned()],
+        &["set n x; puts [bump $n]", "puts [bump x]"].map(|body| {
+            format!(
+                "proc bump {{nm}} {{upvar 1 {{*}}[list $nm v]; incr v}}\n\
+                 proc p {{}} {{set x 9; {body}}}\np\n"
+            )
+        }),
     );
 }
