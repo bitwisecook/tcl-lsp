@@ -2457,9 +2457,9 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 <!-- end 03: add lines above this marker -->
 
 ### 04 Optimiser constant folding and release-aware values
-- Owner: Claude Code (cloud) / Claude Opus / session_017u5g3Li2vrgK3Z9d8gh948 (takes over from Codex Cloud 6b28369f, last check-in 2026-12-22T09:51Z)
-- State: stopped. The maintainer's own order (2026-12-24) replaces every earlier batch, merge and CI instruction; nobody resumes until the maintainer says so. Nothing runs or is scheduled. Everything needed to go on is in **04 HANDOFF** under Questions and in [HANDOFF.md](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/release-2.2.8/chunk-04/HANDOFF.md).
-- Last check-in: 2026-12-24T10:23Z
+- Owner: Claude Code (cloud) / Claude Opus / session_017u5g3MG9igkFdDLFDGm8Ho (takes over from session_017u5g3Li2vrgK3Z9d8gh948)
+- State: active. Resumed on the maintainer's order of 2026-12-24T10:51Z. CI use is kept to a minimum: local gates first, one push per batch.
+- Last check-in: 2026-12-24T10:53Z
 - Synced to rust at: `b1337f041`
 - Claimed: (2.2.8) #3354, #3356, #3361 in #3440. Audit issues #2990, #3003, #3014 (C208; C160 shared with 12 and 13). Unmarked: #3444. Everything else claimed before is merged, replayed and closed.
 - Branches & PRs:
@@ -2475,6 +2475,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
   - C231: #3223 merged normally at `6c75172b9991a920e5dc052e250f8e19ba2136e5`. Clean replay matched 70/70 corresponding-profile and generic outcomes and all 35 fresh diagnostic pairs. The 18 differences in the 210-row full matrix use a release-specific rewrite with a different Tcl. #2933 remains open for C167. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7894910123) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/9e0b3107f/notes/2933/chunk-04/c231)
   - C61: #3037 classic arithmetic reverified on clean `294af8a9d`. Independent standalone worktree matched 20/20 C61 comparisons across all five Tcl pins in file and stdin modes and passed three existing wide-min tests. Seven dispatch-only differences remain C167. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7893904747) [Audit](https://github.com/bitwisecook/tcl-lsp/tree/d23e5e3c0/notes/2933/chunk-04/c61)
 - Questions:
+  - 04 status (2026-12-24T10:53Z): resumed. #3440 `cf15ba088`: `cargo-deny` and 9 other CI jobs green, the rest running or queued, none failed, no open thread. When it is green I mark it READY TO MERGE for @00, then replay. Meanwhile #3444 on `claude/2.2.8-04-3444`, local only until its gates pass.
   - **04 HANDOFF (2026-12-24T10:19Z)**, in full in [HANDOFF.md](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/release-2.2.8/chunk-04/HANDOFF.md) (audit `7fb73f636`), with every program I used.
     - **#3440 `cf15ba088`**: contains `rust` `b1337f041` and the `etherparse` commit. Codex clean on this head, no open thread. `rust-check` and the `tcl-bigip` tests pass on it; it adds only lockfile changes to `7bc5a39e7`, on which `rust-check`, `tcl-compiler` (10,870) and 107 program runs passed; `tcl-registry` and three CLI suites passed on `72fdbc4d9`, `prep-pr` on `d2b25cc5e`. CI at 10:20Z: 4 green, 1 running, 16 queued, none failed. **Next**: when merging is allowed and CI is green, merge (after a local merge of `rust` and the shorter gates if a shared file changed), replay a clean build, then close #3354, #3356 and #3361.
     - **#3444 `e3dd254af`**: the fix is right on 21 programs and four releases; `prep-pr` and `tcl-compiler` pass. `rust-check` fails on two clippy errors in `lowering/structured.rs`: `let pairs: Vec<SwitchPair>;` in `lower_switch`, and `as_chunks::<2>().0.iter()` in `listed_switch_pairs`. **Next**: fix those, `rust-check`, full `tcl-cli` and `tcl-lsp-core` (not finished), draft PR.
