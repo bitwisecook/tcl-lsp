@@ -2342,16 +2342,16 @@
   {
     "key": "C273",
     "github_issue": 3085,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Optimiser forwards a global past a call that forwards a link-name parameter to a link-writing callee",
-    "evidence": "`proc bump {n} {upvar 1 $n v; incr v}; proc wrap {n} {bump $n}; proc c {} {wrap ::g}; set g 1; c; puts $g`: tclsh 8.4-9.1 print `2`. `tcl opt` (standard, full, aggressive and default) at `rust` `4adbb261` deletes `set g 1` and emits `puts 1`. Also `c ::g` with `proc c {n} {bump $n}`, two-deep chains, and `upvar 2`. All also fail at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2410/REPORT.md)"
+    "evidence": "Verified complete on merged `rust` `62b1b7eb7` (PR #3329): 4 programs, 60 runs, 0 wrong (all wrong on `569b1f540`) on a clean build, Tcl 8.4 to 9.1, standard, full and aggressive. [Receipts](notes/release-2.2.8/3085/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3085#issuecomment-8014754910). History: `proc bump {n} {upvar 1 $n v; incr v}; proc wrap {n} {bump $n}; proc c {} {wrap ::g}; set g 1; c; puts $g`: tclsh 8.4-9.1 print `2`. `tcl opt` (standard, full, aggressive and default) at `rust` `4adbb261` deletes `set g 1` and emits `puts 1`. Also `c ::g` with `proc c {n} {bump $n}`, two-deep chains, and `upvar 2`. All also fail at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2410/REPORT.md)"
   },
   {
     "key": "C274",
     "github_issue": 3085,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Optimiser forwards a global past a call whose link name is computed or that runs under `uplevel #0`",
-    "evidence": "Inside a proc: `set n ::g; bump $n`, `bump ::[set x g]`, `bump [lindex {::g} 0]` and `uplevel #0 {bump g}` all give `puts 1` where tclsh prints `2` (5 releases; standard, full, aggressive and default profiles) at `rust` `4adbb261`; also at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2410/REPORT.md)"
+    "evidence": "Verified complete on merged `rust` `62b1b7eb7` (PR #3329): 4 programs, 60 runs, 0 wrong (all wrong on `569b1f540`) on a clean build, Tcl 8.4 to 9.1, standard, full and aggressive. [Receipts](notes/release-2.2.8/3085/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3085#issuecomment-8014754910). History: Inside a proc: `set n ::g; bump $n`, `bump ::[set x g]`, `bump [lindex {::g} 0]` and `uplevel #0 {bump g}` all give `puts 1` where tclsh prints `2` (5 releases; standard, full, aggressive and default profiles) at `rust` `4adbb261`; also at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-03-2410/REPORT.md)"
   },
   {
     "key": "C275",
@@ -2756,9 +2756,9 @@
   {
     "key": "C332",
     "github_issue": 3169,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Relatively qualified write in a proc not matched with callee's write; O100 folds the read",
-    "evidence": "notes/release-2.2.8/validation/chunk-03-3001/REPORT.md E1"
+    "evidence": "Verified complete on merged `rust` `62b1b7eb7` (PR #3329): 1 program, 15 runs, 0 wrong (all wrong on `569b1f540`) on a clean build, Tcl 8.4 to 9.1, standard, full and aggressive. [Receipts](notes/release-2.2.8/3085/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3169#issuecomment-8014755208). History: notes/release-2.2.8/validation/chunk-03-3001/REPORT.md E1"
   },
   {
     "key": "C333",
@@ -3228,5 +3228,12 @@
     "status": "reproduced",
     "title": "A write through `upvar 0` in a `catch` body is lost when the body also holds a nested script",
     "evidence": "Unmarked; same in v2.2.7. No owner. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3401)"
+  },
+  {
+    "key": "C400",
+    "github_issue": 3287,
+    "status": "verified complete",
+    "title": "Optimiser folds a global that a procedure writes through `apply`, a command prefix, `coroutine` or a callback",
+    "evidence": "Verified complete on merged `rust` `62b1b7eb7` (PR #3329): 11 programs, 144 runs on a clean build, 0 wrong (all wrong on `569b1f540`), Tcl 8.4 to 9.1, standard, full and aggressive. [Receipts](notes/release-2.2.8/3085/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3287#issuecomment-8014755597)"
   }
 ]
