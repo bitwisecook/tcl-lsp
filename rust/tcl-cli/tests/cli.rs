@@ -5934,8 +5934,8 @@ fn a_possible_jump_reports_no_unset_variable() {
         let found = String::from_utf8_lossy(&found);
         assert!(!found.contains("W210"), "{source}\n{found}");
     }
-    // A plain jump before the store still leaves the variable unset.
-    let source = "proc main {f} {foreach x $f {if {$x} break; set r [uplevel 1 $x]}; return $r}\n";
+    // A pass that may not store still leaves the variable unset.
+    let source = "proc main {f} {foreach x $f {if {$x} {set r [uplevel 1 $x]}}; return $r}\n";
     let found = run_tcl_allow_failure(&["diag", "--source", source]);
     let found = String::from_utf8_lossy(&found);
     assert!(found.contains("W210"), "{source}\n{found}");
