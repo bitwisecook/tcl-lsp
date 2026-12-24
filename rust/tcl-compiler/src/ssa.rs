@@ -2393,6 +2393,14 @@ fn scan_nested_substitution_words(
     for (_, expr) in nested_word_expressions(tokens, registry, scanner.lexer_config()) {
         substituted.extend(scanner.scan_expression(&expr, registry));
     }
+    // `lifted_calls` takes no call from a variable's index (#3464).
+    for word in tokens.into_iter().flat_map(|tokens| &tokens.word_exprs) {
+        word.for_each_variable(&mut |spelling| {
+            if crate::word_subst::indexed_operand(spelling).is_some() {
+                substituted.extend(scanner.scan_nested_expressions(spelling, registry, 0));
+            }
+        });
+    }
 }
 
 /// Expressions reached by ordinary command-level substitutions in a word.
@@ -2417,8 +2425,12 @@ pub(crate) fn word_expressions(
             spec.traits
                 .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
         });
-        let indices =
-            registry.arg_indices_for_role(&call.command, &args, tcl_registry::ArgRole::Expr);
+        // Every word of a joined expression is read, not only the first.
+        let indices = if joins {
+            (0..args.len()).collect()
+        } else {
+            registry.arg_indices_for_role(&call.command, &args, tcl_registry::ArgRole::Expr)
+        };
         if joins
             && args.len() > 1
             && call.arg_words.len() == args.len()
@@ -2434,7 +2446,10 @@ pub(crate) fn word_expressions(
                 .iter()
                 .any(|word| matches!(word, WordExpr::BracedLiteral { .. }))
             {
-                let expr = crate::parse_expr_for_profile(&args.join(" "), registry.profile());
+                // `args` keeps each word's braces, which would make a braced
+                // word a string operand: `expr {$k} + 1` reads `k` (#3423).
+                let words: Vec<String> = call.arg_words.iter().map(WordExpr::legacy_text).collect();
+                let expr = crate::parse_expr_for_profile(&words.join(" "), registry.profile());
                 expressions.push((call.command, expr));
             }
             continue;

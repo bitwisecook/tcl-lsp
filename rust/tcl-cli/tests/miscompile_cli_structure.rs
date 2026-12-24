@@ -137,6 +137,69 @@ fn a_dead_chain_goes_whole_or_not_at_all() {
     );
 }
 
+/// #3422: a store that stays for a rewrite in its own procedure keeps what it
+/// reads, and a rewrite in another procedure keeps nothing.
+#[test]
+fn a_rewrite_in_another_procedure_keeps_no_store() {
+    assert_rewrites(
+        "8.5",
+        &[(
+            "proc p1 k {set j 1; set k $j; return [expr {0 || $k}]}\n\
+             proc p2 k {set j 1; set k $j; return z}\nputs [p1 3][p2 3]\n",
+            "1z\n",
+            "proc p2 k {; ; return z}",
+        )],
+    );
+}
+
+/// #3423: `expr` joins its words, so a braced one is read wherever it stands.
+#[test]
+fn a_braced_word_of_a_joined_expression_is_read() {
+    for (value, expected) in [
+        ("[expr {$k} + 1]", "2"),
+        ("[expr 1 + {$k}]", "2"),
+        ("[expr {$k} + {$k}]", "2"),
+        ("[expr $j + {$k}]", "5"),
+        ("[expr {$k} * $j + {$k}]", "5"),
+        ("[string length x[expr {$k} + 1]]", "2"),
+        ("$a([expr {$k} + 1])", "two"),
+        ("[expr {[string length $k]} + 1]", "2"),
+    ] {
+        for tail in [
+            format!("puts {value}"),
+            format!("return [puts {value}]"),
+            format!("set r [list {value}]\n    puts $r"),
+        ] {
+            let source = format!(
+                "proc p {{k j}} {{\n    set a(2) two\n    if {{$k == 0}} {{return 0}}\n    \
+                 set k 1\n    {tail}\n}}\np 33 4\n"
+            );
+            assert_rewrites("8.4", &[(&source, &format!("{expected}\n"), "")]);
+        }
+    }
+}
+
+/// #3464: a store read only in an expression inside an array index.
+#[test]
+fn an_expression_in_an_array_index_is_read() {
+    let program = |last: &str| {
+        format!("proc p {{}} {{array set a {{1 x}}; set k 1; {last}; return $k}}\nputs [p]\n")
+    };
+    for last in [
+        "return -code ok $a([expr {$k}])",
+        "return -code ok x$a([expr {$k}])",
+        "return -code ok \"$a([expr {$k} + 0])\"",
+        "return -code ok $a([expr {$k}])$k",
+    ] {
+        let expected = match last {
+            _ if last.contains("ok x") => "xx\n",
+            _ if last.ends_with("$k") => "x1\n",
+            _ => "x\n",
+        };
+        assert_rewrites("8.4", &[(&program(last), expected, "")]);
+    }
+}
+
 /// #3463: a brace, `#`, `;` or newline in a quoted word or a `subst` template
 /// is text, so a command after it runs.
 #[test]
