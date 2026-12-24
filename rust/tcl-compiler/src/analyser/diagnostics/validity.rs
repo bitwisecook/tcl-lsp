@@ -1125,6 +1125,7 @@ impl UserResolutionFacts {
                     .get(c.as_str())
                     .is_some_and(|&off| !enforce_order || off < call_off)
         }) || self.stub_names.contains(bare)
+            || super::utils::names_a_stub(&self.stub_names, &candidates)
     }
 
     /// Whether **any** of an invocation's already-resolved command-resolution
@@ -1148,6 +1149,7 @@ impl UserResolutionFacts {
                 || self.proc_offsets.contains_key(c.as_str())
                 || self.rename_offsets.contains_key(c.as_str())
         }) || self.stub_names.contains(bare)
+            || super::utils::names_a_stub(&self.stub_names, candidates)
     }
 }
 

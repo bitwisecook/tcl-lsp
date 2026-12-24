@@ -11180,6 +11180,30 @@ my_cmd $x foo
     );
 }
 
+/// #3227: a stub with a qualified name is known where its namespace's
+/// commands are called without one, and nowhere else.
+#[test]
+fn analyse_w123_finds_a_qualified_stub_from_its_namespace() {
+    for (call, unknown) in [
+        ("namespace eval fwk {step a {}}", false),
+        ("namespace eval fwk {proc p {} {step a {}}}", false),
+        ("step a {}", true),
+        ("namespace eval n {step a {}}", true),
+    ] {
+        let src = format!(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub ::fwk::step {{name body:body}}\n\
+             # tcl-lsp: stubs-end\n{call}\n"
+        );
+        let result = Analyser::new().analyse(&src, "tcl8.6");
+        assert_eq!(
+            result.diagnostics.iter().any(|d| d.code == DiagCode::W123),
+            unknown,
+            "{call}: {:?}",
+            result.diagnostics
+        );
+    }
+}
+
 #[test]
 fn analyse_w123_dispatch_target_from_unknown_proc_suppresses() {
     // ``foo`` is one of the switch arms inside a
