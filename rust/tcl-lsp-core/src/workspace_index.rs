@@ -4840,7 +4840,9 @@ impl WorkspaceIndex {
     ///
     /// A file sourced into several namespaces is indexed once per view, so one
     /// written declaration can define several commands. Renaming one of them
-    /// rewrites that declaration and so renames them all.
+    /// rewrites that declaration and so renames them all. Those commands have
+    /// the same last name: a declaration that a loop variable names defines
+    /// commands that each keep a name of their own.
     #[must_use]
     pub fn identities_sharing_declarations(&self, mut symbols: Vec<String>) -> Vec<String> {
         let mut at_site: HashMap<(&str, Span), Vec<&str>> = HashMap::new();
@@ -4858,6 +4860,7 @@ impl WorkspaceIndex {
             sites.entry(name).or_default().push((uri, span));
         }
         let mut next = 0;
+        let same_tail = |a: &str, b: &str| a.rsplit("::").next() == b.rsplit("::").next();
         while let Some(symbol) = symbols.get(next) {
             let shared: Vec<&str> = sites
                 .get(symbol.trim_start_matches("::"))
@@ -4865,6 +4868,7 @@ impl WorkspaceIndex {
                 .flatten()
                 .flat_map(|site| &at_site[site])
                 .copied()
+                .filter(|name| same_tail(name, symbol))
                 .collect();
             for name in shared {
                 if !symbols.iter().any(|s| s.trim_start_matches("::") == name) {
@@ -6924,6 +6928,18 @@ mod tests {
             ["::Base", "::Store"]
         );
         assert!(index.foreign_class_defs("file:///lib.tcl").is_none());
+    }
+
+    #[test]
+    fn commands_a_loop_names_are_not_one_identity() {
+        let doc = analyse("foreach n {p1 p2} {\n    proc $n {} {return hit}\n}\n");
+        let index = WorkspaceIndex::from_documents([("file:///a.tcl", &doc)]);
+        assert_eq!(index.procs().count(), 2);
+        let symbols = vec!["::p1".to_owned()];
+        assert_eq!(
+            index.identities_sharing_declarations(symbols.clone()),
+            symbols
+        );
     }
 
     #[test]
