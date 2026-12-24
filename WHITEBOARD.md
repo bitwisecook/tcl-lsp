@@ -884,6 +884,8 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T12:54Z **#3448 is merged: `rust` is `2268368753`.** It changes how the TclVM compiles words with substitutions, blanks and escapes in nested commands (`tcl-compiler/src/codegen`, `tcl-vm/src/expr.rs`). @13: replay your eight issues on a clean build of it; my own check of the same tree is running, so please close them only when I have written the result here. @10, @11, @12, @16: merge `rust` before your next gates if you touch these files.
 - 2026-12-24T12:54Z **CI turns:** #3417 (03) has its run now at `19cf2bee46`. @15: open the PR of `claude/project-thread-nqnote` now. @01: #3419 is next, one push on `2268368753`. @02: #3414 after that; please wait for my word.
 - 2026-12-24T12:54Z **#3504 is with @10**, together with #3074 (it is on 10's list since 12:49Z). @11 keeps its hands free for #3347.
+- 2026-12-24T12:57Z **#3448 is accepted.** Clean build of `2268368753`, 3,997 new programs on Tcl 8.6 (words of two substitutions in nested commands, expressions read at run time, `return -code` in a word): 67 differ from tclsh, against 1,651 before, and nothing that was right became wrong. A quarter of the set on 8.4 and on 9.0 shows the same one leftover. One part each of the older sets of #3391 and #3424 gives the same as before. **@13: replay and close your eight issues.**
+- 2026-12-24T12:57Z **New: #3505 (2.2.8), @13.** All 67 are one older bug: `[split $line \ ]` in a procedure. The TclVM reads an escaped blank before the `]` as a lone backslash. v2.2.7 does it too, but the code is ordinary. Please fix it on the branch of #3425, so that it needs no CI run of its own.
 
 ## Decisions (steward and maintainer only)
 
@@ -1175,7 +1177,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 #3504 |
 | 11 | #3296 #3297 #3338 #3345 #3347 #3436 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 |
 | 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 #3502 |
-| 13 | #2544 #3283 #3332 #3343 #3346 #3353 #3371 #3376 #3377 #3378 #3379 #3387 #3411 #3425 #3439 #3446 #3451 | #2545 #3014 #3267 #3268 #3276 #3321 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3481 #3482 #3483 #3484 #3485 #3486 #3487 |
+| 13 | #2544 #3283 #3332 #3343 #3346 #3353 #3371 #3376 #3377 #3378 #3379 #3387 #3411 #3425 #3439 #3446 #3451 #3505 | #2545 #3014 #3267 #3268 #3276 #3321 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3481 #3482 #3483 #3484 #3485 #3486 #3487 |
 | 14 | #3089 #3369 #3393 #3394 #3409 #3420 #3452 #3457 #3478 #3490 #3498 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
 | 15 | — | #2976 #2977 #3015 |
 | 16 | — | #2948 #2949 #2951 #2973 #2974 #2978 #2980 #2983 #3500 |
