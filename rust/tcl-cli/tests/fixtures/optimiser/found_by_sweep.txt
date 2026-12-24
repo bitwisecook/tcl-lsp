@@ -483,3 +483,29 @@ proc p {} {set x 1; puts <[un\set x]>; expr {$x + 1}}; puts [catch p m]:$m
 proc p {} {set x 1; expr {[un\set x] eq "" ? $x : 2}}; puts [catch p m]:$m
 === tcl9.0
 set {a{b}c} NESTED; set a\{b FIRST; puts "v=${a{b}c}"
+=== tcl8.6
+proc p {d} {try {set x [expr {1 / $d}]; error boom} on error {} {}; if {[info exists x]} {return yes}; return no}; puts [p 0]
+=== tcl8.6
+proc p {d} {catch {set x [expr {1 / $d}]; error boom}; if {[info exists x]} {return yes}; return no}; puts [p 0]
+=== tcl8.6
+proc p {d} {try {set x [expr {1 / $d}]} on error {} {}; if {[info exists x]} {return yes}; return no}; puts [p 0]
+=== tcl8.6
+proc p {d} {try {set x [expr {1 / $d}]; error boom} on error {} {if {[info exists x]} {return yes}; return no}}; puts [p 0]
+=== tcl8.6
+proc p {d} {try {set x [expr {1 / $d}]; error boom} finally {if {[info exists x]} {puts yes} else {puts no}}}; puts [catch {p 0}]
+=== tcl8.6
+proc p {d} {try {set y 1; set x [expr {1 / $d}]; error boom} on error {} {}; if {[info exists x]} {return yes}; return no}; puts [p 0]
+=== tcl8.6
+proc p {d} {catch {set x [expr {1 / $d}]}; if {[info exists x]} {return yes}; return no}; puts [p 0]
+=== tcl8.6
+proc p {d} {catch {set x [expr {$d + 1}]}; if {[info exists x]} {return yes}; return no}; puts [p a]
+=== tcl8.6
+proc p {d} {catch {set x v[expr {1 / $d}]}; if {[info exists x]} {return yes}; return no}; puts [p 0]
+=== tcl8.6
+proc p {d} {catch {set x [expr {1 / $d}]}; if {![info exists x]} {return no}; return $x}; puts [p 0]
+=== tcl8.6
+proc p {d} {if {[catch {set x [expr {1 / $d}]}]} {if {[info exists x]} {return yes}; return no}}; puts [p 0]
+=== tcl8.6
+proc p {d} {catch {set x [expr {1 / $d}]}; while {![info exists x]} {return no}; return yes}; puts [p 0]
+=== tcl8.6
+proc p {d} {set x 1; unset x; catch {set x [expr {1 / $d}]}; if {[info exists x]} {return yes}; return no}; puts [p 0]

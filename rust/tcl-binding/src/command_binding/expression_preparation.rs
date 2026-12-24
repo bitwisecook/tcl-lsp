@@ -1382,6 +1382,17 @@ impl SourceCommandBindings {
         native_numeric_result(&mut outcomes, proof, state, context, &reads, &math);
         if integer_expression_completes_normally(proof, state, &reads, context) {
             outcomes.retain_complete_normal_evaluation();
+        } else if outcomes.normal_completion.is_none()
+            && let Some(normal) = outcomes.normal.as_deref()
+            && operator_may_raise(proof.witness.tree())
+        {
+            let failed = super::boxed_source_branch(normal);
+            outcomes.add_abrupt(
+                tcl_registry::completion_route::InvocationCompletionRoute::Tcl(
+                    tcl_registry::completion::CompletionCode::Error,
+                ),
+                &failed,
+            );
         }
         outcomes.normal_rhs_read = self.completed_expression_read(
             rhs_read,
@@ -1472,6 +1483,45 @@ impl SourceCommandBindings {
                 outcomes
             }
         }
+    }
+}
+
+/// Whether some operator of `node` can reject its operands: arithmetic on a
+/// word that is no number, a zero divisor, a condition that is no boolean, or
+/// a membership test on a malformed list. A comparison accepts any two words.
+/// Calls, reads and command substitutions state their own failures.
+fn operator_may_raise(node: &tcl_expr::ast::ExprNode) -> bool {
+    use tcl_expr::ast::{BinOp, ExprNode};
+    let truth = |node: &ExprNode| match node {
+        ExprNode::Binary { op, .. } => op.yields_boolean(),
+        ExprNode::Unary { op, .. } => op.yields_boolean(),
+        _ => false,
+    };
+    match node {
+        ExprNode::Unary { op, operand } => {
+            !(op.yields_boolean() && truth(operand)) || operator_may_raise(operand)
+        }
+        ExprNode::Binary { op, left, right } => {
+            let accepts = match op {
+                BinOp::And | BinOp::Or | BinOp::WordAnd | BinOp::WordOr => {
+                    truth(left) && truth(right)
+                }
+                BinOp::In | BinOp::Ni | BinOp::MatchesRegex => false,
+                op => op.yields_boolean(),
+            };
+            !accepts || operator_may_raise(left) || operator_may_raise(right)
+        }
+        ExprNode::Ternary {
+            condition,
+            true_branch,
+            false_branch,
+        } => {
+            !truth(condition)
+                || [condition, true_branch, false_branch]
+                    .into_iter()
+                    .any(|node| operator_may_raise(node))
+        }
+        _ => false,
     }
 }
 
