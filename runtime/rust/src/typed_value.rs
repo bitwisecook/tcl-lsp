@@ -206,7 +206,9 @@ pub(crate) fn incr_operands(
     };
     if tcl_syntax::number::runtime_release() == Some(tcl_dialect::TclVersion::V8_4) {
         return operands().rev().try_for_each(|(obj, is_increment)| {
-            wide_int(obj).map(drop).map_err(|error| (error, is_increment))
+            wide_int(obj)
+                .map(drop)
+                .map_err(|error| (error, is_increment))
         });
     }
     let is_number = |obj| integer(obj).is_ok() || double(obj).is_ok();

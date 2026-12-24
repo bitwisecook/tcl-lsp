@@ -198,6 +198,15 @@ fn cmd_close(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if is_std(&id) {
         return ok(Value::empty());
     }
+    if let Some(mut config) = channel_config(vm, &id) {
+        let ending = config.finish_output();
+        if !ending.is_empty()
+            && let Err(error) = write_channel(vm, &id, &ending)
+        {
+            vm.remove_channel(&id);
+            return vm.cmd_error(error);
+        }
+    }
     if vm.remove_channel(&id) {
         ok(Value::empty())
     } else {
@@ -449,7 +458,19 @@ fn cmd_fconfigure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     Ok(option) => option,
                     Err(error) => return vm.cmd_error(error),
                 };
+                let before = config;
                 let configured = set_config_value(version, &mut config, option, &pair[1].to_str());
+                let ending = before.superseded_by(config);
+                if !ending.is_empty()
+                    && let Err(error) = write_channel(vm, &id, &ending)
+                {
+                    return vm.cmd_error(error);
+                }
+                if config.encoding != before.encoding
+                    && let Some(channel) = vm.channel_mut(&id)
+                {
+                    channel.input_mut().change_encoding();
+                }
                 // Tcl preserves any direction changed before a later
                 // direction of the same translation value reports an error.
                 set_channel_config(vm, &id, config);
@@ -495,23 +516,36 @@ pub(crate) fn chan_puts(
     if id == "stdin" {
         return Err(CmdError::new("channel \"stdin\" wasn't opened for writing"));
     }
-    let Some(config) = channel_config(vm, id) else {
+    let Some(mut config) = channel_config(vm, id) else {
         return Err(CmdError::new(format!(
             "can not find channel named \"{id}\""
         )));
     };
-    let encoded = encode_text_output(text, newline, config);
+    let before = config.output;
+    let encoded = encode_text_output(text, newline, &mut config);
+    if config.output != before {
+        set_channel_config(vm, id, config);
+    }
+    write_channel(vm, id, &encoded.bytes)?;
+    if let Some(error) = encoded.error {
+        return Err(channel_output_error(id, error));
+    }
+    Ok(())
+}
+
+/// Write encoded `bytes` to channel `id`.
+fn write_channel(vm: &mut Vm, id: &str, bytes: &[u8]) -> Result<(), CmdError> {
     match id {
         "stdout" => vm
-            .write_output_bytes(&encoded.bytes)
+            .write_output_bytes(bytes)
             .map_err(|error| write_error(id, &error))?,
         "stderr" => {
-            vm.host().stdio().write_stderr(&encoded.bytes);
+            vm.host().stdio().write_stderr(bytes);
             vm.host().stdio().flush_stderr();
         }
         _ => match vm.channel_mut(id) {
             Some(Channel::Write { file, .. }) => file
-                .write_all(&encoded.bytes)
+                .write_all(bytes)
                 .map_err(|error| write_error(id, &error))?,
             Some(Channel::Read { .. }) => {
                 return Err(CmdError::new(format!(
@@ -524,9 +558,6 @@ pub(crate) fn chan_puts(
                 )));
             }
         },
-    }
-    if let Some(error) = encoded.error {
-        return Err(channel_output_error(id, error));
     }
     Ok(())
 }

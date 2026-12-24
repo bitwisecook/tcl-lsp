@@ -27,7 +27,9 @@ use tcl_dialect::TclVersion;
 use tcl_syntax::text::{TclText, push_codepoint};
 
 use super::{ChannelConfig, ChannelEncoding, OutputTranslation};
-use crate::encoding::{DecodeStep, Encoding, decode_step, push_decoded, sequence_limit};
+use crate::encoding::{
+    DecodeStep, Encoding, LONGEST_SEQUENCE, decode_step, push_decoded, sequence_limit,
+};
 
 /// What one channel remembers between reads.
 #[derive(Debug, Clone, Copy, Default)]
@@ -38,6 +40,15 @@ pub struct InputState {
     after_return: bool,
     /// The second unit of a character that the last count split in two.
     split: Option<u32>,
+    /// The table an escape-driven text has selected.
+    selected: u8,
+}
+
+impl InputState {
+    /// Read on in another encoding.
+    pub const fn change_encoding(&mut self) {
+        self.selected = 0;
+    }
 }
 
 /// How much of the channel a read takes.
@@ -263,9 +274,16 @@ impl<R: BufRead + Seek + ?Sized> Reader<'_, R> {
     /// Decode the next character and consume its bytes; an invalid one stays.
     fn next_char(&mut self) -> std::io::Result<Next> {
         loop {
-            let mut bytes = [0; 4];
+            let mut bytes = [0; LONGEST_SEQUENCE];
             let mut len = 0;
-            while len < sequence_limit(self.encoding, self.config.version, &bytes[..len]) {
+            while len
+                < sequence_limit(
+                    self.encoding,
+                    self.config.version,
+                    &bytes[..len],
+                    self.state.selected,
+                )
+            {
                 let Some(&byte) = self.source.fill_buf()?.first() else {
                     break;
                 };
@@ -281,16 +299,17 @@ impl<R: BufRead + Seek + ?Sized> Reader<'_, R> {
                 self.encoding,
                 self.config.version,
                 self.config.profile,
+                &mut self.state.selected,
             );
             let used = match step {
                 DecodeStep::Char(_, used) | DecodeStep::Skip(used) => used,
-                DecodeStep::Failed => 0,
+                DecodeStep::Failed(_) => 0,
             };
             self.give_back(len - used)?;
             match step {
                 DecodeStep::Char(point, used) => return Ok(Next::Char(point, used)),
                 DecodeStep::Skip(_) => {}
-                DecodeStep::Failed => return Ok(Next::Invalid),
+                DecodeStep::Failed(_) => return Ok(Next::Invalid),
             }
         }
     }
@@ -332,5 +351,77 @@ impl<R: BufRead + Seek + ?Sized> Reader<'_, R> {
             self.count += width;
         }
         push_decoded(&mut self.out, point, self.config.version);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{BufReader, Cursor};
+
+    use super::*;
+    use crate::channel::ChannelDirection;
+    use tcl_platform::SystemEncoding;
+
+    /// A channel in `encoding` over `bytes`, read `buffer` bytes at a time.
+    struct Source {
+        reader: BufReader<Cursor<Vec<u8>>>,
+        state: InputState,
+        config: ChannelConfig,
+    }
+
+    impl Source {
+        fn new(bytes: &[u8], buffer: usize, version: TclVersion, encoding: &str) -> Self {
+            let mut config =
+                ChannelConfig::file(version, SystemEncoding::Utf8, ChannelDirection::Input);
+            config.set_encoding(version, encoding).expect(encoding);
+            Self {
+                reader: BufReader::with_capacity(buffer, Cursor::new(bytes.to_vec())),
+                state: InputState::default(),
+                config,
+            }
+        }
+
+        fn read(&mut self, extent: Extent) -> Input {
+            read_input(&mut self.reader, &mut self.state, self.config, extent).expect("a read")
+        }
+    }
+
+    fn text(value: &str) -> Input {
+        Input::Value(InputValue::Text(TclText::from(value)))
+    }
+
+    #[test]
+    fn a_pair_split_between_buffers_is_one_character() {
+        let bytes = [b'x', 0x82, 0xa0, 0x82, 0xa2, b'\n'].repeat(5);
+        for buffer in 1..9 {
+            let mut source = Source::new(&bytes, buffer, TclVersion::V9_0, "shiftjis");
+            assert_eq!(
+                source.read(Extent::All),
+                text(&"xあい\n".repeat(5)),
+                "{buffer}"
+            );
+            assert!(source.state.eof);
+        }
+    }
+
+    #[test]
+    fn an_escape_text_keeps_its_table_between_reads() {
+        for buffer in [1, 3, 64] {
+            let bytes = b"A\x1b$B$\"$$\x1b(BB\n";
+            let mut source = Source::new(bytes, buffer, TclVersion::V8_6, "iso2022-jp");
+            assert_eq!(source.read(Extent::Characters(2)), text("Aあ"));
+            assert_eq!(source.read(Extent::Line), text("いB"));
+            assert_eq!(source.read(Extent::Line), Input::End);
+        }
+    }
+
+    #[test]
+    fn a_refused_line_stays_unread() {
+        let mut source = Source::new(b"a\n\x82", 64, TclVersion::V9_0, "shiftjis");
+        assert_eq!(source.read(Extent::Line), text("a"));
+        for _ in 0..2 {
+            assert_eq!(source.read(Extent::Line), Input::Invalid);
+            assert!(!source.state.eof);
+        }
     }
 }

@@ -7,7 +7,7 @@ foreach name {TMPDIR TEMP} {
     if {[info exists env($name)]} {set dir $env($name)}
 }
 set idf [file join $dir encoding_names_[clock clicks].dat]
-puts [expr {[lsearch [encoding names] identity] >= 0}]
+puts [lsort [encoding names]]
 foreach s [list abc caf\u00e9 \u20ac [encoding convertfrom utf-8 [binary format H* f09f9880]] a\u0000b] {
  if {[catch {encoding convertto identity $s} r]} {puts E:$r; continue}
  binary scan $r H* h; puts "to $h"}
