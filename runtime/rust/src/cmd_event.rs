@@ -43,6 +43,45 @@ pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"timer", timer_cmd);
     interp.register_builtin(b"vwait", vwait_cmd);
     interp.register_builtin(b"update", update_cmd);
+    interp.register_builtin(
+        event::DEFAULT_BGERROR_PREFIX.as_bytes(),
+        default_bgerror_cmd,
+    );
+}
+
+/// `::tcl::Bgerror msg options`: publish the error variables and hand the
+/// message to the script's `bgerror`.
+fn default_bgerror_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    let &[_, message, options] = argv else {
+        return interp.wrong_args(b"::tcl::Bgerror msg options");
+    };
+    let option = |name: &[u8]| crate::dict::dict_get(options, name).ok().flatten();
+    let release = interp.runtime_version();
+    let completion =
+        event::BackgroundCompletion::read(option(b"-level"), option(b"-code"), release, |value| {
+            tcl_cmd_core::index::read_c_int(interp, &value, release)
+        });
+    let completion = match completion {
+        Ok(Some(completion)) => completion,
+        Ok(None) => {
+            interp.set_result_bytes(b"");
+            return Code::Ok;
+        }
+        Err(error) => return interp.report_cmd_error(error),
+    };
+    let replacement = completion.replacement_message().map(String::into_bytes);
+    if let Some(info) = option(b"-errorinfo") {
+        let mut text = replacement.clone().unwrap_or_default();
+        text.extend_from_slice(&obj_bytes(info));
+        interp.set_global_raw(b"errorInfo", &text);
+    }
+    if let Some(code) = option(b"-errorcode") {
+        interp.set_global_raw(b"errorCode", &obj_bytes(code));
+    }
+    let message = replacement.unwrap_or_else(|| obj_bytes(message));
+    let code = interp.invoke_bgerror(&message);
+    interp.set_result_bytes(b"");
+    code
 }
 
 fn err(interp: &mut Interp, m: &[u8]) -> Code {
@@ -299,13 +338,17 @@ fn run_event(
             target.process_bg_errors();
             return;
         };
-        let code = target.eval_uplevel(0, &script);
-        if code == Code::Error {
+        let code = target.eval_event_script(&script);
+        if code != Code::Ok {
             let message = target.result_bytes();
-            target.append_frame_noline(b"\"after\" script");
-            let options = crate::cmd_error::completion_options(target, code);
+            let options = crate::cmd_error::traced_completion_options(
+                target,
+                code,
+                event::AFTER_SCRIPT_FRAME,
+            );
             target.report_bg_error(&message, &obj_bytes(options));
             crate::interp::drop_fresh(options);
+            target.end_error_episode();
         }
     });
 }

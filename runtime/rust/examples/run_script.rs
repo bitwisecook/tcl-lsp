@@ -235,12 +235,15 @@ fn run() -> i32 {
                 let _ = io::stdout().flush();
                 let _ = write_result_line(&mut io::stderr().lock(), b"", message);
             });
-            if !completion.is_ok() {
+            if !completion.is_ok() && !interp.exit_pending() {
                 return 0;
             }
             completion
         }
     };
+    if let Some(status) = interp.take_exit() {
+        return status;
+    }
     // Print the script's final result (if any), like an interactive evaluation
     // — unless `--quiet` asked for `tclsh script.tcl`'s actual non-interactive
     // contract instead (stdout carries only `puts` output).

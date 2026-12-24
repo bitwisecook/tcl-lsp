@@ -69,7 +69,7 @@ const NAMESPACE_SUBS: &[&[u8]] = &[
     b"which",
 ];
 
-fn namespace_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn namespace_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"namespace subcommand ?arg ...?");
     }
@@ -84,8 +84,11 @@ fn namespace_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         NAMESPACE_SUBS,
     );
     let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(available, &raw, true) else {
-        return interp.set_error(&tcl_cmd_core::namespace::subcommand_error(
-            available, &raw, release,
+        return interp.report_cmd_error(tcl_cmd_core::ensemble::shipped_subcommand_error(
+            "namespace",
+            available,
+            &raw,
+            release,
         ));
     };
     let sub: &[u8] = available[index];
@@ -520,7 +523,7 @@ fn ns_forget(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `namespace path ?nsList?` — query (FQN list) or set the current ns's path.
 fn ns_path(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() > 3 {
-        return interp.wrong_args(b"namespace path ?nsList?");
+        return interp.wrong_args(b"namespace path ?pathList?");
     }
     let cur = interp.current_ns();
     if argv.len() == 2 {
@@ -687,8 +690,7 @@ fn ns_origin(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             let mut m = b"invalid command name \"".to_vec();
             m.extend_from_slice(&name);
             m.push(b'"');
-            let error_code = error_code_list(&[b"TCL", b"LOOKUP", b"COMMAND", &name]);
-            interp.error_with_code(&m, &error_code)
+            interp.find_command_error(&m, &name)
         }
     }
 }
@@ -902,11 +904,7 @@ fn ens_configure(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             let error_code = error_code_list(&[b"TCL", b"LOOKUP", b"ENSEMBLE", &cmd]);
             return interp.error_with_code(&m, &error_code);
         }
-        let mut m = b"unknown command \"".to_vec();
-        m.extend_from_slice(&cmd);
-        m.push(b'"');
-        let error_code = error_code_list(&[b"TCL", b"LOOKUP", b"COMMAND", &cmd]);
-        return interp.error_with_code(&m, &error_code);
+        return interp.unknown_command(&cmd);
     };
     let mut cfg = token.config_for(interp.runtime_version());
     let rest = &argv[4..];
@@ -961,6 +959,7 @@ fn ens_configure(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
     }
     token.configure(cfg, changes_map);
+    interp.adopt_shipped_ensemble(&token);
     interp.set_result_bytes(b"");
     Code::Ok
 }

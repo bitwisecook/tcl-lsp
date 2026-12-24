@@ -30,7 +30,7 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
-use tcl_cmd_core::package::PackageLoaders;
+use tcl_cmd_core::package::{initial_auto_path, AutoPathSources, PackageLoaders};
 use tcl_dialect::{
     compare_versions_for, package_loader_version_matches_for, package_unknown_requirements,
     select_package_version_exact_for, select_package_version_for, validate_requirement_for,
@@ -52,9 +52,9 @@ pub struct PackageState {
     preference: PackagePrefer,
     /// `package unknown` — the handler command prefix.
     unknown: Vec<u8>,
-    /// Packages whose selected loaders are running, innermost last: the
-    /// package a file read by `source` is recorded for.
-    file_owners: Vec<Vec<u8>>,
+    /// Selected loaders that are running, innermost last. A file read by
+    /// `source` is recorded for the last one's package.
+    loading: Vec<LoadingPackage>,
     /// Files recorded for each package while its loader ran (`package files`).
     files: BTreeMap<Vec<u8>, Vec<Vec<u8>>>,
 }
@@ -65,6 +65,14 @@ pub struct PackageState {
 struct Loader {
     script: Vec<u8>,
     index: Option<Vec<u8>>,
+}
+
+/// One running `package ifneeded` loader.
+struct LoadingPackage {
+    name: Vec<u8>,
+    /// The version being loaded, which makes a nested `package require` a
+    /// circular dependency. `package forget` clears it, as C drops the record.
+    version: Option<Vec<u8>>,
 }
 
 impl PackageState {
@@ -134,14 +142,29 @@ impl PackageState {
         self.provided.remove(name);
         self.ifneeded.remove(name);
         self.files.remove(name);
+        for loading in &mut self.loading {
+            if loading.name == name {
+                loading.version = None;
+            }
+        }
+    }
+
+    /// The version of `name` whose loader is running.
+    fn loading_version(&self, name: &[u8]) -> Option<&[u8]> {
+        self.loading
+            .iter()
+            .rev()
+            .find(|loading| loading.name == name)?
+            .version
+            .as_deref()
     }
 
     /// Record a file read for the innermost running loader's package, as C's
     /// `TclPkgFileSeen` does. Outside a loader nothing is recorded.
     fn note_file(&mut self, path: &[u8]) {
-        if let Some(owner) = self.file_owners.last() {
+        if let Some(owner) = self.loading.last() {
             self.files
-                .entry(owner.clone())
+                .entry(owner.name.clone())
                 .or_default()
                 .push(path.to_vec());
         }
@@ -156,6 +179,46 @@ pub(crate) fn note_package_file(interp: &Interp, path: &[u8]) {
 /// Register `package`.
 pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"package", package_cmd);
+    interp.register_builtin(b"::tcl::InitAutoPath", init_auto_path_cmd);
+}
+
+/// `tcl::InitAutoPath` — the `auto_path` 9.1's `init.tcl` starts with.
+fn init_auto_path_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if argv.len() != 1 {
+        return interp.wrong_args(b"tcl::InitAutoPath");
+    }
+    let text = |object: *mut TclObj| String::from_utf8_lossy(&obj_bytes(object)).into_owned();
+    let current = interp.var_get(b"::auto_path").map(text);
+    let built = if interp.is_safe() {
+        interp.set_result_bytes(b"");
+        if current.is_some() {
+            return Code::Ok;
+        }
+        String::new()
+    } else {
+        let listed = interp.var_get_elem(b"::env", b"TCLLIBPATH").map(text);
+        let library = interp.var_get(b"::tcl_library").map(text);
+        let package_path = interp.var_get(b"::tcl_pkgPath").map(text);
+        let host = interp.host();
+        let sources = AutoPathSources {
+            auto_path: current.as_deref(),
+            tcllibpath: listed.as_deref(),
+            library: library.as_deref(),
+            executable: &host.env().current_exe().unwrap_or_default(),
+            package_path: package_path.as_deref(),
+        };
+        match initial_auto_path(&sources, interp.runtime_version(), host.env()) {
+            Ok(built) => built,
+            Err(error) => return interp.report_cmd_error(error),
+        }
+    };
+    let value = crate::obj::new_string_bytes(built.as_bytes());
+    if let Err(error) = interp.var_set(b"::auto_path", value) {
+        crate::interp::drop_fresh(value);
+        return crate::builtins::var_error(interp, b"::auto_path", error);
+    }
+    interp.set_result_bytes(built.as_bytes());
+    Code::Ok
 }
 
 /// `package`'s subcommand words, in C table order (`pkgOptions[]`,
@@ -212,15 +275,33 @@ fn package_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         b"vcompare" => vcompare_cmd(interp, argv),
         b"forget" => forget(interp, argv),
         b"files" => files(interp, argv),
-        // Resolved so the release's prefix verdicts hold; this runtime has no
-        // preference latch to answer it.
-        other => {
-            let mut m = b"package ".to_vec();
-            m.extend_from_slice(other);
-            m.extend_from_slice(b" is not supported by this runtime");
-            interp.set_error(&m)
-        }
+        // `prefer`, the table's last word.
+        _ => prefer(interp, argv),
     }
+}
+
+/// `package prefer`'s words, read by `Tcl_GetIndexFromObj(…, "preference", 0)`.
+const PREFERENCES: tcl_cmd_core::prefix::OptionTable<'static> =
+    tcl_cmd_core::prefix::OptionTable::abbreviating("preference", &["latest", "stable"]);
+
+/// `package prefer ?latest|stable?`. Once `latest` is chosen, asking for
+/// `stable` leaves it.
+fn prefer(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    match argv {
+        [_, _] => {}
+        [_, _, preference] => match PREFERENCES.index_of_cmd(&obj_bytes(*preference)) {
+            Ok(0) => interp.packages.borrow_mut().prefer_latest(),
+            Ok(_) => {}
+            Err(error) => return interp.report_cmd_error(error),
+        },
+        _ => return interp.wrong_args(b"package prefer ?latest|stable?"),
+    }
+    let preference = interp.packages.borrow().preference;
+    interp.set_result_bytes(match preference {
+        PackagePrefer::Stable => b"stable",
+        PackagePrefer::Latest => b"latest",
+    });
+    Code::Ok
 }
 
 /// `package provide name ?version?`.
@@ -247,7 +328,7 @@ fn provide(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
             refused => refused,
         },
-        _ => interp.wrong_args(b"package provide name ?version?"),
+        _ => interp.wrong_args(b"package provide package ?version?"),
     }
 }
 
@@ -302,10 +383,8 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
         index += 1;
     }
     let release = interp.runtime_version();
-    let legacy_require = load && !release.has_package_requirement_ranges();
-    let usage: &[u8] = if legacy_require {
-        b"package require ?-exact? package ?version?"
-    } else if load {
+    let one_version = !release.has_package_requirement_ranges();
+    let usage: &[u8] = if load {
         b"package require ?-exact? package ?requirement ...?"
     } else {
         b"package present ?-exact? package ?requirement ...?"
@@ -314,7 +393,7 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
         return interp.wrong_args(usage);
     };
     let requirement_args = &argv[index + 1..];
-    if (exact && requirement_args.len() != 1) || (legacy_require && requirement_args.len() > 1) {
+    if (exact && requirement_args.len() != 1) || (one_version && requirement_args.len() > 1) {
         return interp.wrong_args(usage);
     }
     let requirements: Vec<Vec<u8>> = requirement_args.iter().map(|&arg| obj_bytes(arg)).collect();
@@ -339,6 +418,11 @@ fn package_lookup(interp: &mut Interp, argv: &[*mut TclObj], load: bool) -> Code
         None if !load => {
             let mut message = b"package ".to_vec();
             message.extend_from_slice(&name);
+            // C names a first requirement that is one version, not a range.
+            if let Some(version) = requirements.first().filter(|r| valid_version(r, release)) {
+                message.push(b' ');
+                message.extend_from_slice(version);
+            }
             message.extend_from_slice(b" is not present");
             return match release.package_error_code(PackageDiagnostic::NotPresent) {
                 Some(words) => {
@@ -366,6 +450,21 @@ fn require_unprovided(
     requirements: &[Vec<u8>],
     release: TclVersion,
 ) -> Code {
+    let loading = interp
+        .packages
+        .borrow()
+        .loading_version(name)
+        .map(<[u8]>::to_vec);
+    if let Some(version) = loading {
+        let mut message = b"circular package dependency: attempt to provide ".to_vec();
+        message.extend_from_slice(name);
+        message.push(b' ');
+        message.extend_from_slice(&version);
+        message.extend_from_slice(b" requires ");
+        message.extend_from_slice(name);
+        append_requirements(&mut message, exact, requirements, release);
+        return package_error(interp, &message, PackageDiagnostic::Circularity);
+    }
     let initial = best_ifneeded(
         &interp.packages.borrow(),
         name,
@@ -444,13 +543,16 @@ fn run_loader(
 ) -> Code {
     {
         let mut packages = interp.packages.borrow_mut();
-        packages.file_owners.push(name.to_vec());
+        packages.loading.push(LoadingPackage {
+            name: name.to_vec(),
+            version: Some(version.to_vec()),
+        });
         if let Some(index) = &loader.index {
             packages.note_file(index);
         }
     }
     let code = interp.eval_uplevel(0, &loader.script);
-    interp.packages.borrow_mut().file_owners.pop();
+    interp.packages.borrow_mut().loading.pop();
     if code == Code::Ok {
         return finish_ifneeded(interp, name, version, exact, requirements);
     }
@@ -789,11 +891,11 @@ fn versions(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 }
 
 fn vsatisfies_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() < 4 {
-        return interp.wrong_args(b"package vsatisfies version requirement ?requirement ...?");
+    let release = interp.runtime_version();
+    if argv.len() < 4 || (argv.len() > 4 && !release.has_package_requirement_ranges()) {
+        return interp.wrong_args(b"package vsatisfies version ?requirement ...?");
     }
     let version = obj_bytes(argv[2]);
-    let release = interp.runtime_version();
     if !valid_version(&version, release) {
         return invalid_version(interp, &version);
     }

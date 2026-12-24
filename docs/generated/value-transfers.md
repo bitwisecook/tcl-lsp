@@ -1177,8 +1177,8 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 | tcl8.5 | 2278 |
 | tcl8.6 | 2442 |
 | tcl9.0 | 2613 |
-| tcl9.1 | 2627 |
-| tk | 2657 |
+| tcl9.1 | 2628 |
+| tk | 2658 |
 | xilinx-eda-tcl | 3216 |
 
 ## Hand-written command knowledge outside the registry

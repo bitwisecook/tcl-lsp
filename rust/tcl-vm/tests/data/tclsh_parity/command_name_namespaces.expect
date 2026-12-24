@@ -1,0 +1,390 @@
+==== 8.4 file ====
+{coroutine ::no::co eval {puts body; yield 1}} 1 {invalid command name "coroutine"} NONE
+{namespace exists ::no} 0 0 {}
+{coroutine no::co eval {puts body}} 1 {invalid command name "coroutine"} NONE
+{namespace exists ::no} 0 0 {}
+{coroutine :: eval {puts body}} 1 {invalid command name "coroutine"} NONE
+{coroutine {} eval {puts body}} 1 {invalid command name "coroutine"} NONE
+{coroutine a:: eval {puts body}} 1 {invalid command name "coroutine"} NONE
+{coroutine here::co eval {yield 5}} 1 {invalid command name "coroutine"} NONE
+here::co 1 {invalid command name "here::co"} NONE
+{info commands here::*} 0 {} {}
+{coroutine co nosuchcmd a} 1 {invalid command name "coroutine"} NONE
+{info commands co} 0 {} {}
+{interp alias {} ::al::x {} set} 0 ::al::x {}
+{namespace exists ::al} 0 1 {}
+{interp alias {} al2::y::z {} set} 0 al2::y::z {}
+{namespace exists ::al2::y} 0 1 {}
+{rename nosuch ::rn::x} 1 {can't rename "nosuch": command doesn't exist} NONE
+{namespace exists ::rn} 0 0 {}
+{rename puts2 {}} 1 {can't delete "puts2": command doesn't exist} NONE
+{rename src ::rn2::dst} 0 {} {}
+{namespace exists ::rn2} 0 1 {}
+::rn2::dst 0 src {}
+{rename ::rn2::dst ::rn3::} 0 {} {}
+{namespace exists ::rn3} 0 1 {}
+{rename ::rn2::dst rn4::} 1 {can't rename "::rn2::dst": command doesn't exist} NONE
+{rename ::rn2::dst {}} 1 {can't delete "::rn2::dst": command doesn't exist} NONE
+{namespace exists ::rn2} 0 1 {}
+{rename a b} 1 {can't rename to "b": command already exists} NONE
+{rename a ::rn5::b} 0 {} {}
+{rename b ::rn5::b} 1 {can't rename to "::rn5::b": command already exists} NONE
+{interp alias k ::ka::x {} set} 0 ::ka::x {}
+{k eval {namespace exists ::ka}} 0 1 {}
+{interp alias {} ::al::x {}} 0 {} {}
+{namespace exists ::al} 0 1 {}
+{proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} NONE
+{namespace exists ::pp} 0 0 {}
+==== 8.4 stdin ====
+{coroutine ::no::co eval {puts body; yield 1}} 1 {invalid command name "coroutine"} NONE
+{namespace exists ::no} 0 0 {}
+{coroutine no::co eval {puts body}} 1 {invalid command name "coroutine"} NONE
+{namespace exists ::no} 0 0 {}
+{coroutine :: eval {puts body}} 1 {invalid command name "coroutine"} NONE
+{coroutine {} eval {puts body}} 1 {invalid command name "coroutine"} NONE
+{coroutine a:: eval {puts body}} 1 {invalid command name "coroutine"} NONE
+{coroutine here::co eval {yield 5}} 1 {invalid command name "coroutine"} NONE
+here::co 1 {invalid command name "here::co"} NONE
+{info commands here::*} 0 {} {}
+{coroutine co nosuchcmd a} 1 {invalid command name "coroutine"} NONE
+{info commands co} 0 {} {}
+{interp alias {} ::al::x {} set} 0 ::al::x {}
+{namespace exists ::al} 0 1 {}
+{interp alias {} al2::y::z {} set} 0 al2::y::z {}
+{namespace exists ::al2::y} 0 1 {}
+{rename nosuch ::rn::x} 1 {can't rename "nosuch": command doesn't exist} NONE
+{namespace exists ::rn} 0 0 {}
+{rename puts2 {}} 1 {can't delete "puts2": command doesn't exist} NONE
+{rename src ::rn2::dst} 0 {} {}
+{namespace exists ::rn2} 0 1 {}
+::rn2::dst 0 src {}
+{rename ::rn2::dst ::rn3::} 0 {} {}
+{namespace exists ::rn3} 0 1 {}
+{rename ::rn2::dst rn4::} 1 {can't rename "::rn2::dst": command doesn't exist} NONE
+{rename ::rn2::dst {}} 1 {can't delete "::rn2::dst": command doesn't exist} NONE
+{namespace exists ::rn2} 0 1 {}
+{rename a b} 1 {can't rename to "b": command already exists} NONE
+{rename a ::rn5::b} 0 {} {}
+{rename b ::rn5::b} 1 {can't rename to "::rn5::b": command already exists} NONE
+{interp alias k ::ka::x {} set} 0 ::ka::x {}
+{k eval {namespace exists ::ka}} 0 1 {}
+{interp alias {} ::al::x {}} 0 {} {}
+{namespace exists ::al} 0 1 {}
+{proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} NONE
+{namespace exists ::pp} 0 0 {}
+==== 8.5 file ====
+{coroutine ::no::co eval {puts body; yield 1}} 1 {invalid command name "coroutine"} NONE
+{namespace exists ::no} 0 0 {}
+{coroutine no::co eval {puts body}} 1 {invalid command name "coroutine"} NONE
+{namespace exists ::no} 0 0 {}
+{coroutine :: eval {puts body}} 1 {invalid command name "coroutine"} NONE
+{coroutine {} eval {puts body}} 1 {invalid command name "coroutine"} NONE
+{coroutine a:: eval {puts body}} 1 {invalid command name "coroutine"} NONE
+{coroutine here::co eval {yield 5}} 1 {invalid command name "coroutine"} NONE
+here::co 1 {invalid command name "here::co"} NONE
+{info commands here::*} 0 {} {}
+{coroutine co nosuchcmd a} 1 {invalid command name "coroutine"} NONE
+{info commands co} 0 {} {}
+{interp alias {} ::al::x {} set} 0 ::al::x {}
+{namespace exists ::al} 0 1 {}
+{interp alias {} al2::y::z {} set} 0 al2::y::z {}
+{namespace exists ::al2::y} 0 1 {}
+{rename nosuch ::rn::x} 1 {can't rename "nosuch": command doesn't exist} NONE
+{namespace exists ::rn} 0 0 {}
+{rename puts2 {}} 1 {can't delete "puts2": command doesn't exist} NONE
+{rename src ::rn2::dst} 0 {} {}
+{namespace exists ::rn2} 0 1 {}
+::rn2::dst 0 src {}
+{rename ::rn2::dst ::rn3::} 0 {} {}
+{namespace exists ::rn3} 0 1 {}
+{rename ::rn2::dst rn4::} 1 {can't rename "::rn2::dst": command doesn't exist} NONE
+{rename ::rn2::dst {}} 1 {can't delete "::rn2::dst": command doesn't exist} NONE
+{namespace exists ::rn2} 0 1 {}
+{rename a b} 1 {can't rename to "b": command already exists} NONE
+{rename a ::rn5::b} 0 {} {}
+{rename b ::rn5::b} 1 {can't rename to "::rn5::b": command already exists} NONE
+{interp alias k ::ka::x {} set} 0 ::ka::x {}
+{k eval {namespace exists ::ka}} 0 1 {}
+{interp alias {} ::al::x {}} 0 {} {}
+{namespace exists ::al} 0 1 {}
+{proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} NONE
+{namespace exists ::pp} 0 0 {}
+global global
+==== 8.5 stdin ====
+{coroutine ::no::co eval {puts body; yield 1}} 1 {invalid command name "coroutine"} NONE
+{namespace exists ::no} 0 0 {}
+{coroutine no::co eval {puts body}} 1 {invalid command name "coroutine"} NONE
+{namespace exists ::no} 0 0 {}
+{coroutine :: eval {puts body}} 1 {invalid command name "coroutine"} NONE
+{coroutine {} eval {puts body}} 1 {invalid command name "coroutine"} NONE
+{coroutine a:: eval {puts body}} 1 {invalid command name "coroutine"} NONE
+{coroutine here::co eval {yield 5}} 1 {invalid command name "coroutine"} NONE
+here::co 1 {invalid command name "here::co"} NONE
+{info commands here::*} 0 {} {}
+{coroutine co nosuchcmd a} 1 {invalid command name "coroutine"} NONE
+{info commands co} 0 {} {}
+{interp alias {} ::al::x {} set} 0 ::al::x {}
+{namespace exists ::al} 0 1 {}
+{interp alias {} al2::y::z {} set} 0 al2::y::z {}
+{namespace exists ::al2::y} 0 1 {}
+{rename nosuch ::rn::x} 1 {can't rename "nosuch": command doesn't exist} NONE
+{namespace exists ::rn} 0 0 {}
+{rename puts2 {}} 1 {can't delete "puts2": command doesn't exist} NONE
+{rename src ::rn2::dst} 0 {} {}
+{namespace exists ::rn2} 0 1 {}
+::rn2::dst 0 src {}
+{rename ::rn2::dst ::rn3::} 0 {} {}
+{namespace exists ::rn3} 0 1 {}
+{rename ::rn2::dst rn4::} 1 {can't rename "::rn2::dst": command doesn't exist} NONE
+{rename ::rn2::dst {}} 1 {can't delete "::rn2::dst": command doesn't exist} NONE
+{namespace exists ::rn2} 0 1 {}
+{rename a b} 1 {can't rename to "b": command already exists} NONE
+{rename a ::rn5::b} 0 {} {}
+{rename b ::rn5::b} 1 {can't rename to "::rn5::b": command already exists} NONE
+{interp alias k ::ka::x {} set} 0 ::ka::x {}
+{k eval {namespace exists ::ka}} 0 1 {}
+{interp alias {} ::al::x {}} 0 {} {}
+{namespace exists ::al} 0 1 {}
+{proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} NONE
+{namespace exists ::pp} 0 0 {}
+global global
+==== 8.6 file ====
+{coroutine ::no::co eval {puts body; yield 1}} 1 {can't create procedure "::no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::no} 0 0 {}
+{coroutine no::co eval {puts body}} 1 {can't create procedure "no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::no} 0 0 {}
+body
+{coroutine :: eval {puts body}} 0 {} {}
+body
+{coroutine {} eval {puts body}} 0 {} {}
+{coroutine a:: eval {puts body}} 1 {can't create procedure "a::": unknown namespace} {TCL LOOKUP NAMESPACE}
+{coroutine here::co eval {yield 5}} 0 5 {}
+here::co 0 {} {}
+{info commands here::*} 0 {} {}
+{coroutine co nosuchcmd a} 1 {invalid command name "nosuchcmd"} {TCL LOOKUP COMMAND nosuchcmd}
+{info commands co} 0 {} {}
+{interp alias {} ::al::x {} set} 0 ::al::x {}
+{namespace exists ::al} 0 1 {}
+{interp alias {} al2::y::z {} set} 0 al2::y::z {}
+{namespace exists ::al2::y} 0 1 {}
+{rename nosuch ::rn::x} 1 {can't rename "nosuch": command doesn't exist} {TCL LOOKUP COMMAND nosuch}
+{namespace exists ::rn} 0 0 {}
+{rename puts2 {}} 1 {can't delete "puts2": command doesn't exist} {TCL LOOKUP COMMAND puts2}
+{rename src ::rn2::dst} 0 {} {}
+{namespace exists ::rn2} 0 1 {}
+::rn2::dst 0 src {}
+{rename ::rn2::dst ::rn3::} 0 {} {}
+{namespace exists ::rn3} 0 1 {}
+{rename ::rn2::dst rn4::} 1 {can't rename "::rn2::dst": command doesn't exist} {TCL LOOKUP COMMAND ::rn2::dst}
+{rename ::rn2::dst {}} 1 {can't delete "::rn2::dst": command doesn't exist} {TCL LOOKUP COMMAND ::rn2::dst}
+{namespace exists ::rn2} 0 1 {}
+{rename a b} 1 {can't rename to "b": command already exists} {TCL OPERATION RENAME TARGET_EXISTS}
+{rename a ::rn5::b} 0 {} {}
+{rename b ::rn5::b} 1 {can't rename to "::rn5::b": command already exists} {TCL OPERATION RENAME TARGET_EXISTS}
+{interp alias k ::ka::x {} set} 0 ::ka::x {}
+{k eval {namespace exists ::ka}} 0 1 {}
+{interp alias {} ::al::x {}} 0 {} {}
+{namespace exists ::al} 0 1 {}
+{proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} {TCL VALUE COMMAND}
+{namespace exists ::pp} 0 0 {}
+global global
+==== 8.6 stdin ====
+{coroutine ::no::co eval {puts body; yield 1}} 1 {can't create procedure "::no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::no} 0 0 {}
+{coroutine no::co eval {puts body}} 1 {can't create procedure "no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::no} 0 0 {}
+body
+{coroutine :: eval {puts body}} 0 {} {}
+body
+{coroutine {} eval {puts body}} 0 {} {}
+{coroutine a:: eval {puts body}} 1 {can't create procedure "a::": unknown namespace} {TCL LOOKUP NAMESPACE}
+{coroutine here::co eval {yield 5}} 0 5 {}
+here::co 0 {} {}
+{info commands here::*} 0 {} {}
+{coroutine co nosuchcmd a} 1 {invalid command name "nosuchcmd"} {TCL LOOKUP COMMAND nosuchcmd}
+{info commands co} 0 {} {}
+{interp alias {} ::al::x {} set} 0 ::al::x {}
+{namespace exists ::al} 0 1 {}
+{interp alias {} al2::y::z {} set} 0 al2::y::z {}
+{namespace exists ::al2::y} 0 1 {}
+{rename nosuch ::rn::x} 1 {can't rename "nosuch": command doesn't exist} {TCL LOOKUP COMMAND nosuch}
+{namespace exists ::rn} 0 0 {}
+{rename puts2 {}} 1 {can't delete "puts2": command doesn't exist} {TCL LOOKUP COMMAND puts2}
+{rename src ::rn2::dst} 0 {} {}
+{namespace exists ::rn2} 0 1 {}
+::rn2::dst 0 src {}
+{rename ::rn2::dst ::rn3::} 0 {} {}
+{namespace exists ::rn3} 0 1 {}
+{rename ::rn2::dst rn4::} 1 {can't rename "::rn2::dst": command doesn't exist} {TCL LOOKUP COMMAND ::rn2::dst}
+{rename ::rn2::dst {}} 1 {can't delete "::rn2::dst": command doesn't exist} {TCL LOOKUP COMMAND ::rn2::dst}
+{namespace exists ::rn2} 0 1 {}
+{rename a b} 1 {can't rename to "b": command already exists} {TCL OPERATION RENAME TARGET_EXISTS}
+{rename a ::rn5::b} 0 {} {}
+{rename b ::rn5::b} 1 {can't rename to "::rn5::b": command already exists} {TCL OPERATION RENAME TARGET_EXISTS}
+{interp alias k ::ka::x {} set} 0 ::ka::x {}
+{k eval {namespace exists ::ka}} 0 1 {}
+{interp alias {} ::al::x {}} 0 {} {}
+{namespace exists ::al} 0 1 {}
+{proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} {TCL VALUE COMMAND}
+{namespace exists ::pp} 0 0 {}
+global global
+==== 9.0 file ====
+{coroutine ::no::co eval {puts body; yield 1}} 1 {can't create procedure "::no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::no} 0 0 {}
+{coroutine no::co eval {puts body}} 1 {can't create procedure "no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::no} 0 0 {}
+body
+{coroutine :: eval {puts body}} 0 {} {}
+body
+{coroutine {} eval {puts body}} 0 {} {}
+{coroutine a:: eval {puts body}} 1 {can't create procedure "a::": unknown namespace} {TCL LOOKUP NAMESPACE}
+{coroutine here::co eval {yield 5}} 0 5 {}
+here::co 0 {} {}
+{info commands here::*} 0 {} {}
+{coroutine co nosuchcmd a} 1 {invalid command name "nosuchcmd"} {TCL LOOKUP COMMAND nosuchcmd}
+{info commands co} 0 {} {}
+{interp alias {} ::al::x {} set} 0 ::al::x {}
+{namespace exists ::al} 0 1 {}
+{interp alias {} al2::y::z {} set} 0 al2::y::z {}
+{namespace exists ::al2::y} 0 1 {}
+{rename nosuch ::rn::x} 1 {can't rename "nosuch": command doesn't exist} {TCL LOOKUP COMMAND nosuch}
+{namespace exists ::rn} 0 0 {}
+{rename puts2 {}} 1 {can't delete "puts2": command doesn't exist} {TCL LOOKUP COMMAND puts2}
+{rename src ::rn2::dst} 0 {} {}
+{namespace exists ::rn2} 0 1 {}
+::rn2::dst 0 src {}
+{rename ::rn2::dst ::rn3::} 0 {} {}
+{namespace exists ::rn3} 0 1 {}
+{rename ::rn2::dst rn4::} 1 {can't rename "::rn2::dst": command doesn't exist} {TCL LOOKUP COMMAND ::rn2::dst}
+{rename ::rn2::dst {}} 1 {can't delete "::rn2::dst": command doesn't exist} {TCL LOOKUP COMMAND ::rn2::dst}
+{namespace exists ::rn2} 0 1 {}
+{rename a b} 1 {can't rename to "b": command already exists} {TCL OPERATION RENAME TARGET_EXISTS}
+{rename a ::rn5::b} 0 {} {}
+{rename b ::rn5::b} 1 {can't rename to "::rn5::b": command already exists} {TCL OPERATION RENAME TARGET_EXISTS}
+{interp alias k ::ka::x {} set} 0 ::ka::x {}
+{k eval {namespace exists ::ka}} 0 1 {}
+{interp alias {} ::al::x {}} 0 {} {}
+{namespace exists ::al} 0 1 {}
+{proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} {TCL VALUE COMMAND}
+{namespace exists ::pp} 0 0 {}
+global global
+==== 9.0 stdin ====
+{coroutine ::no::co eval {puts body; yield 1}} 1 {can't create procedure "::no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::no} 0 0 {}
+{coroutine no::co eval {puts body}} 1 {can't create procedure "no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::no} 0 0 {}
+body
+{coroutine :: eval {puts body}} 0 {} {}
+body
+{coroutine {} eval {puts body}} 0 {} {}
+{coroutine a:: eval {puts body}} 1 {can't create procedure "a::": unknown namespace} {TCL LOOKUP NAMESPACE}
+{coroutine here::co eval {yield 5}} 0 5 {}
+here::co 0 {} {}
+{info commands here::*} 0 {} {}
+{coroutine co nosuchcmd a} 1 {invalid command name "nosuchcmd"} {TCL LOOKUP COMMAND nosuchcmd}
+{info commands co} 0 {} {}
+{interp alias {} ::al::x {} set} 0 ::al::x {}
+{namespace exists ::al} 0 1 {}
+{interp alias {} al2::y::z {} set} 0 al2::y::z {}
+{namespace exists ::al2::y} 0 1 {}
+{rename nosuch ::rn::x} 1 {can't rename "nosuch": command doesn't exist} {TCL LOOKUP COMMAND nosuch}
+{namespace exists ::rn} 0 0 {}
+{rename puts2 {}} 1 {can't delete "puts2": command doesn't exist} {TCL LOOKUP COMMAND puts2}
+{rename src ::rn2::dst} 0 {} {}
+{namespace exists ::rn2} 0 1 {}
+::rn2::dst 0 src {}
+{rename ::rn2::dst ::rn3::} 0 {} {}
+{namespace exists ::rn3} 0 1 {}
+{rename ::rn2::dst rn4::} 1 {can't rename "::rn2::dst": command doesn't exist} {TCL LOOKUP COMMAND ::rn2::dst}
+{rename ::rn2::dst {}} 1 {can't delete "::rn2::dst": command doesn't exist} {TCL LOOKUP COMMAND ::rn2::dst}
+{namespace exists ::rn2} 0 1 {}
+{rename a b} 1 {can't rename to "b": command already exists} {TCL OPERATION RENAME TARGET_EXISTS}
+{rename a ::rn5::b} 0 {} {}
+{rename b ::rn5::b} 1 {can't rename to "::rn5::b": command already exists} {TCL OPERATION RENAME TARGET_EXISTS}
+{interp alias k ::ka::x {} set} 0 ::ka::x {}
+{k eval {namespace exists ::ka}} 0 1 {}
+{interp alias {} ::al::x {}} 0 {} {}
+{namespace exists ::al} 0 1 {}
+{proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} {TCL VALUE COMMAND}
+{namespace exists ::pp} 0 0 {}
+global global
+==== 9.1 file ====
+{coroutine ::no::co eval {puts body; yield 1}} 1 {can't create procedure "::no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::no} 0 0 {}
+{coroutine no::co eval {puts body}} 1 {can't create procedure "no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::no} 0 0 {}
+body
+{coroutine :: eval {puts body}} 0 {} {}
+body
+{coroutine {} eval {puts body}} 0 {} {}
+{coroutine a:: eval {puts body}} 1 {can't create procedure "a::": unknown namespace} {TCL LOOKUP NAMESPACE}
+{coroutine here::co eval {yield 5}} 0 5 {}
+here::co 0 {} {}
+{info commands here::*} 0 {} {}
+{coroutine co nosuchcmd a} 1 {invalid command name "nosuchcmd"} {TCL LOOKUP COMMAND nosuchcmd}
+{info commands co} 0 {} {}
+{interp alias {} ::al::x {} set} 0 ::al::x {}
+{namespace exists ::al} 0 1 {}
+{interp alias {} al2::y::z {} set} 0 al2::y::z {}
+{namespace exists ::al2::y} 0 1 {}
+{rename nosuch ::rn::x} 1 {can't rename "nosuch": command doesn't exist} {TCL LOOKUP COMMAND nosuch}
+{namespace exists ::rn} 0 0 {}
+{rename puts2 {}} 1 {can't delete "puts2": command doesn't exist} {TCL LOOKUP COMMAND puts2}
+{rename src ::rn2::dst} 0 {} {}
+{namespace exists ::rn2} 0 1 {}
+::rn2::dst 0 src {}
+{rename ::rn2::dst ::rn3::} 0 {} {}
+{namespace exists ::rn3} 0 1 {}
+{rename ::rn2::dst rn4::} 1 {can't rename "::rn2::dst": command doesn't exist} {TCL LOOKUP COMMAND ::rn2::dst}
+{rename ::rn2::dst {}} 1 {can't delete "::rn2::dst": command doesn't exist} {TCL LOOKUP COMMAND ::rn2::dst}
+{namespace exists ::rn2} 0 1 {}
+{rename a b} 1 {can't rename to "b": command already exists} {TCL OPERATION RENAME TARGET_EXISTS}
+{rename a ::rn5::b} 0 {} {}
+{rename b ::rn5::b} 1 {can't rename to "::rn5::b": command already exists} {TCL OPERATION RENAME TARGET_EXISTS}
+{interp alias k ::ka::x {} set} 0 ::ka::x {}
+{k eval {namespace exists ::ka}} 0 1 {}
+{interp alias {} ::al::x {}} 0 {} {}
+{namespace exists ::al} 0 1 {}
+{proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} {TCL VALUE COMMAND}
+{namespace exists ::pp} 0 0 {}
+global global
+==== 9.1 stdin ====
+{coroutine ::no::co eval {puts body; yield 1}} 1 {can't create procedure "::no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::no} 0 0 {}
+{coroutine no::co eval {puts body}} 1 {can't create procedure "no::co": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::no} 0 0 {}
+body
+{coroutine :: eval {puts body}} 0 {} {}
+body
+{coroutine {} eval {puts body}} 0 {} {}
+{coroutine a:: eval {puts body}} 1 {can't create procedure "a::": unknown namespace} {TCL LOOKUP NAMESPACE}
+{coroutine here::co eval {yield 5}} 0 5 {}
+here::co 0 {} {}
+{info commands here::*} 0 {} {}
+{coroutine co nosuchcmd a} 1 {invalid command name "nosuchcmd"} {TCL LOOKUP COMMAND nosuchcmd}
+{info commands co} 0 {} {}
+{interp alias {} ::al::x {} set} 0 ::al::x {}
+{namespace exists ::al} 0 1 {}
+{interp alias {} al2::y::z {} set} 0 al2::y::z {}
+{namespace exists ::al2::y} 0 1 {}
+{rename nosuch ::rn::x} 1 {can't rename "nosuch": command doesn't exist} {TCL LOOKUP COMMAND nosuch}
+{namespace exists ::rn} 0 0 {}
+{rename puts2 {}} 1 {can't delete "puts2": command doesn't exist} {TCL LOOKUP COMMAND puts2}
+{rename src ::rn2::dst} 0 {} {}
+{namespace exists ::rn2} 0 1 {}
+::rn2::dst 0 src {}
+{rename ::rn2::dst ::rn3::} 0 {} {}
+{namespace exists ::rn3} 0 1 {}
+{rename ::rn2::dst rn4::} 1 {can't rename "::rn2::dst": command doesn't exist} {TCL LOOKUP COMMAND ::rn2::dst}
+{rename ::rn2::dst {}} 1 {can't delete "::rn2::dst": command doesn't exist} {TCL LOOKUP COMMAND ::rn2::dst}
+{namespace exists ::rn2} 0 1 {}
+{rename a b} 1 {can't rename to "b": command already exists} {TCL OPERATION RENAME TARGET_EXISTS}
+{rename a ::rn5::b} 0 {} {}
+{rename b ::rn5::b} 1 {can't rename to "::rn5::b": command already exists} {TCL OPERATION RENAME TARGET_EXISTS}
+{interp alias k ::ka::x {} set} 0 ::ka::x {}
+{k eval {namespace exists ::ka}} 0 1 {}
+{interp alias {} ::al::x {}} 0 {} {}
+{namespace exists ::al} 0 1 {}
+{proc ::pp::x {} {}} 1 {can't create procedure "::pp::x": unknown namespace} {TCL VALUE COMMAND}
+{namespace exists ::pp} 0 0 {}
+global global

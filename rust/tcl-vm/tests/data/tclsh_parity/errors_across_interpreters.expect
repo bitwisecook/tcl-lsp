@@ -1,0 +1,1680 @@
+==== 8.4 file ====
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    invoked from within
+"catch $s"
+---
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    invoked from within
+"catch $s"
+---
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+    invoked from within
+"k eval up"
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+==== 8.4 stdin ====
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    invoked from within
+"catch $s"
+---
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    invoked from within
+"catch $s"
+---
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+    invoked from within
+"k eval up"
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+==== 8.5 file ====
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    invoked from within
+"catch $s"
+---
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    invoked from within
+"catch $s"
+---
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+    invoked from within
+"k eval up"
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+==== 8.5 stdin ====
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    invoked from within
+"catch $s"
+---
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    invoked from within
+"catch $s"
+---
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+    invoked from within
+"k eval up"
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+==== 8.6 file ====
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    invoked from within
+"catch $s"
+---
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    invoked from within
+"catch $s"
+---
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+    invoked from within
+"k eval up"
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+==== 8.6 stdin ====
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    invoked from within
+"catch $s"
+---
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    invoked from within
+"catch $s"
+---
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+    invoked from within
+"k eval up"
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+==== 9.0 file ====
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    invoked from within
+"catch $s"
+---
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    invoked from within
+"catch $s"
+---
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+    invoked from within
+"k eval up"
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+==== 9.0 stdin ====
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    invoked from within
+"catch $s"
+---
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    invoked from within
+"catch $s"
+---
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+    invoked from within
+"k eval up"
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+==== 9.1 file ====
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    invoked from within
+"catch $s"
+---
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    invoked from within
+"catch $s"
+---
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+    invoked from within
+"k eval up"
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+==== 9.1 stdin ====
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    invoked from within
+"k eval {error y}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"k eval p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    invoked from within
+"catch $s"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"interp eval k {set a 1; p}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    invoked from within
+"catch $s"
+---
+z
+    while executing
+"error z"
+    invoked from within
+"interp eval {k j} {error z}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "pwd"
+    invoked from within
+"k invokehidden pwd x y"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    invoked from within
+"catch $s"
+---
+invalid hidden command name "nosuch"
+    invoked from within
+"interp invokehidden k nosuch"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    invoked from within
+"catch $s"
+---
+invalid command name "k"
+    while executing
+"k eval {error x}"
+    invoked from within
+"k eval {k eval {error x}}"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+===
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"q"
+---
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"
+    invoked from within
+"k eval up"
+y
+    while executing
+"error y"
+    (procedure "p" line 1)
+    invoked from within
+"al"
+    (procedure "q" line 1)
+    invoked from within
+"up"

@@ -32,6 +32,7 @@ use tcl_syntax::list::split_list;
 use tcl_syntax::value::ValueError;
 
 use crate::error::CmdError;
+use crate::prefix::OptionTable;
 
 /// A decode failure: the offending input byte and its position. The adapter
 /// turns this into the codec-specific Tcl message (`invalid hexadecimal digit`
@@ -74,6 +75,42 @@ fn b64_val(c: u8) -> Option<u8> {
 }
 
 // encode
+
+const ENCODE_OPTIONS: OptionTable<'static> =
+    OptionTable::exact_only("option", &["-maxlen", "-wrapchar"]);
+const DECODE_OPTIONS: OptionTable<'static> = OptionTable::exact_only("option", &["-strict"]);
+
+/// Check the words of `binary encode base64|uuencode ?-maxlen len? ?-wrapchar
+/// char? data` before any value is read.
+///
+/// # Errors
+/// The argument-count error, or the first word that is no option.
+pub fn check_encode_words<T: AsRef<[u8]>>(format: &str, words: &[T]) -> Result<(), CmdError> {
+    if words.len() % 2 == 0 {
+        return Err(CmdError::wrong_args(&format!(
+            "binary encode {format} ?-maxlen len? ?-wrapchar char? data"
+        )));
+    }
+    for option in words[..words.len() - 1].iter().step_by(2) {
+        ENCODE_OPTIONS.index_of_cmd(option.as_ref())?;
+    }
+    Ok(())
+}
+
+/// Read the words of `binary decode hex|base64|uuencode ?-strict? data`:
+/// whether `-strict` is there.
+///
+/// # Errors
+/// The argument-count error, or a first word that is not the option.
+pub fn decode_strict<T: AsRef<[u8]>>(format: &str, words: &[T]) -> Result<bool, CmdError> {
+    match words {
+        [_] => Ok(false),
+        [option, _] => DECODE_OPTIONS.index_of_cmd(option.as_ref()).map(|_| true),
+        _ => Err(CmdError::wrong_args(&format!(
+            "binary decode {format} ?options? data"
+        ))),
+    }
+}
 
 /// `binary encode hex` — each byte as two lowercase hex digits.
 #[must_use]

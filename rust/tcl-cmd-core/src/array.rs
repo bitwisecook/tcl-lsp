@@ -189,19 +189,8 @@ pub fn resolve_member<T: AsRef<[u8]>>(
     let Some(word) = word else {
         return Err(wrong_args(invoked, "subcommand ?arg ...?"));
     };
-    crate::ensemble::resolve_subcommand(members, word, true).ok_or_else(|| {
-        let message =
-            crate::ensemble::unknown_subcommand_message(members, word, true, b"::tcl::array");
-        CmdError::with_error_code(
-            String::from_utf8_lossy(&message).into_owned(),
-            tcl_syntax::list::join_list([
-                "TCL",
-                "LOOKUP",
-                "SUBCOMMAND",
-                &String::from_utf8_lossy(word),
-            ]),
-        )
-    })
+    crate::ensemble::resolve_subcommand(members, word, true)
+        .ok_or_else(|| crate::ensemble::shipped_subcommand_error("array", members, word, release))
 }
 
 /// Dispatch an `array` subcommand handled by the shared core. `rest` is the

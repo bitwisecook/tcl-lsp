@@ -124,6 +124,7 @@ fn registry_codegen_hook(
     // claim travel with it. Everything else records its own name.
     let site = ctx.stamped_binding(
         cmd,
+        &arg_refs,
         &resolved,
         tcl_registry::codegen_stamp::CodegenStamp::Codegen(hook),
     );
@@ -379,7 +380,13 @@ fn dict(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     if args.len() < 2 {
         return false;
     }
-    let sub = args[0].as_str();
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    // The member an abbreviation selects.
+    let sub = ctx
+        .registry
+        .resolve_call("dict", &words, ctx.registry.own_surface_query())
+        .and_then(|resolved| resolved.sub)
+        .map_or(words[0], |sub| sub.name);
     let rest = &args[1..];
 
     // Non-proc (or qualified-var) mutating `dict` subcommand → the top-level
@@ -425,7 +432,12 @@ fn dict(ctx: &mut CodegenCtx, args: &[String]) -> bool {
         {
             ctx.emit_dict_update(rest)
         }
-        "with" if script_is_literal && rest.len() == 2 && var_name == rest[0] => {
+        "with"
+            if script_is_literal
+                && rest.len() == 2
+                && var_name == rest[0]
+                && ctx.vm_release() >= tcl_dialect::TclVersion::V8_6 =>
+        {
             ctx.emit_dict_with(&rest[0], &rest[1])
         }
         _ => false,

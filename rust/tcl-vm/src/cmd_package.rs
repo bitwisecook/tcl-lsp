@@ -21,6 +21,7 @@
 
 use std::cmp::Ordering;
 
+use tcl_cmd_core::package::{AutoPathSources, initial_auto_path};
 use tcl_dialect::{
     PackageDiagnostic, PackagePrefer, compare_versions_for as cmp_version,
     package_loader_version_matches_for, select_package_version_exact_for,
@@ -35,6 +36,7 @@ use crate::value::Value;
 
 pub(crate) fn register(vm: &mut Vm) {
     provide_core_packages(vm);
+    vm.register("tcl::InitAutoPath", cmd_init_auto_path);
     vm.register("package", cmd_package);
 }
 
@@ -85,6 +87,44 @@ const PACKAGE_OPTIONS: &[&str] = &[
     "vsatisfies",
 ];
 
+/// `tcl::InitAutoPath` — the `auto_path` 9.1's `init.tcl` starts with.
+fn cmd_init_auto_path(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    if !args.is_empty() {
+        return err_wrong_args("tcl::InitAutoPath");
+    }
+    let current = vm.get_var("::auto_path");
+    if vm.is_safe() {
+        return match current {
+            Some(_) => ok(Value::empty()),
+            None => vm
+                .set_var("::auto_path", Value::empty())
+                .map_or_else(|error| error, |()| ok(Value::empty())),
+        };
+    }
+    let current = current.map(|value| value.to_str());
+    let listed = vm
+        .get_array_elem("::env", "TCLLIBPATH")
+        .map(|value| value.to_str());
+    let library = vm.get_var("::tcl_library").map(|value| value.to_str());
+    let package_path = vm.get_var("::tcl_pkgPath").map(|value| value.to_str());
+    let host = vm.host_rc();
+    let sources = AutoPathSources {
+        auto_path: current.as_deref(),
+        tcllibpath: listed.as_deref(),
+        library: library.as_deref(),
+        executable: &host.env().current_exe().unwrap_or_default(),
+        package_path: package_path.as_deref(),
+    };
+    let built = match initial_auto_path(&sources, vm.runtime_version(), host.env()) {
+        Ok(built) => Value::string(built),
+        Err(error) => return vm.cmd_error(error),
+    };
+    match vm.set_var("::auto_path", built.clone()) {
+        Ok(()) => ok(built),
+        Err(error) => error,
+    }
+}
+
 fn cmd_package(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
         return err("wrong # args: should be \"package option ?arg ...?\"");
@@ -113,6 +153,7 @@ fn cmd_package(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         "present" => pkg_require(vm, rest, false),
         "vsatisfies" => pkg_vsatisfies(vm, rest),
         "vcompare" => pkg_vcompare(vm, rest),
+        "names" if !rest.is_empty() => err_wrong_args("package names"),
         "names" => {
             let mut names = vm.package_names();
             names.sort();
@@ -187,7 +228,10 @@ pub(crate) fn pkg_provide(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 
 fn pkg_vsatisfies(vm: &Vm, rest: &[Value]) -> Completion<Value> {
     match rest {
-        [version, reqs @ ..] if !reqs.is_empty() => {
+        [version, reqs @ ..]
+            if !reqs.is_empty()
+                && (reqs.len() == 1 || vm.runtime_version().has_package_requirement_ranges()) =>
+        {
             let v = version.to_str();
             let release = vm.runtime_version();
             if !validate_version_for(&v, release) {
@@ -201,9 +245,7 @@ fn pkg_vsatisfies(vm: &Vm, rest: &[Value]) -> Completion<Value> {
             let satisfied = reqs.iter().any(|r| vsatisfies(&v, &r.to_str(), release));
             ok(Value::bool(satisfied))
         }
-        _ => err(
-            "wrong # args: should be \"package vsatisfies version requirement ?requirement ...?\"",
-        ),
+        _ => err("wrong # args: should be \"package vsatisfies version ?requirement ...?\""),
     }
 }
 
@@ -292,7 +334,7 @@ fn pkg_prefer(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
                 ),
             }
         }
-        _ => err("wrong # args: should be \"package prefer ?preference?\""),
+        _ => err("wrong # args: should be \"package prefer ?latest|stable?\""),
     }
 }
 
@@ -310,16 +352,16 @@ fn pkg_require(vm: &mut Vm, rest: &[Value], discover: bool) -> Completion<Value>
     let exact = rest.first().is_some_and(|v| &*v.to_str() == "-exact");
     let rest = if exact { &rest[1..] } else { rest };
     let release = vm.runtime_version();
-    let legacy_require = discover && !release.has_package_requirement_ranges();
-    let usage = if legacy_require {
-        "package require ?-exact? package ?version?"
-    } else {
+    let one_version = !release.has_package_requirement_ranges();
+    let usage = if discover {
         "package require ?-exact? package ?requirement ...?"
+    } else {
+        "package present ?-exact? package ?requirement ...?"
     };
     let Some((name, reqs)) = rest.split_first() else {
         return err_wrong_args(usage);
     };
-    if (exact && reqs.len() != 1) || (legacy_require && reqs.len() > 1) {
+    if (exact && reqs.len() != 1) || (one_version && reqs.len() > 1) {
         return err_wrong_args(usage);
     }
     let name = name.to_str();
@@ -346,7 +388,12 @@ fn pkg_require(vm: &mut Vm, rest: &[Value], discover: bool) -> Completion<Value>
         return circular_dependency(vm, &name, version, &requested, exact);
     }
     if !discover {
-        let message = format!("package {name} is not present");
+        // C names a first requirement that is one version, not a range.
+        let version = requested
+            .first()
+            .filter(|requirement| validate_version_for(requirement, release))
+            .map_or_else(String::new, |version| format!(" {version}"));
+        let message = format!("package {name}{version} is not present");
         return match release.package_error_code(PackageDiagnostic::NotPresent) {
             Some(words) => err_with_code(
                 message,

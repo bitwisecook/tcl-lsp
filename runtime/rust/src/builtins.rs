@@ -92,6 +92,7 @@ pub fn install(interp: &mut Interp) {
     crate::cmd_unicode::install(interp);
     // `string` last, as the registration order has always had it.
     crate::cmd_string::install(interp);
+    crate::cmd_ensemble::install(interp);
     // With the handler table complete, attach the registry's identities to the
     // builtins in it.
     interp.attach_identities();
@@ -599,6 +600,12 @@ pub(crate) fn ret(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
         },
     };
+    // `return -code return` is a plain return from one level further out.
+    let (code, level) = if code == Code::Return {
+        (Code::Ok, level.saturating_add(1))
+    } else {
+        (code, level)
+    };
     // Validate -errorcode / -errorstack (`TclMergeReturnOptions`). A malformed
     // value errors before the return takes effect, with a specific `-errorcode`.
     if let Some(ec) = &errorcode {
@@ -961,7 +968,15 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         propagated: false,
         propagated_code: Code::Error,
     };
+    // A procedure compiles a literal expression with its body, whose lines a
+    // `[cmd]` in it then counts.
+    let line_base = cached_on
+        .and_then(|word| ctx.interp.compiled_arg_line(word))
+        .and_then(|line| ctx.interp.push_cond_line_base(line));
     let result = crate::expr::eval_expr(&node, &mut ctx);
+    if let Some(old) = line_base {
+        ctx.interp.restore_line_base(old);
+    }
     let propagated = ctx.propagated;
     let propagated_code = ctx.propagated_code;
     match result {
@@ -1043,10 +1058,9 @@ pub(crate) fn eval_bool_expr(interp: &mut Interp, cond: *mut TclObj) -> Result<b
     let Ok(s) = core::str::from_utf8(&src) else {
         return Err(interp.set_error(b"expr operand is not valid UTF-8"));
     };
-    let saved = match interp.arg_location(cond) {
-        Some((_, line)) => interp.push_cond_line_base(line),
-        None => None,
-    };
+    let saved = interp
+        .literal_arg_loc(cond, interp.in_proc())
+        .and_then(|(_, line)| interp.push_cond_line_base(line));
     let node = match parse_runtime_expr_cached(interp, Some(cond), s) {
         Ok(node) => node,
         Err(e) => {

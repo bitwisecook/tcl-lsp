@@ -140,4 +140,52 @@ mod tests {
             );
         }
     }
+
+    fn run(interp: &mut Interp, script: &str) -> (Code, String) {
+        let code = interp.eval_str(script.as_bytes());
+        let result = String::from_utf8_lossy(&interp.result_bytes()).into_owned();
+        (code, result)
+    }
+
+    /// A trusted child sources `init.tcl` where its parent did, at any depth,
+    /// and a safe one never does.
+    #[test]
+    fn a_trusted_child_loads_the_library_its_parent_loaded() {
+        const PROBE: &str = "interp create a; interp create {a b}; interp create -safe s; \
+            set found [lmap i {a {a b} s} {interp eval $i {llength [info procs auto_load]}}]; \
+            interp delete a; interp delete s; set found";
+        let mut interp = Interp::new();
+        assert_eq!(run(&mut interp, PROBE), (Code::Ok, "0 0 0".to_owned()));
+        let library = concat!(env!("CARGO_MANIFEST_DIR"), "/vendor/tcl_library");
+        assert!(interp.init_library_from(library.to_owned()).is_ok());
+        assert_eq!(run(&mut interp, PROBE), (Code::Ok, "1 1 0".to_owned()));
+        assert_eq!(
+            run(
+                &mut interp,
+                "[interp create] eval {package require tcltest; namespace exists ::tcltest}"
+            ),
+            (Code::Ok, "1".to_owned())
+        );
+    }
+
+    /// The error of a child whose `init.tcl` fails is its parent's, and there
+    /// is no child.
+    #[test]
+    fn a_child_that_cannot_load_the_library_is_not_created() {
+        let library = std::env::temp_dir().join(format!("tclrt_init_{}", std::process::id()));
+        std::fs::create_dir_all(&library).expect("a library directory");
+        std::fs::write(library.join("init.tcl"), "set loaded 1").expect("init.tcl");
+        let mut interp = Interp::new();
+        let directory = library.to_string_lossy().into_owned();
+        assert!(interp.init_library_from(directory).is_ok());
+        std::fs::write(library.join("init.tcl"), "error broken {} {A B}").expect("init.tcl");
+        for create in ["interp create c", "interp create"] {
+            assert_eq!(run(&mut interp, create), (Code::Error, "broken".to_owned()));
+            assert_eq!(
+                run(&mut interp, "list [interp children] $errorCode"),
+                (Code::Ok, "{} {A B}".to_owned())
+            );
+        }
+        std::fs::remove_dir_all(&library).expect("remove the library directory");
+    }
 }

@@ -201,7 +201,7 @@ fn switch_list_form(
     let pat_bytes: Vec<Vec<u8>> = (0..npairs)
         .map(|p| element_value(&list_str, &elems[p * 2]))
         .collect();
-    let loc = interp.arg_location(list_obj);
+    let loc = interp.literal_arg_loc(list_obj, compiled);
 
     // The list-form patterns are sub-strings of the literal (no `Tcl_Obj` of their
     // own), so mint temporary objects for the shared `select`, then free them — it
@@ -255,7 +255,11 @@ fn switch_list_form(
     let code = match (&loc, body_elem.literal) {
         (Some((file, bline)), true) => {
             let line = bline + count_newlines(&list_str[..body_elem.start()]);
-            interp.eval_located_body(file.clone(), line, &body)
+            if compiled {
+                interp.eval_shared_located_body(&body, line)
+            } else {
+                interp.eval_located_body(file.clone(), line, &body)
+            }
         }
         _ => interp.eval_unlocated_body(&body),
     };

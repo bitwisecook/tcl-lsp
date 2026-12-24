@@ -21,7 +21,6 @@
 use std::rc::Rc;
 
 use tcl_cmd_core::ensemble::EnsembleToken;
-use tcl_registry::commands::tcl::dict_ensemble_map;
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::{Code, Completion, FatalTail};
 
@@ -75,17 +74,7 @@ pub(crate) fn register(vm: &mut Vm) {
         def,
         "::dict".to_owned(),
         "dict",
-        |def, release| {
-            def.map = dict_ensemble_map(release)
-                .iter()
-                .map(|&(sub, target)| {
-                    (
-                        sub.to_owned(),
-                        vec![Value::string(target.trim_start_matches("::"))],
-                    )
-                })
-                .collect();
-        },
+        crate::cmd_ensemble::set_shipped_map,
     ));
     vm.register_namespace_ensemble("dict", &token);
 }
@@ -98,8 +87,8 @@ type DictPathFrame = (StringPairs, String, Option<usize>);
 /// `rename`, rather than reconstructing `dict <subcommand>`.
 fn member_op(vm: &mut Vm, sub: &str, args: &[Value]) -> Completion<Value> {
     let invoked = vm
-        .invoked_usage(args)
-        .unwrap_or_else(|| format!("::tcl::dict::{sub}"));
+        .invoked_name()
+        .map_or_else(|| format!("::tcl::dict::{sub}"), str::to_owned);
     dict_op(vm, sub, args, &invoked)
 }
 
@@ -363,6 +352,9 @@ fn dict_op(vm: &mut Vm, sub: &str, rest: &[Value], invoked: &str) -> Completion<
             let [varname, key, amt @ ..] = rest else {
                 return mutation_wrong_args(vm, invoked, "key ?increment?");
             };
+            if amt.len() > 1 {
+                return mutation_wrong_args(vm, invoked, "key ?increment?");
+            }
             // The same tower addition `incr` uses (`value_ops::int_add`): a sum
             // past `i64` promotes to `i128` and past that to an
             // arbitrary-precision bignum, matching tclsh ( —

@@ -153,15 +153,8 @@ pub fn select_subcommand<T: AsRef<[u8]>>(
             .position(|sub| sub.as_ref() == OPTIONS_8_4[name].as_bytes())
             .ok_or_else(|| CmdError::new(format!("bad option \"{}\"", OPTIONS_8_4[name])));
     }
-    crate::ensemble::resolve_subcommand(subs, word, true).ok_or_else(|| {
-        let message =
-            crate::ensemble::unknown_subcommand_message(subs, word, true, b"::tcl::string");
-        let word = String::from_utf8_lossy(word);
-        CmdError::with_error_code(
-            String::from_utf8_lossy(&message).into_owned(),
-            tcl_syntax::list::join_list(["TCL", "LOOKUP", "SUBCOMMAND", word.as_ref()]),
-        )
-    })
+    crate::ensemble::resolve_subcommand(subs, word, true)
+        .ok_or_else(|| crate::ensemble::shipped_subcommand_error("string", subs, word, release))
 }
 
 /// `string index str charIndex` — the one-character string at `idx`, or empty
