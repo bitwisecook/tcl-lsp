@@ -64,6 +64,10 @@ pub struct BlockId(pub u32);
 
 // Terminators
 
+/// The condition text of a `foreach` header or latch: whether an element is
+/// left. It is no Tcl expression, and its span is the whole command.
+pub(crate) const FOREACH_HAS_NEXT: &str = "<foreach_has_next>";
+
 /// How control leaves a basic block.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Terminator {
