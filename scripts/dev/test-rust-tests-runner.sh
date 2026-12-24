@@ -293,13 +293,9 @@ END {
     # Tank compiles through mbx and hosted shards through sccache, never both.
     hosted_only = " && env.RUNNER_MODE != '\''tank'\''"
     tank_only = " && env.RUNNER_MODE == '\''tank'\''"
-    mbx = step(shard_job, "name", "Set up mbx on Tank")
-    need(mbx >= 0 && values[shard_job ".steps." mbx ".uses"] ~ /^jdx\/mr-boxington-action@[0-9a-f]+$/ && values[shard_job ".steps." mbx ".with.version"] == "2.5.1", "Tank mbx must be pinned")
-    need(values[shard_job ".steps." mbx ".with.backend"] == "local" && values[shard_job ".steps." mbx ".with.empty-volume-fallback"] == "false", "Tank mbx must never use a remote or Actions cache")
-    need(values[shard_job ".steps." mbx ".if"] == active tank_only " && !startsWith(github.ref, '\''refs/tags/'\'') && vars.MBX_DISABLE != '\''1'\''" && values[shard_job ".steps." mbx ".continue-on-error"] == "true", "mbx setup must be Tank-only, off for tags, switchable, and non-fatal")
     mbx_enable = step(shard_job, "name", "Enable mbx on Tank when available")
-    need(mbx_enable > mbx && target_step > mbx_enable && values[shard_job ".steps." mbx_enable ".if"] == active tank_only && values[shard_job ".steps." mbx_enable ".run"] == "bash scripts/dev/enable-tank-mbx.sh", "mbx must be decided before the Tank target is chosen")
-    need(values[shard_job ".steps." mbx_enable ".env.MBX_OFF"] == "${{ vars.MBX_DISABLE }}" && values[shard_job ".steps." mbx_enable ".env.MBX_SETUP_OUTCOME"] == "${{ steps.mbx.outcome }}", "the mbx decision must see the switch and the setup outcome")
+    need(mbx_enable >= 0 && target_step > mbx_enable && values[shard_job ".steps." mbx_enable ".if"] == active tank_only && values[shard_job ".steps." mbx_enable ".run"] == "bash scripts/dev/enable-tank-mbx.sh", "mbx must be decided before the Tank target is chosen")
+    need(values[shard_job ".steps." mbx_enable ".env.MBX_OFF"] == "${{ vars.MBX_DISABLE }}", "the mbx decision must see the switch")
     contains(shard_job ".steps." target_step ".run", "TCL_LSP_TANK_TARGET_SUFFIX", "a plain build must not reuse the target directory mbx filled")
     need(!nodes[shard_job ".permissions.id-token"], "the test job must not hold an OIDC token")
     sccache = step(shard_job, "name", "Set up sccache")
@@ -443,23 +439,42 @@ printf '#!/bin/sh\nexit 0\n' >"$TCL_LSP_TANK_MBX_SHIMS/cargo"
 chmod +x "$TCL_LSP_TANK_MBX_SHIMS/cargo"
 EOF
 sed 's/test "$1" = 30s/test "$1" = 60s/' "$tmp/timeout" >"$tmp/timeout60"
+cat >"$tmp/curl" <<'EOF'
+#!/bin/sh
+set -eu
+echo download >>"$MBX_DOWNLOADS"
+case "$MBX_SCENARIO" in
+    offline) exit 56 ;;
+    tampered) source=$0 ;;
+    *) source=$MBX_ARCHIVE ;;
+esac
+while [ "$1" != -o ]; do shift; done
+cp "$source" "$2"
+EOF
 mkdir -p "$tmp/mbx-bin"
-mv "$tmp/mbx" "$tmp/mbx-bin/mbx"
+chmod +x "$tmp/mbx"
+tar -czf "$tmp/mbx.tar.gz" -C "$tmp" mbx
+rm "$tmp/mbx"
+mbx_sha256=$({ sha256sum "$tmp/mbx.tar.gz" 2>/dev/null || shasum -a 256 "$tmp/mbx.tar.gz"; } | cut -d' ' -f1)
 mv "$tmp/timeout60" "$tmp/mbx-bin/timeout"
-chmod +x "$tmp/mbx-bin/mbx" "$tmp/mbx-bin/timeout"
-for scenario in push pull_request dispatch broken setup-failed off tag unwritable; do
+mv "$tmp/curl" "$tmp/mbx-bin/curl"
+chmod +x "$tmp/mbx-bin/curl" "$tmp/mbx-bin/timeout"
+: >"$tmp/downloads"
+for scenario in push pull_request dispatch broken offline tampered off tag unwritable; do
     : >"$tmp/github-env"
     : >"$tmp/github-path"
-    event=push ref=refs/heads/rust type=branch outcome=success off='' root=$tmp/mbx-store
+    event=push ref=refs/heads/rust type=branch off='' root=$tmp/mbx-store tools=$tmp/tools
     case "$scenario" in
         pull_request) event=pull_request ref=refs/pull/1/merge ;;
         dispatch) event=workflow_dispatch ;;
-        setup-failed) outcome=failure ;;
+        offline | tampered) tools=$tmp/tools-$scenario ;;
         off) off=1 ;;
         tag) ref=refs/tags/v0.0.0 type=tag ;;
         unwritable) root=/dev/null/mbx ;;
     esac
-    PATH="$tmp/mbx-bin:$PATH" MBX_SCENARIO=$scenario MBX_SETUP_OUTCOME=$outcome MBX_OFF=$off \
+    PATH="$tmp/mbx-bin:$PATH" MBX_SCENARIO=$scenario MBX_OFF=$off \
+        MBX_ARCHIVE="$tmp/mbx.tar.gz" MBX_DOWNLOADS="$tmp/downloads" RUNNER_TEMP="$tmp/run-$scenario" \
+        TCL_LSP_TANK_MBX_TOOLS=$tools TCL_LSP_TANK_MBX_SHA256=$mbx_sha256 \
         GITHUB_EVENT_NAME=$event GITHUB_REF=$ref GITHUB_REF_TYPE=$type \
         GITHUB_ENV="$tmp/github-env" GITHUB_PATH="$tmp/github-path" \
         TCL_LSP_TANK_MBX_ROOT=$root TCL_LSP_TANK_MBX_SHIMS="$tmp/shims-$scenario" \
@@ -480,6 +495,9 @@ for scenario in push pull_request dispatch broken setup-failed off tag unwritabl
             [ ! -s "$tmp/github-path" ]
     fi || { echo "enable-tank-mbx: wrong decision for $scenario" >&2; exit 1; }
 done
+# One download for the first run, none while the kept archive is intact, and
+# one for each of the two failures.
+[ "$(wc -l <"$tmp/downloads")" -eq 3 ] || { echo "enable-tank-mbx: the kept archive was not reused" >&2; exit 1; }
 
 cat >"$tmp/gh" <<'EOF'
 #!/bin/sh

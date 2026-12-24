@@ -1386,25 +1386,14 @@ jobs:
 
       # Tank uses mr boxington (mbx) instead of sccache: it keeps rustc's
       # incremental state and one compiler pool on the host's own cache disk.
-      # `backend: local` never touches a remote or the Actions cache. To build
+      # The script pins the release by checksum and uses no remote cache. To build
       # without it, set the repository variable MBX_DISABLE to 1 and rerun the
       # job; tags always build without it.
-      - name: Set up mbx on Tank
-        id: mbx
-        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank') && env.RUNNER_MODE == 'tank' && !startsWith(github.ref, 'refs/tags/') && vars.MBX_DISABLE != '1'
-        continue-on-error: true
-        uses: jdx/mr-boxington-action@fa2438baea736deb5fc7c78eb80d1d1625f34bed # v1.10.2
-        with:
-          backend: local
-          version: 2.5.1
-          empty-volume-fallback: "false"
-
       - name: Enable mbx on Tank when available
         if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank') && env.RUNNER_MODE == 'tank'
         shell: bash
         env:
           MBX_OFF: ${{ vars.MBX_DISABLE }}
-          MBX_SETUP_OUTCOME: ${{ steps.mbx.outcome }}
         run: bash scripts/dev/enable-tank-mbx.sh
 
       # Tank is serialised by the job-level concurrency group, so this target

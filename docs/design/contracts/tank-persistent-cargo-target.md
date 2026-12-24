@@ -63,6 +63,8 @@ setup leaves plain Cargo and a warning, and never changes the test result.
   holds no OIDC token, because release signing trusts that token.
 - mbx looks a result up by the contents of its inputs, the compiler and the
   flags, not by time.
+- The script downloads one mbx release, pinned by checksum, and keeps the
+  archive on the runner, so later runs need no network for it.
 - To build without it, set the repository variable `MBX_DISABLE` to `1` and
   rerun the job. Tags always build without it.
 - A build without mbx adds `-plain` to the registration, so it has a target

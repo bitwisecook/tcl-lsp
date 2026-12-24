@@ -13,8 +13,33 @@
 
 set -euo pipefail
 
+MBX_VERSION=2.5.1
+MBX_SHA256=${TCL_LSP_TANK_MBX_SHA256:-c5251eafab3ca19d00d87649a7948b38365a346b7531930b1b47ed9abf416f4b}
+MBX_URL=https://github.com/jdx/mr-boxington/releases/download/v$MBX_VERSION/mbx-x86_64-unknown-linux-gnu.tar.gz
+
+TOOLS=${TCL_LSP_TANK_MBX_TOOLS:-$HOME/.cache/tcl-lsp/tools}
 CACHE_ROOT=${TCL_LSP_TANK_MBX_ROOT:-/srv/build-cache/mbx}
 SHIMS=${TCL_LSP_TANK_MBX_SHIMS:-${XDG_DATA_HOME:-$HOME/.local/share}/mbx/bin}
+
+sha256() {
+    if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi |
+        cut -d' ' -f1
+}
+
+# The runner keeps the release archive, so a run needs the network only for a
+# new version. The checksum is compared on every run, and each run unpacks a
+# copy of its own.
+install_mbx() {
+    local archive=$TOOLS/mbx-$MBX_VERSION.tar.gz
+    if [ ! -f "$archive" ] || [ "$(sha256 "$archive")" != "$MBX_SHA256" ]; then
+        mkdir -p "$TOOLS" || return 1
+        curl -fsSL --retry 5 --retry-all-errors --connect-timeout 10 --max-time 120 \
+            -o "$archive.part" "$MBX_URL" || return 1
+        [ "$(sha256 "$archive.part")" = "$MBX_SHA256" ] || return 1
+        mv -f "$archive.part" "$archive" || return 1
+    fi
+    mkdir -p "$BIN" && tar -xzf "$archive" -C "$BIN" mbx
+}
 
 plain() {
     echo "$1"
@@ -24,7 +49,10 @@ plain() {
 
 [ "${MBX_OFF:-}" != 1 ] || plain 'mbx is switched off (repository variable MBX_DISABLE=1); building with plain Cargo'
 [ "${GITHUB_REF_TYPE:-}" != tag ] || plain 'tag build; building with plain Cargo'
-[ "${MBX_SETUP_OUTCOME:-}" = success ] || plain '::warning::mbx setup failed; continuing with plain Cargo'
+
+BIN=${RUNNER_TEMP:?RUNNER_TEMP must be set}/mbx-$MBX_VERSION
+install_mbx || plain "::warning::mbx $MBX_VERSION could not be installed; continuing with plain Cargo"
+export PATH="$BIN:$PATH"
 
 # Only a push to the default branch writes the store that later pushes read.
 # Everything else, pull requests included, has a store of its own.
@@ -44,5 +72,5 @@ if ! timeout 60s mbx setup --yes >/dev/null 2>&1 ||
 fi
 
 printf 'MBX_CACHE_DIR=%s\nMBX_REMOTE_URL=\nMBX_GC_MAX_TOTAL_SIZE=60GiB\n' "$store" >> "$GITHUB_ENV"
-printf '%s\n' "$SHIMS" >> "$GITHUB_PATH"
+printf '%s\n' "$BIN" "$SHIMS" >> "$GITHUB_PATH"
 echo "mbx enabled with the store $store"
