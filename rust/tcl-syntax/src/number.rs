@@ -261,6 +261,15 @@ pub fn set_runtime_print(format: DoubleFormat) {
     ambient::set_print(format);
 }
 
+/// The precision this thread's runtime prints at, as `tcl_precision` holds it.
+#[must_use]
+pub fn runtime_precision() -> u8 {
+    match ambient::print() {
+        DoubleFormat::Shortest => 0,
+        DoubleFormat::Printf(precision) | DoubleFormat::Significant(precision) => precision,
+    }
+}
+
 /// A double's string rep under the runtime's print format (see
 /// [`set_runtime_print`]): `Tcl_PrintDouble`, so `%.12g` under Tcl 8.4 and
 /// the shortest round-trip from 8.5 at the default precision.

@@ -425,6 +425,18 @@ pub(crate) fn cache_double_rep(obj: *mut TclObj, value: f64) {
     }
 }
 
+/// The bytes `obj` prints to, for a host. `tclsh` reads no command's result, so
+/// a double that has not been printed keeps no digits from this either.
+pub(crate) fn peek_bytes(obj: *mut TclObj) -> Vec<u8> {
+    if obj_type_ptr(obj) != &TCL_DOUBLE_TYPE || has_string_rep(obj) {
+        return bytes_of(obj);
+    }
+    let copy = new_double_obj(double_of(obj));
+    let bytes = bytes_of(copy);
+    crate::interp::drop_fresh(copy);
+    bytes
+}
+
 /// Keep what the digits a double `obj` printed to read back as
 /// ([`tcl_syntax::number::double_read_back`]), as C's next numeric read
 /// parses them once a character read has converted it to a string.

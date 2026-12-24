@@ -1,0 +1,402 @@
+==== 8.4 file ====
+info exists tcl_precision: 0 1
+set tcl_precision: 0 12
+info globals tcl_prec*: 0 tcl_precision
+set tcl_precision 5: 0 5
+set tcl_precision: 0 5
+expr {1/$::three}: 0 0.33333
+set tcl_precision 17: 0 17
+set tcl_precision: 0 17
+expr {1/$::three}: 0 0.33333333333333331
+set tcl_precision 1: 0 1
+set tcl_precision: 0 1
+expr {1/$::three}: 0 0.3
+set tcl_precision 0: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 1
+expr {1/$::three}: 0 0.3
+set tcl_precision 18: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 1
+expr {1/$::three}: 0 0.3
+set tcl_precision -1: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 1
+expr {1/$::three}: 0 0.3
+set tcl_precision x: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 1
+expr {1/$::three}: 0 0.3
+set tcl_precision {}: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 1
+expr {1/$::three}: 0 0.3
+set tcl_precision 010: 0 010
+set tcl_precision: 0 10
+expr {1/$::three}: 0 0.3333333333
+set tcl_precision { 6}: 0  6
+set tcl_precision: 0 6
+expr {1/$::three}: 0 0.333333
+set tcl_precision 0x8: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 6
+expr {1/$::three}: 0 0.333333
+set tcl_precision 1.0: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 6
+expr {1/$::three}: 0 0.333333
+set tcl_precision 4: 0 4
+unset tcl_precision: 0 
+info exists tcl_precision: 0 1
+expr {1/$::three}: 0 0.3333
+p: 0 0.3333333
+q: 0 8 0.33333333
+r: 0 9 0.333333333
+s: 0 0.333333333
+incr tcl_precision: 0 10
+append tcl_precision 7: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision 6; interp create k; list [k eval {expr {1/[set ::three 3.0]}}] [expr {1/$::three}]: 0 0.333333 0.333333
+k eval {set tcl_precision}: 0 6
+k eval {set tcl_precision 11}: 0 11
+expr {1/$::three}: 0 0.33333333333
+interp create -safe z; z eval {set tcl_precision}: 0 11
+z eval {set tcl_precision 3}: 1 can't set "tcl_precision": can't modify precision from a safe interpreter
+trace info variable tcl_precision: 0 
+trace add variable tcl_precision {read write} t: 0 
+t tcl_precision {} write 12
+set tcl_precision 12: 0 12
+t tcl_precision {} write x
+set tcl_precision x: 1 can't set "tcl_precision": improper value for precision
+==== 8.4 stdin ====
+info exists tcl_precision: 0 1
+set tcl_precision: 0 12
+info globals tcl_prec*: 0 tcl_precision
+set tcl_precision 5: 0 5
+set tcl_precision: 0 5
+expr {1/$::three}: 0 0.33333
+set tcl_precision 17: 0 17
+set tcl_precision: 0 17
+expr {1/$::three}: 0 0.33333333333333331
+set tcl_precision 1: 0 1
+set tcl_precision: 0 1
+expr {1/$::three}: 0 0.3
+set tcl_precision 0: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 1
+expr {1/$::three}: 0 0.3
+set tcl_precision 18: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 1
+expr {1/$::three}: 0 0.3
+set tcl_precision -1: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 1
+expr {1/$::three}: 0 0.3
+set tcl_precision x: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 1
+expr {1/$::three}: 0 0.3
+set tcl_precision {}: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 1
+expr {1/$::three}: 0 0.3
+set tcl_precision 010: 0 010
+set tcl_precision: 0 10
+expr {1/$::three}: 0 0.3333333333
+set tcl_precision { 6}: 0  6
+set tcl_precision: 0 6
+expr {1/$::three}: 0 0.333333
+set tcl_precision 0x8: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 6
+expr {1/$::three}: 0 0.333333
+set tcl_precision 1.0: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 6
+expr {1/$::three}: 0 0.333333
+set tcl_precision 4: 0 4
+unset tcl_precision: 0 
+info exists tcl_precision: 0 1
+expr {1/$::three}: 0 0.3333
+p: 0 0.3333333
+q: 0 8 0.33333333
+r: 0 9 0.333333333
+s: 0 0.333333333
+incr tcl_precision: 0 10
+append tcl_precision 7: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision 6; interp create k; list [k eval {expr {1/[set ::three 3.0]}}] [expr {1/$::three}]: 0 0.333333 0.333333
+k eval {set tcl_precision}: 0 6
+k eval {set tcl_precision 11}: 0 11
+expr {1/$::three}: 0 0.33333333333
+interp create -safe z; z eval {set tcl_precision}: 0 11
+z eval {set tcl_precision 3}: 1 can't set "tcl_precision": can't modify precision from a safe interpreter
+trace info variable tcl_precision: 0 
+trace add variable tcl_precision {read write} t: 0 
+t tcl_precision {} write 12
+set tcl_precision 12: 0 12
+t tcl_precision {} write x
+set tcl_precision x: 1 can't set "tcl_precision": improper value for precision
+==== 8.5 file ====
+info exists tcl_precision: 0 1
+set tcl_precision: 0 0
+info globals tcl_prec*: 0 tcl_precision
+set tcl_precision 5: 0 5
+set tcl_precision: 0 5
+expr {1/$::three}: 0 0.33333
+set tcl_precision 17: 0 17
+set tcl_precision: 0 17
+expr {1/$::three}: 0 0.33333333333333331
+set tcl_precision 1: 0 1
+set tcl_precision: 0 1
+expr {1/$::three}: 0 0.3
+set tcl_precision 0: 0 0
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision 18: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision -1: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision x: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision {}: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision 010: 0 010
+set tcl_precision: 0 8
+expr {1/$::three}: 0 0.33333333
+set tcl_precision { 6}: 0  6
+set tcl_precision: 0 6
+expr {1/$::three}: 0 0.333333
+set tcl_precision 0x8: 0 0x8
+set tcl_precision: 0 8
+expr {1/$::three}: 0 0.33333333
+set tcl_precision 1.0: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 8
+expr {1/$::three}: 0 0.33333333
+set tcl_precision 4: 0 4
+unset tcl_precision: 0 
+info exists tcl_precision: 0 1
+expr {1/$::three}: 0 0.3333
+p: 0 0.3333333
+q: 0 8 0.33333333
+r: 0 9 0.333333333
+s: 0 0.333333333
+incr tcl_precision: 0 10
+append tcl_precision 7: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision 6; interp create k; list [k eval {expr {1/[set ::three 3.0]}}] [expr {1/$::three}]: 0 0.333333 0.333333
+k eval {set tcl_precision}: 0 6
+k eval {set tcl_precision 11}: 0 11
+expr {1/$::three}: 0 0.33333333333
+interp create -safe z; z eval {set tcl_precision}: 0 11
+z eval {set tcl_precision 3}: 1 can't set "tcl_precision": can't modify precision from a safe interpreter
+trace info variable tcl_precision: 0 
+trace add variable tcl_precision {read write} t: 0 
+t tcl_precision {} write 12
+set tcl_precision 12: 0 12
+t tcl_precision {} write x
+set tcl_precision x: 1 can't set "tcl_precision": improper value for precision
+==== 8.5 stdin ====
+info exists tcl_precision: 0 1
+set tcl_precision: 0 0
+info globals tcl_prec*: 0 tcl_precision
+set tcl_precision 5: 0 5
+set tcl_precision: 0 5
+expr {1/$::three}: 0 0.33333
+set tcl_precision 17: 0 17
+set tcl_precision: 0 17
+expr {1/$::three}: 0 0.33333333333333331
+set tcl_precision 1: 0 1
+set tcl_precision: 0 1
+expr {1/$::three}: 0 0.3
+set tcl_precision 0: 0 0
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision 18: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision -1: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision x: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision {}: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision 010: 0 010
+set tcl_precision: 0 8
+expr {1/$::three}: 0 0.33333333
+set tcl_precision { 6}: 0  6
+set tcl_precision: 0 6
+expr {1/$::three}: 0 0.333333
+set tcl_precision 0x8: 0 0x8
+set tcl_precision: 0 8
+expr {1/$::three}: 0 0.33333333
+set tcl_precision 1.0: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 8
+expr {1/$::three}: 0 0.33333333
+set tcl_precision 4: 0 4
+unset tcl_precision: 0 
+info exists tcl_precision: 0 1
+expr {1/$::three}: 0 0.3333
+p: 0 0.3333333
+q: 0 8 0.33333333
+r: 0 9 0.333333333
+s: 0 0.333333333
+incr tcl_precision: 0 10
+append tcl_precision 7: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision 6; interp create k; list [k eval {expr {1/[set ::three 3.0]}}] [expr {1/$::three}]: 0 0.333333 0.333333
+k eval {set tcl_precision}: 0 6
+k eval {set tcl_precision 11}: 0 11
+expr {1/$::three}: 0 0.33333333333
+interp create -safe z; z eval {set tcl_precision}: 0 11
+z eval {set tcl_precision 3}: 1 can't set "tcl_precision": can't modify precision from a safe interpreter
+trace info variable tcl_precision: 0 
+trace add variable tcl_precision {read write} t: 0 
+t tcl_precision {} write 12
+set tcl_precision 12: 0 12
+t tcl_precision {} write x
+set tcl_precision x: 1 can't set "tcl_precision": improper value for precision
+==== 8.6 file ====
+info exists tcl_precision: 0 1
+set tcl_precision: 0 0
+info globals tcl_prec*: 0 tcl_precision
+set tcl_precision 5: 0 5
+set tcl_precision: 0 5
+expr {1/$::three}: 0 0.33333
+set tcl_precision 17: 0 17
+set tcl_precision: 0 17
+expr {1/$::three}: 0 0.33333333333333331
+set tcl_precision 1: 0 1
+set tcl_precision: 0 1
+expr {1/$::three}: 0 0.3
+set tcl_precision 0: 0 0
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision 18: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision -1: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision x: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision {}: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision 010: 0 010
+set tcl_precision: 0 8
+expr {1/$::three}: 0 0.33333333
+set tcl_precision { 6}: 0  6
+set tcl_precision: 0 6
+expr {1/$::three}: 0 0.333333
+set tcl_precision 0x8: 0 0x8
+set tcl_precision: 0 8
+expr {1/$::three}: 0 0.33333333
+set tcl_precision 1.0: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 8
+expr {1/$::three}: 0 0.33333333
+set tcl_precision 4: 0 4
+unset tcl_precision: 0 
+info exists tcl_precision: 0 1
+expr {1/$::three}: 0 0.3333
+p: 0 0.3333333
+q: 0 8 0.33333333
+r: 0 9 0.333333333
+s: 0 0.333333333
+incr tcl_precision: 0 10
+append tcl_precision 7: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision 6; interp create k; list [k eval {expr {1/[set ::three 3.0]}}] [expr {1/$::three}]: 0 0.333333 0.333333
+k eval {set tcl_precision}: 0 6
+k eval {set tcl_precision 11}: 0 11
+expr {1/$::three}: 0 0.33333333333
+interp create -safe z; z eval {set tcl_precision}: 0 11
+z eval {set tcl_precision 3}: 1 can't set "tcl_precision": can't modify precision from a safe interpreter
+trace info variable tcl_precision: 0 
+trace add variable tcl_precision {read write} t: 0 
+t tcl_precision {} write 12
+set tcl_precision 12: 0 12
+t tcl_precision {} write x
+set tcl_precision x: 1 can't set "tcl_precision": improper value for precision
+t ::tcl_precision {} write 5
+coroutine c apply {{} {set ::tcl_precision 5; yield [expr {1/$::three}]; expr {1/$::three}}}: 0 0.33333
+expr {1/$::three}: 0 0.33333
+t tcl_precision {} write 10
+set tcl_precision 10; c: 0 0.3333333333
+==== 8.6 stdin ====
+info exists tcl_precision: 0 1
+set tcl_precision: 0 0
+info globals tcl_prec*: 0 tcl_precision
+set tcl_precision 5: 0 5
+set tcl_precision: 0 5
+expr {1/$::three}: 0 0.33333
+set tcl_precision 17: 0 17
+set tcl_precision: 0 17
+expr {1/$::three}: 0 0.33333333333333331
+set tcl_precision 1: 0 1
+set tcl_precision: 0 1
+expr {1/$::three}: 0 0.3
+set tcl_precision 0: 0 0
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision 18: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision -1: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision x: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision {}: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 0
+expr {1/$::three}: 0 0.3333333333333333
+set tcl_precision 010: 0 010
+set tcl_precision: 0 8
+expr {1/$::three}: 0 0.33333333
+set tcl_precision { 6}: 0  6
+set tcl_precision: 0 6
+expr {1/$::three}: 0 0.333333
+set tcl_precision 0x8: 0 0x8
+set tcl_precision: 0 8
+expr {1/$::three}: 0 0.33333333
+set tcl_precision 1.0: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision: 0 8
+expr {1/$::three}: 0 0.33333333
+set tcl_precision 4: 0 4
+unset tcl_precision: 0 
+info exists tcl_precision: 0 1
+expr {1/$::three}: 0 0.3333
+p: 0 0.3333333
+q: 0 8 0.33333333
+r: 0 9 0.333333333
+s: 0 0.333333333
+incr tcl_precision: 0 10
+append tcl_precision 7: 1 can't set "tcl_precision": improper value for precision
+set tcl_precision 6; interp create k; list [k eval {expr {1/[set ::three 3.0]}}] [expr {1/$::three}]: 0 0.333333 0.333333
+k eval {set tcl_precision}: 0 6
+k eval {set tcl_precision 11}: 0 11
+expr {1/$::three}: 0 0.33333333333
+interp create -safe z; z eval {set tcl_precision}: 0 11
+z eval {set tcl_precision 3}: 1 can't set "tcl_precision": can't modify precision from a safe interpreter
+trace info variable tcl_precision: 0 
+trace add variable tcl_precision {read write} t: 0 
+t tcl_precision {} write 12
+set tcl_precision 12: 0 12
+t tcl_precision {} write x
+set tcl_precision x: 1 can't set "tcl_precision": improper value for precision
+t ::tcl_precision {} write 5
+coroutine c apply {{} {set ::tcl_precision 5; yield [expr {1/$::three}]; expr {1/$::three}}}: 0 0.33333
+expr {1/$::three}: 0 0.33333
+t tcl_precision {} write 10
+set tcl_precision 10; c: 0 0.3333333333
+==== 9.0 file ====
+info exists tcl_precision: 0 0
+set tcl_precision: 1 can't read "tcl_precision": no such variable
+set tcl_precision 5: 0 5
+expr {1/$::three}: 0 0.3333333333333333
+==== 9.0 stdin ====
+info exists tcl_precision: 0 0
+set tcl_precision: 1 can't read "tcl_precision": no such variable
+set tcl_precision 5: 0 5
+expr {1/$::three}: 0 0.3333333333333333
+==== 9.1 file ====
+info exists tcl_precision: 0 0
+set tcl_precision: 1 can't read "tcl_precision": no such variable
+set tcl_precision 5: 0 5
+expr {1/$::three}: 0 0.3333333333333333
+==== 9.1 stdin ====
+info exists tcl_precision: 0 0
+set tcl_precision: 1 can't read "tcl_precision": no such variable
+set tcl_precision 5: 0 5
+expr {1/$::three}: 0 0.3333333333333333

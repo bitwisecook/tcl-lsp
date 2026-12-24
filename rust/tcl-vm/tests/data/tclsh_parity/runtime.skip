@@ -8,8 +8,7 @@ variable_error_codes
 interp_lookup_error_codes
 # Traced reads: the WASM runtime sets no C errorCode for a read its traces leave without a value (#2342).
 traced_read_miss
-# tcl_precision: the WASM runtime prints every double at the release's default
-# precision, and its foreach reads the list's string without converting it.
+# List reads: the WASM runtime's foreach reads the list's string without converting it.
 double_string_reread_precision
 # The WASM runtime stops at 128 nested native evaluations, which 30 nested method calls
 # pass (#3530).

@@ -294,6 +294,8 @@ pub struct TraceTable {
     /// different local name (`upvar #0 env e`). Until then only a spelling
     /// whose tail is `env` can reach the global `env` array.
     pub env_aliased: bool,
+    /// [`Self::env_aliased`] for the global `tcl_precision`.
+    pub precision_aliased: bool,
 }
 
 impl TraceTable {

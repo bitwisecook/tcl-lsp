@@ -3520,6 +3520,7 @@ impl Interp {
         let (base, _) = crate::frame::split_array_ref(name);
         let home = self.trace_identity(&base);
         self.env_trace_reaches(&home)
+            || self.precision_trace_reaches(&home)
             || self
                 .traces
                 .borrow()
@@ -5197,7 +5198,9 @@ impl Interp {
                 && crate::cmd_trace::matches(trace, home, elem, op)
         });
         drop(traces);
-        if !(any || (whole_array && self.env_trace_reaches(home))) {
+        let native =
+            whole_array && (self.env_trace_reaches(home) || self.precision_trace_reaches(home));
+        if !(any || native) {
             return false;
         }
         // C aborts the chain on the first callback error for every op *except*
@@ -5278,6 +5281,14 @@ impl Interp {
                 self.var_trace_failed(op, reported, access);
                 errored = true;
                 break 'groups;
+            }
+            if whole_array_group && elem.is_none() && self.precision_trace_reaches(home) {
+                if let Some(refused) = self.run_precision_trace(op) {
+                    self.error(refused);
+                    self.var_trace_failed(op, reported, access);
+                    errored = true;
+                    break 'groups;
+                }
             }
         }
         let popped = self.active_var_trace_scopes.borrow_mut().pop();
@@ -10312,6 +10323,8 @@ impl Interp {
             self.interp_counter.set(self.interp_counter.get() + 1);
             n.into_bytes()
         });
+        // The precision is the thread's, which a new interpreter leaves alone.
+        let numbers = tcl_syntax::number::runtime_numbers();
         let mut child = Interp::with_host_and_events(self.host(), Rc::clone(&self.events));
         *child.parent.borrow_mut() = Rc::downgrade(&self.0);
         // A child interpreter is another interpreter of the *same* Tcl build,
@@ -10326,6 +10339,7 @@ impl Interp {
         // context it is pinned to, so the identity it states is its parent's.
         let pin = self.0.pin.borrow().clone();
         child.install_pin(pin);
+        tcl_syntax::number::restore_runtime_numbers(numbers);
         child
             .channels
             .borrow_mut()
