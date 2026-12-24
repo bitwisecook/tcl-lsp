@@ -482,13 +482,11 @@ fn array_for(
         if let Err(e) = interp.var_set(&vvar, value) {
             return crate::builtins::var_error(interp, &vvar, e);
         }
-        match interp.eval_control_body(body) {
+        match interp.eval_compiled_control_body(body, false) {
             Code::Ok | Code::Continue => {}
             Code::Break => break,
             Code::Error => {
-                if !interp.in_proc() {
-                    interp.append_body_frame(b"array for");
-                }
+                interp.append_body_frame(b"array for");
                 return Code::Error;
             }
             other => return other,

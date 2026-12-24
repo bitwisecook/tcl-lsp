@@ -238,21 +238,39 @@ fn alias_wrappers_begin_a_fresh_completion_option_scope() {
 }
 
 #[test]
-fn interleaved_coroutines_keep_array_operation_targets_with_their_flow() {
+fn a_read_callback_cannot_suspend_the_array_operation() {
     let sheet = r#"
 proc Y {n1 n2 op} {yield $n1}
 array set A {x A}
-array set B {x B}
 trace add variable A(x) read Y
-trace add variable B(x) read Y
-set ya [coroutine ca apply {{} {array get ::A}}]
-set yb [coroutine cb apply {{} {array get ::B}}]
-set ra [ca]
-set rb [cb]
-list $ya $yb $ra $rb
+set out [list [coroutine ca apply {{} {array get ::A}}] [info commands ca]]
+lappend out [catch {coroutine ca apply {{} {set ::A(x)}}} message] $message
 "#;
+    let expected = "{} {} 1 {can't read \"::A(x)\": cannot yield: C stack busy}";
 
-    assert_eq!(runtime_result(sheet), "::A ::B {x A} {x B}");
+    assert_eq!(runtime_result(sheet), expected);
+    if let Some(oracle) = tcl_9_0_5().and_then(|tree| oracle_result(&tree, sheet)) {
+        assert_eq!(oracle, expected);
+    }
+}
+
+#[test]
+fn coroutines_a_read_callback_resumes_keep_their_own_array_operation_targets() {
+    let sheet = r#"
+proc R {n1 n2 op} {lappend ::out [cb]}
+array set A {x A y A2}
+array set B {x B}
+trace add variable A(x) read R
+set out {}
+coroutine cb apply {{} {yield; while 1 {yield [array get ::B]}}}
+lappend out [lsort [array get ::A]] [coroutine ca apply {{} {lsort [array get ::A]}}]
+"#;
+    let expected = "{x B} {x B} {A A2 x y} {A A2 x y}";
+
+    assert_eq!(runtime_result(sheet), expected);
+    if let Some(oracle) = tcl_9_0_5().and_then(|tree| oracle_result(&tree, sheet)) {
+        assert_eq!(oracle, expected);
+    }
 }
 
 #[test]

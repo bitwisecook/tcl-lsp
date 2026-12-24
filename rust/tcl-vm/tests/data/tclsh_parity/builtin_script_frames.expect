@@ -1,0 +1,1156 @@
+==== 8.4 file ====
+x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"time {if 1 {error x}}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+in
+    while executing
+"error in"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+syntax error in expression "1+a": variable references require preceding $
+    while executing
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval {} {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval k {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"k eval {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "string length string"
+    while executing
+"string length 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+-compare command returned non-integer result
+    while executing
+"lsort -command {list} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+==== 8.4 stdin ====
+x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"time {if 1 {error x}}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+in
+    while executing
+"error in"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+syntax error in expression "1+a": variable references require preceding $
+    while executing
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval {} {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval k {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"k eval {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "string length string"
+    while executing
+"string length 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+-compare command returned non-integer result
+    while executing
+"lsort -command {list} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+==== 8.5 file ====
+x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"time {if 1 {error x}}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+in
+    while executing
+"error in"
+    invoked from within
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+invalid bareword "a"
+in expression "1+a";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "1+a")
+    invoked from within
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval {} {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval k {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"k eval {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "string length string"
+    while executing
+"string length 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+-compare command returned non-integer result
+    while executing
+"lsort -command {list} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "error message ?errorInfo? ?errorCode?"
+    while executing
+"error x t {} write"
+    (write trace on "t")
+    invoked from within
+"set t 2"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (lambda term "{a b} {error x}" line 1)
+    invoked from within
+"apply {{a b} {error x}} 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {apply {{a b} {error x}}} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+==== 8.5 stdin ====
+x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"time {if 1 {error x}}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+in
+    while executing
+"error in"
+    invoked from within
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+invalid bareword "a"
+in expression "1+a";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "1+a")
+    invoked from within
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval {} {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval k {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"k eval {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "string length string"
+    while executing
+"string length 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+-compare command returned non-integer result
+    while executing
+"lsort -command {list} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "error message ?errorInfo? ?errorCode?"
+    while executing
+"error x t {} write"
+    (write trace on "t")
+    invoked from within
+"set t 2"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (lambda term "{a b} {error x}" line 1)
+    invoked from within
+"apply {{a b} {error x}} 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {apply {{a b} {error x}}} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+==== 8.6 file ====
+x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"time {if 1 {error x}}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+in
+    while executing
+"error in"
+    invoked from within
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+invalid bareword "a"
+in expression "1+a";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "1+a")
+    invoked from within
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval {} {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval k {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"k eval {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "string length string"
+    while executing
+"string length 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+-compare command returned non-integer result
+    while executing
+"lsort -command {list} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "error message ?errorInfo? ?errorCode?"
+    while executing
+"error x t {} write"
+    (write trace on "t")
+    invoked from within
+"set t 2"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (lambda term "{a b} {error x}" line 1)
+    invoked from within
+"apply {{a b} {error x}} 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {apply {{a b} {error x}}} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+==== 8.6 stdin ====
+x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"time {if 1 {error x}}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+in
+    while executing
+"error in"
+    invoked from within
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+invalid bareword "a"
+in expression "1+a";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "1+a")
+    invoked from within
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval {} {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval k {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"k eval {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "string length string"
+    while executing
+"string length 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+-compare command returned non-integer result
+    while executing
+"lsort -command {list} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "error message ?errorInfo? ?errorCode?"
+    while executing
+"error x t {} write"
+    (write trace on "t")
+    invoked from within
+"set t 2"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (lambda term "{a b} {error x}" line 1)
+    invoked from within
+"apply {{a b} {error x}} 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {apply {{a b} {error x}}} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+==== 9.0 file ====
+x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"time {if 1 {error x}}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+in
+    while executing
+"error in"
+    invoked from within
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+invalid bareword "a"
+in expression "1+a";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "1+a")
+    invoked from within
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval {} {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval k {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"k eval {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "string length string"
+    while executing
+"string length 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+-compare command returned non-integer result
+    while executing
+"lsort -command {list} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "error message ?errorInfo? ?errorCode?"
+    while executing
+"error x t {} write"
+    (write trace on "t")
+    invoked from within
+"set t 2"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (lambda term "{a b} {error x}" line 1)
+    invoked from within
+"apply {{a b} {error x}} 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {apply {{a b} {error x}}} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+a
+    while executing
+"error a"
+    (-command substitution computation script)
+    invoked from within
+"regsub -command a aa {error}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (lambda term "x {error x}" line 1)
+    invoked from within
+"apply {x {error x}} a"
+    (-command substitution computation script)
+    invoked from within
+"regsub -all -command a aa {apply {x {error x}}}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+==== 9.0 stdin ====
+x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"time {if 1 {error x}}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+in
+    while executing
+"error in"
+    invoked from within
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+invalid bareword "a"
+in expression "1+a";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "1+a")
+    invoked from within
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval {} {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval k {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"k eval {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "string length string"
+    while executing
+"string length 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+-compare command returned non-integer result
+    while executing
+"lsort -command {list} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "error message ?errorInfo? ?errorCode?"
+    while executing
+"error x t {} write"
+    (write trace on "t")
+    invoked from within
+"set t 2"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (lambda term "{a b} {error x}" line 1)
+    invoked from within
+"apply {{a b} {error x}} 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {apply {{a b} {error x}}} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+a
+    while executing
+"error a"
+    (-command substitution computation script)
+    invoked from within
+"regsub -command a aa {error}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (lambda term "x {error x}" line 1)
+    invoked from within
+"apply {x {error x}} a"
+    (-command substitution computation script)
+    invoked from within
+"regsub -all -command a aa {apply {x {error x}}}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+==== 9.1 file ====
+x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"time {if 1 {error x}}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+in
+    while executing
+"error in"
+    invoked from within
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+invalid bareword "a"
+in expression "1+a";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "1+a")
+    invoked from within
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval {} {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval k {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"k eval {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "string length string"
+    while executing
+"string length 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+-compare command returned non-integer result
+    while executing
+"lsort -command {list} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "error message ?errorInfo? ?errorCode?"
+    while executing
+"error x t {} write"
+    (write trace on "t")
+    invoked from within
+"set t 2"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (lambda term "{a b} {error x}" line 1)
+    invoked from within
+"apply {{a b} {error x}} 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {apply {{a b} {error x}}} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+a
+    while executing
+"error a"
+    (-command substitution computation script)
+    invoked from within
+"regsub -command a aa {error}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (lambda term "x {error x}" line 1)
+    invoked from within
+"apply {x {error x}} a"
+    (-command substitution computation script)
+    invoked from within
+"regsub -all -command a aa {apply {x {error x}}}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+==== 9.1 stdin ====
+x
+    while executing
+"error x"
+    invoked from within
+"time {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"time {if 1 {error x}}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+in
+    while executing
+"error in"
+    invoked from within
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+invalid bareword "a"
+in expression "1+a";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "1+a")
+    invoked from within
+"expr $e"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval {} {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"interp eval k {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    invoked from within
+"k eval {error x}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "string length string"
+    while executing
+"string length 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {string length} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+-compare command returned non-integer result
+    while executing
+"lsort -command {list} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+wrong # args: should be "error message ?errorInfo? ?errorCode?"
+    while executing
+"error x t {} write"
+    (write trace on "t")
+    invoked from within
+"set t 2"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (lambda term "{a b} {error x}" line 1)
+    invoked from within
+"apply {{a b} {error x}} 1 2"
+    (-compare command)
+    invoked from within
+"lsort -command {apply {{a b} {error x}}} {1 2}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+a
+    while executing
+"error a"
+    (-command substitution computation script)
+    invoked from within
+"regsub -command a aa {error}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---
+x
+    while executing
+"error x"
+    (lambda term "x {error x}" line 1)
+    invoked from within
+"apply {x {error x}} a"
+    (-command substitution computation script)
+    invoked from within
+"regsub -all -command a aa {apply {x {error x}}}"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+---

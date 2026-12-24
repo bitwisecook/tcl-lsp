@@ -5868,6 +5868,7 @@ impl Vm {
         });
         if completion.code == Code::Error {
             self.restore_completion_error_state(&completion);
+            self.clear_error_logged();
         }
         completion
     }

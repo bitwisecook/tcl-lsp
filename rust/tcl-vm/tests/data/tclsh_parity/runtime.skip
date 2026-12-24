@@ -11,9 +11,7 @@ traced_read_miss
 # tcl_precision: the WASM runtime prints every double at the release's default
 # precision, and its foreach reads the list's string without converting it.
 double_string_reread_precision
-# Coroutines and method bodies: the WASM runtime loses a coroutine's error trace, runs a
-# method's `tailcall` inside the method, and suspends where C cannot (#3530).
-computed_control
+# The WASM runtime stops at 128 nested native evaluations, which 30 nested method calls
+# pass (#3530).
 coroutine_methods
-coroutine_words
 method_errors

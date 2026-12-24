@@ -499,6 +499,7 @@ struct TraceAccess {
 /// A captured slice of [`ExceptionState`] — the `errorInfo`/`errorCode`
 /// accumulation — moved between flows by [`Interp::snapshot_error`] /
 /// [`Interp::restore_error`] (see `coroprobe`).
+#[derive(Default)]
 pub(crate) struct ErrorSnapshot {
     info: Option<Vec<u8>>,
     code: Vec<u8>,
@@ -552,7 +553,9 @@ impl CoroContext {
             error_stack: ErrorStack::default(),
             error_line: 1,
             arg_locs: Vec::new(),
-            eval_depth: 0,
+            // The body is never the outermost evaluation, which would end the
+            // error trace.
+            eval_depth: 1,
             oo: crate::cmd_oo::OoExec::default(),
         }
     }
@@ -1155,6 +1158,8 @@ pub struct InterpState {
     compiled_literals: RefCell<Vec<(usize, usize)>>,
     /// Argument vector invoked through an execution trace.
     traced_argv: Cell<Option<usize>>,
+    /// The command that replaces the procedure that has just returned.
+    ready_tailcall: RefCell<Option<crate::frame::TailCall>>,
     /// Whether the commands now running are compiled as part of a procedure
     /// body, whose compile creates the locals it names (C's
     /// `envPtr->procPtr`): a body and the literal scripts and command
@@ -1593,6 +1598,7 @@ impl Interp {
             next_evaluation: Cell::new(None),
             compiled_literals: RefCell::new(Vec::new()),
             traced_argv: Cell::new(None),
+            ready_tailcall: RefCell::new(None),
             proc_body: Cell::new(false),
             next_proc_body: Cell::new(false),
             next_top_level_file: Cell::new(false),
@@ -5250,7 +5256,7 @@ impl Interp {
                 line.extend_from_slice(&obj_bytes(args));
                 drop_fresh(args);
                 self.clear_return_options();
-                let code = self.eval_str(&line);
+                let code = crate::cmd_coro::without_yield(|| self.eval_str(&line));
                 if propagate && code == Code::Error {
                     // Stop firing: C aborts the trace chain on the first error.
                     self.var_trace_failed(op, reported, access);
@@ -5846,6 +5852,7 @@ impl Interp {
             let c = self.with_suspended_ensemble_rewrite(|interp| interp.eval_str(&line));
             self.traces.borrow_mut().firing_exec_traces.pop();
             if c != Code::Ok {
+                self.exec_trace_failed("enter", cmd_word, c);
                 // The callback's result becomes the command's result; abort.
                 abort = Some(c);
                 break;
@@ -5863,6 +5870,28 @@ impl Interp {
             self.restore_return_options(saved_options);
         }
         abort
+    }
+
+    /// An `enter` or `leave` execution trace on `command` completed with `code`.
+    /// From 8.6 C names a failed one in a frame of its own and the command is
+    /// not logged again.
+    fn exec_trace_failed(&mut self, op: &str, command: &[u8], code: Code) {
+        const LIMIT: usize = 55;
+        if code != Code::Error || !self.runtime_version().has_execution_trace_error_frames() {
+            return;
+        }
+        let mut end = command.len().min(LIMIT);
+        while end < command.len() && command[end] & 0xC0 == 0x80 {
+            end -= 1;
+        }
+        let mut frame = format!("{op} trace on \"").into_bytes();
+        frame.extend_from_slice(&command[..end]);
+        if end < command.len() {
+            frame.extend_from_slice(b"...");
+        }
+        frame.push(b'"');
+        self.append_frame_noline(&frame);
+        self.exc.borrow_mut().already_logged = true;
     }
 
     /// Fire `leave` execution traces on `fqn` (reverse creation order), invoking
@@ -5926,6 +5955,7 @@ impl Interp {
             let c = self.with_suspended_ensemble_rewrite(|interp| interp.eval_str(&line));
             self.traces.borrow_mut().firing_exec_traces.pop();
             if c != Code::Ok {
+                self.exec_trace_failed("leave", cmd_word, c);
                 override_code = Some(c);
                 break;
             }
@@ -7734,6 +7764,16 @@ impl Interp {
         buf.push(b')');
     }
 
+    /// Log the command `argv`, whose words are all the source there is of it, for
+    /// the error it completed with, and let the command around it log itself.
+    pub(crate) fn log_body_command(&mut self, argv: &[*mut TclObj]) {
+        let list = crate::list::new_list_obj(argv);
+        let text = obj_bytes(list);
+        drop_fresh(list);
+        self.log_command_bytes(1, &text);
+        self.clear_error_logged();
+    }
+
     /// The error trace so far.
     pub(crate) fn error_trace(&self) -> Option<Vec<u8>> {
         self.exc.borrow().info.clone()
@@ -8391,7 +8431,8 @@ impl Interp {
     ) -> (Code, bool) {
         let depth = self.cmd_frames.borrow().len();
         let frame = (literal_if_compiled == Some(true)).then(|| {
-            let shares_frame = depth > 0 && self.in_proc() && self.arg_loc(body).is_some();
+            let shares_frame =
+                depth > 0 && self.in_proc() && self.literal_arg_loc(body, true).is_some();
             depth + usize::from(!shares_frame)
         });
         let enclosing = self.cancellation_handler_frame.replace(frame);
@@ -8439,7 +8480,7 @@ impl Interp {
         }
         // A compiled literal can advance its enclosing frame even when it
         // has only a procedure-relative line, as on stdin.
-        if let Some((file, line)) = self.literal_arg_loc(body, compiled == Some(true)) {
+        if let Some((file, line)) = self.literal_arg_loc(body, inline) {
             // A command the release compiles inline (inside a proc where its
             // caller cannot say) runs its literal body in the **same** `info
             // frame` level — no new frame, the shared frame's line just
@@ -8509,6 +8550,12 @@ impl Interp {
     /// enclosing file + the list word's line, to derive its sub-bodies' lines.
     pub(crate) fn arg_location(&self, obj: *mut TclObj) -> Option<(Option<Rc<[u8]>>, u32)> {
         self.arg_loc(obj)
+    }
+
+    /// The line the literal word `obj` starts on, in a file or not.
+    #[cfg(have_tommath)]
+    pub(crate) fn arg_line(&self, obj: *mut TclObj) -> Option<u32> {
+        self.literal_arg_loc(obj, true).map(|(_, line)| line)
     }
 
     /// Locate a literal word by its index in the original call (or its last
@@ -9003,10 +9050,8 @@ impl Interp {
         }
         let located = if file.is_some() {
             labc.as_slice()
-        } else if self.compiles_locals() {
-            literals.as_slice()
         } else {
-            &[]
+            literals.as_slice()
         };
         let pushed = located.len();
         if pushed > 0 {
@@ -9375,6 +9420,67 @@ impl Interp {
         argv: &[*mut TclObj],
         prebound: Option<(Vec<u8>, CommandBinding)>,
     ) -> Code {
+        let code = self.dispatch_command(argv, prebound);
+        self.run_tailcalls(code)
+    }
+
+    /// Schedule `argv` in place of the active procedure; no words drop what is
+    /// scheduled.
+    pub(crate) fn schedule_tailcall(&mut self, argv: &[*mut TclObj]) {
+        let call = (!argv.is_empty()).then(|| crate::frame::TailCall {
+            ns: self.current_ns.get(),
+            // SAFETY: argv owns a live reference to each word.
+            words: argv
+                .iter()
+                .map(|&word| unsafe { Owned::retain_live(word) })
+                .collect(),
+        });
+        self.frames.borrow_mut().set_tailcall(call);
+    }
+
+    /// Run the command that replaces the procedure that has just completed with
+    /// `code`, and the one that replaces that in turn.
+    pub(crate) fn run_tailcalls(&mut self, mut code: Code) -> Code {
+        loop {
+            let Some(call) = self.ready_tailcall.take() else {
+                return code;
+            };
+            if code != Code::Ok {
+                return code;
+            }
+            let argv: Vec<*mut TclObj> = call.words.iter().map(Owned::as_ptr).collect();
+            let name = obj_bytes(argv[0]);
+            let caller_ns = self.current_ns.replace(call.ns);
+            let found = self
+                .resolve_dispatchable(call.ns, &name)
+                .zip(self.resolve_cmd_fqn(&name))
+                .zip(self.resolve_cmd_token(&name));
+            code = match found {
+                Some(((command, fqn), generation)) => {
+                    self.current_ns.set(caller_ns);
+                    let binding = CommandBinding {
+                        generation,
+                        command,
+                    };
+                    self.dispatch_command(&argv, Some((fqn, binding)))
+                }
+                None => {
+                    let code = self.dispatch_command(&argv, None);
+                    self.current_ns.set(caller_ns);
+                    code
+                }
+            };
+            if code == Code::Error {
+                self.log_body_command(&argv);
+            }
+        }
+    }
+
+    fn dispatch_command(
+        &mut self,
+        argv: &[*mut TclObj],
+        prebound: Option<(Vec<u8>, CommandBinding)>,
+    ) -> Code {
         // TclEvalObjvInternal resets the interpreter result before execution
         // traces and command dispatch. This is the central entry used by parsed
         // commands, canonical-list eval, aliases/ensembles, callbacks and the
@@ -9516,6 +9622,7 @@ impl Interp {
             self.remove_installed_step_traces(installed);
         }
         // (E) per-command leave (before interp/step leave), then (F) leavestep.
+        let replacement = self.ready_tailcall.take();
         if has_leave {
             if let Some(c) = self.fire_exec_leave(fqn.as_deref().unwrap(), token, &cmd_word, code) {
                 return c;
@@ -9526,6 +9633,7 @@ impl Interp {
                 return c;
             }
         }
+        *self.ready_tailcall.borrow_mut() = replacement;
         code
     }
 
@@ -10023,7 +10131,9 @@ impl Interp {
                     return self.child_wrong_args(argv, b" eval arg ?arg ...?");
                 }
                 let script = join_words(&argv[2..]);
-                self.eval_in_child(&[name.to_vec()], &script)
+                let code = self.eval_in_child(&[name.to_vec()], &script);
+                self.clear_error_logged();
+                code
             }
             b"set" if matches!(argv.len(), 3 | 4) => {
                 crate::cmd_alias::interp_set(self, &[name.to_vec()], &argv[1..])
@@ -11490,6 +11600,7 @@ impl Interp {
         } else {
             self.frame_teardown_unset_traces(proc_level)
         };
+        let tailcall = self.frames.borrow_mut().take_tailcall();
         let popped = self.frames.borrow_mut().pop();
         if !self.traces.borrow().traces.is_empty() {
             self.clear_frame_var_traces(proc_level);
@@ -11537,6 +11648,9 @@ impl Interp {
                 // for an explicit `-errorinfo` (error-6.7).
                 self.exc.borrow_mut().pass_procedure();
             }
+        }
+        if settled == Code::Ok && tailcall.is_some() {
+            *self.ready_tailcall.borrow_mut() = tailcall;
         }
         settled
     }
@@ -11967,6 +12081,7 @@ impl Interp {
             argv.push(a);
         }
         let code = self.invoke(cmd, &argv);
+        let code = self.run_tailcalls(code);
         release_all(&argv);
         code
     }

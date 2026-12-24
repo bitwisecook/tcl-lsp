@@ -779,7 +779,9 @@ fn interp_eval(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         script.extend_from_slice(&obj_bytes(a));
     }
-    interp.eval_in_child(&path, &script)
+    let code = crate::cmd_coro::without_yield(|| interp.eval_in_child(&path, &script));
+    interp.clear_error_logged();
+    code
 }
 
 /// Variable access uses the set implementation directly, so replacing or

@@ -556,6 +556,12 @@ impl ExprOps for TowerOps<'_> {
 
 /// Evaluate `node` over the tower, resolving `$var`/`[cmd]` via `ctx`.
 pub fn eval_expr(node: &ExprNode, ctx: &mut dyn ExprCtx) -> Result<Owned, ExprError> {
+    as_computed(eval_condition(node, ctx)?)
+}
+
+/// [`eval_expr`] for the condition of a compiled `if`, `while` or `for`,
+/// which tests the value as it is.
+pub fn eval_condition(node: &ExprNode, ctx: &mut dyn ExprCtx) -> Result<Owned, ExprError> {
     let mut ops = TowerOps { ctx };
     float_result(eval(node, &mut ops)?)
 }
@@ -574,6 +580,32 @@ fn float_result(value: Owned) -> Result<Owned, ExprError> {
         Some((message, code)) => Err(ExprError::with_code(message.as_bytes(), code.as_bytes())),
         None => Ok(value),
     }
+}
+
+/// `value` as an expression returns it: a number is written anew from its
+/// value, so `$x` holding `0x10` gives `16` and a NaN is
+/// refused (C's `INST_TRY_CVT_TO_NUMERIC`).
+fn as_computed(value: Owned) -> Result<Owned, ExprError> {
+    use tcl_syntax::expr::errors::{DOMAIN_CODE, DOMAIN_MESSAGE};
+    if bignum::is_nan_operand(value.as_ptr()) {
+        return Err(ExprError::with_code(
+            DOMAIN_MESSAGE.as_bytes(),
+            DOMAIN_CODE.as_bytes(),
+        ));
+    }
+    if !obj::has_string_rep(value.as_ptr()) {
+        return Ok(value);
+    }
+    Ok(match bignum::as_math_num(value.as_ptr()) {
+        // 8.4 has no integer past the wide range.
+        Some(tcl_syntax::expr::mathfunc::NumValue::Big(_))
+            if tcl_syntax::expr::errors::ambient_release() < tcl_dialect::TclVersion::V8_5 =>
+        {
+            value
+        }
+        Some(number) => Owned::fresh(bignum::math_num_to_obj(number)),
+        None => value,
+    })
 }
 
 /// Drive `::tcl::mathop::<op>` over the tower: the shared `tcl_cmd_core::mathop`

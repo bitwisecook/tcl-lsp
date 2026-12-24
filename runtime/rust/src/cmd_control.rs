@@ -97,8 +97,9 @@ fn time_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let start = interp.host().clock().now_micros();
     let mut i = count;
     while i > 0 {
-        let code = interp.eval_body(&script);
+        let code = crate::cmd_coro::without_yield(|| interp.eval_body(&script));
         if code != Code::Ok {
+            interp.clear_error_logged();
             return code;
         }
         i -= 1;
@@ -263,12 +264,15 @@ fn timerate_measure(
     let stop = start + max_ms.max(0) * 1000;
     let mut count: u128 = 0;
     loop {
-        let code = interp.eval_body(script);
+        let code = crate::cmd_coro::without_yield(|| interp.eval_body(script));
         count += 1;
         let forced_stop = match code {
             Code::Ok | Code::Continue => false,
             Code::Break => true,
-            other => return Err(other),
+            other => {
+                interp.clear_error_logged();
+                return Err(other);
+            }
         };
         let middle = interp.host().clock().now_micros();
         if forced_stop || middle >= stop || count >= max_cnt {
@@ -406,25 +410,20 @@ fn timerate_calibrate_cycle(interp: &mut Interp, script: &[u8]) -> Code {
 
 /// `tailcall command ?arg ...?` — arrange for `command args` to run and its
 /// result to become the enclosing proc's result. Must be called from a proc /
-/// lambda / method. This mirrors the bytecode VM's pragmatic form: `command
-/// args` is dispatched now and a `TCL_RETURN` carries its result out of the
-/// proc (rather than being deferred to run in the caller's frame after unwind —
-/// the observable proc result is the same for the common case).
+/// lambda / method, whose caller runs `command args` once it has returned.
 fn tailcall_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if !interp.in_proc() {
         return interp.set_error(b"tailcall can only be called from a proc, lambda or method");
     }
     if argv.len() < 2 {
         // `tailcall` with no command is a plain return of "".
+        interp.schedule_tailcall(&[]);
         interp.set_result_bytes(b"");
         return Code::Return;
     }
-    let code = interp.dispatch(&argv[1..]);
-    if code == Code::Ok {
-        Code::Return
-    } else {
-        code
-    }
+    interp.schedule_tailcall(&argv[1..]);
+    interp.set_result_bytes(b"");
+    Code::Return
 }
 
 // if

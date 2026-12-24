@@ -236,11 +236,14 @@ fn run() -> i32 {
                 let _ = write_result_line(&mut io::stderr().lock(), b"", message);
             });
             if !completion.is_ok() {
-                return 0;
+                return interp.take_exit().unwrap_or(0);
             }
             completion
         }
     };
+    if let Some(code) = interp.take_exit() {
+        return code;
+    }
     // Print the script's final result (if any), like an interactive evaluation
     // — unless `--quiet` asked for `tclsh script.tcl`'s actual non-interactive
     // contract instead (stdout carries only `puts` output).

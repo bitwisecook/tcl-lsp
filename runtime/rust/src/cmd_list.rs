@@ -578,7 +578,11 @@ fn lsort_cmd_compare(
     for &o in &call {
         unsafe { obj::incr_ref_count(o) };
     }
-    let code = interp.dispatch(&call);
+    let code = crate::cmd_coro::without_yield(|| interp.dispatch(&call));
+    if code == Code::Error {
+        interp.log_body_command(&call);
+        interp.append_frame_noline(b"-compare command");
+    }
     for &o in &call {
         unsafe { obj::decr_ref_count(o) };
     }

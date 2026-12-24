@@ -1012,8 +1012,8 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             .compiled_words(argv)
             .is_some_and(|literal| literal[1]);
     let saved = cached_on
-        .and_then(|word| interp.arg_location(word))
-        .and_then(|(_, line)| interp.push_cond_line_base(line));
+        .and_then(|word| interp.arg_line(word))
+        .and_then(|line| interp.push_cond_line_base(line));
     let mut ctx = InterpExprCtx::new(&mut *interp, src, compiled);
     let result = crate::expr::eval_expr(&node, &mut ctx);
     let propagated = ctx.propagated;
@@ -1030,7 +1030,13 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         // A propagated sub-eval code already set the interp result at the inner
         // command — preserve it (an error keeps its `::errorInfo`; a
         // `return`/`break`/`continue` keeps the substitution's value).
-        Err(_) if propagated => propagated_code,
+        Err(_) if propagated => {
+            // Only a compiled operand is part of the command itself.
+            if !compiled {
+                interp.clear_error_logged();
+            }
+            propagated_code
+        }
         Err(e) => raise_expr_error(interp, &node, &e),
     }
 }
@@ -1097,8 +1103,8 @@ pub(crate) fn eval_bool_expr(
     let Ok(s) = core::str::from_utf8(&src) else {
         return Err(interp.set_error(b"expr operand is not valid UTF-8"));
     };
-    let saved = match interp.arg_location(cond) {
-        Some((_, line)) => interp.push_cond_line_base(line),
+    let saved = match interp.arg_line(cond) {
+        Some(line) => interp.push_cond_line_base(line),
         None => None,
     };
     let node = match parse_runtime_expr_cached(interp, Some(cond), s) {
@@ -1111,7 +1117,11 @@ pub(crate) fn eval_bool_expr(
         }
     };
     let mut ctx = InterpExprCtx::new(&mut *interp, s, compiled);
-    let result = crate::expr::eval_expr(&node, &mut ctx);
+    let result = if compiled && ctx.interp.runtime_version() >= tcl_dialect::TclVersion::V8_6 {
+        crate::expr::eval_condition(&node, &mut ctx)
+    } else {
+        crate::expr::eval_expr(&node, &mut ctx)
+    };
     let propagated = ctx.propagated;
     let propagated_code = ctx.propagated_code;
     if let Some(old) = saved {
@@ -1128,7 +1138,12 @@ pub(crate) fn eval_bool_expr(
         // A propagated sub-eval code unwinds the condition: an error keeps its
         // trace (no condition `expr` frame); a `return`/`break`/`continue` from a
         // `[cmd]` substitution carries that code out of the loop/`if`.
-        Err(_) if propagated => Err(propagated_code),
+        Err(_) if propagated => {
+            if !compiled && propagated_code == Code::Error {
+                interp.clear_error_logged();
+            }
+            Err(propagated_code)
+        }
         Err(e) => Err(raise_expr_error(interp, &node, &e)),
     }
 }

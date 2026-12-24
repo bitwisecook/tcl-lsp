@@ -402,7 +402,7 @@ fn filter(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
         // The body's completion code drives the loop (C's `DictFilterCmd` script
         // case): OK ⇒ keep iff its result is true; CONTINUE ⇒ skip; BREAK ⇒ stop,
         // return what's kept; ERROR / RETURN / other ⇒ propagate.
-        match crate::cmd_coro::without_yield(|| interp.eval_control_body(argv[5])) {
+        match crate::cmd_coro::without_yield(|| interp.eval_compiled_control_body(argv[5], false)) {
             Code::Ok => {
                 // The body result is coerced with the interpreter's canonical
                 // Tcl boolean parser (the one `if`/`while`/`expr` use), so a

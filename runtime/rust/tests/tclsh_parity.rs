@@ -162,7 +162,7 @@ fn runtime_output(script: &str, release: TclVersion, entry: Entry) -> String {
     let tail = match entry {
         Entry::File => {
             let completion = interp.eval_script_file_completion(script.as_bytes(), b"parity.tcl");
-            if completion.code == CompletionCode::Ok {
+            if completion.code == CompletionCode::Ok || interp.take_exit().is_some() {
                 String::new()
             } else {
                 format!("{}\n", error_info(&completion.options))

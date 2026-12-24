@@ -589,7 +589,7 @@ fn the_ambiguous_prefix_and_nan_are_refused_in_every_boolean_context() {
         assert_eq!(result, "expected boolean value but got \"o\"", "{script}");
         assert_eq!(error_code, "TCL VALUE NUMBER", "{script}");
     }
-    let (code, result, error_code) = run("set x NaN; if {$x} {}");
+    let (code, result, error_code) = run("proc p x {if {$x} {}}; p NaN");
     assert_eq!(
         (code, result.as_str(), error_code.as_str()),
         (
@@ -597,6 +597,14 @@ fn the_ambiguous_prefix_and_nan_are_refused_in_every_boolean_context() {
             "floating point value is Not a Number",
             "TCL VALUE DOUBLE NAN"
         )
+    );
+    // A condition that is not compiled is an expression of its own.
+    let (code, result, error_code) = run("set x NaN; if {$x} {}");
+    assert_eq!(code, Code::Error);
+    assert_eq!(result, "domain error: argument not in valid range");
+    assert_eq!(
+        error_code,
+        "ARITH DOMAIN {domain error: argument not in valid range}"
     );
     let (code, result, error_code) = run("set x {a b}; if {$x} {}");
     assert_eq!(

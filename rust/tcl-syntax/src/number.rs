@@ -172,13 +172,16 @@ mod ambient {
             .filter(|release| release.number_syntax() == get())
     }
 
-    pub fn state() -> (NumberSyntax, Option<TclVersion>) {
-        (get(), RELEASE.with(Cell::get))
+    pub type State = (NumberSyntax, Option<TclVersion>, Option<DoubleFormat>);
+
+    pub fn state() -> State {
+        (get(), RELEASE.with(Cell::get), PRINT.with(Cell::get))
     }
 
-    pub fn restore((syntax, release): (NumberSyntax, Option<TclVersion>)) {
-        set(syntax);
+    pub fn restore((syntax, release, print): State) {
+        SYNTAX.with(|c| c.set(syntax));
         RELEASE.with(|c| c.set(release));
+        PRINT.with(|c| c.set(print));
     }
 
     pub fn set_print(format: DoubleFormat) {
@@ -231,12 +234,12 @@ pub fn runtime_release() -> Option<tcl_dialect::TclVersion> {
     ambient::release()
 }
 
-/// This thread's numeric grammar and release, as [`runtime_numbers`] saves
-/// them for [`restore_runtime_numbers`].
+/// This thread's numeric grammar, release and print format, as
+/// [`runtime_numbers`] saves them for [`restore_runtime_numbers`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RuntimeNumbers((NumberSyntax, Option<tcl_dialect::TclVersion>));
+pub struct RuntimeNumbers(ambient::State);
 
-/// Save this thread's numeric grammar and release. Releases that share a
+/// Save this thread's numeric grammar, release and print format. Releases that share a
 /// grammar (8.5 and 8.6) differ in the release alone, so an embedder running
 /// interpreters of several releases on one thread saves both around each
 /// one's work.
