@@ -84,6 +84,7 @@ pub fn closed_world_unit(
             external_call_sites: Some(&CallSiteEvidence::default()),
             source_binding_files: None,
             declared_commands: None,
+            other_irules: Some(&tcl_compiler::other_irules::OtherIrules::none()),
         },
     )
 }

@@ -258,6 +258,8 @@ pub struct PassContext<'a> {
     /// Names whose values must be preserved across `when <event>`
     /// boundaries (iRules-specific).
     pub cross_event_vars: HashSet<String>,
+    /// The iRules that share the connection and may call the procs.
+    pub other_irules: crate::other_irules::OtherIrules,
     /// Group-id allocator.
     pub next_group: u32,
     /// Optional structured IR — some passes walk the pre-CFG

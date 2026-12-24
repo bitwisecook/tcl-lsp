@@ -6495,6 +6495,7 @@ mod tests {
                     external_call_sites: None,
                     source_binding_files: Some(&files),
                     declared_commands: None,
+                    other_irules: None,
                 },
             );
             let cfg =

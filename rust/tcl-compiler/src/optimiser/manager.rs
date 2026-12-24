@@ -42,6 +42,8 @@ use crate::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use super::elimination::DeadStore;
 use super::helpers::select::select_non_overlapping;
 use super::helpers::spans::{full_rewrite_span, line_delete_span};
+use crate::other_irules::OtherIrules;
+
 use super::helpers::var_refs::{bareword_positions, count_var_refs};
 use super::{Optimisation, PassContext, PassId, run_passes};
 
@@ -65,7 +67,7 @@ pub fn optimise_with_dialect(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
-    optimise_declaring(source, &[], registry, dialect)
+    optimise_declaring(source, &[], registry, dialect, &OtherIrules::Unknown)
 }
 
 /// [`optimise_with_dialect`] for a document that also has a stub sidecar:
@@ -73,12 +75,14 @@ pub fn optimise_with_dialect(
 /// nearest sidecar's declarations
 /// ([`scan_sidecar_stubs`](crate::analyser::utils::scan_sidecar_stubs)), the
 /// declarations `tcl diag` and the editor build their units from (#2366).
+/// `other_irules` are the iRules that can run beside it.
 #[must_use]
 pub fn optimise_declaring(
     source: &str,
     sidecar: &[StubCommandDef],
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
+    other_irules: &OtherIrules,
 ) -> Vec<Optimisation> {
     let profile = dialect.unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
     let declared = crate::analyser::utils::declared_surface_over(source, sidecar);
@@ -92,6 +96,7 @@ pub fn optimise_declaring(
             external_call_sites: None,
             source_binding_files: None,
             declared_commands: (!declared.is_empty()).then_some(&declared),
+            other_irules: Some(other_irules),
         },
     )
     .with_interprocedural(registry, dialect);
@@ -163,6 +168,7 @@ fn build_pass_context<'a>(
     ctx.registry = Some(registry);
     ctx.ir_module = Some(&cu.ir_module);
     ctx.command_mutations.clone_from(&cu.command_mutations);
+    ctx.other_irules.clone_from(&cu.other_irules);
     // This is a conservative whole-unit safety fact. Several source-walking
     // passes run before elimination and cannot recover the current handler
     // from a nested script, so protecting the union is sound; handler-local
@@ -1054,6 +1060,7 @@ pub fn optimise_source_multipass_filtered<S: std::hash::BuildHasher>(
         &[],
         registry,
         dialect,
+        &OtherIrules::Unknown,
         max_iterations,
         |_, kept| {
             kept.into_iter()
@@ -1085,6 +1092,7 @@ pub fn optimise_source_multipass_admitting<F>(
     sidecar: &[StubCommandDef],
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
+    other_irules: &OtherIrules,
     max_iterations: usize,
     mut admit: F,
 ) -> (String, Vec<Optimisation>, usize)
@@ -1096,7 +1104,7 @@ where
     let mut iterations = 0;
     for _ in 0..max_iterations {
         iterations += 1;
-        let candidates = optimise_declaring(&current, sidecar, registry, dialect);
+        let candidates = optimise_declaring(&current, sidecar, registry, dialect, other_irules);
         let kept = admit(&current, candidates);
         if kept.is_empty() {
             break;

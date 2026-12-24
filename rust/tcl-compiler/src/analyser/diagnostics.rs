@@ -383,6 +383,7 @@ impl Analyser {
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: self.declared_commands.as_ref(),
+                other_irules: None,
             },
         )
     }

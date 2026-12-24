@@ -5,6 +5,12 @@
 O124 detects procs defined in an iRule that are never called (directly or
 transitively) from any event handler, and suggests commenting them out.
 
+Another iRule can `call` the proc, so the pass comments it out only where the
+unit has every iRule that can run beside it
+(`CompilationUnit::other_irules`, `OtherIrules::Known`) and none names it. In
+the examples below that holds. Otherwise the pass puts a comment above the proc
+and changes nothing else.
+
 ## Operational context
 
 iRules often accumulate dead proc definitions over time — procs that were

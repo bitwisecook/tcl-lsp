@@ -5816,6 +5816,7 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
                     external_call_sites: None,
                     source_binding_files: None,
                     declared_commands: None,
+                    other_irules: None,
                 },
                 &mut |req: &crate::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
                     // Key + build mirror the db's `function_lattice` query,
@@ -5943,6 +5944,7 @@ fn memoized_compilation_unit_shift_correctness() {
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
             // Position-independent key: the body is normalised to offset 0
             // before the callback sees it, so a shifted-but-unedited proc
@@ -8027,10 +8029,8 @@ fn the_existence_branch_fact_is_stored_once() {
         .filter(|d| d.code == DiagCode::I230)
         .map(|d| d.message.as_str())
         .collect();
-    assert!(
-        reported.len() == 1 && reported[0].contains("never_set"),
-        "{reported:?}"
-    );
+    // Another iRule on the connection may set either (#3453).
+    assert!(reported.is_empty(), "{reported:?}");
 }
 
 /// I231 on an opaque `switch` reports each arm whose body no member of the

@@ -151,6 +151,50 @@ pub fn line_delete_span(source: &str, span: Span) -> Span {
     )
 }
 
+/// The edit that puts `comment` on a line of its own above the statement at
+/// `stmt`. `None` where the comment is there already, where the statement does
+/// not follow `{`, `;` or a line end, so a comment could change the script, or
+/// where the comment holds a character that could end the script around it.
+#[must_use]
+pub fn comment_above(source: &str, stmt: Span, comment: &str) -> Option<(Span, String)> {
+    let start = stmt.start() as usize;
+    if comment.contains(['{', '}', '[', ']', '"', '\\', '\n', '\r']) {
+        return None;
+    }
+    let before = source.get(..start)?;
+    let anchor = before.trim_end_matches([' ', '\t']);
+    let Some(opener) = anchor.chars().next_back() else {
+        // The first statement of the document: the edit takes its first
+        // character, so that it overlaps an edit of the statement.
+        let first = source[start..].chars().next()?;
+        let end = u32::try_from(start + first.len_utf8()).ok()?;
+        return Some((Span::new(stmt.start(), end), format!("{comment}\n{first}")));
+    };
+    let line = &before[before.rfind('\n').map_or(0, |at| at + 1)..];
+    let indent = &line[..line.len() - line.trim_start().len()];
+    let mut from = anchor.len() - opener.len_utf8();
+    let text = match opener {
+        '\n' => {
+            let above = anchor.trim_end_matches(['\r', '\n']);
+            if above.ends_with('\\') || above.lines().next_back()?.trim() == comment {
+                return None;
+            }
+            let edit = format!("{indent}{comment}\n{indent}");
+            if indent.is_empty() {
+                format!("\n{edit}")
+            } else {
+                // Leave the line end to an edit of the line above.
+                from = anchor.len();
+                edit
+            }
+        }
+        '{' | ';' => format!("{opener}\n{indent}    {comment}\n{indent}    "),
+        _ => return None,
+    };
+    let from = u32::try_from(from).ok()?;
+    Some((Span::new(from, stmt.start()), text))
+}
+
 /// Compute the deletion range for a statement being removed, swallowing
 /// the trailing run of whitespace plus one statement separator (`\n` /
 /// `;`) so the surviving text closes up cleanly.
@@ -273,6 +317,32 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_comment_goes_above_its_statement_once() {
+        let add = |source: &str| {
+            let at = u32::try_from(source.find("set v").unwrap()).unwrap();
+            comment_above(source, Span::new(at, at + 7), "# c").map(|(span, text)| {
+                let mut out = source.to_owned();
+                out.replace_range(span.as_range(), &text);
+                out
+            })
+        };
+        let lines = add("when E {\n    set v 1\n}").unwrap();
+        assert_eq!(lines, "when E {\n    # c\n    set v 1\n}");
+        assert_eq!(add(&lines), None);
+        assert_eq!(
+            add("when E { set v 1 }").unwrap(),
+            "when E {\n    # c\n    set v 1 }"
+        );
+        assert_eq!(
+            add("  a; set v 1").unwrap(),
+            "  a;\n      # c\n      set v 1"
+        );
+        assert_eq!(add("set v 1").unwrap(), "# c\nset v 1");
+        assert_eq!(add("puts [set v 1]"), None);
+        assert_eq!(add("puts \"set v 1\""), None);
+    }
 
     #[test]
     fn full_rewrite_span_balanced_span_unchanged() {

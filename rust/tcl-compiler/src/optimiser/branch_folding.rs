@@ -586,6 +586,7 @@ mod tests {
             caller_scope: crate::compilation_unit::UnitCallerScope::default(),
             declared_commands: tcl_registry::model::DeclaredSurface::new(),
             transfers: crate::interprocedural::TransferSummaries::default(),
+            other_irules: crate::other_irules::OtherIrules::default(),
         }
     }
 

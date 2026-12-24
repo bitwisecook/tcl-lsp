@@ -1480,8 +1480,7 @@ fn unused_irule_procs_o124() {
     const IR: &str = "f5-irules";
     // Unused proc commented out.
     let unused = "proc helper {x} {\n    return $x\n}\n\nwhen HTTP_REQUEST {\n    pool my_pool\n}";
-    let uo = optimised(unused, IR);
-    assert!(opt_fires(unused, IR, "O124"));
+    let uo = apply_optimisations(unused, &whole_program_optimisations(unused, IR));
     assert!(uo.contains("# proc helper"));
     assert!(!uo.replace("# proc helper", "").contains("proc helper"));
 
@@ -1528,15 +1527,21 @@ fn unused_irule_procs_o124() {
     // Mutually-recursive but unreachable procs ⇒ both flagged, no tail-call
     // rewrite (O124 supersedes).
     let mutual = "proc ping {n} {\n    if {$n <= 0} {\n        return 0\n    }\n    return [call pong [expr {$n - 1}]]\n}\n\nproc pong {n} {\n    if {$n <= 0} {\n        return 0\n    }\n    return [call ping [expr {$n - 1}]]\n}\n\nwhen HTTP_REQUEST {\n    pool my_pool\n}";
-    assert_eq!(opt_count(mutual, IR, "O124"), 2);
-    assert!(!opt_fires(mutual, IR, "O121"));
-    assert!(!opt_fires(mutual, IR, "O122"));
+    let codes = |src: &str| -> Vec<&'static str> {
+        whole_program_optimisations(src, IR)
+            .iter()
+            .map(|o| o.code.as_str())
+            .collect()
+    };
+    let mutual = codes(mutual);
+    assert_eq!(mutual.iter().filter(|code| **code == "O124").count(), 2);
+    assert!(!mutual.contains(&"O121") && !mutual.contains(&"O122"));
 
     // O124 supersedes tail-call rewrites for an unused tail-recursive proc.
     let supersede = "proc fact {n acc} {\n    if {$n <= 1} {\n        return $acc\n    }\n    return [fact [expr {$n - 1}] [expr {$n * $acc}]]\n}\n\nwhen HTTP_REQUEST {\n    pool my_pool\n}";
-    assert!(opt_fires(supersede, IR, "O124"));
-    assert!(!opt_fires(supersede, IR, "O121"));
-    assert!(!opt_fires(supersede, IR, "O122"));
+    let supersede = codes(supersede);
+    assert!(supersede.contains(&"O124"));
+    assert!(!supersede.contains(&"O121") && !supersede.contains(&"O122"));
 
     // O124 does not block independent passes for a *used* proc; the used proc
     // is not commented out.

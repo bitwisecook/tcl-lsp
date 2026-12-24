@@ -667,6 +667,7 @@ file; this call falls through to the 'unknown' handler."
             // command-start column.
             let span = self.narrow_to_assigned_name(cmd_span).unwrap_or(cmd_span);
             let mut message = format!("Assignment to '{var}' is never read");
+            message.push_str(beside(fu));
             if let Some(similar) = find_case_mismatch(var, defined_vars) {
                 let _ = write!(message, "; did you mean '{similar}'?");
             }
@@ -959,6 +960,7 @@ file; this call falls through to the 'unknown' handler."
             .retain(|d| !(d.code == DiagCode::W220 && w211_spans.contains(&d.span)));
         for (var, span) in entries {
             let mut message = format!("Variable '{var}' is set but never used");
+            message.push_str(beside(fu));
             if let Some(similar) = find_case_mismatch(&var, defined_vars) {
                 let _ = write!(message, "; did you mean '{similar}'?");
             }
@@ -2586,6 +2588,19 @@ fn undefined_var_suggestion<'a>(
     )
     .first()
     .copied()
+}
+
+/// What a verdict on an unread variable adds in an event handler, whose
+/// variables the other iRules of the virtual server can read (#3453).
+fn beside(fu: &crate::compilation_unit::FunctionUnit) -> &'static str {
+    if fu
+        .name
+        .starts_with(crate::compilation_unit::WHEN_HANDLER_PREFIX)
+    {
+        " in this iRule; another iRule on the virtual server may read it"
+    } else {
+        ""
+    }
 }
 
 /// Find a defined variable that differs from `variable` only in case.

@@ -3532,6 +3532,7 @@ pub fn function_optimisations<'db>(
         caller_scope: tcl_compiler::compilation_unit::UnitCallerScope::default(),
         declared_commands: tcl_registry::model::DeclaredSurface::new(),
         transfers: tcl_compiler::interprocedural::TransferSummaries::default(),
+        other_irules: tcl_compiler::other_irules::OtherIrules::default(),
     };
     Arc::new(tcl_compiler::optimiser::optimise_unit_raw(
         &cu,
@@ -3801,6 +3802,7 @@ fn top_level_only_unit(
         caller_scope: cu.caller_scope.clone(),
         declared_commands: cu.declared_commands.clone(),
         transfers: cu.transfers.clone(),
+        other_irules: cu.other_irules.clone(),
     }
 }
 
@@ -3982,6 +3984,7 @@ fn unit_build_options<'a>(
         external_call_sites: external,
         declared_commands: Some(declared),
         source_binding_files,
+        other_irules: None,
     }
 }
 
@@ -4539,6 +4542,7 @@ pub fn compiler_check_diagnostics_uncached_with_version(
             external_call_sites,
             declared_commands: Some(&declared),
             source_binding_files: None,
+            other_irules: None,
         },
     )
     .with_interprocedural(registry, dialect_opt);

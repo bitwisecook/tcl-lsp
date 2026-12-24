@@ -47,6 +47,7 @@ use tcl_compiler::analyser::{Analyser, AnalysisResult, bidi_control_diagnostics}
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::compiler_checks::run_all_checks_with_options;
 use tcl_compiler::optimiser::{Optimisation, optimise_source_multipass_admitting};
+use tcl_compiler::other_irules::OtherIrules;
 use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;
@@ -233,6 +234,7 @@ fn standalone_findings_for_module(
             external_call_sites: doc.external_call_sites,
             declared_commands: Some(&declared),
             source_binding_files: doc.workspace.and_then(|view| view.source_binding_files),
+            other_irules: None,
         },
     ));
     let mut analyser =
@@ -581,6 +583,7 @@ pub fn optimise_under_policy(
     sidecar: &[StubCommandDef],
     registry: &CommandRegistry,
     dialect: Option<&'static DialectProfile>,
+    other_irules: &OtherIrules,
     max_iterations: usize,
     policy: &Policy,
 ) -> OptimisedSource {
@@ -590,6 +593,7 @@ pub fn optimise_under_policy(
         sidecar,
         registry,
         dialect,
+        other_irules,
         max_iterations,
         |current, candidates| {
             let mut pass_policy = policy.clone();
@@ -885,12 +889,28 @@ mod tests {
         let mut policy = PolicyBuilder::new().build();
         policy.optimiser = OptimiserPolicy::all_on();
         let plain = "set x [expr {1 + 2}]\n";
-        let folded = optimise_under_policy(plain, &[], &registry, dialect, 1, &policy);
+        let folded = optimise_under_policy(
+            plain,
+            &[],
+            &registry,
+            dialect,
+            &OtherIrules::Unknown,
+            1,
+            &policy,
+        );
         assert!(folded.text.contains("set x 3"), "{}", folded.text);
         assert!(folded.applied.iter().any(|o| o.code == DiagCode::O101));
 
         let marked = "# noqa: O101\nset x [expr {1 + 2}]\n";
-        let kept = optimise_under_policy(marked, &[], &registry, dialect, 1, &policy);
+        let kept = optimise_under_policy(
+            marked,
+            &[],
+            &registry,
+            dialect,
+            &OtherIrules::Unknown,
+            1,
+            &policy,
+        );
         assert_eq!(
             kept.text, marked,
             "a `# noqa` on the command keeps the rewrite off"
@@ -898,12 +918,28 @@ mod tests {
         assert!(kept.applied.is_empty());
 
         let whole = "# tcl-lsp: disable=*\nset x [expr {1 + 2}]\n";
-        let untouched = optimise_under_policy(whole, &[], &registry, dialect, 5, &policy);
+        let untouched = optimise_under_policy(
+            whole,
+            &[],
+            &registry,
+            dialect,
+            &OtherIrules::Unknown,
+            5,
+            &policy,
+        );
         assert_eq!(untouched.text, whole);
 
         let mut off = policy.clone();
         off.optimiser.enabled = false;
-        let switched = optimise_under_policy(plain, &[], &registry, dialect, 5, &off);
+        let switched = optimise_under_policy(
+            plain,
+            &[],
+            &registry,
+            dialect,
+            &OtherIrules::Unknown,
+            5,
+            &off,
+        );
         assert_eq!(switched.text, plain, "the master switch reaches a rewrite");
     }
 
@@ -917,10 +953,26 @@ mod tests {
         let mut policy = PolicyBuilder::new().build();
         policy.optimiser = OptimiserPolicy::all_on();
         let marked = "# noqa: O101\nproc p {} {\n    return [expr {1 + 2}]\n}\nputs [p]\n";
-        let out = optimise_under_policy(marked, &[], &registry, dialect, 1, &policy);
+        let out = optimise_under_policy(
+            marked,
+            &[],
+            &registry,
+            dialect,
+            &OtherIrules::Unknown,
+            1,
+            &policy,
+        );
         assert!(out.text.contains("return [expr {1 + 2}]"), "{}", out.text);
         let plain = "proc p {} {\n    return [expr {1 + 2}]\n}\nputs [p]\n";
-        let out = optimise_under_policy(plain, &[], &registry, dialect, 1, &policy);
+        let out = optimise_under_policy(
+            plain,
+            &[],
+            &registry,
+            dialect,
+            &OtherIrules::Unknown,
+            1,
+            &policy,
+        );
         assert!(out.text.contains("return 3"), "{}", out.text);
     }
 
@@ -934,7 +986,15 @@ mod tests {
         let mut policy = PolicyBuilder::new().build();
         policy.optimiser = OptimiserPolicy::all_on();
         let marked = "proc p {y} {\n    set x [llength $y]\n    # noqa\n    puts $x\n}\n";
-        let out = optimise_under_policy(marked, &[], &registry, dialect, 1, &policy);
+        let out = optimise_under_policy(
+            marked,
+            &[],
+            &registry,
+            dialect,
+            &OtherIrules::Unknown,
+            1,
+            &policy,
+        );
         assert!(out.text.contains("set x [llength $y]"), "{}", out.text);
         assert!(
             !out.applied.iter().any(|o| o.code == DiagCode::O127),
@@ -943,7 +1003,15 @@ mod tests {
         );
         // Positive control: without the directive the pair applies whole.
         let plain = "proc p {y} {\n    set x [llength $y]\n    puts $x\n}\n";
-        let out = optimise_under_policy(plain, &[], &registry, dialect, 1, &policy);
+        let out = optimise_under_policy(
+            plain,
+            &[],
+            &registry,
+            dialect,
+            &OtherIrules::Unknown,
+            1,
+            &policy,
+        );
         assert_eq!(
             out.applied
                 .iter()

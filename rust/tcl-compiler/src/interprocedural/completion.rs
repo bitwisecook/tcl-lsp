@@ -375,6 +375,7 @@ mod tests {
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: Some(&declared),
+                other_irules: None,
             },
         )
         .with_interprocedural(registry, Some(profile))

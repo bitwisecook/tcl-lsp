@@ -206,6 +206,14 @@ pub const ARTIFACT_COVERAGE: &[ArtifactCoverage] = &[
         ),
     },
     ArtifactCoverage {
+        artifact: "CompilationUnit::other_irules",
+        view: None,
+        exclusion: Some(
+            "an input a host supplies on `UnitBuildOptions`; the Explorer has one \
+             document and supplies none",
+        ),
+    },
+    ArtifactCoverage {
         artifact: "FunctionUnit::name",
         view: None,
         exclusion: Some(
@@ -279,6 +287,7 @@ durable_inventory!(
     caller_scope,
     declared_commands,
     transfers,
+    other_irules,
 );
 
 /// Exhaustive field witness. Adding a field to either durable compiler type

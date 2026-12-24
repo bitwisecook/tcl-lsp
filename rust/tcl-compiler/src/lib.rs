@@ -112,6 +112,7 @@ pub mod effect_ssa;
 pub(crate) mod environment_ingress;
 pub mod executable_ir;
 mod existence_query;
+pub mod other_irules;
 // The `expr` AST and Pratt parser live in the shared `tcl-syntax` crate,
 // consumed by both the compiler and the runtime port. Re-exported here so
 // `crate::expr_ast` / `crate::expr_parser` resolve for in-crate consumers and

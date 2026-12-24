@@ -750,9 +750,9 @@ fn cross_event_direct_read_survives() {
         "cross-event store must survive"
     );
 
-    // Control: the later event does NOT read `start`, so within the single
-    // CLIENT_ACCEPTED handler it is a genuinely unused store ⇒ O126 fires on
-    // a value that cannot raise. A command substitution the analysis does not
+    // Control: the later event does NOT read `start`, so O126 fires on a value
+    // that cannot raise. Another iRule may still read it (#3453), so the store
+    // stays, with a comment. A command substitution the analysis does not
     // show completing (`[clock clicks]`, which raises for a bad option) keeps
     // its store whether or not a later event reads it.
     let control = "when CLIENT_ACCEPTED { set start 0 }\nwhen CLIENT_CLOSED { log local0. done }";
@@ -761,8 +761,8 @@ fn cross_event_direct_read_survives() {
         "control (value never read) must fire O126"
     );
     assert!(
-        !optimised(control, IR).contains("set start"),
-        "the genuinely-unused store is removed"
+        optimised(control, IR).contains("# O126: 'start' may be unused"),
+        "the unread store is noted"
     );
     let called = "when CLIENT_ACCEPTED { set start [clock clicks] }\nwhen CLIENT_CLOSED { log local0. done }";
     assert!(

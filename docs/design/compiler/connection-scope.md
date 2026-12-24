@@ -49,8 +49,9 @@ and another reads as it begins is kept when the reader may run after it:
   `CLIENT_ACCEPTED`
 - Intersection: `{conn_start, count}` — these flow across events
 
-Two handlers of one event are such a pair when the writer runs first: by
-priority, then by place in the file. A store is
+Two handlers of one event are such a pair when the writer runs first, by
+priority. BIG-IP refuses an iRule with two handlers for one event at one priority
+(`Duplicate event`); for such a file the order is the place in it. A store is
 also kept, without the consumer-side W210 suppression, when:
 - its reader may run again, for the next request on the connection or after a TLS
   renegotiation (`EventRegistry::may_run_again`), whether the store is in the
@@ -81,6 +82,24 @@ one `::when::*` procedure exists). Three consumers read it:
 - **O109 (dead store)** and the other optimiser passes — `PassContext::cross_event_vars`
   holds the same names while a handler is processed.
 - **IRULE4005** — reads `racy_static_defs`.
+
+### The other iRules of the virtual server
+
+The iRules of one virtual server share the variables too, and one document does
+not show them. `UnitBuildOptions::other_irules` (`other_irules.rs`) carries what
+the host knows. `tcl opt --all-irules` supplies `OtherIrules::Known`; every other
+host leaves it `Unknown`, where any iRule may use any name. A known set answers
+for a name by looking for it as a whole word in the other iRules' text, and
+answers yes for every name when one of them reads or writes a computed name.
+
+| Consumer | While another iRule may use the name |
+|---|---|
+| O126, O109, O108 | a store whose value a handler can end with stays (`left_to_another_irule`); O126 adds a comment if the set is unknown |
+| O125, O127 | the store is not moved |
+| Existence at a handler's entry (`ConnectionScoped`) | may be bound, so `info exists` does not fold and I230 is silent |
+| O124 | the proc stays; it gets a comment if the set is unknown |
+| W211, W220 | reported, and say that another iRule may read the variable |
+| W210 | unchanged |
 
 ## Decision rule
 

@@ -7656,6 +7656,7 @@ mod tests {
                 external_call_sites: None,
                 declared_commands: Some(&declared),
                 source_binding_files: None,
+                other_irules: None,
             },
         );
         let tokens = decode_semantic(&full_with_cu(source, tcl(), &registry, Some(&unit)));

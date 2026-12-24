@@ -39,7 +39,7 @@ use crate::compilation_unit::CompilationUnit;
 use crate::ir::when_event_name;
 use crate::taint::is_irules_dialect;
 
-use super::helpers::spans::full_rewrite_span;
+use super::helpers::spans::{comment_above, full_rewrite_span};
 use super::{Optimisation, PassContext};
 
 /// Run the unused-procs pass.
@@ -115,6 +115,13 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             continue;
         }
         let proc_text = &ctx.source[range];
+        if !ctx.other_irules.is_known() {
+            note_uncalled(ctx, &ir_proc.name, span);
+            continue;
+        }
+        if ctx.other_irules.may_call(&ir_proc.name) {
+            continue;
+        }
         let replacement = comment_out(proc_text, &ir_proc.name);
         let message = format!(
             "Proc '{}' is not called from any event and can be removed",
@@ -127,6 +134,16 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             span,
             replacement,
         ));
+    }
+}
+
+/// Put a comment above a proc that only another iRule can call.
+fn note_uncalled(ctx: &mut PassContext<'_>, name: &str, proc: tcl_lexer::Span) {
+    let note = format!(
+        "Proc '{name}' may be unused, but this can't be determined without access to all iRules"
+    );
+    if let Some((span, text)) = comment_above(ctx.source, proc, &format!("# O124: {note}")) {
+        ctx.report(Optimisation::new(DiagCode::O124, note, span, text));
     }
 }
 
@@ -290,6 +307,7 @@ mod tests {
         .commands();
         let cu = CompilationUnit::build_for(source, registry, false);
         let mut ctx = PassContext::with_dialect(&cu.source, ip, dialect);
+        ctx.other_irules = crate::other_irules::OtherIrules::none();
         run(&mut ctx, &cu);
         ctx.optimisations
     }

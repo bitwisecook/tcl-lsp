@@ -36,6 +36,32 @@ proc handle {} {
 }
 ```
 
+## In an iRule
+
+Every iRule on a virtual server can read a variable that another one sets. One
+iRule file therefore can't show that its variable is unused. `tcl opt` and the
+editor keep the variable and put a comment above it:
+
+```tcl
+when HTTP_REQUEST {
+    # O126: 'mode' may be unused, but this can't be determined without access to all iRules
+    set mode a
+}
+```
+
+Give `tcl opt` all the iRules with `--all-irules`, and it removes the variable
+if none of them uses it:
+
+```bash
+tcl opt app.irul --all-irules bigip.conf
+```
+
+The option takes an iRule, a directory, a BIG-IP configuration, or `@FILE`, a
+list with one path per line. Repeat it for more than one. A variable stays when
+another iRule holds its name, or reads a variable whose name it computes.
+
+A value that the same event handler overwrites is still removed.
+
 ## Safety conditions
 
 - Skipped when the `set` command's right-hand side has [side effects](../../GLOSSARY.md#side-effects) that must be preserved.

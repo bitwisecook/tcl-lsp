@@ -71,7 +71,7 @@ use crate::sccp::{SccpResult, cfg_order};
 use crate::side_effects::classify_side_effects;
 use crate::unseen_effects::Policy;
 
-use super::helpers::spans::{full_rewrite_span, line_delete_span};
+use super::helpers::spans::{comment_above, full_rewrite_span, line_delete_span};
 use super::{Optimisation, PassContext};
 
 /// True when `text` (a Tcl word body) contains a command substitution
@@ -1276,6 +1276,7 @@ fn emit_dead_stores_and_unused(
 
     // Collect one DseEntry per dead chain then sort + emit.
     let mut entries: Vec<DseEntry> = Vec::new();
+    let mut unread: Vec<(String, tcl_lexer::Span)> = Vec::new();
 
     for chain in fu.def_use.chains.values() {
         if has_running_use(fu, chain) || chain.definition.kind != DefKind::Statement {
@@ -1358,6 +1359,12 @@ fn emit_dead_stores_and_unused(
         else {
             continue;
         };
+        if left_to_another_irule(ctx, fu, chain) {
+            if code == DiagCode::O126 && !ctx.other_irules.is_known() {
+                unread.push((var_base.to_owned(), fu.abs_span(stmt.span())));
+            }
+            continue;
+        }
         entries.push(DseEntry {
             // CFG statement span is relative to the unit's `base_offset`.
             span: fu.abs_span(stmt.span()),
@@ -1369,7 +1376,64 @@ fn emit_dead_stores_and_unused(
         });
     }
 
+    for (var, span) in unread {
+        note_unused(ctx, &var, span);
+    }
     emit_dse_entries(ctx, fu, entries)
+}
+
+/// Whether an event handler may end with the value of `chain` still in the
+/// variable, for another iRule of the virtual server to read.
+fn left_to_another_irule(
+    ctx: &PassContext<'_>,
+    fu: &FunctionUnit,
+    chain: &crate::def_use::DefUseChain,
+) -> bool {
+    let var = &chain.key.0;
+    if !ctx.other_irules.may_read_after(&fu.name, var) {
+        return false;
+    }
+    let (Some(start), Ok(index)) = (
+        fu.cfg.block_id(&chain.definition.block),
+        usize::try_from(chain.definition.statement_index),
+    ) else {
+        return true;
+    };
+    let replaces = |stmt: &Statement| match stmt {
+        Statement::AssignConst { name, .. }
+        | Statement::AssignValue { name, .. }
+        | Statement::AssignExpr { name, .. } => name == var,
+        _ => false,
+    };
+    let mut seen = HashSet::new();
+    let mut work = vec![(start, index + 1)];
+    while let Some((id, from)) = work.pop() {
+        let Some(block) = fu.cfg.blocks.get(&id) else {
+            return true;
+        };
+        if block.statements.iter().skip(from).any(replaces) {
+            continue;
+        }
+        let next = block.successors();
+        if next.is_empty() {
+            return true;
+        }
+        work.extend(
+            next.into_iter()
+                .filter(|&id| seen.insert(id))
+                .map(|id| (id, 0)),
+        );
+    }
+    false
+}
+
+/// Put a comment above an assignment that nothing in this iRule reads.
+fn note_unused(ctx: &mut PassContext<'_>, var: &str, stmt: tcl_lexer::Span) {
+    let note =
+        format!("'{var}' may be unused, but this can't be determined without access to all iRules");
+    if let Some((span, text)) = comment_above(ctx.source, stmt, &format!("# O126: {note}")) {
+        ctx.report(Optimisation::new(DiagCode::O126, note, span, text));
+    }
 }
 
 /// Whether `chain` has a use that can run. A use is a read of the value, save
@@ -1562,7 +1626,14 @@ fn emit_adce(
     execution_namespace: Option<&crate::ir::ExecutionNamespace>,
     result_spans: &[tcl_lexer::Span],
 ) {
-    let (consumer_stmt_keys, keep_forever) = build_adce_consumers(fu, result_spans);
+    let (consumer_stmt_keys, mut keep_forever) = build_adce_consumers(fu, result_spans);
+    keep_forever.extend(
+        fu.def_use
+            .chains
+            .values()
+            .filter(|chain| left_to_another_irule(ctx, fu, chain))
+            .map(|chain| chain.key.clone()),
+    );
     let stmt_to_defs = build_stmt_to_defs(fu);
     let raise_proof = RaiseProof::new(ctx, fu, identity, execution_namespace);
     let removed = run_adce_fixpoint(

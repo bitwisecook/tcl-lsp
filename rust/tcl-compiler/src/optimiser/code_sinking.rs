@@ -247,7 +247,7 @@ fn consider_sink_at(
     // A variable that carries state across `when <event>` boundaries
     // (iRules) is observable after this event handler returns, so its
     // definition must not be sunk into a branch that may not run.
-    if ctx.cross_event_vars.contains(&var) {
+    if ctx.cross_event_vars.contains(&var) || ctx.other_irules.may_read_after(&fu.name, &var) {
         return;
     }
     // Already-covered guard: a statement an earlier pass already rewrites
