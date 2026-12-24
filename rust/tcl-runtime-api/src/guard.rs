@@ -610,6 +610,7 @@ mod tests {
     const OTHER: GuardIdentity = GuardIdentity::new(1, 18);
     const COMMAND: GuardDomains = GuardDomains::one(GuardDomain::CommandEnvironment);
 
+    /// #2937
     #[test]
     fn a_namespace_event_moves_its_lookup_domains_alone() {
         for event in [

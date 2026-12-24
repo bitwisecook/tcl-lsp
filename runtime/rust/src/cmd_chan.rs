@@ -1230,7 +1230,7 @@ mod tests {
         let _ = std::fs::remove_file(&path);
     }
 
-    /// Measured on tclsh 8.4.20, 8.6.18, 9.0.5 and 9.1.0.
+    /// #2750: measured on tclsh 8.4.20, 8.6.18, 9.0.5 and 9.1.0.
     #[test]
     fn input_translation_and_end_character_match_tclsh() {
         let path = std::env::temp_dir().join(format!("rust_chan_input_{}.txt", std::process::id()));

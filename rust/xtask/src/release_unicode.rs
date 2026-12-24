@@ -45,7 +45,7 @@ fn table(source: &str, name: &str) -> Result<Vec<i32>> {
         .captures(source)
         .with_context(|| format!("missing C table {name}"))?[1]
         .to_owned();
-    let body = Regex::new(r"(?s)/\*.*?\*/|(?m)^#.*$")?.replace_all(&body, "");
+    let body = Regex::new(r"(?s)/\*.*?\*/|(?m)^#[^\n]*$")?.replace_all(&body, "");
     body.split(',')
         .map(str::trim)
         .filter(|word| !word.is_empty())

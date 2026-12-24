@@ -27,8 +27,8 @@
 
 use std::borrow::Cow;
 
-use tcl_cmd_core::CmdError;
 use tcl_cmd_core::path::{self, PathReading};
+use tcl_cmd_core::{CmdError, file_change};
 use tcl_platform::{Filesystem, HostError, Metadata};
 use tcl_runtime_api::Completion;
 
@@ -444,30 +444,25 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             let Some(fs) = vm.host().filesystem() else {
                 return err("can't create directory: filesystem not available");
             };
-            for p in rest {
-                if let Err(e) = fs.create_dir_all(&s(p)) {
-                    return host_error(vm, &format!("can't create directory \"{}\"", s(p)), &e);
-                }
-            }
-            ok(Value::empty())
+            let names: Vec<_> = rest.iter().map(s).collect();
+            let made = file_change::make_directories(
+                fs,
+                &names.iter().map(String::as_str).collect::<Vec<_>>(),
+                vm.runtime_version(),
+            );
+            file_changed(vm, made)
         }
         "delete" => {
-            // `file delete ?-force? ?--? name ...`
-            let mut paths = rest;
-            while let Some(first) = paths.first() {
-                match &*first.to_str() {
-                    "-force" | "--" => paths = &paths[1..],
-                    _ => break,
-                }
-            }
-            if let Some(fs) = vm.host().filesystem() {
-                for p in paths {
-                    // Removes a file or a directory (recursively); a missing
-                    // target is ignored, matching `file delete`.
-                    let _ = fs.remove(&s(p), true);
-                }
-            }
-            ok(Value::empty())
+            let Some(fs) = vm.host().filesystem() else {
+                return ok(Value::empty());
+            };
+            let names: Vec<_> = rest.iter().map(s).collect();
+            let deleted = file_change::delete(
+                fs,
+                &names.iter().map(String::as_str).collect::<Vec<_>>(),
+                vm.runtime_version(),
+            );
+            file_changed(vm, deleted)
         }
         // Reached by a word that matched nothing, prefixed several entries, or
         // resolved to a subcommand this engine does not implement.
@@ -480,6 +475,14 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             ))
             .into_owned(),
         ),
+    }
+}
+
+/// The empty result of a `file` subcommand that changes the filesystem.
+fn file_changed(vm: &mut Vm, result: Result<(), CmdError>) -> Completion<Value> {
+    match result {
+        Ok(()) => ok(Value::empty()),
+        Err(error) => vm.cmd_error(error),
     }
 }
 

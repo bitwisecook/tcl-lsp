@@ -317,7 +317,7 @@ fn chan_truncates_a_file_and_reports_what_it_holds() {
     let _ = std::fs::remove_file(&path);
 }
 
-/// Measured on tclsh 8.4.20, 8.6.18, 9.0.5 and 9.1.0.
+/// #2750: measured on tclsh 8.4.20, 8.6.18, 9.0.5 and 9.1.0.
 #[test]
 fn input_translation_and_end_character_match_tclsh() {
     for (version, size) in [("8.4", 4), ("8.6", 4), ("9.0", 3), ("9.1", 3)] {

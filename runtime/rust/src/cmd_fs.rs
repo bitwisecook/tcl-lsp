@@ -35,6 +35,7 @@ use std::borrow::Cow;
 use tcl_cmd_core::error::CmdError;
 use tcl_cmd_core::path::{self, PathReading};
 use tcl_dialect::model::{surface_admits, SurfaceQuery};
+use tcl_dialect::TclVersion;
 use tcl_platform::{Filesystem, HostError};
 
 use crate::interp::{new_string, obj_bytes, Code, Interp};
@@ -445,26 +446,12 @@ fn file_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             let kind = path::path_type(&arg(2).unwrap_or_default(), reading(interp));
             str_result(interp, kind.name().as_bytes())
         }
-        b"delete" => file_delete(interp, argv),
-        b"mkdir" => {
-            for &a in &argv[2..] {
-                let p = obj_bytes(a);
-                if p.is_empty() {
-                    continue;
-                }
-                let res = interp
-                    .host()
-                    .filesystem()
-                    .map_or(Err(HostError::Unsupported), |fs| {
-                        fs.create_dir_all(as_str(&p))
-                    });
-                if let Err(e) = res {
-                    return host_fs_error(interp, b"can't create directory", &p, &e.reason());
-                }
-            }
-            interp.set_result_bytes(b"");
-            Code::Ok
-        }
+        b"delete" => file_change(interp, &argv[2..], tcl_cmd_core::file_change::delete),
+        b"mkdir" => file_change(
+            interp,
+            &argv[2..],
+            tcl_cmd_core::file_change::make_directories,
+        ),
         b"mtime" => file_time(interp, argv, false),
         b"size" => {
             let p = arg(2).unwrap_or_default();
@@ -538,38 +525,21 @@ fn file_unknown_subcommand(
     ))
 }
 
-/// `file delete ?-force? ?--? ?pathname ...?` — delete files / directories.
-/// A non-existent path is silently ignored; `-force` removes non-empty
-/// directories recursively. Returns the empty string.
-fn file_delete(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    let mut force = false;
-    let mut i = 2;
-    while i < argv.len() {
-        match obj_bytes(argv[i]).as_slice() {
-            b"-force" => force = true,
-            b"--" => {
-                i += 1;
-                break;
-            }
-            _ => break,
-        }
-        i += 1;
-    }
-    for &a in &argv[i..] {
-        let p = obj_bytes(a);
-        // The host's `remove` already takes its own (non-following)
-        // `symlink_metadata` to decide file-vs-recursive-dir, so a symlink to a
-        // directory is unlinked rather than recursed — matching the prior
-        // inline logic. A missing path yields `NotFound`, which we swallow
-        // (`file delete` ignores absent targets).
-        let res = interp
-            .host()
-            .filesystem()
-            .map_or(Ok(()), |fs| fs.remove(as_str(&p), force));
-        match res {
-            Ok(()) | Err(HostError::NotFound) => {}
-            Err(e) => return host_fs_error(interp, b"error deleting", &p, &e.reason()),
-        }
+/// Runs a `file` subcommand that changes the filesystem on its `words`.
+fn file_change(
+    interp: &mut Interp,
+    words: &[*mut TclObj],
+    change: fn(&dyn Filesystem, &[&str], TclVersion) -> Result<(), CmdError>,
+) -> Code {
+    let words: Vec<Vec<u8>> = words.iter().map(|&word| obj_bytes(word)).collect();
+    let words: Vec<&str> = words.iter().map(|word| as_str(word)).collect();
+    let release = interp.runtime_version();
+    let changed = interp.host().filesystem().map_or_else(
+        || Err(CmdError::new("filesystem not available")),
+        |fs| change(fs, &words, release),
+    );
+    if let Err(error) = changed {
+        return interp.report_cmd_error(error);
     }
     interp.set_result_bytes(b"");
     Code::Ok
