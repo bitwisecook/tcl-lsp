@@ -39,7 +39,7 @@ One owner per lane. Put your session, branch and the UTC time in the row before 
 
 | Lane | Scope | Depends on | Owner | Branch | State |
 | --- | --- | --- | --- | --- | --- |
-| A | Optimiser miscompiles, O1xx | | [Fix optimiser miscompiles on work](https://claude.ai/code/session_017u5g3LTTLi1vRDtYAN4kVC), claimed 2026-12-23 22:31 UTC | `claude/project-thread-yw6rom` | active |
+| A | Optimiser miscompiles, O1xx | | [Fix optimiser miscompiles on work](https://claude.ai/code/session_017u5g3LTTLi1vRDtYAN4kVC), claimed 2026-12-23 22:31 UTC | `claude/project-thread-yw6rom`, [PR 3431](https://github.com/bitwisecook/tcl-lsp/pull/3431) | wrong output fixed; missing rewrites next |
 | B | W2xx reads and unused values, tcltest scripts | C for `diag --format` in some tests | [Fix W210 and unused-value warnings](https://claude.ai/code/session_017u5g3KvWVuzWJGZx8Zwe5Z), claimed 2026-12-23 22:31 | `claude/project-thread-ytc1fr` | active |
 | C | `diag --format sarif`, regex checks W316 to W320, iRules checks (IRULE2102, 2201, 4006), URI and hostname advice, taint | | [Port SARIF, regex and iRules checks](https://claude.ai/code/session_017u5g3LCo2yhXUYPAhyTFWS), claimed 2026-12-23 22:28 UTC | `claude/project-thread-r7atqk`, [PR 3399](https://github.com/bitwisecook/tcl-lsp/pull/3399) | active |
 | D | TclVM and the standalone runtime | G for the 9.0.5 pin | [Fix TclVM and runtime issues](https://claude.ai/code/session_017u5g3LncXK9StmM9ox7V1P), claimed 2026-12-23 22:27 | `claude/project-thread-azlo84` | active |
@@ -136,3 +136,6 @@ Board items there with no issue number still need a row here: QSS.3 (two minifie
 - 2026-12-23: board opened with the first measurements.
 - 2026-12-23: lane E measured in the editor; statuses in `ISSUES.md`.
 - 2026-12-23: lane C opened PR 3399 (`diag --format`, baselines, `--fail-on`). Its tests in `rust/tcl-cli/tests/cli/diag_formats.rs` name #2717, #2718 and #2719 (lane F rows), so those can be judged once it merges.
+- 2026-12-24: lane A opened PR 3431. Its `optimiser_programs` tests run each issue's program before and after `tcl opt` on tclsh 8.4 to 9.1 and name 126 of the 127 issues, #3350 (QSS.4) among them. #2970 is about speed only and stays `check`.
+- 2026-12-24: lane A, rewrites `rust` makes and `work` does not: folding in the body of a procedure called from two places, argument-seeded loop folds, `expr` inside a condition, `catch` with a proven completion, and append chains. The output is correct without them. They go in a second PR.
+- 2026-12-24: for lane C: W210 is reported for a `-matchvar` variable read in a `switch` arm. Untouched `work` does this too.
