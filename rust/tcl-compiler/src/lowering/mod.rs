@@ -5540,9 +5540,12 @@ fn populate_execution_trace_facts(
     };
     let words: Vec<InvocationWord<'_>> = args
         .iter()
-        .map(|word| match word.contains(['$', '[']) {
-            true => InvocationWord::Dynamic,
-            false => InvocationWord::Literal(word),
+        .map(|word| {
+            if word.contains(['$', '[']) {
+                InvocationWord::Dynamic
+            } else {
+                InvocationWord::Literal(word)
+            }
         })
         .collect();
     let words = InvocationWords::structured(InvocationWord::Literal(command), &words);

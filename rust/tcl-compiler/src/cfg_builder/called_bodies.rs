@@ -151,13 +151,12 @@ fn held_values(script: &Script) -> BTreeMap<String, Vec<HeldValue>> {
             .or_default()
             .push(HeldValue::Literal(value.clone())),
         Statement::AssignValue { name, value, .. } => {
-            held.entry(name.clone())
-                .or_default()
-                .push(if value.contains(['$', '[', '\\']) {
-                    HeldValue::Built(value.clone())
-                } else {
-                    HeldValue::Literal(value.clone())
-                })
+            let value = if value.contains(['$', '[', '\\']) {
+                HeldValue::Built(value.clone())
+            } else {
+                HeldValue::Literal(value.clone())
+            };
+            held.entry(name.clone()).or_default().push(value);
         }
         _ => {}
     });
