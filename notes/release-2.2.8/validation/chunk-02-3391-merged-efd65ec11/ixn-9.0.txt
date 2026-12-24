@@ -1,0 +1,16 @@
+ixn.py
+1974 programs
+rust miscompiled 550
+  hosts {'ix/arg': 12, 'sq/arg': 13, 'ix/sub': 12, 'ix/quote': 12, 'sq/quote': 13, 'ix/braceq': 12, 'ix/bracevar': 12, 'ix/set': 12, 'sq/set': 12, 'ix/setuse': 12, 'sq/setuse': 13, 'ix/expr': 12, 'ix/expr1': 12, 'ix/exprq': 12, 'ix/if': 12, 'sq/if': 12, 'ix/if1': 12, 'ix/elseif': 12, 'ix/and': 12, 'ix/or': 12, 'ix/tern': 12, 'ix/while': 12, 'ix/for': 12, 'ix/foreach': 12, 'ix/switch': 12, 'sq/switch': 12, 'ix/catch': 12, 'ix/eval': 12, 'ix/incr': 12, 'ix/incrs': 12, 'ix/ret': 3, 'ix/seta': 13, 'ix/append': 12, 'sq/append': 13, 'ix/lappend': 12, 'ix/list': 12, 'sq/list': 11, 'ix/nest': 12, 'ix/after': 11, 'ix/ternset': 12, 'ix/andset': 12, 'ix/andarg': 12, 'ix/orarg': 12, 'ix/ternret': 3, 'ix/incrtern': 13, 'ix/mathf': 12, 'ix/unset': 12}
+  cmds {'incr': 45, 'set': 45, 'lset': 45, 'byname': 44, 'incrname': 44, 'proc': 45, 'unsetset': 89, 'app': 50, 'catch': 45, 'scan': 45, 'pset': 51, 'get': 2}
+fix miscompiled 6
+  hosts {'ix/ret': 3, 'ix/ternret': 3}
+  cmds {'pset': 6}
+('ret', 'ix', 'pset', 'puts $i')
+('ret', 'ix', 'pset', 'puts $i$g')
+('ret', 'ix', 'pset', 'set i 7; puts $i')
+('ternret', 'ix', 'pset', 'puts $i')
+('ternret', 'ix', 'pset', 'puts $i$g')
+('ternret', 'ix', 'pset', 'set i 7; puts $i')
+
+[exited with code 0]

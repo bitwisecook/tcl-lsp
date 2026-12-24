@@ -3092,9 +3092,9 @@
   {
     "key": "C380",
     "github_issue": 3295,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "tcl opt forwards a stale value past a command substitution in an array index",
-    "evidence": "Filed by chunk 02 with pinned Tcl results. Miscompile, also in v2.2.7. (2.2.8), chunk 02 (A00.98). Fix on `claude/2.2.8-02-3295-array-index`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3295)"
+    "evidence": "Verified complete on merged `rust` `efd65ec117` (PR #3391), replayed on a clean build against tclsh 8.4 to 9.1. [Receipts](notes/release-2.2.8/validation/chunk-02-3391-merged-efd65ec11/README.md) · [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3295#issuecomment-8032981666). History: Filed by chunk 02 with pinned Tcl results. Miscompile, also in v2.2.7. (2.2.8), chunk 02 (A00.98). Fix on `claude/2.2.8-02-3295-array-index`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3295)"
   },
   {
     "key": "C381",

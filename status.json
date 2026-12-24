@@ -2875,9 +2875,9 @@
     "note": "Filed by chunk 02 with pinned Tcl results. Rare spelling. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3291)"
   },
   "3295": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by chunk 02 with pinned Tcl results. Miscompile, also in v2.2.7. (2.2.8), chunk 02 (A00.98). Fix on `claude/2.2.8-02-3295-array-index`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3295)"
+    "note": "Verified complete on merged `rust` `efd65ec117` (PR #3391). Filed by chunk 02 with pinned Tcl results. Miscompile, also in v2.2.7. (2.2.8), chunk 02 (A00.98). Fix on `claude/2.2.8-02-3295-array-index`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3295)"
   },
   "3336": {
     "status": "reproduced",
@@ -2983,5 +2983,10 @@
     "status": "verified complete",
     "owner": "2.2.8 chunk 13",
     "note": "PR #3392 merged at `rust` `78331b6bda3f6b316a95fbd27edd4950d099c779`. Clean merge build: 5 of 5 runs of its programs match on five pinned Tcl releases; `tcl_probe.py --require-fresh` on them. [Receipts](notes/3316/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3362#issuecomment-8025743653). Issue closed."
+  },
+  "3355": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 11",
+    "note": "PR #3424 merged at `rust` `470e0631f`. Clean merge build: 20 programs on five pinned Tcl releases, 0 of 100 runs wrong. [Receipt](notes/3355/chunk-11/merged-470e0631f/README.md). Issue closed."
   }
 }
