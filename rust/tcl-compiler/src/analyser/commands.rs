@@ -506,6 +506,15 @@ fn body_depths(
     }
 }
 
+/// From the start of the first word to the end of the last.
+fn words_extent(tokens: &[Token]) -> Span {
+    match tokens {
+        [first, .., last] => Span::new(first.span.start(), last.span.end()),
+        [only] => only.span,
+        [] => Span::new(0, 0),
+    }
+}
+
 /// Refine the walk's control-flow result with timing for this body argument.
 fn script_entry_execution(
     timing: Option<tcl_registry::ScriptTiming>,
@@ -2146,7 +2155,7 @@ impl Analyser {
         if let Some(key) = self.created_interp_key(&transitions) {
             self.record_interp_event(
                 key,
-                at,
+                words_extent(arg_tokens),
                 !at_load,
                 InterpEventKind::Create(self.interpreter_execution),
             );
@@ -2165,8 +2174,7 @@ impl Analyser {
         let transitions = self
             .source_call(cmd_name, args, arg_tokens, expanded)
             .state_transitions();
-        let at = arg_tokens.first().map_or(0, |tok| tok.span.start());
-        self.handle_interp_delete_command(&transitions, at, scope_path);
+        self.handle_interp_delete_command(&transitions, words_extent(arg_tokens), scope_path);
     }
 
     /// Record a question about which interpreters exist. One whose path is not
@@ -2176,9 +2184,13 @@ impl Analyser {
             .get(1)
             .filter(|path| !crate::naming::is_dynamic_word(path))
             .map_or_else(String::new, |path| self.qualified_interp_key(path));
-        let at = arg_tokens.first().map_or(0, |tok| tok.span.start());
         let in_body = self.scope_path_in_proc_body(scope_path);
-        self.record_interp_event(key, at, in_body, InterpEventKind::Query);
+        self.record_interp_event(
+            key,
+            words_extent(arg_tokens),
+            in_body,
+            InterpEventKind::Query,
+        );
     }
 
     /// Note, in the per-item shell walk, a definer only the workspace's packs

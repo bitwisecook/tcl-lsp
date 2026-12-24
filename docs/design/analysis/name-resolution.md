@@ -789,9 +789,11 @@ hooks (`InterpCreate` / `InterpDelete` / `InterpQuery` / `InterpHide` / `InterpE
   Two proofs read the built module. A deletion in a procedure body removes
   the child when the statements before the eval, read backwards, reach a sure
   deletion or a sure call to a procedure that has deleted it on every normal
-  return (`interp_existence/deletion.rs`, over `RunWindow`). A statement that
-  may create the child, run code no name shows, or ask whether the child
-  exists (the `InterpQuery` hook) ends the proof without a warning. A script
+  return (`interp_existence/deletion.rs`, over `RunWindow`). Only plain
+  commands may stand between the two, the source may write the child's name
+  only where the walk read it, and a called procedure's name may stand only in
+  its definition and calls, in a module with no opaque code. Anything else
+  ends the proof without a warning. A script
   that is a value, such as `eval $s` or the arms of a `switch`, is read where
   the value is proven, and otherwise may be any creation of that child the
   document writes (`interp_existence/computed.rs`).

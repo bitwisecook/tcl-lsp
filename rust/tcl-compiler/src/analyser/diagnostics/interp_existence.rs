@@ -53,7 +53,7 @@ use crate::analyser::types::{Diagnostic, Severity};
 use crate::compilation_unit::CompilationUnit;
 use crate::interprocedural::EagerInvocations;
 
-use computed::ComputedScripts;
+use computed::{ComputedScripts, last_name};
 use deletion::Deletions;
 
 /// The built unit and the registry it was built under.
@@ -81,6 +81,10 @@ impl Analyser {
                 invocations: invocations.as_ref(),
                 stored: &stored,
             };
+            let sites: Vec<_> = pending
+                .iter()
+                .map(|site| (site.key.clone(), site.span))
+                .collect();
             let computed = std::cell::OnceCell::new();
             let deletions = std::cell::OnceCell::new();
             pending
@@ -98,7 +102,7 @@ impl Analyser {
                     let (cu, registry) = unit?;
                     (self.deleted_in_a_body(&site)
                         && deletions
-                            .get_or_init(|| Deletions::of(self, &cu.ir_module, registry))
+                            .get_or_init(|| Deletions::of(self, &cu.ir_module, registry, &sites))
                             .precede(&site))
                     .then_some((site, true))
                 })

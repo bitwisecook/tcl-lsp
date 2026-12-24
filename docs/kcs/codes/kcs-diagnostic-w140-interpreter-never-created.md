@@ -91,19 +91,28 @@ Remove
 interp eval worker { puts hi }
 ```
 
-The analyser does not warn where it cannot show that the deletion runs: the
-call or the deletion is conditional, the procedure may return first, or the
-procedure is redefined, imported over or renamed. It also does not warn where
-something between the deletion and the eval may create the interpreter again,
-such as a computed command or a sourced file, or asks whether it exists with
-`interp exists` or `interp children`.
+The analyser warns only where the deletion surely runs first and nothing may
+have created the interpreter again. It does not warn in these cases:
+
+- The call or the deletion is conditional, or the procedure may return first.
+- The procedure may not be the one the file shows. Its name is written
+  somewhere other than its definition and its calls, or the file sources
+  another file, runs a computed command or uses `namespace path`.
+- The eval, or something between the deletion and the eval, is in a condition,
+  a loop or a `catch`. Such code often asks whether the interpreter exists.
+- The file writes the interpreter's name anywhere else, such as in an alias, a
+  trace or a quoted script. Lines that start with `#` do not count.
+
+After one eval has failed, a later one in the same script gets no second
+warning.
 
 ## Scripts held in a variable
 
 `eval $script` and `switch -- $value $arms` run text the file wrote elsewhere.
 Where the analyser knows the value, it reads the script Tcl would run. Where it
-does not, a creation of that interpreter written anywhere in the file may be
-the one that runs, so it does not warn.
+does not, it does not warn if the file writes a creation of that interpreter
+somewhere, because the script may be that text. This applies only to scripts
+that run before the eval, not to the script of a trace or to `expr $value`.
 
 ## When it does not fire
 

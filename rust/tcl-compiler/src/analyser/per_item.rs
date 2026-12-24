@@ -2294,6 +2294,7 @@ fn rebase_fragment_pending(frag: &mut BodyFragment, d: u32) {
     }
     for event in &mut deferred.interp_events {
         event.offset += d;
+        event.end += d;
     }
     for (token, _, fixes, diagnostic_span) in &mut deferred.pending_w304 {
         token.span = shift(token.span, d);

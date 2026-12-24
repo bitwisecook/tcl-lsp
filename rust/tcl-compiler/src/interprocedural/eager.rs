@@ -364,6 +364,8 @@ pub(crate) struct RunWindow<'a> {
     /// What the callbacks the module stores anywhere may run, whenever the
     /// event loop, a trace or an alias runs them.
     stored: Reach,
+    /// Some statement anywhere may run code no name shows.
+    opaque: bool,
 }
 
 impl<'a> RunWindow<'a> {
@@ -377,9 +379,11 @@ impl<'a> RunWindow<'a> {
             units: module.body_units.values().map(|unit| unit.span).collect(),
             bodies: HashMap::new(),
             stored: Reach::default(),
+            opaque: false,
         };
         let mut stored = Reach::default();
         let mut bodies = HashMap::new();
+        let mut opaque = false;
         for (qname, procedure) in &module.procedures {
             let namespace = ExecutionNamespace::exact(procedure.execution_namespace.as_str());
             let own = window.script_reach(&procedure.body, &namespace, &mut stored);
@@ -388,15 +392,23 @@ impl<'a> RunWindow<'a> {
         for unit in module.body_units.values() {
             let namespace = ExecutionNamespace::exact(unit.execution_namespace.as_str());
             let own = window.script_reach(&unit.body, &namespace, &mut stored);
+            opaque |= own.unnamed;
             if let Some(owner) = window.owner(unit.span) {
                 bodies.entry(owner).or_default().extend(&own);
             }
         }
         for method in module.methods.values() {
-            window.script_reach(&method.body, &method.execution_namespace, &mut stored);
+            let namespace = &method.execution_namespace;
+            opaque |= window
+                .script_reach(&method.body, namespace, &mut stored)
+                .unnamed;
         }
         let top = ExecutionNamespace::exact(module.top_level_command_namespace());
-        window.script_reach(&module.top_level, &top, &mut stored);
+        opaque |= window
+            .script_reach(&module.top_level, &top, &mut stored)
+            .unnamed;
+        window.opaque =
+            opaque || stored.unnamed || bodies.values().any(|body: &Reach| body.unnamed);
         window.bodies = bodies;
         window.stored = window.closed(stored);
         window
@@ -407,6 +419,13 @@ impl<'a> RunWindow<'a> {
     #[must_use]
     pub(crate) const fn stored(&self) -> &Reach {
         &self.stored
+    }
+
+    /// Whether the module may run code it does not show, such as a sourced
+    /// file or a computed command, at any time.
+    #[must_use]
+    pub(crate) const fn opaque(&self) -> bool {
+        self.opaque
     }
 
     /// The procedure `head` names, run in `namespace`.
@@ -507,7 +526,7 @@ impl<'a> RunWindow<'a> {
 
 /// What a statement may run: the procedures it names, and whether it may run
 /// one no name shows.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct Reach {
     pub(crate) named: HashSet<String>,
     pub(crate) unnamed: bool,

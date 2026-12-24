@@ -476,6 +476,8 @@ pub(super) enum InterpEventKind {
 pub(super) struct InterpEvent {
     pub(super) key: String,
     pub(super) offset: u32,
+    /// The end of the command's last word.
+    pub(super) end: u32,
     pub(super) in_body: bool,
     pub(super) kind: InterpEventKind,
 }
