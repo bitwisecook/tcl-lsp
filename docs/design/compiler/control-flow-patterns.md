@@ -156,6 +156,10 @@ no fall-through arm becomes a cascade of `Terminator::Branch` blocks, one
 `switch_next` dispatch per arm testing a foldable `STR_EQ(subject,
 pattern)`, merging at `switch_end`.
 
+A clause list is lowered only when its word is its text. One the command
+builds (`switch a [list a {…}]`, `"a {puts \$x}"`) is left to the runtime
+`switch` (#3508).
+
 Every other switch stays **opaque**: a single `Statement::Switch` in the
 block, with its arm bodies never lowered, and codegen emits a generic
 `switch` invoke.  A `Glob`/`Regexp` topology cannot be expressed as the
