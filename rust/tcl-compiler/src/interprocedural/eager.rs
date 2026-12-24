@@ -39,6 +39,9 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use tcl_lexer::Span;
+use tcl_registry::completion::CompletionCode;
+use tcl_registry::hooks::{AnalyserHookId, LoweringHookId};
+use tcl_registry::registry::ExactInvocationCompletion;
 use tcl_registry::{ArgRole, CommandRegistry, ScriptTiming, Traits};
 
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
@@ -87,6 +90,7 @@ impl EagerInvocations {
             known: &known,
             units: &units,
             callbacks,
+            purpose: Purpose::LoadOrder,
         };
         let owner = |span: Span| -> Option<&str> {
             ir_module
@@ -347,12 +351,192 @@ fn encloses(outer: Span, inner: Span) -> bool {
     outer.start() <= inner.start() && inner.end() <= outer.end() && outer != inner
 }
 
+/// What may run while a statement of the module does, read statement by
+/// statement rather than over the load.
+pub(crate) struct RunWindow<'a> {
+    module: &'a Module,
+    registry: &'a CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+    known: HashSet<String>,
+    units: Vec<Span>,
+    /// What each procedure's own statements may run.
+    bodies: HashMap<&'a str, Reach>,
+    /// What the callbacks the module stores anywhere may run, whenever the
+    /// event loop, a trace or an alias runs them.
+    stored: Reach,
+}
+
+impl<'a> RunWindow<'a> {
+    #[must_use]
+    pub(crate) fn of(module: &'a Module, registry: &'a CommandRegistry) -> Self {
+        let mut window = Self {
+            module,
+            registry,
+            config: crate::dynamic_names::lexer_config_for(registry),
+            known: module.procedures.keys().cloned().collect(),
+            units: module.body_units.values().map(|unit| unit.span).collect(),
+            bodies: HashMap::new(),
+            stored: Reach::default(),
+        };
+        let mut stored = Reach::default();
+        let mut bodies = HashMap::new();
+        for (qname, procedure) in &module.procedures {
+            let namespace = ExecutionNamespace::exact(procedure.execution_namespace.as_str());
+            let own = window.script_reach(&procedure.body, &namespace, &mut stored);
+            bodies.insert(qname.as_str(), own);
+        }
+        for unit in module.body_units.values() {
+            let namespace = ExecutionNamespace::exact(unit.execution_namespace.as_str());
+            let own = window.script_reach(&unit.body, &namespace, &mut stored);
+            if let Some(owner) = window.owner(unit.span) {
+                bodies.entry(owner).or_default().extend(&own);
+            }
+        }
+        for method in module.methods.values() {
+            window.script_reach(&method.body, &method.execution_namespace, &mut stored);
+        }
+        let top = ExecutionNamespace::exact(module.top_level_command_namespace());
+        window.script_reach(&module.top_level, &top, &mut stored);
+        window.bodies = bodies;
+        window.stored = window.closed(stored);
+        window
+    }
+
+    /// What the callbacks stored anywhere may run, through every procedure
+    /// they call.
+    #[must_use]
+    pub(crate) const fn stored(&self) -> &Reach {
+        &self.stored
+    }
+
+    /// The procedure `head` names, run in `namespace`.
+    #[must_use]
+    pub(crate) fn target(&self, head: &str, namespace: &ExecutionNamespace) -> Option<String> {
+        self.walk(Callbacks::AfterTheLoad).target(head, namespace)
+    }
+
+    /// The procedure whose body most tightly holds `span`.
+    #[must_use]
+    pub(crate) fn owner(&self, span: Span) -> Option<&'a str> {
+        self.module
+            .procedures
+            .iter()
+            .filter(|(_, procedure)| encloses(procedure.span, span))
+            .min_by_key(|(_, procedure)| procedure.span.end() - procedure.span.start())
+            .map(|(qname, _)| qname.as_str())
+    }
+
+    /// What `statement`, run in `namespace`, runs by itself: the statements
+    /// and bodies it holds with it, and no procedure's body.
+    #[must_use]
+    pub(crate) fn statement(&self, statement: &Statement, namespace: &ExecutionNamespace) -> Reach {
+        let mut ignored = Reach::default();
+        let span = statement.span();
+        let script = Script {
+            statements: vec![statement.clone()],
+            ..Script::default()
+        };
+        let mut reach = self.script_reach(&script, namespace, &mut ignored);
+        let owner = self.owner(span);
+        for unit in self.module.body_units.values() {
+            if (unit.span == span || encloses(span, unit.span)) && self.owner(unit.span) == owner {
+                let namespace = ExecutionNamespace::exact(unit.execution_namespace.as_str());
+                reach.extend(&self.script_reach(&unit.body, &namespace, &mut ignored));
+            }
+        }
+        reach
+    }
+
+    /// `reach` with what every procedure it names runs in turn. How those
+    /// procedures return stays theirs, but for a code they hand their caller.
+    #[must_use]
+    pub(crate) fn closed(&self, mut reach: Reach) -> Reach {
+        let mut pending: Vec<String> = reach.named.iter().cloned().collect();
+        while let Some(name) = pending.pop() {
+            let Some(body) = self.bodies.get(name.as_str()) else {
+                continue;
+            };
+            reach.unnamed |= body.unnamed;
+            reach.returns |= body.returns_code;
+            for callee in &body.named {
+                if reach.named.insert(callee.clone()) {
+                    pending.push(callee.clone());
+                }
+            }
+        }
+        reach
+    }
+
+    /// What the statements of `script` run at once; what they only store
+    /// goes to `stored`.
+    fn script_reach(
+        &self,
+        script: &Script,
+        namespace: &ExecutionNamespace,
+        stored: &mut Reach,
+    ) -> Reach {
+        let now = self.walk(Callbacks::AfterTheLoad);
+        let later = self.walk(Callbacks::WhereStored);
+        let mut reach = Reach::default();
+        crate::ir::for_each_statement(script, &mut |statement| {
+            let mut own = Reach::default();
+            now.statement(statement, namespace, &mut own);
+            own.returns |= matches!(statement, Statement::Return { .. });
+            let mut all = Reach::default();
+            later.statement(statement, namespace, &mut all);
+            stored
+                .named
+                .extend(all.named.difference(&own.named).cloned());
+            stored.unnamed |= all.unnamed && !own.unnamed;
+            reach.extend(&own);
+        });
+        reach
+    }
+
+    fn walk(&self, callbacks: Callbacks) -> Walk<'_> {
+        Walk {
+            registry: self.registry,
+            config: self.config,
+            known: &self.known,
+            units: &self.units,
+            callbacks,
+            purpose: Purpose::Window,
+        }
+    }
+}
+
 /// What a statement may run: the procedures it names, and whether it may run
 /// one no name shows.
 #[derive(Debug, Default)]
-struct Reach {
-    named: HashSet<String>,
-    unnamed: bool,
+pub(crate) struct Reach {
+    pub(crate) named: HashSet<String>,
+    pub(crate) unnamed: bool,
+    /// It may run a `return` or `tailcall` that leaves the procedure around
+    /// it. Read only with [`Purpose::Window`].
+    pub(crate) returns: bool,
+    /// A procedure holding it may complete with a code of its caller's.
+    /// Read only with [`Purpose::Window`].
+    pub(crate) returns_code: bool,
+}
+
+impl Reach {
+    fn extend(&mut self, other: &Self) {
+        self.named.extend(other.named.iter().cloned());
+        self.unnamed |= other.unnamed;
+        self.returns |= other.returns;
+        self.returns_code |= other.returns_code;
+    }
+}
+
+/// What the walk's reader asks of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Purpose {
+    /// Where the load may first run each procedure.
+    LoadOrder,
+    /// Everything of this interpreter that may run while a stretch of
+    /// statements does: a script a child interpreter runs names the child's
+    /// own commands, and a coroutine command may let any code run.
+    Window,
 }
 
 /// When a callback a command stores may run.
@@ -375,6 +559,7 @@ struct Walk<'a> {
     /// statements the fact visits in place of the words that hold them.
     units: &'a [Span],
     callbacks: Callbacks,
+    purpose: Purpose,
 }
 
 /// One command a statement runs, as the walk reads it.
@@ -512,6 +697,13 @@ impl Walk<'_> {
         }
         let args: Vec<&str> = call.args.iter().map(String::as_str).collect();
         let traits = self.registry.invocation_traits(call.command, &args, None);
+        if self.purpose == Purpose::Window {
+            reach.unnamed |= traits.contains(Traits::COROUTINE_PRIMITIVE);
+            self.exits(call, &args, traits, reach);
+            if self.runs_in_child(call, &args) {
+                return;
+            }
+        }
         if traits.contains(Traits::SOURCES_FILE) {
             reach.unnamed = true;
         }
@@ -566,6 +758,47 @@ impl Walk<'_> {
                 }
             }
         }
+    }
+
+    /// Note how `call` may leave the procedure around it. An error ends every
+    /// path up to a `catch`, so a statement after it is no path's concern.
+    fn exits(&self, call: &Invocation<'_>, args: &[&str], traits: Traits, reach: &mut Reach) {
+        if !traits.intersects(Traits::TERMINATES_BLOCK | Traits::REPLACES_FRAME) {
+            return;
+        }
+        let literal = !call.expands && call.literal.iter().all(|&literal| literal);
+        let reads_options = self
+            .registry
+            .resolve_call(call.command, args, None)
+            .and_then(|resolved| resolved.lowering_hook)
+            == Some(LoweringHookId::Return);
+        let ends = (literal || !reads_options)
+            && matches!(
+                self.registry
+                    .exact_invocation_completion(call.command, args, None),
+                Some(
+                    ExactInvocationCompletion::Tcl(CompletionCode::Error)
+                        | ExactInvocationCompletion::ProcessExit
+                )
+            );
+        if ends {
+            return;
+        }
+        reach.returns = true;
+        reach.returns_code |= call.expands || call.args.len() > 1;
+    }
+
+    /// Whether `call` runs its script in a child interpreter.
+    fn runs_in_child(&self, call: &Invocation<'_>, args: &[&str]) -> bool {
+        call.literal.get(1) == Some(&true)
+            && args
+                .get(1)
+                .is_some_and(|path| !path.bytes().all(tcl_syntax::list::is_list_space))
+            && self
+                .registry
+                .resolve_call(call.command, args, None)
+                .and_then(|resolved| resolved.analyser_hook)
+                == Some(AnalyserHookId::InterpEval)
     }
 
     /// What a script run at once runs, command by command.

@@ -2829,6 +2829,7 @@ const ANALYSER_HOOKS: &[AnalyserHookId] = &[
     AnalyserHookId::InterpEval,
     AnalyserHookId::InterpCreate,
     AnalyserHookId::InterpDelete,
+    AnalyserHookId::InterpQuery,
     AnalyserHookId::InterpHide,
     AnalyserHookId::InterpExpose,
     AnalyserHookId::Rename,
