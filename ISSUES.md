@@ -12,14 +12,14 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | --- | --- | --- | --- | --- | --- | --- |
 | A | 4 | 2 | 0 | 174 | 0 | 180 |
 | B | 17 | 18 | 29 | 51 | 0 | 115 |
-| C | 1 | 1 | 6 | 11 | 1 | 20 |
+| C | 1 | 1 | 5 | 12 | 1 | 20 |
 | D | 18 | 1 | 53 | 59 | 0 | 131 |
 | E | 9 | 3 | 12 | 4 | 58 | 86 |
-| F | 0 | 5 | 41 | 131 | 0 | 177 |
+| F | 0 | 5 | 16 | 130 | 26 | 177 |
 | G | 0 | 0 | 18 | 1 | 0 | 19 |
-| H | 0 | 1 | 13 | 2 | 0 | 16 |
+| H | 0 | 1 | 12 | 3 | 0 | 16 |
 | J | 1 | 0 | 0 | 0 | 0 | 1 |
-| all | 50 | 31 | 172 | 433 | 59 | 745 |
+| all | 50 | 31 | 145 | 434 | 85 | 745 |
 
 ## Lane A
 
@@ -582,7 +582,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
-| [#3515](https://github.com/bitwisecook/tcl-lsp/issues/3515) S101 on a `foreach` element of an integer list when the loop body calls unseen code (2.2.8) | open | passes | no S101 on the example; needs a named test |
+| [#3515](https://github.com/bitwisecook/tcl-lsp/issues/3515) S101 on a `foreach` element of an integer list when the loop body calls unseen code (2.2.8) | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): already right; named test |
 | [#3498](https://github.com/bitwisecook/tcl-lsp/issues/3498) `tcl minify` writes `proc p {n}{…}`, and BIG-IP refuses that iRule over REST (2.2.8) | open | passes | `tcl minify` keeps the space between the arguments and the body; needs a named test |
 | [#3494](https://github.com/bitwisecook/tcl-lsp/issues/3494) `tcl minify` loses the meaning of a backslash at the very end of a file | open | passes | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#3490](https://github.com/bitwisecook/tcl-lsp/issues/3490) Miscompile: `tcl minify` shortens iRule words that BIG-IP does not accept (`class m`, `HTTP::header e`, `lsearch -e`) (2.2.8) | open | passes | covered by `tcl-cli/tests/cli/issue_regressions.rs`, `tcl-registry-it/tests/it_4/keyword_abbreviations.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
@@ -624,7 +624,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#3330](https://github.com/bitwisecook/tcl-lsp/issues/3330) `tcl minify --aggressive` puts alias variables in data, escaped strings, other interpreters and `global` | open | passes | covered by `tcl-lsp-it/tests/it_5/minify_tclsh_parity.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#3327](https://github.com/bitwisecook/tcl-lsp/issues/3327) `tcl minify` turns an invalid script into one that runs or fails differently | open | passes | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#3295](https://github.com/bitwisecook/tcl-lsp/issues/3295) tcl opt forwards a stale value past a command substitution in an array index | open | passes | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
-| [#3203](https://github.com/bitwisecook/tcl-lsp/issues/3203) nix support | open | unproven | no Tcl example |
+| [#3203](https://github.com/bitwisecook/tcl-lsp/issues/3203) nix support | open | check | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): flake builds the CLI, server and MCP server; full build being checked, no binary cache |
 | [#3202](https://github.com/bitwisecook/tcl-lsp/issues/3202) Class-factory fall-through walk abstains on an existing apply/inscope namespace (follow-up to #1655) | open | passes | covered by `tcl-compiler-it/tests/it_4/analyser/class_factories/defined_by_then.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#3196](https://github.com/bitwisecook/tcl-lsp/issues/3196) Import fallback misses an alias that a later alias on the same slot overwrote | open | unproven | not judged |
 | [#3192](https://github.com/bitwisecook/tcl-lsp/issues/3192) tcl symbols output order is nondeterministic for procs defined in a foreach loop | open | passes | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
@@ -658,37 +658,37 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#2996](https://github.com/bitwisecook/tcl-lsp/issues/2996) [audit C23/C135/C136/C176] Keep bare and braced variable scanning consistent across parser consumers | closed | passes | covered by `tcl-cli/tests/cli/issue_regressions.rs`, `tcl-vm/tests/data/tclsh_parity/variable_reference_words.tcl`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#2993](https://github.com/bitwisecook/tcl-lsp/issues/2993) [audit C7/C201] Identify the actual TclOO configure override in property diagnostics | open | passes | covered by `tcl-compiler-it/tests/it_2/tcloo/properties.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#2992](https://github.com/bitwisecook/tcl-lsp/issues/2992) [audit C6/C202/C203/C209/C210] Resolve ensemble subcommands across files and load order | open | passes | covered by `tcl-lsp-server/tests/e2e.rs`, `tcl-lsp-server/tests/e2e/issue2992_ensembles.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
-| [#2990](https://github.com/bitwisecook/tcl-lsp/issues/2990) [audit P64] Use retained word parts for interpolation escape checks | open | unproven | no Tcl example |
-| [#2989](https://github.com/bitwisecook/tcl-lsp/issues/2989) [audit P63] Reuse branch and join facts during bytecode return emission | open | unproven | no Tcl example |
+| [#2990](https://github.com/bitwisecook/tcl-lsp/issues/2990) [audit P64] Use retained word parts for interpolation escape checks | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): growth test |
+| [#2989](https://github.com/bitwisecook/tcl-lsp/issues/2989) [audit P63] Reuse branch and join facts during bytecode return emission | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): growth test |
 | [#2988](https://github.com/bitwisecook/tcl-lsp/issues/2988) [audit P62] Use dense block IDs throughout BPF cycle detection | open | passes | covered by the cycle tests in `bpf-tcl-ir`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
-| [#2987](https://github.com/bitwisecook/tcl-lsp/issues/2987) [audit P61] Index registry wildcard imports for scoped highlighting | open | unproven | no Tcl example |
-| [#2985](https://github.com/bitwisecook/tcl-lsp/issues/2985) [audit P53] Measure and consolidate shared source-decoder scans | open | unproven | no Tcl example |
+| [#2987](https://github.com/bitwisecook/tcl-lsp/issues/2987) [audit P61] Index registry wildcard imports for scoped highlighting | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): already grows with the file; growth test |
+| [#2985](https://github.com/bitwisecook/tcl-lsp/issues/2985) [audit P53] Measure and consolidate shared source-decoder scans | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): valid UTF-8 not copied; named test |
 | [#2984](https://github.com/bitwisecook/tcl-lsp/issues/2984) [audit P51] Reuse parsed compiled try handler information | closed | unproven | clean-up of `rust`'s own code; nothing to observe on `work` |
-| [#2983](https://github.com/bitwisecook/tcl-lsp/issues/2983) [audit P50] Avoid cooking every channel-write argument for arity checks | open | unproven | no Tcl example |
-| [#2982](https://github.com/bitwisecook/tcl-lsp/issues/2982) [audit P47/P48/P54] Reuse line indexes and normalized text across document snapshots | open | unproven | no Tcl example |
-| [#2981](https://github.com/bitwisecook/tcl-lsp/issues/2981) [audit P46] Avoid collecting variable spans for command-only expression queries | open | unproven | no Tcl example |
-| [#2980](https://github.com/bitwisecook/tcl-lsp/issues/2980) [audit P45] Avoid repeated ancestor-prefix work in fresh VM namespaces | open | unproven | no Tcl example |
-| [#2979](https://github.com/bitwisecook/tcl-lsp/issues/2979) [audit P39] Reuse positioned decomposition for nested template array indices | open | unproven | no Tcl example |
-| [#2978](https://github.com/bitwisecook/tcl-lsp/issues/2978) [audit P38] Profile source compilation during SCF load | open | unproven | no Tcl example |
+| [#2983](https://github.com/bitwisecook/tcl-lsp/issues/2983) [audit P50] Avoid cooking every channel-write argument for arity checks | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): 1,600 words 4.8 s to 0.8 s; growth test |
+| [#2982](https://github.com/bitwisecook/tcl-lsp/issues/2982) [audit P47/P48/P54] Reuse line indexes and normalized text across document snapshots | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): already grows with the file; growth test |
+| [#2981](https://github.com/bitwisecook/tcl-lsp/issues/2981) [audit P46] Avoid collecting variable spans for command-only expression queries | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): already grows with the file; growth test |
+| [#2980](https://github.com/bitwisecook/tcl-lsp/issues/2980) [audit P45] Avoid repeated ancestor-prefix work in fresh VM namespaces | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): 800 deep: 1.75 s to 0.84 s; growth test |
+| [#2979](https://github.com/bitwisecook/tcl-lsp/issues/2979) [audit P39] Reuse positioned decomposition for nested template array indices | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): growth test |
+| [#2978](https://github.com/bitwisecook/tcl-lsp/issues/2978) [audit P38] Profile source compilation during SCF load | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): measured: the time is compiling the loader, and grows with its size; growth test |
 | [#2977](https://github.com/bitwisecook/tcl-lsp/issues/2977) [audit P37] Drain differential backend output before waiting for child exit | open | passes | covered by `tcl-fuzz/src/harness.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
-| [#2976](https://github.com/bitwisecook/tcl-lsp/issues/2976) [audit P35/P36] Reduce duplicate parsing and compilation in Cargo smoke selection | open | unproven | no Tcl example |
-| [#2975](https://github.com/bitwisecook/tcl-lsp/issues/2975) [audit P34/P60] Reuse registry argument roles across script timing and variable analysis | open | unproven | no Tcl example |
-| [#2974](https://github.com/bitwisecook/tcl-lsp/issues/2974) [audit P33/P49] Index package candidates and reuse parsed requirements | open | unproven | no Tcl example |
-| [#2972](https://github.com/bitwisecook/tcl-lsp/issues/2972) [audit P28/P40] Measure focused report latency with large workspace roots | open | unproven | no Tcl example |
-| [#2969](https://github.com/bitwisecook/tcl-lsp/issues/2969) [audit P16/P23/P24/P27] Remove repeated whole-unit work in minifier name compaction | open | unproven | no Tcl example |
-| [#2968](https://github.com/bitwisecook/tcl-lsp/issues/2968) [audit P15/P52] Reuse command syntax and registry snapshots across code actions | open | unproven | no Tcl example |
-| [#2967](https://github.com/bitwisecook/tcl-lsp/issues/2967) [audit P13] Index object-method code lens targets once per request | open | unproven | slow on `work` too: the time is in whole-file analysis, not in the lens; see #3462 |
-| [#2966](https://github.com/bitwisecook/tcl-lsp/issues/2966) [audit P12/P68] Reuse analysed TclOO callback and method reference sites | open | unproven | no Tcl example |
-| [#2965](https://github.com/bitwisecook/tcl-lsp/issues/2965) [audit P9] Reuse inherited property sets across configure diagnostics | open | unproven | no Tcl example |
-| [#2963](https://github.com/bitwisecook/tcl-lsp/issues/2963) [audit P6/P18] Reuse positioned variable and existence facts within one diagnostic statement | open | unproven | no Tcl example |
-| [#2961](https://github.com/bitwisecook/tcl-lsp/issues/2961) [audit P1/P5/P10/P14] Measure and reduce repeated work in multi-file CLI diagnostics | open | unproven | no Tcl example |
+| [#2976](https://github.com/bitwisecook/tcl-lsp/issues/2976) [audit P35/P36] Reduce duplicate parsing and compilation in Cargo smoke selection | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): each file parsed once; named test |
+| [#2975](https://github.com/bitwisecook/tcl-lsp/issues/2975) [audit P34/P60] Reuse registry argument roles across script timing and variable analysis | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): already grows with the file; growth test |
+| [#2974](https://github.com/bitwisecook/tcl-lsp/issues/2974) [audit P33/P49] Index package candidates and reuse parsed requirements | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): requirement parsed once, no measurable gain at 800 versions; growth test |
+| [#2972](https://github.com/bitwisecook/tcl-lsp/issues/2972) [audit P28/P40] Measure focused report latency with large workspace roots | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): 20 files over 100 s to 48 s; named test |
+| [#2969](https://github.com/bitwisecook/tcl-lsp/issues/2969) [audit P16/P23/P24/P27] Remove repeated whole-unit work in minifier name compaction | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): growth test |
+| [#2968](https://github.com/bitwisecook/tcl-lsp/issues/2968) [audit P15/P52] Reuse command syntax and registry snapshots across code actions | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): repeated request 6.6 s to 0.25 s; growth test |
+| [#2967](https://github.com/bitwisecook/tcl-lsp/issues/2967) [audit P13] Index object-method code lens targets once per request | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): 16 classes 1.7 s to 0.06 s; growth test |
+| [#2966](https://github.com/bitwisecook/tcl-lsp/issues/2966) [audit P12/P68] Reuse analysed TclOO callback and method reference sites | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): callback words read once; growth test |
+| [#2965](https://github.com/bitwisecook/tcl-lsp/issues/2965) [audit P9] Reuse inherited property sets across configure diagnostics | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): properties read once; growth test |
+| [#2963](https://github.com/bitwisecook/tcl-lsp/issues/2963) [audit P6/P18] Reuse positioned variable and existence facts within one diagnostic statement | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): already grows with the file; growth test |
+| [#2961](https://github.com/bitwisecook/tcl-lsp/issues/2961) [audit P1/P5/P10/P14] Measure and reduce repeated work in multi-file CLI diagnostics | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): files checked in parallel: 12 files 11.4 s to 3.9 s; named test |
 | [#2960](https://github.com/bitwisecook/tcl-lsp/issues/2960) [audit C10] Track loop-selected caller-frame writes through helper calls | closed | unproven | taken by lane B |
 | [#2958](https://github.com/bitwisecook/tcl-lsp/issues/2958) [audit C216] Match catch and list bytecode specialisation in value and statement positions | closed | passes | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#2956](https://github.com/bitwisecook/tcl-lsp/issues/2956) [audit C219] Resolve qualified TclOO helpers at their actual call site | open | passes | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#2955](https://github.com/bitwisecook/tcl-lsp/issues/2955) [audit C218] Bind formal parameters in loadable SpecTcl procedure bodies | open | passes | covered by `tcl-cli/tests/cli/project_spec_packs.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#2953](https://github.com/bitwisecook/tcl-lsp/issues/2953) [audit C221] Preserve preceding stores when sourced code changes a command binding | closed | passes | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
-| [#2951](https://github.com/bitwisecook/tcl-lsp/issues/2951) [audit P58] Reuse a line index when advancing standalone source frames | open | unproven | no Tcl example |
-| [#2950](https://github.com/bitwisecook/tcl-lsp/issues/2950) [audit P29/P30] Reuse strict parse boundaries during command-at-a-time compilation | open | check | PR 3534: nested commands are checked once (160 deep: 8.5 s to 0.8 s, debug), with a named test. Repeated lexing in the strict parser is not done |
+| [#2951](https://github.com/bitwisecook/tcl-lsp/issues/2951) [audit P58] Reuse a line index when advancing standalone source frames | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): one line cursor in the runtime; tclsh vector `command_lines_in_order` |
+| [#2950](https://github.com/bitwisecook/tcl-lsp/issues/2950) [audit P29/P30] Reuse strict parse boundaries during command-at-a-time compilation | open | covered | PR 3534: nested commands are checked once (160 deep: 8.5 s to 0.8 s, debug), with a named test. [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549) reuses the document's parse (P29) |
 | [#2949](https://github.com/bitwisecook/tcl-lsp/issues/2949) [audit P22] Make Tcl string first and last scale on repeated prefixes | open | passes | covered by `tcl-vm/tests/data/tclsh_parity/audit_string_search.tcl`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#2948](https://github.com/bitwisecook/tcl-lsp/issues/2948) [audit P21] Avoid materialising all character units for one string index read | open | passes | covered by `tcl-vm/tests/data/tclsh_parity/audit_string_search.tcl`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#2947](https://github.com/bitwisecook/tcl-lsp/issues/2947) [audit S26] Carry the execution namespace on BodyUnit | closed | unproven | clean-up of `rust`'s own code; nothing to observe on `work` |
@@ -698,7 +698,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#2943](https://github.com/bitwisecook/tcl-lsp/issues/2943) [audit S19] Use EagerInvocations for load-time call order | closed | unproven | clean-up of `rust`'s own code; nothing to observe on `work` |
 | [#2942](https://github.com/bitwisecook/tcl-lsp/issues/2942) [audit S15] Derive upvar pairing from shared registry roles | closed | unproven | clean-up of `rust`'s own code; nothing to observe on `work` |
 | [#2941](https://github.com/bitwisecook/tcl-lsp/issues/2941) [audit S14] Move element-key classification into tcl-syntax naming | closed | unproven | clean-up of `rust`'s own code; nothing to observe on `work` |
-| [#2940](https://github.com/bitwisecook/tcl-lsp/issues/2940) [audit S11] Complete interpreter profile and pin inheritance | open | unproven | no Tcl example |
+| [#2940](https://github.com/bitwisecook/tcl-lsp/issues/2940) [audit S11] Complete interpreter profile and pin inheritance | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): child takes the parent's compiler, profile and packs; named test |
 | [#2939](https://github.com/bitwisecook/tcl-lsp/issues/2939) [audit S10] Share stored NUL conversion with the C shim | closed | unproven | clean-up of `rust`'s own code; nothing to observe on `work` |
 | [#2938](https://github.com/bitwisecook/tcl-lsp/issues/2938) [audit S8] Centralize parse fault frame end by release | closed | unproven | clean-up of `rust`'s own code; nothing to observe on `work` |
 | [#2936](https://github.com/bitwisecook/tcl-lsp/issues/2936) [audit S6/S25] Unify registry availability checks and derive registry facts | closed | unproven | clean-up of `rust`'s own code; nothing to observe on `work` |
@@ -728,7 +728,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#2604](https://github.com/bitwisecook/tcl-lsp/issues/2604) No diagnostic for calling an unexported or private method from outside the object | closed | passes | covered by `tcl-compiler-it/tests/it_2/tcloo/method_dispatch.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#2603](https://github.com/bitwisecook/tcl-lsp/issues/2603) W308 (unknown method) is silent for every class that has a superclass or mixin, even when all ancestors are known; class-object dispatch is never validated | closed | passes | covered by `tcl-compiler-it/tests/it_2/tcloo/method_dispatch.rs`, `tcl-compiler-it/tests/it_2/unit_p01/var_command/self_dispatch.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#2555](https://github.com/bitwisecook/tcl-lsp/issues/2555) False positive: W103 with result of [file normalize] | closed | passes | covered by `tcl-compiler-it/tests/it_5/release_diagnostic_reports.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
-| [#2551](https://github.com/bitwisecook/tcl-lsp/issues/2551) Analyse script arguments to procedures that run them (uplevel/eval wrappers) | open | unproven | no Tcl example |
+| [#2551](https://github.com/bitwisecook/tcl-lsp/issues/2551) Analyse script arguments to procedures that run them (uplevel/eval wrappers) | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): already right; named test |
 | [#2544](https://github.com/bitwisecook/tcl-lsp/issues/2544) Bytecode: the Tcl 9.1 profile dispatches `try` handlers as 9.0 does; tclsh 9.1 uses a `jumpTableNum` | open | passes | covered by `tcl-vm-it/tests/it_5/interp/native_try_dispatch_tests.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#2507](https://github.com/bitwisecook/tcl-lsp/issues/2507) Suggest scan as an alternative for unbraced hexadecimal expr conversions | closed | passes | covered by `tcl-compiler-it/tests/it_2/unit_p01/usage.rs`, `tcl-compiler-it/tests/it_5/release_diagnostic_reports.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#2504](https://github.com/bitwisecook/tcl-lsp/issues/2504) False positive S101 diagnostic for numeric values iterated over a list | closed | passes | covered by `tcl-compiler-it/tests/it_2/unit_p13/compiler_checks_list_element_shimmer_controls.rs`, `tcl-compiler-it/tests/it_5/release_diagnostic_reports.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
