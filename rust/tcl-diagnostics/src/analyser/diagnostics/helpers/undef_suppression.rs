@@ -41,6 +41,9 @@ pub(in super::super) struct UndefSuppression {
     has_dict_with: bool,
     /// At least one dict-with target's value shape is statically unknown.
     dict_with_any_unknown: bool,
+    /// Whether a `dict with` whose lookup is not settled opens a dictionary
+    /// of unknown shape. Only a read with no proof of its own rests on it.
+    unsettled_dict_with: bool,
     /// Keys provably unpacked by some known-literal dict-with target.
     pub(super) dict_with_known_keys: HashSet<String>,
     /// The dict-with target variable names themselves.
@@ -137,6 +140,9 @@ impl UndefSuppression {
             tcl_lowering::ssa::Version,
         ),
     ) -> bool {
+        if self.unsettled_dict_with && !self.explicitly_defined.contains(name) {
+            return true;
+        }
         if self.preserved_undef.contains(key) {
             return self.suppresses_unsubstituted(name) || self.dict_with_blanket(name);
         }
@@ -269,6 +275,9 @@ pub(super) fn harvest_dict_with_suppression(
     rules: tcl_syntax::word_rules::WordValueRules,
     registry: tcl_registry::facts::FactView<'_>,
 ) {
+    let dialect = fu
+        .source_metadata_input()
+        .map(|input| tcl_binding::command_binding::source_input_dialect(input));
     for &bn in considered {
         let Some(block) = fu.cfg.blocks.get(&bn) else {
             continue;
@@ -277,74 +286,77 @@ pub(super) fn harvest_dict_with_suppression(
             let Some(tokens) = stmt.tokens() else {
                 continue;
             };
-            let Some(advice) =
-                tcl_binding::registry_invocation::declaration_dictionary_scope_advice(
-                    registry, tokens,
+            let settled = tcl_binding::registry_invocation::declaration_dictionary_scope_advice(
+                registry, tokens,
+            );
+            let is_settled = settled.is_some();
+            let Some(advice) = settled.or_else(|| {
+                tcl_binding::registry_invocation::spelled_dictionary_scope_advice(
+                    registry, tokens, dialect?,
                 )
-            else {
+            }) else {
                 continue;
             };
-            let args = &advice.arguments;
             s.has_dict_with = true;
-            let Some(dict_var) = args
-                .get(advice.plan.dictionary_argument)
-                .and_then(Option::as_deref)
-            else {
-                s.dict_with_any_unknown = true;
-                continue;
-            };
-            let dvar = tcl_syntax::naming::split_array_name_braced(dict_var, true)
-                .0
-                .to_string();
-            if dvar.is_empty() {
-                s.dict_with_any_unknown = true;
-                continue;
-            }
-            s.dict_vars.insert(dvar.clone());
-            let literal = dictionary_suppression_literal(fu, bn, idx, &dvar, tokens, registry);
-            match literal {
-                Some(v) => {
-                    let elems = tcl_values::expr::split_tcl_list(&v, rules);
-                    match &advice.plan.bindings {
-                        tcl_registry::dictionary_scope::DictionaryScopeBindings::Pairs(pairs) => {
-                            let present: HashSet<&str> =
-                                elems.iter().step_by(2).map(String::as_str).collect();
-                            for &(key, variable) in pairs {
-                                if args
-                                    .get(key)
-                                    .and_then(Option::as_deref)
-                                    .is_some_and(|key| present.contains(key))
-                                    && let Some(variable) =
-                                        args.get(variable).and_then(Option::as_deref)
-                                {
-                                    let variable =
-                                        tcl_syntax::naming::split_array_name_braced(variable, true)
-                                            .0
-                                            .to_string();
-                                    if !variable.is_empty() {
-                                        s.dict_with_known_keys.insert(variable);
-                                    }
-                                }
-                            }
-                        }
-                        tcl_registry::dictionary_scope::DictionaryScopeBindings::AllKeys(path)
-                            if path.is_empty() =>
-                        {
-                            for (i, key) in elems.into_iter().enumerate() {
-                                if i % 2 == 0 {
-                                    s.dict_with_known_keys.insert(key);
-                                }
-                            }
-                        }
-                        tcl_registry::dictionary_scope::DictionaryScopeBindings::AllKeys(_) => {
-                            s.dict_with_any_unknown = true;
-                        }
-                    }
+            if !harvest_dictionary_keys(fu, (bn, idx), tokens, &advice, s, rules, registry) {
+                if is_settled {
+                    s.dict_with_any_unknown = true;
+                } else {
+                    s.unsettled_dict_with = true;
                 }
-                None => s.dict_with_any_unknown = true,
             }
         }
     }
+}
+
+/// Record the names the dictionary command at `at` binds; whether its
+/// dictionary's shape is known.
+fn harvest_dictionary_keys(
+    fu: &tcl_unit::api::FunctionUnit,
+    (bn, idx): (BlockId, usize),
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    advice: &tcl_binding::registry_invocation::DeclarationDictionaryScopeAdvice,
+    s: &mut UndefSuppression,
+    rules: tcl_syntax::word_rules::WordValueRules,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> bool {
+    use tcl_registry::dictionary_scope::DictionaryScopeBindings;
+    let args = &advice.arguments;
+    let word = |index: usize| args.get(index).and_then(Option::as_deref);
+    let base = |name: &str| {
+        tcl_syntax::naming::split_array_name_braced(name, true)
+            .0
+            .to_string()
+    };
+    let Some(dvar) = word(advice.plan.dictionary_argument)
+        .map(base)
+        .filter(|name| !name.is_empty())
+    else {
+        return false;
+    };
+    s.dict_vars.insert(dvar.clone());
+    let Some(literal) = dictionary_suppression_literal(fu, bn, idx, &dvar, tokens, registry) else {
+        return false;
+    };
+    let elems = tcl_values::expr::split_tcl_list(&literal, rules);
+    match &advice.plan.bindings {
+        DictionaryScopeBindings::Pairs(pairs) => {
+            let present: HashSet<&str> = elems.iter().step_by(2).map(String::as_str).collect();
+            for &(key, variable) in pairs {
+                if word(key).is_some_and(|key| present.contains(key))
+                    && let Some(variable) = word(variable).map(base)
+                    && !variable.is_empty()
+                {
+                    s.dict_with_known_keys.insert(variable);
+                }
+            }
+        }
+        DictionaryScopeBindings::AllKeys(path) if path.is_empty() => {
+            s.dict_with_known_keys.extend(elems.into_iter().step_by(2));
+        }
+        DictionaryScopeBindings::AllKeys(_) => return false,
+    }
+    true
 }
 
 /// Resolve only the dictionary value read by this original invocation.

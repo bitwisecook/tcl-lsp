@@ -492,21 +492,25 @@ impl CfgBuilder<'_> {
             let mut arguments = original.clone();
             arguments.synthetic =
                 Some(tcl_binding::command_binding::ir::SyntheticMarker::EvaluatedArguments);
-            self.push_statement(
-                block_name,
-                Statement::Call {
-                    span,
-                    command: original.argv_texts.first().cloned().unwrap_or_default(),
-                    canonical_command: None,
-                    args: original.argv_texts.iter().skip(1).cloned().collect(),
-                    defs: Vec::new(),
-                    reads: Vec::new(),
-                    reads_own_defs: false,
-                    safe_on_uninit: false,
-                    tokens: Some(arguments),
-                    foreach_groups: None,
-                },
-            );
+            let mut evaluated = Statement::Call {
+                span,
+                command: original.argv_texts.first().cloned().unwrap_or_default(),
+                canonical_command: None,
+                args: original.argv_texts.iter().skip(1).cloned().collect(),
+                defs: Vec::new(),
+                reads: Vec::new(),
+                reads_own_defs: false,
+                safe_on_uninit: false,
+                tokens: Some(arguments),
+                foreach_groups: None,
+            };
+            // A command a list substitutes writes before the first pass.
+            let embedded = self.embedded_subst_extras(&evaluated);
+            if let Statement::Call { defs, reads, .. } = &mut evaluated {
+                *defs = embedded.defs;
+                *reads = embedded.reads;
+            }
+            self.push_statement(block_name, evaluated);
         }
     }
 

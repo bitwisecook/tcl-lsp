@@ -68,8 +68,13 @@ pub(super) fn collect_unseen_call_sites(
             continue;
         };
         for (index, statement) in block.statements.iter().enumerate() {
-            if (tcl_lowering::ssa::is_unseen_call_marker(statement) || opaque(statement))
-                && !spells_only_known_commands(fu.abs_span(statement.span()), semantics)
+            if initial_global && may_fail_to_bind(statement, semantics)
+                || (tcl_lowering::ssa::is_unseen_call_marker(statement) || opaque(statement))
+                    && !spells_only_known_commands(
+                        fu.abs_span(statement.span()),
+                        initial_global,
+                        semantics,
+                    )
             {
                 let every_name = initial_global
                     || block
@@ -86,12 +91,42 @@ pub(super) fn collect_unseen_call_sites(
     out
 }
 
+/// Whether the call can end the script while it binds the arguments of a body
+/// that runs nothing, which Jim does where a formal names an element of a
+/// scalar formal. An empty body binds none. The value run answers for a body
+/// that holds a command.
+fn may_fail_to_bind(
+    statement: &tcl_binding::command_binding::ir::Statement,
+    semantics: UndefSuppressionSemantics<'_>,
+) -> bool {
+    let tcl_binding::command_binding::ir::Statement::Call { command, args, .. } = statement else {
+        return false;
+    };
+    let tail = tcl_syntax::naming::key_holder_and_tail(command).1;
+    semantics.analysis.all_procs.values().any(|procedure| {
+        procedure.name == tail
+            && procedure
+                .params
+                .iter()
+                .any(|formal| formal.name.contains('('))
+            && semantics
+                .source
+                .get(procedure.body_span.as_range())
+                .map(|word| word.trim_start_matches('{').trim_end_matches('}'))
+                .is_some_and(|body| {
+                    body.trim().is_empty()
+                        && (!body.is_empty() || args.len() != procedure.params.len())
+                })
+    })
+}
+
 /// Whether every command the statement at `span` runs is spelled as one the
 /// registry ships or the module defines, and nothing in the module moves it.
 /// The source walk loses the identity of every command after a few shapes it
 /// does not follow, which is no sign of code out of sight.
 fn spells_only_known_commands(
     span: tcl_lexer::Span,
+    top_level: bool,
     semantics: UndefSuppressionSemantics<'_>,
 ) -> bool {
     let (Some(module), Some(text)) = (semantics.module, semantics.source.get(span.as_range()))
@@ -106,10 +141,17 @@ fn spells_only_known_commands(
     let known = |head: &str| {
         let (_, tail) = tcl_syntax::naming::key_holder_and_tail(head);
         shipped.contains(head)
-            || semantics.analysis.all_procs.keys().any(|name| {
-                tcl_syntax::naming::key_holder_and_tail(name).1 == tail
+            || semantics
+                .analysis
+                .all_procs
+                .iter()
+                .any(|(name, procedure)| {
+                    tcl_syntax::naming::key_holder_and_tail(name).1 == tail
                     && mutations.observed_proc_binding(name)
-            })
+                    && (!top_level || procedure.name_span.start() < span.end())
+                    // Jim: such a call can fail while it binds its arguments.
+                    && !procedure.params.iter().any(|formal| formal.name.contains('('))
+                })
     };
     known_commands(text, semantics, &known, 0)
 }
@@ -176,15 +218,18 @@ impl<'a> ShippedCommands<'a> {
     fn unmoved(&self, head: &str) -> Option<&'static tcl_registry::spec::CommandSpec> {
         let written = head.trim_start_matches("::");
         let name = tcl_syntax::naming::normalise_qualified_name(written);
-        self.registry.get(written).filter(|spec| {
-            // Loading a package binds its commands, which moves none of them.
-            let loaded = || {
-                spec.required_package.is_some()
-                    && self.mutations.observed_proc_binding(&name)
-                    && !self.replaced.contains(&name)
-            };
-            !self.moved.contains(&name) || loaded()
-        })
+        let surface = self.registry.own_surface_query();
+        self.registry
+            .get_for_surface(written, surface)
+            .filter(|spec| {
+                // Loading a package binds its commands, which moves none of them.
+                let loaded = || {
+                    spec.required_package.is_some()
+                        && self.mutations.observed_proc_binding(&name)
+                        && !self.replaced.contains(&name)
+                };
+                !self.moved.contains(&name) || loaded()
+            })
     }
 }
 

@@ -474,7 +474,7 @@ fn the_trust_snapshot_round_trips_every_scanned_summary() {
         "someUnknownLibraryCall x\n",
         "proc llength {l} { return 99 }\n",
         "namespace path ::m\n",
-        "oo::class create ::A {\n    method m {} { puts hi }\n}\n",
+        "oo::class create ::A {\n    method m {} { eval $script }\n}\n",
         "set tcl_precision 3\n",
     ] {
         let cu = CompilationUnit::build_for(src, reg.facts(), false);

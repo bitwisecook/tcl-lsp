@@ -662,6 +662,36 @@ pub fn declaration_dictionary_scope_advice(
     Some(DeclarationDictionaryScopeAdvice { plan, arguments })
 }
 
+/// [`declaration_dictionary_scope_advice`] for a call the declaration's own
+/// lookup does not settle, as its words spell it.
+#[must_use]
+pub fn spelled_dictionary_scope_advice(
+    registry: FactView<'_>,
+    tokens: &CommandTokens,
+    dialect: tcl_native_model::InvocationDialect,
+) -> Option<DeclarationDictionaryScopeAdvice> {
+    let (head, args) = tokens.argv_texts.split_first()?;
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let facts = registry
+        .resolve_invocation(head, &words, registry.own_surface_query())?
+        .facts();
+    let ScriptBodyFlow::DictionaryScope(
+        tcl_registry::dictionary_scope::DictionaryScopeSelection::Selected(plan),
+    ) = tcl_registry::case_bodies::script_body_flow_in_registry(
+        registry,
+        &facts,
+        tcl_registry::InvocationArguments::literals(&words).with_dialect(dialect),
+    )
+    else {
+        return None;
+    };
+    let arguments = args
+        .iter()
+        .map(|word| (!word.contains(['$', '['])).then(|| word.clone()))
+        .collect();
+    Some(DeclarationDictionaryScopeAdvice { plan, arguments })
+}
+
 fn declared_lookup_stable(facts: &tcl_registry::InvocationFacts) -> bool {
     use tcl_registry::world_effect::CallbackKinds;
     #[cfg(debug_assertions)]

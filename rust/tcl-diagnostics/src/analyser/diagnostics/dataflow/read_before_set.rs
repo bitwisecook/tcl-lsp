@@ -226,13 +226,17 @@ impl Analyser {
         );
 
         let potential = declaration_advice.as_ref().and_then(|declaration| {
+            let report = rbs_read_option("required_flow", declared_flow.as_deref());
+            if report.is_none() && !fu.dynamic_names.writes {
+                return None;
+            }
             rbs_read_option(
                 "potential_reads",
-                self.declaration_potential_read_spans(
+                self.conditional_read_spans_for_purpose(
                     fu,
                     ir_proc?,
                     declaration,
-                    rbs_read_option("required_flow", declared_flow.as_ref())?,
+                    report,
                     ctx,
                     DeclaredReadProofs {
                         exists_guards: &exists_guards,
@@ -496,15 +500,49 @@ impl Analyser {
                 let Some(body) = &procedure.body_source else {
                     return true;
                 };
+                if self.declares_static(fu.abs_span(procedure.span), name) {
+                    return false;
+                }
                 (body.as_str(), procedure.body_offset)
             }
             None if ctx.initial_global => (&*self.source, 0),
             None => return true,
         };
         let registry = self.profile_registry();
-        SpelledReads::new(name, registry.facts(), self.lexer_config(), false)
+        let mut spelled = SpelledReads::new(name, registry.facts(), self.lexer_config(), false);
+        spelled
             .first_unset(text, fu.abs_span(tcl_lexer::Span::new(at, at)).start())
             .is_some()
+            // A read the walk does not reach, of a name it saw nothing set.
+            || !spelled.is_bound()
+    }
+
+    /// Whether the procedure declared at `span` lists `name` among its static
+    /// variables (Jim), which hold a value from one call to the next.
+    fn declares_static(&self, span: tcl_lexer::Span, name: &str) -> bool {
+        let Some(text) = super::super::helpers::source_slice(&self.source, span) else {
+            return false;
+        };
+        let registry = self.profile_registry();
+        let rules = self.word_rules();
+        tcl_source::segment::segment_commands_with_offset_and_config(&text, 0, self.lexer_config())
+            .iter()
+            .filter_map(|command| command.texts.split_first())
+            .any(|(head, args)| {
+                let words: Vec<&str> = args.iter().map(String::as_str).collect();
+                registry
+                    .facts()
+                    .arg_indices_for_role(head, &words, tcl_registry::ArgRole::StaticVarList)
+                    .into_iter()
+                    .filter_map(|index| words.get(index))
+                    .flat_map(|list| rules.split_list_tolerant(list))
+                    .any(|entry| {
+                        rules
+                            .split_list_tolerant(&entry)
+                            .first()
+                            .is_some_and(|n| n == name)
+                    })
+            })
     }
 
     /// Where the text at `span` first reads the value of `var` while it is not
