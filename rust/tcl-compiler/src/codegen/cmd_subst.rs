@@ -1777,7 +1777,9 @@ impl CodegenCtx<'_> {
         } else {
             text
         };
-        self.push_lit(&format!("{{{inner}}}"));
+        // Not a braced word: a quoted `{` in the script need not balance.
+        self.intern_substituted_locals(inner);
+        self.push_lit_exact(inner);
         let eval = self.emit(Op::EVAL_STK, vec![]);
         self.instructions[eval].nested_script_line = site.map_or_else(
             || self.statement_line_of(text).unwrap_or(0),

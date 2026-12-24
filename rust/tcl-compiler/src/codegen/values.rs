@@ -143,6 +143,25 @@ impl CodegenCtx<'_> {
     }
     /// Push a literal onto the stack with deduplication.
     pub fn push_lit(&mut self, value: &str) {
+        self.intern_substituted_locals(value);
+        let idx = self.literals.intern(value);
+        let op = if idx < 256 { Op::PUSH1 } else { Op::PUSH4 };
+        let push = self.emit_comment(
+            op,
+            vec![Operand::Imm(bytecode_imm(idx))],
+            &format!("\"{}\"", esc(value, 40)),
+        );
+        // Where a word substituted at run time starts, until a caller holding
+        // its source site says exactly.
+        if value.contains('[') && !self.command_span_text().is_empty() {
+            self.instructions[push].nested_script_line = self
+                .statement_line_of(value)
+                .unwrap_or_else(|| self.span_line());
+        }
+    }
+
+    /// Give the procedure the locals of `value`'s command substitutions.
+    pub(super) fn intern_substituted_locals(&mut self, value: &str) {
         // The command substitutions of a word substituted at run time are
         // scripts C compiles with the command, their locals the procedure's.
         if self.compiles_locals()
@@ -159,20 +178,6 @@ impl CodegenCtx<'_> {
                     self.intern_script_locals(script);
                 }
             }
-        }
-        let idx = self.literals.intern(value);
-        let op = if idx < 256 { Op::PUSH1 } else { Op::PUSH4 };
-        let push = self.emit_comment(
-            op,
-            vec![Operand::Imm(bytecode_imm(idx))],
-            &format!("\"{}\"", esc(value, 40)),
-        );
-        // Where a word substituted at run time starts, until a caller holding
-        // its source site says exactly.
-        if value.contains('[') && !self.command_span_text().is_empty() {
-            self.instructions[push].nested_script_line = self
-                .statement_line_of(value)
-                .unwrap_or_else(|| self.span_line());
         }
     }
 
