@@ -35,6 +35,10 @@ use tcl_syntax::naming::split_written_element_ref;
 /// invokes so the peephole pass can selectively remove them.
 pub(crate) const SC_GENERIC_TAG: &str = "sc:generic";
 
+/// Tag of the `pop` that drops the result of an inline `catch` from above its
+/// return code, which is no statement's own `pop`.
+pub(crate) const CATCH_RESULT_TAG: &str = "catch:result";
+
 /// Whether `s` contains a **backslash-escaped** substitution marker (`\$` or
 /// `\[`).
 ///
@@ -141,7 +145,7 @@ impl CodegenCtx<'_> {
         } else {
             count_override.unwrap_or(1)
         };
-        let emit_sc = self.cmd_index > 0 && (!empty_clause || deferred_end_label.is_some());
+        let emit_sc = self.past_entry() && (!empty_clause || deferred_end_label.is_some());
         let mut end_label: Option<String> = None;
         let mut sc_idx: Option<usize> = None;
 
@@ -176,10 +180,13 @@ impl CodegenCtx<'_> {
 
         if used_generic_invoke {
             self.seen_generic_invoke = true;
-            // Tag this startCommand as wrapping a generic invoke
-            if let Some(idx) = sc_idx
-                && !self.is_proc
-            {
+            if deferred_end_label.is_some() {
+                // The marker is the enclosing `for`'s, which starts alone.
+                if let Some(idx) = sc_idx {
+                    self.instructions[idx].operands[1] = Operand::Imm(1);
+                }
+            } else if let Some(idx) = sc_idx {
+                // Tag this startCommand as wrapping a generic invoke.
                 SC_GENERIC_TAG.clone_into(&mut self.instructions[idx].comment);
             }
         }
@@ -532,12 +539,11 @@ impl CodegenCtx<'_> {
         // name (`invalid command name "<global-frame-script>"`).
         if let Some(marker) = tokens.and_then(|t| t.synthetic) {
             if marker == crate::ir::SyntheticMarker::EmptyClause {
-                // tclsh's bytecode keeps the blanked `push ""; pop` where a
-                // `for` clause is empty; match it so the instruction stream
-                // stays byte-true. They are compiler control, never a
-                // replayable command.
+                // An empty `for` clause is a `push ""; pop`: compiler control,
+                // never a replayable command.
                 self.set_control_source_span(self.current_span);
-                self.emit_blanked_push_pop();
+                self.push_lit("");
+                self.emit(Op::POP, vec![]);
             }
             return;
         }
@@ -578,6 +584,7 @@ impl CodegenCtx<'_> {
         if !stmt.is_executable_invocation() {
             return;
         }
+        self.statement_start = self.instructions.len();
         if self.emit_assign_or_incr(stmt) {
             return;
         }
@@ -1150,6 +1157,17 @@ impl CodegenCtx<'_> {
         }
     }
 
+    /// Leave the loop's body for `target`: `escape` raised in place where the
+    /// release does so, a jump otherwise.
+    fn emit_loop_escape(&mut self, escape: Op, target: String, comment: &str) {
+        if self.vm_release().compiles_loop_escape_jumps() {
+            self.emit_comment(Op::JUMP4, vec![Operand::Label(target)], comment);
+        } else {
+            self.emit(escape, vec![]);
+        }
+        self.escaped_at = Some(self.instructions.len());
+    }
+
     /// Emit a `{*}`-expanded command call: push each word (braced words stay
     /// verbatim — see [`emit_word`](Self::emit_word)), `EXPAND_STKTOP`-splitting
     /// the ones flagged in `expand_word`, then `INVOKE_EXPANDED`.
@@ -1208,7 +1226,7 @@ impl CodegenCtx<'_> {
             && args.is_empty()
             && let Some(cont_lbl) = self.continue_target.clone()
         {
-            self.emit_comment(Op::JUMP4, vec![Operand::Label(cont_lbl)], "continue");
+            self.emit_loop_escape(Op::CONTINUE, cont_lbl, "continue");
             return;
         }
         if !self.plain_command_dispatch
@@ -1216,7 +1234,7 @@ impl CodegenCtx<'_> {
             && args.is_empty()
             && let Some(brk_lbl) = self.break_target.clone()
         {
-            self.emit_comment(Op::JUMP4, vec![Operand::Label(brk_lbl)], "break");
+            self.emit_loop_escape(Op::BREAK, brk_lbl, "break");
             return;
         }
 
@@ -1559,7 +1577,7 @@ mod tests {
         let mut ctx = CodegenCtx::new(true, &[], &registry);
         let mut ugi = false;
         ctx.emit_stmt(&empty_clause_call(true), &mut ugi);
-        assert_eq!(opcodes(&ctx), vec![Op::NOP, Op::NOP, Op::NOP]);
+        assert_eq!(opcodes(&ctx), vec![Op::PUSH1, Op::POP]);
     }
 
     /// The marker identity is the typed `SyntheticMarker`, never the command

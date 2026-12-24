@@ -1011,6 +1011,58 @@ impl TclVersion {
         !matches!(self, Self::V8_4 | Self::V8_5)
     }
 
+    /// Whether the compiler ends with a peephole pass (`TclOptimizeBytecode`,
+    /// 8.6), which blanks a pushed value that is popped at once and drops
+    /// code nothing reaches.
+    #[must_use]
+    pub const fn optimises_bytecode(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
+    /// Whether a `break` or `continue` in a compiled loop jumps to its target
+    /// (8.6). Earlier releases raise it with an instruction of its own.
+    #[must_use]
+    pub const fn compiles_loop_escape_jumps(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
+    /// Whether `linsert` at a literal index compiles to list ranges and
+    /// concatenations: 8.6, before `lreplace4`.
+    #[must_use]
+    pub const fn splices_linsert(self) -> bool {
+        matches!(self, Self::V8_6)
+    }
+
+    /// Whether a compiled `catch` leaves its result above its return code, so
+    /// that storing the result needs no `reverse`.
+    #[must_use]
+    pub const fn leaves_catch_result_on_top(self) -> bool {
+        matches!(self, Self::V9_1)
+    }
+
+    /// Whether a compiled `dict update` brings up its keys with `swap` where
+    /// earlier releases use `reverse 2`.
+    #[must_use]
+    pub const fn swaps_dict_update_keys(self) -> bool {
+        matches!(self, Self::V9_1)
+    }
+
+    /// Whether a compiled `foreach` keeps its lists and its count in locals of
+    /// the compiler's own and tests `foreach_step4` at the top of the loop. 8.6
+    /// keeps them on the stack and steps at the bottom.
+    #[must_use]
+    pub const fn keeps_foreach_state_in_locals(self) -> bool {
+        matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
+    /// Whether a literal scalar name outside the local table compiles to
+    /// `loadScalarStk`, `storeScalarStk` and `incrScalarStk`. 8.6 compiles it
+    /// to the general `loadStk` family.
+    #[must_use]
+    pub const fn compiles_scalar_stack_ops(self) -> bool {
+        matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
     /// Tcl 8.6 and later compile two expanded `list` words to `listConcat`.
     #[must_use]
     pub const fn compiles_expanded_list_concat(self) -> bool {

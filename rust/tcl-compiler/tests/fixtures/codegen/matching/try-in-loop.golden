@@ -21,7 +21,7 @@ ByteCode ::top, 12 instructions, 22 bytes, 7 literals, 0 variables
     (19) invokeStk1 4	# proc
     (21) done
 
-ByteCode ::in_for, 21 instructions, 49 bytes, 4 literals, 1 variables
+ByteCode ::in_for, 20 instructions, 40 bytes, 4 literals, 1 variables
   Literals:
     0: "0"
     1: ""
@@ -33,26 +33,25 @@ ByteCode ::in_for, 21 instructions, 49 bytes, 4 literals, 1 variables
     (0) push1 0	# "0"
     (2) storeScalar1 %v0	# var "i"
     (4) pop
-    (5) jump1 +34	# pc 39
+    (5) jump1 +25	# pc 30
     (7) nop
     (8) nop
     (9) nop
-    (10) startCommand +15 1	# next cmd at pc 25, 1 cmds start here
-    (19) push1 2	# "foo"
-    (21) loadScalar1 %v0	# var "i"
-    (23) invokeStk1 2	# foo
-    (25) pop
-    (26) startCommand +12 1	# next cmd at pc 38, 1 cmds start here
-    (35) incrScalar1Imm %v0 +1	# var "i"
-    (38) pop
-    (39) loadScalar1 %v0	# var "i"
-    (41) push1 3	# "3"
-    (43) lt
-    (44) jumpTrue1 -37	# pc 7
-    (46) push1 1	# ""
-    (48) done
+    (10) push1 2	# "foo"
+    (12) loadScalar1 %v0	# var "i"
+    (14) invokeStk1 2	# foo
+    (16) pop
+    (17) startCommand +12 1	# next cmd at pc 29, 1 cmds start here
+    (26) incrScalar1Imm %v0 +1	# var "i"
+    (29) pop
+    (30) loadScalar1 %v0	# var "i"
+    (32) push1 3	# "3"
+    (34) lt
+    (35) jumpTrue1 -28	# pc 7
+    (37) push1 1	# ""
+    (39) done
 
-ByteCode ::in_foreach, 11 instructions, 28 bytes, 2 literals, 2 variables
+ByteCode ::in_foreach, 10 instructions, 19 bytes, 2 literals, 2 variables
   Literals:
     0: "foo"
     1: ""
@@ -62,12 +61,11 @@ ByteCode ::in_foreach, 11 instructions, 28 bytes, 2 literals, 2 variables
   Instructions:
     (0) loadScalar1 %v0	# var "x"
     (2) foreach_start 0
-    (7) startCommand +15 1	# next cmd at pc 22, 1 cmds start here
-    (16) push1 0	# "foo"
-    (18) loadScalar1 %v1	# var "i"
-    (20) invokeStk1 2	# foo
-    (22) pop
-    (23) foreach_step
-    (24) foreach_end
-    (25) push1 1	# ""
-    (27) done
+    (7) push1 0	# "foo"
+    (9) loadScalar1 %v1	# var "i"
+    (11) invokeStk1 2	# foo
+    (13) pop
+    (14) foreach_step
+    (15) foreach_end
+    (16) push1 1	# ""
+    (18) done

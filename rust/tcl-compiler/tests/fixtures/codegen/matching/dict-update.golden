@@ -45,6 +45,6 @@ ByteCode ::p, 25 instructions, 74 bytes, 3 literals, 4 variables
     (55) reverse 3
     (60) dictUpdateEnd %v0 0	# var "d"
     (69) returnStk
-    (70) loadScalar1 %v0	# var "d"
-    (72) done
+    (70) pop
+    (71) loadScalar1 %v0	# var "d"
     (73) done

@@ -12,16 +12,17 @@ ByteCode ::top, 6 instructions, 11 bytes, 4 literals, 0 variables
     (8) invokeStk1 4	# proc
     (10) done
 
-ByteCode ::p, 28 instructions, 54 bytes, 2 literals, 5 variables
+ByteCode ::p, 28 instructions, 54 bytes, 2 literals, 6 variables
   Literals:
     0: "a 1 b 2"
     1: ""
   Local variables:
     %v0: "d"
-    %v1: "#dictwith_state0"
+    %v1: "#dictwith_state_1#"
     %v2: "z"
     %v3: "a"
     %v4: "b"
+    %v5: "#dictwith_state_1"
   Instructions:
     (0) push1 0	# "a 1 b 2"
     (2) storeScalar1 %v0	# var "d"
@@ -29,7 +30,7 @@ ByteCode ::p, 28 instructions, 54 bytes, 2 literals, 5 variables
     (5) loadScalar1 %v0	# var "d"
     (7) push1 1	# ""
     (9) dictExpand
-    (10) storeScalar1 %v1	# #dictwith_state0
+    (10) storeScalar1 %v5	# #dictwith_state_1
     (12) pop
     (13) beginCatch4 0
     (18) loadScalar1 %v3	# var "a"
@@ -38,16 +39,16 @@ ByteCode ::p, 28 instructions, 54 bytes, 2 literals, 5 variables
     (23) storeScalar1 %v2	# var "z"
     (25) endCatch
     (26) push1 1	# ""
-    (28) loadScalar1 %v1	# #dictwith_state0
+    (28) loadScalar1 %v5	# #dictwith_state_1
     (30) dictRecombineImm %v0	# var "d"
     (35) jump1 +15	# pc 50
     (37) pushReturnOpts
     (38) pushResult
     (39) endCatch
     (40) push1 1	# ""
-    (42) loadScalar1 %v1	# #dictwith_state0
+    (42) loadScalar1 %v5	# #dictwith_state_1
     (44) dictRecombineImm %v0	# var "d"
     (49) returnStk
-    (50) loadScalar1 %v0	# var "d"
-    (52) done
+    (50) pop
+    (51) loadScalar1 %v0	# var "d"
     (53) done

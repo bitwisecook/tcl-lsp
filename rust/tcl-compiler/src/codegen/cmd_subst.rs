@@ -55,6 +55,38 @@ impl CodegenCtx<'_> {
         }
     }
 
+    /// Whether the release's compiler leaves this invocation of a builtin to
+    /// the command.
+    pub(crate) fn release_invokes_builtin(
+        &self,
+        command: &str,
+        subcommand: Option<&str>,
+        words: usize,
+    ) -> bool {
+        tcl_registry::release_compilation::invokes_builtin(
+            self.vm_release(),
+            command,
+            subcommand,
+            words,
+            self.compiles_locals(),
+        )
+    }
+
+    /// The instruction for `general` on a literal scalar name that the stack
+    /// holds.
+    pub(crate) fn named_scalar_op(&self, general: Op) -> Op {
+        if !self.vm_release().compiles_scalar_stack_ops() {
+            return general;
+        }
+        match general {
+            Op::LOAD_STK => Op::LOAD_SCALAR_STK,
+            Op::STORE_STK => Op::STORE_SCALAR_STK,
+            Op::INCR_STK => Op::INCR_SCALAR_STK,
+            Op::INCR_STK_IMM => Op::INCR_SCALAR_STK_IMM,
+            other => other,
+        }
+    }
+
     /// The release the VM runs this compile under.
     pub(super) fn vm_release(&self) -> tcl_dialect::TclVersion {
         self.dialect
@@ -66,23 +98,6 @@ impl CodegenCtx<'_> {
     /// The operand widths the release compiles to.
     pub(super) fn operand_encoding(&self) -> tcl_bytecode::OperandEncoding {
         tcl_bytecode::OperandEncoding::for_release(self.vm_release())
-    }
-
-    /// How many `nop`s C's optimiser leaves where it blanks a discarded
-    /// `push ""; pop`: one per byte, so 3 for a 2-byte `push1` and 6 for
-    /// Tcl 9.1's 5-byte `push`.
-    pub(super) fn blanked_push_pop_len(&self) -> usize {
-        let encoding = self.operand_encoding();
-        usize::from(Op::PUSH1.encoded_size(encoding) + Op::POP.encoded_size(encoding))
-    }
-
-    /// Emit the `nop`s of a blanked `push ""; pop`, interning the `""` its
-    /// push held as C's literal table keeps it.
-    pub(super) fn emit_blanked_push_pop(&mut self) {
-        self.literals.intern("");
-        for _ in 0..self.blanked_push_pop_len() {
-            self.emit(Op::NOP, vec![]);
-        }
     }
 
     /// The index words of a command `compiler` compiles, each respelt where
@@ -162,7 +177,9 @@ impl CodegenCtx<'_> {
             }
             (Some(InlineCodegenHookId::Linsert), [_, index, _, ..])
                 if self
-                    .respells_index_words(IndexCompiler::Linsert, std::slice::from_ref(index)) =>
+                    .respells_index_words(IndexCompiler::Linsert, std::slice::from_ref(index))
+                    && (!self.vm_release().splices_linsert()
+                        || self.linsert_splice_index(&index.0).is_some()) =>
             {
                 self.emit_inline_linsert(args);
                 true
@@ -1073,6 +1090,26 @@ impl CodegenCtx<'_> {
         }
     }
 
+    /// How many words of the statement being emitted wait on the stack, where
+    /// only pushes and loads have built them; none otherwise.
+    fn pending_words(&self) -> usize {
+        self.instructions
+            .get(self.statement_start..)
+            .unwrap_or_default()
+            .iter()
+            .try_fold(0_usize, |depth, instruction| match instruction.op {
+                Op::PUSH1 | Op::PUSH4 | Op::LOAD_SCALAR1 | Op::LOAD_SCALAR4 => Some(depth + 1),
+                Op::LOAD_STK
+                | Op::LOAD_SCALAR_STK
+                | Op::LOAD_ARRAY1
+                | Op::LOAD_ARRAY4
+                | Op::START_CMD => Some(depth),
+                Op::LOAD_ARRAY_STK => depth.checked_sub(1),
+                _ => None,
+            })
+            .unwrap_or(0)
+    }
+
     /// Emit the ordered words of one `{*}` invocation.
     ///
     /// The command head and argument tail deliberately share this loop: Tcl's
@@ -1086,6 +1123,7 @@ impl CodegenCtx<'_> {
         words: impl IntoIterator<Item = (&'w str, bool, bool)>,
         comment: &str,
     ) {
+        let below = self.pending_words();
         self.emit_comment(Op::EXPAND_START, vec![], comment);
         for (index, (word, braced, expanded)) in words.into_iter().enumerate() {
             self.emit_cmd_word(word, braced);
@@ -1093,7 +1131,7 @@ impl CodegenCtx<'_> {
                 self.emit(
                     Op::EXPAND_STKTOP,
                     vec![Operand::Imm(
-                        i32::try_from(index + 1).expect("word count fits in i32"),
+                        i32::try_from(below + index + 1).expect("word count fits in i32"),
                     )],
                 );
             }
@@ -1479,6 +1517,13 @@ impl CodegenCtx<'_> {
             return None;
         }
         let hook = resolved.inline_codegen_hook?;
+        if self.release_invokes_builtin(
+            resolved.spec.name,
+            resolved.sub.map(|sub| sub.name),
+            args.len(),
+        ) {
+            return None;
+        }
         if hook == InlineCodegenHookId::InfoExists && !self.vm_release().compiles_info_exists() {
             return None;
         }
@@ -1567,7 +1612,6 @@ impl CodegenCtx<'_> {
         cmd: &str,
         args: &[String],
         tokens: Option<&CommandTokens>,
-        used_generic_invoke: &mut bool,
     ) -> bool {
         let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
         let Some((hook, site)) = self.inline_codegen_resolution(cmd, &arg_refs) else {
@@ -1643,7 +1687,7 @@ impl CodegenCtx<'_> {
             _ => return false,
         }
         self.emit(Op::POP, vec![]);
-        *used_generic_invoke = true;
+        self.seen_generic_invoke = true;
         let shape = self.invocation_shape(args, |index| {
             self.cmd_arg_braced.get(index).copied().unwrap_or(false)
         });
@@ -2508,7 +2552,60 @@ impl CodegenCtx<'_> {
         );
     }
 
+    /// Where `TclCompileLinsertCmd` splits the list for the index word
+    /// `word`: `0`, [`tcl_bytecode::INDEX_END`] or the first element after the
+    /// new ones. `None` where it leaves the command to run.
+    pub(crate) fn linsert_splice_index(&self, word: &str) -> Option<i32> {
+        use tcl_bytecode::INDEX_END;
+        match self.literal_index_imm(word)? {
+            i32::MAX => Some(INDEX_END),
+            -1 => Some(0),
+            end_relative if end_relative < INDEX_END => Some(end_relative + 1),
+            index => Some(index),
+        }
+    }
+
+    /// Splice the `count` values above it on the stack into a list at `at`
+    /// ([`Self::linsert_splice_index`]).
+    pub(crate) fn emit_linsert_splice(&mut self, at: i32, count: usize) {
+        use tcl_bytecode::INDEX_END;
+        let range = |ctx: &mut Self, first: i32, last: i32| {
+            ctx.emit(
+                Op::LIST_RANGE_IMM,
+                vec![Operand::Imm(first), Operand::Imm(last)],
+            );
+        };
+        if count == 0 {
+            range(self, 0, INDEX_END);
+            return;
+        }
+        self.emit(Op::LIST, vec![Operand::Imm(bytecode_imm(count))]);
+        if at == 0 {
+            self.emit(Op::REVERSE, vec![Operand::Imm(2)]);
+        } else if at != INDEX_END {
+            self.emit(Op::OVER, vec![Operand::Imm(1)]);
+            range(self, 0, at - 1);
+            self.emit(Op::REVERSE, vec![Operand::Imm(3)]);
+            range(self, at, INDEX_END);
+            self.emit(Op::LIST_CONCAT, vec![]);
+        }
+        self.emit(Op::LIST_CONCAT, vec![]);
+    }
+
     fn emit_inline_linsert(&mut self, args: &[(String, bool)]) {
+        if self.vm_release().splices_linsert() {
+            let Some(at) = self.linsert_splice_index(&args[1].0) else {
+                self.emit_generic_cmd_subst("linsert", args);
+                return;
+            };
+            self.used_inline_cmd_subst = true;
+            self.emit_cmd_subst_arg(&args[0].0, args[0].1);
+            for a in &args[2..] {
+                self.emit_cmd_subst_arg(&a.0, a.1);
+            }
+            self.emit_linsert_splice(at, args.len() - 2);
+            return;
+        }
         self.used_inline_cmd_subst = true;
         self.emit_cmd_subst_arg(&args[0].0, args[0].1);
         let indices = args.len().min(2);
@@ -3162,11 +3259,10 @@ mod tests {
             .map(str::to_owned)
             .collect::<Vec<_>>();
         let mut ctx = CodegenCtx::new(true, &[], &registry);
-        let mut used_generic_invoke = false;
 
-        assert!(ctx.try_inline_statement_codegen("text", &args, None, &mut used_generic_invoke));
+        assert!(ctx.try_inline_statement_codegen("text", &args, None));
 
-        assert!(used_generic_invoke);
+        assert!(ctx.seen_generic_invoke);
         assert!(
             ctx.instructions
                 .iter()
@@ -3439,17 +3535,16 @@ mod tests {
     }
 
     #[test]
-    fn a_literal_insert_index_past_int_is_respelt_where_the_release_compiles_it() {
+    fn a_literal_insert_index_past_int_is_read_where_the_release_compiles_it() {
         // tclsh 8.6.18: `linsert $l end+2147483647 X` in a proc appends, as
         // `TclCompileLinsertCmd` encodes the index after the end; read at run
-        // time it wraps and prepends. The VM's `LREPLACE4` reads its index at
-        // run time, so a compiled command pushes it respelt `2147483647`.
+        // time it wraps and prepends.
         let registry = CommandRegistry::build_default();
         for (dialect, direct, pushed) in [
-            ("tcl8.6", false, "2147483647"),
-            ("tcl8.6", true, "end+2147483647"),
-            ("tcl8.5", false, "end+2147483647"),
-            ("tcl9.0", false, "end+2147483647"),
+            ("tcl8.6", false, None),
+            ("tcl8.6", true, Some("end+2147483647")),
+            ("tcl8.5", false, Some("end+2147483647")),
+            ("tcl9.0", false, Some("end+2147483647")),
         ] {
             let mut ctx = CodegenCtx::new(true, &["lst"], &registry);
             ctx.dialect = tcl_dialect::DialectProfile::find(dialect);
@@ -3459,13 +3554,13 @@ mod tests {
                 ctx.set_command_source_span(span);
             }
             ctx.emit_inline_cmd_subst("[linsert ${lst} end+2147483647 X]");
-            assert!(
-                ctx.literals
-                    .entries()
-                    .iter()
-                    .any(|literal| literal == pushed),
-                "{dialect}, direct: {direct}: {:?}",
-                ctx.literals.entries()
+            let mut indices = ctx.literals.entries().iter();
+            assert_eq!(
+                indices
+                    .find(|literal| literal.contains("2147483647"))
+                    .map(String::as_str),
+                pushed,
+                "{dialect}, direct: {direct}"
             );
         }
     }

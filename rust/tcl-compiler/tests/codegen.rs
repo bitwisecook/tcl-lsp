@@ -1161,16 +1161,16 @@ fn for_with_complex_init() {
 }
 
 #[test]
-fn for_init_unseen_call_keeps_count_two_boundary() {
+fn a_for_whose_init_is_invoked_keeps_its_own_boundary() {
     let asm = proc_asm(
         "proc p {} { set warmup 1; for {missing_command} {0} {} {} }",
         "::p",
     );
     assert!(
         asm.instructions.iter().any(|instruction| {
-            instruction.op == Op::START_CMD && instruction.operands.get(1) == Some(&Operand::Imm(2))
+            instruction.op == Op::START_CMD && instruction.operands.get(1) == Some(&Operand::Imm(1))
         }),
-        "the real for-init command must retain its count-two boundary: {:?}",
+        "tclsh 9.0 starts the `for` alone, its init an invoke: {:?}",
         asm.instructions,
     );
 }

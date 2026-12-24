@@ -20,7 +20,9 @@
 //! as tclsh runs them: a top-level `foreach` left to run, a compacted
 //! procedure body, an assignment whose target claims its slot first, an empty
 //! body, a `dict with` body, `array` subcommands invoked through their
-//! implementation commands and a `tailcall` resolved in its namespace. The
+//! implementation commands, a `tailcall` resolved in its namespace, and the
+//! forms of loops, `catch`, `linsert` and `dict update` that only some
+//! releases compile to. The
 //! expectation is what tclsh 8.5.19, 8.6.18, 9.0.5 and 9.1.0 print running the
 //! script as a file, and is checked against each release's tclsh when it is
 //! installed.
@@ -70,6 +72,69 @@ const ARRAY_ENSEMBLE_EXPECTED: &str = concat!(
     "{k v} 1 {wrong # args: should be \"array set arrayName list\"} ",
     "1 {unknown or ambiguous subcommand \"bogus\"}\n",
 );
+
+/// Loops, `catch`, `linsert`, expanded words and the `dict` bodies, each of
+/// which has another form on some release.
+const FORMS: &str = r#"proc each {l m} {
+    set r {}
+    foreach {a b} $l c $m {
+        if {$a eq "skip"} continue
+        if {$a eq "stop"} break
+        foreach d {1 2 3} { if {$d == 2} continue; append r $a$b$c$d }
+        foreach e {} { append r never }
+    }
+    lappend r $a $b $c $d [info exists e] [lsort [info locals]]
+}
+puts [each {p q r s skip x t} {1 2 3 4 5}]
+puts [each {p q stop r u v} {}]
+proc again {n} { foreach i {1 2} { if {$n} { append r $i<[again [expr {$n-1}]]> } else { return $i } }; set r }
+puts [again 2]
+proc bad {l} { foreach x $l { append r $x }; set r }
+puts [list [catch {bad "a \{"} m] $m]
+proc held {} { foreach i {1 2 3} { catch { if {$i == 2} continue; lappend r $i } c; lappend r $c }; set r }
+puts [held]
+proc traced {} { foreach i {1 2} { trace add variable i write no }; set i }
+proc no args { error no }
+puts [list [catch {traced} m] $m]
+proc grow {x} { set l [list a $x c]; set l [linsert $l 1 n m]; set l [linsert $l end z]; list {*}$l -- {*}[list $x $x] }
+puts [grow {b b}]
+proc take {l} { lassign $l a b(1) rest; lset l 1 0 X; list $a $b(1) $rest $l }
+puts [take {1 {2 3} 4 5}]
+set q [list {*}{1 2} [llength {*}{{a b c}}] {*}[list 3 4]]
+lassign $q q1 q2; puts $q$q1$q2
+proc dicts {} {
+    set d {a 1 b 2}
+    dict update d a x b y { incr x; unset y; set z $x }
+    dict for {k v} $d { if {$v == 9} break; lappend r $k $v }
+    dict with d { incr a 5 }
+    lappend r $d $z [catch {dict update d a x {error e$x}} m o] $m [dict get $o -code] $d
+}
+puts [dicts]
+proc branch {n} { if {$n > 2} { set r big } elseif {$n > 1} { set r mid } else { set r low }; while {$n > 0} { incr n -1; if {$n == 1} continue; append r $n }; for {set i 0} {$i < 4} {incr i} { if {$i == 2} break; append r $i }; set r }
+puts [branch 1][branch 2][branch 5]
+"#;
+
+const FORMS_EXPECTED: &str = r#"pq11pq13rs21rs23t41t435153 {} {} 5 3 0 {a b c d l m r}
+pq1pq3 stop r {} 3 0 {a b c d l m r}
+1<1<1>2<1>>2<1<1>2<1>>
+1 {unmatched open brace in list}
+1 1 {} 3 {1 1 {} 3}
+1 {can't set "i": no}
+a n m {b b} c z -- {b b} {b b}
+1 {2 3} 4 {1 {X 3} 4 5}
+1 2 3 3 412
+a 2 {a 7} 2 1 e7 1 {a 7}
+low001mid001big432001
+"#;
+
+/// `try`, `lmap` and `dict map` exist from 8.6.
+const LATER_FORMS: &str = r"proc guard {} { foreach i {1 2 3} { try { if {$i == 2} continue; lappend r $i } on ok v { lappend r $v } finally { lappend r f$i } }; set r }
+puts [guard]
+proc mapped {} { list [lmap x {1 2 3 4} { if {$x == 2} continue; if {$x == 4} break; incr x }] [dict map {k v} {a 1 b 2} { if {$v == 1} continue; append v ! }] }
+puts [mapped]
+";
+
+const LATER_FORMS_EXPECTED: &str = "1 1 f1 f2 3 {1 1 f1 f2 3} f3\n{2 4} {b 2!}\n";
 
 /// `tailcall` exists from 8.6.
 const TAILCALL: &str =
@@ -137,9 +202,10 @@ fn oracle(version: TclVersion, script: &str) -> Option<String> {
 #[test]
 fn corpus_constructs_run_as_tclsh_runs_them() {
     for version in RELEASES {
-        let mut cases = vec![(SCRIPT, EXPECTED)];
+        let mut cases = vec![(SCRIPT, EXPECTED), (FORMS, FORMS_EXPECTED)];
         if version != TclVersion::V8_5 {
             cases.push((TAILCALL, "T\n"));
+            cases.push((LATER_FORMS, LATER_FORMS_EXPECTED));
             cases.push((ARRAY_ENSEMBLE, ARRAY_ENSEMBLE_EXPECTED));
         }
         for (script, expected) in cases {

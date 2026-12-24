@@ -126,17 +126,7 @@ fn format_operand<S: BuildHasher>(
             let target = labels.get(label.as_str()).copied().unwrap_or(0);
             (format!("pc {target}"), String::new())
         }
-        Operand::Imm(val) if instr.op.is_lvt_op() && j == 0 => (format!("%v{val}"), String::new()),
-        Operand::Imm(val)
-            if matches!(
-                instr.op,
-                Op::DICT_SET
-                    | Op::DICT_UNSET
-                    | Op::DICT_INCR_IMM
-                    | Op::UNSET_SCALAR
-                    | Op::UNSET_ARRAY
-            ) && j == 1 =>
-        {
+        Operand::Imm(val) if instr.op.slot_operand() == Some(j) => {
             (format!("%v{val}"), String::new())
         }
         Operand::Imm(val)

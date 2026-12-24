@@ -1,0 +1,498 @@
+ByteCode ::top, 72 instructions, 132 bytes, 26 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "a"
+    2: "n"
+    3: "while {$n} {incr n -1}; set y 2"
+    4: "b"
+    5: "for {set i 0} {$i<3} {incr i} {set k ..."
+    6: "c"
+    7: "foreach i $n {set k 1}; set y 2; fore..."
+    8: "d"
+    9: "while {$n} {incr n -1}; pid a; set z 1"
+    10: "e"
+    11: "foreach i $n {if {$i} break}; set y 2"
+    12: "f"
+    13: "foreach i $n {if {$i} {foreach j $n {..."
+    14: "g"
+    15: "while {$n} {incr n -1}; if {$n} {pid ..."
+    16: "h"
+    17: "while {$n} {incr n -1}; return $n"
+    18: "i"
+    19: "while {$n} {incr n -1}; while {$n} {i..."
+    20: "j"
+    21: "if {$n} {while {$n} {incr n -1}; set ..."
+    22: "k"
+    23: "pid a; for {cd a} {$n} {cd a} {cd a}"
+    24: "l"
+    25: "if {$n} {catch {pid a}}; for {set i 0..."
+  Instructions:
+    (0) push1 0	# "proc"
+    (2) push1 1	# "a"
+    (4) push1 2	# "n"
+    (6) push1 3	# "while {$n} {incr n -1}; set y 2"
+    (8) invokeStk1 4	# proc
+    (10) pop
+    (11) push1 0	# "proc"
+    (13) push1 4	# "b"
+    (15) push1 2	# "n"
+    (17) push1 5	# "for {set i 0} {$i<3} {incr i} {set k ..."
+    (19) invokeStk1 4	# proc
+    (21) pop
+    (22) push1 0	# "proc"
+    (24) push1 6	# "c"
+    (26) push1 2	# "n"
+    (28) push1 7	# "foreach i $n {set k 1}; set y 2; fore..."
+    (30) invokeStk1 4	# proc
+    (32) pop
+    (33) push1 0	# "proc"
+    (35) push1 8	# "d"
+    (37) push1 2	# "n"
+    (39) push1 9	# "while {$n} {incr n -1}; pid a; set z 1"
+    (41) invokeStk1 4	# proc
+    (43) pop
+    (44) push1 0	# "proc"
+    (46) push1 10	# "e"
+    (48) push1 2	# "n"
+    (50) push1 11	# "foreach i $n {if {$i} break}; set y 2"
+    (52) invokeStk1 4	# proc
+    (54) pop
+    (55) push1 0	# "proc"
+    (57) push1 12	# "f"
+    (59) push1 2	# "n"
+    (61) push1 13	# "foreach i $n {if {$i} {foreach j $n {..."
+    (63) invokeStk1 4	# proc
+    (65) pop
+    (66) push1 0	# "proc"
+    (68) push1 14	# "g"
+    (70) push1 2	# "n"
+    (72) push1 15	# "while {$n} {incr n -1}; if {$n} {pid ..."
+    (74) invokeStk1 4	# proc
+    (76) pop
+    (77) push1 0	# "proc"
+    (79) push1 16	# "h"
+    (81) push1 2	# "n"
+    (83) push1 17	# "while {$n} {incr n -1}; return $n"
+    (85) invokeStk1 4	# proc
+    (87) pop
+    (88) push1 0	# "proc"
+    (90) push1 18	# "i"
+    (92) push1 2	# "n"
+    (94) push1 19	# "while {$n} {incr n -1}; while {$n} {i..."
+    (96) invokeStk1 4	# proc
+    (98) pop
+    (99) push1 0	# "proc"
+    (101) push1 20	# "j"
+    (103) push1 2	# "n"
+    (105) push1 21	# "if {$n} {while {$n} {incr n -1}; set ..."
+    (107) invokeStk1 4	# proc
+    (109) pop
+    (110) push1 0	# "proc"
+    (112) push1 22	# "k"
+    (114) push1 2	# "n"
+    (116) push1 23	# "pid a; for {cd a} {$n} {cd a} {cd a}"
+    (118) invokeStk1 4	# proc
+    (120) pop
+    (121) push1 0	# "proc"
+    (123) push1 24	# "l"
+    (125) push1 2	# "n"
+    (127) push1 25	# "if {$n} {catch {pid a}}; for {set i 0..."
+    (129) invokeStk1 4	# proc
+    (131) done
+
+ByteCode ::a, 12 instructions, 19 bytes, 2 literals, 2 variables
+  Literals:
+    0: ""
+    1: "2"
+  Local variables:
+    %v0: "n"
+    %v1: "y"
+  Instructions:
+    (0) jump1 +6	# pc 6
+    (2) incrScalar1Imm %v0 -1	# var "n"
+    (5) pop
+    (6) loadScalar1 %v0	# var "n"
+    (8) nop
+    (9) jumpTrue1 -7	# pc 2
+    (11) nop
+    (12) nop
+    (13) nop
+    (14) push1 1	# "2"
+    (16) storeScalar1 %v1	# var "y"
+    (18) done
+
+ByteCode ::b, 19 instructions, 31 bytes, 5 literals, 4 variables
+  Literals:
+    0: "0"
+    1: "1"
+    2: "3"
+    3: ""
+    4: "2"
+  Local variables:
+    %v0: "n"
+    %v1: "i"
+    %v2: "k"
+    %v3: "y"
+  Instructions:
+    (0) push1 0	# "0"
+    (2) storeScalar1 %v1	# var "i"
+    (4) pop
+    (5) jump1 +11	# pc 16
+    (7) push1 1	# "1"
+    (9) storeScalar1 %v2	# var "k"
+    (11) pop
+    (12) incrScalar1Imm %v1 +1	# var "i"
+    (15) pop
+    (16) loadScalar1 %v1	# var "i"
+    (18) push1 2	# "3"
+    (20) lt
+    (21) jumpTrue1 -14	# pc 7
+    (23) nop
+    (24) nop
+    (25) nop
+    (26) push1 4	# "2"
+    (28) storeScalar1 %v3	# var "y"
+    (30) done
+
+ByteCode ::c, 30 instructions, 82 bytes, 5 literals, 5 variables
+  Literals:
+    0: "1"
+    1: ""
+    2: "2"
+    3: "pid"
+    4: "a"
+  Local variables:
+    %v0: "n"
+    %v1: "i"
+    %v2: "k"
+    %v3: "y"
+    %v4: "j"
+  Instructions:
+    (0) loadScalar1 %v0	# var "n"
+    (2) foreach_start 0
+    (7) startCommand +13 1	# next cmd at pc 20, 1 cmds start here
+    (16) push1 0	# "1"
+    (18) storeScalar1 %v2	# var "k"
+    (20) pop
+    (21) foreach_step
+    (22) foreach_end
+    (23) nop
+    (24) nop
+    (25) nop
+    (26) startCommand +13 1	# next cmd at pc 39, 1 cmds start here
+    (35) push1 2	# "2"
+    (37) storeScalar1 %v3	# var "y"
+    (39) pop
+    (40) startCommand +34 1	# next cmd at pc 74, 1 cmds start here
+    (49) loadScalar1 %v0	# var "n"
+    (51) foreach_start 1
+    (56) startCommand +13 1	# next cmd at pc 69, 1 cmds start here
+    (65) push1 0	# "1"
+    (67) storeScalar1 %v2	# var "k"
+    (69) pop
+    (70) foreach_step
+    (71) foreach_end
+    (72) push1 1	# ""
+    (74) pop
+    (75) push1 3	# "pid"
+    (77) push1 4	# "a"
+    (79) invokeStk1 2	# pid
+    (81) done
+
+ByteCode ::d, 18 instructions, 44 bytes, 4 literals, 2 variables
+  Literals:
+    0: ""
+    1: "pid"
+    2: "a"
+    3: "1"
+  Local variables:
+    %v0: "n"
+    %v1: "z"
+  Instructions:
+    (0) jump1 +15	# pc 15
+    (2) startCommand +12 1	# next cmd at pc 14, 1 cmds start here
+    (11) incrScalar1Imm %v0 -1	# var "n"
+    (14) pop
+    (15) loadScalar1 %v0	# var "n"
+    (17) nop
+    (18) jumpTrue1 -16	# pc 2
+    (20) nop
+    (21) nop
+    (22) nop
+    (23) push1 1	# "pid"
+    (25) push1 2	# "a"
+    (27) invokeStk1 2	# pid
+    (29) pop
+    (30) startCommand +13 1	# next cmd at pc 43, 1 cmds start here
+    (39) push1 3	# "1"
+    (41) storeScalar1 %v1	# var "z"
+    (43) done
+
+ByteCode ::e, 17 instructions, 32 bytes, 2 literals, 3 variables
+  Literals:
+    0: ""
+    1: "2"
+  Local variables:
+    %v0: "n"
+    %v1: "i"
+    %v2: "y"
+  Instructions:
+    (0) loadScalar1 %v0	# var "n"
+    (2) foreach_start 0
+    (7) loadScalar1 %v1	# var "i"
+    (9) nop
+    (10) jumpFalse1 +9	# pc 19
+    (12) jump4 +11	# pc 23
+    (17) jump1 +4	# pc 21
+    (19) push1 0	# ""
+    (21) pop
+    (22) foreach_step
+    (23) foreach_end
+    (24) nop
+    (25) nop
+    (26) nop
+    (27) push1 1	# "2"
+    (29) storeScalar1 %v2	# var "y"
+    (31) done
+
+ByteCode ::f, 32 instructions, 86 bytes, 5 literals, 5 variables
+  Literals:
+    0: "3"
+    1: ""
+    2: "pid"
+    3: "a"
+    4: "2"
+  Local variables:
+    %v0: "n"
+    %v1: "i"
+    %v2: "j"
+    %v3: "k"
+    %v4: "y"
+  Instructions:
+    (0) loadScalar1 %v0	# var "n"
+    (2) foreach_start 0
+    (7) startCommand +59 1	# next cmd at pc 66, 1 cmds start here
+    (16) loadScalar1 %v1	# var "i"
+    (18) nop
+    (19) jumpFalse1 +45	# pc 64
+    (21) startCommand +34 1	# next cmd at pc 55, 1 cmds start here
+    (30) loadScalar1 %v0	# var "n"
+    (32) foreach_start 1
+    (37) startCommand +13 1	# next cmd at pc 50, 1 cmds start here
+    (46) push1 0	# "3"
+    (48) storeScalar1 %v3	# var "k"
+    (50) pop
+    (51) foreach_step
+    (52) foreach_end
+    (53) push1 1	# ""
+    (55) pop
+    (56) push1 2	# "pid"
+    (58) push1 3	# "a"
+    (60) invokeStk1 2	# pid
+    (62) jump1 +4	# pc 66
+    (64) push1 1	# ""
+    (66) pop
+    (67) foreach_step
+    (68) foreach_end
+    (69) nop
+    (70) nop
+    (71) nop
+    (72) startCommand +13 1	# next cmd at pc 85, 1 cmds start here
+    (81) push1 4	# "2"
+    (83) storeScalar1 %v4	# var "y"
+    (85) done
+
+ByteCode ::g, 24 instructions, 55 bytes, 4 literals, 1 variables
+  Literals:
+    0: ""
+    1: "pid"
+    2: "a"
+    3: "cd"
+  Local variables:
+    %v0: "n"
+  Instructions:
+    (0) jump1 +15	# pc 15
+    (2) startCommand +12 1	# next cmd at pc 14, 1 cmds start here
+    (11) incrScalar1Imm %v0 -1	# var "n"
+    (14) pop
+    (15) loadScalar1 %v0	# var "n"
+    (17) nop
+    (18) jumpTrue1 -16	# pc 2
+    (20) nop
+    (21) nop
+    (22) nop
+    (23) startCommand +24 1	# next cmd at pc 47, 1 cmds start here
+    (32) loadScalar1 %v0	# var "n"
+    (34) nop
+    (35) jumpFalse1 +10	# pc 45
+    (37) push1 1	# "pid"
+    (39) push1 2	# "a"
+    (41) invokeStk1 2	# pid
+    (43) jump1 +4	# pc 47
+    (45) push1 0	# ""
+    (47) pop
+    (48) push1 3	# "cd"
+    (50) push1 2	# "a"
+    (52) invokeStk1 2	# cd
+    (54) done
+
+ByteCode ::h, 11 instructions, 17 bytes, 1 literals, 1 variables
+  Literals:
+    0: ""
+  Local variables:
+    %v0: "n"
+  Instructions:
+    (0) jump1 +6	# pc 6
+    (2) incrScalar1Imm %v0 -1	# var "n"
+    (5) pop
+    (6) loadScalar1 %v0	# var "n"
+    (8) nop
+    (9) jumpTrue1 -7	# pc 2
+    (11) nop
+    (12) nop
+    (13) nop
+    (14) loadScalar1 %v0	# var "n"
+    (16) done
+
+ByteCode ::i, 17 instructions, 28 bytes, 1 literals, 1 variables
+  Literals:
+    0: ""
+  Local variables:
+    %v0: "n"
+  Instructions:
+    (0) jump1 +6	# pc 6
+    (2) incrScalar1Imm %v0 -1	# var "n"
+    (5) pop
+    (6) loadScalar1 %v0	# var "n"
+    (8) nop
+    (9) jumpTrue1 -7	# pc 2
+    (11) nop
+    (12) nop
+    (13) nop
+    (14) jump1 +6	# pc 20
+    (16) incrScalar1Imm %v0 -1	# var "n"
+    (19) pop
+    (20) loadScalar1 %v0	# var "n"
+    (22) nop
+    (23) jumpTrue1 -7	# pc 16
+    (25) push1 0	# ""
+    (27) done
+
+ByteCode ::j, 23 instructions, 39 bytes, 2 literals, 2 variables
+  Literals:
+    0: ""
+    1: "1"
+  Local variables:
+    %v0: "n"
+    %v1: "k"
+  Instructions:
+    (0) loadScalar1 %v0	# var "n"
+    (2) nop
+    (3) jumpFalse1 +22	# pc 25
+    (5) jump1 +6	# pc 11
+    (7) incrScalar1Imm %v0 -1	# var "n"
+    (10) pop
+    (11) loadScalar1 %v0	# var "n"
+    (13) nop
+    (14) jumpTrue1 -7	# pc 7
+    (16) nop
+    (17) nop
+    (18) nop
+    (19) push1 1	# "1"
+    (21) storeScalar1 %v1	# var "k"
+    (23) jump1 +15	# pc 38
+    (25) jump1 +6	# pc 31
+    (27) incrScalar1Imm %v0 -1	# var "n"
+    (30) pop
+    (31) loadScalar1 %v0	# var "n"
+    (33) nop
+    (34) jumpTrue1 -7	# pc 27
+    (36) push1 0	# ""
+    (38) done
+
+ByteCode ::k, 23 instructions, 47 bytes, 4 literals, 1 variables
+  Literals:
+    0: "pid"
+    1: "a"
+    2: "cd"
+    3: ""
+  Local variables:
+    %v0: "n"
+  Instructions:
+    (0) push1 0	# "pid"
+    (2) push1 1	# "a"
+    (4) invokeStk1 2	# pid
+    (6) pop
+    (7) startCommand +39 1	# next cmd at pc 46, 1 cmds start here
+    (16) push1 2	# "cd"
+    (18) push1 1	# "a"
+    (20) invokeStk1 2	# cd
+    (22) pop
+    (23) jump1 +16	# pc 39
+    (25) push1 2	# "cd"
+    (27) push1 1	# "a"
+    (29) invokeStk1 2	# cd
+    (31) pop
+    (32) push1 2	# "cd"
+    (34) push1 1	# "a"
+    (36) invokeStk1 2	# cd
+    (38) pop
+    (39) loadScalar1 %v0	# var "n"
+    (41) nop
+    (42) jumpTrue1 -17	# pc 25
+    (44) push1 3	# ""
+    (46) done
+
+ByteCode ::l, 40 instructions, 103 bytes, 6 literals, 3 variables
+  Literals:
+    0: "pid"
+    1: "a"
+    2: "0"
+    3: ""
+    4: "1"
+    5: "4"
+  Local variables:
+    %v0: "n"
+    %v1: "i"
+    %v2: "j"
+  Instructions:
+    (0) loadScalar1 %v0	# var "n"
+    (2) nop
+    (3) jumpFalse1 +37	# pc 40
+    (5) startCommand +33 1	# next cmd at pc 38, 1 cmds start here
+    (14) beginCatch4 0
+    (19) push1 0	# "pid"
+    (21) push1 1	# "a"
+    (23) invokeStk1 2	# pid
+    (25) push1 2	# "0"
+    (27) jump1 +4	# pc 31
+    (29) pushResult
+    (30) pushReturnCode
+    (31) endCatch
+    (32) reverse 2
+    (37) pop
+    (38) jump1 +4	# pc 42
+    (40) push1 3	# ""
+    (42) pop
+    (43) startCommand +59 2	# next cmd at pc 102, 2 cmds start here
+    (52) push1 2	# "0"
+    (54) storeScalar1 %v1	# var "i"
+    (56) pop
+    (57) jump1 +36	# pc 93
+    (59) startCommand +13 1	# next cmd at pc 72, 1 cmds start here
+    (68) push1 4	# "1"
+    (70) storeScalar1 %v2	# var "j"
+    (72) pop
+    (73) push1 0	# "pid"
+    (75) push1 1	# "a"
+    (77) invokeStk1 2	# pid
+    (79) pop
+    (80) startCommand +12 1	# next cmd at pc 92, 1 cmds start here
+    (89) incrScalar1Imm %v1 +1	# var "i"
+    (92) pop
+    (93) loadScalar1 %v1	# var "i"
+    (95) push1 5	# "4"
+    (97) lt
+    (98) jumpTrue1 -39	# pc 59
+    (100) push1 3	# ""
+    (102) done

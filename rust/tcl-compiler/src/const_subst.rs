@@ -142,6 +142,9 @@ pub struct FoldedInvocation {
     pub binding: CommandBindingIdentity,
     /// The invocation's literal words after the command.
     pub shape: tcl_registry::release_compilation::InvocationShape,
+    /// The builtin that runs, its subcommand, and its word count after the
+    /// command, which decide whether a release compiles it.
+    pub builtin: (&'static str, Option<&'static str>, usize),
 }
 
 /// Whether a folded constant `value`, pushed as the literal it is spelt, can
@@ -256,6 +259,7 @@ impl ConstSubstCtx<'_> {
                     rest,
                     |_| true,
                 ),
+                builtin: (spec.name, resolved.sub.map(|sub| sub.name), rest.len()),
             });
             site_claims.extend(crate::site_claims::pack_facts_claim(self.registry, spec));
             return Some(ResolvedConstSubst {
@@ -296,6 +300,7 @@ impl ConstSubstCtx<'_> {
                 rest,
                 |_| true,
             ),
+            builtin: (spec.name, resolved.sub.map(|sub| sub.name), rest.len()),
         });
         // A pack-supplied spec answered at compile time: the constant rests
         // on that pack's facts, so the site claims them (rung 1).

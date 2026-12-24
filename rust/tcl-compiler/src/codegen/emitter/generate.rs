@@ -148,6 +148,17 @@ struct ForeachData {
     collect_ends: HashSet<String>,
 }
 
+impl ForeachData {
+    /// The step and break labels of the loop `info` that `header` starts.
+    fn labels(&self, header: &str, info: &ForeachInfo) -> Option<(&str, &str)> {
+        if let Some(complex) = self.complex.get(header) {
+            return Some((&complex.step_label, &complex.break_label));
+        }
+        let simple = self.simple_control.get(&info.body)?;
+        Some((&simple.step_label, &simple.break_label))
+    }
+}
+
 /// Synthetic landing pads for one straight-line foreach body.
 #[derive(Clone)]
 struct SimpleForeachControl {
@@ -302,32 +313,31 @@ fn emit_block_prologue(
     if let Some(header) = fe.end_to_header.get(bname)
         && let Some(info) = fe.complex.get(header)
     {
-        ctx.place_label(&info.step_label);
-        ctx.emit(Op::FOREACH_STEP, vec![]);
-        ctx.place_label(&info.break_label);
-        ctx.emit(Op::FOREACH_END, vec![]);
+        emit_foreach_bottom(ctx, &info.step_label, &info.break_label);
     }
 
-    // Loop-end blocks push "" as the loop command's result — except a
+    // Loop-end blocks push "" as the loop command's result, except those of a
     // *collecting* loop (`lmap`), whose `list(accum)` result is already on the
-    // stack from the paired `FOREACH_END`, so its end block pushes nothing.
+    // stack from the paired `FOREACH_END`. The result stays where the loop ends
+    // the script or an `if`/`switch` arm; a command that follows pops it.
     let is_loop_end = starts_with_any(bname, LOOP_END_PREFIXES);
-    if is_loop_end && blk.statements.is_empty() && !fe.collect_ends.contains(bname) {
-        let target = match &blk.terminator {
-            Some(Terminator::Goto { target, .. }) => Some(cfg.block_name(*target).to_owned()),
-            _ => None,
-        };
-        if let Some(t) = &target {
-            // A loop that ends an `if`/`switch` arm hands its `""` to the
-            // join as the arm's value; only before a popping statement does
-            // the push/pop pair fold to nops.
-            if t.starts_with("exit_") || starts_with_any(t, VALUE_JOIN_PREFIXES) {
-                ctx.push_lit("");
-            } else {
-                ctx.emit_blanked_push_pop();
-            }
-        } else {
-            ctx.push_lit("");
+    if is_loop_end && !fe.collect_ends.contains(bname) {
+        ctx.push_lit("");
+        let stays = !blk
+            .statements
+            .iter()
+            .any(crate::ir::Statement::is_executable_invocation)
+            && match &blk.terminator {
+                Some(Terminator::Goto { target, .. }) => {
+                    let target = cfg.block_name(*target);
+                    target.starts_with("exit_") || starts_with_any(target, VALUE_JOIN_PREFIXES)
+                }
+                Some(Terminator::Branch { .. }) => false,
+                Some(Terminator::Return { value, span, .. }) => value.is_none() && span.is_none(),
+                None => true,
+            };
+        if !stays {
+            ctx.emit(Op::POP, vec![]);
         }
     }
 
@@ -343,12 +353,13 @@ fn emit_block_prologue(
         place_label_before_trailing_pop(ctx, &lbl);
     }
 
-    // Empty loop body: its blanked `push ""; pop`.
+    // Empty loop body: its `push ""; pop`.
     if starts_with_any(bname, LOOP_BODY_PREFIXES)
         && blk.statements.is_empty()
         && matches!(blk.terminator, Some(Terminator::Goto { .. }))
     {
-        ctx.emit_blanked_push_pop();
+        ctx.push_lit("");
+        ctx.emit(Op::POP, vec![]);
     }
 
     is_loop_end
@@ -390,7 +401,7 @@ fn emit_foreach_header(
     let Some(fi) = fe.info.get(bname) else {
         return false;
     };
-    if ctx.cmd_index > 0 {
+    if ctx.past_entry() {
         ctx.set_command_boundary_site(
             cfg.block_id(bname)
                 .and_then(|id| cfg.command_boundary_sites.get(&id)),
@@ -409,6 +420,12 @@ fn emit_foreach_header(
     for var in fi.var_groups.iter().flatten() {
         ctx.intern_compiled_local(var);
     }
+    let mut lists = Vec::new();
+    if ctx.keeps_foreach_state_in_locals() {
+        lists.extend(fi.list_args.iter().map(|_| ctx.intern_temp("#foreach").1));
+        // The count of iterations; the VM keeps it in the loop's state.
+        ctx.intern_temp("#foreach");
+    }
     for (i, la) in fi.list_args.iter().enumerate() {
         // A braced list word is a literal in every direction: `TclFindElement`'s
         // brace semantics keep `$` / `[…]` inert both for the word itself and
@@ -419,14 +436,35 @@ fn emit_foreach_header(
         // Nonbraced list words substitute at loop entry; `list_braced` is
         // source-owned metadata, so this consumer never reparses flattened text.
         ctx.emit_value_word(la, fi.list_braced.get(i).copied().unwrap_or(false));
+        if let Some(list) = lists.get(i) {
+            ctx.store_var(list);
+            ctx.emit(Op::POP, vec![]);
+        }
     }
-    let fs_idx = ctx.emit(Op::FOREACH_START, vec![Operand::Imm(0)]);
+    let start = if lists.is_empty() {
+        Op::FOREACH_START
+    } else {
+        Op::FOREACH_START4
+    };
+    let fs_idx = ctx.emit(start, vec![Operand::Imm(0)]);
     // Carry the loop-variable groups (C Tcl `ForeachInfo.varLists`) so
     // the VM can bind them; not rendered in disassembly.
     ctx.instructions[fs_idx].foreach_vars = Some(fi.var_groups.clone());
     // A collecting loop (`lmap`) tells the VM to accumulate each iteration's
     // result and yield `list(accum)` at `FOREACH_END`.
     ctx.instructions[fs_idx].foreach_collect = fi.collect;
+    if !lists.is_empty() {
+        ctx.instructions[fs_idx].foreach_lists = lists;
+        let (step_label, break_label) = fe
+            .labels(bname, fi)
+            .expect("every compiled foreach has loop-control labels");
+        ctx.place_label(step_label);
+        ctx.emit(Op::FOREACH_STEP4, vec![Operand::Imm(0)]);
+        ctx.emit(
+            Op::JUMP_FALSE4,
+            vec![Operand::Label(break_label.to_owned())],
+        );
+    }
     ctx.cmd_index += 1;
     true
 }
@@ -448,6 +486,18 @@ fn emit_foreach_body(
     for stmt in &blk.statements {
         ctx.emit_pending_proc_defs(&mut state.pending_proc_defs, stmt.span().start());
         ctx.emit_stmt_with_start_cmd(stmt, None, None);
+    }
+    if !collects
+        && !blk
+            .statements
+            .iter()
+            .any(crate::ir::Statement::is_executable_invocation)
+    {
+        ctx.push_lit("");
+        ctx.emit(Op::POP, vec![]);
+    }
+    if !collects && ctx.escaped_at == Some(ctx.instructions.len()) {
+        ctx.emit(Op::POP, vec![]);
     }
     // foreach_step/foreach_end are synthetic loop machinery with no
     // source construct; clear the sticky statement span so they
@@ -472,11 +522,22 @@ fn emit_foreach_body(
         .simple_control
         .get(bname)
         .expect("every simple foreach body has loop-control labels");
-    ctx.place_label(&control.step_label);
-    ctx.emit(Op::FOREACH_STEP, vec![]);
-    ctx.place_label(&control.break_label);
-    ctx.emit(Op::FOREACH_END, vec![]);
+    emit_foreach_bottom(ctx, &control.step_label, &control.break_label);
     true
+}
+
+/// Emit what follows the body of a compiled `foreach`: the step at the bottom,
+/// or the jump back to the step at the top.
+fn emit_foreach_bottom(ctx: &mut CodegenCtx, step_label: &str, break_label: &str) {
+    if ctx.keeps_foreach_state_in_locals() {
+        ctx.emit(Op::JUMP4, vec![Operand::Label(step_label.to_owned())]);
+        ctx.place_label(break_label);
+    } else {
+        ctx.place_label(step_label);
+        ctx.emit(Op::FOREACH_STEP, vec![]);
+        ctx.place_label(break_label);
+        ctx.emit(Op::FOREACH_END, vec![]);
+    }
 }
 
 /// Emit the statements of a normal (non-foreach) block, including for-init
@@ -796,12 +857,24 @@ fn emit_block(
             cfg.block_id(bname)
                 .and_then(|id| cfg.command_boundary_sites.get(&id)),
         );
+        let end_label = ctx.past_entry().then(|| ctx.fresh_label("cmd_end"));
+        if let Some(label) = &end_label {
+            ctx.emit(
+                Op::START_CMD,
+                vec![Operand::Label(label.clone()), Operand::Imm(1)],
+            );
+        }
         ctx.emit_catch_region_inline(
             cfg,
             bname,
             info.result_var.as_deref(),
             info.options_var.as_deref(),
         );
+        if let Some(label) = end_label {
+            // The return code's `pop` belongs to the script, not to `catch`.
+            let result_pop = ctx.instructions.len() - 1;
+            ctx.label_positions.insert(label, result_pop);
+        }
         return;
     }
 
@@ -834,6 +907,13 @@ fn emit_block(
     // If/switch arms preserve their final executable value for the join.
     preserve_value_join_result(ctx, cfg, state, blk, is_loop_end);
 
+    if ctx.escaped_at == Some(ctx.instructions.len())
+        && matches!(blk.terminator, Some(Terminator::Goto { .. }))
+    {
+        emit_escaped_block_end(ctx, cfg, loop_ctx, block_order, i);
+        return;
+    }
+
     // Complex foreach: suppress back-edge Gotos from body blocks
     // to the foreach header. Fall through to foreach_step/foreach_end
     // at the foreach_end block, or jump to step label if not adjacent.
@@ -857,7 +937,7 @@ fn emit_block(
     }
 
     // While-loop startCommand: emit before the jump to while_header.
-    if ctx.cmd_index > 0
+    if ctx.past_entry()
         && let Some(Terminator::Goto {
             target: wh_header, ..
         }) = &blk.terminator
@@ -894,6 +974,41 @@ fn emit_block(
 
     open_branch_command(ctx, cfg, state, bname, blk);
     emit_block_terminator(ctx, cfg, state, bname, blk, block_order, i);
+}
+
+/// End a block whose last command is a `break` or `continue`, as C compiles
+/// what follows any command: an `if` or `switch` arm goes on to the join, and
+/// a loop body discards the command's result. Nothing reaches either.
+fn emit_escaped_block_end(
+    ctx: &mut CodegenCtx,
+    cfg: &CfgFunction,
+    loop_ctx: &LoopContext,
+    block_order: &[String],
+    i: usize,
+) {
+    let position = |id: crate::cfg::BlockId| {
+        let name = cfg.block_name(id);
+        block_order.iter().position(|block| block == name)
+    };
+    let exit = |name: &String| loop_ctx.get(name).map(|(_, exit)| exit);
+    let join = cfg
+        .branch_command_joins
+        .iter()
+        .filter_map(|(&head, &join)| Some((position(head)?, position(join)?)))
+        .filter(|&(head, join)| head < i && i < join)
+        .max()
+        .filter(|&(head, _)| exit(&block_order[head]) == exit(&block_order[i]));
+    match join {
+        Some((_, join)) if join != i + 1 => {
+            let target = block_order[join].clone();
+            let comment = format!("-> {target}");
+            ctx.emit_comment(Op::JUMP4, vec![Operand::Label(target)], &comment);
+        }
+        Some(_) => {}
+        None => {
+            ctx.emit(Op::POP, vec![]);
+        }
+    }
 }
 
 /// The selected arm and join of a constant-true `if` whose arm falls through
@@ -946,7 +1061,7 @@ fn open_branch_command(
     // count-sharing marker in `emit_block_terminator`. A join outside the
     // layout has no result pop to end a marker at.
     let join_name = cfg.block_name(*join);
-    if ctx.cmd_index == 0
+    if !ctx.past_entry()
         || !state.laid_out.contains(join_name)
         || constant_true_if(cfg, term).is_some()
         || !state.opened_branch_commands.insert(bname.to_owned())
@@ -1011,7 +1126,7 @@ fn finalize_function(
     ctx.fold_tail_return_to_done();
     ctx.strip_empty_start_cmd();
     ctx.strip_unused_start_cmd();
-    ctx.fixup_top_level_start_cmd();
+    ctx.strip_invoked_start_cmds();
     ctx.fold_const_push_pop_nops();
     ctx.dedup_push_literals();
     ctx.strip_nodedup_tags();
@@ -1550,10 +1665,12 @@ fn number_compile_env_tables(ctx: &mut CodegenCtx, block_order: &[String], loop_
                 instruction.operands[0] = Operand::Imm(index);
                 range += i32::from(index == range);
             }
-            Op::FOREACH_START | Op::JUMP_TABLE | Op::JUMP_TABLE_NUM => {
+            Op::FOREACH_START | Op::FOREACH_START4 | Op::JUMP_TABLE | Op::JUMP_TABLE_NUM => {
                 instruction.operands[0] = Operand::Imm(aux);
                 aux += 1;
             }
+            // It follows its `foreach_start4`.
+            Op::FOREACH_STEP4 => instruction.operands[0] = Operand::Imm(aux - 1),
             Op::DICT_UPDATE_START => {
                 instruction.operands[1] = Operand::Imm(aux);
                 // `dictUpdateEnd` closes it on the normal and the caught path.

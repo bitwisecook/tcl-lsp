@@ -11804,7 +11804,10 @@ impl Vm {
                     .entries()
                     .iter()
                     .filter(|name| lvt.is_source_local(name));
-                let dynamic = f.locals.keys().filter(|name| !lvt.is_source_local(name));
+                let dynamic = f
+                    .locals
+                    .keys()
+                    .filter(|name| !lvt.is_source_local(name) && !lvt.is_synthetic(name));
                 return compiled
                     .chain(dynamic)
                     .filter(|name| {
@@ -11821,6 +11824,11 @@ impl Vm {
             }
             f.locals
                 .iter()
+                .filter(|(name, _)| {
+                    f.compiled_body
+                        .as_ref()
+                        .is_none_or(|body| !body.lvt.is_synthetic(name))
+                })
                 .filter(|(_, id)| {
                     self.var_arena.get(**id).is_some_and(|cell| {
                         if include_links {

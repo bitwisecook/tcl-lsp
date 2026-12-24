@@ -198,6 +198,11 @@ pub struct CodegenCtx<'r> {
     pub start_cmd_end_label: Option<String>,
     /// Loop break target label (set by the emitter loop).
     pub break_target: Option<String>,
+    /// The end of the stream where a compiled `break` or `continue` has just
+    /// left it.
+    pub(crate) escaped_at: Option<usize>,
+    /// Where the instructions of the statement being emitted begin.
+    pub(crate) statement_start: usize,
     /// Loop continue target label (set by the emitter loop).
     pub continue_target: Option<String>,
     /// Whether the innermost exception range is a catch range rather than a
@@ -368,6 +373,8 @@ impl<'r> CodegenCtx<'r> {
             cmd_index: 0,
             start_cmd_end_label: None,
             break_target: None,
+            escaped_at: None,
+            statement_start: 0,
             continue_target: None,
             in_catch_range: false,
             inline_loops: Vec::new(),
@@ -841,6 +848,12 @@ impl<'r> CodegenCtx<'r> {
         }
         self.cmd_index += 1;
         end
+    }
+
+    /// Whether the next command gets a `startCommand`: C leaves it out where
+    /// the command begins the bytecode, where entry has just checked it.
+    pub(crate) fn past_entry(&self) -> bool {
+        !self.instructions.is_empty()
     }
 
     /// Begin a compiled nested command as C's `TclCompileScript` does: where

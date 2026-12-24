@@ -567,6 +567,387 @@
 (5) loadStk
 (6) listLength
 (7) done
+=== loop-then-command
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) pop
+(26) push 0
+(31) push 4
+(36) push 2
+(41) push 5
+(46) invokeStk 4
+(51) pop
+(52) push 0
+(57) push 6
+(62) push 2
+(67) push 7
+(72) invokeStk 4
+(77) pop
+(78) push 0
+(83) push 8
+(88) push 2
+(93) push 9
+(98) invokeStk 4
+(103) pop
+(104) push 0
+(109) push 10
+(114) push 2
+(119) push 11
+(124) invokeStk 4
+(129) pop
+(130) push 0
+(135) push 12
+(140) push 2
+(145) push 13
+(150) invokeStk 4
+(155) pop
+(156) push 0
+(161) push 14
+(166) push 2
+(171) push 15
+(176) invokeStk 4
+(181) pop
+(182) push 0
+(187) push 16
+(192) push 2
+(197) push 17
+(202) invokeStk 4
+(207) pop
+(208) push 0
+(213) push 18
+(218) push 2
+(223) push 19
+(228) invokeStk 4
+(233) pop
+(234) push 0
+(239) push 20
+(244) push 2
+(249) push 21
+(254) invokeStk 4
+(259) pop
+(260) push 0
+(265) push 22
+(270) push 2
+(275) push 23
+(280) invokeStk 4
+(285) pop
+(286) push 0
+(291) push 24
+(296) push 2
+(301) push 25
+(306) invokeStk 4
+(311) done
+--
+(0) jump +12
+(5) incrScalarImm %v0 -1
+(11) pop
+(12) loadScalar %v0
+(17) nop
+(18) jumpTrue -13
+(23) nop
+(24) nop
+(25) nop
+(26) nop
+(27) nop
+(28) nop
+(29) jump +12
+(34) incrScalarImm %v0 -1
+(40) pop
+(41) loadScalar %v0
+(46) nop
+(47) jumpTrue -13
+(52) push 0
+(57) done
+--
+(0) jump +12
+(5) incrScalarImm %v0 -1
+(11) pop
+(12) loadScalar %v0
+(17) nop
+(18) jumpTrue -13
+(23) nop
+(24) nop
+(25) nop
+(26) nop
+(27) nop
+(28) nop
+(29) loadScalar %v0
+(34) done
+--
+(0) jump +12
+(5) incrScalarImm %v0 -1
+(11) pop
+(12) loadScalar %v0
+(17) nop
+(18) jumpTrue -13
+(23) nop
+(24) nop
+(25) nop
+(26) nop
+(27) nop
+(28) nop
+(29) push 1
+(34) storeScalar %v1
+(39) done
+--
+(0) jump +21
+(5) startCommand +15 1
+(14) incrScalarImm %v0 -1
+(20) pop
+(21) loadScalar %v0
+(26) nop
+(27) jumpTrue -22
+(32) nop
+(33) nop
+(34) nop
+(35) nop
+(36) nop
+(37) nop
+(38) push 1
+(43) push 2
+(48) invokeStk 2
+(53) pop
+(54) startCommand +19 1
+(63) push 3
+(68) storeScalar %v1
+(73) done
+--
+(0) jump +21
+(5) startCommand +15 1
+(14) incrScalarImm %v0 -1
+(20) pop
+(21) loadScalar %v0
+(26) nop
+(27) jumpTrue -22
+(32) nop
+(33) nop
+(34) nop
+(35) nop
+(36) nop
+(37) nop
+(38) startCommand +45 1
+(47) loadScalar %v0
+(52) nop
+(53) jumpFalse +25
+(58) push 1
+(63) push 2
+(68) invokeStk 2
+(73) jump +10
+(78) push 0
+(83) pop
+(84) push 3
+(89) push 2
+(94) invokeStk 2
+(99) done
+--
+(0) loadScalar %v0
+(5) foreach_start 0
+(10) loadScalar %v1
+(15) nop
+(16) jumpFalse +15
+(21) jump +17
+(26) jump +10
+(31) push 0
+(36) pop
+(37) foreach_step
+(38) foreach_end
+(39) nop
+(40) nop
+(41) nop
+(42) nop
+(43) nop
+(44) nop
+(45) push 1
+(50) storeScalar %v2
+(55) done
+--
+(0) loadScalar %v0
+(5) foreach_start 0
+(10) startCommand +19 1
+(19) push 0
+(24) storeScalar %v2
+(29) pop
+(30) foreach_step
+(31) foreach_end
+(32) nop
+(33) nop
+(34) nop
+(35) nop
+(36) nop
+(37) nop
+(38) startCommand +19 1
+(47) push 2
+(52) storeScalar %v3
+(57) pop
+(58) startCommand +46 1
+(67) loadScalar %v0
+(72) foreach_start 1
+(77) startCommand +19 1
+(86) push 0
+(91) storeScalar %v2
+(96) pop
+(97) foreach_step
+(98) foreach_end
+(99) push 1
+(104) pop
+(105) push 3
+(110) push 4
+(115) invokeStk 2
+(120) done
+--
+(0) loadScalar %v0
+(5) foreach_start 0
+(10) startCommand +92 1
+(19) loadScalar %v1
+(24) nop
+(25) jumpFalse +72
+(30) startCommand +46 1
+(39) loadScalar %v0
+(44) foreach_start 1
+(49) startCommand +19 1
+(58) push 0
+(63) storeScalar %v3
+(68) pop
+(69) foreach_step
+(70) foreach_end
+(71) push 1
+(76) pop
+(77) push 2
+(82) push 3
+(87) invokeStk 2
+(92) jump +10
+(97) push 1
+(102) pop
+(103) foreach_step
+(104) foreach_end
+(105) nop
+(106) nop
+(107) nop
+(108) nop
+(109) nop
+(110) nop
+(111) startCommand +19 1
+(120) push 4
+(125) storeScalar %v4
+(130) done
+--
+(0) loadScalar %v0
+(5) nop
+(6) jumpFalse +54
+(11) startCommand +44 1
+(20) beginCatch 0
+(25) push 0
+(30) push 1
+(35) invokeStk 2
+(40) push 2
+(45) swap
+(46) jump +7
+(51) pushReturnCode
+(52) pushResult
+(53) endCatch
+(54) pop
+(55) jump +10
+(60) push 3
+(65) pop
+(66) startCommand +98 2
+(75) push 2
+(80) storeScalar %v1
+(85) pop
+(86) jump +57
+(91) startCommand +19 1
+(100) push 4
+(105) storeScalar %v2
+(110) pop
+(111) push 0
+(116) push 1
+(121) invokeStk 2
+(126) pop
+(127) startCommand +15 1
+(136) incrScalarImm %v1 +1
+(142) pop
+(143) loadScalar %v1
+(148) push 5
+(153) lt
+(154) jumpTrue -63
+(159) push 3
+(164) done
+--
+(0) loadScalar %v0
+(5) nop
+(6) jumpFalse +61
+(11) jump +12
+(16) incrScalarImm %v0 -1
+(22) pop
+(23) loadScalar %v0
+(28) nop
+(29) jumpTrue -13
+(34) nop
+(35) nop
+(36) nop
+(37) nop
+(38) nop
+(39) nop
+(40) push 1
+(45) storeScalar %v1
+(50) jump +33
+(55) jump +12
+(60) incrScalarImm %v0 -1
+(66) pop
+(67) loadScalar %v0
+(72) nop
+(73) jumpTrue -13
+(78) push 0
+(83) done
+--
+(0) push 0
+(5) push 1
+(10) invokeStk 2
+(15) pop
+(16) startCommand +78 1
+(25) push 2
+(30) push 1
+(35) invokeStk 2
+(40) pop
+(41) jump +37
+(46) push 2
+(51) push 1
+(56) invokeStk 2
+(61) pop
+(62) push 2
+(67) push 1
+(72) invokeStk 2
+(77) pop
+(78) loadScalar %v0
+(83) nop
+(84) jumpTrue -38
+(89) push 3
+(94) done
+--
+(0) push 0
+(5) storeScalar %v1
+(10) pop
+(11) jump +23
+(16) push 1
+(21) storeScalar %v2
+(26) pop
+(27) incrScalarImm %v1 +1
+(33) pop
+(34) loadScalar %v1
+(39) push 2
+(44) lt
+(45) jumpTrue -29
+(50) nop
+(51) nop
+(52) nop
+(53) nop
+(54) nop
+(55) nop
+(56) push 4
+(61) storeScalar %v3
+(66) done
 === lrange
 (0) push 0
 (5) loadStk

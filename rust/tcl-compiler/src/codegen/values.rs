@@ -78,6 +78,11 @@ impl CodegenCtx<'_> {
                 .fold_cmd_subst_resolved(inner)
             })
             .filter(|fold| {
+                !fold.invocations.iter().any(|call| {
+                    self.release_invokes_builtin(call.builtin.0, call.builtin.1, call.builtin.2)
+                })
+            })
+            .filter(|fold| {
                 // Only a list literal keeps a list result's reading as a
                 // script; any other literal leaves such a result to its
                 // command.
@@ -321,7 +326,7 @@ impl CodegenCtx<'_> {
     /// Must be paired with [`end_command`](Self::end_command) after the
     /// command's instructions are emitted.
     pub fn begin_command(&mut self, count: u32) {
-        if self.cmd_index > 0 {
+        if self.past_entry() {
             let label = self.fresh_label("cmd_end");
             self.emit_comment(
                 Op::START_CMD,
@@ -619,7 +624,7 @@ impl CodegenCtx<'_> {
                 self.emit(Op::LOAD_ARRAY_STK, vec![]);
             } else {
                 self.push_lit_exact(name);
-                self.emit(Op::LOAD_STK, vec![]);
+                self.emit(self.named_scalar_op(Op::LOAD_STK), vec![]);
             }
         }
     }
@@ -663,8 +668,13 @@ impl CodegenCtx<'_> {
         } else if is_array_ref(name) {
             self.emit(Op::STORE_ARRAY_STK, vec![]);
         } else {
-            self.emit(Op::STORE_STK, vec![]);
+            self.emit(self.named_scalar_op(Op::STORE_STK), vec![]);
         }
+    }
+
+    /// Whether a compiled `foreach` here uses `foreach_start4`.
+    pub(crate) fn keeps_foreach_state_in_locals(&self) -> bool {
+        self.compiles_locals() && self.vm_release().keeps_foreach_state_in_locals()
     }
 
     /// Emit incr bytecode, leaving the new value on TOS.
@@ -778,7 +788,7 @@ impl CodegenCtx<'_> {
             let op = if is_array {
                 Op::INCR_ARRAY_STK_IMM
             } else {
-                Op::INCR_STK_IMM
+                ctx.named_scalar_op(Op::INCR_STK_IMM)
             };
             ctx.emit(op, vec![Operand::Imm(imm)]);
         };
@@ -806,7 +816,7 @@ impl CodegenCtx<'_> {
                 if let (false, false, Some(vr)) = (is_array, amount_braced, var_ref) {
                     self.push_incr_target(name, key_is_literal);
                     self.load_braced_var(vr);
-                    self.emit(Op::INCR_STK, vec![]);
+                    self.emit(self.named_scalar_op(Op::INCR_STK), vec![]);
                 } else {
                     self.invoke_incr_fallback(name, key_is_literal, amt, amount_braced);
                 }
@@ -1442,13 +1452,14 @@ mod tests {
         ctx.begin_command(1);
         assert!(ctx.start_cmd_end_label.is_none());
         assert_eq!(ctx.cmd_index, 1);
+        ctx.push_lit("1");
         ctx.end_command();
 
         // Second command — startCommand emitted
         ctx.begin_command(1);
         assert!(ctx.start_cmd_end_label.is_some());
         assert_eq!(ctx.cmd_index, 2);
-        assert_eq!(ctx.instructions[0].op, Op::START_CMD);
+        assert_eq!(ctx.instructions[1].op, Op::START_CMD);
         ctx.end_command();
     }
 

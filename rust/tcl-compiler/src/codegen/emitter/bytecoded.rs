@@ -79,7 +79,7 @@ pub fn try_bytecoded_with_tokens(
     // Some typed inline hooks are shared with value position. Their command
     // statement bridge owns the narrower applicability check and trailing
     // result discard; unsupported hook variants safely fall through here.
-    ctx.try_inline_statement_codegen(cmd, args, tokens, used_generic_invoke)
+    ctx.try_inline_statement_codegen(cmd, args, tokens)
 }
 
 /// Return the registry hook and binding identity available to the bytecode
@@ -117,6 +117,13 @@ fn registry_codegen_hook(
         .registry
         .resolve_call(cmd, &arg_refs, ctx.registry.own_surface_query())?;
     let hook = resolved.codegen_hook?;
+    if ctx.release_invokes_builtin(
+        resolved.spec.name,
+        resolved.sub.map(|sub| sub.name),
+        args.len(),
+    ) {
+        return None;
+    }
     // The builtin a pack command is, when the hook is that builtin's own
     // (`alias_of`, the one admissible source): the VM's alias hop resolves
     // the pack name to the target, so recording the target is what lets the
@@ -227,7 +234,7 @@ fn lassign(ctx: &mut CodegenCtx, args: &[String]) -> bool {
         ctx.emit_word_arg(i + 1, var);
         ctx.emit(Op::OVER, vec![Operand::Imm(1)]);
         ctx.emit(Op::LIST_INDEX_IMM, vec![Operand::Imm(bytecode_imm(i))]);
-        ctx.emit(Op::STORE_STK, vec![]);
+        ctx.emit(named_target_op(ctx, i + 1, var, Op::STORE_STK), vec![]);
         ctx.emit(Op::POP, vec![]);
     }
     ctx.emit(
@@ -239,6 +246,18 @@ fn lassign(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     );
     ctx.emit(Op::POP, vec![]);
     true
+}
+
+/// The instruction for `general` on the variable the word `word`, at `index`,
+/// names on the stack.
+fn named_target_op(ctx: &CodegenCtx, index: usize, word: &str, general: Op) -> Op {
+    let literal = ctx.cmd_arg_braced.get(index).copied().unwrap_or(false)
+        || !(tcl_syntax::naming::word_is_dynamic(word, false) || word.contains('\\'));
+    if literal && !crate::codegen::values::is_array_ref(word) {
+        ctx.named_scalar_op(general)
+    } else {
+        general
+    }
 }
 
 /// `lrange list first last` — emits `LIST_RANGE_IMM` when both
@@ -269,6 +288,18 @@ fn lrange(ctx: &mut CodegenCtx, args: &[String]) -> bool {
 fn linsert(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     if args.len() < 2 {
         return false;
+    }
+    if ctx.vm_release().splices_linsert() {
+        let Some(at) = ctx.linsert_splice_index(&args[1]) else {
+            return false;
+        };
+        ctx.emit_word_arg(0, &args[0]);
+        for (i, a) in args.iter().enumerate().skip(2) {
+            ctx.emit_word_arg(i, a);
+        }
+        ctx.emit_linsert_splice(at, args.len() - 2);
+        ctx.emit(Op::POP, vec![]);
+        return true;
     }
     let respelt = ctx.compiled_index_words(
         tcl_cmd_core::index::IndexCompiler::Linsert,
@@ -348,7 +379,7 @@ fn lset(ctx: &mut CodegenCtx, args: &[String]) -> bool {
             ctx.emit_word_arg(i, word);
         }
         ctx.emit(Op::OVER, vec![Operand::Imm(bytecode_imm(index_count + 1))]);
-        ctx.emit(Op::LOAD_STK, vec![]);
+        ctx.emit(named_target_op(ctx, 0, var_name, Op::LOAD_STK), vec![]);
         if index_count >= 2 {
             ctx.emit(
                 Op::LSET_FLAT,
@@ -357,7 +388,7 @@ fn lset(ctx: &mut CodegenCtx, args: &[String]) -> bool {
         } else {
             ctx.emit(Op::LSET_LIST, vec![]);
         }
-        ctx.emit(Op::STORE_STK, vec![]);
+        ctx.emit(named_target_op(ctx, 0, var_name, Op::STORE_STK), vec![]);
     }
     ctx.emit(Op::POP, vec![]);
     true
@@ -402,6 +433,10 @@ fn dict(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     let last = args.len() - 1;
     let script_is_literal = ctx.cmd_arg_braced.get(last).copied().unwrap_or(false)
         || !(tcl_syntax::naming::word_is_dynamic(&args[last], false) || args[last].contains('\\'));
+    let discard = |ctx: &mut CodegenCtx| {
+        ctx.emit(Op::POP, vec![]);
+        true
+    };
     match sub {
         "set" if rest.len() >= 3 => dict_set(ctx, var_name, rest),
         "unset" if rest.len() >= 2 => dict_unset(ctx, var_name, rest),
@@ -423,10 +458,10 @@ fn dict(ctx: &mut CodegenCtx, args: &[String]) -> bool {
                     scalar_target(ctx, i + 1, &rest[i]).as_deref() == Some(rest[i].as_str())
                 }) =>
         {
-            ctx.emit_dict_update(rest)
+            ctx.emit_dict_update(rest) && discard(ctx)
         }
         "with" if script_is_literal && rest.len() == 2 && var_name == rest[0] => {
-            ctx.emit_dict_with(&rest[0], &rest[1])
+            ctx.emit_dict_with(&rest[0], &rest[1]) && discard(ctx)
         }
         _ => false,
     }
