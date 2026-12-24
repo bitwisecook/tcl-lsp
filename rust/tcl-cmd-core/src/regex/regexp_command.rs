@@ -36,7 +36,7 @@ pub(super) const REGEXP_USAGE: &[u8] =
 
 // C's `options[]` in `Tcl_RegexpObjCmd` (`tclCmdMZ.c`), matched with
 // `TCL_EXACT`: abbreviations are rejected, so `regexp -no …` is a bad option
-// here. tclsh's bytecode compiler (`TclCompileRegexpCmd`) separately accepts
+// here. 9.0.5 alone drops the flag and takes a unique prefix. tclsh's bytecode compiler (`TclCompileRegexpCmd`) separately accepts
 // any two-plus-character prefix of `-nocase` in its no-match-variable fast
 // path `regexp ?-nocase? ?--? exp string`, so that one form abbreviates in
 // tclsh scripts; every other form (match variables, any other option, an
@@ -72,6 +72,9 @@ static REGEXP_OPTIONS: OptionTable<'static> = OptionTable::exact_only("option", 
 // `Tcl_GetIndexFromObj`'s noun is "switch" through 8.5, as for `regsub`:
 //   tclsh8.4.20 / 8.5.19: bad switch "-bogus": must be -all, -about, ...
 static REGEXP_OPTIONS_8_4: OptionTable<'static> = OptionTable::exact_only("switch", &REGEXP_NAMES);
+
+static REGEXP_OPTIONS_9_0: OptionTable<'static> =
+    OptionTable::abbreviating("option", &REGEXP_NAMES);
 
 /// Drive `regexp` over the engine `E` and value-ops `O` for `version`. `args`
 /// is the command's arguments **without** the command name.
@@ -148,10 +151,10 @@ fn regexp_option_scan(
         if name.first() != Some(&b'-') {
             break;
         }
-        let options = if version < TclVersion::V8_6 {
-            &REGEXP_OPTIONS_8_4
-        } else {
-            &REGEXP_OPTIONS
+        let options = match version {
+            TclVersion::V8_4 | TclVersion::V8_5 => &REGEXP_OPTIONS_8_4,
+            TclVersion::V9_0 => &REGEXP_OPTIONS_9_0,
+            _ => &REGEXP_OPTIONS,
         };
         let idx = args.option(i, options)?;
         i += 1;

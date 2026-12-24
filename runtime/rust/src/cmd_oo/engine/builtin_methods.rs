@@ -64,6 +64,21 @@ impl Interp {
         }
     }
 
+    /// The wrong-argument error of a built-in, naming it by the words of the
+    /// call that reached it (`my eval`, `next`).
+    fn oo_builtin_wrong_args(
+        &mut self,
+        original_argv: Option<&[*mut TclObj]>,
+        args: &[*mut TclObj],
+        method: &[u8],
+        formals: &[u8],
+    ) -> Code {
+        if let Some(words) = original_argv {
+            return self.wrong_args_for_prefix(words, words.len() - args.len(), formals);
+        }
+        wrong_args(self, &[b"my ", method, b" ", formals].concat())
+    }
+
     fn oo_builtin_method_entered(
         &mut self,
         obj: OoId,
@@ -149,7 +164,12 @@ impl Interp {
             // Varname creates the selected cell and follows its actual link.
             b"varname" => {
                 if args.len() != 1 {
-                    return Some(wrong_args(self, b"my varname varName"));
+                    return Some(self.oo_builtin_wrong_args(
+                        original_argv,
+                        args,
+                        method,
+                        b"varName",
+                    ));
                 }
                 let bytes = match self.native_string_bytes(&args[0]) {
                     Ok(bytes) => bytes.to_vec(),
@@ -168,7 +188,12 @@ impl Interp {
             // arguments with spaces, as `Tcl_ConcatObj` does).
             b"eval" => {
                 if args.is_empty() {
-                    return Some(wrong_args(self, b"my eval arg ?arg ...?"));
+                    return Some(self.oo_builtin_wrong_args(
+                        original_argv,
+                        args,
+                        method,
+                        b"arg ?arg ...?",
+                    ));
                 }
                 let concatenated;
                 let script = if let [original] = args {

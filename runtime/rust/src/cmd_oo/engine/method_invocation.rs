@@ -395,11 +395,12 @@ impl Interp {
             // through `oo_run`; the filter's `next` reaches the built-in terminus
             // in `next_cmd` (oo-12.2/12.3). Only when the built-in is reachable —
             // otherwise the call still misses and falls to the unknown handler.
-            if external {
+            if !self.oo.borrow().filter_handling {
+                let reachable = !external || exported_anywhere;
                 let destroy_ok = method == b"destroy"
-                    && (exported_anywhere || !self.method_visibility_flags(obj, b"destroy").1);
+                    && (reachable || !self.method_visibility_flags(obj, b"destroy").1);
                 let objbuiltin_ok =
-                    matches!(method, b"eval" | b"variable" | b"varname") && exported_anywhere;
+                    matches!(method, b"eval" | b"variable" | b"varname") && reachable;
                 let factory_ok =
                     self.class_factory_applies(obj, method, enforce && !exported_anywhere);
                 if destroy_ok || objbuiltin_ok || factory_ok {

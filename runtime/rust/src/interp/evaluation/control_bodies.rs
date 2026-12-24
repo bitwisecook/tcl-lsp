@@ -685,7 +685,7 @@ impl Interp {
             self.set_result_bytes(b"");
             return Code::Ok;
         }
-        frame.original_command = Some(owner);
+        frame.original_command = Some(owner.clone());
         frame.cmd.clear();
         frame.line = frame.line_base + 1;
         self.cmd_frames.borrow_mut().push(frame);
@@ -695,6 +695,14 @@ impl Interp {
             "body.list_dispatch_return_error",
             Some(code == Code::Error),
         );
+        if code == Code::Error && !self.exc.borrow().already_logged {
+            match tcl_syntax::value::ValueOps::native_string_bytes(self, &owner.as_ptr())
+                .map(|command| command.to_vec())
+            {
+                Ok(command) => self.log_evaluated_command_bytes(1, &command),
+                Err(error) => return self.report_cmd_error(error.into()),
+            }
+        }
         self.cmd_frames.borrow_mut().pop();
         code
     }

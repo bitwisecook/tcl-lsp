@@ -20,7 +20,7 @@
 
 use super::super::CfgBuilder;
 use tcl_binding::command_binding::cfg::{LoopNode, Terminator};
-use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::{CommandBindingSite, Script, Statement};
 use tcl_binding::ir_helpers::expr_has_command;
 use tcl_expr::ast::ExprNode;
 use tcl_lexer::Span;
@@ -235,6 +235,33 @@ fn literal_false_expr() -> ExprNode {
 }
 
 impl CfgBuilder<'_> {
+    /// Lower a `for` step. `break` in it ends the loop normally. `continue`
+    /// continues the loop around this one from 8.5, and otherwise leaves with
+    /// code 4, as outside a loop.
+    fn lower_for_step(
+        &mut self,
+        owner: Option<&CommandBindingSite>,
+        next: &Script,
+        step_block: &str,
+        end_block: &str,
+    ) -> Option<String> {
+        let outer_continue = self
+            .registry
+            .profile()
+            .and_then(tcl_dialect::DialectProfile::runtime_version)
+            .is_none_or(tcl_dialect::TclVersion::for_step_continue_reaches_outer_loop)
+            .then(|| {
+                self.loop_stack
+                    .last()
+                    .and_then(|(_, target)| target.clone())
+            })
+            .flatten();
+        self.loop_stack.push((end_block.to_owned(), outer_continue));
+        let tail = self.lower_body(owner, next, step_block);
+        self.loop_stack.pop();
+        tail
+    }
+
     pub(in super::super) fn lower_for(
         &mut self,
         stmt: &Statement,
@@ -334,23 +361,7 @@ impl CfgBuilder<'_> {
         // remain sound); `loop_nodes` + the init exit versions are unchanged, so
         // the solver enumerates the loop from the same state.
         let rotate = self.faithful_exceptions && self.for_runs_at_least_once(stmt);
-        // `break` in the step ends the loop normally. `continue` there
-        // continues the loop around this one from 8.5, and otherwise leaves
-        // with code 4, as outside a loop.
-        let outer_continue = self
-            .registry
-            .profile()
-            .and_then(tcl_dialect::DialectProfile::runtime_version)
-            .is_none_or(tcl_dialect::TclVersion::for_step_continue_reaches_outer_loop)
-            .then(|| {
-                self.loop_stack
-                    .last()
-                    .and_then(|(_, target)| target.clone())
-            })
-            .flatten();
-        self.loop_stack.push((end_block.clone(), outer_continue));
-        let step_tail = self.lower_body(owner.as_ref(), next, &step_block);
-        self.loop_stack.pop();
+        let step_tail = self.lower_for_step(owner.as_ref(), next, &step_block, &end_block);
         if let Some(step_tail) = step_tail {
             if rotate {
                 self.condition_binding_sites.remove(&header);

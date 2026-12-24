@@ -354,12 +354,12 @@ pub(super) fn next_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // `filter_handling`, so the wrapped method re-enables filters for its own
     // `my` calls (C's FILTER_HANDLING; oo-12.7); save/restore around the call.
     let from_filter = chain.get(index).is_some_and(|s| s.filter.is_some());
-    if index + 1 < chain.len() {
-        let saved_fh = interp.oo.borrow().filter_handling;
-        if from_filter {
-            interp.oo.borrow_mut().filter_handling = false;
-        }
-        let code = interp.oo_run(
+    let saved_fh = interp.oo.borrow().filter_handling;
+    if from_filter {
+        interp.oo.borrow_mut().filter_handling = false;
+    }
+    let code = if index + 1 < chain.len() {
+        interp.oo_run(
             object,
             chain,
             index + 1,
@@ -370,9 +370,7 @@ pub(super) fn next_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 level_words: None,
                 original_argv: Some(argv.to_vec()),
             },
-        );
-        interp.oo.borrow_mut().filter_handling = saved_fh;
-        code
+        )
     } else if chain.report_role() == NativeTclooMethodReportRole::Constructor {
         interp.error_with_code(
             b"no next constructor implementation",
@@ -380,9 +378,9 @@ pub(super) fn next_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         )
     } else if chain.report_role() == NativeTclooMethodReportRole::Destructor {
         interp.error_with_code(b"no next destructor implementation", b"TCL OO NOTHING_NEXT")
-    } else if let Some(code) =
+    } else if let Some(code) = interp.in_caller_frame(|interp| {
         interp.oo_builtin_method(object, &target, &argv[1..], external, Some(argv))
-    {
+    }) {
         // Past the last user method: the `oo::object` built-ins (`eval`/
         // `variable`/`varname`) are the terminal implementations of those names,
         // so a user override that calls `next` reaches them (oo-18.5).
@@ -398,7 +396,9 @@ pub(super) fn next_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         code
     } else {
         interp.error_with_code(b"no next method implementation", b"TCL OO NOTHING_NEXT")
-    }
+    };
+    interp.oo.borrow_mut().filter_handling = saved_fh;
+    code
 }
 
 /// `nextto class ?arg ...?` (C's `TclOONextToObjCmd`): like `next`, but resumes

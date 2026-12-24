@@ -82,14 +82,14 @@ regsub -n A a b: 1:bad option "-n": must be -all, -nocase, -expanded, -line, -li
 A B
 1:no 1
 0:1 1 1 1 1
--n 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
--no 1:bad option "-no": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
--nocas 1:bad option "-nocas": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-n 0:1
+-no 0:1
+-nocas 0:1
 -nocase 0:1
-regexp -n -A a: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
-regexp -n A a whole: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
-regexp -exp A a: 1:bad option "-exp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
-regexp -n -line A a: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n -A a: 1:bad option "-A": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n A a whole: 0:1
+regexp -exp A a: 0:0
+regexp -n -line A a: 0:1
 regsub -n A a b: 1:bad option "-n": must be -all, -command, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
 ==== 9.0 stdin ====
 1 1
@@ -97,14 +97,14 @@ regsub -n A a b: 1:bad option "-n": must be -all, -command, -expanded, -line, -l
 A B
 1:no 1
 0:1 1 1 1 1
--n 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
--no 1:bad option "-no": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
--nocas 1:bad option "-nocas": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+-n 0:1
+-no 0:1
+-nocas 0:1
 -nocase 0:1
-regexp -n -A a: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
-regexp -n A a whole: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
-regexp -exp A a: 1:bad option "-exp": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
-regexp -n -line A a: 1:bad option "-n": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n -A a: 1:bad option "-A": must be -all, -about, -indices, -inline, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
+regexp -n A a whole: 0:1
+regexp -exp A a: 0:0
+regexp -n -line A a: 0:1
 regsub -n A a b: 1:bad option "-n": must be -all, -command, -expanded, -line, -linestop, -lineanchor, -nocase, -start, or --
 ==== 9.1 file ====
 1 1
