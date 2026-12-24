@@ -49,6 +49,7 @@ use crate::ir_helpers::{
     CommandWord, EvaluatedCommandSubstitutions, evaluated_command_substitutions,
     expression_command_substitutions_with_replay, nested_bodies, text_command_substitutions,
 };
+use crate::segmenter::SegmentedCommand;
 
 /// How many times a word's backslashes are read: once as the quoted word is
 /// substituted, once as the script runs, once more for a script in it.
@@ -76,18 +77,40 @@ impl ScriptMentions {
         found
     }
 
+    /// The mentions of the scripts an iRules `after` in `stmt` leaves to a
+    /// timer: they run later, in the connection's scope.
+    pub(crate) fn of_statement_timers(stmt: &Statement, registry: &CommandRegistry) -> Self {
+        let mut found = Self::default();
+        if stmt.is_executable_invocation() {
+            found.add_statement(stmt, &Reader::of_timers(registry), 0);
+        }
+        found
+    }
+
+    /// [`Self::of_statement_timers`] for a block's terminator.
+    pub(crate) fn of_terminator_timers(
+        terminator: Option<&Terminator>,
+        registry: &CommandRegistry,
+    ) -> Self {
+        Self::read_terminator(terminator, &Reader::of_timers(registry))
+    }
+
     /// The mentions of the scripts a block's terminator runs.
     pub(crate) fn of_terminator(
         terminator: Option<&Terminator>,
         registry: &CommandRegistry,
         global: bool,
     ) -> Self {
+        Self::read_terminator(terminator, &Reader::of(registry, global))
+    }
+
+    fn read_terminator(terminator: Option<&Terminator>, reader: &Reader<'_>) -> Self {
         let mut found = Self::default();
-        let reader = Reader::of(registry, global);
+        let registry = reader.registry;
         match terminator {
             Some(Terminator::Branch { condition, .. }) => found.add_substitutions(
                 &expression_command_substitutions_with_replay(condition, registry, None, None),
-                &reader,
+                reader,
             ),
             Some(Terminator::Return {
                 value,
@@ -96,12 +119,12 @@ impl ScriptMentions {
                 ..
             }) => {
                 if let Some(value) = value.as_deref().filter(|_| !braced) {
-                    found.add_substitutions(&text_command_substitutions(value, registry), &reader);
+                    found.add_substitutions(&text_command_substitutions(value, registry), reader);
                 }
                 if let Some(expr) = expr {
                     found.add_substitutions(
                         &expression_command_substitutions_with_replay(expr, registry, None, None),
-                        &reader,
+                        reader,
                     );
                 }
             }
@@ -227,6 +250,10 @@ impl ScriptMentions {
 
     /// Add the scripts among the words of one command that runs here.
     fn add_command(&mut self, head: &str, words: &[Word<'_>], reader: &Reader<'_>, depth: u32) {
+        if reader.timers {
+            self.add_timers(head, words, reader, depth);
+            return;
+        }
         for Evaluated { index, script } in reader.scripts(head, words) {
             let word = words[index];
             if let Some(body) = reader.lambda_body(head, words, index) {
@@ -240,6 +267,33 @@ impl ScriptMentions {
         }
     }
 
+    /// Add the scripts one command leaves to a timer, itself or in a script it
+    /// runs.
+    fn add_timers(&mut self, head: &str, words: &[Word<'_>], reader: &Reader<'_>, depth: u32) {
+        if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+            self.any = true;
+            return;
+        }
+        let now = Reader::of(reader.registry, false);
+        for word in reader.deferred(head, words) {
+            if word.braced {
+                self.add_script(word.text, &now, depth);
+            } else {
+                self.any |= substitutes(word.text);
+                self.add_text(word.text, &now);
+            }
+        }
+        let scripts = reader.scripts(head, words);
+        for script in scripts.iter().filter(|found| found.script) {
+            let word = words[script.index];
+            if word.braced {
+                for command in reader.commands(word.text) {
+                    self.add_timers(command.name(), &Word::of(&command), reader, depth + 1);
+                }
+            }
+        }
+    }
+
     /// Add a script whose text is known: every word of its commands, save a
     /// head and a name the command only writes.
     fn add_script(&mut self, script: &str, reader: &Reader<'_>, depth: u32) {
@@ -247,16 +301,8 @@ impl ScriptMentions {
             self.any = true;
             return;
         }
-        for command in
-            crate::segmenter::segment_commands_with_offset_and_config(script, 0, reader.config)
-        {
-            let words: Vec<Word<'_>> = (1..command.texts.len())
-                .map(|index| Word {
-                    text: &command.texts[index],
-                    braced: command.argv[index].kind == tcl_lexer::TokenType::Str
-                        && command.single_token_word[index],
-                })
-                .collect();
+        for command in reader.commands(script) {
+            let words = Word::of(&command);
             let head = command.name();
             let scripts = reader.scripts(head, &words);
             let written = reader.only_written(head, &words);
@@ -360,6 +406,19 @@ struct Word<'a> {
     braced: bool,
 }
 
+impl<'a> Word<'a> {
+    /// The argument words of a segmented command.
+    fn of(command: &'a SegmentedCommand) -> Vec<Self> {
+        (1..command.texts.len())
+            .map(|index| Self {
+                text: &command.texts[index],
+                braced: command.argv[index].kind == tcl_lexer::TokenType::Str
+                    && command.single_token_word[index],
+            })
+            .collect()
+    }
+}
+
 impl<'a> From<&'a CommandWord> for Word<'a> {
     fn from(word: &'a CommandWord) -> Self {
         Self {
@@ -396,6 +455,8 @@ impl Evaluated {
 struct Reader<'a> {
     registry: &'a CommandRegistry,
     config: LexerConfig,
+    /// Only the scripts left to a timer count.
+    timers: bool,
     /// The function runs at the global level, whose variables a script can
     /// name from any namespace or frame.
     global: bool,
@@ -406,8 +467,37 @@ impl<'a> Reader<'a> {
         Self {
             registry,
             config: LexerConfig::for_profile(registry.profile()),
+            timers: false,
             global,
         }
+    }
+
+    fn of_timers(registry: &'a CommandRegistry) -> Self {
+        Self {
+            timers: true,
+            ..Self::of(registry, false)
+        }
+    }
+
+    fn commands(&self, script: &str) -> Vec<SegmentedCommand> {
+        crate::segmenter::segment_commands_with_offset_and_config(script, 0, self.config)
+    }
+
+    /// The scripts `head` leaves to a timer.
+    fn deferred<'w>(&self, head: &str, words: &[Word<'w>]) -> Vec<Word<'w>> {
+        let args: Vec<&str> = words.iter().map(|word| word.text).collect();
+        if !self
+            .registry
+            .get(head)
+            .is_some_and(|spec| spec.traits.contains(Traits::DEFERS_BODY))
+        {
+            return Vec::new();
+        }
+        self.registry
+            .arg_indices_for_role(head, &args, ArgRole::Body)
+            .into_iter()
+            .filter_map(|index| words.get(index).copied())
+            .collect()
     }
 
     /// The words `head` runs before it returns, wherever they run.
