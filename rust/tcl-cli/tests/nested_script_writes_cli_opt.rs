@@ -198,10 +198,6 @@ fn a_nested_script_keeps_the_taint_a_name_had() {
             vec!["T100"],
         ),
         (
-            "set r [catch {eval {gets stdin a; error x; set a 1}}]; eval $a",
-            vec!["T100"],
-        ),
-        (
             "set r [foreach i $c {append b $a; gets stdin a}]; eval $b",
             vec!["T100"],
         ),

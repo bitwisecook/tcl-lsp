@@ -1110,9 +1110,10 @@ impl StepWalk {
                 return;
             };
             match node {
-                ExprNode::Var { text, .. } => self.word(text, conditional, 0),
+                ExprNode::Var { text, .. } | ExprNode::Command { text, .. } => {
+                    self.word(text, conditional, 0);
+                }
                 ExprNode::Raw { text } => self.word(text, true, 0),
-                ExprNode::Command { text, .. } => self.word(text, conditional, 0),
                 ExprNode::CompiledWord {
                     text,
                     braced: false,
