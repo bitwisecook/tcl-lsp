@@ -220,29 +220,30 @@ fn open<'b>(
     budget: &'b mut Budget,
 ) -> Result<(ConstOps<'b>, Vec<String>, Vec<OperandId>), EvalAnswer> {
     let (ops, texts, targets) = open_words(input, budget, NEEDS)?;
-    let release = ops.target().release;
-    if let Some(reason) = start_decline(&texts)
-        .or_else(|| hex_escape_decline(release, texts.iter().map(String::as_bytes)))
-    {
+    if let Some(reason) = start_decline(&texts) {
         return Err(EvalAnswer::Declined(reason));
     }
+    check_hex_escapes(ops.target().release, texts.iter().map(String::as_bytes))
+        .map_err(EvalAnswer::Declined)?;
     Ok((ops, texts, targets))
 }
 
-/// The decline for a pattern whose `\x` has more than two hex digits, which
+/// Declines a pattern whose `\x` has more than two hex digits, which
 /// the engine reads as every release from 8.6 on does. 8.4, 8.5 and BIG-IP
 /// read all the digits (`lexescape` in `regc_lex.c`), so `\x61b` is one
 /// character there.
-pub(super) fn hex_escape_decline<'w>(
+pub(super) fn check_hex_escapes<'w>(
     release: Option<TclVersion>,
     mut words: impl Iterator<Item = &'w [u8]>,
-) -> Option<DeclineReason> {
+) -> Result<(), DeclineReason> {
     let long = |word: &[u8]| {
         word.windows(5)
             .any(|at| at.starts_with(b"\\x") && at[2..].iter().all(u8::is_ascii_hexdigit))
     };
-    (release.is_none_or(|release| release < TclVersion::V8_6) && words.any(long))
-        .then_some(DeclineReason::Unsupported)
+    if release.is_none_or(|release| release < TclVersion::V8_6) && words.any(long) {
+        return Err(DeclineReason::Unsupported);
+    }
+    Ok(())
 }
 
 /// The release the regex core runs under: the target's own, or 9.0's where
@@ -473,7 +474,7 @@ mod tests {
     #[test]
     fn a_long_hex_escape_declines_before_8_6() {
         let declines = |release, word: &str| {
-            hex_escape_decline(release, std::iter::once(word.as_bytes())).is_some()
+            check_hex_escapes(release, std::iter::once(word.as_bytes())).is_err()
         };
         for release in [None, Some(TclVersion::V8_4), Some(TclVersion::V8_5)] {
             assert!(declines(release, r"^\x61b$"), "{release:?}");

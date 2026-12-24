@@ -60,7 +60,7 @@ use super::const_ops::{ConstOps, ConstValue, Needs, TargetSemantics, WorkUnits};
 use super::context::{AnalysisContext, Budget};
 use super::decline::{DeclineReason, NoRouteReason};
 use super::inputs::{AnalysisInputs, FactDomain, FactView, InvocationLayout, OperandId, TargetId};
-use super::regex::{failure_reason, hex_escape_decline, metered};
+use super::regex::{check_hex_escapes, failure_reason, metered};
 use super::route::EvalRoute;
 
 /// The axes the selection reads: the ARE feature set and its limits (the
@@ -315,10 +315,8 @@ impl SwitchSemantics {
         for pattern in &patterns {
             ops.admissible_text(pattern)?;
         }
-        if selection.mode == CaseMatchMode::Regexp
-            && let Some(reason) = hex_escape_decline(release, patterns.iter().map(|p| &*p.bytes))
-        {
-            return Err(reason);
+        if selection.mode == CaseMatchMode::Regexp {
+            check_hex_escapes(release, patterns.iter().map(|pattern| &*pattern.bytes))?;
         }
         let two_ways = delimited_fallthroughs(input, &arms, &bodies, may_be_91);
         let mut fact = SelectionFact {

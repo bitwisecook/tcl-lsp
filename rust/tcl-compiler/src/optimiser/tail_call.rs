@@ -407,8 +407,8 @@ pub(super) fn procedures_needing_their_frames(
 ) -> Vec<tcl_lexer::Span> {
     let procedures = &cu.ir_module.procedures;
     let module_names: HashSet<String> = procedures
-        .iter()
-        .flat_map(|(qname, _)| self_name_variants(qname))
+        .keys()
+        .flat_map(|qname| self_name_variants(qname))
         .collect();
     let unknown = |head: &str| {
         is_computed(head) || (registry.get(head).is_none() && !module_names.contains(head))
