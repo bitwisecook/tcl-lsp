@@ -115,6 +115,9 @@ impl Analyser {
                             }
                         }
                     }
+                    TokenType::Var => {
+                        collect_index_segments(&sm, &self.result, *arg_tok, config, &mut nested, 0);
+                    }
                     _ => {}
                 }
             }
@@ -190,14 +193,18 @@ impl Analyser {
         }
     }
 
-    fn dispatch_nested_package_hook(
-        &mut self,
-        cmd_name: &str,
-        cmd_tok: Token,
-        args: &[String],
-        arg_tokens: &[Token],
-        scope_path: &[usize],
-    ) {
+    /// The analyser hooks whose document-wide state a substituted command
+    /// changes just as a statement does: packages, and which child
+    /// interpreters exist.
+    fn dispatch_nested_tracking_hook(&mut self, site: &DispatchSite<'_>) {
+        let &DispatchSite {
+            cmd_name,
+            cmd_tok,
+            args,
+            arg_tokens,
+            scope_path,
+            ..
+        } = site;
         match self.resolve_analyser_hook(cmd_name, args) {
             Some(tcl_registry::hooks::AnalyserHookId::PackageRequire) => {
                 self.handle_package_require(cmd_name, cmd_tok, args, arg_tokens);
@@ -207,6 +214,17 @@ impl Analyser {
             }
             Some(tcl_registry::hooks::AnalyserHookId::Catch) => {
                 self.handle_var_binding_command(cmd_tok, arg_tokens, scope_path);
+            }
+            Some(tcl_registry::hooks::AnalyserHookId::InterpCreate) => {
+                self.note_interp_creation(site);
+            }
+            Some(tcl_registry::hooks::AnalyserHookId::InterpDelete) => {
+                self.handle_interp_delete_command_original(args, cmd_tok, arg_tokens);
+            }
+            Some(tcl_registry::hooks::AnalyserHookId::InterpEval)
+                if args.len() > 2 && !args[1].is_empty() =>
+            {
+                self.check_interp_eval_target(args, arg_tokens, Some(cmd_tok));
             }
             _ => {}
         }
@@ -317,10 +335,8 @@ impl Analyser {
         // body collector descends `catch`'s script argument to reach it. Without
         // this, W120 ("requires `package require Tk`") false-positives on every
         // file using the standard guard, and the W123 conservative
-        // any-require-seen gate never engages.  Only the two `package`
-        // hooks run here — the substitution path deliberately dispatches
-        // no other handler family.
-        self.dispatch_nested_package_hook(&cmd_name, cmd_tok, args, arg_tokens, scope_path);
+        // any-require-seen gate never engages.
+        self.dispatch_nested_tracking_hook(&site);
         // A definition command (`proc`, a class definer, `oo::define`) or an
         // `apply` lambda nested inside a substitution — the feature-detection
         // idiom `if {![catch {oo::configurable create Greeter {…}}]} {…}`, or
@@ -425,6 +441,35 @@ fn collect_substitution_segments_at(
     }
 }
 
+/// The commands substituted in an array element's index, `$a([cmd])`.  Inside
+/// `${…}` the index is literal text.
+fn collect_index_segments(
+    sm: &SourceMap<'_>,
+    analysis: &super::super::types::AnalysisResult,
+    var_tok: Token,
+    config: LexerConfig,
+    out: &mut Vec<SegmentedCommand>,
+    depth: u32,
+) {
+    let Some(text) = sm.source().get(var_tok.span.as_range()) else {
+        return;
+    };
+    if text.starts_with("${") {
+        return;
+    }
+    for (offset, inner) in top_level_cmd_subst_regions(text) {
+        let base = var_tok.span.start()
+            + u32::try_from(offset).expect("byte offset fits in u32 for in-memory source");
+        for seg in tcl_source::segment::segment_commands_with_offset_and_config(
+            inner,
+            base,
+            config.nested(),
+        ) {
+            collect_segment_recursive(sm, analysis, seg, config, out, depth);
+        }
+    }
+}
+
 pub(super) fn collect_segment_recursive(
     sm: &SourceMap<'_>,
     analysis: &super::super::types::AnalysisResult,
@@ -438,8 +483,12 @@ pub(super) fn collect_segment_recursive(
         return;
     }
     for tok in &seg.all_tokens {
-        if tok.kind == TokenType::Cmd {
-            collect_substitution_segments_at(sm, analysis, *tok, config, out, depth + 1);
+        match tok.kind {
+            TokenType::Cmd => {
+                collect_substitution_segments_at(sm, analysis, *tok, config, out, depth + 1);
+            }
+            TokenType::Var => collect_index_segments(sm, analysis, *tok, config, out, depth + 1),
+            _ => {}
         }
     }
     for inner in nested_source_bodies(

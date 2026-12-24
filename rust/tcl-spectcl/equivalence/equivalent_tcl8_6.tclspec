@@ -5903,6 +5903,7 @@ set back [binary decode hex $hex]
         # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
+        prefix_matching Strict
         arg 1 -type String
         arg 0 -values-from binary-decode-arg0 -closed
 
@@ -5938,6 +5939,7 @@ set back [binary decode hex $hex]
         #   F5String|F5Binary|VariableOperands|InitialiseEmptyVariable|CatchOutputs|PossibleBodies|CommandBindingTransition`,
         #   but a pack may not author this field.
         byte_array_effect {Rebinarifies 1}
+        prefix_matching Strict
         arg 1 -type ByteArray -shimmers
         arg 0 -values-from binary-decode-arg0 -closed
 
@@ -7307,6 +7309,7 @@ chan close $sock}
         synopsis {chan puts ?-nonewline? ?channelId? string}
         return_type String
         mutator
+        prefix_matching Strict
         arg_role_layout_resolver -native chan::puts::arg_role_layout_resolver
         arg_role_resolver_roles Channel
         side_effect FileIo -writes
@@ -7321,6 +7324,7 @@ chan close $sock}
         synopsis {chan read channelId ?numChars?}
         traits TAINT_SOURCE
         return_type String
+        prefix_matching Strict
         side_effect FileIo -reads
 
         option -nonewline \
@@ -7826,10 +7830,11 @@ clock add [clock seconds] 1 day -timezone :UTC}
         #   …}} ?-partial? ?-complete WINDOW?…`, but a draft records only
         #   that the field is set, never the expression that set it.
 
-        option -gmt -takes boolean -role Boolean \
+        option -gmt -takes boolean -role Boolean -min-abbrev 4 \
             -detail {Do the arithmetic in UTC instead of the local time zone; superseded by -timezone :UTC but still accepted.}
-        option -locale -takes locale -detail {Locale used to resolve month/weekday names.}
-        option -timezone -takes tz \
+        option -locale -takes locale -min-abbrev 7 \
+            -detail {Locale used to resolve month/weekday names.}
+        option -timezone -takes tz -min-abbrev 9 \
             -detail {Time zone the calendar arithmetic (days/weekdays/weeks/months/years) is done in.}
     }
 
@@ -7945,13 +7950,13 @@ clock add [clock seconds] 1 day -timezone :UTC}
 
         option -base -takes seconds \
             -detail {Base date/time used to fill in fields the input string doesn't specify.}
-        option -format -takes format -role ScanFormat -available {tcl 8.5-} \
+        option -format -takes format -role ScanFormat -available {tcl 8.5-} -min-abbrev 7 \
             -detail {Explicit input format string for strict parsing; omitting it falls back to the deprecated free-form scanner.}
-        option -gmt -takes boolean -role Boolean \
+        option -gmt -takes boolean -role Boolean -min-abbrev 4 \
             -detail {Interpret the input as UTC instead of local time; superseded by -timezone :UTC but still accepted.}
-        option -locale -takes locale -available {tcl 8.5-} \
+        option -locale -takes locale -available {tcl 8.5-} -min-abbrev 7 \
             -detail {Locale for month / day-of-week names.}
-        option -timezone -takes tz -available {tcl 8.5-} \
+        option -timezone -takes tz -available {tcl 8.5-} -min-abbrev 9 \
             -detail {Time zone for interpretation.}
         option -validate -takes boolean -role Boolean -available {tcl 9.0-} \
             -detail {When true (the default), an out-of-range field (e.g. day 31 in a 30-day month) raises an error; when false, it is clamped into range instead.}
@@ -11802,6 +11807,7 @@ command exec {
     # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
     #   spells it `native_compilation -native CONTRACT`, but a draft records
     #   only that the field is set, never the expression that set it.
+    prefix_matching Strict
 
     side_effect Process -reads -writes
     side_effect InterpState -writes
@@ -12160,6 +12166,7 @@ file copy ?-force? ?--? source ?source ...? targetDir}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         mutator
+        prefix_matching Strict
         side_effect FileIo -reads -writes
         # TODO(spectcl): `state_transitions` is set on the source spec. The DSL
         #   spells it `state_transitions NAME|{ composition … argument_shape
@@ -12185,6 +12192,7 @@ file copy ?-force? ?--? source ?source ...? targetDir}
         #   only that the field is set, never the expression that set it.
         mutator
         destructive
+        prefix_matching Strict
         side_effect FileIo -writes
         # TODO(spectcl): `state_transitions` is set on the source spec. The DSL
         #   spells it `state_transitions NAME|{ composition … argument_shape
@@ -12460,6 +12468,7 @@ file rename ?-force? ?--? source ?source ...? targetDir}
         #   only that the field is set, never the expression that set it.
         mutator
         destructive
+        prefix_matching Strict
         side_effect FileIo -writes
         # TODO(spectcl): `state_transitions` is set on the source spec. The DSL
         #   spells it `state_transitions NAME|{ composition … argument_shape
@@ -30206,6 +30215,7 @@ command my {
     #   spells it `evaluation_context (command/subcommand/form)`, but the loader
     #   has no reader for that property word yet.
     allow_unknown_subcommands
+    prefix_matching Strict
 
     side_effect Unknown -reads -writes
 
@@ -30671,6 +30681,7 @@ namespace eval ::client {
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         max_leading_option_words 1
+        prefix_matching Strict
         analyser_hook -native NamespaceExport
         # TODO(spectcl): `world_effects` is set on the source spec. The DSL
         #   spells it `world_effects none|NAME|{ … } ?-partial? ?-complete
@@ -30718,6 +30729,7 @@ namespace eval ::client {
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         max_leading_option_words 1
+        prefix_matching Strict
         analyser_hook -native NamespaceImport
         # TODO(spectcl): `world_effects` is set on the source spec. The DSL
         #   spells it `world_effects none|NAME|{ … } ?-partial? ?-complete
@@ -30944,8 +30956,8 @@ namespace eval ::client {
         arg_role_layout_resolver -native namespace::which::arg_role_layout_resolver
         arg_role_resolver_roles {VarRead CommandNameProbe}
 
-        option -command -detail {Resolve name as a command (the default).}
-        option -variable -detail {Resolve name as a variable.}
+        option -command -min-abbrev 8 -detail {Resolve name as a command (the default).}
+        option -variable -min-abbrev 9 -detail {Resolve name as a variable.}
     }
 }
 
@@ -32199,6 +32211,7 @@ command oo::object {
     #   spells it `native_compilation -native CONTRACT`, but a draft records
     #   only that the field is set, never the expression that set it.
     allow_unknown_subcommands
+    prefix_matching Strict
 
     side_effect InterpState -writes
 
@@ -34583,6 +34596,7 @@ command puts {
     #   spells it `native_compilation -native CONTRACT`, but a draft records
     #   only that the field is set, never the expression that set it.
     reserved_trailing_words 1
+    prefix_matching Strict
 
     arg_role_layout_resolver -native puts::arg_role_layout_resolver
     arg_role_resolver_roles Channel
@@ -35058,6 +35072,7 @@ command read {
     # TODO(spectcl): `native_result` is set on the source spec. The DSL spells
     #   it `native_result -native CONTRACT`, but a draft records only that the
     #   field is set, never the expression that set it.
+    prefix_matching Strict
 
     arg_role_resolver -native read::arg_role_resolver
     arg_role_resolver_roles Channel
@@ -35785,6 +35800,7 @@ command return {
     #   it `native_result -native CONTRACT`, but a draft records only that the
     #   field is set, never the expression that set it.
     reserved_trailing_words 1
+    prefix_matching Strict
 
     arg_role_layout_resolver -native return::arg_role_layout_resolver
     arg_role_resolver_roles Result
@@ -35813,7 +35829,7 @@ command return {
         -detail {Additional error info, merged into the errorCode global. Only meaningful with -code error; defaults to "NONE" when omitted there.}
     option -errorinfo -takes info \
         -detail {Initial stack trace, merged into the errorInfo global. Only meaningful with -code error; Tcl supplies its own default when omitted there.}
-    option -errorstack -takes list -arity-hook -native return::errorstack::arity -available {tcl 8.6-} \
+    option -errorstack -takes list -arity-hook -native return::-errorstack::options.arity_hook -available {tcl 8.6-} \
         -detail {Initial error stack (must be an even-sized list). Only meaningful with -code error.}
     option -options -takes dict -available {tcl 8.5-} \
         -detail {Dictionary of additional option/value pairs, merged in as if each had been given directly.}
@@ -37816,6 +37832,7 @@ command socket {
     #   spells it `native_compilation -native CONTRACT`, but a draft records
     #   only that the field is set, never the expression that set it.
     reserved_trailing_words 1
+    prefix_matching Strict
 
     side_effect NetworkIo -reads -writes
 
@@ -37907,6 +37924,7 @@ command source {
     # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
     #   spells it `native_compilation -native CONTRACT`, but a draft records
     #   only that the field is set, never the expression that set it.
+    prefix_matching Strict
 
     analyser_hook -native Source
 
@@ -40595,41 +40613,69 @@ command tcl::OptProcArgGiven {
 
 command tcl::chan::cat {
     available {tcl 8.5-}
-    arity 1..
     required_package tcl::chan::cat
     tcllib_package tcl::chan::cat
 
     hover {
         summary {This command creates the concatenation channel using all the provided channels, and returns its handle.}
-        synopsis {tcl::chan::cat chan...}
+        synopsis {tcl::chan::cat ?chan...?}
         source {tcllib virtchannel package}
     }
 }
 
 command tcl::chan::core {
     available {tcl 8.5-}
-    arity 1
+    arity 1..
     required_package tcl::chan::core
     tcllib_package tcl::chan::core
 
+    manufacturer create -names-instance-at 1 -constructor-args-from 2
+    manufacturer new -constructor-args-from 1
+
+    object_class tcl::chan::core {
+        method initialize { arity 2 ; detail {Return the handler methods the instance supports.} ; synopsis {initialize thechannel mode} }
+        method finalize { arity 1 ; detail {Destroy the instance.} ; synopsis {finalize thechannel} }
+        method destroy { arity 0 ; detail {Destroy the instance and close its channel.} ; synopsis {destroy} }
+    }
+
     hover {
-        summary {This command creates a new channel core object with an associated global Tcl command whose name is objectName.}
-        synopsis {tcl::chan::core objectName}
+        summary {TclOO base class for channel handlers.}
+        synopsis {tcl::chan::core create objectName ?arg ...?}
+        synopsis {tcl::chan::core new ?arg ...?}
         source {tcllib package}
     }
+
+    subcommand create { arity 1.. ; detail {Create an instance with the given command name.} ; synopsis {create objectName ?arg ...?} }
+    subcommand new { detail {Create an instance with a generated command name.} ; synopsis {new ?arg ...?} }
+    subcommand destroy { arity 0 ; detail {Destroy the class and its instances.} ; synopsis {destroy} }
 }
 
 command tcl::chan::events {
     available {tcl 8.5-}
-    arity 1
+    arity 1..
     required_package tcl::chan::events
     tcllib_package tcl::chan::events
 
+    manufacturer create -names-instance-at 1 -constructor-args-from 2
+    manufacturer new -constructor-args-from 1
+
+    object_class tcl::chan::events -superclass tcl::chan::core {
+        method finalize { arity 1 ; detail {Stop posting events and destroy the instance.} ; synopsis {finalize thechannel} }
+        method watch { arity 2 ; detail {Record the events the IO system is interested in.} ; synopsis {watch thechannel eventmask} }
+        method allow { detail {Mark the named events as able to occur.} ; synopsis {allow ?eventname ...?} }
+        method disallow { detail {Mark the named events as unable to occur.} ; synopsis {disallow ?eventname ...?} }
+    }
+
     hover {
-        summary {This command creates a new channel event core object with an associated global Tcl command whose name is objectNa}
-        synopsis {tcl::chan::events objectName}
+        summary {TclOO base class for channel handlers that post events.}
+        synopsis {tcl::chan::events create objectName}
+        synopsis {tcl::chan::events new}
         source {tcllib package}
     }
+
+    subcommand create { arity 1 ; detail {Create an instance with the given command name.} ; synopsis {create objectName} }
+    subcommand new { arity 0 ; detail {Create an instance with a generated command name.} ; synopsis {new} }
+    subcommand destroy { arity 0 ; detail {Destroy the class and its instances.} ; synopsis {destroy} }
 }
 
 command tcl::chan::facade {
@@ -43466,15 +43512,29 @@ command tcl::transform::base64 {
 
 command tcl::transform::core {
     available {tcl 8.5-}
-    arity 1
+    arity 1..
     required_package tcl::transform::core
     tcllib_package tcl::transform::core
 
+    manufacturer create -names-instance-at 1 -constructor-args-from 2
+    manufacturer new -constructor-args-from 1
+
+    object_class tcl::transform::core {
+        method initialize { arity 2 ; detail {Return the handler methods the instance supports.} ; synopsis {initialize thechannel mode} }
+        method finalize { arity 1 ; detail {Destroy the instance.} ; synopsis {finalize thechannel} }
+        method destroy { arity 0 ; detail {Destroy the instance and close its channel.} ; synopsis {destroy} }
+    }
+
     hover {
-        summary {This command creates a new transform core object with an associated global Tcl command whose name is objectName.}
-        synopsis {tcl::transform::core objectName}
+        summary {TclOO base class for transform handlers.}
+        synopsis {tcl::transform::core create objectName ?arg ...?}
+        synopsis {tcl::transform::core new ?arg ...?}
         source {tcllib package}
     }
+
+    subcommand create { arity 1.. ; detail {Create an instance with the given command name.} ; synopsis {create objectName ?arg ...?} }
+    subcommand new { detail {Create an instance with a generated command name.} ; synopsis {new ?arg ...?} }
+    subcommand destroy { arity 0 ; detail {Destroy the class and its instances.} ; synopsis {destroy} }
 }
 
 command tcl::transform::counter {
@@ -49683,6 +49743,8 @@ command time {
     arg 0 -role Body
     arg 1 -type Int -shimmers
 
+    script_timing_resolver -native time::script_timing_resolver
+
     side_effect Unknown -reads -writes
 
     runtime_backing shipped-builtin time
@@ -49855,6 +49917,7 @@ command timerate {
     arg 0 -role Body
     arg 1 -type Int -shimmers
     arg 2 -type Int -shimmers
+    prefix_matching Strict
 
     side_effect Unknown -reads -writes
     side_effect InterpState -reads -writes
@@ -61115,6 +61178,8 @@ command ttk::style {
         detail {Manage and query themes.}
         synopsis {ttk::style theme subcommand ?args?}
         arg 0 -values-from ttk-style-theme-arg0
+        arg_role_resolver -native ttk::style::theme::arg_role_resolver
+        arg_role_resolver_roles Body
     }
 }
 
@@ -63570,6 +63635,7 @@ command unset {
     #   -direct-provider
     #   F5String|F5Binary|VariableOperands|InitialiseEmptyVariable|CatchOutputs|PossibleBodies|CommandBindingTransition`,
     #   but a pack may not author this field.
+    prefix_matching Strict
 
     arg_role_layout_resolver -native unset::arg_role_layout_resolver
     arg_role_resolver_roles VarWrite

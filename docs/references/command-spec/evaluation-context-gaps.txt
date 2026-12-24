@@ -537,6 +537,7 @@ tk/ttk::spinbox -validatecommand * Body
 tk/ttk::spinbox -xscrollcommand * CommandPrefix
 tk/ttk::spinbox/instance/instate argument 1 Body
 tk/ttk::spinbox/instate argument 1 Body
+tk/ttk::style/theme resolver * Body
 tk/ttk::toggleswitch -command * Body
 tk/ttk::toggleswitch -textvariable * VarRead
 tk/ttk::toggleswitch -textvariable * VarWrite

@@ -634,9 +634,23 @@ impl Analyser {
     /// definitions of that name (a previously-defined `report::defstyle`
     /// style), or accepts unknown heads outright.  Purely registry-data driven
     /// — the scoped command set lives on the definer's spec, never here.
+    ///
+    /// A `TclOO` method body is the other such environment: `my` and its
+    /// siblings exist there and nowhere else.
     #[must_use]
     fn is_scoped_command_resolved(&self, name: &str, range: tcl_lexer::Span) -> bool {
         let offset = range.start();
+        let method_context = self
+            .registry
+            .as_deref()
+            .is_some_and(|registry| registry.resolves_only_in_method_context(name))
+            && super::super::scope::innermost_scope_reaches_oo_helpers(
+                &self.result.global_scope,
+                offset,
+            );
+        if method_context {
+            return true;
+        }
         self.result.scoped_command_regions.iter().any(|region| {
             if !region.contains(offset) {
                 return false;

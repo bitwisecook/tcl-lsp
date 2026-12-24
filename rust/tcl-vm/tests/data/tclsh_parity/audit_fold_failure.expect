@@ -1,0 +1,786 @@
+==== 8.4 file ====
+return [expr {1/0}]
+divide by zero
+    while executing
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+expr {1/0}
+divide by zero
+    while executing
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+set x [expr {1/0}]
+divide by zero
+    while executing
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+set z 1; return [expr {1/0}]
+divide by zero
+    while executing
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+if 1 {return [expr {1/0}]}
+divide by zero
+    while executing
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+return [expr {$::tcl_version > 0 ? 1/0 : 2}]
+divide by zero
+    while executing
+"expr {$::tcl_version > 0 ? 1/0 : 2}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+set a 0
+return [expr {1/$a}]
+divide by zero
+    while executing
+"expr {1/$a}"
+    (procedure "k" line 2)
+    invoked from within
+"k"
+return "a[expr {5%0}]"
+divide by zero
+    while executing
+"expr {5%0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+return [expr {"a"+1}]
+can't use non-numeric string as operand of "+"
+    while executing
+"expr {"a"+1}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+return [expr {wide(1/0)}]
+divide by zero
+    while executing
+"expr {wide(1/0)}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+==== 8.4 stdin ====
+return [expr {1/0}]
+divide by zero
+    while executing
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+expr {1/0}
+divide by zero
+    while executing
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+set x [expr {1/0}]
+divide by zero
+    while executing
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+set z 1; return [expr {1/0}]
+divide by zero
+    while executing
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+if 1 {return [expr {1/0}]}
+divide by zero
+    while executing
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+return [expr {$::tcl_version > 0 ? 1/0 : 2}]
+divide by zero
+    while executing
+"expr {$::tcl_version > 0 ? 1/0 : 2}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+set a 0
+return [expr {1/$a}]
+divide by zero
+    while executing
+"expr {1/$a}"
+    (procedure "k" line 2)
+    invoked from within
+"k"
+return "a[expr {5%0}]"
+divide by zero
+    while executing
+"expr {5%0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+return [expr {"a"+1}]
+can't use non-numeric string as operand of "+"
+    while executing
+"expr {"a"+1}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+return [expr {wide(1/0)}]
+divide by zero
+    while executing
+"expr {wide(1/0)}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+==== 8.5 file ====
+return [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+expr {1/0}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+set x [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+set z 1; return [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+if 1 {return [expr {1/0}]}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+return [expr {$::tcl_version > 0 ? 1/0 : 2}]
+divide by zero
+    invoked from within
+"expr {$::tcl_version > 0 ? 1/0 : 2}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+set a 0
+return [expr {1/$a}]
+divide by zero
+    while executing
+"expr {1/$a}"
+    (procedure "k" line 2)
+    invoked from within
+"k"
+return "a[expr {5%0}]"
+divide by zero
+    invoked from within
+"expr {5%0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+return [expr {"a"+1}]
+can't use non-numeric string as operand of "+"
+    invoked from within
+"expr {"a"+1}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+return [expr {wide(1/0)}]
+divide by zero
+    invoked from within
+"expr {wide(1/0)}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+==== 8.5 stdin ====
+return [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+expr {1/0}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+set x [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+set z 1; return [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+if 1 {return [expr {1/0}]}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+return [expr {$::tcl_version > 0 ? 1/0 : 2}]
+divide by zero
+    invoked from within
+"expr {$::tcl_version > 0 ? 1/0 : 2}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+set a 0
+return [expr {1/$a}]
+divide by zero
+    while executing
+"expr {1/$a}"
+    (procedure "k" line 2)
+    invoked from within
+"k"
+return "a[expr {5%0}]"
+divide by zero
+    invoked from within
+"expr {5%0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+return [expr {"a"+1}]
+can't use non-numeric string as operand of "+"
+    invoked from within
+"expr {"a"+1}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+return [expr {wide(1/0)}]
+divide by zero
+    invoked from within
+"expr {wide(1/0)}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+==== 8.6 file ====
+return [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {1/0}]}}
+expr {1/0}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {expr {1/0}}}
+set x [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {set x [expr {1/0}]}}
+set z 1; return [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {set z 1; return [expr {1/0}]}}
+if 1 {return [expr {1/0}]}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {if 1 {return [expr {1/0}]}}}
+return [expr {$::tcl_version > 0 ? 1/0 : 2}]
+divide by zero
+    invoked from within
+"expr {$::tcl_version > 0 ? 1/0 : 2}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {$::tcl_version > 0 ? 1/0 : 2}]}}
+set a 0
+return [expr {1/$a}]
+divide by zero
+    while executing
+"expr {1/$a}"
+    (procedure "k" line 2)
+    invoked from within
+"k"
+INNER {div 1 0} CALL k CALL {t {set a 0
+return [expr {1/$a}]}}
+return "a[expr {5%0}]"
+divide by zero
+    invoked from within
+"expr {5%0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return "a[expr {5%0}]"}}
+return [expr {"a"+1}]
+can't use non-numeric string as operand of "+"
+    invoked from within
+"expr {"a"+1}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {can't use non-numeric string as operand of "+"} {-code 1 -level 0 -errorcode {ARITH DOMAIN {non-numeric string}} -errorinfo {can't use non-numeric string as operand of "+"} -errorline 1}} CALL k CALL {t {return [expr {"a"+1}]}}
+return [expr {wide(1/0)}]
+divide by zero
+    invoked from within
+"expr {wide(1/0)}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {wide(1/0)}]}}
+==== 8.6 stdin ====
+return [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {1/0}]}}
+expr {1/0}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {expr {1/0}}}
+set x [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {set x [expr {1/0}]}}
+set z 1; return [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {set z 1; return [expr {1/0}]}}
+if 1 {return [expr {1/0}]}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {if 1 {return [expr {1/0}]}}}
+return [expr {$::tcl_version > 0 ? 1/0 : 2}]
+divide by zero
+    invoked from within
+"expr {$::tcl_version > 0 ? 1/0 : 2}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {$::tcl_version > 0 ? 1/0 : 2}]}}
+set a 0
+return [expr {1/$a}]
+divide by zero
+    while executing
+"expr {1/$a}"
+    (procedure "k" line 2)
+    invoked from within
+"k"
+INNER {div 1 0} CALL k CALL {t {set a 0
+return [expr {1/$a}]}}
+return "a[expr {5%0}]"
+divide by zero
+    invoked from within
+"expr {5%0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return "a[expr {5%0}]"}}
+return [expr {"a"+1}]
+can't use non-numeric string as operand of "+"
+    invoked from within
+"expr {"a"+1}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {can't use non-numeric string as operand of "+"} {-code 1 -level 0 -errorcode {ARITH DOMAIN {non-numeric string}} -errorinfo {can't use non-numeric string as operand of "+"} -errorline 1}} CALL k CALL {t {return [expr {"a"+1}]}}
+return [expr {wide(1/0)}]
+divide by zero
+    invoked from within
+"expr {wide(1/0)}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {wide(1/0)}]}}
+==== 9.0 file ====
+return [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {1/0}]}}
+expr {1/0}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {expr {1/0}}}
+set x [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {set x [expr {1/0}]}}
+set z 1; return [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {set z 1; return [expr {1/0}]}}
+if 1 {return [expr {1/0}]}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {if 1 {return [expr {1/0}]}}}
+return [expr {$::tcl_version > 0 ? 1/0 : 2}]
+divide by zero
+    invoked from within
+"expr {$::tcl_version > 0 ? 1/0 : 2}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {$::tcl_version > 0 ? 1/0 : 2}]}}
+set a 0
+return [expr {1/$a}]
+divide by zero
+    while executing
+"expr {1/$a}"
+    (procedure "k" line 2)
+    invoked from within
+"k"
+INNER {div 1 0} CALL k CALL {t {set a 0
+return [expr {1/$a}]}}
+return "a[expr {5%0}]"
+divide by zero
+    invoked from within
+"expr {5%0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return "a[expr {5%0}]"}}
+return [expr {"a"+1}]
+cannot use non-numeric string "a" as left operand of "+"
+    invoked from within
+"expr {"a"+1}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {cannot use non-numeric string "a" as left operand of "+"} {-code 1 -level 0 -errorcode {ARITH DOMAIN {non-numeric string}} -errorinfo {cannot use non-numeric string "a" as left operand of "+"} -errorline 1}} CALL k CALL {t {return [expr {"a"+1}]}}
+return [expr {wide(1/0)}]
+divide by zero
+    invoked from within
+"expr {wide(1/0)}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {wide(1/0)}]}}
+==== 9.0 stdin ====
+return [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {1/0}]}}
+expr {1/0}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {expr {1/0}}}
+set x [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {set x [expr {1/0}]}}
+set z 1; return [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {set z 1; return [expr {1/0}]}}
+if 1 {return [expr {1/0}]}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {if 1 {return [expr {1/0}]}}}
+return [expr {$::tcl_version > 0 ? 1/0 : 2}]
+divide by zero
+    invoked from within
+"expr {$::tcl_version > 0 ? 1/0 : 2}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {$::tcl_version > 0 ? 1/0 : 2}]}}
+set a 0
+return [expr {1/$a}]
+divide by zero
+    while executing
+"expr {1/$a}"
+    (procedure "k" line 2)
+    invoked from within
+"k"
+INNER {div 1 0} CALL k CALL {t {set a 0
+return [expr {1/$a}]}}
+return "a[expr {5%0}]"
+divide by zero
+    invoked from within
+"expr {5%0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return "a[expr {5%0}]"}}
+return [expr {"a"+1}]
+cannot use non-numeric string "a" as left operand of "+"
+    invoked from within
+"expr {"a"+1}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {cannot use non-numeric string "a" as left operand of "+"} {-code 1 -level 0 -errorcode {ARITH DOMAIN {non-numeric string}} -errorinfo {cannot use non-numeric string "a" as left operand of "+"} -errorline 1}} CALL k CALL {t {return [expr {"a"+1}]}}
+return [expr {wide(1/0)}]
+divide by zero
+    invoked from within
+"expr {wide(1/0)}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {wide(1/0)}]}}
+==== 9.1 file ====
+return [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {1/0}]}}
+expr {1/0}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {expr {1/0}}}
+set x [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {set x [expr {1/0}]}}
+set z 1; return [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {set z 1; return [expr {1/0}]}}
+if 1 {return [expr {1/0}]}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {if 1 {return [expr {1/0}]}}}
+return [expr {$::tcl_version > 0 ? 1/0 : 2}]
+divide by zero
+    invoked from within
+"expr {$::tcl_version > 0 ? 1/0 : 2}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {$::tcl_version > 0 ? 1/0 : 2}]}}
+set a 0
+return [expr {1/$a}]
+divide by zero
+    while executing
+"expr {1/$a}"
+    (procedure "k" line 2)
+    invoked from within
+"k"
+INNER {div 1 0} CALL k CALL {t {set a 0
+return [expr {1/$a}]}}
+return "a[expr {5%0}]"
+divide by zero
+    invoked from within
+"expr {5%0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return "a[expr {5%0}]"}}
+return [expr {"a"+1}]
+cannot use non-numeric string "a" as left operand of "+"
+    invoked from within
+"expr {"a"+1}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {cannot use non-numeric string "a" as left operand of "+"} {-code 1 -level 0 -errorcode {ARITH DOMAIN {non-numeric string}} -errorinfo {cannot use non-numeric string "a" as left operand of "+"} -errorline 1}} CALL k CALL {t {return [expr {"a"+1}]}}
+return [expr {wide(1/0)}]
+divide by zero
+    invoked from within
+"expr {wide(1/0)}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {wide(1/0)}]}}
+==== 9.1 stdin ====
+return [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {1/0}]}}
+expr {1/0}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {expr {1/0}}}
+set x [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {set x [expr {1/0}]}}
+set z 1; return [expr {1/0}]
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {set z 1; return [expr {1/0}]}}
+if 1 {return [expr {1/0}]}
+divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {if 1 {return [expr {1/0}]}}}
+return [expr {$::tcl_version > 0 ? 1/0 : 2}]
+divide by zero
+    invoked from within
+"expr {$::tcl_version > 0 ? 1/0 : 2}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {$::tcl_version > 0 ? 1/0 : 2}]}}
+set a 0
+return [expr {1/$a}]
+divide by zero
+    while executing
+"expr {1/$a}"
+    (procedure "k" line 2)
+    invoked from within
+"k"
+INNER {div 1 0} CALL k CALL {t {set a 0
+return [expr {1/$a}]}}
+return "a[expr {5%0}]"
+divide by zero
+    invoked from within
+"expr {5%0}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return "a[expr {5%0}]"}}
+return [expr {"a"+1}]
+cannot use non-numeric string "a" as left operand of "+"
+    invoked from within
+"expr {"a"+1}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {cannot use non-numeric string "a" as left operand of "+"} {-code 1 -level 0 -errorcode {ARITH DOMAIN {non-numeric string}} -errorinfo {cannot use non-numeric string "a" as left operand of "+"} -errorline 1}} CALL k CALL {t {return [expr {"a"+1}]}}
+return [expr {wide(1/0)}]
+divide by zero
+    invoked from within
+"expr {wide(1/0)}"
+    (procedure "k" line 1)
+    invoked from within
+"k"
+INNER {syntax {divide by zero} {-code 1 -level 0 -errorcode {ARITH DIVZERO {divide by zero}} -errorinfo {divide by zero} -errorline 1}} CALL k CALL {t {return [expr {wide(1/0)}]}}

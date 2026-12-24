@@ -133,6 +133,7 @@ mod original_roles;
 mod proven;
 mod recovered_tail;
 mod regex;
+mod retired_objects;
 mod security;
 mod unresolved;
 mod usage;
@@ -632,6 +633,7 @@ impl Analyser {
         trace_phase("initial");
         self.settle_cu_derived_facts(cu, registry);
         self.settle_w123_widening(cu);
+        self.emit_retired_object_calls(cu);
         self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::of(&cu.ir_module);
 
         // **W128.** Flag calls to commands renamed or

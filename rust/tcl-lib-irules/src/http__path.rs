@@ -39,6 +39,7 @@ pub const fn spec() -> CommandSpec {
             .union(Traits::DIAGRAM_ACTION)
             .union(Traits::UNNORMALISED_HTTP_GETTER),
         surface: Some(SpecSurface::IRULES),
+        prefix_matching: PrefixMatching::Strict,
         arity: Arity::at_least(0),
         options: const {
             &[OptionSpec {

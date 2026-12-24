@@ -18,6 +18,8 @@
 
 //! Dialect selection shared by the editor, CLI and MCP.
 
+use crate::dialect_choice::{DialectChoice, DialectTier};
+
 /// Inputs to [`resolve_dialect`]. The host supplies its own session default.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct DialectInputs<'a> {
@@ -45,29 +47,70 @@ pub fn resolve_dialect<'a>(
     basename_dialect: impl FnOnce() -> Option<&'a str>,
     folders: impl IntoIterator<Item = (&'a str, &'a str)>,
 ) -> &'a str {
+    choose_dialect(inputs, basename_dialect, folders).dialect
+}
+
+/// [`resolve_dialect`] with the tier that decided it and those checked before.
+#[must_use]
+pub fn choose_dialect<'a>(
+    inputs: DialectInputs<'a>,
+    basename_dialect: impl FnOnce() -> Option<&'a str>,
+    folders: impl IntoIterator<Item = (&'a str, &'a str)>,
+) -> DialectChoice<'a> {
+    let mut choice = DialectChoice::default();
     if let Some(dialect) = inputs.document_override {
-        return dialect;
+        return choice.chose(
+            dialect,
+            DialectTier::Document,
+            "tcl-lsp.setDocumentDialectOverride",
+        );
     }
+    choice.passed(DialectTier::Document);
     let explicit = inputs
         .editor_language_id
         .filter(|id| *id != "tcl")
         .and_then(dialect_from_language_id);
+    let named = "the editor's language id";
     if let Some(dialect) = explicit.filter(|dialect| !dialect.starts_with("tcl")) {
-        return dialect;
+        return choice.chose(dialect, DialectTier::LanguageId, named);
     }
-    if let Some(dialect) = basename_dialect().or(explicit) {
-        return dialect;
+    if let Some(dialect) = basename_dialect() {
+        return choice.chose(
+            dialect,
+            DialectTier::Filename,
+            "a BIG-IP configuration file name",
+        );
+    }
+    if let Some(dialect) = explicit {
+        return choice.chose(dialect, DialectTier::LanguageId, named);
     }
     if matches!(inputs.editor_language_id, None | Some("tcl")) {
         let source = tcl_lexer::normalise_lone_cr(inputs.source);
-        if let Some(dialect) = detected_dialect(&source, inputs.filename) {
-            return dialect;
+        if let Some((dialect, tier)) =
+            tcl_registry::dialects::detect_dialect_with_tier(&source, inputs.filename)
+        {
+            choice.passed_detection_before(tier);
+            return choice.chose(dialect, DialectTier::Detected(tier), tier.describe());
         }
+        choice.passed_detection();
     }
-    inputs
+    choice.passed(DialectTier::LanguageId);
+    if let Some(dialect) = inputs
         .filename
         .and_then(|filename| folder_dialect_for(filename, folders))
-        .unwrap_or(inputs.session_default)
+    {
+        return choice.chose(
+            dialect,
+            DialectTier::Folder,
+            "the workspace folder's dialect",
+        );
+    }
+    choice.passed(DialectTier::Folder);
+    choice.chose(
+        inputs.session_default,
+        DialectTier::Session,
+        "the session dialect",
+    )
 }
 
 /// Resolve a source input without editor IDs or workspace settings.

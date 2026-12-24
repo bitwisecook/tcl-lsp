@@ -29,7 +29,9 @@
 
 use std::collections::HashMap;
 
-use tcl_binding::command_binding::cfg::{Block as CfgBlock, Function, Terminator};
+use tcl_binding::command_binding::cfg::{
+    Block as CfgBlock, BlockId as CfgBlockId, Function, Terminator,
+};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_expr::ast::{BinOp, ExprNode, UnaryOp};
 use tcl_expr::expr::parser::parse_expr;
@@ -1296,14 +1298,14 @@ fn first_loop_span(func: &Function) -> Option<Span> {
         .min_by_key(|span| (span.start(), span.end()));
     Some(
         first_loop
-            .or_else(|| block_span(func, &closing))
+            .or_else(|| block_span(func, closing))
             .unwrap_or_else(|| Span::empty(0)),
     )
 }
 
 /// The block's jump span, else its last statement's.
-fn block_span(func: &Function, name: &str) -> Option<Span> {
-    let block = func.block_by_name(name)?;
+fn block_span(func: &Function, id: CfgBlockId) -> Option<Span> {
+    let block = func.blocks.get(&id)?;
     block
         .terminator
         .as_ref()
@@ -1313,27 +1315,23 @@ fn block_span(func: &Function, name: &str) -> Option<Span> {
 
 /// Iterative DFS back-edge detection over the CFG: the block whose edge
 /// closes the first cycle found.
-fn back_edge_source(func: &Function) -> Option<String> {
+fn back_edge_source(func: &Function) -> Option<CfgBlockId> {
     enum Step {
-        Enter(String),
-        Exit(String),
+        Enter(CfgBlockId),
+        Exit(CfgBlockId),
     }
     // 1 = on the current path (grey), 2 = fully explored (black).
-    let mut color: HashMap<String, u8> = HashMap::new();
-    let mut stack = vec![Step::Enter(func.block_name(func.entry).to_owned())];
+    let mut color: HashMap<CfgBlockId, u8> = HashMap::new();
+    let mut stack = vec![Step::Enter(func.entry)];
     while let Some(step) = stack.pop() {
         match step {
             Step::Enter(node) => {
                 if color.get(&node).copied() == Some(2) {
                     continue;
                 }
-                color.insert(node.clone(), 1);
-                stack.push(Step::Exit(node.clone()));
-                let succs = func
-                    .block_id(&node)
-                    .map_or_default(|id| func.block_successors(id));
-                for succ_id in succs {
-                    let succ = func.block_name(succ_id).to_owned();
+                color.insert(node, 1);
+                stack.push(Step::Exit(node));
+                for succ in func.block_successors(node) {
                     match color.get(&succ).copied() {
                         Some(1) => return Some(node),
                         Some(2) => {}

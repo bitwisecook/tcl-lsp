@@ -143,6 +143,7 @@ import {
 } from "./dialectChoices";
 import { pickDialect } from "./dialectPicker";
 import { registerIlxReferenceProvider } from "./ilxReferences";
+import { generateIssueReport } from "./issueReport";
 import {
   PackFileExtension,
   beginPackFileAssociationSync,
@@ -540,6 +541,9 @@ export async function activate(context: ExtensionContext) {
     commands.registerCommand("tclLsp.formatDocument", formatDocument),
     commands.registerCommand("tclLsp.minifyDocument", minifyDocument),
     commands.registerCommand("tclLsp.minimizeDiagnostic", minimizeDiagnostic),
+    commands.registerCommand("tclLsp.generateIssueReport", () =>
+      generateIssueReport(sendServerCommand, isTclLanguage),
+    ),
     commands.registerCommand("tclLsp.unminifyError", unminifyError),
     commands.registerCommand("tclLsp.escapeSelection", escapeSelection),
     commands.registerCommand("tclLsp.unescapeSelection", unescapeSelection),
@@ -1287,6 +1291,14 @@ async function optimiseDocument(): Promise<void> {
     }
     window.showInformationMessage(`Applied ${count} optimisation${count === 1 ? "" : "s"}.`);
   }
+}
+
+async function sendServerCommand(command: string, args: unknown[]): Promise<unknown> {
+  if (!client) {
+    window.showWarningMessage("The Tcl language server is not running.");
+    return null;
+  }
+  return client.sendRequest("workspace/executeCommand", { command, arguments: args });
 }
 
 async function minimizeDiagnostic(uri?: string, code?: string): Promise<void> {

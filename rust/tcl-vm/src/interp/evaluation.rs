@@ -19,7 +19,8 @@
 //! Evaluating source: the `eval_source*` and `eval_file` entry points, level-zero settlement, direct evaluation, and preparing a script value's commands.
 
 use super::{
-    NamespacePath, PreparedScript, Vm, err, namespace_context, native_operation_currency, ok,
+    NamespacePath, PreparedScript, PreparedSourceImage, Vm, err, namespace_context,
+    native_operation_currency, ok,
 };
 use crate::command::err_with_code;
 use crate::compiled::CompiledUnit;
@@ -251,6 +252,7 @@ impl Vm {
             // A fresh error: its trace starts at the command that raised the
             // code (`while executing "break"`), or at its message alone.
             let _ = self.take_error_info();
+            self.native_errors.native_return_options = None;
             if command.is_none() {
                 let message = completion.result.string_bytes();
                 self.seed_error_info(message);
@@ -494,13 +496,41 @@ impl Vm {
         location: Option<tcl_runtime_api::script_source_location::ScriptSourceLocation>,
         evaluation: tcl_runtime_api::CommandEvaluation,
     ) -> Result<Completion<Value>, TclError> {
+        let (unit, fatal_tail) = match self.prepare_source_image(source, location, evaluation)? {
+            PreparedSourceImage::Completed(completion) => return Ok(completion),
+            PreparedSourceImage::Unit { unit, fatal_tail } => (*unit, fatal_tail),
+        };
+        let mut completion = self.run_compiled_unit(unit);
+        if self.execution_refusal.is_some() {
+            return Ok(completion);
+        }
+        if completion.code == Code::Ok
+            && let Some(tail) = fatal_tail
+        {
+            completion = self.raise_fatal_tail(tail);
+        }
+        if completion.code == Code::Error {
+            self.clear_error_logged();
+        }
+        Ok(completion)
+    }
+
+    /// Compile the commands of `source` that parse, for the caller to run.
+    pub(crate) fn prepare_source_image(
+        &mut self,
+        source: &tcl_lexer::SourceImage,
+        location: Option<tcl_runtime_api::script_source_location::ScriptSourceLocation>,
+        evaluation: tcl_runtime_api::CommandEvaluation,
+    ) -> Result<PreparedSourceImage, TclError> {
         if let Some(refusal) = self.execution_refusal.clone() {
             return Err(TclError::from_execution_failure(refusal));
         }
         if self.actual_native_string_protocol()
             == Some(tcl_syntax::native_string::NativeStringProtocol::Jim084)
         {
-            return self.eval_native_jim_source_bytes(source.bytes(), location);
+            return self
+                .eval_native_jim_source_bytes(source.bytes(), location)
+                .map(PreparedSourceImage::Completed);
         }
         self.claim_number_grammar();
         self.reset_error_state_for_eval();
@@ -548,7 +578,9 @@ impl Vm {
                 .frames
                 .last()
                 .map_or(0, |frame| frame.procedure_level);
-            return Ok(self.raise_jim_script_parse_failure(tail, level, location));
+            return Ok(PreparedSourceImage::Completed(
+                self.raise_jim_script_parse_failure(tail, level, location),
+            ));
         }
         if plan.complete_prefix_commands == 0
             && let Some(tail) = plan.fatal_tail
@@ -565,19 +597,13 @@ impl Vm {
         let plain_dispatch = self.requires_plain_command_dispatch()
             || (direct && self.runtime_version().compile_errors_fail_scripts());
         let module = self.compile_module_bytes_as(&prefix, &namespace, plain_dispatch, direct)?;
-        let mut completion = self.run_current_module_at(&module, location);
-        if self.execution_refusal.is_some() {
-            return Ok(completion);
-        }
-        if completion.code == Code::Ok
-            && let Some(tail) = plan.fatal_tail
-        {
-            completion = self.raise_fatal_tail(tail);
-        }
-        if completion.code == Code::Error {
-            self.clear_error_logged();
-        }
-        Ok(completion)
+        Ok(match self.current_module_unit(&module, location) {
+            Ok(unit) => PreparedSourceImage::Unit {
+                unit: Box::new(unit),
+                fatal_tail: plan.fatal_tail,
+            },
+            Err(completion) => PreparedSourceImage::Completed(completion),
+        })
     }
 
     /// Evaluate framework source under the host engine explicitly installed by
