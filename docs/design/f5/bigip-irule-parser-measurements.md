@@ -320,6 +320,22 @@ So every F5 core answers `StringCharacterModel::BmpCharsElseUtf8Bytes`:
 and `DialectProfile::character_model` for `f5-irules`, `f5-tmsh` and
 `f5-iapps`, which reads its core's answer.
 
+### Hex escapes
+
+`\x` takes two hex digits, where stock 8.4 and 8.5 take all of them
+([#3497](https://github.com/bitwisecook/tcl-lsp/issues/3497)). BIG-IP VE
+21.1.0.4 gives the same in `RULE_INIT` and in a tmsh cli script; an iApp and
+iCall were not measured.
+
+| Text | BIG-IP | tclsh 8.4.20 |
+| --- | --- | --- |
+| `"a\x20b"`, unquoted, in `subst`, in a list element | `61 20 62` | `61 0b` |
+| `"\x414243z"` | `41 34 32 34 33 7a` | `43 7a` |
+| `regexp {^\x61b$} ab` | `0` | `0` |
+
+A regular expression still reads every digit, and `\u` and octal escapes are
+those of 8.4. `EscapeSyntax::F5` is this rule.
+
 ### No 8.5 features anywhere
 
 25 features were probed in the tmsh and iApp interpreters against both stock
