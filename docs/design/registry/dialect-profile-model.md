@@ -713,7 +713,8 @@ lives with the analyser:
 - `tcl_syntax::format::version_gated_uses(fmt)` and
   `tcl_syntax::scan::version_gated_uses(fmt)` return each version-gated
   feature in a literal conversion string with its minimum Tcl version.
-  `parse_spec` / `parse_conversion` stay version-agnostic.
+  `parse_spec` / `parse_conversion` stay version-agnostic;
+  `scan::parse_conversion_for` reads a conversion as one release does.
 - The analyser **buffers** sites as `DslGateSite` during the walk
   (`record_dsl_format_sites`) and flushes them once at the end
   (`flush_dsl_gate_diagnostics`), because the effective version depends on
