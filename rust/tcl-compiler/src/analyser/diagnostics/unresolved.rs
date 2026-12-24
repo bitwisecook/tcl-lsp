@@ -35,6 +35,8 @@
 
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
+use tcl_lexer::{LexerConfig, Span, SubstFlags, command_subst_close};
+use tcl_registry::ArgRole;
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_registry::f5::IruleModule;
@@ -542,7 +544,21 @@ impl Analyser {
             .copied()
             .filter(|&at| at < call_off && !self.offset_is_inside_definition_body(at))
             .max();
-        latest_deletion.is_none_or(|deleted_at| deleted_at < fact_off && fact_off < call_off)
+        latest_deletion.is_none_or(|deleted_at| {
+            (deleted_at < fact_off && fact_off < call_off)
+                || self.may_be_created_unseen(deleted_at, call_off)
+        })
+    }
+
+    /// Whether a call between two load-level offsets may have created a
+    /// command without the walk seeing its name.
+    fn may_be_created_unseen(&self, after: u32, before: u32) -> bool {
+        let next = self
+            .unseen_creation_sites
+            .partition_point(|&site| site <= after);
+        self.unseen_creation_sites
+            .get(next)
+            .is_some_and(|&site| site < before)
     }
 
     /// Record that an alias, a rename or a class established `qualified`
@@ -562,7 +578,12 @@ impl Analyser {
     /// `latest` when none is recorded.
     ///
     /// [`AnalysisResult::proc_def_in_effect_at`]: crate::analyser::AnalysisResult::proc_def_in_effect_at
-    fn establishment_in_effect_at(&self, qualified: &str, call_off: u32, latest: u32) -> u32 {
+    pub(super) fn establishment_in_effect_at(
+        &self,
+        qualified: &str,
+        call_off: u32,
+        latest: u32,
+    ) -> u32 {
         let Some(offsets) = self.command_establishments.get(qualified) else {
             return latest;
         };
@@ -1047,6 +1068,13 @@ impl Analyser {
             BindingKnowledge::May(targets) => targets,
             _ => return false,
         };
+        let nested = self
+            .nested_namespace_scripts
+            .iter()
+            .any(|script| script.start() <= call_off && call_off < script.end());
+        if nested || self.helper_namespace_may_be_on_path() {
+            return false;
+        }
         // A lambda may name the object's namespace as its own.
         let in_lambda = self
             .result
@@ -1066,6 +1094,55 @@ impl Analyser {
                 &self.result.global_scope,
                 call_off,
             )
+    }
+
+    /// Whether some `namespace path` here is computed or names the member
+    /// helpers' namespace: which namespace it applies to is not always known
+    /// (`uplevel 1 {namespace path ::oo::Helpers}`).
+    fn helper_namespace_may_be_on_path(&self) -> bool {
+        !self.result.namespace_path_computed.is_empty()
+            || self.result.namespace_paths.values().flatten().any(|entry| {
+                let entry = crate::naming::normalise_qualified_name(entry);
+                tcl_registry::definer::TCLOO_MEMBER_BODY_NAMESPACE_PATH.contains(&entry.as_str())
+            })
+    }
+
+    /// The command substitutions that run a script in a namespace they name
+    /// (`[namespace eval $ns {…}]`). Such a script has no scope of its own.
+    pub(in crate::analyser) fn nested_namespace_scripts(&self) -> Vec<Span> {
+        let Some(registry) = self.registry.as_deref() else {
+            return Vec::new();
+        };
+        let source = self.source.as_bytes();
+        let runs_in_named_namespace = |name: &str, word: &str| {
+            let words = [word, "ns", "script"];
+            let at = |role| registry.arg_indices_for_role(name, &words, role);
+            at(ArgRole::NamespaceName).contains(&1) && at(ArgRole::Body).contains(&2)
+        };
+        self.result
+            .command_invocations
+            .iter()
+            .filter_map(|call| {
+                let open = (call.range.start() as usize).checked_sub(1)?;
+                if source.get(open) != Some(&b'[') {
+                    return None;
+                }
+                let word = call.subcommand_word?;
+                let word = self
+                    .source
+                    .get(word.start() as usize..word.end() as usize)?;
+                if !runs_in_named_namespace(&call.name, word) {
+                    return None;
+                }
+                let config = LexerConfig::from_grammar(self.profile.grammar);
+                let close =
+                    command_subst_close(source, open, SubstFlags::default(), config).ok()?;
+                Some(Span::new(
+                    call.range.start(),
+                    u32::try_from(close).unwrap_or(u32::MAX),
+                ))
+            })
+            .collect()
     }
 
     fn math_function_document_binding(
@@ -1347,6 +1424,7 @@ impl Analyser {
                             binding.creation_offset < gone
                                 && gone < at
                                 && !self.offset_is_inside_definition_body(gone)
+                                && !self.may_be_created_unseen(gone, at)
                         })
             })
     }

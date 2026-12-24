@@ -39,8 +39,33 @@ impl Analyser {
         let registry = self.registry.as_deref()?;
         let spec = registry.get(class)?;
         let object_class = spec.object_class?;
+        if self.document_reshapes_class(class) {
+            return None;
+        }
         (!spec.manufacturer_methods.is_empty() && !object_class.allow_unknown_methods)
             .then(|| registry.instance_methods(object_class.class_name))
+    }
+
+    /// Whether the document defines or extends (`oo::define`) the registry
+    /// class `class` or a class it inherits from, so the registry no longer
+    /// lists all its methods.
+    pub(in crate::analyser) fn document_reshapes_class(&self, class: &str) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        let mut seen = HashSet::new();
+        let mut queue = vec![class];
+        while let Some(next) = queue.pop() {
+            let key = crate::naming::normalise_qualified_name(next);
+            if self.result.all_classes.contains_key(&key) {
+                return true;
+            }
+            if seen.insert(key) {
+                let parents = registry.object_class(next).map(|spec| spec.superclasses);
+                queue.extend(parents.into_iter().flatten().copied());
+            }
+        }
+        false
     }
 
     /// The registry class on `class_q`'s linearisation that provides the

@@ -119,6 +119,24 @@ fn an_object_that_may_survive_destroy_stays_known_3224() {
          oo::class create K {mixin M; method alpha {} {}}\n\
          K create obj\nobj destroy\nobj alpha\n"
             .to_owned(),
+        // `destroy` overridden for every object.
+        format!(
+            "{class}K create obj\noo::define oo::object method destroy {{}} {{}}\nobj destroy\nobj alpha\n"
+        ),
+        // Created again by a call that does not show the name.
+        format!(
+            "{class}proc mk {{}} {{uplevel #0 {{K create obj}}}}\nmk\nobj destroy\nmk\nobj alpha\n"
+        ),
+        format!("{class}K create obj\nobj destroy\noo::copy [K new] obj\nobj alpha\n"),
+        format!("{class}K create obj\nobj destroy\nforeach n {{obj}} {{K create $n}}\nobj alpha\n"),
+        format!(
+            "{class}oo::class create F {{method build {{n}} {{K create ::$n}}}}\nF create f\n\
+             K create obj\nobj destroy\nf build obj\nobj alpha\n"
+        ),
+        format!("{class}K create obj\nrename obj {{}}\noo::copy [K new] obj\nobj alpha\n"),
+        "proc mk {} {uplevel #0 {oo::class create K {method alpha {} {return hit}}}}\n\
+         mk\nK create obj\nK destroy\nmk\nK create obj\nobj alpha\n"
+            .to_owned(),
         // The class object's own `destroy` overridden.
         "oo::class create K {self method destroy {} {}; method alpha {} {}}\n\
          K destroy\nK create obj\nobj alpha\n"
@@ -127,6 +145,30 @@ fn an_object_that_may_survive_destroy_stays_known_3224() {
         assert_eq!(places(&src, "W123"), [], "{src}");
         assert_eq!(places(&src, "W128"), [], "{src}");
     }
+}
+
+#[test]
+fn a_class_created_again_can_be_instantiated_3224() {
+    // tclsh 8.6.18 and 9.0.4 print 1 for each `foo`.
+    let c = "oo::class create C {superclass A; method foo {} {return 1}}\n";
+    for src in [
+        format!("oo::class create A {{}}\n{c}A destroy\nsource inc.tcl\nputs [[C new] foo]\n"),
+        format!(
+            "oo::class create A {{}}\n{c}A destroy\noo::class create A {{}}\n{c}\
+             puts [[C new] foo]\nA destroy\noo::class create A {{}}\n{c}"
+        ),
+    ] {
+        assert_eq!(places(&src, "W307"), [], "{src}");
+        assert_eq!(places(&src, "W123"), [], "{src}");
+    }
+}
+
+#[test]
+fn a_call_that_creates_nothing_keeps_a_destroyed_object_unknown_3224() {
+    let src = "oo::class create K {method alpha {} {return hit}}\n\
+               proc log {text} {puts $text}\n\
+               K create obj\nK create other\nobj destroy\nlog gone\nother alpha\nobj alpha\n";
+    assert_eq!(places(src, "W123"), [(8, 1)]);
 }
 
 // ---- #2956: the helper commands exist inside methods ----------------------
@@ -161,6 +203,21 @@ fn a_helper_command_a_method_can_reach_is_known_2956() {
          namespace eval [info object namespace $e] {{callback I}}\n"
     );
     assert_eq!(places(&src, "W123"), []);
+    // Inside a command substitution, and on a computed or remote path.
+    for body in [
+        "puts [namespace eval ::oo::Helpers {callback A}]\n",
+        "oo::class create E {}\nset e [E new]\n\
+         puts [namespace eval [info object namespace $e] {callback B}]\n",
+        "oo::class create E {}\nset ns [info object namespace [E new]]\n\
+         puts [namespace inscope $ns {callback C}]\n",
+        "namespace eval app {namespace path [list {*}[namespace path] ::oo::Helpers]; \
+         proc go {} {callback D}}\n",
+        "proc setpath {} {uplevel 1 {namespace path ::oo::Helpers}}\n\
+         namespace eval app {setpath; proc go {} {callback E}}\n",
+    ] {
+        let src = format!("{CALLBACK}{body}");
+        assert_eq!(places(&src, "W123"), [], "{src}");
+    }
 }
 
 // ---- #3139: classes the registry describes --------------------------------
@@ -237,4 +294,21 @@ fn an_expanded_method_word_is_read_as_the_words_it_expands_to_3139() {
                set a [A new]\n\
                $a {*}{m 1 2}\n";
     assert_eq!(places(src, "W308"), []);
+}
+
+#[test]
+fn a_registry_class_the_document_changes_is_not_checked_3139() {
+    let use_it = "set u [::tcl::chan::events new]\n$u more\n";
+    for src in [
+        format!("{EVENTS}oo::define ::tcl::chan::events method more {{}} {{}}\n{use_it}"),
+        format!("{EVENTS}oo::define ::tcl::chan::core {{method more {{}} {{}}}}\n{use_it}"),
+        format!(
+            "{EVENTS}oo::class create Mix {{method more {{}} {{}}}}\n\
+             oo::define ::tcl::chan::events mixin Mix\n{use_it}"
+        ),
+        format!("oo::class create ::tcl::chan::events {{method more {{}} {{}}}}\n{use_it}"),
+    ] {
+        assert_eq!(tcl9(&src, "W308"), [], "{src}");
+        assert_eq!(tcl9(&src, "W001"), [], "{src}");
+    }
 }

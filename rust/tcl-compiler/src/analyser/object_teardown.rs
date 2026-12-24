@@ -25,8 +25,13 @@
 //! and 9.1.0 all still run `obj alpha` after `obj destroy` when the class has
 //! `method destroy {} {}`.
 
+use std::collections::{HashMap, HashSet};
+
+use tcl_registry::{CommandRegistry, Traits};
+
 use super::state::{Analyser, InterpreterExecution};
 use super::types::{AnalysisResult, ClassDef};
+use crate::signature_scan::types::SignatureCommandInvocation;
 
 /// A load-level `NAME destroy` the walk passed, judged once every class and
 /// instance is known.
@@ -72,14 +77,20 @@ impl Analyser {
     /// Retire the command behind each noted teardown that provably reaches
     /// the root object's method.
     pub(super) fn retire_destroyed_objects(&mut self) {
-        for teardown in std::mem::take(&mut self.object_teardowns) {
+        self.unseen_creation_sites = self.unseen_creation_sites();
+        let teardowns = std::mem::take(&mut self.object_teardowns);
+        if teardowns.is_empty() || self.registry.is_none() {
+            return;
+        }
+        let family = ClassFamily::new(&self.result);
+        for teardown in teardowns {
             if self
                 .result
                 .offset_is_inside_any_definition_body(teardown.offset)
             {
                 continue;
             }
-            for name in self.torn_down_commands(&teardown) {
+            for name in self.torn_down_commands(&teardown, &family) {
                 self.result
                     .destroyed_commands
                     .insert(name.clone(), teardown.offset);
@@ -96,12 +107,13 @@ impl Analyser {
         let Some(registry) = self.registry.as_deref() else {
             return false;
         };
+        let tails = super::class_hierarchy::build_tail_index(result.all_classes.keys());
         let answers = |class: &ClassDef, class_side: bool| {
             registry.object_command_destructors().any(|method| {
                 if class_side {
                     result.class_object_may_answer(class, method.name)
                 } else {
-                    chain_may_answer(result, class, method.name)
+                    chain_may_answer(result, &tails, class, method.name)
                 }
             })
         };
@@ -121,12 +133,15 @@ impl Analyser {
             })
     }
 
-    fn torn_down_commands(&self, teardown: &ObjectTeardown) -> Vec<String> {
+    fn torn_down_commands(&self, teardown: &ObjectTeardown, family: &ClassFamily) -> Vec<String> {
         let at = teardown.offset;
         let Some(registry) = self.registry.as_deref() else {
             return Vec::new();
         };
         let result = &self.result;
+        if root_class_may_answer(result, registry, &teardown.method) {
+            return Vec::new();
+        }
         let path = result
             .namespace_paths
             .get(&teardown.namespace)
@@ -157,17 +172,15 @@ impl Analyser {
                     && registry.get(&class.metaclass).is_some();
                 return if inherited {
                     // Its subclasses are destroyed with it.
-                    result
-                        .all_classes
-                        .values()
+                    family
+                        .with_subclasses(&name)
+                        .into_iter()
                         .filter(|other| {
-                            other.name_span.start() < at
-                                && (other.qualified_name == name
-                                    || result.class_chain_any(other, |base, _| {
-                                        base.qualified_name == name
-                                    }))
+                            result
+                                .all_classes
+                                .get(other)
+                                .is_some_and(|class| class.name_span.start() < at)
                         })
-                        .map(|other| other.qualified_name.clone())
                         .collect()
                 } else {
                     Vec::new()
@@ -180,14 +193,167 @@ impl Analyser {
                         .all_classes
                         .get(&binding.class_q)
                         .is_some_and(|class| {
-                            !chain_may_answer(result, class, &teardown.method)
-                                && !chain_is_open(result, registry, class)
+                            !chain_may_answer(result, &family.tails, class, &teardown.method)
+                                && !chain_is_open(result, &family.tails, registry, class)
                         });
                 return if inherited { vec![name] } else { Vec::new() };
             }
         }
         Vec::new()
     }
+
+    /// The offsets of calls that may create a command the walk recorded no
+    /// creation of (`oo::copy`, `source`, `K create $n`, a procedure that does
+    /// one of these), so a command deleted before such a call may exist after
+    /// it.
+    fn unseen_creation_sites(&self) -> Vec<u32> {
+        let Some(registry) = self.registry.as_deref() else {
+            return Vec::new();
+        };
+        let result = &self.result;
+        let calls = || {
+            result.command_invocations.iter().filter(|call| {
+                call.callback_arity.is_none() && !call.existence_probe && !call.is_mathfunc_call
+            })
+        };
+        let bindings: HashSet<u32> = result
+            .instance_command_bindings
+            .iter()
+            .map(|binding| binding.creation_offset)
+            .collect();
+        let mut sites = Vec::new();
+        let mut local_calls = Vec::new();
+        let mut bodies_create = false;
+        for call in calls() {
+            let at = call.range.start();
+            let in_body = result.offset_is_inside_any_definition_body(at);
+            if in_body && bodies_create {
+                continue;
+            }
+            match self.creation_by(registry, call) {
+                Creation::Never => {}
+                Creation::Possible if in_body => bodies_create = true,
+                Creation::Possible if bindings.contains(&at) => {}
+                Creation::Possible => sites.push(at),
+                Creation::ByDefinitions if in_body => {}
+                Creation::ByDefinitions => local_calls.push(at),
+            }
+        }
+        if bodies_create {
+            sites.append(&mut local_calls);
+        }
+        sites.sort_unstable();
+        sites
+    }
+
+    fn creation_by(
+        &self,
+        registry: &CommandRegistry,
+        call: &SignatureCommandInvocation,
+    ) -> Creation {
+        let result = &self.result;
+        let names = |table: &dyn Fn(&str) -> bool| {
+            call.resolved_qualified_name.as_deref().is_some_and(table)
+                || call.resolution_candidates.iter().any(|name| table(name))
+                || table(&crate::naming::normalise_qualified_name(&call.name))
+        };
+        let dynamic = crate::naming::is_dynamic_word(&call.name);
+        if !dynamic && names(&|name| result.all_procs.contains_key(name)) {
+            return Creation::ByDefinitions;
+        }
+        let is_object = dynamic
+            || names(&|name| result.all_classes.contains_key(name))
+            || result.created_instance_commands.contains(&call.name);
+        if is_object {
+            let word = call
+                .subcommand_word
+                .and_then(|span| self.source.get(span.start() as usize..span.end() as usize));
+            let names_its_product = word.is_none_or(|word| {
+                registry
+                    .manufacturer_methods(word)
+                    .any(|method| method.names_instance_at.is_some())
+            });
+            return if names_its_product {
+                Creation::Possible
+            } else {
+                Creation::ByDefinitions
+            };
+        }
+        match registry.get(&call.name) {
+            Some(spec)
+                if spec.defines_command_at.is_some()
+                    || spec.traits.intersects(
+                        Traits::DYNAMIC_EVAL_BODY.union(Traits::LOADS_EXTERNAL_UNIT),
+                    ) =>
+            {
+                Creation::Possible
+            }
+            Some(_) => Creation::Never,
+            None => Creation::Possible,
+        }
+    }
+}
+
+/// What a call can do to a command name the walk records no creation of.
+enum Creation {
+    Never,
+    /// Only what the document's own procedures and methods do.
+    ByDefinitions,
+    Possible,
+}
+
+/// The document's classes by their direct subclasses.
+struct ClassFamily {
+    tails: HashMap<String, Vec<String>>,
+    subclasses: HashMap<String, Vec<String>>,
+}
+
+impl ClassFamily {
+    fn new(result: &AnalysisResult) -> Self {
+        let tails = super::class_hierarchy::build_tail_index(result.all_classes.keys());
+        let mut subclasses: HashMap<String, Vec<String>> = HashMap::new();
+        for class in result.all_classes.values() {
+            for parent in &class.superclasses {
+                if let Some(parent) = super::class_hierarchy::resolve_class_name(
+                    parent,
+                    &class.qualified_name,
+                    |candidate| result.all_classes.contains_key(candidate),
+                    &tails,
+                ) {
+                    subclasses
+                        .entry(parent)
+                        .or_default()
+                        .push(class.qualified_name.clone());
+                }
+            }
+        }
+        Self { tails, subclasses }
+    }
+
+    /// `name` and every class below it.
+    fn with_subclasses(&self, name: &str) -> HashSet<String> {
+        let mut found = HashSet::new();
+        let mut queue = vec![name.to_owned()];
+        while let Some(next) = queue.pop() {
+            if found.contains(&next) {
+                continue;
+            }
+            queue.extend(self.subclasses.get(&next).into_iter().flatten().cloned());
+            found.insert(next);
+        }
+        found
+    }
+}
+
+/// Whether this document gives a root class (`oo::define oo::object method
+/// destroy`) its own `word`, which every object then inherits.
+fn root_class_may_answer(result: &AnalysisResult, registry: &CommandRegistry, word: &str) -> bool {
+    result.all_classes.values().any(|class| {
+        (class.methods.contains_key(word) || !class.mixins.is_empty() || !class.filters.is_empty())
+            && registry
+                .get(&class.qualified_name)
+                .is_some_and(|spec| spec.traits.contains(Traits::OBJECT_COMMAND_SURFACE))
+    })
 }
 
 /// Whether an `oo::objdefine` reconfigured the object, under any spelling.
@@ -205,8 +371,13 @@ fn touched_per_object(result: &AnalysisResult, qualified: &str, written: &str) -
 }
 
 /// Whether a class on the chain may handle `word` before the root object does.
-fn chain_may_answer(result: &AnalysisResult, class: &ClassDef, word: &str) -> bool {
-    result.class_chain_any(class, |class, _| {
+fn chain_may_answer(
+    result: &AnalysisResult,
+    tails: &HashMap<String, Vec<String>>,
+    class: &ClassDef,
+    word: &str,
+) -> bool {
+    result.class_chain_any_in(tails, class, |class, _| {
         class.methods.contains_key(word)
             || class.unexports.contains(word)
             || !class.filters.is_empty()
@@ -217,11 +388,11 @@ fn chain_may_answer(result: &AnalysisResult, class: &ClassDef, word: &str) -> bo
 /// Whether the chain holds a class this document cannot see.
 fn chain_is_open(
     result: &AnalysisResult,
-    registry: &tcl_registry::CommandRegistry,
+    tails: &HashMap<String, Vec<String>>,
+    registry: &CommandRegistry,
     class: &ClassDef,
 ) -> bool {
-    let tails = super::class_hierarchy::build_tail_index(result.all_classes.keys());
-    result.class_chain_any(class, |class, _| {
+    result.class_chain_any_in(tails, class, |class, _| {
         registry
             .get(&class.metaclass)
             .and_then(|spec| spec.definition_body)
@@ -231,13 +402,12 @@ fn chain_is_open(
                     parent,
                     &class.qualified_name,
                     |candidate| result.all_classes.contains_key(candidate),
-                    &tails,
+                    tails,
                 )
                 .is_none()
-                    && !registry.get(parent).is_some_and(|spec| {
-                        spec.traits
-                            .contains(tcl_registry::Traits::OBJECT_COMMAND_SURFACE)
-                    })
+                    && !registry
+                        .get(parent)
+                        .is_some_and(|spec| spec.traits.contains(Traits::OBJECT_COMMAND_SURFACE))
             })
     })
 }

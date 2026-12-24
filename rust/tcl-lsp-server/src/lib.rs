@@ -18116,7 +18116,9 @@ impl Backend {
         };
         let library = self.autoloaded_library_uris.lock().await.clone();
         drop(rehoming_guard);
-        Ok(!self.merge_rename_intents(intents, changes, &library).await)
+        self.merge_rename_intents(intents, changes, &library)
+            .await
+            .map(|merged| !merged)
     }
 
     /// Consumer-document rename: the cursor's command has no local
@@ -18195,8 +18197,9 @@ impl Backend {
         };
         let library = self.autoloaded_library_uris.lock().await.clone();
         drop(rehoming_guard);
-        let _ = self.merge_rename_intents(intents, changes, &library).await;
-        Ok(())
+        self.merge_rename_intents(intents, changes, &library)
+            .await
+            .map(|_| ())
     }
 
     /// Extend `changes` with cross-document rename edits — or resolve
@@ -18256,30 +18259,37 @@ impl Backend {
         intents: Vec<core_rename::WorkspaceTextEdit>,
         changes: &mut std::collections::HashMap<Uri, Vec<TextEdit>>,
         library: &LibrarySources,
-    ) -> bool {
+    ) -> Result<bool, core_rename_safety::RenameRefusal> {
         let mut targets = HashMap::new();
         let mut edits = Vec::new();
         for intent in intents {
             let Ok(parsed) = Uri::from_str(&intent.uri) else {
-                return false;
+                return Ok(false);
             };
             if !targets.contains_key(&parsed) {
                 let Some(doc) = self.read_document(&parsed).await else {
-                    return false;
+                    return Ok(false);
                 };
                 if library
                     .get(&intent.uri)
                     .is_some_and(|saved| *saved.text != *doc.text)
                 {
-                    return false;
+                    return Ok(false);
                 }
                 targets.insert(parsed.clone(), doc);
             }
             let target_doc = &targets[&parsed];
             // A definition whose name word is computed there has no written
-            // name to replace, so the whole rename is abandoned.
+            // name to replace.
             if core_loop_names::is_computed_word(&target_doc.text, intent.span) {
-                return false;
+                return Err(core_rename_safety::RenameRefusal {
+                    reason: format!(
+                        "cannot rename this from here: `{}` defines it through a computed name. \
+                         Rename it in that file.",
+                        intent.uri
+                    ),
+                    range: None,
+                });
             }
             let line_index = target_doc.line_index.clone();
             let start = line_index.position_at_utf16(intent.span.start(), &target_doc.text);
@@ -18305,7 +18315,7 @@ impl Backend {
                 bucket.push(edit);
             }
         }
-        true
+        Ok(true)
     }
 
     /// Cross-document incoming calls to the proc whose

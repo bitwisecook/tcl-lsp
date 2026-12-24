@@ -27,8 +27,8 @@
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
 use tcl_lexer::{LexerConfig, LineIndex, Span, Token, TokenType};
-use tcl_registry::Traits;
 use tcl_registry::hooks::AnalyserHookId;
+use tcl_registry::{ArgRole, Traits};
 
 use crate::rename_safety::{RenameRefusal, walk_document};
 
@@ -98,13 +98,18 @@ pub(crate) fn naming_elements(
                     .is_some_and(|spec| spec.traits.intersects(NAMES_A_DEFINITION))
             })
             .flat_map(|inner| {
-                inner
-                    .argv
-                    .iter()
-                    .zip(&inner.texts)
-                    .skip(1)
-                    .filter(|(token, _)| token.kind != TokenType::Str)
-                    .map(|(_, text)| text.as_str())
+                let args: Vec<&str> = inner.texts.iter().skip(1).map(String::as_str).collect();
+                registry
+                    .arg_indices_for_role(inner.name(), &args, ArgRole::Name)
+                    .into_iter()
+                    .filter(|&at| {
+                        inner
+                            .argv
+                            .get(at + 1)
+                            .is_some_and(|w| w.kind != TokenType::Str)
+                    })
+                    .filter_map(|at| inner.texts.get(at + 1).map(String::as_str))
+                    .collect::<Vec<_>>()
             })
             .filter(|text| substitute(text, var, "").is_some())
             .collect();

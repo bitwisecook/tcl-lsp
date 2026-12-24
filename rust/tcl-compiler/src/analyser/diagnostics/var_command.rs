@@ -1207,17 +1207,28 @@ impl Analyser {
                 .get(v)
                 .is_some_and(|defs| defs.iter().any(|(qn, off)| live_at(qn, *off)))
         };
+        // A class created again after a `destroy` is live from its own latest
+        // creation, not from the one its merged record names.
+        let class_live = |qualified: &str, latest: u32| {
+            live_at(
+                qualified,
+                self.establishment_in_effect_at(qualified, call_off, latest),
+            )
+        };
         let global = format!("::{v}");
         known.cmds.contains(v)
             || known.procs.get(v).is_some_and(|&off| live_at(v, off))
             || by_tail_live(&known.proc_by_tail)
             || known.procs.get(&global).is_some_and(|&off| live_at(&global, off))
-            || by_tail_live(&known.class_by_tail)
+            || known
+                .class_by_tail
+                .get(v)
+                .is_some_and(|defs| defs.iter().any(|(qn, off)| class_live(qn, *off)))
             || self
                 .result
                 .all_classes
                 .get(&global)
-                .is_some_and(|c| live_at(&global, c.name_span.start()))
+                .is_some_and(|c| class_live(&global, c.name_span.start()))
             // A command bound by `CLASS create NAME`.
             || self.result.created_instance_commands.contains(v)
     }

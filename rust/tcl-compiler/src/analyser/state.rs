@@ -1513,6 +1513,12 @@ pub struct Analyser {
     /// DFS had at that walk point.  `None` on the whole-file path
     /// (instances resolve inline).
     pub(super) pending_instances: Option<Vec<PendingInstanceCreation>>,
+    /// Sorted offsets of calls that may create commands the walk did not
+    /// name; filled by [`Self::retire_destroyed_objects`].
+    pub(super) unseen_creation_sites: Vec<u32>,
+    /// See [`Self::nested_namespace_scripts`]; kept here because the walk that
+    /// asks has drained the invocation list.
+    pub(super) nested_namespace_scripts: Vec<tcl_lexer::Span>,
     /// `NAME destroy` calls awaiting [`Self::retire_destroyed_objects`].
     pub(super) object_teardowns: Vec<super::object_teardown::ObjectTeardown>,
     /// Constructor bindings from the walk or per-item replay, keyed by
@@ -2070,6 +2076,8 @@ impl Analyser {
             pending_var_literal_checks: Vec::new(),
             pending_instances: None,
             object_teardowns: Vec::new(),
+            unseen_creation_sites: Vec::new(),
+            nested_namespace_scripts: Vec::new(),
             positioned_variable_constructors: std::collections::BTreeMap::new(),
             subcommand_instance_creations: Vec::new(),
             deferred_instance_replays: Vec::new(),
@@ -3728,6 +3736,7 @@ impl Analyser {
         // every definition in the file (a local candidate defined later in
         // the file still wins; an absent one falls back to global).
         self.retire_destroyed_objects();
+        self.nested_namespace_scripts = self.nested_namespace_scripts();
         self.finalise_invocation_resolutions();
         self.publish_open_ensemble_dispatches();
         self.publish_load_level_destructions();
