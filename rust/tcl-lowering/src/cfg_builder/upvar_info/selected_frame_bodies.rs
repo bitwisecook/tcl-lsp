@@ -80,7 +80,7 @@ pub(super) fn record_resolved_frame_body(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn record_readable_frame_body(
+pub(super) fn record_readable_frame_body(
     source: &str,
     selected: FrameContext,
     params: &[String],

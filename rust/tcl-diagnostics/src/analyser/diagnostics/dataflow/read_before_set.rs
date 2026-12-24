@@ -638,7 +638,12 @@ impl Analyser {
                     })
             }
         };
-        if named && self.may_set_in_caller(head, None) {
+        let by_name = named && self.may_set_in_caller(head, None);
+        if (by_name || self.may_set_in_caller(head, Some(name)))
+            && self.may_leave_its_frame(head, &mut std::collections::HashSet::new())
+        {
+            Setting::TailCall
+        } else if by_name {
             Setting::ByName
         } else if self.may_set_in_caller(head, Some(name)) {
             Setting::Spelled
@@ -663,6 +668,9 @@ impl Analyser {
     ) -> bool {
         let tail = |name: &str| tcl_syntax::naming::key_holder_and_tail(name).1.to_owned();
         let registry = self.profile_registry();
+        let runs_in_another_frame = |word: &str| {
+            registry.facts().frame_effect(word).is_some() || self.replaces_its_frame(word)
+        };
         let head = tail(head);
         if !seen.insert(head.clone()) {
             return false;
@@ -700,13 +708,49 @@ impl Analyser {
                 };
                 (global
                     || words().any(|word| {
-                        spelled && registry.facts().frame_effect(word).is_some()
+                        spelled && runs_in_another_frame(word)
                             || self.result.all_procs.keys().any(|name| tail(name) == word)
                                 && self.may_set_through(word, unnamed, seen)
                     }))
                     && !gives_up()
             })
         })
+    }
+
+    /// Whether a procedure of the document that answers to `head`, or one it
+    /// names, spells a command that takes over its frame.
+    fn may_leave_its_frame(
+        &self,
+        head: &str,
+        seen: &mut std::collections::HashSet<String>,
+    ) -> bool {
+        let tail = |name: &str| tcl_syntax::naming::key_holder_and_tail(name).1.to_owned();
+        let head = tail(head);
+        if !seen.insert(head.clone()) {
+            return false;
+        }
+        self.result
+            .all_procs
+            .iter()
+            .filter(|(name, _)| tail(name) == head)
+            .filter_map(|(_, procedure)| {
+                super::super::helpers::body_slice(&self.source, procedure.body_span)
+            })
+            .any(|text| {
+                text.split(|c: char| !c.is_alphanumeric() && c != '_')
+                    .any(|word| {
+                        self.replaces_its_frame(word)
+                            || self.result.all_procs.keys().any(|name| tail(name) == word)
+                                && self.may_leave_its_frame(word, seen)
+                    })
+            })
+    }
+
+    fn replaces_its_frame(&self, word: &str) -> bool {
+        self.profile_registry()
+            .facts()
+            .get(word)
+            .is_some_and(|spec| spec.traits.contains(tcl_registry::Traits::REPLACES_FRAME))
     }
 
     /// How a call of `head` ends where a procedure of the document answers it.

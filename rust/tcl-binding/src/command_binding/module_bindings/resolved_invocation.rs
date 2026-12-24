@@ -96,6 +96,12 @@ impl ResolvedBindingInvocation {
         spec.successful_layout(arguments).layout
     }
 
+    /// How many arguments the call passes, where expansion leaves that known.
+    #[must_use]
+    pub const fn exact_argument_count(&self) -> Option<usize> {
+        self.exact_argument_count
+    }
+
     #[must_use]
     pub fn literal_argument(&self, index: usize) -> Option<&str> {
         self.literal_arguments.get(index)?.as_deref()

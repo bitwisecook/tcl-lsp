@@ -85,6 +85,7 @@
 //! | `upvar 2 far f` | the caller's caller | widen (see below) |
 //! | `upvar $lvl a b` | unknown | widen |
 //! | `uplevel 1 $body` | the caller | opaque write **and** read |
+//! | `tailcall set x 1` | the caller, whose frame the command runs in | as `uplevel 1` |
 //! | `eval $body` | the callee's own frame | nothing — [`tcl_binding::dynamic_names`] owns it |
 //!
 //! A level the summary cannot place at the direct caller is widened to an
@@ -110,6 +111,7 @@ mod frame_commands;
 mod logical_frame_invocations;
 mod selected_frame_bodies;
 mod spelled_frame_body;
+mod tail_calls;
 
 use body_walk::collect_upvar_targets_inner;
 
@@ -220,6 +222,10 @@ pub struct UpvarInfo {
     /// structural bookkeeping, not a caller-side effect, so it stays out of
     /// [`Self::is_empty`].
     pub plain_calls: BTreeSet<String>,
+    /// The procedures of the module this one may leave its frame to
+    /// (`tailcall`): their caller is this procedure's caller. Bookkeeping for
+    /// the interprocedural closure, like [`Self::plain_calls`].
+    pub tail_calls: BTreeSet<tcl_binding::command_binding::ir::ProcedureId>,
     /// Each parameter whose value names a caller-frame variable
     /// ([`Self::param_targets`], [`Self::uplevel_param_writes`]) that has a
     /// default: the name a call omitting it binds it to, as Tcl decodes the

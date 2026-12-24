@@ -160,6 +160,34 @@ fn issue_3198_a_tailcalled_uplevel_reaches_the_callers_caller() {
     }
 }
 
+/// tclsh 8.6.18 and 9.0.5 print 7 for each: the command a `tailcall` names
+/// runs with the caller's frame as its own.
+#[test]
+fn issue_3198_a_tail_call_writes_its_callers_variables() {
+    for body in [
+        "proc q {} {tailcall set n 7}",
+        "proc q {} {tailcall {*}{set n 7}}",
+        "proc t {} {uplevel 1 {set n 7}}\nproc q {} {tailcall t}",
+        "proc t {v} {upvar 1 $v w; set w 7}\nproc q {} {tailcall t n}",
+        "proc t {} {tailcall set n 7}\nproc q {} {tailcall t}",
+    ] {
+        for dialect in ["tcl8.6", "tcl9.0"] {
+            let program = format!("{body}\nproc r {{}} {{set n 1; q; return $n}}\nlindex [r]\n");
+            let rewritten = optimised(dialect, &program);
+            assert!(rewritten.contains("return $n"), "{dialect}: {rewritten}");
+        }
+    }
+    for body in [
+        "proc q {} {tailcall string length abc}",
+        "proc t {} {return 5}\nproc q {} {tailcall t}",
+        "proc q {} {tailcall uplevel 1 {set n 7}}",
+    ] {
+        let program = format!("{body}\nproc r {{}} {{set n 1; q; return $n}}\nlindex [r]\n");
+        let rewritten = optimised("tcl8.6", &program);
+        assert!(rewritten.contains("return 1"), "{rewritten}");
+    }
+}
+
 /// tclsh prints `x` then 1.
 #[test]
 fn issue_3295_an_array_index_command_runs_before_later_reads() {

@@ -26,6 +26,7 @@ use super::frame_commands::{
 use super::logical_frame_invocations::record_logical_frame_invocation;
 use super::selected_frame_bodies::record_resolved_frame_body;
 use super::spelled_frame_body::settle_spelled_frame_body;
+use super::tail_calls::{record_tail_call, replaces_frame};
 use super::{FrameCommandContext, LogicalFrameScan, UpvarBindings, UpvarInfo};
 use std::collections::BTreeSet;
 use tcl_binding::command_binding::ir::{CommandTokens, ExecutionNamespace, Script, Statement};
@@ -355,6 +356,9 @@ fn walk_stmt(
                 // consulting the source head would drop a leading frame level
                 // or miss the effect entirely.
                 for invocation in bindings.resolve_statement(stmt, registry, namespace) {
+                    if replaces_frame(&invocation) {
+                        record_tail_call(&invocation, registry, bindings, namespace, info);
+                    }
                     let Some(spec) = invocation.facts.frame_effect else {
                         continue;
                     };

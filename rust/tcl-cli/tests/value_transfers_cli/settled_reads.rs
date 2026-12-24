@@ -353,3 +353,29 @@ fn w210_scripts_and_words_that_set_in_this_frame_2661_2656_2643() {
         ],
     );
 }
+
+#[test]
+fn w210_a_tail_call_sets_its_callers_variables_3198() {
+    check(
+        "8.6",
+        &[
+            (
+                "proc q {} {tailcall set x 7}\nproc r {} {q; return $x}\nr",
+                false,
+            ),
+            (
+                "proc t {v} {upvar 1 $v w; set w 7}\nproc q {} {tailcall t x}\n\
+                 proc r {} {q; return $x}\nr",
+                false,
+            ),
+        ],
+    );
+    // From 9.0 a `tailcall` may run a callback, so nothing is known unset.
+    let unset = ["set y 7", "string length abc"].map(|call| {
+        (
+            format!("proc q {{}} {{tailcall {call}}}\nproc r {{}} {{q; return $x}}\nr"),
+            true,
+        )
+    });
+    check_w210_on(&["8.6"], &at_x(unset.to_vec()));
+}

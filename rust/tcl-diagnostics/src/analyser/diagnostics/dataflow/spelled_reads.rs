@@ -223,6 +223,7 @@ pub(super) fn leaves_before_writing(
             return ending == Ending::Fails;
         }
         if registry.get(without_leading_colons(head)).is_none()
+            || traits.contains(Traits::REPLACES_FRAME)
             || words.iter().any(|word| word.contains('['))
         {
             return false;
@@ -347,6 +348,15 @@ impl CallShape {
         }
     }
 
+    /// The words of a call of `count` words in the order they run: a `for`
+    /// runs its next script after its body.
+    fn order(&self, count: usize) -> impl Iterator<Item = usize> + use<> {
+        let next = self.next.map(|next| next + 1);
+        (0..count)
+            .filter(move |word| next != Some(*word))
+            .chain(next)
+    }
+
     fn timing(&self, index: usize) -> Option<ClauseTiming> {
         let mut timings = self.timings.iter();
         timings
@@ -415,6 +425,9 @@ pub(super) enum Setting {
     ByName,
     /// In a script of the callee that spells it.
     Spelled,
+    /// Either way, in a command that takes over the callee's frame, which the
+    /// binding walk does not follow.
+    TailCall,
     No,
 }
 
@@ -436,12 +449,17 @@ pub(super) struct SpelledReads<'a> {
     /// Whether a shipped command given the name counts as a read of it, where
     /// the walk only vouches for a read found otherwise.
     vouches: bool,
-    /// Whether such a call, or a command in a template, set it.
+    /// Whether such a call in a script that is caught, or a command in a
+    /// template, set it.
     helped: bool,
+    /// How many scripts whose errors are caught the walk is in.
+    caught: u32,
     /// Where the walk first came to a read of the variable.
     seen_at: Option<u32>,
     /// Where it was first set, while it stays set.
     bound_at: Option<u32>,
+    /// The calls that define a procedure, whose body has its own variables.
+    definitions: Vec<Span>,
 }
 
 impl<'a> SpelledReads<'a> {
@@ -461,8 +479,10 @@ impl<'a> SpelledReads<'a> {
             sets_by_name: None,
             vouches: false,
             helped: false,
+            caught: 0,
             seen_at: None,
             bound_at: None,
+            definitions: Vec::new(),
         }
     }
 
@@ -501,7 +521,7 @@ impl<'a> SpelledReads<'a> {
         self.bound
     }
 
-    /// Whether a call that sets the variable by name, or a template, set it.
+    /// Whether a caught call that sets the variable by name, or a template, set it.
     pub(super) const fn was_helped(&self) -> bool {
         self.helped
     }
@@ -510,6 +530,10 @@ impl<'a> SpelledReads<'a> {
     pub(super) fn knows_nothing_before(&self, read: Span) -> bool {
         let known = [self.seen_at, self.bound_at].into_iter().flatten().min();
         known.is_none_or(|at| read.end() <= at)
+            && !self
+                .definitions
+                .iter()
+                .any(|call| call.start() <= read.start() && read.start() < call.end())
     }
 
     /// Where the command that leaves the outermost script ends.
@@ -529,6 +553,7 @@ impl<'a> SpelledReads<'a> {
         }
         for command in commands(script, self.config) {
             self.exit.command = false;
+            self.note_definition(&command, at);
             let read = self.in_command(&command, script, at, depth);
             if self.bound {
                 self.bound_at.get_or_insert(at + command.span.start());
@@ -607,17 +632,13 @@ impl<'a> SpelledReads<'a> {
         let words: Vec<&str> = args.iter().map(String::as_str).collect();
         let shape = self.shape(head, &words);
         let next = shape.next;
-        // A `for` runs its next script after its body.
-        let order = (0..command.argv.len())
-            .filter(|word| next.is_none_or(|next| next + 1 != *word))
-            .chain(next.map(|next| next + 1));
         // Whether the last condition shows the variable set, by its outcome.
         let (mut met, mut refused) = (false, false);
         // Whether every branch so far that goes on sets it, and whether the
         // last one is chosen where no other is.
         let (mut arms, mut conditional) = (None, true);
         let (mut passed, mut constants) = (false, Constants::default());
-        for word in order {
+        for word in shape.order(command.argv.len()) {
             let token = command.argv.get(word)?;
             let text = command.texts.get(word)?;
             let start = token.span.start() as usize;
@@ -646,7 +667,10 @@ impl<'a> SpelledReads<'a> {
                 self.bound |= if conditional { met } else { refused };
                 self.bound |= next == argument && passed;
                 self.bound |= shape.names_in(timing);
+                let caught = u32::from(timing == Some(ClauseTiming::Protected));
+                self.caught += caught;
                 let read = self.in_script(text, at + content, depth + 1);
+                self.caught -= caught;
                 match timing {
                     Some(ClauseTiming::Selected) => {
                         if !self.exit.script {
@@ -701,11 +725,10 @@ impl<'a> SpelledReads<'a> {
                 return read;
             }
         }
-        if let Some(arms) = arms {
-            self.bound = arms && (self.bound || refused || constants.chosen);
-        } else {
-            self.bound |= refused && !shape.scripts.is_empty();
-        }
+        self.bound = match arms {
+            Some(arms) => arms && (self.bound || refused || constants.chosen),
+            None => self.bound || (refused && !shape.scripts.is_empty()),
+        };
         self.bound |= shape.loops_over && shape.iterates == Some(true);
         self.names(command, &words, script, at)
     }
@@ -733,8 +756,27 @@ impl<'a> SpelledReads<'a> {
                 .contains(&index)
     }
 
+    fn note_definition(&mut self, command: &SegmentedCommand, at: u32) {
+        let words: Vec<&str> = command.texts.iter().map(String::as_str).collect();
+        if let Some((head, words)) = words.split_first()
+            && self.defines_a_procedure(head, words)
+        {
+            let (start, end) = (command.span.start(), command.span.end());
+            self.definitions.push(Span::new(at + start, at + end));
+        }
+    }
+
+    fn defines_a_procedure(&self, head: &str, words: &[&str]) -> bool {
+        self.registry
+            .call_traits(head, words)
+            .contains(Traits::DEFINES_PROCEDURE)
+    }
+
     /// The script words the call runs where it is, before it returns.
     fn scripts_in_frame(&self, head: &str, words: &[&str]) -> Vec<usize> {
+        if self.defines_a_procedure(head, words) {
+            return Vec::new();
+        }
         let mut scripts = self
             .registry
             .arg_indices_for_role(head, words, ArgRole::Body);
@@ -812,7 +854,8 @@ impl<'a> SpelledReads<'a> {
             });
             let naming = if listed { Naming::Listed } else { Naming::No };
             let setting = self.setting(head, naming);
-            self.helped |= setting == Setting::ByName;
+            self.helped |=
+                self.caught > 0 && setting == Setting::ByName || setting == Setting::TailCall;
             self.bound |= setting != Setting::No;
             return None;
         };
@@ -845,8 +888,9 @@ impl<'a> SpelledReads<'a> {
             .any(|index| named.contains(&index));
         let bound = self.bound;
         let shipped = self.registry.get(without_leading_colons(head)).is_some();
-        let helped = self.setting(head, Naming::Word) != Setting::No;
-        self.helped |= helped;
+        let setting = self.setting(head, Naming::Word);
+        let helped = setting != Setting::No;
+        self.helped |= self.caught > 0 && helped || setting == Setting::TailCall;
         self.bound |= writes || traits.contains(Traits::CREATES_SCOPE_ALIAS) || helped;
         let index = read.or_else(|| (self.vouches && shipped && !self.bound).then_some(first))?;
         (!bound && (!writes || read.is_some())).then(|| {
