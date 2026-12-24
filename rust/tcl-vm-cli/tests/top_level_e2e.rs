@@ -3118,3 +3118,103 @@ puts [lindex [split $errorInfo \n] 2]
         (expected, "", 0),
     );
 }
+
+/// `try` compiled where it stands: every completion code to its handler, a
+/// handler or `finally` that fails in its turn, and loop control through it.
+#[test]
+fn a_compiled_try_settles_each_completion() {
+    let script = r#"proc note {args} {puts $args; return $args}
+proc show {name args} {
+    set code [catch {uplevel 1 [list $name {*}$args]} m o]
+    if {[dict exists $o -during]} {set m [list $m [dict get $o -during -code]]}
+    puts [list $name {*}$args $code $m]
+}
+proc complete {how} {
+    try {
+        switch $how {
+            error {error boom} trap {throw {A B C} thrown} return {return -code return r}
+            seven {return -level 0 -code 7 s} default {note body}
+        }
+    } trap {A B} {m o} {
+        note trap $m [dict get $o -errorcode]
+    } on error m {
+        note error $m
+    } on 7 {} - on 8 m {
+        note seven [info exists m]
+    } on return {r o} {
+        note return $r [dict get $o -level]
+    } finally {
+        note finally
+    }
+}
+foreach how {ok error trap return seven} {show complete $how}
+proc unmatched {} {try {error a} on break {} {note no} on ok {} {note no}}
+proc raises {} {try {error a} on error {} {error b}}
+proc finally_raises {} {try {return kept} finally {error c}}
+proc handler_and_finally {} {try {error a} on error {} {error b} finally {error c}}
+proc finally_returns {} {try {error a} finally {return over}}
+proc nested {} {
+    try {
+        try {error in} finally {note inner}
+    } on error m {return "out $m"}
+}
+proc value {} {set r [try {note v} on ok x {list <$x>} finally {note f}]; return $r!}
+proc loops {} {
+    foreach i {1 2 3 4} {
+        try {if {$i == 2} continue; if {$i == 3} {error x}; note $i} on error {} break finally {note f$i}
+    }
+    return $i
+}
+proc renamed {} {
+    rename note was; proc note args {error gone}
+    try {note 1} on error m {set m} finally {rename note {}; rename was note}
+}
+foreach name {unmatched raises finally_raises handler_and_finally finally_returns nested value loops renamed} {show $name}
+"#;
+    let expected = "\
+body
+finally
+complete ok 0 body
+error boom
+finally
+complete error 0 {error boom}
+trap thrown {A B C}
+finally
+complete trap 0 {trap thrown {A B C}}
+return r 2
+finally
+complete return 0 {return r 2}
+seven 0
+finally
+complete seven 0 {seven 0}
+unmatched 1 a
+raises 1 {b 1}
+finally_raises 1 {c 0}
+handler_and_finally 1 {c 1}
+finally_returns 0 over
+inner
+nested 0 {out in}
+v
+f
+value 0 <v>!
+1
+f1
+f2
+f3
+loops 0 3
+renamed 0 gone
+";
+    assert_releases(&["8.6", "9.0", "9.1"], script, false, (expected, "", 0));
+}
+
+/// `-code return` completes normally one level further out.
+#[test]
+fn a_return_of_return_counts_a_level() {
+    let script = "proc p {args} {catch {return {*}$args r} m o; dict get $o -level}\n\
+                  puts [list [p -code return] [p -code 2 -level 0] [p -code return -level 3]]\n\
+                  proc inner {} {return -code return r}\n\
+                  proc outer {} {inner; return not}\n\
+                  puts [outer]\n";
+    let releases = ["8.5", "8.6", "9.0", "9.1"];
+    assert_releases(&releases, script, false, ("2 1 4\nr\n", "", 0));
+}

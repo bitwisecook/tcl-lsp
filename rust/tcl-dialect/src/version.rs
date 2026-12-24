@@ -1212,6 +1212,14 @@ impl TclVersion {
         !matches!(self, Self::V8_4 | Self::V8_5)
     }
 
+    /// Does this release send a jump straight to where a jump at its target
+    /// goes? From 8.6, `TclOptimizeBytecode` runs `AdvanceJumps`
+    /// (`generic/tclOptimize.c`). 8.4 and 8.5 have no such pass.
+    #[must_use]
+    pub const fn advances_jumps(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
     /// Does this release **definitely** satisfy any of `requirements` — the
     /// answer `package vsatisfies [package provide Tcl] REQ ?REQ …?` gives on
     /// every build of the release line?

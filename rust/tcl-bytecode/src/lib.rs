@@ -400,6 +400,17 @@ pub enum Op {
     PUSH_RETURN_OPTS,
     RETURN_STK,
     REVERSE,
+    /// Tcl 9.1's `swap`: exchange the top two items.
+    SWAP,
+    /// Tcl 9.1's `dictPut`: replace `dict key value` on the stack by the
+    /// dictionary with that entry.
+    DICT_PUT,
+    /// Tcl 9.1's `errorPrefixEq <n>`: whether the two lists on the stack agree
+    /// in their first `n` elements, a missing one read as empty.
+    ERROR_PREFIX_EQ,
+    /// Tcl 9.1's `jumpTableNum`: pop an integer and jump to its entry of
+    /// [`Instruction::jump_table`], or fall through when it has none.
+    JUMP_TABLE_NUM,
     NUMERIC_TYPE,
     TRY_CVT_TO_BOOLEAN,
     STR_CLASS,
@@ -779,6 +790,10 @@ impl Op {
             Self::VARIABLE => "variable",
             Self::OVER => "over",
             Self::REVERSE => "reverse",
+            Self::SWAP => "swap",
+            Self::DICT_PUT => "dictPut",
+            Self::ERROR_PREFIX_EQ => "errorPrefixEq",
+            Self::JUMP_TABLE_NUM => "jumpTableNum",
             Self::PUSH_RETURN_OPTS => "pushReturnOpts",
             Self::SYNTAX => "syntax",
             // Every other opcode is routed into a family helper above; the
@@ -903,6 +918,8 @@ impl Op {
                 | Self::RETURN_CODE_BRANCH
                 | Self::PUSH_RETURN_OPTS
                 | Self::RETURN_STK
+                | Self::SWAP
+                | Self::DICT_PUT
                 | Self::FOREACH_STEP
                 | Self::FOREACH_END
                 | Self::LMAP_COLLECT
@@ -1100,6 +1117,8 @@ impl Op {
             | Self::DICT_NEXT
             | Self::DICT_RECOMBINE_IMM
             | Self::JUMP_TABLE
+            | Self::JUMP_TABLE_NUM
+            | Self::ERROR_PREFIX_EQ
             | Self::LAPPEND_LIST
             | Self::APPEND_SCALAR4
             | Self::LAPPEND_SCALAR4
@@ -1335,7 +1354,8 @@ pub struct Instruction {
     pub comment: String,
     /// Byte offset (filled by the layout pass; -1 before layout).
     pub offset: i32,
-    /// Pattern → label map for `JUMP_TABLE` only.
+    /// Pattern → label map for `JUMP_TABLE`, completion code → label for
+    /// `JUMP_TABLE_NUM`.
     pub jump_table: Option<HashMap<String, String>>,
     /// Prevent push-pop folding (jump target result).
     pub no_fold: bool,
@@ -2347,6 +2367,12 @@ mod tests {
                 }
                 Op::RETURN_STK => (Op::RETURN_STK.mnemonic(), Op::RETURN_STK.size()),
                 Op::REVERSE => (Op::REVERSE.mnemonic(), Op::REVERSE.size()),
+                Op::SWAP => (Op::SWAP.mnemonic(), Op::SWAP.size()),
+                Op::DICT_PUT => (Op::DICT_PUT.mnemonic(), Op::DICT_PUT.size()),
+                Op::ERROR_PREFIX_EQ => {
+                    (Op::ERROR_PREFIX_EQ.mnemonic(), Op::ERROR_PREFIX_EQ.size())
+                }
+                Op::JUMP_TABLE_NUM => (Op::JUMP_TABLE_NUM.mnemonic(), Op::JUMP_TABLE_NUM.size()),
                 Op::NUMERIC_TYPE => (Op::NUMERIC_TYPE.mnemonic(), Op::NUMERIC_TYPE.size()),
                 Op::TRY_CVT_TO_BOOLEAN => (
                     Op::TRY_CVT_TO_BOOLEAN.mnemonic(),
@@ -2573,6 +2599,10 @@ mod tests {
             Op::PUSH_RETURN_OPTS,
             Op::RETURN_STK,
             Op::REVERSE,
+            Op::SWAP,
+            Op::DICT_PUT,
+            Op::ERROR_PREFIX_EQ,
+            Op::JUMP_TABLE_NUM,
             Op::NUMERIC_TYPE,
             Op::TRY_CVT_TO_BOOLEAN,
             Op::STR_CLASS,

@@ -73,7 +73,7 @@ impl CodegenCtx<'_> {
         // `if` arm (the arm already took back the statement pop).
         if n >= 4
             && self.instructions[n - 4].op == Op::REVERSE
-            && self.instructions[n - 3].op != Op::POP
+            && !matches!(self.instructions[n - 3].op, Op::POP | Op::RETURN_STK)
         {
             return;
         }

@@ -22,7 +22,7 @@
 //! - `src/codegen/backend.rs` — the agnostic `Backend` trait + the
 //!   `BytecodeBackend` impl (0% before).
 //! - `src/codegen/control_flow.rs` — catch/try lowering: `emit_catch_*`,
-//!   `emit_try_on_error_inline`, `emit_try_finally_inline`,
+//!   `emit_try_inline`, `emit_try_finally_inline`,
 //!   `detect_const_expr_error`.
 //! - `src/codegen/cmd_subst.rs` — command substitutions in every position
 //!   (arg / expr / nested `[a [b]]` / condition / list),
@@ -38,7 +38,7 @@
 //! `codegen_function`), this suite drives codegen **through the `Backend`
 //! trait** — `BytecodeBackend::lower_module` / `lower_function` — which is what
 //! exercises `backend.rs`. A handful of the deepest lowering helpers
-//! (`emit_try_on_error_inline`, `try_list_expand_concat`,
+//! (`try_list_expand_concat`,
 //! `try_inline_list_with_break_continue`) are also driven directly on a
 //! hand-built `CodegenCtx` so the branch is hit even where the surface-syntax
 //! path that reaches it is narrow.
@@ -615,13 +615,12 @@ fn try_finally_in_loop_still_lowers() {
     );
 }
 
-// control_flow.rs — try/on error inline (emit_try_on_error_inline)
+// control_flow.rs — try/on error inline (emit_try_inline)
 
 #[test]
 fn try_on_error_inside_catch_full_dispatch() {
     // `try {…} on error {m} {…}` nested inside a `[catch {…}]` body in a proc
-    // reaches emit_try_on_error_inline (the only surface path to it). That
-    // lowering: two extra beginCatch4 ranges (try body + handler body), a
+    // reaches emit_try_inline. That lowering: two extra beginCatch4 ranges (try body + handler body), a
     // code==1 dispatch (jumpFalse4), a `-during` dict-set merge, and a
     // returnStk re-raise.
     let fa = proc_via_backend(
@@ -665,82 +664,6 @@ fn try_on_tcl_numeric_error_spellings_use_the_typed_registry_selector() {
             "{selector:?} must use the typed error-code dispatch: {ops:?}"
         );
     }
-}
-
-#[test]
-fn try_on_error_inline_direct() {
-    // Drive emit_try_on_error_inline directly so the branch is exercised with a
-    // minimal, deterministic input. Asserts the full sequence shape.
-    let reg = registry();
-    let mut ctx = ctx_with_params(&reg, &[]);
-    let normal = ctx.fresh_label("normal");
-    ctx.emit_try_on_error_inline(
-        "try",
-        &[
-            ("expr {1/0}".into(), true),
-            ("on".into(), false),
-            ("error".into(), false),
-            ("msg".into(), false),
-            ("set z 1".into(), true),
-        ],
-        &normal,
-    );
-    ctx.place_label(&normal);
-    let ops = ctx_ops(&ctx);
-    assert_eq!(
-        count(&ops, Op::BEGIN_CATCH4),
-        2,
-        "try-body + handler-body ranges: {ops:?}"
-    );
-    assert_eq!(
-        count(&ops, Op::END_CATCH),
-        4,
-        "two normal exits + two handler entries"
-    );
-    assert!(ops.contains(&Op::JUMP_FALSE4), "code==1 dispatch");
-    assert!(ops.contains(&Op::DICT_SET), "-during merge");
-    assert_eq!(
-        count(&ops, Op::RETURN_STK),
-        2,
-        "matched-cleanup + no-match re-raise"
-    );
-    // The handler variable `msg` and the two `#tempN` slots are interned.
-    let lvt = ctx.lvt.entries();
-    assert!(lvt.iter().any(|v| v == "msg"), "handler var slot: {lvt:?}");
-    assert!(
-        lvt.iter().any(|v| v.starts_with("#temp")),
-        "temp opts/result slots: {lvt:?}"
-    );
-}
-
-#[test]
-fn try_on_error_handler_var_is_first_slot() {
-    // emit_try_on_error_inline interns the handler variable before the temps —
-    // it must land in the LVT ahead of the `#tempN` scratch slots.
-    let reg = registry();
-    let mut ctx = ctx_with_params(&reg, &[]);
-    let normal = ctx.fresh_label("normal");
-    ctx.emit_try_on_error_inline(
-        "try",
-        &[
-            ("list 1 2".into(), true),
-            ("on".into(), false),
-            ("error".into(), false),
-            ("errVar".into(), false),
-            ("set z 1".into(), true),
-        ],
-        &normal,
-    );
-    let lvt = ctx.lvt.entries();
-    let err_idx = lvt
-        .iter()
-        .position(|v| v == "errVar")
-        .expect("errVar in LVT");
-    let temp_idx = lvt
-        .iter()
-        .position(|v| v.starts_with("#temp"))
-        .expect("temp in LVT");
-    assert!(err_idx < temp_idx, "handler var precedes temps: {lvt:?}");
 }
 
 // cmd_subst.rs — command substitutions in various positions

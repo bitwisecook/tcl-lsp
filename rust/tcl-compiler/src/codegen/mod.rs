@@ -41,6 +41,7 @@ pub mod helpers;
 pub mod peephole;
 pub mod statements;
 pub mod structured;
+mod try_command;
 pub mod values;
 pub mod wasm;
 
@@ -207,6 +208,9 @@ pub struct CodegenCtx<'r> {
     pub(crate) inline_loops: Vec<InlineLoop>,
     /// Catch nesting depth for `beginCatch4` operand.
     pub catch_depth: u32,
+    /// Lines between the enclosing command's start and that of the script
+    /// command being emitted inline in it.
+    pub(crate) inline_line: u32,
     /// Whether a generic invoke (`invokeStk1`) has been seen.
     pub seen_generic_invoke: bool,
     /// Whether a generic invoke was actually used (for peephole).
@@ -368,6 +372,7 @@ impl<'r> CodegenCtx<'r> {
             in_catch_range: false,
             inline_loops: Vec::new(),
             catch_depth: 0,
+            inline_line: 0,
             seen_generic_invoke: false,
             used_generic_invoke: false,
             used_inline_cmd_subst: false,
@@ -697,36 +702,6 @@ impl<'r> CodegenCtx<'r> {
             self.command_binding_identity(cmd, resolved.stamp_identity(self.registry, stamp));
         let claim = crate::site_claims::builtin_alias_claim(self.registry, resolved, &binding);
         SiteBinding { binding, claim }
-    }
-
-    /// Resolve a registry-described lowering specialisation for an inline
-    /// emitter which operates below the normal IR lowering boundary.
-    ///
-    /// The returned identity is the dependency the caller must retain if it
-    /// consumes the command head. Keeping the proof and its identity together
-    /// prevents ad-hoc nested-body emitters from specialising on a raw command
-    /// name without participating in runtime command-table revalidation.
-    pub(crate) fn inline_lowering_hook(
-        &self,
-        command: &str,
-        args: &[&str],
-    ) -> Option<(
-        tcl_registry::hooks::LoweringHookId,
-        tcl_runtime_api::CommandBindingIdentity,
-    )> {
-        if self.plain_command_dispatch || !self.trusts_builtin(command) {
-            return None;
-        }
-        let resolved =
-            self.registry
-                .resolve_call(command, args, self.registry.own_surface_query())?;
-        if resolved.spec.name != command {
-            return None;
-        }
-        Some((
-            resolved.lowering_hook?,
-            self.command_binding_identity(command, resolved.spec.name),
-        ))
     }
 
     /// Clear source ownership before emitting compiler-generated block
@@ -1071,7 +1046,7 @@ impl<'r> CodegenCtx<'r> {
         }
     }
 
-    fn command_span_text(&self) -> String {
+    pub(crate) fn command_span_text(&self) -> String {
         if self.current_span_is_command {
             self.span_text()
         } else {

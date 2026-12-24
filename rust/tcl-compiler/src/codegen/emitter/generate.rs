@@ -35,7 +35,7 @@ use crate::ir::Procedure as IrProcedure;
 use crate::ir::Statement;
 
 use super::super::CodegenCtx;
-use super::super::layout::{optimise_jumps, resolve_layout};
+use super::super::layout::{advance_jumps, optimise_jumps, resolve_layout};
 use super::super::{FunctionAsm, Op, Operand, SourceCommandBoundary};
 use super::loop_blocks::{ComplexForeach, ForeachInfo, detect_complex_foreach, detect_foreach};
 use super::ordering::{
@@ -1093,6 +1093,10 @@ fn finalize_function(
         10,
         encoding,
     );
+    if ctx.vm_release().advances_jumps() {
+        advance_jumps(&mut ctx.instructions, &mut ctx.label_positions, encoding);
+    }
+    number_compile_env_tables(ctx, block_order, loop_ctx);
     let labels = resolve_layout(&mut ctx.instructions, &ctx.label_positions, encoding);
 
     // Loop-target table: each loop-body instruction → its loop's break/continue
@@ -1497,6 +1501,72 @@ impl<'c> BodyTree<'c> {
     fn block_evaluated_directly(&self, ctx: &CodegenCtx, block: crate::cfg::BlockId) -> bool {
         self.innermost(block)
             .is_some_and(|index| self.evaluated_directly(ctx, index))
+    }
+}
+
+/// Give each instruction that names an exception range or a piece of
+/// auxiliary data the index C's compiler gives it: the order the constructs
+/// open in, a loop taking a range at its body and a `for` one at its step.
+fn number_compile_env_tables(
+    ctx: &mut CodegenCtx,
+    block_order: &[String],
+    loop_ctx: &LoopContext,
+) {
+    let mut bodies: HashMap<&str, usize> = HashMap::new();
+    let mut steps: HashSet<&str> = HashSet::new();
+    for block in block_order {
+        let (Some(&start), Some((next, exit))) =
+            (ctx.label_positions.get(block), loop_ctx.get(block))
+        else {
+            continue;
+        };
+        steps.extend(next.as_deref().filter(|label| label.starts_with("for_step_")));
+        let first = bodies.entry(exit).or_insert(start);
+        *first = start.min(*first);
+    }
+    let labels = steps
+        .into_iter()
+        .chain(ctx.inline_loops.iter().map(|inline| inline.body.as_str()));
+    let mut loop_ranges: HashMap<usize, i32> = HashMap::new();
+    for start in bodies
+        .into_values()
+        .chain(labels.filter_map(|label| ctx.label_positions.get(label).copied()))
+    {
+        *loop_ranges.entry(start).or_default() += 1;
+    }
+
+    // A range opened again for the same handler keeps its index.
+    let mut opened: HashMap<String, i32> = HashMap::new();
+    let (mut range, mut aux) = (0, 0);
+    let mut open_updates = Vec::new();
+    for (index, instruction) in ctx.instructions.iter_mut().enumerate() {
+        range += loop_ranges.get(&index).copied().unwrap_or(0);
+        match instruction.op {
+            Op::BEGIN_CATCH4 => {
+                let index = match &instruction.catch_target {
+                    Some(target) => *opened.entry(target.clone()).or_insert(range),
+                    None => range,
+                };
+                instruction.operands[0] = Operand::Imm(index);
+                range += i32::from(index == range);
+            }
+            Op::FOREACH_START | Op::JUMP_TABLE | Op::JUMP_TABLE_NUM => {
+                instruction.operands[0] = Operand::Imm(aux);
+                aux += 1;
+            }
+            Op::DICT_UPDATE_START => {
+                instruction.operands[1] = Operand::Imm(aux);
+                // `dictUpdateEnd` closes it on the normal and the caught path.
+                open_updates.extend([aux, aux]);
+                aux += 1;
+            }
+            Op::DICT_UPDATE_END => {
+                if let Some(update) = open_updates.pop() {
+                    instruction.operands[1] = Operand::Imm(update);
+                }
+            }
+            _ => {}
+        }
     }
 }
 

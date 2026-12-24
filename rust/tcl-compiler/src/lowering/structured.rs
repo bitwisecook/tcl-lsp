@@ -876,10 +876,9 @@ impl Lowerer<'_> {
     /// [`HandlerMatch`], and the clause that runs whatever the outcome is
     /// `finally`. Keywords and the `-` marker are the plan's.
     pub(super) fn lower_try(&mut self, seg: &SegmentedCommand, namespace: &str) -> Statement {
-        // The bytecode/VM compile path lowers `try` to a runtime-command barrier:
-        // the backend has no exception-range support, so a structured `try` can't
-        // be compiled correctly (its handler/finally clauses would be dropped).
-        // Analysis callers keep the structured form below. See `CompileTarget`.
+        // Bytecode keeps the command whole: `codegen::try_command` compiles it
+        // in one block, or leaves it to the runtime. Analysis callers keep the
+        // structured form below. See `CompileTarget`.
         if self.target.is_bytecode() {
             return self.barrier(seg, "try");
         }

@@ -1628,6 +1628,12 @@ impl CodegenCtx<'_> {
                 }
             }
             InlineCodegenHookId::Regexp if self.try_emit_compiled_regexp(&inline_args) => {}
+            InlineCodegenHookId::Try => {
+                let text = self.command_span_text();
+                if !self.emit_try_inline(cmd, &text, &inline_args) {
+                    return false;
+                }
+            }
             hook if self.try_emit_string_subcommand(hook, &inline_args) => {}
             InlineCodegenHookId::Lreplace
                 if self.try_emit_compiled_index_command(cmd, &inline_args) => {}
@@ -1906,6 +1912,9 @@ impl CodegenCtx<'_> {
                 let result_var = args.get(1).map(|(s, _)| s.as_str());
                 let options_var = args.get(2).map(|(s, _)| s.as_str());
                 self.emit_catch_inline(body_text, result_var, options_var);
+            }
+            Some((InlineCodegenHookId::Try, _)) if self.emit_try_inline(cmd, text, args) => {
+                self.used_inline_cmd_subst = true;
             }
             _ => {
                 self.used_inline_cmd_subst = false;

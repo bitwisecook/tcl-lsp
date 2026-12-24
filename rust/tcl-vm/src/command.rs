@@ -1563,6 +1563,8 @@ fn return_option_error(
 }
 
 /// The merged `-code` and `-level` words, each validated as C does.
+/// `-code return` is a normal completion one level further out
+/// (`TclMergeReturnOptions`).
 fn return_code_and_level(
     code_word: Option<&Value>,
     level_word: Option<&Value>,
@@ -1570,7 +1572,11 @@ fn return_code_and_level(
 ) -> Result<(Code, i64), Completion<Value>> {
     let code = code_word.map_or(Ok(Code::Ok), |word| parse_code(word, release))?;
     let level = level_word.map_or(Ok(1), |word| parse_return_level(word, release))?;
-    Ok((code, level))
+    Ok(if code == Code::Return {
+        (Code::Ok, level + 1)
+    } else {
+        (code, level)
+    })
 }
 
 /// Read a `return -level` word: a C `int` that is not negative.
