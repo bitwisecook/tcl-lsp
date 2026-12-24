@@ -221,16 +221,32 @@ pub enum BinaryFormats {
     /// Tcl 8.5 on: adds `t n m r R q Q` and the `u` suffix (TIP 129, 275).
     #[default]
     Tcl85,
+    /// Tcl 9.0 on: `binary scan` adds `C`, and a single-precision field packs
+    /// a number no single holds as an infinity.
+    Tcl90,
 }
 
 impl BinaryFormats {
-    /// Whether `letter` is a field of this grammar.
+    /// Whether `letter` is a field of `binary scan`.
     #[must_use]
-    pub const fn accepts(self, letter: u8) -> bool {
+    pub const fn scans(self, letter: u8) -> bool {
+        self.packs(letter) || (letter == b'C' && matches!(self, Self::Tcl90))
+    }
+
+    /// Whether a number beyond the largest single packs as an infinity rather
+    /// than as that largest one.
+    #[must_use]
+    pub const fn overflows_to_infinity(self) -> bool {
+        matches!(self, Self::Tcl90)
+    }
+
+    /// Whether `letter` is a field of `binary format`.
+    #[must_use]
+    pub const fn packs(self, letter: u8) -> bool {
         match letter {
             b'a' | b'A' | b'b' | b'B' | b'h' | b'H' | b'c' | b's' | b'S' | b'i' | b'I' | b'w'
             | b'W' | b'f' | b'd' | b'x' | b'X' | b'@' => true,
-            b't' | b'n' | b'm' | b'r' | b'R' | b'q' | b'Q' => matches!(self, Self::Tcl85),
+            b't' | b'n' | b'm' | b'r' | b'R' | b'q' | b'Q' => !matches!(self, Self::Tcl84),
             _ => false,
         }
     }
@@ -238,7 +254,7 @@ impl BinaryFormats {
     /// Whether a `u` after an integer field selects an unsigned reading.
     #[must_use]
     pub const fn has_unsigned_suffix(self) -> bool {
-        matches!(self, Self::Tcl85)
+        !matches!(self, Self::Tcl84)
     }
 }
 

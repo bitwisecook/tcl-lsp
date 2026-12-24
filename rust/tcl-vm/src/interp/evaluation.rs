@@ -350,15 +350,13 @@ impl Vm {
         {
             return Ok(String::from_utf8_lossy(bytes).into_owned());
         }
-        tcl_cmd_core::channel::decode_script_file(
-            path.as_bytes(),
-            bytes,
-            tcl_platform::SystemEncoding::Utf8,
-            self.runtime_version(),
-        )
+        let version = self.runtime_version();
+        let encoding =
+            tcl_cmd_core::channel::main_script_encoding(self.default_system_encoding(), version);
+        tcl_cmd_core::channel::decode_script_file(path.as_bytes(), bytes, encoding, version)
     }
 
-    /// The text of `bytes` of UTF-8 script input as the emulated release's
+    /// The text of `bytes` of script input as the emulated release's
     /// shell reads its standard input.
     #[must_use]
     pub fn script_input_text(&self, bytes: &[u8]) -> String {
@@ -369,7 +367,11 @@ impl Vm {
         {
             return String::from_utf8_lossy(bytes).into_owned();
         }
-        tcl_cmd_core::channel::decode_script_input(bytes, self.runtime_version())
+        tcl_cmd_core::channel::decode_script_input(
+            bytes,
+            self.default_system_encoding(),
+            self.runtime_version(),
+        )
     }
 
     /// Run a script file's contents as C's `Tcl_FSEvalFileEx` does: a

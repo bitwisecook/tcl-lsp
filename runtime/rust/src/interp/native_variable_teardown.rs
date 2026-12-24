@@ -71,7 +71,7 @@ impl Interp {
         // unsets the host variable (C's `EnvTraceProc`); the whole array's
         // leaves the host alone.
         if access.match_elem.is_some() && access.whole_array && self.env_trace_reaches(home) {
-            self.run_env_trace(access.match_elem.as_deref(), b"unset", true);
+            self.run_env_trace(access.match_elem.as_deref(), b"unset", Some(b"env"));
             if self.check_entered_native_operation().is_err() {
                 return;
             }

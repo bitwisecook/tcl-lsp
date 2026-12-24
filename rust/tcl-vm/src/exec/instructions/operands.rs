@@ -299,7 +299,7 @@ pub(super) fn irule(vm: &mut Vm, f: &mut Frame, op: BinOp) -> Result<(), Complet
 /// else `TCL_NUMBER_WIDE` (2); a bignum within `±UWIDE_MAX` is wide too.
 pub(super) fn native_numeric_type(text: &str, version: tcl_dialect::TclVersion) -> i64 {
     use tcl_syntax::number::{Number, ParseFlags, parse_whole_with};
-    let parsed = parse_whole_with(text.trim(), ParseFlags::for_syntax(version.number_syntax()));
+    let parsed = parse_whole_with(text, ParseFlags::for_syntax(version.number_syntax()));
     let refined = version < tcl_dialect::TclVersion::V9_0;
     match parsed {
         Some(Number::Int(value)) if refined => {

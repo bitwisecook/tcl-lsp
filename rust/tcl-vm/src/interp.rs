@@ -311,6 +311,7 @@ pub struct Vm {
     pub(crate) standard_channels: RefCell<tcl_cmd_core::channel::StandardChannelConfigs>,
     /// Whether the last read of `stdin` met the end of its input (`eof stdin`).
     pub(crate) stdin_eof: bool,
+    pub(crate) stdin_input: tcl_cmd_core::channel::InputState,
     /// Mutable `encoding system` state shared by the interpreter tree. The
     /// host supplies its initial value; changing it affects only channels
     /// opened afterwards.
@@ -1149,6 +1150,8 @@ pub struct InterpState {
     /// The script library [`Vm::init_library`] sourced here, which a trusted
     /// child runs too, as C's `CreateChild` `Tcl_Init` does.
     initialised_library: Option<Value>,
+    /// The host's `TCL_LIBRARY` as that library was sourced.
+    library_environment: Option<String>,
     /// The world this interpreter is pinned to ([`Vm::pin_context`]), the
     /// registry generation it holds, and the identity those state together
     /// with the pack facts above — what a compiled unit's manifest is

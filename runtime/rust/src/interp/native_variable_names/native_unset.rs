@@ -362,11 +362,22 @@ impl Interp {
                 Ok(selected) => selected,
                 Err(error) => return Ok(Verdict::Receiver(error)),
             };
+            // An element the array does not hold runs no traces. One that only
+            // its own traces keep there is still held.
+            let held = existed
+                || capture.element.as_deref().is_none_or(|element| {
+                    let cell = self.variable_trace_scope(&capture.home, Some(element));
+                    self.traces
+                        .borrow()
+                        .traces
+                        .iter()
+                        .any(|trace| cell.owns_registration(trace))
+                });
             // Tcl's dummy Var keeps the actual transferred old owner through
             // its unset callbacks. This carrier adds no native reference.
             let traced = (|| -> Result<(), Code> {
                 current(self).map_err(|first| self.refuse_native_execution(first))?;
-                if observes {
+                if observes && held {
                     self.fire_selected_unset_callbacks(
                         &capture.home,
                         &capture.root,

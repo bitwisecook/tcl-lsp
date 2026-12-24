@@ -146,14 +146,74 @@ pub fn uu_encode(data: &[u8], maxlen: usize, wrap: &[u8]) -> Vec<u8> {
             let b1 = u32::from(*chunk.get(1).unwrap_or(&0));
             let b2 = u32::from(*chunk.get(2).unwrap_or(&0));
             let n = (b0 << 16) | (b1 << 8) | b2;
-            out.push(uc((n >> 18) as u8 & 63));
-            out.push(uc((n >> 12) as u8 & 63));
-            out.push(uc((n >> 6) as u8 & 63));
-            out.push(uc(n as u8 & 63));
+            // A short group has only the characters its bits reach.
+            for shift in [18, 12, 6, 0].into_iter().take(chunk.len() + 1) {
+                out.push(uc((n >> shift) as u8 & 63));
+            }
         }
         out.extend_from_slice(wrap);
     }
     out
+}
+
+/// The options of the wrapping encoders.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EncodeOption {
+    /// `-maxlen`
+    MaxLength,
+    /// `-wrapchar`
+    Wrap,
+}
+
+impl EncodeOption {
+    /// The option `word` spells in full.
+    ///
+    /// # Errors
+    /// C's `bad option` for any other word.
+    pub fn parse(word: &[u8]) -> Result<Self, CmdError> {
+        const TABLE: crate::prefix::OptionTable<'static> =
+            crate::prefix::OptionTable::exact_only("option", &["-maxlen", "-wrapchar"]);
+        TABLE
+            .index_of_cmd(word)
+            .map(|index| [Self::MaxLength, Self::Wrap][index])
+    }
+}
+
+/// The refusal of an encoder's `-maxlen`.
+#[must_use]
+pub fn line_length_refusal() -> CmdError {
+    CmdError::with_error_code("line length out of range", "TCL BINARY ENCODE LINE_LENGTH")
+}
+
+/// The line length of `binary encode uuencode -maxlen length`.
+///
+/// # Errors
+/// A line must hold a group and fit the count that starts it.
+pub fn uu_line_length(length: i64) -> Result<usize, CmdError> {
+    match usize::try_from(length) {
+        Ok(length @ 5..=85) => Ok(length),
+        _ => Err(line_length_refusal()),
+    }
+}
+
+/// Check `wrap`, the `-wrapchar` of `binary encode uuencode`: white space that
+/// a decoder skips. Before 9.0 nothing after its first newline is looked at.
+///
+/// # Errors
+/// Any other text would be read as data.
+pub fn check_uu_wrap(wrap: &[u8], version: tcl_dialect::TclVersion) -> Result<(), CmdError> {
+    let rest = wrap
+        .iter()
+        .position(|byte| !matches!(byte, b'\t' | 0x0b | 0x0c | b'\r'))
+        .map_or(&[][..], |at| &wrap[at..]);
+    match rest {
+        [] | [b'\n'] => Ok(()),
+        [b'\n', ..] if version < tcl_dialect::TclVersion::V9_0 => Ok(()),
+        _ => Err(CmdError::with_error_code(
+            "invalid wrapchar; will defeat decoding",
+            "TCL BINARY ENCODE WRAPCHAR",
+        )),
+    }
 }
 
 // decode
@@ -475,6 +535,7 @@ pub fn is_specifier(letter: u8) -> bool {
             | b'x'
             | b'X'
             | b'@'
+            | b'C'
     )
 }
 
@@ -488,11 +549,14 @@ use tcl_dialect::model::{SpecSurface, surface_admits};
 /// format` and `binary scan`, which share `GetFormatSpec`. Keep the
 /// floor with the binary owner so no consumer re-derives it; this is
 /// the field-letter sibling of [`signedness_available`], which gates
-/// the `u` suffix.
+/// the `u` suffix. `C` is a `binary scan` field from Tcl 9.
 #[must_use]
 pub fn specifier_min_version(letter: u8) -> Option<tcl_dialect::TclVersion> {
-    matches!(letter, b't' | b'n' | b'm' | b'r' | b'R' | b'q' | b'Q')
-        .then_some(tcl_dialect::TclVersion::V8_5)
+    match letter {
+        b't' | b'n' | b'm' | b'r' | b'R' | b'q' | b'Q' => Some(tcl_dialect::TclVersion::V8_5),
+        b'C' => Some(tcl_dialect::TclVersion::V9_0),
+        _ => None,
+    }
 }
 
 /// Whether a `binary scan` field stores a value in the next variable; the
@@ -524,7 +588,14 @@ pub fn signed_scan_width(field: &Specifier) -> Option<u32> {
 #[must_use]
 pub fn specifier_available(letter: u8, profile: &tcl_dialect::DialectProfile) -> bool {
     is_specifier(letter)
-        && (specifier_min_version(letter).is_none() || signedness_available(profile))
+        && match specifier_min_version(letter) {
+            None => true,
+            Some(tcl_dialect::TclVersion::V9_0) => {
+                profile.runtime_base.is_some()
+                    && surface_admits(SpecSurface::TCL90_PLUS, Some(&profile.surface_query()))
+            }
+            Some(_) => signedness_available(profile),
+        }
 }
 
 /// Complete fields for a resolved format. A skipped invalid byte, unavailable
@@ -703,11 +774,29 @@ fn int_bytes(v: i64, size: usize, end: End) -> Vec<u8> {
     b
 }
 
-/// `v` as an IEEE-754 float of `size` bytes in `end` order.
+/// One floating field's value, a NaN included.
+fn floating_operand<O: FormatValueOps>(ops: &mut O, value: &O::Value) -> Result<f64, CmdError> {
+    match ops.binary_format_double(value) {
+        Ok(number) => Ok(number),
+        Err(error) => ops.binary_format_nan(value)?.ok_or(error),
+    }
+}
+
+/// `v` as an IEEE-754 float of `size` bytes in `end` order. What no single
+/// holds becomes the largest one, but from Tcl 9 only where it rounds to that.
 #[allow(clippy::cast_possible_truncation)] // f64 → f32 narrowing is the `f`/`r` field semantics
-fn float_bytes(v: f64, size: usize, end: End) -> Vec<u8> {
+fn float_bytes(v: f64, size: usize, end: End, formats: tcl_dialect::BinaryFormats) -> Vec<u8> {
     let mut b = if size == 4 {
-        (v as f32).to_le_bytes().to_vec()
+        let largest = f64::from(f32::MAX);
+        let half_step = 2f64.powi(f32::MAX_EXP - f32::MANTISSA_DIGITS.cast_signed() - 1);
+        let single = if v.abs() > largest
+            && !(formats.overflows_to_infinity() && v.abs() > largest + half_step)
+        {
+            f32::MAX.copysign(v as f32)
+        } else {
+            v as f32
+        };
+        single.to_le_bytes().to_vec()
     } else {
         v.to_le_bytes().to_vec()
     };
@@ -756,9 +845,9 @@ fn pack_hex(s: &[u8], n: usize, high_first: bool) -> Result<Vec<u8>, CmdError> {
 
 /// The error for a non-integer count-less integer field value: C reports a
 /// multi-element value as `a list`, a single bad token verbatim.
-fn int_value_error(arg: &[u8]) -> CmdError {
+pub(crate) fn int_value_error(arg: &[u8]) -> CmdError {
     let text = String::from_utf8_lossy(arg);
-    if split_list(&text).is_ok_and(|e| e.len() != 1) {
+    if split_list(&text).is_ok_and(|e| e.len() > 1) {
         CmdError::with_error_code("expected integer but got a list", "TCL VALUE NUMBER")
     } else {
         CmdError::with_error_code(
@@ -779,10 +868,14 @@ fn expected_string(kind: &str, arg: &[u8]) -> CmdError {
 
 /// Take the next argument (each `args` element is one argument's byte rep),
 /// erroring when the format string demands more than were supplied.
-fn next_arg<'a, V>(args: &'a [V], ai: &mut usize) -> Result<&'a V, CmdError> {
-    let a = args.get(*ai).ok_or_else(|| {
-        CmdError::new("not enough arguments for all format specifiers".to_string())
-    })?;
+fn next_arg<'a, V>(
+    args: &'a [V],
+    ai: &mut usize,
+    refuse: &mut dyn FnMut(FieldRefusal<'_>) -> CmdError,
+) -> Result<&'a V, CmdError> {
+    let a = args
+        .get(*ai)
+        .ok_or_else(|| refuse(FieldRefusal::MissingArgument))?;
     *ai += 1;
     Ok(a)
 }
@@ -814,9 +907,26 @@ pub trait FormatValueOps {
     fn binary_format_integer(&mut self, value: &Self::Value) -> Result<i64, CmdError>;
     /// Read a numeric double without materialising its string representation.
     fn binary_format_double(&mut self, value: &Self::Value) -> Result<f64, CmdError>;
+    /// The value where it is a NaN, which a floating field packs although
+    /// [`Self::binary_format_double`] refuses it.
+    fn binary_format_nan(&mut self, _value: &Self::Value) -> Result<Option<f64>, CmdError> {
+        Ok(None)
+    }
     /// Read counted numeric fields as a native list of retained values.
     fn binary_format_elements(&mut self, value: &Self::Value)
     -> Result<Vec<Self::Value>, CmdError>;
+}
+
+/// The bits of the NaN `text` spells under `syntax`, if it spells one.
+#[must_use]
+pub fn nan_operand(text: &[u8], syntax: tcl_dialect::NumberSyntax) -> Option<f64> {
+    let text = core::str::from_utf8(text).ok()?;
+    let number = tcl_syntax::number::parse_whole_with(
+        text,
+        tcl_syntax::number::ParseFlags::for_syntax(syntax),
+    )?;
+    matches!(number, tcl_syntax::number::Number::Nan { .. })
+        .then(|| tcl_numeric::native_scalar::number_double(&number))
 }
 
 /// Coerce a binary integer through the shared native integer-width owner.
@@ -895,9 +1005,107 @@ pub fn format_values_in<O: FormatValueOps>(
     args: &[O::Value],
     formats: tcl_dialect::BinaryFormats,
 ) -> Result<Vec<u8>, CmdError> {
-    format_values_using(ops, fmt, args, formats, &mut |field| {
-        CmdError::new(format!("bad field specifier \"{}\"", field[0] as char))
-    })
+    format_values_using(ops, fmt, args, formats, &mut |refusal| refusal.error())
+}
+
+/// A format or argument list `binary format` and `binary scan` refuse.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FieldRefusal<'a> {
+    /// No field starts at this text.
+    Unknown(&'a [u8]),
+    /// Fewer arguments than the fields need.
+    MissingArgument,
+    /// An `@` with no position after it.
+    MissingPosition,
+    /// `x*` in `binary format`, which has no length to skip to.
+    UnboundedSkip,
+}
+
+impl FieldRefusal<'_> {
+    /// The message, `None` where the release words it.
+    #[must_use]
+    pub const fn message(self) -> Option<&'static str> {
+        match self {
+            Self::Unknown(_) => None,
+            Self::MissingArgument => Some("not enough arguments for all format specifiers"),
+            Self::MissingPosition => Some("missing count for \"@\" field specifier"),
+            Self::UnboundedSkip => Some("cannot use \"*\" in format string with \"x\""),
+        }
+    }
+
+    /// The refusal as the command's error.
+    #[must_use]
+    pub fn error(self) -> CmdError {
+        CmdError::new(match self {
+            Self::Unknown(field) => format!("bad field specifier \"{}\"", field[0] as char),
+            _ => self.message().unwrap_or_default().to_owned(),
+        })
+    }
+}
+
+/// The next field of `fmt` from `*at`: its letter, whether `u` follows it, its
+/// count and its text, or `None` at the end.
+fn next_field<'a>(
+    fmt: &'a [u8],
+    at: &mut usize,
+    formats: tcl_dialect::BinaryFormats,
+    accepts: fn(tcl_dialect::BinaryFormats, u8) -> bool,
+) -> Result<Option<(u8, bool, Count, &'a [u8])>, FieldRefusal<'a>> {
+    while fmt.get(*at).is_some_and(u8::is_ascii_whitespace) {
+        *at += 1;
+    }
+    let Some(&letter) = fmt.get(*at) else {
+        return Ok(None);
+    };
+    let text = &fmt[*at..];
+    *at += 1;
+    if !accepts(formats, letter) {
+        return Err(FieldRefusal::Unknown(text));
+    }
+    // `GetFormatSpec` consumes a `u` after any letter, before the count.
+    let suffixed = formats.has_unsigned_suffix() && fmt.get(*at) == Some(&b'u');
+    if suffixed {
+        *at += 1;
+    }
+    let count = parse_count(fmt, at);
+    if letter == b'@' && matches!(count, Count::None) {
+        return Err(FieldRefusal::MissingPosition);
+    }
+    Ok(Some((letter, suffixed, count, text)))
+}
+
+/// `binary format`'s first pass: every field is checked against the arguments
+/// before any is converted.
+fn check_format<O: FormatValueOps>(
+    ops: &mut O,
+    fmt: &[u8],
+    args: &[O::Value],
+    formats: tcl_dialect::BinaryFormats,
+    refuse: &mut dyn FnMut(FieldRefusal<'_>) -> CmdError,
+) -> Result<(), CmdError> {
+    let mut at = 0;
+    let mut args = args.iter();
+    while let Some((letter, _, count, _)) =
+        next_field(fmt, &mut at, formats, tcl_dialect::BinaryFormats::packs)
+            .map_err(&mut *refuse)?
+    {
+        match letter {
+            b'x' if matches!(count, Count::Star) => {
+                return Err(refuse(FieldRefusal::UnboundedSkip));
+            }
+            b'x' | b'X' | b'@' => {}
+            _ => {
+                let value = args
+                    .next()
+                    .ok_or_else(|| refuse(FieldRefusal::MissingArgument))?;
+                let counted = !matches!(count, Count::None);
+                if counted && !matches!(letter, b'a' | b'A' | b'b' | b'B' | b'h' | b'H') {
+                    field_count(&count, ops.binary_format_elements(value)?.len())?;
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Pack through the same field worker with a selected diagnostic projection.
@@ -908,34 +1116,25 @@ pub fn format_values_using<O: FormatValueOps>(
     fmt: &[u8],
     args: &[O::Value],
     formats: tcl_dialect::BinaryFormats,
-    bad_field: &mut dyn FnMut(&[u8]) -> CmdError,
+    refuse: &mut dyn FnMut(FieldRefusal<'_>) -> CmdError,
 ) -> Result<Vec<u8>, CmdError> {
+    check_format(ops, fmt, args, formats, refuse)?;
     let mut ai = 0usize;
     let mut out: Vec<u8> = Vec::new();
     let mut cur = 0usize;
     let mut i = 0usize;
 
-    while i < fmt.len() {
+    loop {
         ops.binary_format_current()?;
-        let field_start = i;
-        let ty = fmt[i];
-        if ty.is_ascii_whitespace() {
-            i += 1;
-            continue;
-        }
-        i += 1;
-        if !formats.accepts(ty) {
-            return Err(bad_field(&fmt[field_start..]));
-        }
-        // `GetFormatSpec` consumes a `u` after any letter, before the count;
-        // `binary format` has no use for it.
-        if formats.has_unsigned_suffix() && fmt.get(i) == Some(&b'u') {
-            i += 1;
-        }
-        let count = parse_count(fmt, &mut i);
+        let Some((ty, _, count, text)) =
+            next_field(fmt, &mut i, formats, tcl_dialect::BinaryFormats::packs)
+                .map_err(&mut *refuse)?
+        else {
+            break;
+        };
         match ty {
             b'a' | b'A' => {
-                let s = ops.binary_format_bytes(next_arg(args, &mut ai)?)?;
+                let s = ops.binary_format_bytes(next_arg(args, &mut ai, refuse)?)?;
                 let n = match count {
                     Count::Star => s.len(),
                     Count::Num(n) => n,
@@ -948,7 +1147,7 @@ pub fn format_values_using<O: FormatValueOps>(
                 put(&mut out, &mut cur, &field);
             }
             b'b' | b'B' => {
-                let s = ops.binary_format_bytes(next_arg(args, &mut ai)?)?;
+                let s = ops.binary_format_bytes(next_arg(args, &mut ai, refuse)?)?;
                 let n = match count {
                     Count::Star => s.len(),
                     Count::Num(n) => n,
@@ -957,7 +1156,7 @@ pub fn format_values_using<O: FormatValueOps>(
                 put(&mut out, &mut cur, &pack_bits(&s, n, ty == b'B')?);
             }
             b'h' | b'H' => {
-                let s = ops.binary_format_bytes(next_arg(args, &mut ai)?)?;
+                let s = ops.binary_format_bytes(next_arg(args, &mut ai, refuse)?)?;
                 let n = match count {
                     Count::Star => s.len(),
                     Count::Num(n) => n,
@@ -967,7 +1166,7 @@ pub fn format_values_using<O: FormatValueOps>(
             }
             b'c' | b's' | b'S' | b't' | b'i' | b'I' | b'n' | b'w' | b'W' | b'm' => {
                 let (size, end) = int_kind(ty);
-                let arg = next_arg(args, &mut ai)?;
+                let arg = next_arg(args, &mut ai, refuse)?;
                 if matches!(count, Count::None) {
                     // No count: the value is a *single* integer, not a list whose
                     // first element is taken (C: `binary format c {1 2}` errors).
@@ -984,16 +1183,16 @@ pub fn format_values_using<O: FormatValueOps>(
             }
             b'f' | b'r' | b'R' | b'd' | b'q' | b'Q' => {
                 let (size, end) = float_kind(ty);
-                let arg = next_arg(args, &mut ai)?;
+                let arg = next_arg(args, &mut ai, refuse)?;
                 if matches!(count, Count::None) {
-                    let v = ops.binary_format_double(arg)?;
-                    put(&mut out, &mut cur, &float_bytes(v, size, end));
+                    let v = floating_operand(ops, arg)?;
+                    put(&mut out, &mut cur, &float_bytes(v, size, end, formats));
                 } else {
                     let elems = ops.binary_format_elements(arg)?;
                     let n = field_count(&count, elems.len())?;
                     for value in &elems[..n] {
-                        let v = ops.binary_format_double(value)?;
-                        put(&mut out, &mut cur, &float_bytes(v, size, end));
+                        let v = floating_operand(ops, value)?;
+                        put(&mut out, &mut cur, &float_bytes(v, size, end, formats));
                     }
                 }
             }
@@ -1024,7 +1223,7 @@ pub fn format_values_using<O: FormatValueOps>(
                 cur = n;
             }
             _ => {
-                return Err(bad_field(&fmt[field_start..]));
+                return Err(refuse(FieldRefusal::Unknown(text)));
             }
         }
     }
@@ -1243,13 +1442,15 @@ pub fn scan_values_in(
             Ok(())
         },
         formats,
-        &mut |field| CmdError::new(format!("bad field specifier \"{}\"", field[0] as char)),
+        usize::MAX,
+        &mut |refusal| refusal.error(),
     )?;
     Ok(out)
 }
 
 /// Emit each reached field before the next format item through the same
-/// scanner. The caller owns assignment, continuation and diagnostic purposes.
+/// scanner, for at most `variables` of them. The caller owns assignment,
+/// continuation and diagnostic purposes.
 #[allow(clippy::cast_sign_loss)] // the unsigned-mask path reinterprets the value's bits
 #[allow(clippy::too_many_lines)] // one match arm per Tcl field type — a flat dispatch reads best
 pub fn scan_values_using<E>(
@@ -1257,36 +1458,25 @@ pub fn scan_values_using<E>(
     fmt: &[u8],
     emit: &mut dyn FnMut(ScanValue) -> Result<(), E>,
     formats: tcl_dialect::BinaryFormats,
-    bad_field: &mut dyn FnMut(&[u8]) -> E,
+    variables: usize,
+    refuse: &mut dyn FnMut(FieldRefusal<'_>) -> E,
 ) -> Result<usize, E> {
     let mut emitted = 0;
     let mut cur = 0usize;
     let mut i = 0usize;
-    while i < fmt.len() {
-        let field_start = i;
-        let ty = fmt[i];
-        if ty.is_ascii_whitespace() {
-            i += 1;
-            continue;
-        }
-        i += 1;
-        if !formats.accepts(ty) {
-            return Err(bad_field(&fmt[field_start..]));
-        }
-        // `GetFormatSpec` consumes a `u` after any letter, before the count;
-        // after an integer type code it requests unsigned interpretation.
-        let suffixed = formats.has_unsigned_suffix() && fmt.get(i) == Some(&b'u');
-        if suffixed {
-            i += 1;
+    while let Some((ty, suffixed, count, text)) =
+        next_field(fmt, &mut i, formats, tcl_dialect::BinaryFormats::scans).map_err(&mut *refuse)?
+    {
+        if scan_field_assigns(ty) && emitted >= variables {
+            return Err(refuse(FieldRefusal::MissingArgument));
         }
         let unsigned = suffixed
             && matches!(
                 ty,
                 b'c' | b's' | b'S' | b't' | b'i' | b'I' | b'n' | b'w' | b'W' | b'm'
             );
-        let count = parse_count(fmt, &mut i);
         match ty {
-            b'a' | b'A' => {
+            b'a' | b'A' | b'C' => {
                 let n = match count {
                     Count::Star => data.len().saturating_sub(cur),
                     Count::Num(n) => n,
@@ -1305,6 +1495,9 @@ pub fn scan_values_using<E>(
                     while matches!(s.last(), Some(b' ' | 0)) {
                         s.pop();
                     }
+                }
+                if ty == b'C' {
+                    s.truncate(tcl_core_types::c_string_extent(&s).len());
                 }
                 cur = end;
                 emit(ScanValue::Bytes(s))?;
@@ -1414,10 +1607,11 @@ pub fn scan_values_using<E>(
             }
             b'x' => {
                 let n = match count {
+                    Count::Star => data.len(),
                     Count::Num(n) => n,
-                    Count::Star | Count::None => 1,
+                    Count::None => 1,
                 };
-                cur = (cur + n).min(data.len());
+                cur = cur.saturating_add(n).min(data.len());
             }
             b'X' => {
                 let n = match count {
@@ -1436,7 +1630,7 @@ pub fn scan_values_using<E>(
                 cur = n.min(data.len());
             }
             _ => {
-                return Err(bad_field(&fmt[field_start..]));
+                return Err(refuse(FieldRefusal::Unknown(text)));
             }
         }
     }
@@ -1562,7 +1756,7 @@ mod tests {
                 fmt,
                 &[b"1".to_vec()],
                 formats,
-                &mut |field| CmdError::new(format!("bad field specifier \"{}\"", field[0] as char)),
+                &mut |refusal| refusal.error(),
             )
             .map_err(|error| error.message().unwrap().to_owned())
         };
@@ -1586,7 +1780,8 @@ mod tests {
                 Ok::<(), CmdError>(())
             },
             BinaryFormats::Tcl84,
-            &mut |field| CmdError::new(format!("bad field specifier \"{}\"", field[0] as char)),
+            usize::MAX,
+            &mut |refusal| refusal.error(),
         );
         assert!(scanned.is_err());
         assert_eq!(fields, 0);
@@ -1831,6 +2026,7 @@ mod original_field_emission_tests {
                 Ok(())
             },
             tcl_dialect::BinaryFormats::default(),
+            usize::MAX,
             &mut |_| CmdError::new("bad field specifier \"?\""),
         );
         assert_eq!(assigned, [ScanValue::Bytes(b"A".to_vec())]);
@@ -1857,6 +2053,7 @@ mod original_field_emission_tests {
                 Err("original assignment refusal")
             },
             tcl_dialect::BinaryFormats::default(),
+            usize::MAX,
             &mut |_| {
                 bad_fields += 1;
                 "later grammar refusal"

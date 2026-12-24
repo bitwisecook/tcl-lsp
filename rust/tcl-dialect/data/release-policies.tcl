@@ -50,3 +50,4 @@ puts "clock-scan-out-of-range\t[catch {clock scan 10:4294967306 -base 0 -gmt 1}]
 puts "clock-monotonic\t[expr {![catch {clock monotonic}]}]"
 puts "clock-scan-format\t[expr {![catch {clock scan 1970 -format %Y -gmt 1}]}]"
 puts "binary-format-m\t[expr {![catch {binary format m 1}]}]"
+puts "binary-scan-c-string\t[expr {![catch {binary scan a C text}]}]"

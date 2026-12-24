@@ -31,7 +31,7 @@ use tcl_syntax::format::{
     FmtFlags, ParseSpecError, SizeModifier, Spec, parse_spec_with_limit_diagnostic,
 };
 use tcl_syntax::number::Radix;
-use tcl_syntax::value::{IntegerMagnitude, ValueOps};
+use tcl_syntax::value::{IntegerMagnitude, ValueError, ValueOps};
 
 use crate::error::CmdError;
 use crate::string::units;
@@ -387,11 +387,16 @@ pub(crate) fn fixed_integer_value<O: ValueOps>(
     ) {
         return Ok(ops.as_int(value)?);
     }
-    Ok(fixed_integer_magnitude(ops.integer_magnitude(
-        value,
-        Radix::Dec,
-        syntax,
-    )?))
+    match ops.integer_magnitude(value, Radix::Dec, syntax) {
+        Ok(magnitude) => Ok(fixed_integer_magnitude(magnitude)),
+        Err(ValueError::NotInteger(text)) if syntax == tcl_dialect::NumberSyntax::Tcl90 => {
+            Err(crate::binary::int_value_error(text.as_bytes()))
+        }
+        Err(ValueError::NotIntegerBytes(text)) if syntax == tcl_dialect::NumberSyntax::Tcl90 => {
+            Err(crate::binary::int_value_error(&text))
+        }
+        Err(error) => Err(error.into()),
+    }
 }
 
 /// Reduce an already obtained magnitude through the same fixed-width owner.

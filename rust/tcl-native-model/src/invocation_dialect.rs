@@ -216,6 +216,8 @@ pub enum EnsembleImplementationFamily {
     Encoding,
     /// `tcl::prefix` (TIP 265) is a C Tcl 8.6 ensemble.
     Prefix,
+    /// `chan` is an ensemble with private workers from C Tcl 8.5.
+    Chan,
 }
 
 /// Initial ensemble geometry, independently of registered callback tokens.
@@ -664,6 +666,9 @@ impl InvocationDialect {
                 if version >= TclVersion::V8_6 =>
             {
                 Some("::tcl::prefix")
+            }
+            (EnsembleImplementationFamily::Chan, Some(version)) if version >= TclVersion::V8_5 => {
+                Some("::tcl::chan")
             }
             _ => None,
         }

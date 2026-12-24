@@ -444,7 +444,8 @@ impl Interp {
     }
 
     /// Create a C Tcl child, then initialise its trusted library from the
-    /// same installation as its parent.
+    /// same installation as its parent, unless `env(TCL_LIBRARY)` has since
+    /// named another.
     pub(crate) fn create_tcl_child(
         &mut self,
         name: Option<Vec<u8>>,
@@ -466,9 +467,19 @@ impl Interp {
         {
             self.set_system_encoding(self.default_system_encoding());
         }
-        let Some(library) = library else {
+        let Some(mut library) = library else {
             return Ok(name);
         };
+        let host = self.host();
+        if let Some(named) = host.env().get("TCL_LIBRARY") {
+            if !named.is_empty()
+                && host
+                    .filesystem()
+                    .is_some_and(|files| files.exists(&format!("{named}/init.tcl")))
+            {
+                library = named;
+            }
+        }
         let failed = self.with_child(&name, |child| {
             (child.init_library_from(Some(library)) != Code::Ok).then(|| child.clone())
         });

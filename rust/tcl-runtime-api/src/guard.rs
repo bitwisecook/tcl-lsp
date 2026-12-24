@@ -93,6 +93,31 @@ pub enum GuardDomain {
     Interpreter = 6,
 }
 
+/// A change to the namespaces or interpreters that commands are looked up in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NamespaceEvent {
+    /// A namespace was created or deleted, or its exports, imports or unknown
+    /// handler changed: a name can reach something else under the same policy.
+    StructureChanged,
+    /// The path a lookup follows, or the policy of an interpreter, changed.
+    LookupPolicyChanged,
+}
+
+impl NamespaceEvent {
+    /// The domains the event moves, in both runtimes.
+    #[must_use]
+    pub const fn domains(self) -> &'static [GuardDomain] {
+        match self {
+            Self::StructureChanged => &[GuardDomain::Namespace, GuardDomain::UnknownHandling],
+            Self::LookupPolicyChanged => &[
+                GuardDomain::CommandEnvironment,
+                GuardDomain::Namespace,
+                GuardDomain::UnknownHandling,
+            ],
+        }
+    }
+}
+
 impl GuardDomain {
     const fn index(self) -> usize {
         self as usize
@@ -433,6 +458,13 @@ impl GuardManager {
         self.tokens.remove(&token.0).is_some()
     }
 
+    /// Invalidate every token that snapshots a domain `event` moves.
+    pub fn on_namespace_event(&mut self, event: NamespaceEvent) {
+        for &domain in event.domains() {
+            self.invalidate(domain);
+        }
+    }
+
     /// Invalidate every token that snapshots `domain`.
     pub fn invalidate(&mut self, domain: GuardDomain) {
         let state = &mut self.domains[domain.index()];
@@ -542,6 +574,11 @@ impl<Owner: PartialEq, Data: Default> OwnedGuardManager<Owner, Data> {
         self.epochs.release(token)
     }
 
+    /// Invalidate every snapshot that depends on a domain `event` moves.
+    pub fn on_namespace_event(&mut self, event: NamespaceEvent) {
+        self.epochs.on_namespace_event(event);
+    }
+
     /// Permanently refuse snapshots and issuance in an exhausted owner domain.
     pub fn poison(&mut self, domain: GuardDomain) {
         self.epochs.poison(domain);
@@ -572,6 +609,34 @@ mod tests {
     const EXPECTED: GuardIdentity = GuardIdentity::new(1, 17);
     const OTHER: GuardIdentity = GuardIdentity::new(1, 18);
     const COMMAND: GuardDomains = GuardDomains::one(GuardDomain::CommandEnvironment);
+
+    #[test]
+    fn a_namespace_event_moves_its_lookup_domains_alone() {
+        for event in [
+            NamespaceEvent::StructureChanged,
+            NamespaceEvent::LookupPolicyChanged,
+        ] {
+            let mut manager = GuardManager::default();
+            let tokens = GuardDomain::ALL.map(|domain| {
+                manager
+                    .prepare(EXPECTED, Some(EXPECTED), GuardDomains::one(domain))
+                    .unwrap()
+            });
+            manager.on_namespace_event(event);
+            for (domain, token) in GuardDomain::ALL.into_iter().zip(tokens) {
+                assert_eq!(
+                    manager.check(token, Some(EXPECTED)),
+                    !event.domains().contains(&domain),
+                    "{event:?} {domain:?}"
+                );
+            }
+        }
+        assert!(
+            !NamespaceEvent::StructureChanged
+                .domains()
+                .contains(&GuardDomain::CommandEnvironment)
+        );
+    }
 
     #[test]
     fn descriptive_domain_epoch_tracks_mutation_and_rejects_poison() {

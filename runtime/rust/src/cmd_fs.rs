@@ -753,21 +753,7 @@ fn file_channels(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() > 3 {
         return file_usage_error(interp, "channels");
     }
-    let pattern = argv.get(2).map(|a| obj_bytes(*a));
-    let names: Vec<Vec<u8>> = interp
-        .channels
-        .borrow()
-        .names()
-        .into_iter()
-        .filter(|n| {
-            pattern
-                .as_ref()
-                .is_none_or(|p| tcl_syntax::glob::string_match(as_str(p), as_str(n)))
-        })
-        .collect();
-    let objs: Vec<*mut TclObj> = names.iter().map(|n| new_string(n)).collect();
-    interp.set_result(interp.new_list_object(&objs));
-    Code::Ok
+    crate::cmd_chan::list_channels(interp, argv.get(2).copied())
 }
 
 fn file_copy(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {

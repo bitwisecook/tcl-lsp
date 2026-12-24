@@ -492,6 +492,21 @@ fn scan_double(chars: &[char], numbers: NumberSyntax) -> (bool, i64) {
     if parsed.is_range_error(numbers) {
         return (false, -1);
     }
+    if numbers == NumberSyntax::Tcl84 {
+        // 8.4 reads a whole integer with `strtoull`, whose overflow it reports.
+        if let Number::Big { digits, radix, .. } = &parsed.number
+            && parsed.end == s.len()
+            && u64::from_str_radix(digits, *radix as u32).is_err()
+        {
+            return (false, -1);
+        }
+        // 8.4 checks the text after the number with `string is space`.
+        let from = s[..parsed.end].chars().count();
+        return match char_class("space", &chars[from..], TclVersion::V8_4) {
+            (true, _) => (true, -1),
+            (false, at) => (false, at + ci(from)),
+        };
+    }
     let end = skip_trailing_ws(&s, parsed.end);
     if end == s.len() {
         (true, -1)

@@ -67,6 +67,7 @@ const OBSERVATIONS: &[&str] = &[
     "clock-scan-out-of-range",
     "clock-monotonic",
     "binary-format-m",
+    "binary-scan-c-string",
 ];
 
 type Observations = BTreeMap<String, String>;
@@ -376,7 +377,9 @@ fn render_kernel_grammars(rows: &Observations, text: &mut String) -> Result<()> 
         _ => bail!("unmodelled free-form clock scan"),
     };
     let monotonic = boolean(rows, "clock-monotonic")?;
-    let formats = if boolean(rows, "binary-format-m")? {
+    let formats = if boolean(rows, "binary-scan-c-string")? {
+        "Tcl90"
+    } else if boolean(rows, "binary-format-m")? {
         "Tcl85"
     } else {
         "Tcl84"

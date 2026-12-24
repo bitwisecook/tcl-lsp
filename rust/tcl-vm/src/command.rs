@@ -949,7 +949,7 @@ fn cmd_subst(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 }
 
 /// `puts ?-nonewline? ?channelId? string` — write to the VM's output sink.
-fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+pub(crate) fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let mut rest = args;
     let mut newline = true;
     if let Some(first) = rest.first() {

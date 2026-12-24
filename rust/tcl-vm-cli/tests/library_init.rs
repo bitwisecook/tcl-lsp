@@ -305,3 +305,38 @@ fn an_expanding_word_inside_a_compiled_body_runs_as_tclsh_runs_it() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A child interpreter is initialised again from `env(TCL_LIBRARY)`, and from
+/// its parent's library where the variable names none. Pinned on tclsh 8.4.20
+/// to 9.0.5.
+#[test]
+fn a_child_reads_the_library_named_when_it_is_created() {
+    let dir = scratch("child");
+    let first = write(&dir.join("first/init.tcl"), "set ::which first\n");
+    let second = write(&dir.join("second/init.tcl"), "set ::which second\n");
+    let script = write(
+        &dir.join("child.tcl"),
+        &format!(
+            "proc probe {{}} {{\n\
+                 interp create c\n\
+                 puts [c eval {{set ::which}}]\n\
+                 interp delete c\n\
+             }}\n\
+             probe\n\
+             set env(TCL_LIBRARY) {{{}}}\n\
+             probe\n\
+             set env(TCL_LIBRARY) {{{}}}\n\
+             probe\n",
+            second.parent().expect("a parent").display(),
+            dir.join("missing").display(),
+        ),
+    );
+    for release in ["8.4", "8.5", "8.6", "9.0"] {
+        assert_eq!(
+            run(release, first.parent(), &script, &[]),
+            ("first\nsecond\nfirst\n".to_owned(), String::new(), 0),
+            "{release}"
+        );
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

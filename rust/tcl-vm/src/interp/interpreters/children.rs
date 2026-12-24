@@ -260,7 +260,8 @@ impl Vm {
         self.register_command_in_slot(slot, Command::ChildInterp(id));
         // C's `CreateChild` runs `Tcl_Init` in a trusted child, so it has
         // `init.tcl`'s `unknown` and `auto_load` (`package.test` loads
-        // tcltest into one). The child reads the parent's library.
+        // tcltest into one). The child reads the parent's library unless
+        // `env(TCL_LIBRARY)` has since named another.
         // C reads `TCL_PKG_PREFER_LATEST` as each interpreter is created, so
         // a child sees an `env` written since its parent began.
         if self.host_rc().env().get("TCL_PKG_PREFER_LATEST").is_some() {
@@ -269,6 +270,9 @@ impl Vm {
             });
         }
         if !safe && let Some(library) = self.state.initialised_library.clone() {
+            let library = self
+                .library_named_since_initialisation()
+                .map_or(library, Value::string);
             self.in_interp(id, |child| {
                 if child.set_var_bytes(b"::tcl_library", library).is_ok() {
                     let _ = child.init_library();
@@ -278,6 +282,17 @@ impl Vm {
         let limits = self.limits.interp.inherited();
         self.in_interp(id, |child| child.limits.interp = limits);
         Ok(id)
+    }
+
+    /// The library the host's `TCL_LIBRARY` has named since this interpreter
+    /// sourced its own, where it holds an `init.tcl`.
+    fn library_named_since_initialisation(&self) -> Option<String> {
+        let host = self.host_rc();
+        let named = host.env().get("TCL_LIBRARY")?;
+        (!named.is_empty()
+            && self.state.library_environment.as_ref() != Some(&named)
+            && host.filesystem()?.exists(&format!("{named}/init.tcl")))
+        .then_some(named)
     }
 
     /// The [`InterpId`] of a direct child by name, or `None`.

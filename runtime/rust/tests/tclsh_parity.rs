@@ -71,8 +71,9 @@ impl Host for CaptureHost {
         self.native.env()
     }
 
+    /// The vectors are UTF-8, whatever locale the test runs in.
     fn system_encoding(&self) -> tcl_platform::SystemEncoding {
-        self.native.system_encoding()
+        tcl_platform::SystemEncoding::Utf8
     }
 
     fn numeric_environment(&self) -> Option<&dyn tcl_platform::NumericEnvironment> {

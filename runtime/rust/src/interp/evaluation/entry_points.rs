@@ -189,7 +189,7 @@ impl Interp {
         completion
     }
 
-    /// The text of the UTF-8 script file `name` as this release reads it. Jim
+    /// The text of the script file `name` as this release reads it. Jim
     /// converts nothing.
     fn script_file_text<'a>(
         &self,
@@ -203,13 +203,11 @@ impl Interp {
         {
             return Ok(script.into());
         }
-        tcl_cmd_core::channel::decode_script_file(
-            name,
-            script,
-            tcl_platform::SystemEncoding::Utf8,
-            self.runtime_version(),
-        )
-        .map(|text| text.into_bytes().into())
+        let version = self.runtime_version();
+        let encoding =
+            tcl_cmd_core::channel::main_script_encoding(self.default_system_encoding(), version);
+        tcl_cmd_core::channel::decode_script_file(name, script, encoding, version)
+            .map(|text| text.into_bytes().into())
     }
 
     /// Evaluate a package file in the interpreter-global frame and namespace.
@@ -549,10 +547,13 @@ impl Interp {
         mut report: impl FnMut(&mut Self, &[u8]),
     ) -> Result<tcl_runtime_api::ScriptCompletion, tcl_runtime_api::NativeExecutionError> {
         let mut completion = empty_completion();
-        let text = self
-            .native_invocation_dialect()
-            .tcl_version
-            .map(|version| tcl_cmd_core::channel::decode_script_input(script, version));
+        let text = self.native_invocation_dialect().tcl_version.map(|version| {
+            tcl_cmd_core::channel::decode_script_input(
+                script,
+                self.default_system_encoding(),
+                version,
+            )
+        });
         let script = text.as_ref().map_or(script, |text| text.as_bytes());
         let mut start = 0;
         for end in tcl_lexer::stdin_chunk_ends(script, self.lexer_config()) {

@@ -59,6 +59,8 @@ const OPERANDS: &[(&str, &str, Wordings)] = &[
         "subcommand ?arg ...?",
         &[(V8_5, "subcommand ?argument ...?")],
     ),
+    ("chan", "mode channel", &[(V8_6, "mode channelId")]),
+    ("chan", "channel ?length?", &[(V8_6, "channelId ?length?")]),
     (
         "clock",
         "subcommand ?arg ...?",

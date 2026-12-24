@@ -125,7 +125,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
             monotonic: false,
         },
         binary: crate::BinaryGrammar {
-            formats: crate::BinaryFormats::Tcl85,
+            formats: crate::BinaryFormats::Tcl90,
         },
     },
     ReleasePolicyFacts {
@@ -157,7 +157,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
             monotonic: true,
         },
         binary: crate::BinaryGrammar {
-            formats: crate::BinaryFormats::Tcl85,
+            formats: crate::BinaryFormats::Tcl90,
         },
     },
 ];

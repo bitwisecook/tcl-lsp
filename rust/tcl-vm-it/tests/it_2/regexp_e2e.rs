@@ -337,15 +337,14 @@ set answer [list $counts $points]
         (TclVersion::V9_0, TCL9),
         (TclVersion::V9_1, TCL9),
     ] {
-        let (ok, ours) = run_for_version(&format!("set g \"\u{1D11E}\"\n{OBSERVE}"), version);
+        let clef = "set g [encoding convertfrom utf-8 \"\\xf0\\x9d\\x84\\x9e\"]\n";
+        let (ok, ours) = run_for_version(&format!("{clef}{OBSERVE}"), version);
         assert!(ok, "{version:?}: {ours}");
         assert_eq!(ours, want, "{version:?}");
         let Some(tclsh) = tcl_test_support::witness_tclsh(version) else {
             continue;
         };
-        let script = format!(
-            "set g [encoding convertfrom utf-8 \"\\xf0\\x9d\\x84\\x9e\"]\n{OBSERVE}puts $answer\n"
-        );
+        let script = format!("{clef}{OBSERVE}puts $answer\n");
         let theirs = tcl_test_support::run_script(&tclsh.path, script.as_bytes())
             .expect("tclsh runs")
             .strict_text()

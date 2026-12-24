@@ -326,6 +326,7 @@ impl Vm {
         self.active_native_profile = self.actual_engine_profile.or(saved);
         crate::cmd_info::refresh_profile(self);
         crate::cmd_file::refresh_profile(self);
+        crate::cmd_chan::refresh_profile(self);
         crate::cmd_array::refresh_profile(self);
         crate::cmd_binary::refresh_profile(self);
         crate::cmd_clock::refresh_profile(self);

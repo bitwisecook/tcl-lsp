@@ -122,10 +122,16 @@ impl Vm {
             }
             "read" => {
                 let Some(value) = env.get(&host_key) else {
-                    if names_element && self.runtime_version().failed_env_read_unsets_element() {
+                    // An undefined element stays, with the traces it may carry.
+                    if names_element
+                        && self.traced_scalar_text(cell).is_some()
+                        && self.runtime_version().failed_env_read_unsets_element()
+                    {
+                        let base = tcl_syntax::naming::split_element_ref_bytes(name)
+                            .map_or(b"env".as_slice(), |(base, _)| base);
                         let _ = self.array_unset_elem_reporting_bytes_at(
                             array,
-                            b"env",
+                            base,
                             key.as_bytes(),
                             None,
                         );

@@ -197,6 +197,7 @@ impl Vm {
             native_command_depth: 0,
             standard_channels,
             stdin_eof: false,
+            stdin_input: tcl_cmd_core::channel::InputState::default(),
             system_encoding,
             default_system_encoding: system_encoding,
             alias_backrefs: Vec::new(),
@@ -374,6 +375,7 @@ impl InterpState {
             compiler: None,
             pack_facts: Vec::new(),
             initialised_library: None,
+            library_environment: None,
             pin: tcl_registry::model::PinnedContext::for_profile(environment.profile),
             debug_hooks: InterpreterDebugHooks::default(),
             pending_exit: None,
@@ -899,6 +901,7 @@ impl Vm {
             return crate::command::completion_from_cmd_error(self, error);
         }
         if completion.code.is_ok() {
+            self.state.library_environment = self.host_rc().env().get("TCL_LIBRARY");
             self.state.initialised_library = self
                 .get_var("::tcl_library")
                 .map(|library| Value::new_native_string_bytes(library.to_str().as_bytes()));

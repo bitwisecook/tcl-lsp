@@ -351,7 +351,7 @@ fn file_path_op(vm: &mut Vm, canon: &str, rest: &[Value]) -> Option<Completion<V
     })
 }
 
-fn file_channels(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+pub(crate) fn file_channels(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let pattern = match rest {
         [] => None,
         [pattern] => match vm.native_name_operand_bytes_checked(pattern) {

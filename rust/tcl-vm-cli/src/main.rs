@@ -43,7 +43,7 @@
 //! recursion surfaces as a catchable Tcl error rather than a native stack
 //! overflow.
 
-use std::io::{IsTerminal, Write};
+use std::io::{BufRead, IsTerminal, Write};
 use std::sync::{Arc, Mutex};
 
 use tcl_compile::compile_service::BytecodeCompileService;
@@ -415,7 +415,7 @@ fn run() -> i32 {
             let mut out = std::io::stdout();
             repl_loop(
                 &mut new_vm(&options),
-                |line| stdin.read_line(line),
+                |line| stdin.lock().read_until(b'\n', line),
                 &mut out,
                 true,
             )
@@ -447,7 +447,7 @@ fn run() -> i32 {
             let mut out = std::io::stdout();
             repl_loop(
                 &mut new_vm(&options),
-                |line| stdin.read_line(line),
+                |line| stdin.lock().read_until(b'\n', line),
                 &mut out,
                 interactive,
             )
@@ -468,7 +468,7 @@ fn run() -> i32 {
 /// that reads `stdin` itself continues from the line after it, as in `tclsh`.
 fn repl_loop<W: Write>(
     vm: &mut Vm,
-    mut read_line: impl FnMut(&mut String) -> std::io::Result<usize>,
+    mut read_line: impl FnMut(&mut Vec<u8>) -> std::io::Result<usize>,
     out: &mut W,
     interactive: bool,
 ) -> i32 {
@@ -481,14 +481,14 @@ fn repl_loop<W: Write>(
     let mut buffer = String::new();
     prompt(out, "% ");
 
-    let mut line = String::new();
+    let mut line = Vec::new();
     loop {
         line.clear();
         match read_line(&mut line) {
             Ok(0) | Err(_) => break, // EOF (Ctrl-D) or read error
             Ok(_) => {}
         }
-        buffer.push_str(&vm.script_input_text(line.as_bytes()));
+        buffer.push_str(&vm.script_input_text(&line));
 
         // A blank buffer on its own just re-prompts; otherwise keep reading
         // (continuation prompt) until the command is complete.
@@ -608,7 +608,7 @@ mod tests {
         let mut out = capture;
         repl_loop(
             &mut vm,
-            |line| std::io::BufRead::read_line(&mut reader, line),
+            |line| std::io::BufRead::read_until(&mut reader, b'\n', line),
             &mut out,
             true,
         );
@@ -644,7 +644,7 @@ mod tests {
         assert_eq!(
             repl_loop(
                 &mut vm,
-                |line| std::io::BufRead::read_line(&mut reader, line),
+                |line| std::io::BufRead::read_until(&mut reader, b'\n', line),
                 &mut out,
                 true
             ),
@@ -769,12 +769,12 @@ mod tests {
     }
 
     #[test]
-    fn without_the_flag_a_script_has_no_load() {
+    fn without_the_flag_a_script_loads_no_extension() {
         crate::install_surfaces();
         let out = drive("catch {load {} Pkga} m\nset m\n");
         assert!(
-            out.contains("invalid command name \"load\""),
-            "a script cannot ask for a load: {out:?}"
+            out.contains("no library with prefix \"Pkga\" is loaded statically"),
+            "a script cannot reach an extension: {out:?}"
         );
     }
 

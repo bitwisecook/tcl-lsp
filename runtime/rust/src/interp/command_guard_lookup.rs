@@ -116,8 +116,8 @@ impl Interp {
     }
 
     pub(crate) fn invalidate_namespace_structure_guards(&self) {
-        let mut guards = self.guards.borrow_mut();
-        guards.invalidate(GuardDomain::Namespace);
-        guards.invalidate(GuardDomain::UnknownHandling);
+        self.guards
+            .borrow_mut()
+            .on_namespace_event(tcl_runtime_api::guard::NamespaceEvent::StructureChanged);
     }
 }

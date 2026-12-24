@@ -35,6 +35,7 @@
 
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::obj::{self, TclObj};
+use tcl_cmd_core::binary::EncodeOption;
 use tcl_native_model::native_binary_usage::NativeBinaryArgumentUsage;
 
 /// Register `binary`.
@@ -146,10 +147,6 @@ fn binary_wrong_args(
         .binary_argument_usage(operation)
         .unwrap_or(operation.compatibility_usage());
     interp.wrong_args_for_prefix(argv, prefix_words, suffix.as_bytes())
-}
-
-fn err(interp: &mut Interp, msg: &[u8]) -> Code {
-    interp.set_error(msg)
 }
 
 /// `binary`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it.
@@ -309,10 +306,10 @@ fn binary_encode_wrapped_with_arguments(
     let mut maxlen: usize = if uu { 61 } else { 0 };
     let mut wrapchar: Vec<u8> = b"\n".to_vec();
     let mut i = 3;
-    while i < argv.len() - 1 {
+    while argv.len() % 2 == 0 && i < argv.len() - 1 {
         let option = arguments.bytes(i)?;
-        match option.as_ref() {
-            b"-maxlen" if i + 1 < argv.len() - 1 => {
+        match EncodeOption::parse(option.as_ref())? {
+            EncodeOption::MaxLength => {
                 let original = arguments.original(i + 1)?;
                 let host = interp.host();
                 let environment = host.numeric_environment();
@@ -338,20 +335,20 @@ fn binary_encode_wrapped_with_arguments(
                         error.error_code,
                     ));
                 }
-                maxlen = usize::try_from(integer)
-                    .map_err(|_| ValueError::ScalarNumericInputUnavailable)?;
+                maxlen = if uu {
+                    tcl_cmd_core::binary::uu_line_length(integer)?
+                } else {
+                    usize::try_from(integer)
+                        .map_err(|_| ValueError::ScalarNumericInputUnavailable)?
+                };
                 i += 2;
             }
-            b"-wrapchar" if i + 1 < argv.len() - 1 => {
+            EncodeOption::Wrap => {
                 wrapchar = arguments.bytes(i + 1)?.to_vec();
+                if uu {
+                    tcl_cmd_core::binary::check_uu_wrap(&wrapchar, interp.runtime_version())?;
+                }
                 i += 2;
-            }
-            _ => {
-                arguments.check()?;
-                let code =
-                    binary_wrong_args(interp, argv, 3, NativeBinaryArgumentUsage::EncodeWrapped);
-                arguments.check()?;
-                return Ok(code);
             }
         }
     }
@@ -517,6 +514,15 @@ impl tcl_cmd_core::binary::FormatValueOps for Interp {
         Ok(tcl_syntax::value::ValueOps::as_double(self, value)?)
     }
 
+    fn binary_format_nan(
+        &mut self,
+        value: &Self::Value,
+    ) -> Result<Option<f64>, tcl_cmd_core::CmdError> {
+        let syntax = self.native_invocation_dialect().numbers;
+        let text = tcl_syntax::value::ValueOps::native_string_bytes(self, value)?;
+        Ok(tcl_cmd_core::binary::nan_operand(&text, syntax))
+    }
+
     fn binary_format_elements(
         &mut self,
         value: &Self::Value,
@@ -537,57 +543,61 @@ fn binary_scan(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     };
     let fmt = obj_bytes(argv[3]);
     let vars = &argv[4..];
-    // The unpack grammar is shared; the variable assignment (Family-B) stays here.
     let formats = interp.runtime_version().release_policy().binary.formats;
-    let values = match tcl_cmd_core::binary::scan_values_in(&data, &fmt, formats) {
-        Ok(v) => v,
-        Err(e) => return interp.report_cmd_error(e),
-    };
-    for (k, val) in values.iter().enumerate() {
-        let Some(&var) = vars.get(k) else {
-            return err(interp, b"not enough arguments for all format specifiers");
-        };
-        let name = obj_bytes(var);
-        // `arr(a)` writes the array *element*, not a literal scalar named
-        // `arr(a)` — the same `split_array_ref` +
-        // `var_set`/`var_set_elem` routing `set` uses, so this doesn't
-        // hand-roll a second name parser.
-        let (base, elem) = crate::frame::split_array_ref(&name);
-        let o = match val {
-            tcl_cmd_core::binary::ScanValue::Bytes(bytes) => {
-                if interp.native_invocation_dialect().binary_data_conversion()
-                    == Some(tcl_native_model::native_binary_value::NativeBinaryByteConversion::Utf8)
-                {
-                    obj::new_string_bytes(bytes)
-                } else {
-                    match interp.new_native_byte_array(bytes) {
-                        Ok(value) => value,
-                        Err(code) => return code,
-                    }
-                }
-            }
-            tcl_cmd_core::binary::ScanValue::Double(value) => obj::new_double_obj(*value),
-            tcl_cmd_core::binary::ScanValue::Doubles(values) => {
-                let elements: Vec<_> = values
-                    .iter()
-                    .map(|value| obj::new_double_obj(*value))
-                    .collect();
-                interp.new_list_object(&elements)
-            }
-        };
-        let stored = match &elem {
-            Some(k) => interp.var_set_elem(&base, k, o),
-            None => interp.var_set(&base, o),
-        };
-        if let Err(e) = stored {
-            crate::interp::drop_fresh(o);
-            return crate::builtins::var_error(interp, &name, e);
+    let interp = core::cell::RefCell::new(interp);
+    let mut assigned = 0;
+    let scanned = tcl_cmd_core::binary::scan_values_using(
+        &data,
+        &fmt,
+        &mut |value| {
+            assigned += 1;
+            assign_scanned(&mut interp.borrow_mut(), vars[assigned - 1], value)
+        },
+        formats,
+        vars.len(),
+        &mut |refusal| interp.borrow_mut().report_cmd_error(refusal.error()),
+    );
+    match scanned {
+        Ok(count) => {
+            interp.borrow_mut().set_result(obj::new_wide_int_obj(
+                i64::try_from(count).unwrap_or(i64::MAX),
+            ));
+            Code::Ok
         }
+        Err(code) => code,
     }
-    interp.set_result(obj::new_wide_int_obj(
-        i64::try_from(values.len()).unwrap_or(i64::MAX),
-    ));
-    Code::Ok
+}
+
+/// Store one field of `binary scan` in the variable `var` names.
+fn assign_scanned(
+    interp: &mut Interp,
+    var: *mut TclObj,
+    value: tcl_cmd_core::binary::ScanValue,
+) -> Result<(), Code> {
+    use tcl_cmd_core::binary::ScanValue;
+    use tcl_native_model::native_binary_value::NativeBinaryByteConversion;
+    let name = obj_bytes(var);
+    let (base, elem) = crate::frame::split_array_ref(&name);
+    let conversion = interp.native_invocation_dialect().binary_data_conversion();
+    let value = match value {
+        ScanValue::Bytes(bytes) if conversion == Some(NativeBinaryByteConversion::Utf8) => {
+            obj::new_string_bytes(&bytes)
+        }
+        ScanValue::Bytes(bytes) => interp.new_native_byte_array(&bytes)?,
+        ScanValue::Double(value) => obj::new_double_obj(value),
+        ScanValue::Doubles(values) => {
+            let elements: Vec<_> = values.into_iter().map(obj::new_double_obj).collect();
+            interp.new_list_object(&elements)
+        }
+    };
+    let stored = match &elem {
+        Some(key) => interp.var_set_elem(&base, key, value),
+        None => interp.var_set(&base, value),
+    };
+    stored.map(drop).map_err(|error| {
+        crate::interp::drop_fresh(value);
+        crate::builtins::var_error(interp, &name, error)
+    })
 }
 
 #[cfg(test)]

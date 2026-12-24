@@ -810,6 +810,7 @@ impl Interp {
                 EnsembleImplementationFamily::Binary => crate::cmd_binary::install(self),
                 EnsembleImplementationFamily::String => crate::cmd_string::install_ensemble(self),
                 EnsembleImplementationFamily::Dict => crate::cmd_dict::install(self),
+                EnsembleImplementationFamily::Chan => crate::cmd_chan::install_chan(self),
                 EnsembleImplementationFamily::Encoding => crate::cmd_misc::install_encoding(self),
                 EnsembleImplementationFamily::Prefix => crate::cmd_string::install_prefix(self),
             }
