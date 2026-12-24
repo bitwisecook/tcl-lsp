@@ -696,6 +696,9 @@ fn own_body_global_writes(
     {
         insert_outer_name(&mut info.observed, outer);
     }
+    // Nor does a link to a computed outer cell name what it reads (#3496).
+    info.opaque_global_frame |=
+        renamed_aliases.dynamic_local_opaque || !renamed_aliases.opaque_locals.is_empty();
     collect_qualified_reads(body, substitutions, &mut info.observed);
     collect_global_frame_effects(
         body,
@@ -1399,7 +1402,17 @@ fn own_write_targets(
             return;
         }
         let arguments = words.arguments();
-        let bindings = registry.case_action_bindings(&target.command, &spellings(arguments));
+        let texts = spellings(arguments);
+        let surface = registry.own_surface_query();
+        // `unset ::$nm` leaves no value, so it is not among the value writes.
+        computed_capture |= registry
+            .invocation_traits(&target.command, &texts, surface)
+            .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
+            && registry
+                .arg_indices_for_role(&target.command, &texts, tcl_registry::ArgRole::VarWrite)
+                .into_iter()
+                .any(|index| arguments.literal_at(index).is_none());
+        let bindings = registry.case_action_bindings(&target.command, &texts);
         for index in bindings.into_iter().flatten() {
             match arguments.literal_at(index) {
                 Some(name) => out.push(name.to_owned()),

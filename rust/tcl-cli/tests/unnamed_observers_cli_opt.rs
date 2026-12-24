@@ -375,3 +375,49 @@ fn an_escaped_bracket_in_a_braced_body_is_no_call_3441() {
     assert!(optimised.contains("O112"), "{optimised}");
     assert_rewrites_behave_alike(&[("8.4", source)]);
 }
+
+/// The condition's procedure removes or links a global it computes.
+#[test]
+fn a_store_stays_before_a_call_that_reaches_a_computed_global_3496() {
+    let programs: Vec<(&str, String)> = [
+        "unset ::$nm; return 0",
+        "set z ::$nm; unset $z; return 0",
+        "unset -nocomplain ::$nm; return 0",
+        "upvar #0 ::$nm k; puts $k; return 1",
+        "upvar #0 $nm k; puts $k; return 1",
+    ]
+    .map(|body| {
+        (
+            "8.4",
+            format!(
+                "proc w {{nm}} {{{body}}}\nset g 3\nif {{[w g]}} {{puts $g}} else {{puts [info exists g]; set g 5; puts $g}}\n"
+            ),
+        )
+    })
+    .into();
+    let programs: Vec<(&str, &str)> = programs.iter().map(|(v, it)| (*v, it.as_str())).collect();
+    assert_rewrites_behave_alike(&programs);
+}
+
+/// The condition's procedure links the local in a script it builds.
+#[test]
+fn a_store_stays_before_a_call_that_builds_its_link_3496() {
+    let programs: Vec<(&str, String)> = [
+        r#"subst "\[upvar 1 $nm v\]""#,
+        r#"expr "\[upvar 1 $nm v\] eq {}""#,
+        "switch a [list a [list upvar 1 $nm v]]",
+        r#"switch a "a {upvar 1 $nm v}""#,
+        r#"if "\[catch {upvar 1 $nm v}\]==0" {}"#,
+    ]
+    .map(|link| {
+        (
+            "8.4",
+            format!(
+                "proc bump {{nm}} {{{link}; incr v}}\nproc p {{}} {{set x 9; if {{[bump x]}} {{puts $x}}}}\np\n"
+            ),
+        )
+    })
+    .into();
+    let programs: Vec<(&str, &str)> = programs.iter().map(|(v, it)| (*v, it.as_str())).collect();
+    assert_rewrites_behave_alike(&programs);
+}
