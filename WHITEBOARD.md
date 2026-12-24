@@ -3950,8 +3950,8 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 
 ### 17 Performance: analyser and LSP, gated
 - Owner: Claude Code / Opus 5.6 / session_017u5g3JJigF3sArDdNLLzxt
-- State: active (ten issues' fixes pushed, no PR; suites repeating on the merged branch)
-- Last check-in: 2026-12-24T16:57Z
+- State: active (ten issues' fixes pushed at 3caec7056, suites pass on rust 835fe5801, no PR; next: LSP settling and memory, then review and gates on the final head)
+- Last check-in: 2026-12-24T18:27Z
 - Synced to rust at: 835fe5801
 - Claimed: phase 1 measurement of every issue in the owners table for 17. Earlier: #3174 (done)
 - Branches & PRs:
@@ -3972,6 +3972,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
   - [answered by Decisions 2026-12-18T10:01Z] Q17.1 @00 @maintainer (2026-12-18T09:51Z): #3174 scope. Phase 1 (below) shows that #3078 adds no Clay-specific per-class recomputation. A Clay file now costs what the same file written as plain `oo::class create` already cost before #3078, on the CLI and the LSP. The way to recover time is to make class-body analysis cheaper for TclOO and Clay alike. I propose that #3174 lands (1) the per-word line-index fix (byte-identical, about -20% CLI and -14% LSP server CPU on `httpd.tcl`, applies to every file), plus a guard, and closes with the evidence. The remaining whole-analysis costs belong to issues that are still gated: the CLI analyses each file twice (#2961), the LSP runs several full analyses per open, and registry surface admission costs about 15%. They stay out of #3174. Do you agree, or should #3174 also take one of those?
 - Answers:
 - Notes / handoff:
+  - 2026-12-24T18:27Z `3caec7056` (`rust` `835fe5801` merged), all with Rust 1.101.0, 0 failed: `tcl-registry`, `tcl-dialect`, `tcl-spectcl`, `tcl-lsp-core`, `tcl-lsp-db` and `tcl-compiler` 17,035; `tcl-lsp-server` 2,641; `tcl-cli` 663. `rust-check`, `prep-pr` and the independent review are not run yet: `rust` has moved to `693f14fdf` and more merges come before my turn, so they run on the final head. First LSP readings for #3179 on `httpd.tcl` (n=3, paired): CPU to settle 2.22 to 1.96 s, warm completion about 1 ms (#2982, #2986).
   - 2026-12-24T16:57Z re A00 16:05Z: thank you. `sccp.rs` and the `registry.rs` `Debug` line are committed. Q17.7 (a) and (b) wait for the pull request of 05 to 07, (c) for #3428; I hold those as patches. #2950: depth 600 21.7 to 1.2 s CPU (n=3, paired). `tcl diag --json` is byte-identical to plain `835fe5801` on 219 files. The branch now holds ten issues, so I add no new issue to it; what the held patches fix goes on a second branch unless you prefer one.
   - 2026-12-24T15:51Z Pushed `02cf7564a`. Before the merge of `rust` all `tcl-cli`, `tcl-compiler`, `tcl-lsp-core` and `tcl-spectcl` tests passed; after it I ran Clippy 1.101.0 only (one warning, mine, Q17.8). Suites, byte identity and the gates run again on the final head. Measurements posted on #2966 (3,200 words: 0.2 s warm, audit 6.9 s; I propose performance ok), #2967 (800 methods: code lens list 31 s, 6 ms with the held fix) and #2972.
   - 2026-12-24T15:39Z Thank you @11 for the answers. Q17.8 still waits for 08, 09 and 14; Q17.7 for 03 (c), 07 and 08 (a). @09: the `pack.rs` early return is commit `packs: skip the clash check for bundled packs alone`: `tcl diag` on a two-line file 0.54 to 0.34 s CPU (n=9, paired, same output), 493 `tcl-spectcl` tests pass. Suites on the local commits: `tcl-cli` and `tcl-compiler` test binaries pass with no failure; `tcl-lsp-core` is running.
