@@ -653,6 +653,39 @@ fn a_read_in_a_return_value_keeps_its_store_3368() {
     }
 }
 
+/// A loop's list and an `incr` amount read what a nested expression reads
+/// (#3368).
+#[test]
+fn a_read_in_a_loop_list_or_an_amount_keeps_its_store_3368() {
+    for value in [
+        "[g [expr {$k - 1}]]",
+        "[expr {$k + 1}]",
+        "\"1[g [expr {$k - 1}]]\"",
+        "[g [g [expr {$k + 1}]]]",
+    ] {
+        for body in [
+            format!("foreach q {value} {{puts $q}}"),
+            format!("foreach a {{1 2}} b {value} {{puts $a$b}}"),
+            format!("foreach k {value} {{puts $k}}"),
+            format!("dict for {{a b}} [list x {value}] {{puts $a$b}}"),
+            format!("puts [lmap q {value} {{set q}}]"),
+            format!("set z 1; incr z {value}; puts $z"),
+        ] {
+            let source = format!(
+                "proc g x {{return $x}}\n\
+                 proc p k {{if {{$k == 9}} {{return z}}; set k 1; {body}; return}}\nputs [p 3]\n"
+            );
+            for (series, tclsh) in tclshs_from("8.6") {
+                rewrite_behaves_alike(&source, series, &tclsh);
+            }
+        }
+    }
+    let braced = "proc p {} {set k 1; foreach q {[expr {$k}]} {puts $q}}\np\n";
+    for (series, optimised) in rewrites_that_behave_alike(braced, &[]) {
+        assert!(!optimised.contains("set k 1"), "tclsh{series}: {optimised}");
+    }
+}
+
 /// A variable name written with escapes is the variable Tcl reads it as
 /// (#3372, #3375, #3383).
 #[test]

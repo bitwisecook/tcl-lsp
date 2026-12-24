@@ -1839,6 +1839,8 @@ pub fn uses_of_classified(
         _ => {}
     }
 
+    expressions_in_plain_words(stmt, scanner, registry, &mut found, &mut reads_own_def);
+
     // Exclude variables defined by this statement, unless they're
     // read-before-write.  Route through the registry so
     // `trace add variable` defs come from the registry's VarWrite
@@ -2325,6 +2327,50 @@ fn scan_command_words(
         }
     }
     scan_nested_substitution_words(tokens, scanner, registry, &mut out.substituted);
+}
+
+/// Record what the nested braced expressions read in a statement that keeps no
+/// words of its own: an `incr`, or the header of a `foreach` or `dict for`. A
+/// guard in the expression may skip the read, so it is [`UseClass::Quoted`]: it
+/// keeps the store ahead of the statement and claims no read before a set
+/// (#3368).
+fn expressions_in_plain_words(
+    stmt: &Statement,
+    scanner: &mut VarReferenceScanner,
+    registry: &CommandRegistry,
+    found: &mut ClassifiedUses,
+    reads_own_def: &mut BTreeSet<String>,
+) {
+    let words: Vec<&String> = match stmt {
+        Statement::Incr {
+            amount: Some(amount),
+            amount_braced: false,
+            ..
+        } => vec![amount],
+        Statement::Call {
+            args,
+            tokens,
+            foreach_groups: Some(_),
+            ..
+        } => {
+            let braced = |index| {
+                tokens
+                    .as_ref()
+                    .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
+            };
+            args.iter()
+                .enumerate()
+                .filter_map(|(index, list)| (!braced(index)).then_some(list))
+                .collect()
+        }
+        _ => return,
+    };
+    for word in words {
+        let names = scanner.scan_nested_expressions(word, registry, 0);
+        // The lists are substituted before the header binds.
+        reads_own_def.extend(names.iter().cloned());
+        found.quoted.extend(names);
+    }
 }
 
 /// Record the reads inside a nested `[cmd …]`'s brace-quoted words that the
