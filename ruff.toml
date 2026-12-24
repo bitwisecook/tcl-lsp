@@ -1,22 +1,17 @@
 # Ruff configuration for the repository's Python surface.
 #
 # Python is ancillary here — the product is Rust (plus the TypeScript editor
-# extensions).  What Python there is: the `f5report` package under
-# rust/bigip-report-gen/python/, the Claude skill drivers in .claude/skills/,
-# the Sublime Text plugin, and a handful of sample/experiment scripts.  This file
+# extensions).  What Python there is: the Claude skill drivers in
+# .claude/skills/, the Sublime Text plugin, build and perf scripts, and a
+# handful of sample/experiment scripts.  This file
 # adopts ruff's defaults rather than a house style: 88-column `ruff format`
 # (black-compatible) and the default lint rule set (pyflakes + a subset of
 # pycodestyle).
 #
-# `rust/bigip-report-gen/python/pyproject.toml` declares no [tool.ruff] section,
-# so ruff's hierarchical config discovery walks up to this file for every
-# tracked .py file in the repo — one style, one config.
-#
 # Local: `make lint-py` (check) / `make format-py` (write).
 # CI: the `python` job in .github/workflows/ci.yml runs the same make targets.
 
-# Repo-wide floor, shared with the shipped `f5report` package
-# (`requires-python = ">=3.10"`, forced by minijinja 3).
+# Repo-wide floor, matching pyrightconfig.json.
 target-version = "py310"
 
 [lint.per-file-ignores]

@@ -61,7 +61,7 @@ tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 tcl-spec-studio = { path = "../tcl-spec-studio" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-syntax = { path = "../tcl-syntax" }
-tcl-bigip = { path = "../tcl-bigip" }
+bigip-conf = { path = "../.deps/bigip-conf-rs/crates/bigip-conf", features = ["archive-input"] }
 tcl-irules = { path = "../tcl-irules" }
 tcl-kcs-help = { path = "../tcl-kcs-help" }
 # `spec_import` runs the same local-snapshot pipeline `tcl spec import` does.
@@ -70,14 +70,13 @@ tcl-kcs-help = { path = "../tcl-kcs-help" }
 tcl-cli-support = { path = "../tcl-cli-support" }
 f5-xc = { path = "../f5-xc" }
 f5-explain = { path = "../f5-explain" }
-tcl-bigip-io = { path = "../tcl-bigip-io" }
 tcl-irule-test = { path = "../tcl-irule-test" }
 serde_json = { version = "1", features = ["preserve_order"] }
 regex = "1"
 tempfile = "3"
 rmcp = { version = "3.12", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
 # Async runtime for the MCP stdio transport. Floor is the plain `1` the rest of
-# the workspace uses (tcl-lsp-server, f5-cli) — no API or advisory here needs a
+# the workspace uses (tcl-lsp-server) — no API or advisory here needs a
 # tighter requirement, and the lockfile carries the exact version.
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std"] }
 

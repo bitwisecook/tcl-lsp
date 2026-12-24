@@ -32,7 +32,7 @@
 //!   (`bigip.conf`, `bigip_base.conf`, …).
 //! * [`document_symbols`] — a `module → kind → object` outline built
 //!   directly from the stanza headers, using the
-//!   [`BigipRegistry`](tcl_bigip::schema::BigipRegistry) object-type
+//!   [`BigipRegistry`](bigip_conf::schema::BigipRegistry) object-type
 //!   index for longest-prefix `(module, object-type)` resolution.
 //!   Nameless global singletons (`auth password-policy`,
 //!   `net self-allow`, …) fall back to their kind label so no outline
@@ -40,10 +40,10 @@
 
 use std::collections::BTreeMap;
 
+use bigip_conf::parser::{ObjectTypeIndex, block_spans, brace_regions, parse_generic_header};
 use rustc_hash::FxHashSet;
-use tcl_bigip::parser::{ObjectTypeIndex, block_spans, brace_regions, parse_generic_header};
 
-use tcl_bigip::schema::{BigipPropertySpec, BigipRegistry, ValueKind};
+use bigip_conf::schema::{BigipPropertySpec, BigipRegistry, ValueKind};
 use tcl_lexer::LineIndex;
 
 use tcl_ide_edit::{ActionCommand, ActionKind, CodeAction};
@@ -190,7 +190,7 @@ fn collect_extracted_comment_folds(
     let irules_profile = tcl_registry::model::ingress::profile_for_dialect("f5-irules");
     let irules_registry =
         tcl_registry::model::ingress::registry_for_dialect_profile(irules_profile);
-    for rule in tcl_bigip::rule_extract::find_embedded_rules(source) {
+    for rule in bigip_conf::rule_extract::find_embedded_rules(source) {
         let Some(body) = source.get(rule.body_start_offset..rule.body_end_offset) else {
             continue;
         };
@@ -235,7 +235,7 @@ fn collect_tmsh_comment_folds(
         ranges,
     );
 
-    for (key, property) in tcl_bigip::parser::helpers::parse_properties_with_spans(body) {
+    for (key, property) in bigip_conf::parser::helpers::parse_properties_with_spans(body) {
         let Some(schema) = properties.iter().find(|schema| schema.name == key) else {
             continue;
         };
@@ -538,7 +538,7 @@ pub fn bigip_code_actions(
     // name, and the query engine still admits or refuses what it is sent.
     if stanza.module == "auth" && stanza.object_type == "partition" {
         let partition = if obj_path.starts_with('/') {
-            tcl_bigip::object_names::object_path_partition(obj_path)
+            bigip_conf::object_names::object_path_partition(obj_path)
                 .filter(|partition| partition.len() + 1 == obj_path.len())
         } else {
             Some(obj_path)
@@ -577,7 +577,7 @@ pub fn references_at(
     character: u32,
     include_declaration: bool,
 ) -> Vec<LspRange> {
-    tcl_bigip::refs::references_at(text, line, character, include_declaration)
+    bigip_conf::refs::references_at(text, line, character, include_declaration)
         .into_iter()
         .map(exclusive_range)
         .collect()
@@ -586,7 +586,7 @@ pub fn references_at(
 /// Resolve configuration links in the document's own object table.
 #[must_use]
 pub fn document_links(text: &str) -> Vec<ConfigDocumentLink> {
-    tcl_bigip::links::document_links(text)
+    bigip_conf::links::document_links(text)
         .into_iter()
         .map(|link| ConfigDocumentLink {
             range: exclusive_range(link.range),
@@ -596,7 +596,7 @@ pub fn document_links(text: &str) -> Vec<ConfigDocumentLink> {
         .collect()
 }
 
-fn exclusive_range(range: tcl_bigip::Range) -> LspRange {
+fn exclusive_range(range: bigip_conf::Range) -> LspRange {
     LspRange {
         start_line: range.start.line,
         start_character: range.start.character,

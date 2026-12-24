@@ -62,7 +62,7 @@ new advisories are audited at every release point.
 ┌─ Build / codegen / check / release helpers ──────────────────┐
 │ cargo (native binaries) + cargo xtask (codegen/check gates)  │
 │   + scripts/<purpose>/*.sh                                   │
-│   - cargo build -p {tcl-cli,f5-cli,tcl-lsp-server,tcl-mcp}   │
+│   - cargo build -p {tcl-cli,tcl-lsp-server,tcl-mcp}   │
 │   - cargo xtask gen-editor-settings / gen-editor-catalogs /  │
 │                 diag-tables / kcs-index-links                │
 │   - capture/    tcltest bytecode + result capture            │

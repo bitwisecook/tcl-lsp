@@ -61,12 +61,12 @@ use std::fs;
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail, ensure};
-use serde_json::{Value, json};
-use tcl_bigip::apl::tokens::{
+use bigip_conf::apl::tokens::{
     ATTRIBUTE_KEYWORDS, FIELD_TYPE_KEYWORDS, SECTION_KEYWORDS, VALIDATOR_NAMES,
 };
-use tcl_bigip::conf_tokens::{BigipTokenKind, KEYED_REFERENCES, MODULES};
-use tcl_bigip::value::monitor_expression::GRAMMAR_WORDS;
+use bigip_conf::conf_tokens::{BigipTokenKind, KEYED_REFERENCES, MODULES};
+use bigip_conf::value::monitor_expression::GRAMMAR_WORDS;
+use serde_json::{Value, json};
 
 use crate::util::{repo_root, write_if_changed};
 
@@ -139,7 +139,7 @@ fn render_zed_apl() -> Result<String> {
         r#"; APL (F5 iApp presentation) highlights for Zed.
 ;
 ; DO NOT EDIT — the field-type, attribute and validator lists below are
-; generated from the APL lexer's vocabulary (`tcl_bigip::apl::tokens`) by
+; generated from the APL lexer's vocabulary (`bigip_conf::apl::tokens`) by
 ; `cargo xtask gen-bigip-grammars`; the rest is a static template in that
 ; generator. A match is lexical display only: it names no declared field and
 ; proves no validator applies.
@@ -217,7 +217,7 @@ fn render_zed_bigip() -> String {
         r#"; BIG-IP configuration highlights for Zed.
 ;
 ; DO NOT EDIT — the keyed-reference list below is generated from the BIG-IP
-; configuration lexer's key table (`tcl_bigip::conf_tokens::KEYED_REFERENCES`)
+; configuration lexer's key table (`bigip_conf::conf_tokens::KEYED_REFERENCES`)
 ; by `cargo xtask gen-bigip-grammars`; the rest is a static template in that
 ; generator. A match is lexical display only: it proves no object exists.
 ;
@@ -324,7 +324,7 @@ fn render_vscode_apl(original: &str) -> Result<String> {
     for (rule, owner, regex) in [
         (
             "section",
-            "tcl_bigip::apl::tokens::SECTION_KEYWORDS",
+            "bigip_conf::apl::tokens::SECTION_KEYWORDS",
             format!(
                 r"(?<=^|\s)({})(?=\s|$|\{{)(?:\s+({ident}))?",
                 alternation(SECTION_KEYWORDS)?
@@ -332,7 +332,7 @@ fn render_vscode_apl(original: &str) -> Result<String> {
         ),
         (
             "validator",
-            "tcl_bigip::apl::tokens::VALIDATOR_NAMES",
+            "bigip_conf::apl::tokens::VALIDATOR_NAMES",
             format!(
                 r#"(?<=^|\s)(validator)\s+(")({})(")"#,
                 alternation(VALIDATOR_NAMES)?
@@ -340,7 +340,7 @@ fn render_vscode_apl(original: &str) -> Result<String> {
         ),
         (
             "field",
-            "tcl_bigip::apl::tokens::FIELD_TYPE_KEYWORDS",
+            "bigip_conf::apl::tokens::FIELD_TYPE_KEYWORDS",
             format!(
                 r"(?<=^|\s)({})(?=\s)(?:\s+({ident}))?",
                 alternation(FIELD_TYPE_KEYWORDS)?
@@ -348,7 +348,7 @@ fn render_vscode_apl(original: &str) -> Result<String> {
         ),
         (
             "attribute",
-            "tcl_bigip::apl::tokens::ATTRIBUTE_KEYWORDS",
+            "bigip_conf::apl::tokens::ATTRIBUTE_KEYWORDS",
             format!(r"(?<=^|\s)({})(?=\s|$)", alternation(ATTRIBUTE_KEYWORDS)?),
         ),
     ] {
@@ -389,7 +389,7 @@ fn render_vscode_bigip(original: &str) -> Result<String> {
             alternation(MODULES)?
         )),
     )?;
-    let comment = provenance_comment(&grammar, "declaration", "tcl_bigip::conf_tokens::MODULES");
+    let comment = provenance_comment(&grammar, "declaration", "bigip_conf::conf_tokens::MODULES");
     set_rule_comment(&mut grammar, "declaration", comment)?;
 
     let mut patterns = Vec::new();
@@ -417,7 +417,7 @@ fn render_vscode_bigip(original: &str) -> Result<String> {
     let comment = provenance_comment(
         &grammar,
         "typed-object-reference",
-        "tcl_bigip::conf_tokens::KEYED_REFERENCES",
+        "bigip_conf::conf_tokens::KEYED_REFERENCES",
     );
     set_rule_comment(&mut grammar, "typed-object-reference", comment)?;
 
@@ -453,8 +453,8 @@ fn render_vscode_bigip(original: &str) -> Result<String> {
     let comment = provenance_comment(
         &grammar,
         "monitor-expression",
-        "tcl_bigip::conf_tokens::KEYED_REFERENCES and \
-         tcl_bigip::value::monitor_expression::GRAMMAR_WORDS",
+        "bigip_conf::conf_tokens::KEYED_REFERENCES and \
+         bigip_conf::value::monitor_expression::GRAMMAR_WORDS",
     );
     set_rule_comment(&mut grammar, "monitor-expression", comment)?;
     to_pretty(&grammar)

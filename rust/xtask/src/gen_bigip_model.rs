@@ -34,6 +34,7 @@ mod sys;
 
 use std::fmt::Write as _;
 use std::fs;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, ensure};
@@ -41,7 +42,6 @@ use tcl_bigip_schema::{AddressGrammar, BigipRegistry, ValueKind, default_registr
 
 use crate::util::{format_rust, repo_root, write_if_changed};
 
-const OUTPUT_DIR: &str = "rust/tcl-bigip/src/model/gen";
 const PLACEMENTS: &str = "rust/xtask/src/gen_bigip_model/placements.tsv";
 const SCHEMA_DISPATCH_OUTPUT: &str = "rust/tcl-bigip-schema/src/bigip/model_dispatch.rs";
 const DISPATCH_WIDTHS: &str = "rust/xtask/src/gen_bigip_model/dispatch-widths.tsv";
@@ -57,6 +57,10 @@ const MODULES: &[(&str, &[Record])] = &[
     ("security", security::RECORDS),
     ("sys", sys::RECORDS),
 ];
+/// The header of a source file in bigip-conf-tree-rs.
+const COMPANION_LICENCE: &str = "\
+    // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>\n\
+    // SPDX-License-Identifier: MIT\n\n";
 const HEADER: &str = "\n\
     // Generated BIG-IP config records are flat data structs of\n\
     // independent, orthogonal boolean attributes (mirroring the tmsh\n\
@@ -293,7 +297,9 @@ fn render_index(exports: &[(&str, Vec<String>)]) -> Result<String> {
     format_rust(&output)
 }
 
-pub(crate) fn run(check: bool) -> Result<ExitCode> {
+/// Render the schema's model dispatch, and with `model_dir` the typed model
+/// that bigip-conf-tree-rs keeps in `src/model/gen`.
+pub(crate) fn run(check: bool, model_dir: Option<&Path>) -> Result<ExitCode> {
     let registry = default_registry();
     let mut rendered = Vec::new();
     let mut exports = Vec::new();
@@ -325,12 +331,17 @@ pub(crate) fn run(check: bool) -> Result<ExitCode> {
     let (model_dispatch, schema_dispatch) =
         dispatch::render(registry, &width_rows, &route_rows, &placements)?;
     rendered.push(("dispatch.rs".to_owned(), model_dispatch));
-    let outputs = rendered
-        .into_iter()
-        .map(|(file, rendered)| (format!("{OUTPUT_DIR}/{file}"), rendered))
-        .chain([(SCHEMA_DISPATCH_OUTPUT.to_owned(), schema_dispatch)]);
-    for (output, rendered) in outputs {
-        let path = root.join(&output);
+    let mut outputs: Vec<(PathBuf, String)> =
+        vec![(root.join(SCHEMA_DISPATCH_OUTPUT), schema_dispatch)];
+    if let Some(directory) = model_dir {
+        outputs.extend(
+            rendered
+                .into_iter()
+                .map(|(file, text)| (directory.join(file), format!("{COMPANION_LICENCE}{text}"))),
+        );
+    }
+    for (path, rendered) in outputs {
+        let output = path.strip_prefix(&root).unwrap_or(&path).display();
         if check {
             let current = fs::read_to_string(&path).with_context(|| format!("reading {output}"))?;
             ensure!(

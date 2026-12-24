@@ -204,28 +204,11 @@ const NAME_DELIMITER_ROOTS: &[&str] = &["rust", "runtime/rust/src"];
 
 /// Sites the recogniser matches where the joined text is not a Tcl name. Each
 /// row is subtracted from its file's count and listed in the ledger.
-pub(super) const NAME_DELIMITER_OTHER_TEXT: &[(&str, usize, &str)] = &[
-    (
-        "rust/f5-explain/src/explain_flow.rs",
-        1,
-        "report label of a rule path and an event",
-    ),
-    (
-        "rust/f5-cli/src/commands/irule.rs",
-        1,
-        "input label of a file and a rule path",
-    ),
-    (
-        "rust/tcl-bigip/src/parser/driver.rs",
-        1,
-        "configuration object key of module, type and identifier",
-    ),
-    (
-        "rust/tcl-bigip/src/redact.rs",
-        1,
-        "hash input of a seed and an address range",
-    ),
-];
+pub(super) const NAME_DELIMITER_OTHER_TEXT: &[(&str, usize, &str)] = &[(
+    "rust/f5-explain/src/explain_flow.rs",
+    1,
+    "report label of a rule path and an event",
+)];
 
 /// String methods that split, find or strip a qualified name by its separator.
 const NAME_DELIMITER_METHODS: &[&str] = &[

@@ -9,7 +9,7 @@ created key before recording the result. Keep the commands, metadata checks,
 and result in evidence; replace certificate bodies, private keys, and resolved
 credentials with named placeholders. Remove the temporary files afterwards.
 
-The [test certificate recipe](../../rust/tcl-bigip-query/tests/fixtures/certificate-generation.md)
+The [test certificate recipe](https://github.com/bitwisecook/f5q-rs/blob/main/crates/f5q-query/tests/fixtures/certificate-generation.md)
 creates a local self-signed certificate and verifies it against its generated
 key. The query tests use that procedure and compare their output with OpenSSL
 at test time. Their certificate and key are never checked in.

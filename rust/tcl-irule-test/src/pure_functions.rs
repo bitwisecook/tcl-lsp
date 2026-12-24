@@ -136,7 +136,7 @@ impl NativeCommand for IpClassMatch {
             let mut matched = false;
             for key in records.iter().step_by(2) {
                 let key = vm.original_operand_strict_string(original, key)?;
-                if tcl_bigip::value::Network::try_parse(&key)
+                if bigip_conf::value::Network::try_parse(&key)
                     .is_some_and(|network| network.contains_addr(operand.address))
                 {
                     matched = true;

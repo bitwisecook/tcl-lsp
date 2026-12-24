@@ -4,7 +4,7 @@
 
 Which target spellings does `call` accept: bare, `rule::proc`, `/partition/rule::proc`, a Tcl-rooted `::rule::proc`, a computed target?
 
-The `call` spec gives its first argument `ArgRole::Name`; the resolver must know which spellings name a rule proc and which are refused (`rust/tcl-registry/src/commands/irules/call.rs`, `rust/tcl-bigip` object-name policies in `docs/design/contracts/bigip-object-name-resolution.md`).
+The `call` spec gives its first argument `ArgRole::Name`; the resolver must know which spellings name a rule proc and which are refused (`rust/tcl-registry/src/commands/irules/call.rs`, `bigip-conf-tree-rs/crates/bigip-conf-tree` object-name policies in `docs/design/contracts/bigip-object-name-resolution.md`).
 
 Filed under [bigip-name-046](../bigip/questions/bigip-name-046.md).
 

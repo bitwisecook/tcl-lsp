@@ -1816,12 +1816,12 @@ probe tool — pair it with `tmsh show` for the full picture.
 
 ## Further reading
 
-- [`docs/f5-query-examples.md`](../../docs/f5-query-examples.md) — the full DSL examples cookbook.
+- [`docs/f5-query-examples.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/f5-query-examples.md) — the full DSL examples cookbook.
 - [`docs/kcs/kcs-howto-audit-config-with-query.md`](../../docs/kcs/kcs-howto-audit-config-with-query.md) — orphan / leak / policy audits.
 - [`docs/kcs/kcs-howto-reproduce-http-monitor-with-query.md`](../../docs/kcs/kcs-howto-reproduce-http-monitor-with-query.md) — full HTTP-monitor reproduction (5,120-byte rule).
 - [`docs/kcs/kcs-howto-audit-server-certs-with-query.md`](../../docs/kcs/kcs-howto-audit-server-certs-with-query.md) — cert-fleet audit.
-- [`docs/references/f5_query/dsl.md`](../../docs/references/f5_query/dsl.md) — grammar reference.
-- [`docs/references/f5_query/builtins.md`](../../docs/references/f5_query/builtins.md) — every builtin with signature + examples.
+- [`docs/references/f5_query/dsl.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md) — grammar reference.
+- [`docs/references/f5_query/builtins.md`](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/builtins.md) — every builtin with signature + examples.
 - F5 KBs referenced: **K9970** (log-code reference), **K2167**, **K3451**, **K12531**, **K15212**, **K13030**.
 
 [Q-Forum-Pool]: https://community.f5.com/discussions/technicalforum/what-tmsh-command-do-i-use-to-view-pool-members-and-their-addresses/199927

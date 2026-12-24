@@ -66,7 +66,8 @@ const SEARCH_ROOTS: &[&str] = &[
     // Distributed Cloud translator, not by the analyser.
     "rust/f5-xc/src",
     "rust/tcl-analysis/src",
-    "rust/tcl-bigip/src",
+    "rust/.deps/bigip-conf-rs/crates/bigip-conf/src",
+    "rust/.deps/bigip-conf-tree-rs/crates/bigip-conf-tree/src",
     "rust/tcl-codegen/src",
     "rust/tcl-compile/src",
     "rust/tcl-unit/src",
@@ -76,19 +77,6 @@ const SEARCH_ROOTS: &[&str] = &[
     "rust/tcl-lsp-server/src",
     "rust/tcl-optimiser/src",
     "rust/tcl-sslictcl/src",
-];
-
-/// Codes that bigip-conf-rs constructs from the analyses in `tcl-irules`; the
-/// in-tree `tcl-bigip` has no producer for them.
-const PRODUCED_BY_BIGIP_CONF: &[DiagCode] = &[
-    DiagCode::Bigip6040,
-    DiagCode::Bigip6041,
-    DiagCode::Bigip6042,
-    DiagCode::Bigip6043,
-    DiagCode::Bigip6044,
-    DiagCode::Bigip6045,
-    DiagCode::Bigip6046,
-    DiagCode::Bigip6047,
 ];
 
 /// Recursively collect `.rs` files under `dir`, skipping `target/`, test
@@ -184,7 +172,7 @@ pub fn run() -> ExitCode {
 
     let mut missing: Vec<&'static str> = Vec::new();
     for code in DiagCode::ALL {
-        if code.is_internal() || code.is_reserved() || PRODUCED_BY_BIGIP_CONF.contains(code) {
+        if code.is_internal() || code.is_reserved() {
             continue;
         }
         let found = sources

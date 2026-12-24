@@ -1,24 +1,14 @@
 # One row per Cargo package in the tracked lockfile workspaces.
 # 4a/4b and the three 6-* groups share a layer number but cannot depend on each other.
 # crate	layer	rank	role
-bigip-query-wasm	11	1	entry
-bigip-report-gen-py	11	1	entry
-bigip-report-gen-rust	9	1	tool
-bigip-report-wasm	11	1	entry
 bpf-tcl	5	3	tool
 bpf-tcl-codegen	5	2	generic
 bpf-tcl-codegen-it	11	1	test
 bpf-tcl-ir	5	1	generic
 bpf-tcl-ir-it	11	1	test
-f5-cli	11	1	entry
 f5-explain	9	1	tool
 f5-xc	9	1	tool
 f5-xc-it	11	1	test
-tcl-bigip	6-domain	2	domain
-tcl-bigip-io	6-domain	3	domain
-tcl-bigip-it	11	1	test
-tcl-bigip-query	6-domain	3	domain
-tcl-bigip-query-it	11	1	test
 tcl-bigip-schema	3	1	generic
 tcl-binding	4a	5	generic
 tcl-bytecode	2	6	generic
@@ -54,7 +44,6 @@ tcl-explorer	9	1	tool
 tcl-explorer-it	11	1	test
 tcl-explorer-wasm	11	1	entry
 tcl-expr	1	2	vocabulary
-tcl-f5mku	0	1	vocabulary
 tcl-fuzz	9	1	tool
 tcl-host-c-abi	2	1	generic
 tcl-host-native	2	2	generic

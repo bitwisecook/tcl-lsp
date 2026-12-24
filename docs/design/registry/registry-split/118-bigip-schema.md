@@ -120,7 +120,7 @@ are ignored, and foundation objects retain their separate ordering.
 
 `cargo xtask gen-bigip-model --check` covers all 152 typed records across
 nine struct modules and their export index under
-`rust/tcl-bigip/src/model/gen/`. The index uses the rendered names and
+`bigip-conf-tree-rs/crates/bigip-conf-tree/src/model/gen`. The index uses the rendered names and
 workspace rustfmt.
 It resolves schema kinds and property paths, derives names and list types, and
 uses ordered annotations for the historical model projection. The annotations

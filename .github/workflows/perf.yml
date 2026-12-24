@@ -125,6 +125,10 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
@@ -194,6 +198,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
@@ -226,6 +234,11 @@ jobs:
         with:
           ref: ${{ inputs.candidate_sha || github.sha }}
           fetch-depth: 1
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
           toolchain: stable
@@ -556,6 +569,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
 
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -912,6 +929,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install Rust
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
@@ -960,6 +982,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install Rust
         timeout-minutes: 3
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -1335,6 +1362,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install Rust and Clippy
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
@@ -1502,6 +1534,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         timeout-minutes: 5
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -1562,6 +1599,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
@@ -1633,6 +1675,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         timeout-minutes: 5
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -1704,6 +1751,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         timeout-minutes: 5
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -1787,6 +1839,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         timeout-minutes: 5
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -1870,6 +1927,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         timeout-minutes: 5
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -1953,6 +2015,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         timeout-minutes: 5
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -2076,6 +2143,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust with original WASI target
         timeout-minutes: 10
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -2161,6 +2233,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         timeout-minutes: 5
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -2228,6 +2305,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Set up uncached original host Rust target
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
@@ -2282,6 +2364,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Set up uncached original host Rust target
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
@@ -2343,6 +2430,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Install uncached Rust
         timeout-minutes: 5
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -2408,6 +2500,11 @@ jobs:
           ref: ${{ inputs.runtime_sha }}
           fetch-depth: 1
           persist-credentials: false
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: if [ -f scripts/dev/sync-bigip-control-rs.sh ]; then bash scripts/dev/sync-bigip-control-rs.sh; fi
+
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:

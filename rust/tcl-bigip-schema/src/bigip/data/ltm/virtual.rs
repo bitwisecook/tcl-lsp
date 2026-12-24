@@ -546,6 +546,13 @@ pub(super) static SPECS: &[BigipObjectSpec] = &[BigipObjectSpec {
             ..BigipPropertySpec::DEFAULT
         },
         BigipPropertySpec {
+            name: "acmev2-challenge",
+            value_type: ValueKind::Enum,
+            enum_values: &["disabled", "enabled"],
+            shape_kind: Some(ValueKind::Boolean),
+            ..BigipPropertySpec::DEFAULT
+        },
+        BigipPropertySpec {
             name: "service-down-immediate-action",
             value_type: ValueKind::Enum,
             allow_none: true,

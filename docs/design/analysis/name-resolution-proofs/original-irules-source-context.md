@@ -63,11 +63,11 @@ This is a Rust source-consumer implementation contract. No native provider obser
 - [rust/tcl-irules/src/when_block.rs](../../../../rust/tcl-irules/src/when_block.rs), `when_block::tests::original_when_inventory_keeps_event_words_bodies_and_conditional_cards` (linked): A two-event positive retains exact original event operands, lowered body provenance and conditional source obligations; changed complete source cannot reuse the inventory.
 - [rust/tcl-irules/src/when_block.rs](../../../../rust/tcl-irules/src/when_block.rs), `when_block::tests::original_when_inventory_distinguishes_empty_and_unavailable_source_sites` (linked): Empty/comment/non-event source has independently complete source coverage; malformed or source-rebound when cannot donate declarations or complete-empty coverage.
 - [rust/tcl-irules/src/when_block.rs](../../../../rust/tcl-irules/src/when_block.rs), `when_block::tests::original_when_inventory_preserves_preceding_unknown_source_debt` (linked): A preceding unmodelled source operation preserves unavailable-site coverage and the conditional declaration card's actual unknown-transition and applicability obligations.
-- [rust/f5-cli/src/commands/explain.rs](../../../../rust/f5-cli/src/commands/explain.rs), `commands::explain::source_event_tests::source_event_report_separates_owned_empty_and_unavailable` (linked): Explain distinguishes unavailable from complete-empty original source inventory and preserves sorted positive source event labels without a runtime handler claim.
+- [f5q-rs/crates/f5q-cli/src/commands/explain.rs](https://github.com/bitwisecook/f5q-rs/blob/main/crates/f5q-cli/src/commands/explain.rs), `commands::explain::source_event_tests::source_event_report_separates_owned_empty_and_unavailable` (linked): Explain distinguishes unavailable from complete-empty original source inventory and preserves sorted positive source event labels without a runtime handler claim.
 
 ## Evidence
 
 - [rust/tcl-irules/src/source_context.rs](../../../../rust/tcl-irules/src/source_context.rs)
 - [rust/tcl-irules/src/when_block.rs](../../../../rust/tcl-irules/src/when_block.rs)
 - [rust/tcl-irules/src/lib.rs](../../../../rust/tcl-irules/src/lib.rs)
-- [rust/f5-cli/src/commands/explain.rs](../../../../rust/f5-cli/src/commands/explain.rs)
+- [f5q-rs/crates/f5q-cli/src/commands/explain.rs](https://github.com/bitwisecook/f5q-rs/blob/main/crates/f5q-cli/src/commands/explain.rs)

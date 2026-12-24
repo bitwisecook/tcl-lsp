@@ -4,7 +4,7 @@
 
 Under which names does an iApp implementation see an APL field `section.field`: `$::section__field`, the bare name, colon-run spellings? Is it a global variable?
 
-`apl_name_to_tcl_var` and `tcl_var_to_apl_name` (`rust/tcl-bigip/src/apl/variable_names.rs`) map `section.field` to `::section__field`; iApp diagnostics for undefined and unused fields depend on it. The mapping is a convention in the code, not a measurement (`experiments/name-handling/apl-source-variable-geometry/f5-questions.md`).
+`apl_name_to_tcl_var` and `tcl_var_to_apl_name` (`bigip-conf-rs/crates/bigip-conf/src/apl/variable_names.rs`) map `section.field` to `::section__field`; iApp diagnostics for undefined and unused fields depend on it. The mapping is a convention in the code, not a measurement (`experiments/name-handling/apl-source-variable-geometry/f5-questions.md`).
 
 Filed under [bigip-name-064](../bigip/questions/bigip-name-064.md).
 

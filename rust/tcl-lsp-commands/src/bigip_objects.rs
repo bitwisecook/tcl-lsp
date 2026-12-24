@@ -18,8 +18,12 @@
 
 //! Graph and rewrite computations over BIG-IP configurations.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::hash::BuildHasher;
+
+use bigip_conf::graph::{Edge, Sources, Stanza};
+use bigip_object::View;
+use f5q_query::view::{TextSource, listed_partition, read_view};
 
 /// One object as the clients model it, at the depth it was reached.
 ///
@@ -27,19 +31,20 @@ use std::hash::BuildHasher;
 /// graph does not track how a stanza reached the file, and inventing a
 /// value would be worse than saying nothing.
 fn linked_object_node(
-    node: &tcl_bigip::graph::ObjectNode,
+    node: &Stanza<'_>,
     depth: u64,
     source: &str,
     index: &tcl_lexer::LineIndex,
 ) -> Option<serde_json::Value> {
-    let start = index.position_at_utf16(u32::try_from(node.header_start_offset).ok()?, source);
-    let end = index.position_at_utf16(u32::try_from(node.end_offset).ok()?, source);
+    let span = node.object.span()?;
+    let start = index.position_at_utf16(u32::try_from(span.start).ok()?, source);
+    let end = index.position_at_utf16(u32::try_from(span.end).ok()?, source);
     Some(serde_json::json!({
-        "id": node.node_id,
-        "uri": node.uri,
+        "id": node.id,
+        "uri": node.file,
         "module": node.module,
         "objectType": node.object_type,
-        "identifier": node.identifier,
+        "identifier": node.name,
         "kind": node.kind,
         "header": node.header,
         "depth": depth,
@@ -51,51 +56,55 @@ fn linked_object_node(
     }))
 }
 
+/// The objects a walk reached, in that order, with the links it read.
+struct Walk {
+    /// Each object's id and the fewest links from a root to it.
+    reached: Vec<(String, u64)>,
+    edges: Vec<Edge>,
+}
+
 /// Breadth-first from every root, out to `max_depth` hops and at most
 /// `max_nodes` objects.
 ///
-/// Returns the nodes in the order they were reached and the depth each was
-/// first reached at. Stopping the walk on `max_nodes`, rather than
-/// truncating afterwards, is what lets the caller emit only edges whose
-/// both ends are present.
-fn walk_linked_objects<'a>(
-    root_ids: &[&'a str],
-    outgoing: &HashMap<&'a str, Vec<&'a tcl_bigip::graph::ObjectEdge>>,
-    by_id: &HashMap<&'a str, &'a tcl_bigip::graph::ObjectNode>,
+/// Stopping the walk on `max_nodes`, rather than truncating afterwards, is
+/// what lets the caller emit only edges whose both ends are present.
+fn walk_linked_objects(
+    sources: &Sources<'_>,
+    by_id: &HashMap<&str, &Stanza<'_>>,
+    root_ids: &[&str],
     max_depth: u64,
     max_nodes: usize,
-) -> (Vec<&'a str>, HashMap<&'a str, u64>) {
-    use std::collections::VecDeque;
-
-    let mut depth_of: HashMap<&str, u64> = HashMap::new();
-    let mut order: Vec<&str> = Vec::new();
-    let mut queue: VecDeque<(&str, u64)> = VecDeque::new();
+) -> Walk {
+    let mut walk = Walk {
+        reached: Vec::new(),
+        edges: Vec::new(),
+    };
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut queue: VecDeque<(String, u64)> = VecDeque::new();
     for id in root_ids {
-        if depth_of.contains_key(id) {
-            continue;
+        if seen.insert((*id).to_owned()) {
+            queue.push_back(((*id).to_owned(), 0));
         }
-        depth_of.insert(id, 0);
-        order.push(id);
-        queue.push_back((id, 0));
     }
     while let Some((id, depth)) = queue.pop_front() {
-        if depth >= max_depth || order.len() >= max_nodes {
-            continue;
-        }
-        for edge in outgoing.get(id).into_iter().flatten() {
-            let target = edge.target_id.as_str();
-            if depth_of.contains_key(target) || !by_id.contains_key(target) {
-                continue;
+        let links = by_id
+            .get(id.as_str())
+            .map_or_else(Vec::new, |stanza| sources.edges(stanza.object));
+        walk.reached.push((id, depth));
+        if depth < max_depth {
+            for edge in &links {
+                if seen.len() >= max_nodes {
+                    break;
+                }
+                if by_id.contains_key(edge.target.as_str()) && seen.insert(edge.target.clone()) {
+                    queue.push_back((edge.target.clone(), depth + 1));
+                }
             }
-            if order.len() >= max_nodes {
-                break;
-            }
-            depth_of.insert(target, depth + 1);
-            order.push(target);
-            queue.push_back((target, depth + 1));
         }
+        walk.edges.extend(links);
     }
-    (order, depth_of)
+    walk.edges.retain(|edge| seen.contains(&edge.target));
+    walk
 }
 
 /// The graph walk behind `tcl-lsp.extractLinkedObjects`.
@@ -106,108 +115,80 @@ pub fn linked_objects_payload(
     max_depth: u64,
     max_nodes: usize,
 ) -> Option<serde_json::Value> {
-    let graph = build_graph(sources);
+    let view = object_view(sources);
+    let files = file_texts(sources);
+    let graph = Sources::new(&view, &files);
+    let stanzas = graph.stanzas();
 
-    let nodes: Vec<&tcl_bigip::graph::ObjectNode> = graph
-        .nodes_by_uri
-        .iter()
-        .flat_map(|(_uri, ns)| ns.iter())
-        .collect();
-
-    // The stanza a cursor sits in. The innermost match wins, so a cursor
-    // inside a nested block still names the object that contains it.
     let root_ids: Vec<&str> = cursors
         .iter()
         .filter_map(|(uri, offset)| {
-            nodes
+            stanzas
                 .iter()
-                .filter(|n| {
-                    &n.uri == uri && *offset >= n.header_start_offset && *offset < n.end_offset
+                .find(|stanza| {
+                    &stanza.file == uri
+                        && stanza
+                            .object
+                            .span()
+                            .is_some_and(|span| (span.start..span.end).contains(offset))
                 })
-                .min_by_key(|n| n.end_offset - n.header_start_offset)
-                .map(|n| n.node_id.as_str())
+                .map(|stanza| stanza.id.as_str())
         })
         .collect();
     let first_root = *root_ids.first()?;
-
-    let mut outgoing: HashMap<&str, Vec<&tcl_bigip::graph::ObjectEdge>> = HashMap::new();
-    for edge in &graph.edges {
-        outgoing
-            .entry(edge.source_id.as_str())
-            .or_default()
-            .push(edge);
-    }
-    let by_id: HashMap<&str, &tcl_bigip::graph::ObjectNode> =
-        nodes.iter().map(|n| (n.node_id.as_str(), *n)).collect();
-
-    let (order, depth_of) = walk_linked_objects(&root_ids, &outgoing, &by_id, max_depth, max_nodes);
-
-    let source_indices: HashMap<_, _> = sources
+    let by_id: HashMap<&str, &Stanza<'_>> = stanzas
         .iter()
-        .map(|(uri, text)| {
-            (
-                uri.as_str(),
-                (text.as_str(), tcl_lexer::LineIndex::new_lsp(text)),
-            )
-        })
+        .map(|stanza| (stanza.id.as_str(), stanza))
         .collect();
-    let node_values: Vec<serde_json::Value> = order
+
+    let walk = walk_linked_objects(&graph, &by_id, &root_ids, max_depth, max_nodes);
+
+    let source_indices: HashMap<_, _> = files
         .iter()
-        .map(|id| {
-            let node = by_id.get(id)?;
-            let (source, index) = source_indices.get(node.uri.as_str())?;
-            linked_object_node(node, depth_of.get(id).copied().unwrap_or(0), source, index)
+        .map(|(uri, text)| (*uri, (*text, tcl_lexer::LineIndex::new_lsp(text))))
+        .collect();
+    let node_values: Vec<serde_json::Value> = walk
+        .reached
+        .iter()
+        .map(|(id, depth)| {
+            let node = by_id.get(id.as_str())?;
+            let (source, index) = source_indices.get(node.file.as_str())?;
+            linked_object_node(node, *depth, source, index)
         })
         .collect::<Option<_>>()?;
-
-    let edge_values = linked_object_edges(&graph.edges, &depth_of);
 
     let root = by_id.get(first_root)?;
     let roots: Vec<serde_json::Value> = root_ids
         .iter()
         .filter_map(|id| by_id.get(id))
-        .map(|n| {
+        .map(|stanza| {
             serde_json::json!({
-                "id": n.node_id,
-                "uri": n.uri,
-                "header": n.header,
+                "id": stanza.id,
+                "uri": stanza.file,
+                "header": stanza.header,
             })
         })
         .collect();
 
     Some(serde_json::json!({
-        "root": root.node_id,
-        "rootUri": root.uri,
+        "root": root.id,
+        "rootUri": root.file,
         "rootHeader": root.header,
         "roots": roots,
         "maxDepth": max_depth,
         "maxNodes": max_nodes,
         "nodes": node_values,
-        "edges": edge_values,
+        "edges": walk.edges.iter().map(linked_object_edge).collect::<Vec<_>>(),
     }))
 }
 
-fn linked_object_edges(
-    edges: &[tcl_bigip::graph::ObjectEdge],
-    depth_of: &HashMap<&str, u64>,
-) -> Vec<serde_json::Value> {
-    // Only edges whose both ends survived the walk, so the client never
-    // draws an arrow to a node it was not given.
-    edges
-        .iter()
-        .filter(|e| {
-            depth_of.contains_key(e.source_id.as_str())
-                && depth_of.contains_key(e.target_id.as_str())
-        })
-        .map(|e| {
-            serde_json::json!({
-                "source": e.source_id,
-                "target": e.target_id,
-                "viaProperty": e.via_property,
-                "viaKind": e.via_kind,
-            })
-        })
-        .collect()
+fn linked_object_edge(edge: &Edge) -> serde_json::Value {
+    serde_json::json!({
+        "source": edge.source,
+        "target": edge.target,
+        "viaProperty": edge.field,
+        "viaKind": edge.target_kind,
+    })
 }
 
 /// Compute the cleanup report and deletion script for the supplied configurations.
@@ -216,29 +197,35 @@ pub fn cleanup_payload<S: BuildHasher>(
     sources: &[(String, String)],
     keep_paths: &HashSet<String, S>,
 ) -> Option<serde_json::Value> {
-    let graph = build_graph(sources);
-    let mut uri_list: Vec<String> = sources.iter().map(|(u, _)| u.clone()).collect();
-    uri_list.sort();
-    let report = tcl_bigip::cleanup::compute_cleanup(&graph, &uri_list, keep_paths, &[]);
+    let view = object_view(sources);
+    let report = bigip_conf::cleanup::compute_cleanup(&view, &file_texts(sources), keep_paths, &[]);
     // The crate already renders this report in the shape the clients
     // read, so it is parsed rather than rebuilt field by field.
-    serde_json::from_str::<serde_json::Value>(&tcl_bigip::cleanup::report_to_json(&report)).ok()
+    serde_json::from_str::<serde_json::Value>(&bigip_conf::cleanup::report_to_json(&report)).ok()
 }
 
-fn build_graph(sources: &[(String, String)]) -> tcl_bigip::graph::ObjectGraph {
-    let ctx = tcl_bigip::graph::GraphContext::new();
-    let parsed: Vec<(String, tcl_bigip::parser::driver::BigipConfig)> = sources
+fn file_texts(sources: &[(String, String)]) -> Vec<(&str, &str)> {
+    sources
         .iter()
-        .map(|(uri, text)| {
-            (
-                uri.clone(),
-                tcl_bigip::parser::driver::parse_bigip_conf(text, "Common"),
-            )
+        .map(|(uri, text)| (uri.as_str(), text.as_str()))
+        .collect()
+}
+
+fn object_view(sources: &[(String, String)]) -> View {
+    let partitions: Vec<_> = sources
+        .iter()
+        .map(|(_, text)| listed_partition(text))
+        .collect();
+    let texts: Vec<_> = sources
+        .iter()
+        .zip(&partitions)
+        .map(|((uri, text), partition)| TextSource {
+            uri,
+            text,
+            partition: partition.as_deref().unwrap_or("Common"),
         })
         .collect();
-    let configs: Vec<(String, &tcl_bigip::parser::driver::BigipConfig)> =
-        parsed.iter().map(|(u, c)| (u.clone(), c)).collect();
-    tcl_bigip::graph::build_bigip_object_graph(sources, &configs, &ctx)
+    read_view(&texts).0
 }
 
 /// Run the partition rename and return the rewritten source.
@@ -260,10 +247,10 @@ pub fn rename_partition(
     }
     let query = format!(r#"rename_partition("{current}", "{new_name}")"#);
     let sources = vec![(uri.to_owned(), source.to_owned())];
-    let options = tcl_bigip_query::runner::QueryOptions::default();
+    let options = f5q_query::runner::QueryOptions::default();
 
-    let result = tcl_bigip_query::runner::run_query(&query, &sources, &options)
-        .map_err(|e| e.to_string())?;
+    let result =
+        f5q_query::runner::run_query(&query, &sources, &options).map_err(|e| e.to_string())?;
     let Some((_, applied)) = result.edits_per_file.into_iter().next() else {
         return Err(format!("no partition named '{current}' in this file"));
     };
@@ -273,8 +260,8 @@ pub fn rename_partition(
 
     // A rewrite the parser can no longer read is a corrupt file, and the
     // client applies this edit without review.
-    let reparsed = tcl_bigip::parser::driver::parse_bigip_conf(&applied.new_source, "Common");
-    let original = tcl_bigip::parser::driver::parse_bigip_conf(source, "Common");
+    let reparsed = bigip_conf::parser::driver::parse_bigip_conf(&applied.new_source, "Common");
+    let original = bigip_conf::parser::driver::parse_bigip_conf(source, "Common");
     if reparsed.objects.len() != original.objects.len() {
         return Err("the rename changed how the file parses and was not applied".to_owned());
     }

@@ -43,7 +43,6 @@ struct Route {
 }
 
 const PACK: &str = "rust/tcl-spectcl/src/loader/command/world_state.rs";
-const APL: &str = "rust/tcl-bigip/src/apl/tokens.rs";
 const STUDIO: &str = "rust/tcl-spec-studio/src/corpus.rs";
 const VENV: &str = "rust/tcl-pkg/src/venv.rs";
 const TCLLIBPATH: &str = "rust/tcl-syntax/src/tcllibpath.rs";
@@ -72,24 +71,6 @@ const ROUTES: &[Route] = &[
         function: "strict_pack_list",
         owner: "tcl_syntax::list::split_list_with_syntax",
         selected: &[(1, "config.list_parse"), (2, "config.escapes")],
-    },
-    Route {
-        file: APL,
-        function: "embedded_tcl_regions",
-        owner: "tcl_lexer::command_substitution_end_bytes_in",
-        selected: &[(2, "config")],
-    },
-    Route {
-        file: APL,
-        function: "embedded_tcl_regions",
-        owner: "tcl_registry::model::ingress::resolve_environment",
-        selected: &[(0, r#""f5-iapps""#)],
-    },
-    Route {
-        file: APL,
-        function: "embedded_tcl_regions",
-        owner: "tcl_lexer::LexerConfig::from_grammar",
-        selected: &[(0, "environment.grammar()")],
     },
     Route {
         file: STUDIO,
@@ -133,19 +114,9 @@ const ROUTES: &[Route] = &[
 /// helper with its old name cannot replace it.
 const CONTROLS: &[(&str, &str, &str)] = &[
     (
-        "rust/tcl-bigip-query/src/architecture.rs",
-        "architecture_manifest_keeps_literal_substitution_spelling",
-        "build_architecture",
-    ),
-    (
         "rust/tcl-spectcl/src/loader/tests/block_descriptors.rs",
         "state_transition_blocks_preserve_complete_authored_rows",
         "evaluate_pack",
-    ),
-    (
-        APL,
-        "apl_hands_complete_source_ranges_to_the_tcl_walker",
-        "embedded_tcl_regions",
     ),
     (
         "rust/tcl-spec-studio-it/tests/it_2/infer_registry.rs",
@@ -554,19 +525,6 @@ impl Source {
                     route.function
                 ));
             }
-            if route.file == APL
-                && self.reachable(route.function, |f| {
-                    f.reader.contains(&ReaderFact::BracketOpen)
-                        && f.reader.contains(&ReaderFact::BracketClose)
-                        && f.reader.contains(&ReaderFact::Increment)
-                        && f.reader.contains(&ReaderFact::Decrement)
-                })
-            {
-                errors.push(format!(
-                    "{file}::{} reaches a private bracket depth counter",
-                    route.function
-                ));
-            }
         }
         for &(path, test, public) in CONTROLS.iter().filter(|(path, ..)| *path == file) {
             if !self
@@ -875,30 +833,6 @@ mod tests {
                 .drift(path),
                 [] as [String; 0]
             );
-        }
-    }
-
-    #[test]
-    fn borrowed_apl_extent_requires_selected_bracket_owner_and_public_control() {
-        let valid = r#"
-            fn embedded_tcl_regions(src: &[u8]) {
-                let environment = tcl_registry::model::ingress::resolve_environment("f5-iapps");
-                let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
-                tcl_lexer::command_substitution_end_bytes_in(src, 0, config);
-            }
-            #[test] fn apl_hands_complete_source_ranges_to_the_tcl_walker() { embedded_tcl_regions(b""); }
-        "#;
-        assert_eq!(source(valid).drift(APL), [] as [std::string::String; 0]);
-        for changed in [
-            valid.replace("environment.grammar()", "alternate.grammar()"),
-            valid.replace("src, 0, config", "src, 0, LexerConfig::default()"),
-            valid.replace("f5-iapps", "tcl9.1"),
-            valid.replace("#[test]", "#[test] #[ignore]"),
-            valid.replace("embedded_tcl_regions(b", "copied_parser(b"),
-            valid.replace("src, 0, config);", "src, 0, config); new_name(src);")
-                + "fn new_name(s: &[u8]) {for c in s { if *c == b'[' {n += 1} else if *c == b']' {n -= 1} }}",
-        ] {
-            assert!(!source(&changed).drift(APL).is_empty(), "{changed}");
         }
     }
 
