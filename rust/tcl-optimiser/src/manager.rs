@@ -273,16 +273,18 @@ fn source_reads_as_utf8(
 /// does not hold itself, and with one that does, the rest of its group.
 ///
 /// Tcl 8 reads a script in the system encoding, so `\xc0` written out as `À`
-/// is another value where that encoding is not the file's.
+/// is another value where that encoding is not the file's. O124 writes only
+/// comments, which are no value.
 fn without_introduced_characters<'a>(
     raw: &'a [Optimisation],
     source: &str,
 ) -> std::borrow::Cow<'a, [Optimisation]> {
     let introduces = |member: &Optimisation| {
-        member
-            .replacement
-            .chars()
-            .any(|c| !c.is_ascii() && !source.contains(c))
+        member.code != DiagCode::O124
+            && member
+                .replacement
+                .chars()
+                .any(|c| !c.is_ascii() && !source.contains(c))
     };
     if !raw.iter().any(introduces) {
         return std::borrow::Cow::Borrowed(raw);
