@@ -2945,10 +2945,16 @@ impl Analyser {
             scope_path,
         );
         self.emit_w002_disabled_command(cmd_name, cmd_tok, scope_path);
-        if let Some(error) = self.registry.as_ref().and_then(|r| {
-            let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-            r.clause_shape_defect(cmd_name, &arg_strs)
-        }) {
+        let rebound = self
+            .head_identities
+            .binding_at(cmd_name, cmd_tok.span.start())
+            == crate::realm::RealmBindingFact::Rebound;
+        if !rebound
+            && let Some(error) = self.registry.as_ref().and_then(|r| {
+                let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
+                r.clause_shape_defect(cmd_name, &arg_strs)
+            })
+        {
             self.emit_e004_clause_shape_diagnostic(cmd_name, error, args, cmd_tok, arg_tokens);
         }
         if let Some(gate) = self

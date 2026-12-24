@@ -6671,6 +6671,28 @@ mod tests {
         &src[span.start() as usize..span.end() as usize]
     }
 
+    #[test]
+    fn a_procedure_named_if_takes_its_own_words_3007() {
+        for (src, lines) in [
+            ("proc if args {}\nif a b c d e\n", &[][..]),
+            ("if a\nproc if args {}\nif a\n", &[0]),
+            (
+                "proc p {} {\nif a\nproc if args {}\nif a\neval {if a b c d}\n}\nif a\n",
+                &[1, 6],
+            ),
+            (
+                "namespace eval n {\nproc if args {}\nif a\n::if a\n}\nif a\n",
+                &[3, 5],
+            ),
+        ] {
+            let found: Vec<usize> = e004_diags(src)
+                .iter()
+                .map(|d| src[..d.span.start() as usize].matches('\n').count())
+                .collect();
+            assert_eq!(found, lines, "{src}");
+        }
+    }
+
     // -- TP: genuinely malformed shapes, with the precise message and a
     // tight span (not the whole `if` statement).
 
