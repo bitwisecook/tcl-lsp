@@ -277,7 +277,10 @@ pub(super) fn navigation_variable_hover(
         _ => {}
     }
     let mut text = selection.hover_text(analysis)?;
-    if matches!(selection, NavigationVariable::Original(_)) {
+    if matches!(
+        selection,
+        NavigationVariable::Original(_) | NavigationVariable::Named(_)
+    ) {
         let (type_info, taint_info) = var_type_annotations(
             source,
             analysis,

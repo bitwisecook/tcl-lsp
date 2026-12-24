@@ -33,6 +33,7 @@ pub mod member_census;
 pub mod member_selection;
 pub mod method_receivers;
 pub mod method_symbol;
+pub mod named_variables;
 pub mod namespace_import;
 pub mod namespace_symbol;
 pub mod next_dispatch;

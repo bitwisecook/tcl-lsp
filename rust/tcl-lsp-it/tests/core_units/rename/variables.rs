@@ -371,9 +371,7 @@ fn rename_113_rename_var_applying_the_dir_view_idiom_edit_produces_valid_tcl() {
     crate::install_surfaces();
     // A one-byte-short range would apply `${dir}view` as `${direction}}view`,
     // which tclsh 8.6/9.0 cannot parse. tclsh 8.6.18 and 9.0.4: [p y] is
-    // yview before and after. In the `tk.tcl` form `$w ${dir}view ...` the
-    // computed head may read `dir` through `upvar 1` (a peek proc gives y
-    // before and can't read "d" after), so that rename refuses.
+    // yview before and after.
     let src = "proc p {dir} {\n    return ${dir}view\n}\n";
     let analysis = analyse(src);
     let edits = rename(
@@ -389,18 +387,30 @@ fn rename_113_rename_var_applying_the_dir_view_idiom_edit_produces_valid_tcl() {
         apply_edits(src, &edits),
         "proc p {direction} {\n    return ${direction}view\n}\n"
     );
+    // The `tk.tcl` form, whose head is computed. The command it runs may read
+    // `dir` through `upvar 1` (a peek proc gives y before and can't read "d"
+    // after), so the rename refuses where a procedure of the program does.
     let src = "proc m {w dir} {\n    $w ${dir}view scroll 1 units\n}\n";
-    let analysis = analyse(src);
-    let edits = rename(
-        src,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        1,
-        9,
-        "direction",
-        crate::rename_host::rename_analysis(&analysis),
-        None,
-    );
-    assert_eq!(edits, [] as [TextEdit; 0]);
+    let peek = format!("{src}proc peek args {{\n    upvar 1 dir d\n    return $d\n}}\n");
+    for (src, expected) in [
+        (
+            src,
+            "proc m {w direction} {\n    $w ${direction}view scroll 1 units\n}\n",
+        ),
+        (&peek, &peek),
+    ] {
+        let analysis = analyse(src);
+        let edits = rename(
+            src,
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+            1,
+            9,
+            "direction",
+            crate::rename_host::rename_analysis(&analysis),
+            None,
+        );
+        assert_eq!(apply_edits(src, &edits), expected);
+    }
 }
 
 // Source test: rename::tests::variables::rename_var_from_definition_site_resolves_without_dollar

@@ -134,6 +134,29 @@ fn test_empty_candidates() {
     assert_eq!(result, Vec::<&str>::new());
 }
 
+#[test]
+fn length_never_hides_a_suggestion() {
+    let candidates = [
+        "a", "ab", "abc", "abcd", "bacd", "xabcd", "xyabcd", "xyzabcd", "é", "éabc", "éàbcd",
+    ];
+    for attempted in ["", "a", "abcd", "éabcd", "abcdxyz"] {
+        for budget in 0..=3 {
+            let mut expected: Vec<_> = candidates
+                .iter()
+                .map(|name| (edit_distance(attempted, name), *name))
+                .filter(|(distance, _)| *distance <= budget)
+                .collect();
+            expected.sort_unstable();
+            let expected: Vec<_> = expected.into_iter().map(|(_, name)| name).collect();
+            assert_eq!(
+                suggest_similar(attempted, candidates, candidates.len(), budget),
+                expected,
+                "{attempted:?} within {budget}"
+            );
+        }
+    }
+}
+
 // rank_suggestions / rank_containment_suggestions.
 //
 // The shared `(score, name)` ordering core and its containment-scored

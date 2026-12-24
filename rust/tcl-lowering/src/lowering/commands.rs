@@ -137,6 +137,10 @@ impl Lowerer<'_> {
         if let Some(binding) = lowered.binding
             && let Some(sites) = self.command_binding_site_stack.last_mut()
         {
+            let invocation = self
+                .source_bindings
+                .as_ref()
+                .map(|bindings| bindings.invocation_at_source(seg.name(), seg.span.start()));
             sites.push(CommandBindingSite {
                 span: seg.span,
                 source_tokens,
@@ -144,21 +148,15 @@ impl Lowerer<'_> {
                     .source_bindings
                     .as_ref()
                     .map(|bindings| bindings.known_namespaces_at(seg.span.start())),
-                variable_frame: self.source_bindings.as_ref().map(|bindings| {
-                    bindings
-                        .invocation_at_source(seg.name(), seg.span.start())
-                        .variable_frame
-                }),
-                variable_context: self.source_bindings.as_ref().map(|bindings| {
-                    bindings
-                        .invocation_at_source(seg.name(), seg.span.start())
-                        .variable_context
-                }),
-                existing_namespace_cells: self.source_bindings.as_ref().map(|bindings| {
-                    bindings
-                        .invocation_at_source(seg.name(), seg.span.start())
-                        .existing_namespace_cells
-                }),
+                variable_frame: invocation
+                    .as_ref()
+                    .map(|invocation| invocation.variable_frame.clone()),
+                variable_context: invocation
+                    .as_ref()
+                    .map(|invocation| invocation.variable_context.clone()),
+                existing_namespace_cells: invocation
+                    .as_ref()
+                    .map(|invocation| invocation.existing_namespace_cells.clone()),
                 binding,
                 shape,
             });

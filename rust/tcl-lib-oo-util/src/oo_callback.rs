@@ -48,7 +48,8 @@ const MYMETHOD_SYNOPSIS: &[&str] = &["mymethod methodName ?arg ...?"];
 /// See the module docs for the tclsh evidence behind each one.
 const TRAITS: Traits = Traits::LANGUAGE_KEYWORD
     .union(Traits::TCLOO_METHOD_CONTEXT)
-    .union(Traits::TCLOO_REQUIRES_METHOD_FRAME);
+    .union(Traits::TCLOO_REQUIRES_METHOD_FRAME)
+    .union(Traits::BUILDS_SELF_METHOD_PREFIX);
 
 /// The Tcllib `ooutil` package's own `::oo::Helpers::mymethod`, the only way
 /// to get this spelling under Tcl 8.6/8.7 (core `TclOO` gained it with the

@@ -34,7 +34,7 @@ use crate::{
 use std::str::FromStr;
 use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
 use tcl_lsp_navigation::responses::{lift_hover, lift_signature_help};
-use tcl_lsp_session::positions::position_within_line;
+use tcl_lsp_session::positions::{position_within_line, symbol_position};
 
 impl Backend {
     pub(crate) async fn serve_goto_definition(
@@ -55,7 +55,9 @@ impl Backend {
             .text_document
             .uri
             .clone();
-        let pos = params.text_document_position_params.position;
+        let pos = self
+            .symbol_position(&uri, params.text_document_position_params.position)
+            .await?;
         if let std::ops::ControlFlow::Break(locations) = self
             .original_source_view_navigation_route(&uri, pos, None)
             .await?
@@ -93,7 +95,9 @@ impl Backend {
             .text_document
             .uri
             .clone();
-        let pos = params.text_document_position_params.position;
+        let pos = self
+            .symbol_position(&uri, params.text_document_position_params.position)
+            .await?;
         let Some(doc) = self.read_document(&uri).await? else {
             return Ok(None);
         };
@@ -163,7 +167,7 @@ impl Backend {
         let Some(doc) = self.read_document(&uri).await? else {
             return Ok(None);
         };
-        let pos = position_within_line(&doc.text, params.text_document_position_params.position);
+        let pos = symbol_position(&doc.text, params.text_document_position_params.position);
         let source_epoch = self.diag_inputs_epoch();
         let caller_generation = self.live_publication_uri_generation(&uri);
         let Some(doc) = self.read_document(&uri).await? else {
@@ -265,7 +269,9 @@ impl Backend {
             .text_document
             .uri
             .clone();
-        let pos = params.text_document_position_params.position;
+        let pos = self
+            .symbol_position(&uri, params.text_document_position_params.position)
+            .await?;
         let Some(doc) = self.read_document(&uri).await? else {
             return Ok(None);
         };
@@ -359,8 +365,12 @@ impl Backend {
         {
             return Ok(None);
         }
+        // An index still being filled misses callers in files nobody opened.
+        self.wait_for_workspace_scan().await?;
         let uri = params.text_document_position.text_document.uri.clone();
-        let pos = params.text_document_position.position;
+        let pos = self
+            .symbol_position(&uri, params.text_document_position.position)
+            .await?;
         let include_decl = params.context.include_declaration;
         let mut settled = None;
         if let std::ops::ControlFlow::Break(locations) = self
@@ -409,7 +419,9 @@ impl Backend {
             .text_document
             .uri
             .clone();
-        let pos = params.text_document_position_params.position;
+        let pos = self
+            .symbol_position(&uri, params.text_document_position_params.position)
+            .await?;
         let Some(doc) = self.read_document(&uri).await? else {
             return Ok(None);
         };
@@ -482,7 +494,9 @@ impl Backend {
             .text_document
             .uri
             .clone();
-        let pos = params.text_document_position_params.position;
+        let pos = self
+            .symbol_position(&uri, params.text_document_position_params.position)
+            .await?;
         if let std::ops::ControlFlow::Break(items) = self
             .original_source_view_call_prepare_route(&uri, pos)
             .await?
@@ -697,7 +711,9 @@ impl Backend {
             .text_document
             .uri
             .clone();
-        let pos = params.text_document_position_params.position;
+        let pos = self
+            .symbol_position(&uri, params.text_document_position_params.position)
+            .await?;
         let Some(doc) = self.read_document(&uri).await? else {
             return Ok(None);
         };
@@ -828,7 +844,7 @@ impl Backend {
         let Some(doc) = self.read_document(&uri).await? else {
             return Ok(None);
         };
-        let pos = position_within_line(&doc.text, params.text_document_position_params.position);
+        let pos = symbol_position(&doc.text, params.text_document_position_params.position);
         // Run the provider over the memoised `file_analysis` query (no separate
         // hover result cache — walking the cached analysis is cheap, and the
         // query graph already avoids re-analysing).  Worker-offload via

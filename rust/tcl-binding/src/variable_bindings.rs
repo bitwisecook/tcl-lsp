@@ -929,7 +929,7 @@ fn refresh_source_context(state: &mut ResolveContext, statement: &Statement, cfg
             *state = state.in_frame(frame);
         }
         if let Some(cells) = &site.existing_namespace_cells {
-            state.namespace_cells.present = cells.iter().cloned().collect();
+            state.namespace_cells.present = cells.clone();
         }
         if let Some(namespaces) = &site.known_namespaces {
             state.known_namespaces = namespaces.iter().cloned().collect();

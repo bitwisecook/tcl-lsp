@@ -25,6 +25,7 @@ use std::sync::Arc;
 
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_session::client_sink::ClientSink;
 use tcl_lsp_workspace::command_resolution::WorkspaceCommandQueries;
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::{MessageType, Uri};
@@ -264,6 +265,7 @@ pub(in super::super) async fn publish_diagnostics_result_with_sources(
                     format!("diagnostics worker panicked: {err}"),
                 )
                 .await;
+            log_failed_diagnostics(delivery.client, &timing).await;
             return true;
         }
     };
@@ -335,6 +337,21 @@ pub(in super::super) async fn publish_diagnostics_result_with_sources(
     reschedule_peers(delivery.diag_slots, delivery.uri, peers).await;
     log_publish_timing(delivery, timing, diag_count).await;
     true
+}
+
+/// Tell a client that waits for the `[timing] deep diagnostics` marker that
+/// this run ended without publishing, because a worker panicked.
+pub(super) async fn log_failed_diagnostics(client: &dyn ClientSink, timing: &PublishTiming<'_>) {
+    let elapsed_ms = timing.started.elapsed().as_secs_f64() * 1000.0;
+    client
+        .log_message(
+            MessageType::LOG,
+            format!(
+                "[timing] deep diagnostics failed after {elapsed_ms:.0}ms (uri={uri_str})",
+                uri_str = timing.uri_str,
+            ),
+        )
+        .await;
 }
 
 /// Emit the two compatibility timing markers after diagnostic publication.

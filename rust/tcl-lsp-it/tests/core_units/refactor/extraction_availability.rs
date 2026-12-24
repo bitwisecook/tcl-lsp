@@ -81,15 +81,16 @@ fn logical_extraction_keeps_supplied_availability_and_source_configuration() {
 }
 
 #[test]
-fn original_variable_extraction_never_promotes_naming_proposals_to_motion_permission() {
+fn original_variable_extraction_needs_the_stock_setter_and_a_literal_prefix() {
     crate::install_surfaces();
     // Implementation contract: naming.refactor.original-variable-extraction-permission
     // docs/design/analysis/name-resolution-proofs/refactor-original-variable-extraction-permission.md
-    for source in [
-        "proc p {} {puts literal}; p",
-        "proc p {} {puts literal; puts $result}; p",
-        "proc p {} {proc set {args} {}; puts literal}; p",
-        "proc p {} {puts [unknown]}; p",
+    for (source, allowed) in [
+        ("proc p {} {puts literal}; p", true),
+        ("proc p {} {puts literal; puts $result}; p", true),
+        ("proc p {} {proc set {args} {}; puts literal}; p", false),
+        ("proc p {} {puts [unknown]}; p", true),
+        ("proc p {} {list [first] [unknown]}; p", false),
     ] {
         let analysis = Analyser::new().analyse(source, "tcl8.6");
         let start = u32::try_from(
@@ -112,8 +113,8 @@ fn original_variable_extraction_never_promotes_naming_proposals_to_motion_permis
             &LineIndex::new(source),
         )
         .unwrap();
-        assert!(action.disabled.is_some());
-        assert_eq!(action.edits, [] as [RefactorEdit; 0]);
+        assert_eq!(action.disabled.is_none(), allowed, "{source}");
+        assert_eq!(action.edits != [] as [RefactorEdit; 0], allowed, "{source}");
         assert!(
             extract_variable(
                 &format!("#{source}"),

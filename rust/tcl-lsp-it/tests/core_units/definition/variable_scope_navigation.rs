@@ -633,18 +633,21 @@ fn native_source_alias_candidates_cannot_borrow_logical_scope_or_edit_selection(
     );
     let alias = u32::try_from(source.find("link;").unwrap()).unwrap();
     let position = LineIndex::new(source).position_at_utf16(alias, source);
-    assert_eq!(
-        tcl_ide_edit::rename::rename(
-            source,
-            analysis.resolved_profile().unwrap(),
-            position.line,
-            position.character.get(),
-            "other",
-            crate::rename_host::rename_analysis(&analysis),
-            analysis.resolved_registry()
-        ),
-        [] as [tcl_ide_edit::rename::TextEdit; 0]
+    // The alias's own name is a local name, so its rename leaves `shared`.
+    let edits = tcl_ide_edit::rename::rename(
+        source,
+        analysis.resolved_profile().unwrap(),
+        position.line,
+        position.character.get(),
+        "other",
+        crate::rename_host::rename_analysis(&analysis),
+        analysis.resolved_registry(),
     );
+    let edited: Vec<_> = edits
+        .iter()
+        .map(|edit| (edit.range.start_character, edit.range.end_character))
+        .collect();
+    assert_eq!(edited, [(54, 58)]);
 }
 #[test]
 fn original_autoload_requests_keep_original_heads_current_input_and_caller_scope() {

@@ -424,6 +424,27 @@ impl<'a> FrameWalk<'a> {
         Some(arenas)
     }
 
+    /// Every `[…]` body written in `command`'s own words. Syntax alone: an
+    /// inner command still being typed leaves the outer one without a selected
+    /// structure, and [`Self::same_frame_regions`] then reports no region.
+    pub fn command_substitution_regions(
+        &self,
+        source: &str,
+        command: &SegmentedCommand,
+    ) -> Vec<(usize, usize)> {
+        self.components(source, command)
+            .iter()
+            .flatten()
+            .flat_map(tcl_lexer::ExecutablePartArena::all_parts)
+            .filter_map(|part| match part.part {
+                tcl_lexer::ExecutablePart::Command { body } => {
+                    Some((body.start() as usize, body.end() as usize))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
     /// References only from this actual command's selected original components.
     /// The same-frame walker owns command/body descent separately.
     pub fn variable_references(
@@ -432,6 +453,27 @@ impl<'a> FrameWalk<'a> {
         command: &SegmentedCommand,
     ) -> Option<Vec<VariableReference>> {
         component_variable_references(source, &self.components(source, command)?, self.config)
+    }
+
+    /// The bodies of a case list written as one word, when all are known.
+    fn listed_case_bodies(
+        &self,
+        source: &str,
+        command: &SegmentedCommand,
+        expected: usize,
+    ) -> Option<Vec<(usize, usize)>> {
+        let bodies = self
+            .source_words(source, command)?
+            .source_script_bodies_for_mutation_coverage(&self.source_context())?;
+        (bodies.len() == expected).then(|| {
+            bodies
+                .into_iter()
+                .map(|body| {
+                    let span = body.content_span();
+                    (span.start() as usize, span.end() as usize)
+                })
+                .collect()
+        })
     }
 
     fn original_regions(
@@ -503,12 +545,18 @@ impl<'a> FrameWalk<'a> {
             use tcl_binding::registry_invocation::AuthoredSourceCaseBodySelection;
             match selected.authored_case_body_selection.as_ref()? {
                 AuthoredSourceCaseBodySelection::Selected(cases) => {
-                    if cases.selection_unknown {
-                        return None;
-                    }
-                    for body in &cases.bodies {
-                        let span = body_span(body.argument, body.list_element)?;
-                        regions.push((span.start() as usize, span.end() as usize));
+                    (!cases.selection_unknown).then_some(())?;
+                    if cases.bodies.iter().any(|body| body.list_element.is_some()) {
+                        regions.extend(self.listed_case_bodies(
+                            source,
+                            command,
+                            cases.bodies.len(),
+                        )?);
+                    } else {
+                        for body in &cases.bodies {
+                            let span = body_span(body.argument, None)?;
+                            regions.push((span.start() as usize, span.end() as usize));
+                        }
                     }
                 }
                 AuthoredSourceCaseBodySelection::Unavailable => return None,

@@ -175,7 +175,6 @@ pub fn method_reference_spans_in_document(
             calls.extend(method_next_dispatch_spans(
                 analysis,
                 source,
-                dialect,
                 class_q,
                 method,
                 is_classmethod,
@@ -298,7 +297,6 @@ pub(super) fn find_class_member_references(
         calls.extend(method_next_dispatch_spans(
             analysis,
             source,
-            dialect,
             &class_def.qualified_name,
             word,
             is_classmethod,

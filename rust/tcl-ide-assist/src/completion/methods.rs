@@ -133,6 +133,7 @@ pub(super) fn self_dispatch_method_items(
     cursor: u32,
     line: u32,
     partial: &str,
+    reach: MethodReach,
 ) -> Vec<CompletionItem> {
     use tcl_diagnostics::analyser::class_hierarchy::SourceMemberKind;
     use tcl_model::class_members::MemberSide;
@@ -163,7 +164,7 @@ pub(super) fn self_dispatch_method_items(
             root,
             "",
             side,
-            MethodReach::SelfDispatch,
+            reach,
             OriginalMethodEditContext {
                 position: Some((source, cursor, line)),
                 receiver: None,

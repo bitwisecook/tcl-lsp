@@ -259,7 +259,7 @@ impl Analyser {
         scope_path: &[usize],
         invocation_offset: u32,
     ) {
-        let roles = self.retained_argument_role_assistance(invocation_offset, arg_tokens);
+        let roles = self.argument_roles_for_listing(invocation_offset, arg_tokens);
         let definite = self.retained_argument_role_consensus(invocation_offset, arg_tokens);
         // Required-existence references and probe references share the
         // recording; only the existence policy carried on the record

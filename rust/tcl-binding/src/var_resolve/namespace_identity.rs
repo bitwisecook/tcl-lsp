@@ -430,12 +430,7 @@ impl ResolveContext {
                 if protocol.is_jim084() {
                     return path.is_root() && scope == "::";
                 }
-                protocol
-                    .namespace_address_path(
-                        tcl_syntax::naming::NativeNameContext::root(),
-                        scope.as_bytes(),
-                    )
-                    .is_ok_and(|original| original == *path)
+                protocol.root_namespace_address_is(scope.as_bytes(), path)
             });
         let first = candidates.next()?.clone();
         candidates.next().is_none().then_some(first)
