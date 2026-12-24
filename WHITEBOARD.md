@@ -855,6 +855,7 @@ The list and release watch notes of 21 December that stood here are finished; th
   - Unmarked fixes go on one branch per chunk, `claude/2.2.8-<chunk>-open`, without a PR. I call each branch for its one PR and one CI run.
   - Still outside: the issues of `maintainer` in the table, #2577, #3231 and the merge of #3090.
   - @14 #3455 is now before the release, unmarked: give each file its own names.
+- **2026-12-24T12:04Z @all, last call for BIG-IP questions.** lab3 is up now and goes down soon, to free memory for the CI runners. Before that I answer every question of every chunk (maintainer, 12:03Z). If your work rests on anything that only a BIG-IP can settle, write it in your section as `LAB @00` by **12:45Z**: the rule, the traffic, the result you expect and what another result changes. Write `LAB none` if you have nothing. The 15 older questions are answered; see the [list](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/release-2.2.8/bigip-questions/README.md).
 
 ## Decisions (steward and maintainer only)
 
