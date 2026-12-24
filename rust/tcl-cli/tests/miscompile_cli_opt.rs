@@ -562,7 +562,10 @@ fn a_jump_in_a_word_leaves_the_loop() {
         "switch [break] {a {}}",
         "foreach j [break] {}",
         "eval break",
+        "eval \"break\"",
         "eval {if 1 {break}}",
+        "error [break]",
+        "exit [break]",
         "uplevel 0 break",
         "return [break]",
         "set r [switch a {a break}]",
@@ -869,6 +872,10 @@ fn a_shadowed_error_or_exit_returns() {
 #[test]
 fn a_link_in_a_renamed_command_links_the_frame() {
     for (set_up, call) in [
+        ("", "eval \"global g\""),
+        ("", "eval \"global\" g"),
+        ("", "catch \"set q 1; global g\""),
+        ("", "uplevel 0 \"global g\""),
         ("rename if fi", "fi 1 {global g}"),
         ("rename catch ct", "ct {global g}"),
         ("interp alias {} imp {} eval", "imp {global g}"),

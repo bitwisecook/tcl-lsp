@@ -658,9 +658,11 @@ impl CfgBuilder<'_> {
         if !jumps.any() {
             return current.to_owned();
         }
-        // A statement that stores nothing leaves from one state.
+        // A statement that stores nothing leaves from one state; one that ends
+        // the block has none after it.
         let block = self.block_mut(current);
-        let after = if block.statements[held..].iter().any(may_store) {
+        let split = block.terminator.is_some() || block.statements[held..].iter().any(may_store);
+        let after = if split {
             let stored = block.statements.split_off(held);
             let terminator = block.terminator.take();
             let after = self.fork_jumps(current.to_owned(), jumps, stmt.span());

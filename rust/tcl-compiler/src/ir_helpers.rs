@@ -2742,14 +2742,18 @@ pub(crate) fn statement_command_words(stmt: &Statement) -> Option<Vec<CommandWor
         return None;
     }
     let word = |index: usize, text: &String| {
-        let source = tokens
-            .as_ref()
-            .and_then(|tokens| tokens.words().get(index))
-            .map(crate::registry_invocation::invocation_word);
+        let written = tokens.as_ref().and_then(|tokens| tokens.words().get(index));
+        let source = written.map(crate::registry_invocation::invocation_word);
+        // A quoted word that substitutes nothing is its text.
+        let only_text = matches!(
+            written,
+            Some(crate::ir::WordExpr::Template { parts, .. })
+                if parts.iter().all(|part| matches!(part, crate::ir::WordPart::Text { .. }))
+        );
         CommandWord {
             text: text.clone(),
             raw: text.clone(),
-            substituted: source.is_some_and(|word| word.literal().is_none()),
+            substituted: !only_text && source.is_some_and(|word| word.literal().is_none()),
             expanded: matches!(source, Some(InvocationWord::Expanded)),
             braced_literal: index > 0
                 && tokens
