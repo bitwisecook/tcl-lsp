@@ -312,7 +312,7 @@ mod tests {
         assert_eq!(i.eval_str(b"encoding na"), Code::Ok);
         let names = tcl_cmd_core::encoding::names(i.runtime_version());
         assert_eq!(i.result_bytes(), names.as_bytes());
-        assert!(names.starts_with("utf-8 unicode ascii iso8859-1 cp1250 "));
+        assert!(names.starts_with("utf-8 unicode ascii iso8859-1 cesu-8 "));
     }
 
     /// `encoding convertfrom` decodes: a byte array's raw bytes, and a string
