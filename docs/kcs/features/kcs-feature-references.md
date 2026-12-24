@@ -65,6 +65,10 @@ ensemble, and a `namespace export -clear` in a proc nothing calls hides
 nothing. Rename rewrites `work` in those calls, unless the ensemble has a
 `-map`: a `-map` key is a name of its own and stays as it is.
 
+In the file that creates the ensembles, a call through an ensemble that is
+itself a subcommand (`a b work`) is followed too, and so is one that has its
+`-parameters` before the subcommand. In other files these calls are not found.
+
 A call belongs to an object and not to the ensemble when the workspace creates
 an object command of that name, as `Conn create tool` does, or when the same
 file passes the name first to a command nothing defines, as `sqlite3 tool x`

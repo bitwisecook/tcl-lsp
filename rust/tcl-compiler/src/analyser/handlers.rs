@@ -37,6 +37,7 @@
 //! `switch`, `catch`/`try`, `interp alias`, `oo::objdefine`, and
 //! alias resolution.
 
+use tcl_cmd_core::ensemble::CreateOption;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::surface_admits;
 use tcl_lexer::{Span, Token, TokenType};
@@ -4515,11 +4516,11 @@ impl Analyser {
             };
             let value = opts.get(i + 1);
             let value_tok = opt_tokens.get(i + 1).copied();
-            match spec.name {
+            match CreateOption::resolve(spec.name.as_bytes(), tcl_dialect::TclVersion::V9_1) {
                 // `-command NAME` names the ensemble command — its namespace
                 // is recorded so `<ns> sub` calls resolve.  A dynamic value
                 // (`$var` / `[cmd]`) can't be resolved statically.
-                "-command" => {
+                Ok(CreateOption::Command) => {
                     if let Some(value) = value
                         && !value.is_empty()
                         && !value.starts_with('$')
@@ -4534,7 +4535,7 @@ impl Analyser {
                 // — and, keyed by the ensemble's own resolved command name, so
                 // the W129 safe-interpreter gate can resolve a call through
                 // this redirect to the target.
-                "-map" => {
+                Ok(CreateOption::Map) => {
                     let entries = explicit.get_or_insert_with(Vec::new);
                     if let (Some(value), Some(tok)) = (value, value_tok) {
                         if let Some(elements) = self.ensemble_list_elements(value, tok) {
@@ -4550,7 +4551,7 @@ impl Analyser {
                 }
                 // `-subcommands {a b c}` — each subcommand `a` dispatches to
                 // the command `<ns>::a` in the ensemble's namespace.
-                "-subcommands" => {
+                Ok(CreateOption::Subcommands) => {
                     let entries = explicit.get_or_insert_with(Vec::new);
                     if let (Some(value), Some(tok)) = (value, value_tok)
                         && let Some(elements) = self.ensemble_list_elements(value, tok)
@@ -4562,8 +4563,10 @@ impl Analyser {
                         ));
                     }
                 }
-                "-prefixes" => self.record_ensemble_prefixes(value, ensemble_key.as_deref()),
-                "-parameters" => {
+                Ok(CreateOption::Prefixes) => {
+                    self.record_ensemble_prefixes(value, ensemble_key.as_deref());
+                }
+                Ok(CreateOption::Parameters) => {
                     parameters = Some(value.zip(value_tok).and_then(|(value, tok)| {
                         let elements = self.ensemble_list_elements(value, tok)?;
                         u32::try_from(elements.len()).ok()

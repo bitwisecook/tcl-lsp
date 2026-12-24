@@ -213,7 +213,7 @@ const RATCHET: &[(&str, usize)] = &[
         "rust/tcl-compiler/src/analyser/diagnostics/version_gate.rs",
         1,
     ),
-    ("rust/tcl-compiler/src/analyser/handlers.rs", 8),
+    ("rust/tcl-compiler/src/analyser/handlers.rs", 4),
     ("rust/tcl-compiler/src/analyser/irules_event_checks.rs", 6),
     ("rust/tcl-compiler/src/analyser/oo.rs", 3),
     ("rust/tcl-compiler/src/analyser/per_item.rs", 4),
