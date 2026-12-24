@@ -1,0 +1,6 @@
+puts [string le|\nset y 1\n
+proc p {} {\n  puts [string le|\n  return 1\n}\n
+proc p {} {\n  puts [string le|\n}\n
+puts "x [string le|\n}\n
+if {1} {\n  puts [string le|\n  set z 1\n}\n
+proc p {} {\n  puts "$a([string le|\n}\n

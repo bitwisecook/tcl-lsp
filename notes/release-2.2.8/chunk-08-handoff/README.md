@@ -39,3 +39,9 @@ iRules for the `LAB:` list in the board section: `a` (#3340), `b` (#3293), `c` (
 ## Added after the stop
 
 `optimiser/exec_traces.py` is #3456, `lab/d2` and `d3` are #3457, `editor/completion_3458.py` is #3458 and `editor/references_3459.py` is #3459.
+
+## Added for the two final pull requests
+
+`optimiser/batch.py TCL SET…` replays case sets under every installed `tclsh` and compares the output of the original with the optimised script. New sets: `cases_3441.py`, `cases_3441b.py`, `cases_3441c.py`, `cases_3456.py`, `cases_3495.py`, `cases_3496.py` and `cases_switch.py` (#3508). `optimiser/corp.py OLD NEW STRIDE [OFFSET]` compares two binaries on real Tcl files.
+
+`editor/completion_cases.py SERVER CASEFILE` prints the completion labels for each case in `3278.txt` and `3278b.txt`. `editor/semantic_tokens.py SERVER FILE` lists the semantic tokens (#3227) and `editor/rename_one.py SERVER FILE NEEDLE NEWNAME` applies one rename (#3511).

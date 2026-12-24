@@ -1,0 +1,28 @@
+puts "x [string le|"
+puts "x [string le|
+puts "x [string le|"\n
+puts "x [string le|\n
+puts "x [string le|]"\n
+puts "x [string le| abc]"\n
+puts [string le|\n
+puts "x [string le|"\nset y 1\n
+puts "x [string le|\nset y 1\n
+puts "$a([string le|"\n
+puts "$a([string le|)"\n
+puts $a([string le|\n
+expr {"$b [string le|"}\n
+expr {"$b [string le|]"}\n
+expr {"$b [string le|}\n
+if {"$b [string le|" eq "q"} {puts 1}\n
+proc p {} {puts "x [string le|"}\n
+proc p {} {\n  puts "x [string le|"\n  return 1\n}\n
+proc p {} {\n  puts "x [string le|"\n  puts "y"\n}\n
+puts "x [string map {a b} [string le|"\n
+puts "x [string map "a b" [string le|"\n
+puts "x [string le|" "z"\n
+puts [namespace eval n {set c [string le|]}]\n
+puts [namespace eval n {set c [string le| abc]}]\n
+namespace eval n {set c [string le| abc]}\n
+namespace eval n {proc string {a b} {return l}}\nputs [namespace eval n {set c [string le| abc]}]\n
+puts [namespace eval n {proc string {a b} {return l}; set c [string le| abc]}]\n
+puts [namespace eval n {namespace eval m {set c [string le| abc]}}]\n

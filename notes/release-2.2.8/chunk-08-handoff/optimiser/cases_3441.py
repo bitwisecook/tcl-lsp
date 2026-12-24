@@ -1,0 +1,4 @@
+L={'el':'eval [list upvar 1 $nm v]','eq':'eval "upvar 1 $nm v"','ew':'eval upvar 1 $nm v','ul':'uplevel 0 [list upvar 1 $nm v]','eb':'eval {upvar 1 $nm v}','d':'upvar 1 $nm v',
+'cq':'catch "upvar 1 $nm v"','iq':'if 1 "upvar 1 $nm v"','gv':'set s [list upvar 1 $nm v]; eval $s','ne':'namespace eval :: {}; uplevel 0 "upvar 1 $nm v"'}
+U={'if':'set x 9; if {[bump x] > 3} {puts $x}','stmt':'set x 9; bump x; puts $x','set':'set x 9; set y [bump x]; puts $x','while':'set x 9; while {[bump x] < 12} {puts $x}','ifelse':'set x 9; if {[bump x] < 3} {puts a} elseif {$x>1} {puts $x} else {puts b}','sw':'set x 9; switch [bump x] {10 {puts $x} default {puts "d $x"}}','fe':'set x 9; foreach q [bump x] {puts $x}','ifw':'set x 9; set y 1; if {$y && [bump x]} {puts $x}'}
+C={f'{a}-{b}':f'proc bump {{nm}} {{{l}; incr v}}\nproc p {{}} {{{u}}}\np\n' for a,l in L.items() for b,u in U.items()}
