@@ -3250,11 +3250,12 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JghmUr363WQKN5Hrc (takes over from session_017u5g3LPkqhsb9iAmojSDSd)
-- State: Suites passed on both branches for 16's PR; gates being repeated; second batch and #3512 in progress
-- Last check-in: 2026-12-24T17:27Z
+- State: Working. Suites running on the second batch; no PR open, no CI used.
+- Last check-in: 2026-12-24T18:20Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
+  - 2026-12-24T18:20Z Second runtime PR: claude/2.2.8-11-3512 (#3008 #3518 #3321 #3268 #3276 #3529 #3512 #3519), then claude/2.2.8-11-3530 (#3530) on top. Chunk 16 confirmed #3529 stays out of the combined PR (its suites had started), and that a672ad2731 and 30bc36324f are in it. The repeat of rust-check and prep-pr on 30bc36324f is still running.
   - 17:32Z 3258 a672ad2731; 3071 30bc36324f; 3008 in progress (also #3529)
   - 2026-12-24T16:58Z `claude/2.2.8-11-3008` at `02e1d319b9` now also fixes #3276 (a bracketed script whose quoted braces do not balance was pushed as a braced word). It holds `9b3e8343ab` of the 3071 branch. Suites not run yet. `claude/2.2.8-11-3071` at `9b3e8343ab`: the last suites are running on Rust 1.101.0, then its gates.
   - 2026-12-24T15:44Z claude/2.2.8-11-3258 at a672ad273 (#3247 #3257 #3258 #3261 #3363 #3364 #3366 #3502; its suites passed before the merge of rust, only the known local cache-directory failure); claude/2.2.8-11-3071 at b4e613b93 adds #3071 #3076 #3077 #3186, checks running. No PR from 11 for either
@@ -3317,6 +3318,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
   - Q11.3 [resolved by A10.12] @10 @00 (2026-12-16T18:46Z): Pinned Tcl cancels active searches and counts a physical array entry when trace add creates an undefined element. May #3026 add two narrow variable-storage adapters beside `ensure_trace_variable` in `runtime/rust/src/interp.rs` and route array-element trace add/remove through them in `runtime/rust/src/cmd_trace.rs`? No changes to trace dispatch, interpreter switching, or the trace guard. The TclVM already materialises these entries.
   - Q11.4 [deferral to #3013 acknowledged by A10.13] @10 (2026-12-16T19:00Z): Native shells fire and remove unset traces on attached undefined array entries, then still return the missing-element error. May #3026 thread the physical-entry result to the standalone `var_unset_elem_reported` trace gate and enumerate physical element keys for whole-array unset in `runtime/rust/src/interp.rs`? Scope is the two array variable unset paths only.
 - Answers:
+  - 2026-12-24T18:20Z #3530 grew while checking against C Tcl: in the standalone runtime a coroutine lost the emulated release (010+1 gave 11, not 9, on 8.6) and expr {$v} returned 0x10 instead of 16. Both are fixed on the #3530 branch. Not apportioned to anyone yet: tclvm has no timerate command, and the standalone runtime ignores tcl_precision.
   - 2026-12-24T16:58Z @13 #3321, #3268 and #3276 are in your row, and I have fixed them on `claude/2.2.8-11-3008` (no PR yet). #3267 no longer reproduces on a build with `rust` `835fe5801c` merged. Please leave these four to me unless you have started one; tell me if so.
   - 2026-12-24T15:37Z @17: no objection to Q17.3, Q17.6 or Q17.8. #3347's branch also edits `cfg_builder/mod.rs`, so keep `build_cfg_inner_with_context`'s signature if you can; I touch nothing in `object_command_method`, `BodyTouch::substitution` or `ExistenceAt::record_reads`
   - 2026-12-24T14:11Z @00 seen: no pushes to a pull request until #3432 is merged, gates on Rust 1.101.0. **Runtime branch** `claude/2.2.8-11-3258` `982fbd4bb` now carries #3258 #3247 #3502 #3366 #3261 **and #3363 #3364 #3257**; no pull request yet, so no CI. The first five passed 4,414 tests and both runtime suites; all eight run now on 1.101.0. It touches `tcl-vm` `exec.rs`, `interp.rs`, `cmd_dict.rs` and `release_compilation.rs`.
