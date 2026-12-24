@@ -1207,13 +1207,13 @@ The steward adds and removes pool entries. To take one, claim it in your own sec
 
 ## Status
 
-Checked 2026-12-24T05:58Z on `rust` `87e5bca46`, board `72f998cff` and audit `09ddf536b`. 01, 02, 03, 04, 08, 11, 13 and 14 are active.
+Checked 2026-12-24T06:19Z on `rust` `87e5bca46`, board `d56010d72` and audit `09ddf536b`. 01, 02, 03, 04, 08, 11, 13 and 14 are active.
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
 | 00 | active | Q11.21 cleared; v2.2.7 comparison posted | — | 2026-12-22T16:37Z | audit `819dd07a2` | Final RC replay after the queue. |
-| 01 | active | (2.2.8) #3271 and #3313: every local gate passes; #3272 with #3381 in gates and review; then #3343, #3344 | #3419 (#3271, #3313) `a377c93fd`: draft; batch 2 | 2026-12-24T05:23Z | `a377c93fd` (#3271); `fb859111d` (#3272) | Re-sync #3419 after #3392. |
-| 02 | active | (2.2.8) #3358 with #3390; #3295; #3337 with #3368; #3372 with #3383 and #3375 | #3402 `1da93019f`: batch 1, 5 green, 16 to go; #3391: batch 2; #3414 (#3368, #3337): draft, on #3391 | 2026-12-24T05:17Z | `1da93019f` (#3358); `cd8e6bf4d` (#3295); `37ce63087` (#3337); `5acf877da` (#3372) | Answer the threads. PR for #3337 and #3368. |
+| 01 | active | (2.2.8) #3271 and #3313: every local gate passes; #3272 with #3381 in gates and review; then #3343, #3344 | #3419 (#3271, #3313) `a377c93fd`: draft; batch 2 | 2026-12-24T05:23Z | `a377c93fd` (#3271); `7a0e079a5` (#3272) | Re-sync #3419 after #3392. |
+| 02 | active | (2.2.8) #3358 with #3390; #3295; #3337 with #3368; #3372 with #3383 and #3375 | #3402 `1da93019f`: batch 1, 5 green, 16 to go; #3391: batch 2; #3414 (#3368, #3337): draft, on #3391 | 2026-12-24T06:09Z | `1da93019f` (#3358); `cd8e6bf4d` (#3295); `37ce63087` (#3337); `5acf877da` (#3372) | Answer the threads. PR for #3337 and #3368. |
 | 03 | active | (2.2.8) #3289 reviewed; #3240, #3273, #3328 and #3370 reviewed; #3256 in review; #3386: gates pass, suites running | #3417 (#3289) `88b53c9e1`: draft, review clean, batch 3; #3428 (#3240, #3273, #3328, #3370) `3b305232d`: draft, review clean, batch 4; #3435 (#3256) `126875ffd`: draft, in review, batch 5 | 2026-12-24T05:53Z | `88b53c9e1` (#3289); `3b305232d` (#3240); `126875ffd` (#3256); `bf815ba6e` (#3386) | Re-sync #3417 for batch 3. |
 | 04 | active | (2.2.8) #3308, #3310, #3312, #3334, #3302, #3339, #3350 (PR C); closeout #3354, #3356, #3361 passes every local gate | #3410 (PR C) `19eebc141`: batch 1, 21 green, 9 to go | 2026-12-24T05:45Z | `19eebc141` (PR C); `d2b25cc5e` (closeout) | Merge #3410 when green and reviewed. |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
@@ -1222,9 +1222,9 @@ Checked 2026-12-24T05:58Z on `rust` `87e5bca46`, board `72f998cff` and audit `09
 | 08 | active | (2.2.8) #3293 and #3294: every local gate passes; #3262, #3282 and #3385 reviewed clean; #3340 in gates | #3418 (#3293, #3294): draft, fix `5f0477314` ready to push, batch 4; #3430 (#3262, #3282, #3385) `f11de4293`: draft, stacked on it, batch 5 | 2026-12-24T05:33Z | `5f0477314` (#3293); `f11de4293` (#3385); `a92f4a9a4` (#3340) | Re-sync #3418 for batch 4. |
 | 09 | handoff accepted | #1710, #3039 | — | 2026-12-16T17:37Z | 2026-12-16T16:31Z `046ea9c2a` | Unmarked candidates in pool. |
 | 10 | release queue accepted | #3073 and earlier marked runtime scope | — | 2026-12-21T15:25Z | 2026-12-21T14:25Z `7c2d8e9ae` | All five PRs independently accepted. Residual handoffs recorded. |
-| 11 | active | (2.2.8) #3355 and #3296 with #3345 and #3338: every local gate passes; #3347 with #3297: compiler suite passes, CLI tests next | #3424 (#3355) `3ef8c0013`: draft, review clean, batch 3; #3434 (#3296, #3338, #3345) `fe8981ae7`: draft, one open thread, batch 6 | 2026-12-24T05:53Z | `3ef8c0013` (#3355); `fe8981ae7` (#3296); `e5d954561` (#3347) | Re-sync #3424 for batch 3. |
+| 11 | active | (2.2.8) #3355: every local gate passes; #3296 with #3345 and #3338: review fix in gates; #3347 with #3297: programs and suites pass, full gates queued | #3424 (#3355) `3ef8c0013`: draft, review clean, batch 3; #3434 (#3296, #3338, #3345) `fe8981ae7`: draft, one open thread, batch 6 | 2026-12-24T06:16Z | `3ef8c0013` (#3355); `fe8981ae7` (#3296); `a1b58e088` (#3347) | Re-sync #3424 for batch 3. |
 | 12 | handoff accepted | #2177 | — | 2026-12-16T15:52Z | 2026-12-16T15:04Z `27b3e1bb0` | Unmarked candidates in pool. |
-| 13 | active | (2.2.8) #3316, #3317, #3331 and #3362 in one PR; #3332, #3353, #3376 to #3379 and #3387 in the next, every local gate passes; #3371, #3411, #3283 and #3346 in gates, after #3271; #3425 fixed, suites next | #3392 `6d18582b6`: batch 1, review clean, 28 green, only 4 summary jobs to go | 2026-12-24T05:00Z | `6d18582b6` (#3316); `513ee1a56` (#3332 to #3379); `bf87243ae` (#3371); `c21cc196c` (#3425) | Merge #3392 when green and reviewed. |
+| 13 | active | (2.2.8) #3316, #3317, #3331 and #3362 in one PR; #3332, #3353, #3376 to #3379 and #3387 in the next, every local gate passes; #3371, #3411, #3283 and #3346 in gates, after #3271; #3425 fixed, suites next | #3392 `6d18582b6`: batch 1, review clean, 28 green, only 4 summary jobs to go | 2026-12-24T05:00Z | `6d18582b6` (#3316); `513ee1a56` (#3332 to #3379); `bf87243ae` (#3371); `58b28f0c6` (#3425) | Merge #3392 when green and reviewed. |
 | 14 | active | (2.2.8) #3369 with #3394 and #3393 reviewed clean; #3409 with #3420 (and #3426, unmarked): suites pass, last gates; #3089 after #3271; #3327 (unmarked) | #3432 (#3369, #3393, #3394) `c77d2f041`: draft, review clean; batch 3 | 2026-12-24T05:26Z | `c77d2f041` (#3369); `ebf34ed86` (#3409); `747fc0fb1` (#3327) | Re-sync #3432 for batch 3. |
 | 15 | done | C86 and #2995 | — | 2026-12-16T15:27Z | 2026-12-16T14:25Z `4543c8aca` | Unmarked candidates in pool. |
 | 16 | unclaimed | Runtime performance | — | — | — | Waits for 11 to finish in the runtimes. |
@@ -1236,7 +1236,7 @@ Checked 2026-12-24T05:58Z on `rust` `87e5bca46`, board `72f998cff` and audit `09
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (cloud) / Opus / session_017u5g3M54Ux3THkRMpJ3oSg (started by the maintainer; takes over from the Codex Cloud steward, whose last board commit was 2026-12-21T22:57Z)
 - State: active (post-RC merge coordination)
-- Last check-in: 2026-12-24T05:58Z
+- Last check-in: 2026-12-24T06:19Z
 - Synced to rust at: `5cba5d168` (cycle board `ef3ffc8d3`, audit `bc75e8eb5`; RC `033572f50`).
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
