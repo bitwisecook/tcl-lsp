@@ -2286,13 +2286,26 @@ fn unanimous_answer(
     })
 }
 
+/// Whether `node` may be a lone number in parentheses that prints another
+/// spelling: compiled `expr {(0x10)}` is `0x10` under tclsh 8.5 to 9.1, and
+/// `expr {0x10}` is `16`. The tree has no parentheses, but the number does
+/// not start the text.
+fn may_keep_its_spelling(node: &ExprNode) -> bool {
+    let (ExprNode::Literal { text, start, .. } | ExprNode::String { text, start, .. }) = node
+    else {
+        return false;
+    };
+    let spelling = text.trim_matches(['"', '{', '}']);
+    *start > 0 && parse_literal(spelling).is_some_and(|value| format_tcl_value(&value) != spelling)
+}
+
 fn evaluate_under_policy(
     node: &ExprNode,
     services: &mut ExprServices<'_>,
     policy: FoldPolicy,
 ) -> ExprAnswer {
     services.configure(policy);
-    if !operators_in_release(node, policy) {
+    if !operators_in_release(node, policy) || may_keep_its_spelling(node) {
         return ExprAnswer::Declined(DeclineReason::WrongRepresentation);
     }
     if let Err(reason) = services.budget.charge_work(node_count(node)) {

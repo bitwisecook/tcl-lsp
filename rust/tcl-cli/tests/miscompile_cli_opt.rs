@@ -550,6 +550,27 @@ fn a_power_of_one_keeps_the_spelling_of_its_base() {
     );
 }
 
+/// #3454: compiled, a number alone in parentheses keeps its spelling too.
+#[test]
+fn a_number_in_parentheses_keeps_its_spelling() {
+    assert_rewrites(
+        "8.5",
+        &[
+            (
+                "proc p {} {return [expr {(1.50)}]}; proc q {} {set y [expr {((0x10))}]; return $y}; puts [p],[q]\n",
+                "1.50,0x10\n",
+                "",
+            ),
+            ("puts [expr {(1.50)}],[expr {(0x10)}]\n", "1.5,16\n", ""),
+            (
+                "proc p {} {return [expr {(1.50) + 0}]}; proc q {} {return [expr {(16)}]}; puts [p],[q]\n",
+                "1.5,16\n",
+                "return 1.5",
+            ),
+        ],
+    );
+}
+
 /// The permissive dialect names no octal rule, so `010` is no value to it.
 #[test]
 fn an_identity_keeps_expr_around_a_literal_it_respells() {
