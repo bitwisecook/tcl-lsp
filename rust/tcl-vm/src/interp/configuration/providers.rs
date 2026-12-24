@@ -164,7 +164,7 @@ impl Vm {
         let dialect = self.native_invocation_dialect();
         dialect
             .native_source_string_protocol()
-            .filter(|protocol| protocol.escape_syntax() == self.lexer_config().escapes)
+            .filter(|protocol| protocol.reads_escapes(self.lexer_config().escapes))
             .or_else(|| {
                 self.logical_providers.source_words.and_then(|provider| {
                     tcl_native_model::InvocationDialect::of_profile(

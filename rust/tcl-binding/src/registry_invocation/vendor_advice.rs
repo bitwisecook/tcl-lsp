@@ -273,6 +273,7 @@ fn with_vendor_source_schema<T>(
                 word,
                 VendorSourceNamePurpose::SourceName,
             )
+            .or_else(|| tcl_syntax::naming::vendor_braced_source_text(word))
             .and_then(|value| std::str::from_utf8(value).ok())
             .map_or(InvocationWord::Dynamic, InvocationWord::Literal)
         })

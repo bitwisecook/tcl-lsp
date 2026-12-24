@@ -50,6 +50,8 @@ impl Analyser {
             extra_commands: Arc::new(HashSet::new()),
             last_comment: String::new(),
             original_class_definition_body: None,
+            class_definition_walks: tcl_binding::command_binding::ClassDefinitionWalkMemo::default(
+            ),
             file_path: None,
             const_strings: HashMap::new(),
             finite_foreach_names: super::super::handlers::FiniteForeachReportingState::default(),
@@ -107,6 +109,7 @@ impl Analyser {
             widget_dispatch_sites: Vec::new(),
             cmd_command_sites: Vec::new(),
             ensemble_namespaces: HashSet::new(),
+            remapped_ensembles: HashSet::new(),
             ensemble_command_maps: HashMap::new(),
             ensemble_record_offsets: HashMap::new(),
             export_ensembles: Vec::new(),

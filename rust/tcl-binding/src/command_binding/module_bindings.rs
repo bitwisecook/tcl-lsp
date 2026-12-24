@@ -616,6 +616,7 @@ impl RetainedBindingRoots {
                     allocation: None,
                 },
                 DeferredSourceBody {
+                    unpublished: false,
                     realm: module.source_entry().invocation_realm,
                     identity,
                     implementation_generation: 0,

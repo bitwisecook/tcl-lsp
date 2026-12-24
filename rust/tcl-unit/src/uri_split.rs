@@ -33,119 +33,74 @@
 //! * `[HTTP::uri] matches_glob "*&key=*"` (query-like pattern)
 //! * `string match "/api/*" $uri`
 //! * `string first "?" $uri`
+//! * `URI::query [HTTP::uri]`, and `URI::query [HTTP::path]` with or without
+//!   a parameter name
+//! * `regexp {^/api/} [HTTP::uri]` and `regexp {^key=} [HTTP::uri]`
+//! * a pattern switch whose arms all match one URI component
 //!
-//! `split`, `string first` and `string match` are known by the direct
-//! route the registry resolves each call to, never by their spelling.
+//! Each call is known by the direct route the registry resolves it to, never
+//! by its spelling.
 //! The pass also generalises to **any** `*::uri` command that has
 //! sibling `*::path` and/or `*::query` commands in the registry.
 
+use std::borrow::Cow;
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
-use tcl_core_types::DiagCode;
-use tcl_registry::facts::FactView;
 
-use tcl_lexer::Span;
-use tcl_registry::value_transfer::{EvalRoute, NativeEvalId};
-
-use crate::taint::{TaintWarning, is_irules_dialect};
-use tcl_analysis::value_shapes::whole_word_scalar_var_name;
+use tcl_analysis::value_shapes::command_substitution_tokens;
 use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction, Terminator};
-use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::{CommandTokens, Statement, SwitchMode};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::{EffectiveCommandWords, EffectiveInvocationWord};
 use tcl_binding::variable_bindings::FunctionSourceTokens;
-use tcl_expr::ast::{BinOp, ExprNode};
-use tcl_expr::expr::parser::parse_expr;
-use tcl_lowering::ssa::{Phi, SsaFunction, SsaStatement, Symbol, ValueKey, Version};
-use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
+use tcl_cmd_core::regex::RegexFlags;
+use tcl_core_types::DiagCode;
+use tcl_dialect::model::InvocationRealm;
+use tcl_expr::ast::ExprNode;
+use tcl_lexer::{LexerConfig, Span};
+use tcl_lowering::ssa::{
+    Phi, SsaBlock, SsaFunction, SsaSourceView, SsaStatement, ValueKey, word_effects_host,
+};
+use tcl_registry::facts::FactView;
+use tcl_registry::hooks::LoweringHookId;
+use tcl_registry::hover::OptionValue;
+use tcl_registry::patterns::PatternType;
+use tcl_registry::side_effects::SideEffectTarget;
+use tcl_registry::value_transfer::{EvalRoute, NativeEvalId};
+use tcl_registry::{ArgRole, InvocationWord, InvocationWords, ResolvedInvocation};
+use tcl_source::words::{WordExpr, WordPart};
 use tcl_values::lattice::LatticeValue;
+
+use crate::compilation_unit::{CompilationUnit, ExistencePoint, FunctionUnit};
+use crate::taint::{TaintWarning, is_irules_dialect};
+
+mod decoded_paths;
+mod expressions;
+mod messages;
+mod path_queries;
+mod patterns;
+
+pub use decoded_paths::find_decoded_path_comparisons;
+use expressions::expression_findings;
+use messages::Use;
+use path_queries::{
+    Evidence, Incoming, Marker, is_scalar_store, is_unmoved, nested_path_queries,
+    parses_completely, path_query, wrapped_saved_paths,
+};
+use patterns::{Component, classify_anchored_regex, classify_glob, is_path_like};
 
 /// Maximum depth for backward SSA tracing (prevents infinite loops on
 /// pathological phi chains).
 const MAX_TRACE_DEPTH: tcl_core_types::RecursionLimit = tcl_core_types::RecursionLimit(12);
 
+/// Definitions one trace may read. The depth alone does not bound a chain of
+/// joins.
+const MAX_TRACE_STEPS: u32 = 1024;
+
 /// Characters that indicate a query-string delimiter when literal.
 const QUERY_CHARS: &[char] = &['?', '&'];
 
-/// The decomposition a call runs, by the direct route the registry
-/// resolves its words to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Decomposition {
-    /// `split string ?splitChars?`.
-    Split,
-    /// `string first needleString haystackString ?startIndex?`.
-    First,
-    /// `string match ?-nocase? pattern string`.
-    Match,
-}
-
-/// The decomposition `head args…` runs, resolved through the registry as
-/// every analysis resolves it — `::split` and `split` alike — or `None` for
-/// any other command.
-fn decomposition(
-    tokens: &tcl_binding::command_binding::ir::CommandTokens,
-    command: &str,
-    effective: &tcl_binding::registry_invocation::EffectiveCommandWords,
-    ctx: TraceCtx<'_>,
-) -> Option<Decomposition> {
-    let binding = tokens.source_binding()?;
-    let realm = binding.invocation_realm().or_else(|| {
-        ctx.cfg
-            .facts
-            .metadata_context
-            .is_standalone()
-            .then_some(tcl_dialect::model::InvocationRealm::RuleLoader)
-    })?;
-    resolved_decomposition(
-        tokens,
-        command,
-        effective,
-        (binding.variable_context.invocation_dialect, realm),
-        ctx,
-    )
-}
-
-fn resolved_decomposition(
-    tokens: &tcl_binding::command_binding::ir::CommandTokens,
-    command: &str,
-    effective: &tcl_binding::registry_invocation::EffectiveCommandWords,
-    (dialect, realm): (
-        Option<tcl_native_model::InvocationDialect>,
-        tcl_dialect::model::InvocationRealm,
-    ),
-    ctx: TraceCtx<'_>,
-) -> Option<Decomposition> {
-    let metadata = ctx.metadata()?.context();
-    let values = tcl_binding::registry_invocation::frozen_argument_words(tokens, effective);
-    let values = values
-        .iter()
-        .map(tcl_binding::registry_invocation::EffectiveInvocationWord::as_registry_word)
-        .collect::<Vec<_>>();
-    let mut words = tcl_registry::InvocationWords::structured(
-        tcl_registry::InvocationWord::Literal(command),
-        &values,
-    );
-    if let Some(dialect) = dialect {
-        words = words.with_dialect(dialect);
-    }
-    let resolution =
-        tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            ctx.registry,
-            metadata.map(tcl_binding::registry_invocation::InvocationMetadataContext::context),
-            words,
-            realm,
-        );
-    match resolution.resolved()?.semantics.value.semantics()?.route() {
-        EvalRoute::Direct {
-            id: NativeEvalId::ListSplit,
-        } => Some(Decomposition::Split),
-        EvalRoute::Direct {
-            id: NativeEvalId::StringFirst,
-        } => Some(Decomposition::First),
-        EvalRoute::Direct {
-            id: NativeEvalId::StringMatch,
-        } => Some(Decomposition::Match),
-        _ => None,
-    }
-}
+const NORMALISED_OPTION: &str = "-normalized";
 
 // URI family discovery
 
@@ -189,42 +144,90 @@ pub fn uri_families(registry: FactView<'_>) -> UriFamilies {
     families
 }
 
-/// Return `true` when `command` is a `*::uri` getter (zero-arg form).
-fn is_uri_getter(families: &UriFamilies, command: &str, args: &[String]) -> bool {
-    families.contains_key(command) && args.is_empty()
+/// The getter a value came from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct UriGetter {
+    command: String,
+    normalised: bool,
+    /// The value was read earlier and kept in a variable.
+    saved: bool,
+    is_path: bool,
 }
 
-/// Return `(path_cmd, query_cmd)` for a `*::uri` command, both `None`
-/// when the command is not in the family table.
-fn uri_siblings<'a>(
-    families: &'a UriFamilies,
-    command: &str,
-) -> (Option<&'a str>, Option<&'a str>) {
-    families
-        .get(command)
-        .map_or((None, None), |(p, q)| (p.as_deref(), q.as_deref()))
+impl UriGetter {
+    fn saved(self) -> Self {
+        Self {
+            saved: true,
+            ..self
+        }
+    }
+
+    fn sibling_command<'a>(
+        &self,
+        families: &'a UriFamilies,
+        component: Component,
+    ) -> Option<&'a str> {
+        let (path, query) = families.get(&self.command)?;
+        match component {
+            Component::Path => path.as_deref(),
+            Component::Query => query.as_deref(),
+        }
+    }
 }
 
-/// Bundle of references threaded through the SSA / expression walkers.
-///
-/// Replaces the seven-argument signatures the helpers would otherwise
-/// need. Lives just for the duration of one
-/// [`find_uri_split_suggestions`] call.
+/// Which getters a trace looks for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Origin {
+    /// A `*::uri` getter.
+    Uri,
+    /// `HTTP::path`, with proof that nothing else can change the value.
+    Path,
+}
+
+/// One use of a getter's value. A missing span means the whole statement or
+/// condition.
+struct Finding {
+    getter: UriGetter,
+    usage: Use,
+    span: Option<Span>,
+}
+
+impl Finding {
+    fn warning(&self, families: &UriFamilies, fallback: Span) -> TaintWarning {
+        TaintWarning {
+            source_sink: None,
+            span: self.span.unwrap_or(fallback),
+            variable: String::new(),
+            sink_command: self.usage.label().to_owned(),
+            code: DiagCode::Irule3103,
+            message: messages::describe(families, &self.getter, &self.usage),
+            replacement: None,
+            fixes: Vec::new(),
+        }
+    }
+}
+
+/// Bundle of references threaded through the statement and expression
+/// readers for one function.
 #[derive(Clone, Copy)]
 struct TraceCtx<'a> {
     cfg: &'a CfgFunction,
     /// The registry each call's decomposition is resolved through.
     registry: FactView<'a>,
     ssa: &'a SsaFunction,
+    evidence: &'a Evidence<'a>,
     point: Option<(BlockId, usize)>,
     expression_base: Option<u32>,
+    /// The expression is a braced source word, so operand offsets are source
+    /// offsets.
+    exact_operands: bool,
     families: &'a UriFamilies,
     def_sites: &'a HashMap<ValueKey, (BlockId, usize)>,
     phi_index: &'a HashMap<ValueKey, Phi>,
     /// The document's own lexing configuration, resolved from the
     /// dialect profile at the entry point and used for every re-read of
     /// command-substitution text below.
-    config: tcl_lexer::LexerConfig,
+    config: LexerConfig,
     /// The text of an SSA value the lattice proves constant, whatever the
     /// constant's kind: how a computed operand reads.
     constants: &'a dyn Fn(ValueKey) -> Option<String>,
@@ -247,46 +250,91 @@ impl<'a> TraceCtx<'a> {
             .metadata_context(self.registry)
     }
 
-    fn tokens(self) -> Option<&'a tcl_binding::command_binding::ir::CommandTokens> {
+    fn tokens(self) -> Option<&'a CommandTokens> {
         let (block, index) = self.point?;
         self.cfg.source_tokens_at(block, index)
     }
 
-    fn source_view(self) -> Option<tcl_lowering::ssa::SsaSourceView<'a>> {
+    fn source_view(self) -> Option<SsaSourceView<'a>> {
         let (block, index) = self.point?;
         Some(if index == usize::MAX {
-            tcl_lowering::ssa::SsaSourceView::at_terminator(self.ssa, block)
+            SsaSourceView::at_terminator(self.ssa, block)
         } else {
-            tcl_lowering::ssa::SsaSourceView::at_statement(self.ssa, block, index)
+            SsaSourceView::at_statement(self.ssa, block, index)
         })
     }
 
-    fn variable_origin(self, name: &str) -> Option<String> {
-        let read = self.source_view()?.read_spelling(name)?;
-        trace_to_uri_family(read.symbol, read.version?, self, 0)
+    /// The source text at a span of this function.
+    fn source(self, span: Span) -> Option<&'a str> {
+        self.evidence
+            .cu
+            .source
+            .get(self.evidence.fu.abs_span(span).as_range())
     }
 
-    fn expression_command(
-        self,
-        text: &str,
-        start: u32,
-        end: u32,
-    ) -> Option<tcl_binding::command_binding::ir::CommandTokens> {
+    /// An expression operand's `end` is its last byte.
+    fn operand_span(self, start: u32, end: u32) -> Option<Span> {
+        let base = self.expression_base.filter(|_| self.exact_operands)?;
+        Some(Span::new(
+            base.checked_add(start)?,
+            base.checked_add(end)?.checked_add(1)?,
+        ))
+    }
+
+    /// Read operands of the expression at `base`, inside `owner`.
+    fn expression(self, base: Option<u32>, owner: Span) -> Self {
+        let exact_operands = base.is_some_and(|base| {
+            owner.start() < base
+                && base < owner.end()
+                && self.source(Span::new(base - 1, base)) == Some("{")
+        });
+        Self {
+            expression_base: base,
+            exact_operands,
+            ..self
+        }
+    }
+
+    /// The operators of an expression held as text.
+    fn parse_expression(self, text: &str) -> Option<ExprNode> {
+        let facts = &self.cfg.facts.metadata_context;
+        let parsed = if let Some(input) = facts.source_analysis_input() {
+            self.metadata()?;
+            let mut parser =
+                tcl_syntax::expr::parser::ExprParseContext::for_profile(input.unit_profile());
+            parser.lexer_grammar = self.config.grammar_over(parser.lexer_grammar);
+            tcl_syntax::expr::parser::parse_expr_with_syntax_context(text, &parser)
+        } else if facts.is_standalone() {
+            tcl_expr::expr::parser::parse_expr(text, Some("f5-irules"))
+        } else {
+            return None;
+        };
+        (!matches!(parsed, ExprNode::Raw { .. })).then_some(parsed)
+    }
+
+    fn expression_command(self, text: &str, start: u32, end: u32) -> Option<CommandTokens> {
         let base = self.expression_base?;
-        let span = Span::new(base.checked_add(start)?, base.checked_add(end)?);
-        let word = tcl_source::words::WordExpr::CommandSubstitution {
+        let span = Span::new(
+            base.checked_add(start)?,
+            base.checked_add(end)?.checked_add(1)?,
+        );
+        self.nested_command(&WordExpr::CommandSubstitution {
             spelling: text.to_owned(),
             source: tcl_source::words::SourceSite::source(span),
-        };
-        let mut commands = tcl_analysis::value_shapes::command_substitution_tokens(
-            &word,
-            self.tokens(),
-            self.config,
-        )?;
+        })
+    }
+
+    /// The one command of a command substitution word.
+    fn nested_command(self, word: &WordExpr) -> Option<CommandTokens> {
+        let mut commands = command_substitution_tokens(word, self.tokens(), self.config)?;
         (commands.len() == 1).then(|| commands.remove(0))
     }
 
-    fn normal_value(self, statement: &Statement) -> Option<tcl_source::words::WordExpr> {
+    fn call(self, tokens: &CommandTokens) -> Option<DiagnosticCall> {
+        DiagnosticCall::of(tokens, self)
+    }
+
+    fn normal_value(self, statement: &Statement) -> Option<WordExpr> {
         let (block, index) = self.point?;
         let tokens = statement.tokens()?;
         let Some(invocation) =
@@ -315,260 +363,285 @@ impl<'a> TraceCtx<'a> {
         invocation.stored_value_word(state, self.registry).cloned()
     }
 
-    fn uri_word(self, word: &tcl_source::words::WordExpr) -> Option<String> {
-        let mut commands = tcl_analysis::value_shapes::command_substitution_tokens(
-            word,
-            self.tokens(),
-            self.config,
-        )?;
-        if commands.len() != 1 {
-            return None;
-        }
-        let tokens = commands.pop()?;
-        let (command, arguments) = diagnostic_command(&tokens, self)?;
-        is_uri_getter(self.families, &command, &arguments).then_some(command)
-    }
-}
-
-/// Closed registry alternatives supply unanimous advisory words, independently
-/// of compiler opcode permission. Document shadows and residual targets abstain.
-fn diagnostic_command(
-    tokens: &tcl_binding::command_binding::ir::CommandTokens,
-    ctx: TraceCtx<'_>,
-) -> Option<(String, Vec<String>)> {
-    diagnostic_words(tokens, ctx).map(|(command, arguments, _, _)| (command, arguments))
-}
-
-type DiagnosticWords = (
-    String,
-    Vec<String>,
-    Vec<tcl_source::words::WordExpr>,
-    Option<Decomposition>,
-);
-
-fn diagnostic_words(
-    tokens: &tcl_binding::command_binding::ir::CommandTokens,
-    ctx: TraceCtx<'_>,
-) -> Option<DiagnosticWords> {
-    source_diagnostic_words(tokens, ctx).or_else(|| hosted_diagnostic_words(tokens, ctx))
-}
-
-/// A handler statement has no source binding. Its guarded hosted row names
-/// the command for this advice, and the handler runs it in the interpreter.
-fn hosted_diagnostic_words(
-    tokens: &tcl_binding::command_binding::ir::CommandTokens,
-    ctx: TraceCtx<'_>,
-) -> Option<DiagnosticWords> {
-    ctx.metadata()?;
-    let hosted =
-        tcl_binding::registry_invocation::hosted_source_taint_invocation(ctx.registry, tokens)?;
-    let command = hosted.metadata.shape().command().to_owned();
-    let arguments = hosted
-        .effective
-        .argument_spellings(tokens.argv_texts.get(1..)?)?;
-    let operation = resolved_decomposition(
-        tokens,
-        &command,
-        &hosted.effective,
-        (
-            None,
-            tcl_dialect::model::InvocationRealm::InterpreterRuntime,
-        ),
-        ctx,
-    );
-    Some((
-        command,
-        arguments,
-        hosted.effective.words.get(1..)?.to_vec(),
-        operation,
-    ))
-}
-
-fn source_diagnostic_words(
-    tokens: &tcl_binding::command_binding::ir::CommandTokens,
-    ctx: TraceCtx<'_>,
-) -> Option<DiagnosticWords> {
-    use tcl_binding::registry_invocation::InvocationWordOrigin;
-    let metadata = ctx.metadata()?.context();
-    if !ctx.cfg.facts.metadata_context.is_standalone()
-        && tokens
-            .source_binding()?
-            .original_lexer_config_for_tokens(tokens)?
-            .normalized()
-            != ctx.config.normalized()
-    {
-        return None;
-    }
-    let assistance =
-        tcl_binding::registry_invocation::registry_invocation_assistance_with_metadata_context(
-            ctx.registry,
-            metadata,
-            tokens,
-        )?;
-    let shape = assistance.unanimous_command_words()?;
-    let effective = shape.effective();
-    let arguments = effective
-        .origins
-        .iter()
-        .skip(1)
-        .map(|origin| match origin {
-            InvocationWordOrigin::Written(index) => tokens.argv_texts.get(*index).cloned(),
-            InvocationWordOrigin::BindingPrefix(index) => effective
-                .binding_prefix
-                .get(*index)
-                .and_then(|word| word.as_registry_word().literal())
-                .map(str::to_owned),
-            InvocationWordOrigin::ResolvedHead | InvocationWordOrigin::ExpandedElement { .. } => {
-                None
+    /// The text of a word that needs no command.
+    fn operand_text(self, word: &WordExpr) -> Option<String> {
+        let (text, braced) = match word {
+            WordExpr::Literal { text, .. } => (text, false),
+            WordExpr::BracedLiteral { text, .. } => (text, true),
+            WordExpr::Template {
+                parts,
+                rejected: None,
+                ..
+            } => match parts.as_slice() {
+                [WordPart::Text { text, .. }] => (text, false),
+                _ => return None,
+            },
+            WordExpr::Variable { .. } => {
+                let read = self.source_view()?.read_word(word)?;
+                return self.constant_text((read.symbol, read.version?));
             }
+            _ => return None,
+        };
+        tcl_lowering::word_values::recorded_word_value(text, braced, &self.config)
+            .map(std::borrow::Cow::into_owned)
+    }
+
+    /// The text every definition of a variable stores. A hosted handler proves
+    /// no store complete, so its constants come from the words written there.
+    fn constant_text(self, key: ValueKey) -> Option<String> {
+        if let Some(text) = (self.constants)(key) {
+            return Some(text);
+        }
+        let leaf =
+            |ctx: TraceCtx<'_>, _: &Statement, word: Option<&WordExpr>| ctx.operand_text(word?);
+        let steps = Cell::new(MAX_TRACE_STEPS);
+        trace(key, self, Origin::Uri, &leaf, 0, &steps)
+    }
+
+    /// The getter whose value `word` holds.
+    fn getter(self, word: &WordExpr, origin: Origin) -> Option<UriGetter> {
+        if word.sole_variable_substitution().is_some() {
+            let read = self.source_view()?.read_word(word)?;
+            return trace_getter((read.symbol, read.version?), self, origin).map(UriGetter::saved);
+        }
+        self.call_getter(&self.call(&self.nested_command(word)?)?, origin)
+    }
+
+    fn call_getter(self, call: &DiagnosticCall, origin: Origin) -> Option<UriGetter> {
+        let is_getter = match origin {
+            Origin::Uri => self.families.contains_key(&call.command),
+            Origin::Path => self
+                .families
+                .get("HTTP::uri")
+                .is_some_and(|(path, _)| path.as_ref() == Some(&call.command)),
+        };
+        let normalised = match call.arguments.as_slice() {
+            [] => false,
+            [option] if option == NORMALISED_OPTION && self.has_normalised_form(&call.command) => {
+                true
+            }
+            _ => return None,
+        };
+        is_getter.then(|| UriGetter {
+            command: call.command.clone(),
+            normalised,
+            saved: false,
+            is_path: origin == Origin::Path,
         })
-        .collect::<Option<Vec<_>>>()?;
-    Some((
-        shape.command().to_owned(),
-        arguments,
-        effective.words.get(1..)?.to_vec(),
-        decomposition(tokens, shape.command(), effective, ctx),
-    ))
+    }
+
+    fn has_normalised_form(self, command: &str) -> bool {
+        self.registry.get(command).is_some_and(|spec| {
+            spec.options
+                .iter()
+                .any(|option| option.name == NORMALISED_OPTION)
+        })
+    }
 }
 
-fn statement_diagnostic_command(
-    statement: &Statement,
-    ctx: TraceCtx<'_>,
-) -> Option<DiagnosticWords> {
-    if let Some(word) = ctx.normal_value(statement) {
-        let mut commands = tcl_analysis::value_shapes::command_substitution_tokens(
-            &word,
-            ctx.tokens(),
-            ctx.config,
-        )?;
-        if commands.len() != 1 {
+/// The unanimous advisory words of one call. Closed registry alternatives
+/// supply them independently of compiler opcode permission; document shadows
+/// and residual targets abstain.
+struct DiagnosticCall {
+    command: String,
+    /// Written argument spellings.
+    arguments: Vec<String>,
+    words: Vec<WordExpr>,
+    /// The arguments as the registry reads them.
+    values: Vec<EffectiveInvocationWord>,
+    dialect: Option<tcl_native_model::InvocationDialect>,
+    realm: Option<InvocationRealm>,
+    /// The direct route the registry resolves the words to.
+    route: Option<NativeEvalId>,
+}
+
+impl DiagnosticCall {
+    fn of(tokens: &CommandTokens, ctx: TraceCtx<'_>) -> Option<Self> {
+        let mut call = Self::from_source(tokens, ctx).or_else(|| Self::from_host(tokens, ctx))?;
+        call.route = call
+            .resolve(ctx, |resolved| {
+                match resolved.semantics.value.semantics()?.route() {
+                    EvalRoute::Direct { id } => Some(id),
+                    _ => None,
+                }
+            })
+            .flatten();
+        Some(call)
+    }
+
+    fn new(
+        tokens: &CommandTokens,
+        command: &str,
+        arguments: Vec<String>,
+        effective: &EffectiveCommandWords,
+        (dialect, realm): (
+            Option<tcl_native_model::InvocationDialect>,
+            Option<InvocationRealm>,
+        ),
+        ctx: TraceCtx<'_>,
+    ) -> Option<Self> {
+        let words = effective.words.get(1..)?.to_vec();
+        let mut values = tcl_binding::registry_invocation::frozen_argument_words(tokens, effective);
+        for (value, word) in values.iter_mut().zip(&words) {
+            if matches!(value, EffectiveInvocationWord::Dynamic)
+                && let Some(text) = ctx.operand_text(word)
+            {
+                *value = EffectiveInvocationWord::Literal(text);
+            }
+        }
+        Some(Self {
+            command: command.to_owned(),
+            arguments,
+            words,
+            values,
+            dialect,
+            realm,
+            route: None,
+        })
+    }
+
+    /// A handler statement has no source binding. Its guarded hosted row names
+    /// the command for this advice, and the handler runs it in the interpreter.
+    fn from_host(tokens: &CommandTokens, ctx: TraceCtx<'_>) -> Option<Self> {
+        ctx.metadata()?;
+        let hosted =
+            tcl_binding::registry_invocation::hosted_source_taint_invocation(ctx.registry, tokens)?;
+        let arguments = hosted
+            .effective
+            .argument_spellings(tokens.argv_texts.get(1..)?)?;
+        Self::new(
+            tokens,
+            hosted.metadata.shape().command(),
+            arguments,
+            &hosted.effective,
+            (None, Some(InvocationRealm::InterpreterRuntime)),
+            ctx,
+        )
+    }
+
+    fn from_source(tokens: &CommandTokens, ctx: TraceCtx<'_>) -> Option<Self> {
+        use tcl_binding::registry_invocation::InvocationWordOrigin;
+        let metadata = ctx.metadata()?.context();
+        let standalone = ctx.cfg.facts.metadata_context.is_standalone();
+        let binding = tokens.source_binding();
+        if !standalone
+            && binding?
+                .original_lexer_config_for_tokens(tokens)?
+                .normalized()
+                != ctx.config.normalized()
+        {
             return None;
         }
-        return diagnostic_words(&commands.pop()?, ctx);
+        let assistance =
+            tcl_binding::registry_invocation::registry_invocation_assistance_with_metadata_context(
+                ctx.registry,
+                metadata,
+                tokens,
+            )?;
+        let shape = assistance.unanimous_command_words()?;
+        let effective = shape.effective();
+        let arguments = effective
+            .origins
+            .iter()
+            .skip(1)
+            .map(|origin| match origin {
+                InvocationWordOrigin::Written(index) => tokens.argv_texts.get(*index).cloned(),
+                InvocationWordOrigin::BindingPrefix(index) => effective
+                    .binding_prefix
+                    .get(*index)
+                    .and_then(|word| word.as_registry_word().literal())
+                    .map(str::to_owned),
+                InvocationWordOrigin::ResolvedHead
+                | InvocationWordOrigin::ExpandedElement { .. } => None,
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let realm = binding
+            .and_then(tcl_binding::command_binding::SourceInvocationBinding::invocation_realm)
+            .or_else(|| (standalone && binding.is_some()).then_some(InvocationRealm::RuleLoader));
+        let dialect = binding.and_then(|binding| binding.variable_context.invocation_dialect);
+        Self::new(
+            tokens,
+            shape.command(),
+            arguments,
+            effective,
+            (dialect, realm),
+            ctx,
+        )
     }
-    diagnostic_words(statement.tokens()?, ctx)
+
+    /// Read the registry's resolution of these words.
+    fn resolve<R>(
+        &self,
+        ctx: TraceCtx<'_>,
+        read: impl FnOnce(&ResolvedInvocation<'_, '_>) -> R,
+    ) -> Option<R> {
+        let metadata = ctx.metadata()?.context();
+        let values: Vec<_> = self
+            .values
+            .iter()
+            .map(EffectiveInvocationWord::as_registry_word)
+            .collect();
+        let mut words =
+            InvocationWords::structured(InvocationWord::Literal(&self.command), &values);
+        if let Some(dialect) = self.dialect {
+            words = words.with_dialect(dialect);
+        }
+        let resolution =
+            tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
+                ctx.registry,
+                metadata.map(tcl_binding::registry_invocation::InvocationMetadataContext::context),
+                words,
+                self.realm?,
+            );
+        resolution.resolved().as_ref().map(read)
+    }
+
+    /// The pattern's component and the subject's index, for a match that
+    /// starts at the subject's first character.
+    fn anchored_match(&self, ctx: TraceCtx<'_>) -> Option<(Component, usize)> {
+        self.resolve(ctx, |resolved| {
+            let effects = resolved.option_effects();
+            if !effects.complete
+                || effects.reserved_trailing_words() == Some(1)
+                || effects.suppresses(ArgRole::VarWrite)
+            {
+                return None;
+            }
+            let pattern = resolved
+                .pattern_args()
+                .into_iter()
+                .find(|operand| operand.kind == PatternType::Regex)?;
+            let index = usize::from(pattern.index);
+            if self.words.len() != index + 2 {
+                return None;
+            }
+            // An option that takes a value can move the start of the search.
+            let mut flags = RegexFlags::default();
+            for option in &self.values[..index] {
+                let name = option.as_registry_word().literal()?;
+                let options = resolved.semantics.options;
+                let is_flag =
+                    options.base.iter().chain(options.form).any(|option| {
+                        option.name == name && matches!(option.value, OptionValue::Flag)
+                    });
+                if !is_flag {
+                    return None;
+                }
+                flags.apply_compile_option(name);
+            }
+            let text = self.values[index].as_registry_word().literal()?;
+            Some((classify_anchored_regex(text, flags)?, index + 1))
+        })
+        .flatten()
+    }
 }
 
-// Tcl quoting helper
-
-/// Strip surrounding Tcl quoting (double-quotes or braces) from a word.
-///
-/// Retained compatibility argument spelling includes its outer grouping.
-fn strip_tcl_quotes(arg: &str) -> &str {
-    let stripped = arg.trim();
-    if stripped.len() >= 2 {
-        if let Some(inner) = stripped.strip_prefix('"').and_then(|s| s.strip_suffix('"')) {
-            return inner;
-        }
-        if let Some(inner) = stripped.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
-            return inner;
-        }
-    }
-    stripped
-}
-
-// Literal / SCCP resolution
-
-/// Return the resolved literal string, or `None` if unknown.
-fn resolve_literal<S: std::hash::BuildHasher>(
-    arg: &str,
-    sccp_values: Option<&HashMap<ValueKey, LatticeValue, S>>,
-    uses: &HashMap<Symbol, Version>,
-    ssa: &SsaFunction,
-    config: tcl_lexer::LexerConfig,
-) -> Option<String> {
-    let cleaned = strip_tcl_quotes(arg);
-    if !cleaned.contains('$') && !cleaned.contains('[') {
-        return Some(cleaned.to_owned());
-    }
-    let sccp = sccp_values?;
-    let var_name = whole_word_scalar_var_name(cleaned, config)?;
-    if var_name.is_empty() {
-        return None;
-    }
-    let sym = ssa.var_symbol(var_name)?;
-    let ver = *uses.get(&sym).unwrap_or(&0);
-    // Any constant the lattice proves, a computed one included, reads as
-    // the text it renders as.
-    match sccp.get(&(sym, ver))? {
-        LatticeValue::Const(value) => tcl_analysis::value_transfer::const_text(value),
+fn literal(word: &WordExpr) -> Option<&str> {
+    match word {
+        WordExpr::Literal { text, .. } | WordExpr::BracedLiteral { text, .. } => Some(text),
         _ => None,
     }
 }
-
-// Pattern classification
-
-/// Return `true` when `operand` is unambiguously a path pattern.
-///
-/// Path-like: starts with `/` and contains no `?` or `&` or `=`.
-/// Also matches file extensions (e.g. `.html`, `.js`) or path
-/// segments that contain no query-string characters.
-fn is_path_like(operand: &str) -> bool {
-    if operand.contains('?') || operand.contains('&') || operand.contains('=') {
-        return false;
-    }
-    if operand.starts_with('/') {
-        return true;
-    }
-    // Bare file extension or path-like token (no query chars).
-    operand.starts_with('.') && !operand.contains('/')
-}
-
-/// Return `true` when `operand` is unambiguously a query pattern.
-///
-/// Query-like: contains `&` or `=` (like `key=val`), or starts with `?`.
-fn is_query_like(operand: &str) -> bool {
-    operand.contains('&') || operand.contains('=') || operand.starts_with('?')
-}
-
-/// Classify a glob pattern as `"path"` or `"query"` or `None`.
-///
-/// * `/api/*` (no `&` / `=`) → `"path"`
-/// * `*&key=*` → `"query"`
-///
-/// Note: `?` is a single-character wildcard in glob syntax, so it is
-/// **not** treated as a query-string delimiter here.
-fn classify_glob_pattern(pattern: &str) -> Option<&'static str> {
-    // Strip leading glob wildcard to inspect the meaningful prefix.
-    let meaningful = pattern.trim_start_matches('*');
-    if meaningful.starts_with('/') && !pattern.contains('&') && !pattern.contains('=') {
-        return Some("path");
-    }
-    if pattern.contains('&') || pattern.contains('=') {
-        return Some("query");
-    }
-    None
-}
-
-/// Classify a regex pattern as `"path"` or `"query"` or `None`.
-///
-/// Applies heuristics with common regex anchoring stripped (`^`, `\A`).
-///
-/// Note: bare `?` is a regex quantifier and is **not** treated as a
-/// query delimiter.  Escaped `\?` is the literal form and *is* a
-/// positive signal for query matching.
-fn classify_regex_pattern(pattern: &str) -> Option<&'static str> {
-    let stripped: &str = pattern
-        .trim_start_matches('^')
-        .strip_prefix("\\A")
-        .unwrap_or_else(|| pattern.trim_start_matches('^'));
-    if stripped.starts_with('/')
-        && !stripped.contains('&')
-        && !stripped.contains('=')
-        && !pattern.contains("\\?")
-    {
-        return Some("path");
-    }
-    if pattern.contains("\\?") || pattern.contains("\\&") {
-        return Some("query");
-    }
-    if stripped.contains('&') || stripped.contains('=') {
-        return Some("query");
-    }
-    None
-}
-
-// Backward SSA tracing
 
 /// Map `(var_name, version) → (block_id, statement_index)`.
 fn build_def_site_map(ssa: &SsaFunction) -> HashMap<ValueKey, (BlockId, usize)> {
@@ -583,654 +656,376 @@ fn build_def_site_map(ssa: &SsaFunction) -> HashMap<ValueKey, (BlockId, usize)> 
     result
 }
 
-/// Build a `(var_name, version) → Phi` lookup table.
-fn build_phi_index(ssa: &SsaFunction) -> HashMap<ValueKey, Phi> {
+/// Every join's phis, with only the values that arrive along executable edges.
+fn build_phi_index(fu: &FunctionUnit) -> HashMap<ValueKey, Phi> {
     let mut index: HashMap<ValueKey, Phi> = HashMap::new();
-    for ssa_block in ssa.blocks.values() {
-        for phi in &ssa_block.phis {
-            index.insert((phi.name, phi.version), phi.clone());
+    for (&block, contents) in &fu.ssa.blocks {
+        for phi in &contents.phis {
+            let mut phi = phi.clone();
+            phi.incoming
+                .retain(|&from, _| fu.sccp.executable_edges.contains(&(from, block)));
+            index.insert((phi.name, phi.version), phi);
         }
     }
     index
 }
 
-/// Walk backward through SSA defs to find the originating `*::uri`
-/// command. Returns the command name (e.g. `"HTTP::uri"`) if the value
-/// provably flows from a single URI getter call with no intermediate
-/// transformation, or `None` otherwise.
-fn trace_to_uri_family(
-    symbol: Symbol,
-    version: Version,
+/// Walk backward from an SSA value to the getter it holds unchanged. Every
+/// path into a join must agree.
+fn trace_getter(key: ValueKey, ctx: TraceCtx<'_>, origin: Origin) -> Option<UriGetter> {
+    let leaf = |ctx: TraceCtx<'_>, statement: &Statement, word: Option<&WordExpr>| match word {
+        Some(word) => ctx.getter(word, origin),
+        None => ctx.call_getter(&ctx.call(statement.tokens()?)?, origin),
+    };
+    let steps = Cell::new(MAX_TRACE_STEPS);
+    trace(key, ctx, origin, &leaf, 0, &steps)
+}
+
+/// Reads the value of one definition.
+type Leaf<'a, T> = &'a dyn Fn(TraceCtx<'_>, &Statement, Option<&WordExpr>) -> Option<T>;
+
+/// Follow copies and joins back from `key` to the one value `leaf` reads in the
+/// word each definition stored, or in a statement that stored no written word.
+fn trace<T: PartialEq>(
+    key: ValueKey,
     ctx: TraceCtx<'_>,
+    origin: Origin,
+    leaf: Leaf<'_, T>,
     depth: u32,
-) -> Option<String> {
-    if MAX_TRACE_DEPTH.exceeded(depth) {
+    steps: &Cell<u32>,
+) -> Option<T> {
+    // Version 0 is the value on entry: a parameter, a caller's value or none.
+    if MAX_TRACE_DEPTH.exceeded(depth) || steps.get() == 0 || key.1 == 0 {
         return None;
     }
-
-    let key: ValueKey = (symbol, version);
-    let Some((block_id, idx)) = ctx.def_sites.get(&key).copied() else {
-        // Check phi nodes via index (O(1) lookup).
+    steps.set(steps.get() - 1);
+    let Some(&(block, index)) = ctx.def_sites.get(&key) else {
         let phi = ctx.phi_index.get(&key)?;
-        // All incoming edges must agree on the same origin.
-        let mut origin: Option<String> = None;
-        for inc_ver in phi.incoming.values() {
-            if *inc_ver == 0 {
-                // A version-0 incoming operand is the entry/live-in value
-                // (a parameter, caller value, or uninitialised def) — NOT a
-                // URI-getter result. Skipping it would attribute a merge like
-                // `φ(x0_livein, x1_from_HTTP::uri)` wholly to `HTTP::uri` and
-                // fire a spurious IRULE3103. The value is therefore not
-                // *provably* a single URI family: bail.
-                return None;
-            }
-            let candidate = trace_to_uri_family(symbol, *inc_ver, ctx, depth + 1)?;
-            match &origin {
-                None => origin = Some(candidate),
-                Some(existing) if existing != &candidate => return None,
-                _ => {}
-            }
-        }
-        return origin;
+        let mut incoming = phi
+            .incoming
+            .values()
+            .map(|&version| trace((key.0, version), ctx, origin, leaf, depth + 1, steps));
+        let first = incoming.next()??;
+        return incoming
+            .all(|other| other.as_ref() == Some(&first))
+            .then_some(first);
     };
-
-    let block = ctx.cfg.blocks.get(&block_id)?;
-    if idx >= block.statements.len() {
-        return None;
-    }
-    let stmt = &block.statements[idx];
-
+    let statement = ctx.cfg.blocks.get(&block)?.statements.get(index)?;
     let ctx = TraceCtx {
-        point: Some((block_id, idx)),
+        point: Some((block, index)),
         ..ctx
     };
-    if let Some(word) = ctx.normal_value(stmt) {
-        if let Some(origin) = ctx.uri_word(&word) {
-            return Some(origin);
-        }
-        if word.sole_variable_substitution().is_some() {
-            let read = tcl_lowering::ssa::SsaSourceView::at_statement(ctx.ssa, block_id, idx)
-                .read_word(&word)?;
-            return trace_to_uri_family(read.symbol, read.version?, ctx, depth + 1);
-        }
+    if origin == Origin::Path && !stores_only(key, block, index, statement, ctx) {
         return None;
     }
-
-    let (command, arguments) = diagnostic_command(stmt.tokens()?, ctx)?;
-    is_uri_getter(ctx.families, &command, &arguments).then_some(command)
-}
-
-/// Return the `*::uri` command name if `input_arg` traces back to one.
-fn arg_traces_to_uri_family(
-    word: &tcl_source::words::WordExpr,
-    ctx: TraceCtx<'_>,
-) -> Option<String> {
-    if word.sole_variable_substitution().is_some() {
-        let read = ctx.source_view()?.read_word(word)?;
-        return trace_to_uri_family(read.symbol, read.version?, ctx, 0);
-    }
-    ctx.uri_word(word)
-}
-
-// Message builders
-
-fn split_message(families: &UriFamilies, uri_cmd: &str, sep: &str) -> String {
-    let (path_cmd, query_cmd) = uri_siblings(families, uri_cmd);
-    let has_q = sep.contains('?');
-    let has_amp = sep.contains('&');
-
-    let join_path_query = || {
-        let mut parts = Vec::new();
-        if let Some(p) = path_cmd {
-            parts.push(p);
-        }
-        if let Some(q) = query_cmd {
-            parts.push(q);
-        }
-        parts.join(" and ")
+    let word = ctx.normal_value(statement).or_else(|| {
+        // `stores_only` has read the statement as `set name value`.
+        (origin == Origin::Path).then(|| statement.tokens()?.words().last().cloned())?
+    });
+    let copied = word
+        .as_ref()
+        .filter(|word| word.sole_variable_substitution().is_some());
+    let Some(copied) = copied else {
+        return leaf(ctx, statement, word.as_ref());
     };
-
-    if has_q && !has_amp {
-        return format!(
-            "Splitting {uri_cmd} on '?' to extract path or query; \
-             use {} instead for clearer, more efficient URI decomposition.",
-            join_path_query()
-        );
-    }
-    if has_amp && !has_q {
-        if let Some(q) = query_cmd {
-            return format!(
-                "Splitting {uri_cmd} on '&' to parse query parameters; \
-                 use {q} to obtain the query string directly, then split on '&' if needed.",
-            );
-        }
-        return format!(
-            "Splitting {uri_cmd} on '&' to parse query parameters; \
-             consider using the query-string accessor directly.",
-        );
-    }
-    format!(
-        "Splitting {uri_cmd} on '?' and '&' to decompose the request; \
-         use {} for clearer, more efficient URI handling.",
-        join_path_query()
+    let read = ctx.source_view()?.read_word(copied)?;
+    trace(
+        (read.symbol, read.version?),
+        ctx,
+        origin,
+        leaf,
+        depth + 1,
+        steps,
     )
 }
 
-fn comparison_message(
-    families: &UriFamilies,
-    uri_cmd: &str,
-    op_name: &str,
-    component: &str,
-) -> String {
-    let (path_cmd, query_cmd) = uri_siblings(families, uri_cmd);
-    if component == "path"
-        && let Some(p) = path_cmd
-    {
-        return format!(
-            "{uri_cmd} used with {op_name} on a path-like pattern; \
-                 use {p} instead for clearer intent and to avoid query-string interference.",
-        );
-    }
-    if component == "query"
-        && let Some(q) = query_cmd
-    {
-        return format!(
-            "{uri_cmd} used with {op_name} on a query-like pattern; \
-                 use {q} instead for direct access to the query string.",
-        );
-    }
-    let mut parts = Vec::new();
-    if let Some(p) = path_cmd {
-        parts.push(p);
-    }
-    if let Some(q) = query_cmd {
-        parts.push(q);
-    }
-    format!(
-        "{uri_cmd} used with {op_name}; consider using {} for more precise matching.",
-        parts.join(" or ")
-    )
-}
-
-fn string_first_message(families: &UriFamilies, uri_cmd: &str, needle: &str) -> String {
-    let (path_cmd, query_cmd) = uri_siblings(families, uri_cmd);
-    let mut parts = Vec::new();
-    if let Some(p) = path_cmd {
-        parts.push(p);
-    }
-    if let Some(q) = query_cmd {
-        parts.push(q);
-    }
-    format!(
-        "Searching {uri_cmd} for '{needle}' to decompose the URI; \
-         use {} instead for direct access to path and query components.",
-        parts.join(" and ")
-    )
-}
-
-fn expr_hit_message(
-    families: &UriFamilies,
-    uri_cmd: &str,
-    op_name: &str,
-    component: &str,
-) -> String {
-    if op_name == "string first" {
-        return string_first_message(families, uri_cmd, component);
-    }
-    if op_name == "split" {
-        return split_message(families, uri_cmd, component);
-    }
-    comparison_message(families, uri_cmd, op_name, component)
-}
-
-// Expression-level detection
-
-/// Default classification for operators that pick `"path"` first
-/// (literal `/`-prefix or `.ext`) and otherwise `"query"`.
-fn classify_path_first(operand: &str) -> Option<&'static str> {
-    if is_path_like(operand) {
-        Some("path")
-    } else if is_query_like(operand) {
-        Some("query")
-    } else {
-        None
-    }
-}
-
-/// Return `"path"` or `"query"` for a literal operand, or `None`.
-fn classify_operand_for_op(op: BinOp, operand: &str) -> Option<&'static str> {
-    match op {
-        BinOp::StartsWith | BinOp::Contains | BinOp::StrEq | BinOp::StrEquals | BinOp::Eq => {
-            classify_path_first(operand)
-        }
-        BinOp::EndsWith => {
-            // `ends_with` widens "no query chars" to "path" (a bare suffix
-            // like ".html" without a leading `/` is still path-shaped),
-            // but query indicators still win.
-            if is_query_like(operand) {
-                Some("query")
-            } else if !operand.contains('?') && !operand.contains('&') && !operand.contains('=') {
-                Some("path")
-            } else {
-                None
-            }
-        }
-        BinOp::MatchesGlob => classify_glob_pattern(operand),
-        BinOp::MatchesRegex => classify_regex_pattern(operand),
-        _ => None,
-    }
-}
-
-fn is_comparison_op(op: BinOp) -> bool {
-    matches!(
-        op,
-        BinOp::StartsWith
-            | BinOp::EndsWith
-            | BinOp::Contains
-            | BinOp::Matches
-            | BinOp::MatchesGlob
-            | BinOp::MatchesRegex
-            | BinOp::StrEq
-            | BinOp::StrEquals
-            | BinOp::Eq
-    )
-}
-
-/// Return the unquoted literal text from an expression node, or `None`.
-fn expr_literal_text(
-    node: &ExprNode,
-    ssa_versions: &HashMap<Symbol, Version>,
+/// Whether the statement at a definition only writes this private scalar, and
+/// reads at most the one it copies.
+fn stores_only(
+    (symbol, version): ValueKey,
+    block: BlockId,
+    index: usize,
+    statement: &Statement,
     ctx: TraceCtx<'_>,
-) -> Option<String> {
-    match node {
-        // `$` and `[` substitute, so `"/api$x"` is not the text `/api$x`.
-        // Backslash escapes stay as written: the classifier reads a regex's
-        // `\?` / `\&` in that form.
-        ExprNode::String { text, .. } => match tcl_syntax::expr::quoted_string_body(text) {
-            Some(body) => (!body.contains(['$', '['])).then(|| body.to_owned()),
-            None => tcl_syntax::word_rules::whole_braced_word(text).map(str::to_owned),
-        },
-        ExprNode::Literal { text, .. } => Some(text.clone()),
-        // A variable the lattice proves constant at the condition.
-        ExprNode::Var { .. } => {
-            let read = ctx
-                .source_view()?
-                .read_expression_variable(node, ctx.expression_base)?;
-            let version = read.version?;
-            (ssa_versions.get(&read.symbol) == Some(&version)).then_some(())?;
-            (ctx.constants)((read.symbol, version))
-        }
-        _ => None,
-    }
-}
-
-/// Return the `*::uri` command name if `node` traces back to one.
-fn expr_traces_to_uri(
-    node: &ExprNode,
-    _ssa_versions: &HashMap<Symbol, Version>,
-    ctx: TraceCtx<'_>,
-) -> Option<String> {
-    match node {
-        ExprNode::Command { text, start, end } => {
-            let tokens = ctx.expression_command(text, *start, *end)?;
-            let (command, arguments) = diagnostic_command(&tokens, ctx)?;
-            is_uri_getter(ctx.families, &command, &arguments).then_some(command)
-        }
-        ExprNode::Var { .. } => {
-            let read = ctx
-                .source_view()?
-                .read_expression_variable(node, ctx.expression_base)?;
-            trace_to_uri_family(read.symbol, read.version?, ctx, 0)
-        }
-        _ => None,
-    }
-}
-
-/// A hit produced by the expression walker: `(uri_cmd, op_name, component)`.
-type ExprHit = (String, String, String);
-
-fn check_expr_binary(
-    op: BinOp,
-    left: &ExprNode,
-    right: &ExprNode,
-    ssa_versions: &HashMap<Symbol, Version>,
-    ctx: TraceCtx<'_>,
-) -> Option<ExprHit> {
-    if !is_comparison_op(op) {
-        return None;
-    }
-
-    // Pattern: <uri_expr> op <literal>
-    if let Some(uri_cmd) = expr_traces_to_uri(left, ssa_versions, ctx)
-        && let Some(lit) = expr_literal_text(right, ssa_versions, ctx)
-        && let Some(component) = classify_operand_for_op(op, &lit)
-    {
-        return Some((uri_cmd, op.as_str().to_owned(), component.to_owned()));
-    }
-
-    // Reversed operand order (uncommon but possible with eq/equals/==).
-    if matches!(op, BinOp::StrEq | BinOp::StrEquals | BinOp::Eq)
-        && let Some(uri_cmd) = expr_traces_to_uri(right, ssa_versions, ctx)
-        && let Some(lit) = expr_literal_text(left, ssa_versions, ctx)
-        && let Some(component) = classify_operand_for_op(op, &lit)
-    {
-        return Some((uri_cmd, op.as_str().to_owned(), component.to_owned()));
-    }
-    None
-}
-
-/// Trace a single `[…] $var` argument through SSA to its `*::uri`
-/// origin, given the live versions at the use site. Used by both
-/// `check_expr_command`'s `string match` / `string first` / `split`
-/// branches.
-fn input_arg_uri(
-    input_arg: &str,
-    _ssa_versions: &HashMap<Symbol, Version>,
-    ctx: TraceCtx<'_>,
-) -> Option<String> {
-    let var_name = whole_word_scalar_var_name(input_arg, ctx.config)?;
-    if var_name.is_empty() {
-        return None;
-    }
-    ctx.variable_origin(var_name)
-}
-
-fn check_expr_command(
-    tokens: &tcl_binding::command_binding::ir::CommandTokens,
-    ssa_versions: &HashMap<Symbol, Version>,
-    ctx: TraceCtx<'_>,
-) -> Option<ExprHit> {
-    let (_, cmd_args, _, operation) = diagnostic_words(tokens, ctx)?;
-
-    match operation? {
-        Decomposition::Match => {
-            let mut remaining: &[String] = &cmd_args[1..];
-            if remaining.first().is_some_and(|w| w == "-nocase") {
-                remaining = &remaining[1..];
-            }
-            if remaining.len() < 2 {
-                return None;
-            }
-            let pattern = strip_tcl_quotes(&remaining[0]).to_owned();
-            let input_arg = strip_tcl_quotes(&remaining[1]).to_owned();
-            let uri_cmd = input_arg_uri(&input_arg, ssa_versions, ctx)?;
-            let component = classify_glob_pattern(&pattern)?;
-            Some((uri_cmd, "string match".to_owned(), component.to_owned()))
-        }
-        Decomposition::First if cmd_args.len() >= 3 => {
-            let needle = strip_tcl_quotes(&cmd_args[1]).to_owned();
-            let input_arg = strip_tcl_quotes(&cmd_args[2]).to_owned();
-            let uri_cmd = input_arg_uri(&input_arg, ssa_versions, ctx)?;
-            needle
-                .chars()
-                .any(|c| QUERY_CHARS.contains(&c))
-                .then(|| (uri_cmd, "string first".to_owned(), needle))
-        }
-        Decomposition::Split if cmd_args.len() >= 2 => {
-            let sep = strip_tcl_quotes(&cmd_args[1]).to_owned();
-            if !sep.chars().any(|c| QUERY_CHARS.contains(&c)) {
-                return None;
-            }
-            let input_arg = strip_tcl_quotes(&cmd_args[0]).to_owned();
-            let uri_cmd = input_arg_uri(&input_arg, ssa_versions, ctx)?;
-            Some((uri_cmd, "split".to_owned(), sep))
-        }
-        Decomposition::First | Decomposition::Split => None,
-    }
-}
-
-fn walk_expr(
-    node: &ExprNode,
-    ssa_versions: &HashMap<Symbol, Version>,
-    ctx: TraceCtx<'_>,
-    out: &mut Vec<ExprHit>,
-    depth: u32,
-) {
-    // Native-stack safety net: walks the `ExprNode` tree, one
-    // native frame per level. Past the cap, stop descending — a collector
-    // that returns the hits gathered so far is the safe fallback (IRULE31xx
-    // hits buried deeper than the cap go unreported; never a crash).
-    if MAX_EXPR_NODE_DEPTH.exceeded(depth) {
-        return;
-    }
-    match node {
-        ExprNode::Binary { op, left, right } => {
-            if let Some(hit) = check_expr_binary(*op, left, right, ssa_versions, ctx) {
-                out.push(hit);
-            }
-            walk_expr(left, ssa_versions, ctx, out, depth + 1);
-            walk_expr(right, ssa_versions, ctx, out, depth + 1);
-        }
-        ExprNode::Unary { operand, .. } => walk_expr(operand, ssa_versions, ctx, out, depth + 1),
-        ExprNode::Ternary {
-            condition,
-            true_branch,
-            false_branch,
-        } => {
-            walk_expr(condition, ssa_versions, ctx, out, depth + 1);
-            walk_expr(true_branch, ssa_versions, ctx, out, depth + 1);
-            walk_expr(false_branch, ssa_versions, ctx, out, depth + 1);
-        }
-        ExprNode::Call { args, .. } => {
-            for a in args {
-                walk_expr(a, ssa_versions, ctx, out, depth + 1);
-            }
-        }
-        ExprNode::Command { text, start, end } => {
-            // [string match …] / [string first …] / [split …] inside
-            // expression conditions (e.g. `if { [string match …] }`).
-            if let Some(tokens) = ctx.expression_command(text, *start, *end)
-                && let Some(hit) = check_expr_command(&tokens, ssa_versions, ctx)
-            {
-                out.push(hit);
-            }
-        }
-        ExprNode::Raw { text } => {
-            // The `if`/`while`/`for` lowering currently parses condition
-            // expressions with `dialect: None`, which means iRules-only
-            // operators (`starts_with`, `ends_with`, `contains`,
-            // `matches_glob`, `matches_regex`, `equals`) tokenise as
-            // unknown words and the whole expression falls back to
-            // [`ExprNode::Raw`]. Re-parse here under the iRules dialect
-            // so IRULE3103 can still inspect the structured form.
-            let reparsed = if let Some(input) =
-                ctx.cfg.facts.metadata_context.source_analysis_input()
-            {
-                if ctx.metadata().is_none() {
-                    return;
-                }
-                let mut parser =
-                    tcl_syntax::expr::parser::ExprParseContext::for_profile(input.unit_profile());
-                parser.lexer_grammar = ctx.config.grammar_over(parser.lexer_grammar);
-                tcl_syntax::expr::parser::parse_expr_with_syntax_context(text, &parser)
-            } else if ctx.cfg.facts.metadata_context.is_standalone() {
-                parse_expr(text, Some("f5-irules"))
-            } else {
-                return;
-            };
-            if !matches!(reparsed, ExprNode::Raw { .. }) {
-                walk_expr(&reparsed, ssa_versions, ctx, out, depth + 1);
-            }
-        }
-        // `CompiledWord` is a word, not an expression: nothing here to inspect.
-        ExprNode::Literal { .. }
-        | ExprNode::String { .. }
-        | ExprNode::CompiledWord { .. }
-        | ExprNode::Var { .. } => {}
-    }
-}
-
-// Statement-level detection: split / string match / string first
-
-/// Return `(input_arg, separator)` from a `split` call, or `None`.
-fn extract_split_info<S: std::hash::BuildHasher>(
-    stmt: &Statement,
-    ssa_stmt: &SsaStatement,
-    sccp_values: Option<&HashMap<ValueKey, LatticeValue, S>>,
-    ctx: TraceCtx<'_>,
-) -> Option<(tcl_source::words::WordExpr, Option<String>)> {
-    let (_, args, words, operation) = statement_diagnostic_command(stmt, ctx)?;
-    if operation != Some(Decomposition::Split) || args.len() < 2 {
-        return None;
-    }
-    let sep = resolve_literal(&args[1], sccp_values, &ssa_stmt.uses, ctx.ssa, ctx.config);
-    Some((words.first()?.clone(), sep))
-}
-
-/// Detect `string match <pattern> $uri` or `string first <needle> $uri`.
-/// Returns `(sub_command, pattern_or_needle, input_arg)` or `None`.
-fn extract_string_match_info<S: std::hash::BuildHasher>(
-    stmt: &Statement,
-    ssa_stmt: &SsaStatement,
-    sccp_values: Option<&HashMap<ValueKey, LatticeValue, S>>,
-    ctx: TraceCtx<'_>,
-) -> Option<(&'static str, Option<String>, tcl_source::words::WordExpr)> {
-    let (_, arguments, words, operation) = statement_diagnostic_command(stmt, ctx)?;
-    let (label, pattern_at, input_at) = match operation? {
-        Decomposition::Match => {
-            let pattern = if arguments.get(1).is_some_and(|word| word == "-nocase") {
-                2
-            } else {
-                1
-            };
-            ("string match", pattern, pattern + 1)
-        }
-        Decomposition::First => ("string first", 1, 2),
-        Decomposition::Split => return None,
-    };
-    let pattern = resolve_literal(
-        arguments.get(pattern_at)?,
-        sccp_values,
-        &ssa_stmt.uses,
-        ctx.ssa,
-        ctx.config,
-    );
-    Some((label, pattern, words.get(input_at)?.clone()))
-}
-
-// Main entry point
-
-/// Statement-level dispatch: emits warnings for `split` /
-/// `string match` / `string first` / expression-eval calls and for
-/// `set v [expr {…}]` assignments.
-fn check_statement<S: std::hash::BuildHasher>(
-    stmt: &Statement,
-    ssa_stmt: &SsaStatement,
-    sccp_values: Option<&HashMap<ValueKey, LatticeValue, S>>,
-    ctx: TraceCtx<'_>,
-    warnings: &mut Vec<TaintWarning>,
-) {
-    let stmt_span = stmt.span();
-    // 1. split detection.
-    if let Some((input_arg, Some(sep))) = extract_split_info(stmt, ssa_stmt, sccp_values, ctx)
-        && sep.chars().any(|c| QUERY_CHARS.contains(&c))
-        && let Some(uri_cmd) = arg_traces_to_uri_family(&input_arg, ctx)
-    {
-        warnings.push(TaintWarning {
-            source_sink: None,
-            span: stmt_span,
-            variable: String::new(),
-            sink_command: "split".to_owned(),
-            code: DiagCode::Irule3103,
-            message: split_message(ctx.families, &uri_cmd, &sep),
-            replacement: None,
-            fixes: Vec::new(),
-        });
-        return;
-    }
-
-    // 2. string match / string first.
-    if let Some((sub_cmd, Some(pattern), input_arg)) =
-        extract_string_match_info(stmt, ssa_stmt, sccp_values, ctx)
-        && let Some(uri_cmd) = arg_traces_to_uri_family(&input_arg, ctx)
-    {
-        if sub_cmd == "string match" {
-            if let Some(component) = classify_glob_pattern(&pattern) {
-                warnings.push(TaintWarning {
-                    source_sink: None,
-                    span: stmt_span,
-                    variable: String::new(),
-                    sink_command: "string match".to_owned(),
-                    code: DiagCode::Irule3103,
-                    message: comparison_message(ctx.families, &uri_cmd, "string match", component),
-                    replacement: None,
-                    fixes: Vec::new(),
-                });
-            }
-        } else if sub_cmd == "string first" && pattern.chars().any(|c| QUERY_CHARS.contains(&c)) {
-            warnings.push(TaintWarning {
-                source_sink: None,
-                span: stmt_span,
-                variable: String::new(),
-                sink_command: "string first".to_owned(),
-                code: DiagCode::Irule3103,
-                message: string_first_message(ctx.families, &uri_cmd, &pattern),
-                replacement: None,
-                fixes: Vec::new(),
-            });
-        }
-    }
-
-    // 3. Expression-level checks in AssignExpr.
-    if let Statement::AssignExpr {
-        expr, expr_base, ..
-    } = stmt
-    {
-        let ctx = TraceCtx {
-            expression_base: *expr_base,
-            ..ctx
-        };
-        let mut hits: Vec<ExprHit> = Vec::new();
-        walk_expr(expr, &ssa_stmt.uses, ctx, &mut hits, 0);
-        for (uri_cmd, op_name, component) in hits {
-            warnings.push(TaintWarning {
-                source_sink: None,
-                span: stmt_span,
-                variable: String::new(),
-                sink_command: op_name.clone(),
-                code: DiagCode::Irule3103,
-                message: expr_hit_message(ctx.families, &uri_cmd, &op_name, &component),
-                replacement: None,
-                fixes: Vec::new(),
-            });
-        }
-    }
-}
-
-/// Branch-condition expression walk: `if { [HTTP::uri] starts_with … }`.
-fn check_branch_terminator(
-    block: &tcl_binding::command_binding::cfg::Block,
-    ssa_block: &tcl_lowering::ssa::SsaBlock,
-    ctx: TraceCtx<'_>,
-    warnings: &mut Vec<TaintWarning>,
-) {
-    let Some(Terminator::Branch {
-        condition,
-        span: Some(span),
-        condition_base,
-        ..
-    }) = &block.terminator
+) -> bool {
+    let Some(definition) = ctx
+        .ssa
+        .blocks
+        .get(&block)
+        .and_then(|block| block.statements.get(index))
     else {
+        return false;
+    };
+    matches!(statement, Statement::AssignValue { .. })
+        && definition.may_defs.is_empty()
+        && definition.defs.len() == 1
+        && definition.defs.get(&symbol) == Some(&version)
+        && definition.uses.len() <= 1
+        && definition.quoted_uses.is_empty()
+        && definition.name_only_uses.is_empty()
+        && ctx.evidence.is_private(ctx.ssa.var_name(symbol), ctx)
+        && statement
+            .tokens()
+            .is_some_and(|tokens| is_scalar_store(tokens, ctx))
+}
+
+/// How a call takes its subject apart, and which word that is.
+fn call_use(call: &DiagnosticCall, ctx: TraceCtx<'_>) -> Option<(Use, usize)> {
+    let operand = |index: usize| ctx.operand_text(call.words.get(index)?);
+    // value-transfer-ok: irreducible — what an evaluator tells about a URI's parts.
+    match call.route? {
+        NativeEvalId::ListSplit => {
+            let separators = operand(1)?;
+            if !separators.contains(QUERY_CHARS) {
+                return None;
+            }
+            Some((Use::Split(separators), 0))
+        }
+        NativeEvalId::StringFirst => {
+            let needle = operand(1)?;
+            if !needle.contains(QUERY_CHARS) {
+                return None;
+            }
+            Some((Use::Search(needle), 2))
+        }
+        NativeEvalId::StringMatch => {
+            let nocase = call.arguments.get(1).is_some_and(|word| word == "-nocase");
+            let pattern = 1 + usize::from(nocase);
+            let component = classify_glob(&operand(pattern)?)?;
+            Some((
+                Use::Match("string match".to_owned(), component),
+                pattern + 1,
+            ))
+        }
+        NativeEvalId::UriQuery if call.words.len() == 1 => {
+            Some((Use::WholeQuery(call.command.clone()), 0))
+        }
+        NativeEvalId::RegexpMatch => {
+            let (component, subject) = call.anchored_match(ctx)?;
+            Some((Use::Match(call.command.clone(), component), subject))
+        }
+        _ => None,
+    }
+}
+
+/// The URI a call takes apart, how, and the subject's span.
+fn decomposed_call(
+    tokens: &CommandTokens,
+    call: &DiagnosticCall,
+    ctx: TraceCtx<'_>,
+) -> Option<(UriGetter, Use, Span)> {
+    let (usage, subject) = call_use(call, ctx)?;
+    let word = call.words.get(subject)?;
+    let getter = ctx.getter(word, Origin::Uri)?;
+    match &usage {
+        Use::WholeQuery(_) => {
+            is_request_uri(&getter, ctx).then_some(())?;
+            getter.sibling_command(ctx.families, Component::Query)?;
+            let head = tokens.words().first()?.source().span;
+            return Some((getter, usage, head));
+        }
+        // value-transfer-ok: irreducible — a captured part needs its own getter.
+        Use::Match(_, component) if call.route == Some(NativeEvalId::RegexpMatch) => {
+            is_request_uri(&getter, ctx).then_some(())?;
+            getter.sibling_command(ctx.families, *component)?;
+        }
+        _ => {}
+    }
+    Some((getter, usage, word.written_span()))
+}
+
+/// Whether the getter reads the HTTP request target.
+fn is_request_uri(getter: &UriGetter, ctx: TraceCtx<'_>) -> bool {
+    ctx.registry.get(&getter.command).is_some_and(|spec| {
+        spec.side_effects
+            .lower_bound()
+            .iter()
+            .any(|effect| effect.target == SideEffectTarget::HttpUri)
+    })
+}
+
+/// A pattern switch on the URI whose arms all match one component.
+fn switch_finding(statement: &Statement, ctx: TraceCtx<'_>) -> Option<Finding> {
+    let Statement::Switch {
+        subject_braced: false,
+        subject_span,
+        arms,
+        mode,
+        nocase,
+        patterns_braced,
+        ..
+    } = statement
+    else {
+        return None;
+    };
+    let tokens = ctx.tokens()?;
+    let subject = tokens
+        .words()
+        .iter()
+        .find(|word| word.source().span.start() == subject_span.start())?;
+    let getter = ctx.getter(subject, Origin::Uri)?;
+    let flags = RegexFlags {
+        nocase: *nocase,
+        ..RegexFlags::default()
+    };
+    let mut components = arms.iter().map(|arm| {
+        let pattern = if *patterns_braced {
+            Cow::Borrowed(arm.pattern.as_str())
+        } else {
+            tcl_lowering::word_values::recorded_word_value(
+                &arm.pattern,
+                arm.pattern_braced,
+                &ctx.config,
+            )?
+        };
+        match mode {
+            SwitchMode::Regexp => classify_anchored_regex(&pattern, flags),
+            SwitchMode::Glob => classify_glob(&pattern),
+            SwitchMode::Exact => is_path_like(&pattern).then_some(Component::Path),
+        }
+    });
+    let component = components.next()??;
+    if components.any(|other| other != Some(component)) {
+        return None;
+    }
+    getter.sibling_command(ctx.families, component)?;
+    Some(Finding {
+        getter,
+        usage: Use::Match(ctx.call(tokens)?.command, component),
+        span: Some(subject.written_span()),
+    })
+}
+
+/// The command a statement's value comes from: its own, or the one whose
+/// result it stores.
+fn value_command(statement: &Statement, ctx: TraceCtx<'_>) -> Option<CommandTokens> {
+    match ctx.normal_value(statement) {
+        Some(word) => ctx.nested_command(&word),
+        None => statement.tokens().cloned(),
+    }
+}
+
+/// Findings in the words of one statement.
+fn statement_findings(
+    statement: &Statement,
+    versions: &SsaStatement,
+    ctx: TraceCtx<'_>,
+    out: &mut Vec<Finding>,
+) {
+    if let Some(finding) = switch_finding(statement, ctx) {
+        out.push(finding);
+        return;
+    }
+    let Some(tokens) = value_command(statement, ctx) else {
         return;
     };
-
-    let ctx = TraceCtx {
-        expression_base: *condition_base,
-        ..ctx
+    let is_store = matches!(statement, Statement::AssignValue { .. });
+    let runs_only_this = matches!(statement, Statement::Call { .. })
+        || statement
+            .tokens()
+            .is_some_and(|tokens| is_store && is_scalar_store(tokens, ctx));
+    let reads = (runs_only_this && versions.may_defs.is_empty()).then_some(&versions.uses);
+    let mut nested = Vec::new();
+    nested_path_queries(&tokens, ctx, 0, &mut nested);
+    if let Some(reads) = reads.filter(|reads| !reads.is_empty()) {
+        nested.extend(wrapped_saved_paths(&tokens, ctx, reads));
+    }
+    if statement
+        .tokens()
+        .is_some_and(|tokens| parses_completely(statement, tokens, ctx))
+    {
+        out.extend(nested);
+    }
+    let Some(call) = ctx.call(&tokens) else {
+        return;
     };
-    let mut hits: Vec<ExprHit> = Vec::new();
-    walk_expr(condition, &ssa_block.exit_versions, ctx, &mut hits, 0);
-    for (uri_cmd, op_name, component) in hits {
-        warnings.push(TaintWarning {
-            source_sink: None,
-            span: *span,
-            variable: String::new(),
-            sink_command: op_name.clone(),
-            code: DiagCode::Irule3103,
-            message: expr_hit_message(ctx.families, &uri_cmd, &op_name, &component),
-            replacement: None,
-            fixes: Vec::new(),
+    // One read leaves no other operand that could change the value first.
+    if let Some(finding) = path_query(&call, ctx, reads.filter(|reads| reads.len() == 1)) {
+        out.push(finding);
+        return;
+    }
+    if let Some((getter, usage, subject)) = decomposed_call(&tokens, &call, ctx) {
+        let is_component = matches!(
+            call.route,
+            Some(NativeEvalId::UriQuery | NativeEvalId::RegexpMatch)
+        );
+        out.push(Finding {
+            getter,
+            usage,
+            span: is_component.then_some(subject),
         });
+    }
+}
+
+/// The expression `set name [expr {…}]` stores, with its offset. A handler
+/// keeps the call as the stored word, since it proves no command's identity.
+fn stored_expression<'s>(
+    statement: &'s Statement,
+    ctx: TraceCtx<'_>,
+) -> Option<(Cow<'s, ExprNode>, Option<u32>, String)> {
+    match statement {
+        Statement::AssignExpr {
+            expr,
+            expr_base,
+            command_binding,
+            ..
+        } => Some((
+            Cow::Borrowed(expr),
+            *expr_base,
+            command_binding.as_ref()?.name.clone(),
+        )),
+        Statement::AssignValue { .. } => {
+            let command = value_command(statement, ctx)?;
+            let [head, WordExpr::BracedLiteral { text, source }] = command.words() else {
+                return None;
+            };
+            let call = ctx.call(&command)?;
+            let is_expression = call.resolve(ctx, |resolved| resolved.semantics.lowering_hook)
+                == Some(Some(LoweringHookId::Expr));
+            is_expression.then_some((
+                Cow::Owned(ctx.parse_expression(text)?),
+                source.span.start().checked_add(1),
+                literal(head)?.to_owned(),
+            ))
+        }
+        _ => None,
+    }
+}
+
+/// `set name [expr {…}]` reads its operands before the store.
+fn assigned_expression(
+    statement: &Statement,
+    versions: &SsaStatement,
+    incoming: Incoming<'_>,
+    ctx: TraceCtx<'_>,
+) -> Vec<Finding> {
+    let Some((expr, base, command)) = stored_expression(statement, ctx) else {
+        return Vec::new();
+    };
+    let ctx = ctx.expression(base, statement.span());
+    let is_plain_store = versions.may_defs.is_empty()
+        && is_unmoved(ctx.evidence.cu, &command)
+        && ctx
+            .tokens()
+            .is_some_and(|tokens| is_scalar_store(tokens, ctx));
+    let incoming = is_plain_store.then_some(incoming);
+    expression_findings(&expr, incoming.map(|_| &versions.uses), incoming, ctx)
+}
+
+/// The state before the statement at `index`, whose word effects a marker
+/// ahead of it can hold.
+fn before_statement(block: BlockId, contents: &SsaBlock, index: usize) -> Incoming<'_> {
+    let point = ExistencePoint::Before(block, index);
+    let marker = index
+        .checked_sub(1)
+        .filter(|&marker| word_effects_host(&contents.statements, marker) == Some(index));
+    Incoming {
+        point,
+        effects: marker.map(|index| Marker {
+            block,
+            contents,
+            index,
+        }),
     }
 }
 
@@ -1241,38 +1036,47 @@ fn check_branch_terminator(
 /// `"f5-irules"` / `"irules"`. Also no-ops when the registry has no
 /// `*::uri` family (i.e. no `HTTP::path` / `HTTP::query` siblings).
 #[must_use]
-pub fn find_uri_split_suggestions<S, B>(
-    cfg: &CfgFunction,
-    ssa: &SsaFunction,
-    sccp_values: Option<&HashMap<ValueKey, LatticeValue, S>>,
-    executable_blocks: &HashSet<BlockId, B>,
+pub fn find_uri_split_suggestions(
+    fu: &FunctionUnit,
+    cu: &CompilationUnit,
     registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-) -> Vec<TaintWarning>
-where
-    S: std::hash::BuildHasher,
-    B: std::hash::BuildHasher,
-{
+) -> Vec<TaintWarning> {
+    with_trace_context(fu, cu, registry, dialect, split_warnings).unwrap_or_default()
+}
+
+/// Run `read` over one function of an iRule, when the registry has the
+/// `HTTP::uri` family.
+fn with_trace_context<T>(
+    fu: &FunctionUnit,
+    cu: &CompilationUnit,
+    registry: FactView<'_>,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    read: impl FnOnce(TraceCtx<'_>) -> T,
+) -> Option<T> {
     if !is_irules_dialect(dialect) {
-        return Vec::new();
+        return None;
     }
     let families = uri_families(registry);
     if families.is_empty() {
-        return Vec::new();
+        return None;
     }
-
+    let (cfg, ssa) = (&fu.cfg, &fu.ssa);
+    let evidence = Evidence::new(fu, cu);
     let def_sites = build_def_site_map(ssa);
-    let phi_index = build_phi_index(ssa);
-    let constant = |key: ValueKey| match sccp_values?.get(&key)? {
+    let phi_index = build_phi_index(fu);
+    let constant = |key: ValueKey| match fu.sccp.values.get(&key)? {
         LatticeValue::Const(value) => tcl_analysis::value_transfer::const_text(value),
         _ => None,
     };
-    let ctx = TraceCtx {
+    Some(read(TraceCtx {
         cfg,
         registry,
         ssa,
+        evidence: &evidence,
         point: None,
         expression_base: None,
+        exact_operands: false,
         families: &families,
         def_sites: &def_sites,
         phi_index: &phi_index,
@@ -1281,119 +1085,66 @@ where
             .metadata_context
             .source_analysis_input()
             .map_or_else(
-                || tcl_lexer::LexerConfig::for_profile(dialect),
+                || LexerConfig::for_profile(dialect),
                 tcl_model::input::ResolvedAnalysisInput::lexer_config,
             ),
         constants: &constant,
-    };
-
-    let mut warnings: Vec<TaintWarning> = Vec::new();
-    for block_id in executable_blocks {
-        let Some(block) = cfg.blocks.get(block_id) else {
-            continue;
-        };
-        let Some(ssa_block) = ssa.blocks.get(block_id) else {
-            continue;
-        };
-
-        for (idx, ssa_stmt) in ssa_block.statements.iter().enumerate() {
-            if idx >= block.statements.len() {
-                continue;
-            }
-            check_statement(
-                &block.statements[idx],
-                ssa_stmt,
-                sccp_values,
-                TraceCtx {
-                    point: Some((*block_id, idx)),
-                    ..ctx
-                },
-                &mut warnings,
-            );
-        }
-
-        check_branch_terminator(
-            block,
-            ssa_block,
-            TraceCtx {
-                point: Some((*block_id, usize::MAX)),
-                ..ctx
-            },
-            &mut warnings,
-        );
-    }
-
-    // Deduplicate warnings that share the same span, sink, and message.
-    let mut seen: HashSet<(Span, String, String)> = HashSet::new();
-    let mut deduped: Vec<TaintWarning> = Vec::with_capacity(warnings.len());
-    for w in warnings {
-        let key = (w.span, w.sink_command.clone(), w.message.clone());
-        if seen.insert(key) {
-            deduped.push(w);
-        }
-    }
-    deduped
+    }))
 }
 
-// Tests
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    // registry-derived URI families
-
-    // split detection
-
-    // expression-operator detection
-
-    // string match / string first
-
-    // glob / regex classifier edge cases
-
-    // pattern classifier unit tests
-
-    #[test]
-    fn classify_glob_pattern_recognises_path() {
-        assert_eq!(classify_glob_pattern("/api/*"), Some("path"));
-        assert_eq!(classify_glob_pattern("*/static/*"), Some("path"));
+fn split_warnings(ctx: TraceCtx<'_>) -> Vec<TaintWarning> {
+    let (cfg, ssa, families) = (ctx.cfg, ctx.ssa, ctx.families);
+    let mut warnings: Vec<TaintWarning> = Vec::new();
+    for block_id in &ctx.evidence.fu.sccp.executable_blocks {
+        let (Some(block), Some(contents)) = (cfg.blocks.get(block_id), ssa.blocks.get(block_id))
+        else {
+            continue;
+        };
+        for (index, (statement, versions)) in block
+            .statements
+            .iter()
+            .zip(&contents.statements)
+            .enumerate()
+        {
+            let ctx = TraceCtx {
+                point: Some((*block_id, index)),
+                ..ctx
+            };
+            let mut found = Vec::new();
+            statement_findings(statement, versions, ctx, &mut found);
+            let incoming = before_statement(*block_id, contents, index);
+            found.extend(assigned_expression(statement, versions, incoming, ctx));
+            let span = statement.span();
+            warnings.extend(found.iter().map(|found| found.warning(families, span)));
+        }
+        if let Some(Terminator::Branch {
+            condition,
+            span: Some(span),
+            condition_base,
+            ..
+        }) = &block.terminator
+        {
+            let ctx = TraceCtx {
+                point: Some((*block_id, usize::MAX)),
+                ..ctx
+            }
+            .expression(*condition_base, *span);
+            let incoming = cfg.condition_owners.get(span).and_then(|owner| {
+                Incoming::before_condition(*block_id, contents, *span, owner.command)
+            });
+            let found =
+                expression_findings(condition, Some(&contents.exit_versions), incoming, ctx);
+            warnings.extend(found.iter().map(|found| found.warning(families, *span)));
+        }
     }
 
-    #[test]
-    fn classify_glob_pattern_recognises_query() {
-        assert_eq!(classify_glob_pattern("*key=*"), Some("query"));
-        assert_eq!(classify_glob_pattern("*&foo*"), Some("query"));
-    }
-
-    #[test]
-    fn classify_glob_pattern_question_mark_is_ambiguous() {
-        // ? is a glob wildcard, not a query separator.
-        assert_eq!(classify_glob_pattern("foo?bar"), None);
-    }
-
-    #[test]
-    fn classify_regex_pattern_handles_anchors() {
-        assert_eq!(classify_regex_pattern("^/api/"), Some("path"));
-        assert_eq!(classify_regex_pattern(r"\\Akey="), Some("query"));
-        assert_eq!(classify_regex_pattern(r"foo\?bar"), Some("query"));
-    }
-
-    #[test]
-    fn is_path_like_basics() {
-        assert!(is_path_like("/foo"));
-        assert!(is_path_like(".html"));
-        assert!(!is_path_like("?key=v"));
-        assert!(!is_path_like("&key=v"));
-        assert!(!is_path_like("k=v"));
-    }
-
-    #[test]
-    fn is_query_like_basics() {
-        assert!(is_query_like("?key=v"));
-        assert!(is_query_like("&key=v"));
-        assert!(is_query_like("k=v"));
-        assert!(!is_query_like("/foo"));
-    }
-
-    // deduplication
+    let mut seen: HashSet<(Span, String, String)> = HashSet::new();
+    warnings.retain(|warning| {
+        seen.insert((
+            warning.span,
+            warning.sink_command.clone(),
+            warning.message.clone(),
+        ))
+    });
+    warnings
 }

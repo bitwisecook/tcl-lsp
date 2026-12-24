@@ -66,6 +66,7 @@ impl IruleModule {
     }
 }
 
+pub mod advisories;
 pub mod dns_name;
 pub use dns_name::{DnsNameGetterValidity, dns_name_getter};
 

@@ -26,7 +26,7 @@ use super::{
 };
 use crate::signature_scan::scope::SignatureSourceNameInput;
 use tcl_names::command::{BindingKind, SourceCommandKey};
-use tcl_names::namespace::SourceNamespaceKey;
+use tcl_names::namespace::{SignatureNamespaceScope, SourceNamespaceKey};
 use tcl_registry::{
     CommandBindingDefinitionKind, CommandBindingTransition, InvocationFacts, StateTransition,
     TransitionSubject,
@@ -691,6 +691,14 @@ impl OriginalCommandOperands {
         state: &ModuleCommandBindings,
         current: &SourceNamespaceKey,
     ) -> Option<SourceCommandKey> {
+        state.original_definition_key(
+            current,
+            self.procedure_name(facts)?,
+            CommandBindingDefinitionKind::Procedure,
+        )
+    }
+
+    fn procedure_name(&self, facts: &InvocationFacts) -> Option<&SignatureSourceNameInput> {
         let mut names = facts
             .state_transitions
             .declared()?
@@ -703,14 +711,31 @@ impl OriginalCommandOperands {
                 _ => None,
             });
         let name = names.next()?;
-        if names.next().is_some() || !self.procedure_body {
-            return None;
-        }
-        state.original_definition_key(
-            current,
-            self.input(name)?,
+        (names.next().is_none() && self.procedure_body).then(|| self.input(name))?
+    }
+
+    /// [`Self::procedure_key`] by the written name and namespace alone, for a
+    /// command table that is no longer known.
+    pub(super) fn written_procedure_key(
+        &self,
+        facts: &InvocationFacts,
+        current: &SourceNamespaceKey,
+    ) -> Option<SourceCommandKey> {
+        let input = self.procedure_name(facts)?;
+        let scope = if current.is_root() || tcl_syntax::naming::is_absolute_bytes(input.bytes()) {
+            SignatureNamespaceScope::root(Some(input.policy()))
+        } else {
+            SignatureNamespaceScope::C(current.exact_native_path()?.clone())
+        };
+        let slot = super::source_command_world::publication_slot(
+            &scope,
+            input,
             CommandBindingDefinitionKind::Procedure,
-        )
+        )?;
+        Some(SourceCommandKey::slot(
+            SourceNamespaceKey::authored_path(&slot.namespace)?,
+            slot.simple,
+        ))
     }
 
     /// [`Self::procedure_key`]'s namespace, where the table holds none.

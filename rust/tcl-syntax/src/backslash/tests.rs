@@ -349,6 +349,9 @@ fn decode_bytes_follows_the_release() {
     // stock UTF-16-internal build degrades an astral scalar to U+FFFD.
     assert_eq!(&*decode_bytes_in(b"\\x4142", EscapeSyntax::Tcl84), b"B");
     assert_eq!(&*decode_bytes_in(b"\\x4142", EscapeSyntax::Tcl86), b"A42");
+    // BIG-IP's 8.4.6 differs from 8.4 in the two-digit `\x` alone.
+    assert_eq!(&*decode_bytes_in(b"\\x4142", EscapeSyntax::F5Tcl84), b"A42");
+    assert_eq!(&*decode_bytes_in(b"\\400", EscapeSyntax::F5Tcl84), b"\0");
     assert_eq!(&*decode_bytes_in(b"\\x4142", EscapeSyntax::Tcl90), b"A42");
     assert_eq!(
         &*decode_bytes_in(b"\\U0001F600", EscapeSyntax::Tcl84),

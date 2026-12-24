@@ -51,10 +51,12 @@ namespace eval ::tmm::expr_ops {
     # "x and y"             -> x && y
     # "x or y"              -> x || y
     # "not x"               -> ! x
+    # "! x contains y"      -> [::tmm::expr_ops::_contains [::expr {! x}] y]
     #
-    # `not` directly in front of the left operand of a custom comparison --
-    # "not x starts_with y" -- is refused rather than grouped; see
-    # `_refuse_unmeasured_prefix_grouping`.
+    # The prefix operators `!`, `not`, `~`, `-` and `+` bind tighter than a
+    # custom comparison: BIG-IP 21.1 TMM reads `! "abc" contains "z"` as
+    # `(! "abc") contains "z"` and gives 1 for `~ 1 contains "2"`
+    # (docs/design/f5/bigip-irule-parser-measurements.md §4a).
 
     # Operator lists from the registry data (_registry_data.tcl).
     variable _tmm_operators $_gen_operators
@@ -78,15 +80,27 @@ namespace eval ::tmm::expr_ops {
         return ""
     }
 
-    # The plain-Tcl symbols that bind as a prefix rather than an infix.  A
-    # word-form boolean is classified by the symbol it is equivalent to, so
-    # this needs no second list of operator names.
-    variable _prefix_symbols {! ~}
+    # The operators that also bind as a prefix.  A word-form boolean is
+    # classified by the symbol it is equivalent to, so `not` needs no entry.
+    variable _prefix_symbols {! ~ - +}
 
-    proc _is_prefix_symbol {symbol} {
+    # The symbol `token` stands for when it can be a prefix operator, or "".
+    proc _prefix_symbol {token} {
         variable _prefix_symbols
-        if {[lsearch -exact $_prefix_symbols $symbol] >= 0} { return 1 }
-        return 0
+        set sym [_boolean_symbol $token]
+        if {$sym eq ""} { set sym $token }
+        if {[lsearch -exact $_prefix_symbols $sym] >= 0} { return $sym }
+        return ""
+    }
+
+    # Whether an operand follows `token`, so that `-` after it is a sign and
+    # not a subtraction.
+    proc _operand_follows {token} {
+        variable _tmm_operators
+        if {[_boolean_symbol $token] ne ""} { return 1 }
+        if {[lsearch -exact $_tmm_operators $token] >= 0} { return 1 }
+        if {[lsearch -exact {eq ne in ni} $token] >= 0} { return 1 }
+        return [regexp {^[-+*/%~!^?:,<>=&|]+$} $token]
     }
 
     # Operator implementations
@@ -134,48 +148,7 @@ namespace eval ::tmm::expr_ops {
     # It works by tokenising the expression and looking for operator
     # keywords between non-operator tokens.
 
-    # Refuse a word-form prefix operator applied directly to the left operand
-    # of a custom comparison -- `not $x starts_with "/a"`.
-    #
-    # The two readings are `not ($x starts_with "/a")` and
-    # `(not $x) starts_with "/a"`, and nothing measures which one TMM takes.
-    # `not` is deliberately absent from F5_TCL_PRECEDENCE_ROWS in
-    # rust/tcl-dialect/src/model/expr_grammar.rs (`lookup("not") == None`),
-    # and the UNARY_BP that rust/tcl-syntax/src/expr/parser.rs gives it is the
-    # parser's shared default for every prefix operator, not an F5
-    # measurement: docs/design/f5/bigip-irule-parser-measurements.md pins only
-    # `if {not 0}` (the §4a expr_and_or_not probe), which exercises no binding
-    # power at all.
-    #
-    # So this harness refuses, the way the bare `matches` operator is left
-    # unimplemented rather than given a guessed meaning.  Failing loudly is
-    # correct; silently answering one of the two groupings is not.
-    #
-    # `not X and Y` and a bare `not X` are unaffected: `and` and `or` sit
-    # below every unary operator on the ladder (6/7 and 4/5), which is the
-    # grouping plain Tcl's own `expr` gives `!X && Y`.
-    proc _refuse_unmeasured_prefix_grouping {expr_str tokens i word} {
-        variable _tmm_operators
-
-        set op_index $i
-        incr op_index 2
-        if {$op_index >= [llength $tokens]} { return }
-        set op [lindex $tokens $op_index]
-        if {[lsearch -exact $_tmm_operators $op] < 0} { return }
-
-        set operand_index $i
-        incr operand_index
-        set operand [lindex $tokens $operand_index]
-        error "unmeasured TMM operator grouping in expression {$expr_str}: the\
-word-form unary `$word` is applied directly to `$operand`, the left operand of\
-the custom comparison `$op`, and F5's grouping for that pair is not measured --\
-`$word ($operand $op ...)` and `($word $operand) $op ...` are both consistent\
-with every transcript in docs/design/f5/bigip-irule-parser-measurements.md, so\
-this harness refuses to guess one. Parenthesise the intended grouping."
-    }
-
     proc rewrite_expr {expr_str} {
-        variable _tmm_operators
         variable _tmm_operator_re
 
         # Quick check: if no TMM operator token is present, return unchanged
@@ -183,42 +156,90 @@ this harness refuses to guess one. Parenthesise the intended grouping."
             return $expr_str
         }
 
-        # Tokenise: split on whitespace but respect brackets, braces, quotes
-        set tokens [_tokenise $expr_str]
+        # Rewrite the innermost parenthesised expressions first, so that each
+        # complete group is one operand when it reaches a comparison.
+        set tokens [list]
+        set groups [list]
+        foreach token [_tokenise $expr_str] {
+            if {$token eq "("} {
+                lappend groups $tokens
+                set tokens [list]
+            } elseif {$token eq ")"} {
+                if {![llength $groups]} { return $expr_str }
+                set group "([_rewrite_tokens $tokens])"
+                set tokens [lindex $groups end]
+                set groups [lrange $groups 0 end-1]
+                lappend tokens $group
+            } else {
+                lappend tokens $token
+            }
+        }
+        if {[llength $groups]} { return $expr_str }
+        return [_rewrite_tokens $tokens]
+    }
 
-        # Scan for operator tokens and rewrite
+    # Evaluate a grouped operand as an expression in the caller's scope, only
+    # when the enclosing Tcl expression runs the comparison.
+    proc _comparison_operand {token} {
+        if {[string index $token 0] eq "("} {
+            return "\[::expr [list [string range $token 1 end-1]]\]"
+        }
+        return $token
+    }
+
+    # The operand starting at token $i with the prefix operators in front of
+    # it, as {operand next-index}.
+    proc _prefixed_operand {tokens i} {
+        set len [llength $tokens]
+        set prefix [list]
+        while {$i < $len} {
+            set sym [_prefix_symbol [lindex $tokens $i]]
+            if {$sym eq ""} break
+            lappend prefix $sym
+            incr i
+        }
+        if {$i >= $len} { return [list "" $i] }
+        set operand [lindex $tokens $i]
+        incr i
+        if {[llength $prefix]} {
+            set operand "([join $prefix " "] $operand)"
+        }
+        return [list $operand $i]
+    }
+
+    proc _rewrite_tokens {tokens} {
+        variable _tmm_operators
+
         set result [list]
         set i 0
         set len [llength $tokens]
+        set wants_operand 1
         while {$i < $len} {
             set tok [lindex $tokens $i]
+
+            if {$wants_operand} {
+                set left [_prefixed_operand $tokens $i]
+                set at [lindex $left 1]
+                set op [lindex $tokens $at]
+                if {$at + 1 < $len &&
+                    [lsearch -exact $_tmm_operators $op] >= 0} {
+                    set right [_prefixed_operand $tokens [expr {$at + 1}]]
+                    set lhs [_comparison_operand [lindex $left 0]]
+                    set rhs [_comparison_operand [lindex $right 0]]
+                    lappend result "\[::tmm::expr_ops::_${op} $lhs $rhs\]"
+                    set i [lindex $right 1]
+                    set wants_operand 0
+                    continue
+                }
+            }
 
             # Word-form boolean: substitute the equivalent plain-Tcl
             # operator, so [expr] supplies the short-circuiting and the
             # binding power rather than this rewriter.
             set sym [_boolean_symbol $tok]
-            if {$sym ne ""} {
-                if {[_is_prefix_symbol $sym]} {
-                    _refuse_unmeasured_prefix_grouping $expr_str $tokens $i $tok
-                }
-                lappend result $sym
-                incr i
-                continue
-            }
-
-            # Check if next token is a TMM operator
-            if {$i + 2 < $len} {
-                set maybe_op [lindex $tokens [expr {$i + 1}]]
-                if {[lsearch -exact $_tmm_operators $maybe_op] >= 0} {
-                    set rhs [lindex $tokens [expr {$i + 2}]]
-                    # Rewrite: lhs op rhs -> [::tmm::expr_ops::_op lhs rhs]
-                    lappend result "\[::tmm::expr_ops::_${maybe_op} ${tok} ${rhs}\]"
-                    set i [expr {$i + 3}]
-                    continue
-                }
-            }
-
-            lappend result $tok
+            if {$sym eq ""} { set sym $tok }
+            lappend result $sym
+            set wants_operand [_operand_follows $tok]
             incr i
         }
 

@@ -434,6 +434,7 @@ diagnostic_codes! {
     Irule2002 => "IRULE2002", diag(Irules, true, "Deprecated iRules command.", tag: Deprecated);
     Irule2003 => "IRULE2003", diag(Irules, true, "Unsafe iRules command.");
     Irule2004 => "IRULE2004", diag(Irules, true, "Command refused by the iRules rule compiler at load — present in TMM's interpreter and reachable via `eval` at runtime.");
+    Irule2005 => "IRULE2005", diag(IrulesSecurity, true, "iRules command form covered by an F5 security advisory.");
     Irule2101 => "IRULE2101", diag(Irules, true, "Regular-expression performance or simplification in a high-frequency event.");
     Irule2102 => "IRULE2102", diag(Irules, false, "Separate iRules switch pattern and body arguments.");
     Irule2201 => "IRULE2201", diag(Irules, true, "iRule source exceeds the BIG-IP size limit.");

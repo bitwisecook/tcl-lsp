@@ -27,8 +27,13 @@ use tcl_syntax::native_glob::NativeNameGlobPurpose;
 
 impl AdviceGraph {
     pub(super) fn withdraw_namespace_advice(&mut self) {
-        self.unknown_exports.extend(self.namespaces.iter().cloned());
-        self.unknown_paths.extend(self.namespaces.iter().cloned());
+        for unknown in [&mut self.unknown_exports, &mut self.unknown_paths] {
+            for namespace in &self.namespaces {
+                if !unknown.contains(namespace) {
+                    unknown.insert(namespace.clone());
+                }
+            }
+        }
         self.namespace_paths.clear();
     }
 

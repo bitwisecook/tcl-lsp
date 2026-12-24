@@ -112,6 +112,20 @@ switch -integer -- $n {
 Under Tcl 9.1 this reports **`T100`** on `$n`: `-integer` reads the
 subject as a wide integer.
 
+A variable that a nested command writes is followed too, in a condition or
+in a value:
+
+```tcl
+while {[gets stdin line] >= 0} {
+    eval $line
+}
+```
+
+After code that the analyser cannot read, such as `source $file`, any command
+may have been replaced. The analyser then reads each later command as the
+builtin it names, and a variable there may hold any value that the script
+stores in it.
+
 ## Fix
 
 Dispatch on the value instead of evaluating it, using a string operator

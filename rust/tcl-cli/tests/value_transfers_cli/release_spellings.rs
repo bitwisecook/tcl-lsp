@@ -443,3 +443,44 @@ fn opt_folds_a_non_ascii_literal_under_the_declared_script_encoding() {
         );
     }
 }
+
+/// `\x` takes every hex digit in Tcl 8.4 and 8.5 but two in BIG-IP's 8.4.6
+/// (#3497, measured on BIG-IP VE 21.1.0.4), so `"\x61b"` is `ab` there.
+#[test]
+fn opt_folds_a_hex_escape_with_the_digits_the_dialect_takes() {
+    let folded = |source: &str, dialect: &str| {
+        run_tcl(&[
+            "opt",
+            "--source",
+            source,
+            "--profile",
+            "full",
+            "--dialect",
+            dialect,
+            "--no-colour",
+        ])
+    };
+    let script = "if {\"\\x61b\" eq \"ab\"} { puts same } else { puts differ }\n";
+    for (dialect, answer) in [
+        ("f5-irules", "same"),
+        ("f5-tmsh", "same"),
+        ("f5-iapps", "same"),
+        ("tcl8.4", "differ"),
+        ("tcl8.5", "differ"),
+        ("tcl8.6", "same"),
+    ] {
+        let optimised = folded(script, dialect);
+        assert!(
+            optimised.contains(&format!("{{ puts {answer} }}")),
+            "{dialect}: {optimised}"
+        );
+        let other = if answer == "same" { "differ" } else { "same" };
+        assert!(!optimised.contains(other), "{dialect}: {optimised}");
+    }
+    let rule = "when HTTP_REQUEST {\n    if {\"\\x0d\\x0aAccept\" eq \"\\x0d\\x0a\\x41ccept\"} { pool same } else { pool differ }\n}\n";
+    let optimised = folded(rule, "f5-irules");
+    assert!(
+        optimised.contains("pool same") && !optimised.contains("pool differ"),
+        "{optimised}"
+    );
+}

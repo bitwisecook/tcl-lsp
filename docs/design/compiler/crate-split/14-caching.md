@@ -61,6 +61,9 @@ An import-slot request owns its document order and builds it on first use.
 The semantic-token walk owns its entered script ranges and builds the
 formal-parameter index when the analysed path first needs it.
 W210 keeps the existing reachability computation and has no step counter.
+Chain folding owns the writes of each script it folds, and the procedure
+summary owns an index of the statements it looks up by source position. Each
+is built on first use and dropped with its owner.
 
 `cargo xtask memo-type` verifies the disposition and occurrence count for
 each inventoried site. Its `--enforce` mode rejects rows that still need

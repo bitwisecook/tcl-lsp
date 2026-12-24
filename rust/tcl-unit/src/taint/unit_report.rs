@@ -228,12 +228,7 @@ pub(super) fn taint_warning_report_for_cu_base_with_external_variable_seeds(
             ));
         out.warnings
             .extend(crate::uri_split::find_uri_split_suggestions(
-                &fu.cfg,
-                &fu.ssa,
-                Some(&fu.sccp.values),
-                exec,
-                registry,
-                dialect,
+                fu, cu, registry, dialect,
             ));
         if standalone_warnings {
             out.warnings.extend(find_destructive_file_warnings(

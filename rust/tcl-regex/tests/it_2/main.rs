@@ -23,6 +23,7 @@
 
 mod collating_names_oracle;
 mod dos_bounds;
+mod hex_escapes;
 mod lazy_alt_backref;
 mod nocase_posix_class;
 mod precision_oracle;
