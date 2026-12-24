@@ -1253,6 +1253,29 @@ impl<'r, 'w> ResolvedInvocation<'r, 'w> {
         Some(roles)
     }
 
+    /// The post-head positions of the operands of a package's command that its
+    /// entry says nothing about: no role, and no trait that rules a variable
+    /// out. Such an operand may be the name of a variable of the caller that
+    /// the command reads or writes with `upvar` (#3514). Always empty for a
+    /// core command, whose entry states every variable it takes.
+    #[must_use]
+    pub fn undescribed_operands(&self) -> Vec<usize> {
+        let SelectedDescriptors { spec, instance, .. } = self.selected;
+        if spec.owning_package().is_none()
+            || self
+                .semantics
+                .traits
+                .intersects(Traits::PURE | Traits::PURE_EVALUATION)
+        {
+            return Vec::new();
+        }
+        let roles = self.arg_roles().unwrap_or_default();
+        let first = usize::from(instance || self.subcommand.resolved().is_some());
+        (first..self.words.arguments().len())
+            .filter(|index| !roles.iter().any(|(stated, _)| stated == index))
+            .collect()
+    }
+
     /// The command-prefix positions and appended arities over the placeholder
     /// spellings, with this resolution's word facts behind them so a
     /// literal-sensitive resolver abstains on a computed word.

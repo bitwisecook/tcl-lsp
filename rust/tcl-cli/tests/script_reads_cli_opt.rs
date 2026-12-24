@@ -207,3 +207,42 @@ fn a_store_no_script_reads_is_still_removed() {
         assert!(!optimised.contains("set x 3"), "{source}\n{optimised}");
     }
 }
+
+/// #3514: a package's command may use `upvar` on a name it is given, so the
+/// store before the call stays and no value crosses the call.
+#[test]
+fn a_store_a_package_command_is_given_by_name_is_kept_3514() {
+    for (store, body) in [
+        ("set argv {-v f}", "cmdline::getopt argv {v} o; puts $argv"),
+        (
+            "set argv {-v f}",
+            "while {[cmdline::getopt argv {v} o] > 0} {}; puts $argv",
+        ),
+        (
+            "set argv {-v f}",
+            "set r [cmdline::getopt argv {v} o]; puts $argv$r",
+        ),
+        (
+            "set argv {-v f}",
+            "catch {cmdline::getopt argv {v} o}; puts $argv",
+        ),
+        ("set argv {-v f}", "return [cmdline::getopt argv {v} o]"),
+        ("set a(k) 1", "cmdline::getopt a(k) {v} o; puts $a(k)"),
+        ("set d 101", "asn::asnGetBitString d b; puts $d"),
+    ] {
+        let source = format!("proc p {{}} {{{store}; {body}}}\np\n");
+        let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.6"]);
+        assert!(optimised.contains(store), "{source}\n{optimised}");
+        assert!(!optimised.contains("puts 101"), "{source}\n{optimised}");
+        assert!(!optimised.contains("puts {-v f}"), "{source}\n{optimised}");
+    }
+    // A name the call is not given, and a value, are as they were.
+    for body in [
+        "cmdline::getopt argv {v} o",
+        "puts [textutil::trim::trim $x]",
+    ] {
+        let source = format!("proc p {{}} {{set x 3; {body}}}\np\n");
+        let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.6"]);
+        assert!(!optimised.contains("set x 3"), "{source}\n{optimised}");
+    }
+}

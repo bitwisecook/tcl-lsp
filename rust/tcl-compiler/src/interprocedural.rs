@@ -439,7 +439,7 @@ pub fn collect_call_by_name_reads(
 /// The same test [`add_call_by_name`] applies to a resolvable callee's
 /// name-role argument, factored out so the opaque-callee scan below cannot
 /// drift from it.
-fn is_literal_var_name(word: &str) -> bool {
+pub(crate) fn is_literal_var_name(word: &str) -> bool {
     !word.is_empty()
         && !word.contains(['$', '['])
         && word

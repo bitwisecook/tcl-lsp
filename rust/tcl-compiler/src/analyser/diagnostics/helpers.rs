@@ -1018,6 +1018,9 @@ fn add_arm_may_defs(
     caught: &CaughtWrites<'_>,
     may_defs: &mut MayDefMap,
 ) {
+    if crate::ssa::is_passed_names_marker(&s.statement) {
+        return;
+    }
     // A base the statement refreshes only for an element it may write reads
     // its prior version for liveness alone: it stays the definition it is here.
     let refreshed = crate::ssa::refreshed_bases(&s.statement, caught.registry);

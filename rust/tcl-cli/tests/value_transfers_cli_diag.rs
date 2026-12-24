@@ -3434,3 +3434,20 @@ fn w210_a_computed_command_binds_for_code_after_it_3099() {
         ),
     ]);
 }
+
+/// #3514: a name passed to a package's command counts as set after the call,
+/// and only after it.
+#[test]
+fn w210_a_package_command_may_set_the_name_it_is_given_3514() {
+    for (body, reported) in [
+        ("cmdline::getopt argv {v} o val; puts $o$val", false),
+        ("catch {cmdline::getopt argv {v} o}; puts $o", false),
+        ("if {[cmdline::getopt argv {v} o]} {puts $o}", false),
+        ("puts $o; cmdline::getopt argv {v} o", true),
+        ("cmdline::getopt argv {v} val; puts $o", true),
+    ] {
+        let source = format!("proc p {{argv}} {{\n    {body}\n}}\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), reported, "{source}");
+    }
+}

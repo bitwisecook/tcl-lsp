@@ -260,6 +260,9 @@ struct ResolvedUpvarEffects {
     /// callee's caller-frame script that spells the names it writes
     /// ([`UpvarInfo::caller_frame_unspelled_writes`]).
     write_names: WriteNames,
+    /// The names passed to a package's command whose registry entry does not
+    /// describe them ([`crate::ir::SyntheticMarker::PassedNames`]).
+    passed_names: BTreeSet<String>,
 }
 
 /// Whether a call's caller-frame writes name only variables a script spells
@@ -287,6 +290,8 @@ struct ConditionEffects {
     opaque_global: bool,
     /// An embedded command is one the module cannot see.
     unseen: bool,
+    /// [`ResolvedUpvarEffects::passed_names`] of the embedded commands.
+    passed_names: BTreeSet<String>,
 }
 
 /// The caller-frame effects a statement's `[…]` substitutions contribute.
@@ -933,6 +938,7 @@ impl<'a> CfgBuilder<'a> {
     ) {
         if registry_backed {
             self.extend_alias_observers(combined, words);
+            self.extend_passed_names(combined, words);
             // TclOO self/next dispatch has no statically named method target.
             // The method-barrier pass enables this capability only for a
             // method whose reachable dispatch surface can mutate its caller.
@@ -990,6 +996,35 @@ impl<'a> CfgBuilder<'a> {
                 combined.defs.push(name);
             }
         }
+    }
+
+    /// Record the plain names `words` passes to a command whose registry entry
+    /// does not describe them.
+    fn extend_passed_names(
+        &self,
+        combined: &mut ResolvedUpvarEffects,
+        words: tcl_registry::InvocationWords<'_>,
+    ) {
+        let resolution = self
+            .registry
+            .resolve_structured_invocation(words, self.registry.own_surface_query());
+        let Some(invocation) = resolution.resolved() else {
+            return;
+        };
+        combined.passed_names.extend(
+            invocation
+                .undescribed_operands()
+                .into_iter()
+                .filter_map(|index| words.arguments().literal_at(index))
+                .filter(|word| {
+                    let base = word
+                        .strip_suffix(')')
+                        .and_then(|word| word.split_once('('))
+                        .map_or(*word, |(base, _)| base);
+                    crate::interprocedural::is_literal_var_name(base)
+                })
+                .map(|word| crate::naming::element_var_name(word).to_owned()),
+        );
     }
 
     /// Observe aliases from the same effective invocation used to project
@@ -1381,6 +1416,7 @@ impl<'a> CfgBuilder<'a> {
         barrier_reason: &str,
     ) -> Vec<Statement> {
         let (mut barrier, mut unseen) = (false, false);
+        let mut passed = BTreeSet::new();
         for script in scripts {
             crate::ir::for_each_statement(script, &mut |inner| {
                 let own: &[String] = match inner {
@@ -1395,6 +1431,11 @@ impl<'a> CfgBuilder<'a> {
                 for produced in self.apply_upvar_invalidation(inner.clone()) {
                     match &produced {
                         _ if crate::ssa::is_unseen_call_marker(&produced) => unseen = true,
+                        Statement::Call { defs, .. }
+                            if crate::ssa::is_passed_names_marker(&produced) =>
+                        {
+                            passed.extend(defs.iter().cloned());
+                        }
                         Statement::Barrier { .. } | Statement::UpFrame { .. } => {
                             barrier |= !exits;
                         }
@@ -1409,6 +1450,9 @@ impl<'a> CfgBuilder<'a> {
         let mut effects = Vec::new();
         if !written.is_empty() {
             effects.push(Self::arm_writes_marker(span, written));
+        }
+        if !passed.is_empty() {
+            effects.push(Self::passed_names_marker(span, passed));
         }
         if barrier {
             effects.push(Self::caller_frame_opaque(span, barrier_reason.to_owned()));
@@ -1635,18 +1679,42 @@ impl<'a> CfgBuilder<'a> {
     /// The statement that states the names a statement keeps its scripts in
     /// may write ([`crate::ir::SyntheticMarker::ArmWrites`]).
     fn arm_writes_marker(span: Span, names: BTreeSet<String>) -> Statement {
+        Self::may_writes_marker(
+            span,
+            names,
+            "<arm-writes>",
+            crate::ir::SyntheticMarker::ArmWrites,
+        )
+    }
+
+    /// The statement that states the names a call passes to a command whose
+    /// registry entry does not describe them
+    /// ([`crate::ir::SyntheticMarker::PassedNames`]).
+    fn passed_names_marker(span: Span, names: BTreeSet<String>) -> Statement {
+        Self::may_writes_marker(
+            span,
+            names,
+            "<passed-names>",
+            crate::ir::SyntheticMarker::PassedNames,
+        )
+    }
+
+    fn may_writes_marker(
+        span: Span,
+        names: BTreeSet<String>,
+        label: &str,
+        marker: crate::ir::SyntheticMarker,
+    ) -> Statement {
         Statement::Call {
             span,
-            command: "<arm-writes>".to_owned(),
+            command: label.to_owned(),
             canonical_command: None,
             args: Vec::new(),
             defs: names.into_iter().collect(),
             reads: Vec::new(),
             reads_own_defs: false,
             safe_on_uninit: false,
-            tokens: Some(crate::ir::CommandTokens::marker(
-                crate::ir::SyntheticMarker::ArmWrites,
-            )),
+            tokens: Some(crate::ir::CommandTokens::marker(marker)),
             foreach_groups: None,
         }
     }
@@ -1889,6 +1957,14 @@ impl<'a> CfgBuilder<'a> {
         // ([`crate::ssa::SsaFunction::value_clobbers`]).
         if substitution_unseen {
             out.insert(0, Statement::unseen_call_marker(span));
+        }
+        if !embedded_effects.passed_names.is_empty() {
+            let names = embedded_effects.passed_names.clone();
+            out.insert(0, Self::passed_names_marker(span, names));
+        }
+        if !direct_effects.passed_names.is_empty() {
+            let names = direct_effects.passed_names.clone();
+            out.push(Self::passed_names_marker(span, names));
         }
         if call_unseen {
             out.push(Statement::unseen_call_marker(span));
@@ -2414,6 +2490,7 @@ impl<'a> CfgBuilder<'a> {
         self.record_caller_frame_barrier(&ResolvedUpvarEffects::default(), &summarised, false);
         self.record_local_alias_observers(&upvar);
         let opaque_upvar = upvar.opaque_arguments;
+        let passed_names = upvar.passed_names;
         // A callee in the condition can read the cell it aliases before it
         // writes it, as one in a statement's words can
         // ([`Self::record_alias_observed`]), without a read before set.
@@ -2502,6 +2579,7 @@ impl<'a> CfgBuilder<'a> {
             reads,
             opaque_global,
             unseen: unseen || rebound.runs_script,
+            passed_names,
         }
     }
 
@@ -2537,7 +2615,13 @@ impl<'a> CfgBuilder<'a> {
             reads,
             opaque_global,
             unseen,
+            passed_names,
         } = self.condition_out_vars(condition, span);
+        if !passed_names.is_empty() {
+            self.block_mut(block)
+                .statements
+                .push(Self::passed_names_marker(span, passed_names));
+        }
         if unseen {
             self.block_mut(block)
                 .statements
@@ -3309,6 +3393,14 @@ impl<'a> CfgBuilder<'a> {
         } = self.embedded_subst_extras(stmt, &embedded, &embedded_effects);
         self.record_rebound_barrier(rebound_barrier);
 
+        if !embedded_effects.passed_names.is_empty() {
+            self.block_mut(current)
+                .statements
+                .push(Self::passed_names_marker(
+                    stmt.span(),
+                    embedded_effects.passed_names,
+                ));
+        }
         if unseen {
             self.block_mut(current)
                 .statements

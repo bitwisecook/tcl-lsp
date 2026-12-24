@@ -3945,12 +3945,20 @@ pub(crate) fn is_arm_writes_marker(stmt: &Statement) -> bool {
     )
 }
 
+/// Whether `stmt` is the marker for the names a call passes to a command whose
+/// registry entry does not describe them
+/// ([`crate::ir::SyntheticMarker::PassedNames`]).
+pub(crate) fn is_passed_names_marker(stmt: &Statement) -> bool {
+    stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::PassedNames)
+}
+
 /// Whether `stmt` is a marker that only states an effect the statement beside
-/// it has: where code the module cannot see runs, or what the scripts it keeps
-/// inside itself write. It shares its host's span and is no command to run or
+/// it has: where code the module cannot see runs, what the scripts it keeps
+/// inside itself write, or which names it passes to a command the registry
+/// does not describe. It shares its host's span and is no command to run or
 /// plan.
 pub(crate) fn is_effect_marker(stmt: &Statement) -> bool {
-    is_unseen_call_marker(stmt) || is_arm_writes_marker(stmt)
+    is_unseen_call_marker(stmt) || is_arm_writes_marker(stmt) || is_passed_names_marker(stmt)
 }
 
 /// Whether `stmt` states may-definitions of the kind [`switch_may_defs`]

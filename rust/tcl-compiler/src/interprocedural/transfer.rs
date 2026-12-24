@@ -1165,7 +1165,8 @@ impl<'a> ModuleProcedures<'a> {
                     SyntheticMarker::UnseenCall
                     | SyntheticMarker::GlobalFrameScript
                     | SyntheticMarker::CallerFrameOpaque
-                    | SyntheticMarker::ArmWrites,
+                    | SyntheticMarker::ArmWrites
+                    | SyntheticMarker::PassedNames,
                 ) => return None,
                 Some(_) => {}
                 None => {
