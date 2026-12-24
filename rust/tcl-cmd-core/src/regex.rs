@@ -216,6 +216,9 @@ pub struct RegexFlags {
     /// A minimum-zero quantifier splits into a prefix and a capturing final
     /// iteration, as 8.4/8.5 compile it ([`TclVersion::regex_star_is_iteration`]).
     pub split_star: bool,
+    /// A star over an empty extent still tries one empty iteration, which sets
+    /// its captures ([`TclVersion::regex_empty_star_captures`]).
+    pub empty_star: bool,
     /// Native LSEARCH suppresses subexpression storage on its first compilation.
     pub nosub: bool,
 }
@@ -249,6 +252,7 @@ impl RegexFlags {
             | ((self.z_anchor as u32) << 4)
             | ((self.nosub as u32) << 5)
             | ((self.split_star as u32) << 6)
+            | ((self.empty_star as u32) << 7)
     }
 
     /// No switches, with the escapes `version` accepts.
@@ -261,6 +265,7 @@ impl RegexFlags {
             lineanchor: false,
             z_anchor: version.regex_z_anchor(),
             split_star: !version.regex_star_is_iteration(),
+            empty_star: version.regex_empty_star_captures(),
             nosub: false,
         }
     }
@@ -487,6 +492,7 @@ impl RegexFlags {
             | ((self.z_anchor as u8) << 4)
             | ((self.nosub as u8) << 5)
             | ((self.split_star as u8) << 6)
+            | ((self.empty_star as u8) << 7)
     }
 }
 

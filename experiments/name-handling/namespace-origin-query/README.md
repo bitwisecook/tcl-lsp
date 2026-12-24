@@ -34,3 +34,6 @@ Records seal the measurement-time executable, input and raw outputs and link
 the original provisioning/reference integrity records. They do not establish a
 new per-run before/after library inventory. Rust adapter capture and acceptance
 remain separate from these original oracle observations.
+
+The `9.0.5` captures were recorded on 24 December 2026 with the pinned Tcl
+9.0.5 build. Only the reported patch level differs from 9.0.4.

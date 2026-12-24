@@ -133,6 +133,15 @@ impl TclVersion {
         !matches!(self, Self::V8_4 | Self::V8_5)
     }
 
+    /// Whether a star that spans no characters prefers one empty iteration,
+    /// so that its captures take part: `regexp -inline -indices {(a*)*} {}`
+    /// is `{0 -1} {0 -1}` on tclsh 9.0.5 and `{0 -1} {-1 -1}` on 8.4.20
+    /// through 9.0.4 and on 9.1.0 (`citerdissect`).
+    #[must_use]
+    pub const fn regex_empty_star_captures(self) -> bool {
+        matches!(self, Self::V9_0)
+    }
+
     /// Whether `regexp` lets `^` match at a `-start` or `-all` restart offset
     /// that follows a newline. Tcl 8.4's `Tcl_RegexpObjCmd` sets `REG_NOTBOL`
     /// for the whole call once the offset is positive, so `regexp -start 3

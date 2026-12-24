@@ -81,6 +81,9 @@ pub const REG_ZANCHOR: i32 = 0o040000;
 /// Tcl 8.4/8.5 do, `x{0,n}` as `x{1,n}|` with `x{1,n}` split into a prefix and
 /// a capturing final `x`, instead of 8.6's iteration node.
 pub const REG_SPLITSTAR: i32 = 0o100000;
+/// Project-local: a star over an empty extent prefers one empty iteration, as
+/// Tcl 9.0.5's `citerdissect` does.
+pub const REG_EMPTYSTAR: i32 = 0o200000;
 
 // execution flags (eflags) — regex.h
 
