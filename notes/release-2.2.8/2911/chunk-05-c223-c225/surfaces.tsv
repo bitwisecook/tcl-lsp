@@ -1,0 +1,181 @@
+fixture	tcl	tclsh	cli_1based	lsp_1based	verdict
+deferred-deletion_body-local-delete.tcl	8.4	raises	4:23	4:23	agree
+deferred-deletion_body-local-delete.tcl	8.5	raises	4:23	4:23	agree
+deferred-deletion_body-local-delete.tcl	8.6	raises	4:23	4:23	agree
+deferred-deletion_body-local-delete.tcl	9.0	raises	4:23	4:23	agree
+deferred-deletion_body-local-delete.tcl	9.1	raises	4:23	4:23	agree
+deferred-deletion_called-delete-only.tcl	8.4	raises	4:19	4:19	agree
+deferred-deletion_called-delete-only.tcl	8.5	raises	4:19	4:19	agree
+deferred-deletion_called-delete-only.tcl	8.6	raises	4:19	4:19	agree
+deferred-deletion_called-delete-only.tcl	9.0	raises	4:19	4:19	agree
+deferred-deletion_called-delete-only.tcl	9.1	raises	4:19	4:19	agree
+deferred-deletion_called-reset.tcl	8.4	ok			agree
+deferred-deletion_called-reset.tcl	8.5	ok			agree
+deferred-deletion_called-reset.tcl	8.6	ok			agree
+deferred-deletion_called-reset.tcl	9.0	ok			agree
+deferred-deletion_called-reset.tcl	9.1	ok			agree
+deferred-deletion_exact.tcl	8.4	ok			agree
+deferred-deletion_exact.tcl	8.5	ok			agree
+deferred-deletion_exact.tcl	8.6	ok			agree
+deferred-deletion_exact.tcl	9.0	ok			agree
+deferred-deletion_exact.tcl	9.1	ok			agree
+deferred-deletion_load-time-delete.tcl	8.4	raises	3:19	3:19	agree
+deferred-deletion_load-time-delete.tcl	8.5	raises	3:19	3:19	agree
+deferred-deletion_load-time-delete.tcl	8.6	raises	3:19	3:19	agree
+deferred-deletion_load-time-delete.tcl	9.0	raises	3:19	3:19	agree
+deferred-deletion_load-time-delete.tcl	9.1	raises	3:19	3:19	agree
+deferred-deletion_same-procedure-read.tcl	8.4	raises	4:23	4:23	agree
+deferred-deletion_same-procedure-read.tcl	8.5	raises	4:23	4:23	agree
+deferred-deletion_same-procedure-read.tcl	8.6	raises	4:23	4:23	agree
+deferred-deletion_same-procedure-read.tcl	9.0	raises	4:23	4:23	agree
+deferred-deletion_same-procedure-read.tcl	9.1	raises	4:23	4:23	agree
+deferred-deletion_sibling-procedure-read.tcl	8.4	ok			agree
+deferred-deletion_sibling-procedure-read.tcl	8.5	ok			agree
+deferred-deletion_sibling-procedure-read.tcl	8.6	ok			agree
+deferred-deletion_sibling-procedure-read.tcl	9.0	ok			agree
+deferred-deletion_sibling-procedure-read.tcl	9.1	ok			agree
+deferred-deletion_standalone-uncalled.tcl	8.4	ok			agree
+deferred-deletion_standalone-uncalled.tcl	8.5	ok			agree
+deferred-deletion_standalone-uncalled.tcl	8.6	ok			agree
+deferred-deletion_standalone-uncalled.tcl	9.0	ok			agree
+deferred-deletion_standalone-uncalled.tcl	9.1	ok			agree
+deferred-deletion_uncalled-delete-only.tcl	8.4	ok			agree
+deferred-deletion_uncalled-delete-only.tcl	8.5	ok			agree
+deferred-deletion_uncalled-delete-only.tcl	8.6	ok			agree
+deferred-deletion_uncalled-delete-only.tcl	9.0	ok			agree
+deferred-deletion_uncalled-delete-only.tcl	9.1	ok			agree
+switch-list_additional-controls_default-is-data.tcl	8.4	raises	1:76	1:76	agree
+switch-list_additional-controls_default-is-data.tcl	8.5	raises	1:76	1:76	agree
+switch-list_additional-controls_default-is-data.tcl	8.6	raises	1:76	1:76	agree
+switch-list_additional-controls_default-is-data.tcl	9.0	raises	1:76	1:76	agree
+switch-list_additional-controls_default-is-data.tcl	9.1	raises	1:76	1:76	agree
+switch-list_additional-controls_false-delete.tcl	8.4	ok			agree
+switch-list_additional-controls_false-delete.tcl	8.5	ok			agree
+switch-list_additional-controls_false-delete.tcl	8.6	ok			agree
+switch-list_additional-controls_false-delete.tcl	9.0	ok			agree
+switch-list_additional-controls_false-delete.tcl	9.1	ok			agree
+switch-list_additional-controls_glob.tcl	8.4	ok			agree
+switch-list_additional-controls_glob.tcl	8.5	ok			agree
+switch-list_additional-controls_glob.tcl	8.6	ok			agree
+switch-list_additional-controls_glob.tcl	9.0	ok			agree
+switch-list_additional-controls_glob.tcl	9.1	ok			agree
+switch-list_additional-controls_regexp.tcl	8.4	ok			agree
+switch-list_additional-controls_regexp.tcl	8.5	ok			agree
+switch-list_additional-controls_regexp.tcl	8.6	ok			agree
+switch-list_additional-controls_regexp.tcl	9.0	ok			agree
+switch-list_additional-controls_regexp.tcl	9.1	ok			agree
+switch-list_additional-controls_shadow.tcl	8.4	raises	2:58	2:58	agree
+switch-list_additional-controls_shadow.tcl	8.5	raises	2:58	2:58	agree
+switch-list_additional-controls_shadow.tcl	8.6	raises	2:58	2:58	agree
+switch-list_additional-controls_shadow.tcl	9.0	raises	2:58	2:58	agree
+switch-list_additional-controls_shadow.tcl	9.1	raises	2:58	2:58	agree
+switch-list_bare-list-pattern.tcl	8.4	raises	1:84	1:84	agree
+switch-list_bare-list-pattern.tcl	8.5	raises	1:84	1:84	agree
+switch-list_bare-list-pattern.tcl	8.6	raises	1:84	1:84	agree
+switch-list_bare-list-pattern.tcl	9.0	raises	1:84	1:84	agree
+switch-list_bare-list-pattern.tcl	9.1	raises	1:84	1:84	agree
+switch-list_default-arm.tcl	8.4	ok			agree
+switch-list_default-arm.tcl	8.5	ok			agree
+switch-list_default-arm.tcl	8.6	ok			agree
+switch-list_default-arm.tcl	9.0	ok			agree
+switch-list_default-arm.tcl	9.1	ok			agree
+switch-list_deletion.tcl	8.4	raises	2:58	2:58	agree
+switch-list_deletion.tcl	8.5	raises	2:58	2:58	agree
+switch-list_deletion.tcl	8.6	raises	2:58	2:58	agree
+switch-list_deletion.tcl	9.0	raises	2:58	2:58	agree
+switch-list_deletion.tcl	9.1	raises	2:58	2:58	agree
+switch-list_escaped-patterns_escaped-selected-delete.tcl	8.4	raises	2:61	2:61	agree
+switch-list_escaped-patterns_escaped-selected-delete.tcl	8.5	raises	2:61	2:61	agree
+switch-list_escaped-patterns_escaped-selected-delete.tcl	8.6	raises	2:61	2:61	agree
+switch-list_escaped-patterns_escaped-selected-delete.tcl	9.0	raises	2:61	2:61	agree
+switch-list_escaped-patterns_escaped-selected-delete.tcl	9.1	raises	2:61	2:61	agree
+switch-list_escaped-patterns_escaped-unselected.tcl	8.4	raises	1:60	1:60	agree
+switch-list_escaped-patterns_escaped-unselected.tcl	8.5	raises	1:60	1:60	agree
+switch-list_escaped-patterns_escaped-unselected.tcl	8.6	raises	1:60	1:60	agree
+switch-list_escaped-patterns_escaped-unselected.tcl	9.0	raises	1:60	1:60	agree
+switch-list_escaped-patterns_escaped-unselected.tcl	9.1	raises	1:60	1:60	agree
+switch-list_exact.tcl	8.4	ok			agree
+switch-list_exact.tcl	8.5	ok			agree
+switch-list_exact.tcl	8.6	ok			agree
+switch-list_exact.tcl	9.0	ok			agree
+switch-list_exact.tcl	9.1	ok			agree
+switch-list_fallthrough.tcl	8.4	ok			agree
+switch-list_fallthrough.tcl	8.5	ok			agree
+switch-list_fallthrough.tcl	8.6	ok			agree
+switch-list_fallthrough.tcl	9.0	ok			agree
+switch-list_fallthrough.tcl	9.1	ok			agree
+switch-list_inline-arms.tcl	8.4	ok			agree
+switch-list_inline-arms.tcl	8.5	ok			agree
+switch-list_inline-arms.tcl	8.6	ok			agree
+switch-list_inline-arms.tcl	9.0	ok			agree
+switch-list_inline-arms.tcl	9.1	ok			agree
+switch-list_list-with-substitution.tcl	8.4	ok			agree
+switch-list_list-with-substitution.tcl	8.5	ok			agree
+switch-list_list-with-substitution.tcl	8.6	ok			agree
+switch-list_list-with-substitution.tcl	9.0	ok			agree
+switch-list_list-with-substitution.tcl	9.1	ok			agree
+switch-list_no-match.tcl	8.4	raises	1:58	1:58	agree
+switch-list_no-match.tcl	8.5	raises	1:58	1:58	agree
+switch-list_no-match.tcl	8.6	raises	1:58	1:58	agree
+switch-list_no-match.tcl	9.0	raises	1:58	1:58	agree
+switch-list_no-match.tcl	9.1	raises	1:58	1:58	agree
+switch-list_unselected-arm.tcl	8.4	raises	1:70	1:70	agree
+switch-list_unselected-arm.tcl	8.5	raises	1:70	1:70	agree
+switch-list_unselected-arm.tcl	8.6	raises	1:70	1:70	agree
+switch-list_unselected-arm.tcl	9.0	raises	1:70	1:70	agree
+switch-list_unselected-arm.tcl	9.1	raises	1:70	1:70	agree
+target-order_array-delete.tcl	8.4	raises	1:103	1:103	agree
+target-order_array-delete.tcl	8.5	raises	1:103	1:103	agree
+target-order_array-delete.tcl	8.6	raises	1:103	1:103	agree
+target-order_array-delete.tcl	9.0	raises	1:103	1:103	agree
+target-order_array-delete.tcl	9.1	raises	1:103	1:103	agree
+target-order_array-exact.tcl	8.4	ok			agree
+target-order_array-exact.tcl	8.5	ok			agree
+target-order_array-exact.tcl	8.6	ok			agree
+target-order_array-exact.tcl	9.0	ok			agree
+target-order_array-exact.tcl	9.1	ok			agree
+target-order_array-explicit.tcl	8.4	ok			agree
+target-order_array-explicit.tcl	8.5	ok			agree
+target-order_array-explicit.tcl	8.6	ok			agree
+target-order_array-explicit.tcl	9.0	ok			agree
+target-order_array-explicit.tcl	9.1	ok			agree
+target-order_array-read-stops.tcl	8.4	ok			agree
+target-order_array-read-stops.tcl	8.5	ok			agree
+target-order_array-read-stops.tcl	8.6	ok			agree
+target-order_array-read-stops.tcl	9.0	ok			agree
+target-order_array-read-stops.tcl	9.1	ok			agree
+target-order_delete-both.tcl	8.4	raises	1:107	1:107	agree
+target-order_delete-both.tcl	8.5	raises	1:107	1:107	agree
+target-order_delete-both.tcl	8.6	raises	1:107	1:107	agree
+target-order_delete-both.tcl	9.0	raises	1:107	1:107	agree
+target-order_delete-both.tcl	9.1	raises	1:107	1:107	agree
+target-order_delete-duplicate.tcl	8.4	ok			agree
+target-order_delete-duplicate.tcl	8.5	ok			agree
+target-order_delete-duplicate.tcl	8.6	ok			agree
+target-order_delete-duplicate.tcl	9.0	ok			agree
+target-order_delete-duplicate.tcl	9.1	ok			agree
+target-order_delete-exact.tcl	8.4	ok			agree
+target-order_delete-exact.tcl	8.5	ok			agree
+target-order_delete-exact.tcl	8.6	ok			agree
+target-order_delete-exact.tcl	9.0	ok			agree
+target-order_delete-exact.tcl	9.1	ok			agree
+target-order_delete-false-arm.tcl	8.4	ok			agree
+target-order_delete-false-arm.tcl	8.5	ok			agree
+target-order_delete-false-arm.tcl	8.6	ok			agree
+target-order_delete-false-arm.tcl	9.0	ok			agree
+target-order_delete-false-arm.tcl	9.1	ok			agree
+target-order_delete-first.tcl	8.4	raises	1:88	1:88	agree
+target-order_delete-first.tcl	8.5	raises	1:88	1:88	agree
+target-order_delete-first.tcl	8.6	raises	1:88	1:88	agree
+target-order_delete-first.tcl	9.0	raises	1:88	1:88	agree
+target-order_delete-first.tcl	9.1	raises	1:88	1:88	agree
+target-order_delete-true-arm.tcl	8.4	raises	1:116	1:116	agree
+target-order_delete-true-arm.tcl	8.5	raises	1:116	1:116	agree
+target-order_delete-true-arm.tcl	8.6	raises	1:116	1:116	agree
+target-order_delete-true-arm.tcl	9.0	raises	1:116	1:116	agree
+target-order_delete-true-arm.tcl	9.1	raises	1:116	1:116	agree
+issue-exact.tcl	8.4	raises	1:13,2:20,3:19	1:13,2:20,3:19	agree
+issue-exact.tcl	8.5	raises	1:13,2:20,3:19	1:13,2:20,3:19	agree
+issue-exact.tcl	8.6	raises	1:13,2:20,3:19	1:13,2:20,3:19	agree
+issue-exact.tcl	9.0	raises	1:13,2:20,3:19	1:13,2:20,3:19	agree
+issue-exact.tcl	9.1	raises	1:13,2:20,3:19	1:13,2:20,3:19	agree

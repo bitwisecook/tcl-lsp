@@ -1988,10 +1988,10 @@
   {
     "key": "C223",
     "github_issue": 2911,
-    "status": "deferred",
+    "status": "verified complete",
     "owner": "procedure execution order and W140 interpreter existence",
     "title": "W140 misses a child deletion that executes in a called procedure",
-    "evidence": "The called-delete-only, same-procedure-read and body-local-delete controls raise a missing-interpreter error on every pinned Tcl release. Fresh CLI on fe81edb5f warns only in called-delete-only and also falsely warns for its uncalled twin. Settled LSP is quiet on all three. The b83cc0868 candidate keeps both surfaces quiet for the uncalled control. Both now miss the three called-procedure cases. Deferred pending a proof that a procedure and its deletion definitely run before the eval. The current EagerInvocations fact records when a procedure may run. Repros and coordinates are in notes/release-2.2.8/2911/deferred-deletion/README.md. Merged PR #2927 replay on rust 3cc1251deedde14edd4d6719ba40f47940fcc28e. The three called-deletion controls still reproduce. The steward deferred this pending proof of definite procedure execution and deletion ordering. [Receipt](notes/release-2.2.8/2911/chunk-05/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2911#issuecomment-7778311017)."
+    "evidence": "Verified complete on merged `rust` `ea9518b66` (PR #3544), replayed by chunk 05 from a clean build on Tcl 8.4–9.1. The called-delete-only, same-procedure-read and body-local-delete fixtures now draw W140 where Tcl raises, on the CLI and the settled LSP, and the uncalled controls stay quiet. The proof is narrow, so an eval inside a condition, a loop or namespace eval after the deletion is still missed. [Receipt](notes/release-2.2.8/2911/chunk-05-c223-c225/README.md) History: The called-delete-only, same-procedure-read and body-local-delete controls raise a missing-interpreter error on every pinned Tcl release. Fresh CLI on fe81edb5f warns only in called-delete-only and also falsely warns for its uncalled twin. Settled LSP is quiet on all three. The b83cc0868 candidate keeps both surfaces quiet for the uncalled control. Both now miss the three called-procedure cases. Deferred pending a proof that a procedure and its deletion definitely run before the eval. The current EagerInvocations fact records when a procedure may run. Repros and coordinates are in notes/release-2.2.8/2911/deferred-deletion/README.md. Merged PR #2927 replay on rust 3cc1251deedde14edd4d6719ba40f47940fcc28e. The three called-deletion controls still reproduce. The steward deferred this pending proof of definite procedure execution and deletion ordering. [Receipt](notes/release-2.2.8/2911/chunk-05/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2911#issuecomment-7778311017)."
   },
   {
     "key": "C224",
@@ -2003,9 +2003,9 @@
   {
     "key": "C225",
     "github_issue": 2911,
-    "status": "deferred",
+    "status": "verified complete",
     "title": "W140 after a child is created by a computed case list",
-    "evidence": "The computed list in notes/release-2.2.8/2911/switch-list/list-with-substitution.tcl prints 1 on Tcl 8.4–9.1. A freshly built CLI and settled LSP both report W140 on all five profiles. CLI 2:38 and LSP 1:37. A fix needs the proven value of the list at the call and source positions for the selected script, which are distinct from the written-list fix in #2911. Merged PR #2927 replay on rust 3cc1251deedde14edd4d6719ba40f47940fcc28e. The computed-list control still reproduces. The steward deferred this pending proof of the runtime list value and source mapping for the selected script. [Receipt](notes/release-2.2.8/2911/chunk-05/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2911#issuecomment-7778311017)."
+    "evidence": "Verified complete on merged `rust` `ea9518b66` (PR #3544), replayed by chunk 05 from a clean build on Tcl 8.4–9.1. list-with-substitution.tcl no longer draws W140 on the CLI or the settled LSP. [Receipt](notes/release-2.2.8/2911/chunk-05-c223-c225/README.md) History: The computed list in notes/release-2.2.8/2911/switch-list/list-with-substitution.tcl prints 1 on Tcl 8.4–9.1. A freshly built CLI and settled LSP both report W140 on all five profiles. CLI 2:38 and LSP 1:37. A fix needs the proven value of the list at the call and source positions for the selected script, which are distinct from the written-list fix in #2911. Merged PR #2927 replay on rust 3cc1251deedde14edd4d6719ba40f47940fcc28e. The computed-list control still reproduces. The steward deferred this pending proof of the runtime list value and source mapping for the selected script. [Receipt](notes/release-2.2.8/2911/chunk-05/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2911#issuecomment-7778311017)."
   },
   {
     "key": "C226",

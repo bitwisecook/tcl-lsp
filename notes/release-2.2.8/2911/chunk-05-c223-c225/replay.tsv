@@ -1,0 +1,1266 @@
+program	tcl	tclsh	w140_lines	verdict	stderr
+cases/delete-call	8.4	raises	4	agree	could not find interpreter "child"
+cases/delete-call	8.5	raises	4	agree	could not find interpreter "child"
+cases/delete-call	8.6	raises	4	agree	could not find interpreter "child"
+cases/delete-call	9.0	raises	4	agree	could not find interpreter "child"
+cases/delete-call	9.1	raises	4	agree	could not find interpreter "child"
+cases/delete-call-subst	8.4	raises	4	agree	could not find interpreter "child"
+cases/delete-call-subst	8.5	raises	4	agree	could not find interpreter "child"
+cases/delete-call-subst	8.6	raises	4	agree	could not find interpreter "child"
+cases/delete-call-subst	9.0	raises	4	agree	could not find interpreter "child"
+cases/delete-call-subst	9.1	raises	4	agree	could not find interpreter "child"
+cases/call-in-set	8.4	raises	4	agree	could not find interpreter "child"
+cases/call-in-set	8.5	raises	4	agree	could not find interpreter "child"
+cases/call-in-set	8.6	raises	4	agree	could not find interpreter "child"
+cases/call-in-set	9.0	raises	4	agree	could not find interpreter "child"
+cases/call-in-set	9.1	raises	4	agree	could not find interpreter "child"
+cases/two-level	8.4	raises	5	agree	could not find interpreter "child"
+cases/two-level	8.5	raises	5	agree	could not find interpreter "child"
+cases/two-level	8.6	raises	5	agree	could not find interpreter "child"
+cases/two-level	9.0	raises	5	agree	could not find interpreter "child"
+cases/two-level	9.1	raises	5	agree	could not find interpreter "child"
+cases/early-return	8.4	ok		agree	
+cases/early-return	8.5	ok		agree	
+cases/early-return	8.6	ok		agree	
+cases/early-return	9.0	ok		agree	
+cases/early-return	9.1	ok		agree	
+cases/early-return-subst	8.4	ok		agree	
+cases/early-return-subst	8.5	ok		agree	
+cases/early-return-subst	8.6	ok		agree	
+cases/early-return-subst	9.0	ok		agree	
+cases/early-return-subst	9.1	ok		agree	
+cases/return-code-callee	8.4	ok		agree	
+cases/return-code-callee	8.5	ok		agree	
+cases/return-code-callee	8.6	ok		agree	
+cases/return-code-callee	9.0	ok		agree	
+cases/return-code-callee	9.1	ok		agree	
+cases/guard-callee	8.4	raises	5	agree	could not find interpreter "child"
+cases/guard-callee	8.5	raises	5	agree	could not find interpreter "child"
+cases/guard-callee	8.6	raises	5	agree	could not find interpreter "child"
+cases/guard-callee	9.0	raises	5	agree	could not find interpreter "child"
+cases/guard-callee	9.1	raises	5	agree	could not find interpreter "child"
+cases/conditional-delete	8.4	ok		agree	
+cases/conditional-delete	8.5	ok		agree	
+cases/conditional-delete	8.6	ok		agree	
+cases/conditional-delete	9.0	ok		agree	
+cases/conditional-delete	9.1	ok		agree	
+cases/catch-call	8.4	ok		agree	
+cases/catch-call	8.5	ok		agree	
+cases/catch-call	8.6	ok		agree	
+cases/catch-call	9.0	ok		agree	
+cases/catch-call	9.1	ok		agree	
+cases/if-call	8.4	ok		agree	
+cases/if-call	8.5	ok		agree	
+cases/if-call	8.6	ok		agree	
+cases/if-call	9.0	ok		agree	
+cases/if-call	9.1	ok		agree	
+cases/call-before-create	8.4	ok		agree	
+cases/call-before-create	8.5	ok		agree	
+cases/call-before-create	8.6	ok		agree	
+cases/call-before-create	9.0	ok		agree	
+cases/call-before-create	9.1	ok		agree	
+cases/recreate-load	8.4	ok		agree	
+cases/recreate-load	8.5	ok		agree	
+cases/recreate-load	8.6	ok		agree	
+cases/recreate-load	9.0	ok		agree	
+cases/recreate-load	9.1	ok		agree	
+cases/recreate-cond	8.4	ok		agree	
+cases/recreate-cond	8.5	ok		agree	
+cases/recreate-cond	8.6	ok		agree	
+cases/recreate-cond	9.0	ok		agree	
+cases/recreate-cond	9.1	ok		agree	
+cases/recreate-proc	8.4	ok		agree	
+cases/recreate-proc	8.5	ok		agree	
+cases/recreate-proc	8.6	ok		agree	
+cases/recreate-proc	9.0	ok		agree	
+cases/recreate-proc	9.1	ok		agree	
+cases/recreate-nested	8.4	ok		agree	
+cases/recreate-nested	8.5	ok		agree	
+cases/recreate-nested	8.6	ok		agree	
+cases/recreate-nested	9.0	ok		agree	
+cases/recreate-nested	9.1	ok		agree	
+cases/new-before	8.4	raises	5	agree	could not find interpreter "child"
+cases/new-before	8.5	raises	5	agree	could not find interpreter "child"
+cases/new-before	8.6	raises	5	agree	could not find interpreter "child"
+cases/new-before	9.0	raises	5	agree	could not find interpreter "child"
+cases/new-before	9.1	raises	5	agree	could not find interpreter "child"
+cases/reset-in-one	8.4	ok		agree	
+cases/reset-in-one	8.5	ok		agree	
+cases/reset-in-one	8.6	ok		agree	
+cases/reset-in-one	9.0	ok		agree	
+cases/reset-in-one	9.1	ok		agree	
+cases/reset-reverse	8.4	raises	3	agree	could not find interpreter "child"
+cases/reset-reverse	8.5	raises	3	agree	could not find interpreter "child"
+cases/reset-reverse	8.6	raises	3	agree	could not find interpreter "child"
+cases/reset-reverse	9.0	raises	3	agree	could not find interpreter "child"
+cases/reset-reverse	9.1	raises	3	agree	could not find interpreter "child"
+cases/after-cb	8.4	ok		agree	
+cases/after-cb	8.5	ok		agree	
+cases/after-cb	8.6	ok		agree	
+cases/after-cb	9.0	ok		agree	
+cases/after-cb	9.1	ok		agree	
+cases/after-script	8.4	ok		agree	
+cases/after-script	8.5	ok		agree	
+cases/after-script	8.6	ok		agree	
+cases/after-script	9.0	ok		agree	
+cases/after-script	9.1	ok		agree	
+cases/trace-cb	8.4	ok		agree	
+cases/trace-cb	8.5	ok		agree	
+cases/trace-cb	8.6	ok		agree	
+cases/trace-cb	9.0	ok		agree	
+cases/trace-cb	9.1	ok		agree	
+cases/exec-trace	8.4	ok		agree	
+cases/exec-trace	8.5	ok		agree	
+cases/exec-trace	8.6	ok		agree	
+cases/exec-trace	9.0	ok		agree	
+cases/exec-trace	9.1	ok		agree	
+cases/eval-dynamic	8.4	ok		agree	
+cases/eval-dynamic	8.5	ok		agree	
+cases/eval-dynamic	8.6	ok		agree	
+cases/eval-dynamic	9.0	ok		agree	
+cases/eval-dynamic	9.1	ok		agree	
+cases/dyn-head	8.4	ok		agree	
+cases/dyn-head	8.5	ok		agree	
+cases/dyn-head	8.6	ok		agree	
+cases/dyn-head	9.0	ok		agree	
+cases/dyn-head	9.1	ok		agree	
+cases/renamed	8.4	ok		agree	
+cases/renamed	8.5	ok		agree	
+cases/renamed	8.6	ok		agree	
+cases/renamed	9.0	ok		agree	
+cases/renamed	9.1	ok		agree	
+cases/redefined	8.4	ok		agree	
+cases/redefined	8.5	ok		agree	
+cases/redefined	8.6	ok		agree	
+cases/redefined	9.0	ok		agree	
+cases/redefined	9.1	ok		agree	
+cases/redefined-after	8.4	ok		agree	
+cases/redefined-after	8.5	ok		agree	
+cases/redefined-after	8.6	ok		agree	
+cases/redefined-after	9.0	ok		agree	
+cases/redefined-after	9.1	ok		agree	
+cases/two-arm-def	8.4	ok		agree	
+cases/two-arm-def	8.5	ok		agree	
+cases/two-arm-def	8.6	ok		agree	
+cases/two-arm-def	9.0	ok		agree	
+cases/two-arm-def	9.1	ok		agree	
+cases/alias-remove	8.4	ok		agree	
+cases/alias-remove	8.5	ok		agree	
+cases/alias-remove	8.6	ok		agree	
+cases/alias-remove	9.0	ok		agree	
+cases/alias-remove	9.1	ok		agree	
+cases/ns-proc	8.4	raises	4	agree	could not find interpreter "child"
+cases/ns-proc	8.5	raises	4	agree	could not find interpreter "child"
+cases/ns-proc	8.6	raises	4	agree	could not find interpreter "child"
+cases/ns-proc	9.0	raises	4	agree	could not find interpreter "child"
+cases/ns-proc	9.1	raises	4	agree	could not find interpreter "child"
+cases/ns-shadow	8.4	ok		agree	
+cases/ns-shadow	8.5	ok		agree	
+cases/ns-shadow	8.6	ok		agree	
+cases/ns-shadow	9.0	ok		agree	
+cases/ns-shadow	9.1	ok		agree	
+cases/ns-eval-site	8.4	raises		missed	could not find interpreter "child"
+cases/ns-eval-site	8.5	raises		missed	could not find interpreter "child"
+cases/ns-eval-site	8.6	raises		missed	could not find interpreter "child"
+cases/ns-eval-site	9.0	raises		missed	could not find interpreter "child"
+cases/ns-eval-site	9.1	raises		missed	could not find interpreter "child"
+cases/other-child	8.4	ok		agree	
+cases/other-child	8.5	ok		agree	
+cases/other-child	8.6	ok		agree	
+cases/other-child	9.0	ok		agree	
+cases/other-child	9.1	ok		agree	
+cases/parent-delete	8.4	raises	5	agree	could not find interpreter "p c"
+cases/parent-delete	8.5	raises	5	agree	could not find interpreter "p c"
+cases/parent-delete	8.6	raises	5	agree	could not find interpreter "p c"
+cases/parent-delete	9.0	raises	5	agree	could not find interpreter "p c"
+cases/parent-delete	9.1	raises	5	agree	could not find interpreter "p c"
+cases/child-delete-parent-ok	8.4	ok		agree	
+cases/child-delete-parent-ok	8.5	ok		agree	
+cases/child-delete-parent-ok	8.6	ok		agree	
+cases/child-delete-parent-ok	9.0	ok		agree	
+cases/child-delete-parent-ok	9.1	ok		agree	
+cases/protected-body	8.4	raises	4	agree	could not find interpreter "child"
+cases/protected-body	8.5	raises	4	agree	could not find interpreter "child"
+cases/protected-body	8.6	raises	4	agree	could not find interpreter "child"
+cases/protected-body	9.0	raises	4	agree	could not find interpreter "child"
+cases/protected-body	9.1	raises	4	agree	could not find interpreter "child"
+cases/protected-fails	8.4	ok		agree	
+cases/protected-fails	8.5	ok		agree	
+cases/protected-fails	8.6	ok		agree	
+cases/protected-fails	9.0	ok		agree	
+cases/protected-fails	9.1	ok		agree	
+cases/loop-later-create	8.4	ok		agree	
+cases/loop-later-create	8.5	ok		agree	
+cases/loop-later-create	8.6	ok		agree	
+cases/loop-later-create	9.0	ok		agree	
+cases/loop-later-create	9.1	ok		agree	
+cases/loop-child-script	8.4	raises		missed	could not find interpreter "child"
+cases/loop-child-script	8.5	raises		missed	could not find interpreter "child"
+cases/loop-child-script	8.6	raises		missed	could not find interpreter "child"
+cases/loop-child-script	9.0	raises		missed	could not find interpreter "child"
+cases/loop-child-script	9.1	raises		missed	could not find interpreter "child"
+cases/recursion	8.4	ok		agree	
+cases/recursion	8.5	ok		agree	
+cases/recursion	8.6	ok		agree	
+cases/recursion	9.0	ok		agree	
+cases/recursion	9.1	ok		agree	
+cases/body-delete	8.4	raises	4	agree	could not find interpreter "child"
+cases/body-delete	8.5	raises	4	agree	could not find interpreter "child"
+cases/body-delete	8.6	raises	4	agree	could not find interpreter "child"
+cases/body-delete	9.0	raises	4	agree	could not find interpreter "child"
+cases/body-delete	9.1	raises	4	agree	could not find interpreter "child"
+cases/body-local	8.4	raises	4	agree	could not find interpreter "child"
+cases/body-local	8.5	raises	4	agree	could not find interpreter "child"
+cases/body-local	8.6	raises	4	agree	could not find interpreter "child"
+cases/body-local	9.0	raises	4	agree	could not find interpreter "child"
+cases/body-local	9.1	raises	4	agree	could not find interpreter "child"
+cases/body-recreate	8.4	ok		agree	
+cases/body-recreate	8.5	ok		agree	
+cases/body-recreate	8.6	ok		agree	
+cases/body-recreate	9.0	ok		agree	
+cases/body-recreate	9.1	ok		agree	
+cases/body-cond	8.4	ok		agree	
+cases/body-cond	8.5	ok		agree	
+cases/body-cond	8.6	ok		agree	
+cases/body-cond	9.0	ok		agree	
+cases/body-cond	9.1	ok		agree	
+cases/body-branch-return	8.4	ok		agree	
+cases/body-branch-return	8.5	ok		agree	
+cases/body-branch-return	8.6	ok		agree	
+cases/body-branch-return	9.0	ok		agree	
+cases/body-branch-return	9.1	ok		agree	
+cases/body-before	8.4	ok		agree	
+cases/body-before	8.5	ok		agree	
+cases/body-before	8.6	ok		agree	
+cases/body-before	9.0	ok		agree	
+cases/body-before	9.1	ok		agree	
+cases/body-callee	8.4	raises	5	agree	could not find interpreter "child"
+cases/body-callee	8.5	raises	5	agree	could not find interpreter "child"
+cases/body-callee	8.6	raises	5	agree	could not find interpreter "child"
+cases/body-callee	9.0	raises	5	agree	could not find interpreter "child"
+cases/body-callee	9.1	raises	5	agree	could not find interpreter "child"
+cases/body-callee-new	8.4	ok		agree	
+cases/body-callee-new	8.5	ok		agree	
+cases/body-callee-new	8.6	ok		agree	
+cases/body-callee-new	9.0	ok		agree	
+cases/body-callee-new	9.1	ok		agree	
+cases/body-same-stmt	8.4	raises	3	agree	could not find interpreter "child"
+cases/body-same-stmt	8.5	raises	3	agree	could not find interpreter "child"
+cases/body-same-stmt	8.6	raises	3	agree	could not find interpreter "child"
+cases/body-same-stmt	9.0	raises	3	agree	could not find interpreter "child"
+cases/body-same-stmt	9.1	raises	3	agree	could not find interpreter "child"
+cases/body-loop	8.4	ok		agree	
+cases/body-loop	8.5	ok		agree	
+cases/body-loop	8.6	ok		agree	
+cases/body-loop	9.0	ok		agree	
+cases/body-loop	9.1	ok		agree	
+cases/body-update	8.4	ok		agree	
+cases/body-update	8.5	ok		agree	
+cases/body-update	8.6	ok		agree	
+cases/body-update	9.0	ok		agree	
+cases/body-update	9.1	ok		agree	
+cases/body-other-after	8.4	raises		missed	could not find interpreter "child"
+cases/body-other-after	8.5	raises		missed	could not find interpreter "child"
+cases/body-other-after	8.6	raises		missed	could not find interpreter "child"
+cases/body-other-after	9.0	raises		missed	could not find interpreter "child"
+cases/body-other-after	9.1	raises		missed	could not find interpreter "child"
+cases/cond-proc-def	8.4	raises	4	agree	could not find interpreter "child"
+cases/cond-proc-def	8.5	raises	4	agree	could not find interpreter "child"
+cases/cond-proc-def	8.6	raises	4	agree	could not find interpreter "child"
+cases/cond-proc-def	9.0	raises	4	agree	could not find interpreter "child"
+cases/cond-proc-def	9.1	raises	4	agree	could not find interpreter "child"
+cases/subst-eval-cond	8.4	ok		agree	
+cases/subst-eval-cond	8.5	ok		agree	
+cases/subst-eval-cond	8.6	ok		agree	
+cases/subst-eval-cond	9.0	ok		agree	
+cases/subst-eval-cond	9.1	ok		agree	
+cases/expr-short	8.4	ok		agree	
+cases/expr-short	8.5	ok		agree	
+cases/expr-short	8.6	ok		agree	
+cases/expr-short	9.0	ok		agree	
+cases/expr-short	9.1	ok		agree	
+cases/expr-short2	8.4	ok		agree	
+cases/expr-short2	8.5	ok		agree	
+cases/expr-short2	8.6	ok		agree	
+cases/expr-short2	9.0	ok		agree	
+cases/expr-short2	9.1	ok		agree	
+cases/while-remove	8.4	ok		agree	
+cases/while-remove	8.5	ok		agree	
+cases/while-remove	8.6	ok		agree	
+cases/while-remove	9.0	ok		agree	
+cases/while-remove	9.1	ok		agree	
+cases/list-remove	8.4	ok		agree	
+cases/list-remove	8.5	ok		agree	
+cases/list-remove	8.6	ok		agree	
+cases/list-remove	9.0	ok		agree	
+cases/list-remove	9.1	ok		agree	
+cases/subst-catch	8.4	ok		agree	
+cases/subst-catch	8.5	ok		agree	
+cases/subst-catch	8.6	ok		agree	
+cases/subst-catch	9.0	ok		agree	
+cases/subst-catch	9.1	ok		agree	
+cases/uplevel-return	8.4	raises	5	agree	could not find interpreter "child"
+cases/uplevel-return	8.5	raises	5	agree	could not find interpreter "child"
+cases/uplevel-return	8.6	raises	5	agree	could not find interpreter "child"
+cases/uplevel-return	9.0	raises	5	agree	could not find interpreter "child"
+cases/uplevel-return	9.1	raises	5	agree	could not find interpreter "child"
+cases/tailcallish	8.4	ok		agree	
+cases/tailcallish	8.5	ok		agree	
+cases/tailcallish	8.6	ok		agree	
+cases/tailcallish	9.0	ok		agree	
+cases/tailcallish	9.1	ok		agree	
+cases/foreach-break	8.4	raises	4	agree	could not find interpreter "child"
+cases/foreach-break	8.5	raises	4	agree	could not find interpreter "child"
+cases/foreach-break	8.6	raises	4	agree	could not find interpreter "child"
+cases/foreach-break	9.0	raises	4	agree	could not find interpreter "child"
+cases/foreach-break	9.1	raises	4	agree	could not find interpreter "child"
+cases/child-uses-alias	8.4	ok		agree	
+cases/child-uses-alias	8.5	ok		agree	
+cases/child-uses-alias	8.6	ok		agree	
+cases/child-uses-alias	9.0	ok		agree	
+cases/child-uses-alias	9.1	ok		agree	
+cases/deferred-site	8.4	ok		agree	
+cases/deferred-site	8.5	ok		agree	
+cases/deferred-site	8.6	ok		agree	
+cases/deferred-site	9.0	ok		agree	
+cases/deferred-site	9.1	ok		agree	
+cases/c225	8.4	ok		agree	
+cases/c225	8.5	ok		agree	
+cases/c225	8.6	ok		agree	
+cases/c225	9.0	ok		agree	
+cases/c225	9.1	ok		agree	
+cases/c225-unselected	8.4	raises	2	agree	could not find interpreter "child"
+cases/c225-unselected	8.5	raises	2	agree	could not find interpreter "child"
+cases/c225-unselected	8.6	raises	2	agree	could not find interpreter "child"
+cases/c225-unselected	9.0	raises	2	agree	could not find interpreter "child"
+cases/c225-unselected	9.1	raises	2	agree	could not find interpreter "child"
+cases/c225-default	8.4	ok		agree	
+cases/c225-default	8.5	ok		agree	
+cases/c225-default	8.6	ok		agree	
+cases/c225-default	9.0	ok		agree	
+cases/c225-default	9.1	ok		agree	
+cases/c225-fall	8.4	ok		agree	
+cases/c225-fall	8.5	ok		agree	
+cases/c225-fall	8.6	ok		agree	
+cases/c225-fall	9.0	ok		agree	
+cases/c225-fall	9.1	ok		agree	
+cases/c225-lit	8.4	ok		agree	
+cases/c225-lit	8.5	ok		agree	
+cases/c225-lit	8.6	ok		agree	
+cases/c225-lit	9.0	ok		agree	
+cases/c225-lit	9.1	ok		agree	
+cases/c225-lit-un	8.4	raises	2	agree	could not find interpreter "child"
+cases/c225-lit-un	8.5	raises	2	agree	could not find interpreter "child"
+cases/c225-lit-un	8.6	raises	2	agree	could not find interpreter "child"
+cases/c225-lit-un	9.0	raises	2	agree	could not find interpreter "child"
+cases/c225-lit-un	9.1	raises	2	agree	could not find interpreter "child"
+cases/c225-glob	8.4	ok		agree	
+cases/c225-glob	8.5	ok		agree	
+cases/c225-glob	8.6	ok		agree	
+cases/c225-glob	9.0	ok		agree	
+cases/c225-glob	9.1	ok		agree	
+cases/c225-stmt	8.4	ok		agree	
+cases/c225-stmt	8.5	ok		agree	
+cases/c225-stmt	8.6	ok		agree	
+cases/c225-stmt	9.0	ok		agree	
+cases/c225-stmt	9.1	ok		agree	
+cases/c225-stmt-un	8.4	raises	3	agree	could not find interpreter "child"
+cases/c225-stmt-un	8.5	raises	3	agree	could not find interpreter "child"
+cases/c225-stmt-un	8.6	raises	3	agree	could not find interpreter "child"
+cases/c225-stmt-un	9.0	raises	3	agree	could not find interpreter "child"
+cases/c225-stmt-un	9.1	raises	3	agree	could not find interpreter "child"
+cases/c225-varsub	8.4	ok		agree	
+cases/c225-varsub	8.5	ok		agree	
+cases/c225-varsub	8.6	ok		agree	
+cases/c225-varsub	9.0	ok		agree	
+cases/c225-varsub	9.1	ok		agree	
+cases/c225-other	8.4	raises	2	agree	could not find interpreter "child"
+cases/c225-other	8.5	raises	2	agree	could not find interpreter "child"
+cases/c225-other	8.6	raises	2	agree	could not find interpreter "child"
+cases/c225-other	9.0	raises	2	agree	could not find interpreter "child"
+cases/c225-other	9.1	raises	2	agree	could not find interpreter "child"
+cases/c225-in-proc	8.4	ok		agree	
+cases/c225-in-proc	8.5	ok		agree	
+cases/c225-in-proc	8.6	ok		agree	
+cases/c225-in-proc	9.0	ok		agree	
+cases/c225-in-proc	9.1	ok		agree	
+cases/c225-proc-call	8.4	ok		agree	
+cases/c225-proc-call	8.5	ok		agree	
+cases/c225-proc-call	8.6	ok		agree	
+cases/c225-proc-call	9.0	ok		agree	
+cases/c225-proc-call	9.1	ok		agree	
+cases/c225-nested	8.4	ok		agree	
+cases/c225-nested	8.5	ok		agree	
+cases/c225-nested	8.6	ok		agree	
+cases/c225-nested	9.0	ok		agree	
+cases/c225-nested	9.1	ok		agree	
+cases/eval-var	8.4	ok		agree	
+cases/eval-var	8.5	ok		agree	
+cases/eval-var	8.6	ok		agree	
+cases/eval-var	9.0	ok		agree	
+cases/eval-var	9.1	ok		agree	
+cases/eval-var-un	8.4	raises	3	agree	could not find interpreter "child"
+cases/eval-var-un	8.5	raises	3	agree	could not find interpreter "child"
+cases/eval-var-un	8.6	raises	3	agree	could not find interpreter "child"
+cases/eval-var-un	9.0	raises	3	agree	could not find interpreter "child"
+cases/eval-var-un	9.1	raises	3	agree	could not find interpreter "child"
+cases/eval-unused	8.4	raises	4	agree	could not find interpreter "child"
+cases/eval-unused	8.5	raises	4	agree	could not find interpreter "child"
+cases/eval-unused	8.6	raises	4	agree	could not find interpreter "child"
+cases/eval-unused	9.0	raises	4	agree	could not find interpreter "child"
+cases/eval-unused	9.1	raises	4	agree	could not find interpreter "child"
+cases/eval-late	8.4	raises	2	agree	could not find interpreter "child"
+cases/eval-late	8.5	raises	2	agree	could not find interpreter "child"
+cases/eval-late	8.6	raises	2	agree	could not find interpreter "child"
+cases/eval-late	9.0	raises	2	agree	could not find interpreter "child"
+cases/eval-late	9.1	raises	2	agree	could not find interpreter "child"
+cases/eval-list	8.4	ok		agree	
+cases/eval-list	8.5	ok		agree	
+cases/eval-list	8.6	ok		agree	
+cases/eval-list	9.0	ok		agree	
+cases/eval-list	9.1	ok		agree	
+cases/eval-param	8.4	ok		agree	
+cases/eval-param	8.5	ok		agree	
+cases/eval-param	8.6	ok		agree	
+cases/eval-param	9.0	ok		agree	
+cases/eval-param	9.1	ok		agree	
+cases/eval-param2	8.4	raises	3	agree	could not find interpreter "child"
+cases/eval-param2	8.5	raises	3	agree	could not find interpreter "child"
+cases/eval-param2	8.6	raises	3	agree	could not find interpreter "child"
+cases/eval-param2	9.0	raises	3	agree	could not find interpreter "child"
+cases/eval-param2	9.1	raises	3	agree	could not find interpreter "child"
+cases/eval-deleted	8.4	raises	4	agree	could not find interpreter "child"
+cases/eval-deleted	8.5	raises	4	agree	could not find interpreter "child"
+cases/eval-deleted	8.6	raises	4	agree	could not find interpreter "child"
+cases/eval-deleted	9.0	raises	4	agree	could not find interpreter "child"
+cases/eval-deleted	9.1	raises	4	agree	could not find interpreter "child"
+cases/eval-cond	8.4	ok		agree	
+cases/eval-cond	8.5	ok		agree	
+cases/eval-cond	8.6	ok		agree	
+cases/eval-cond	9.0	ok		agree	
+cases/eval-cond	9.1	ok		agree	
+cases/if-var	8.4	ok		agree	
+cases/if-var	8.5	ok		agree	
+cases/if-var	8.6	ok		agree	
+cases/if-var	9.0	ok		agree	
+cases/if-var	9.1	ok		agree	
+cases/catch-var	8.4	ok		agree	
+cases/catch-var	8.5	ok		agree	
+cases/catch-var	8.6	ok		agree	
+cases/catch-var	9.0	ok		agree	
+cases/catch-var	9.1	ok		agree	
+cases/foreach-var	8.4	ok		agree	
+cases/foreach-var	8.5	ok		agree	
+cases/foreach-var	8.6	ok		agree	
+cases/foreach-var	9.0	ok		agree	
+cases/foreach-var	9.1	ok		agree	
+cases/data-only	8.4	raises	3	agree	could not find interpreter "child"
+cases/data-only	8.5	raises	3	agree	could not find interpreter "child"
+cases/data-only	8.6	raises	3	agree	could not find interpreter "child"
+cases/data-only	9.0	raises	3	agree	could not find interpreter "child"
+cases/data-only	9.1	raises	3	agree	could not find interpreter "child"
+cases/uneval-proc	8.4	ok		agree	
+cases/uneval-proc	8.5	ok		agree	
+cases/uneval-proc	8.6	ok		agree	
+cases/uneval-proc	9.0	ok		agree	
+cases/uneval-proc	9.1	ok		agree	
+cases2/coro	8.4	ok		agree	invalid command name "coroutine"
+cases2/coro	8.5	ok		agree	invalid command name "coroutine"
+cases2/coro	8.6	ok		agree	
+cases2/coro	9.0	ok		agree	
+cases2/coro	9.1	ok		agree	
+cases2/coro-callee	8.4	ok		agree	invalid command name "coroutine"
+cases2/coro-callee	8.5	ok		agree	invalid command name "coroutine"
+cases2/coro-callee	8.6	ok		agree	
+cases2/coro-callee	9.0	ok		agree	
+cases2/coro-callee	9.1	ok		agree	
+cases2/coro-remove	8.4	ok		agree	invalid command name "coroutine"
+cases2/coro-remove	8.5	ok		agree	invalid command name "coroutine"
+cases2/coro-remove	8.6	ok		agree	
+cases2/coro-remove	9.0	ok		agree	
+cases2/coro-remove	9.1	ok		agree	
+cases2/vwait	8.4	ok		agree	
+cases2/vwait	8.5	ok		agree	
+cases2/vwait	8.6	ok		agree	
+cases2/vwait	9.0	ok		agree	
+cases2/vwait	9.1	ok		agree	
+cases2/fileevent	8.4	ok		agree	
+cases2/fileevent	8.5	ok		agree	
+cases2/fileevent	8.6	ok		agree	
+cases2/fileevent	9.0	ok		agree	
+cases2/fileevent	9.1	ok		agree	
+cases2/tailcall-new	8.4	ok		agree	invalid command name "tailcall"
+cases2/tailcall-new	8.5	ok		agree	invalid command name "tailcall"
+cases2/tailcall-new	8.6	ok		agree	
+cases2/tailcall-new	9.0	ok		agree	
+cases2/tailcall-new	9.1	ok		agree	
+cases2/tailcall-remove	8.4	ok		agree	invalid command name "tailcall"
+cases2/tailcall-remove	8.5	ok		agree	invalid command name "tailcall"
+cases2/tailcall-remove	8.6	raises		missed	could not find interpreter "child"
+cases2/tailcall-remove	9.0	raises		missed	could not find interpreter "child"
+cases2/tailcall-remove	9.1	raises		missed	could not find interpreter "child"
+cases2/oo-new	8.4	ok		agree	invalid command name "oo::class"
+cases2/oo-new	8.5	ok		agree	invalid command name "oo::class"
+cases2/oo-new	8.6	ok		agree	
+cases2/oo-new	9.0	ok		agree	
+cases2/oo-new	9.1	ok		agree	
+cases2/oo-named	8.4	ok		agree	invalid command name "oo::class"
+cases2/oo-named	8.5	ok		agree	invalid command name "oo::class"
+cases2/oo-named	8.6	ok		agree	
+cases2/oo-named	9.0	ok		agree	
+cases2/oo-named	9.1	ok		agree	
+cases2/oo-body	8.4	ok		agree	invalid command name "oo::class"
+cases2/oo-body	8.5	ok		agree	invalid command name "oo::class"
+cases2/oo-body	8.6	raises		missed	could not find interpreter "child"
+cases2/oo-body	9.0	raises		missed	could not find interpreter "child"
+cases2/oo-body	9.1	raises		missed	could not find interpreter "child"
+cases2/oo-body-ok	8.4	ok		agree	invalid command name "oo::class"
+cases2/oo-body-ok	8.5	ok		agree	invalid command name "oo::class"
+cases2/oo-body-ok	8.6	ok		agree	
+cases2/oo-body-ok	9.0	ok		agree	
+cases2/oo-body-ok	9.1	ok		agree	
+cases2/unknown-handler	8.4	ok		agree	
+cases2/unknown-handler	8.5	ok		agree	
+cases2/unknown-handler	8.6	ok		agree	
+cases2/unknown-handler	9.0	ok		agree	
+cases2/unknown-handler	9.1	ok		agree	
+cases2/unknown-handler2	8.4	ok		agree	
+cases2/unknown-handler2	8.5	ok		agree	
+cases2/unknown-handler2	8.6	ok		agree	
+cases2/unknown-handler2	9.0	ok		agree	
+cases2/unknown-handler2	9.1	ok		agree	
+cases2/ns-unknown-remove	8.4	ok		agree	
+cases2/ns-unknown-remove	8.5	ok		agree	
+cases2/ns-unknown-remove	8.6	ok		agree	
+cases2/ns-unknown-remove	9.0	ok		agree	
+cases2/ns-unknown-remove	9.1	ok		agree	
+cases2/import	8.4	ok		agree	
+cases2/import	8.5	ok		agree	
+cases2/import	8.6	ok		agree	
+cases2/import	9.0	ok		agree	
+cases2/import	9.1	ok		agree	
+cases2/alias-shadow	8.4	ok		agree	
+cases2/alias-shadow	8.5	ok		agree	
+cases2/alias-shadow	8.6	ok		agree	
+cases2/alias-shadow	9.0	ok		agree	
+cases2/alias-shadow	9.1	ok		agree	
+cases2/rename-new	8.4	ok		agree	
+cases2/rename-new	8.5	ok		agree	
+cases2/rename-new	8.6	ok		agree	
+cases2/rename-new	9.0	ok		agree	
+cases2/rename-new	9.1	ok		agree	
+cases2/apply-new	8.4	ok		agree	invalid command name "apply"
+cases2/apply-new	8.5	ok		agree	
+cases2/apply-new	8.6	ok		agree	
+cases2/apply-new	9.0	ok		agree	
+cases2/apply-new	9.1	ok		agree	
+cases2/apply-del	8.4	ok		agree	invalid command name "apply"
+cases2/apply-del	8.5	raises		missed	could not find interpreter "child"
+cases2/apply-del	8.6	raises		missed	could not find interpreter "child"
+cases2/apply-del	9.0	raises		missed	could not find interpreter "child"
+cases2/apply-del	9.1	raises		missed	could not find interpreter "child"
+cases2/lambda-site	8.4	ok		agree	invalid command name "apply"
+cases2/lambda-site	8.5	ok		agree	
+cases2/lambda-site	8.6	ok		agree	
+cases2/lambda-site	9.0	ok		agree	
+cases2/lambda-site	9.1	ok		agree	
+cases2/proc-in-proc	8.4	raises	5	agree	could not find interpreter "child"
+cases2/proc-in-proc	8.5	raises	5	agree	could not find interpreter "child"
+cases2/proc-in-proc	8.6	raises	5	agree	could not find interpreter "child"
+cases2/proc-in-proc	9.0	raises	5	agree	could not find interpreter "child"
+cases2/proc-in-proc	9.1	raises	5	agree	could not find interpreter "child"
+cases2/proc-in-proc2	8.4	ok		agree	
+cases2/proc-in-proc2	8.5	ok		agree	
+cases2/proc-in-proc2	8.6	ok		agree	
+cases2/proc-in-proc2	9.0	ok		agree	
+cases2/proc-in-proc2	9.1	ok		agree	
+cases2/return-value	8.4	raises		missed	could not find interpreter "child"
+cases2/return-value	8.5	raises		missed	could not find interpreter "child"
+cases2/return-value	8.6	raises		missed	could not find interpreter "child"
+cases2/return-value	9.0	raises		missed	could not find interpreter "child"
+cases2/return-value	9.1	raises		missed	could not find interpreter "child"
+cases2/switch-del	8.4	ok		agree	
+cases2/switch-del	8.5	ok		agree	
+cases2/switch-del	8.6	ok		agree	
+cases2/switch-del	9.0	ok		agree	
+cases2/switch-del	9.1	ok		agree	
+cases2/switch-lit	8.4	raises		missed	could not find interpreter "child"
+cases2/switch-lit	8.5	raises		missed	could not find interpreter "child"
+cases2/switch-lit	8.6	raises		missed	could not find interpreter "child"
+cases2/switch-lit	9.0	raises		missed	could not find interpreter "child"
+cases2/switch-lit	9.1	raises		missed	could not find interpreter "child"
+cases2/try-finally	8.4	ok	4	extra	invalid command name "try"
+cases2/try-finally	8.5	ok	4	extra	invalid command name "try"
+cases2/try-finally	8.6	raises	4	agree	could not find interpreter "child"
+cases2/try-finally	9.0	raises	4	agree	could not find interpreter "child"
+cases2/try-finally	9.1	raises	4	agree	could not find interpreter "child"
+cases2/try-return	8.4	ok		agree	invalid command name "try"
+cases2/try-return	8.5	ok		agree	invalid command name "try"
+cases2/try-return	8.6	ok		agree	
+cases2/try-return	9.0	ok		agree	
+cases2/try-return	9.1	ok		agree	
+cases2/while-break-return	8.4	ok		agree	
+cases2/while-break-return	8.5	ok		agree	
+cases2/while-break-return	8.6	ok		agree	
+cases2/while-break-return	9.0	ok		agree	
+cases2/while-break-return	9.1	ok		agree	
+cases2/catch-return	8.4	raises		missed	could not find interpreter "child"
+cases2/catch-return	8.5	raises		missed	could not find interpreter "child"
+cases2/catch-return	8.6	raises		missed	could not find interpreter "child"
+cases2/catch-return	9.0	raises		missed	could not find interpreter "child"
+cases2/catch-return	9.1	raises		missed	could not find interpreter "child"
+cases2/dict-for-ret	8.4	ok		agree	invalid command name "dict"
+cases2/dict-for-ret	8.5	ok		agree	
+cases2/dict-for-ret	8.6	ok		agree	
+cases2/dict-for-ret	9.0	ok		agree	
+cases2/dict-for-ret	9.1	ok		agree	
+cases2/del-multi	8.4	raises	5	agree	could not find interpreter "child"
+cases2/del-multi	8.5	raises	5	agree	could not find interpreter "child"
+cases2/del-multi	8.6	raises	5	agree	could not find interpreter "child"
+cases2/del-multi	9.0	raises	5	agree	could not find interpreter "child"
+cases2/del-multi	9.1	raises	5	agree	could not find interpreter "child"
+cases2/del-arg-order	8.4	ok		agree	
+cases2/del-arg-order	8.5	ok		agree	
+cases2/del-arg-order	8.6	ok		agree	
+cases2/del-arg-order	9.0	ok		agree	
+cases2/del-arg-order	9.1	ok		agree	
+cases2/del-arg-order2	8.4	raises		missed	could not find interpreter "child"
+cases2/del-arg-order2	8.5	raises		missed	could not find interpreter "child"
+cases2/del-arg-order2	8.6	raises		missed	could not find interpreter "child"
+cases2/del-arg-order2	9.0	raises		missed	could not find interpreter "child"
+cases2/del-arg-order2	9.1	raises		missed	could not find interpreter "child"
+cases2/source-window	8.4	ok		agree	
+cases2/source-window	8.5	ok		agree	
+cases2/source-window	8.6	ok		agree	
+cases2/source-window	9.0	ok		agree	
+cases2/source-window	9.1	ok		agree	
+cases2/subst-new	8.4	ok		agree	
+cases2/subst-new	8.5	ok		agree	
+cases2/subst-new	8.6	ok		agree	
+cases2/subst-new	9.0	ok		agree	
+cases2/subst-new	9.1	ok		agree	
+cases2/expr-new	8.4	ok		agree	
+cases2/expr-new	8.5	ok		agree	
+cases2/expr-new	8.6	ok		agree	
+cases2/expr-new	9.0	ok		agree	
+cases2/expr-new	9.1	ok		agree	
+cases2/if-new	8.4	ok		agree	
+cases2/if-new	8.5	ok		agree	
+cases2/if-new	8.6	ok		agree	
+cases2/if-new	9.0	ok		agree	
+cases2/if-new	9.1	ok		agree	
+cases2/lsort-new	8.4	ok		agree	
+cases2/lsort-new	8.5	ok		agree	
+cases2/lsort-new	8.6	ok		agree	
+cases2/lsort-new	9.0	ok		agree	
+cases2/lsort-new	9.1	ok		agree	
+cases2/ens-new	8.4	ok		agree	bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+cases2/ens-new	8.5	ok		agree	
+cases2/ens-new	8.6	ok		agree	
+cases2/ens-new	9.0	ok		agree	
+cases2/ens-new	9.1	ok		agree	
+cases2/site-args-new	8.4	ok		agree	
+cases2/site-args-new	8.5	ok		agree	
+cases2/site-args-new	8.6	ok		agree	
+cases2/site-args-new	9.0	ok		agree	
+cases2/site-args-new	9.1	ok		agree	
+cases2/child-eval-cmd	8.4	raises		missed	could not find interpreter "child"
+cases2/child-eval-cmd	8.5	raises		missed	could not find interpreter "child"
+cases2/child-eval-cmd	8.6	raises		missed	could not find interpreter "child"
+cases2/child-eval-cmd	9.0	raises		missed	could not find interpreter "child"
+cases2/child-eval-cmd	9.1	raises		missed	could not find interpreter "child"
+cases2/cond-first-create	8.4	raises	4	agree	could not find interpreter "child"
+cases2/cond-first-create	8.5	raises	4	agree	could not find interpreter "child"
+cases2/cond-first-create	8.6	raises	4	agree	could not find interpreter "child"
+cases2/cond-first-create	9.0	raises	4	agree	could not find interpreter "child"
+cases2/cond-first-create	9.1	raises	4	agree	could not find interpreter "child"
+cases2/proc-create-cond	8.4	raises	5	agree	could not find interpreter "child"
+cases2/proc-create-cond	8.5	raises	5	agree	could not find interpreter "child"
+cases2/proc-create-cond	8.6	raises	5	agree	could not find interpreter "child"
+cases2/proc-create-cond	9.0	raises	5	agree	could not find interpreter "child"
+cases2/proc-create-cond	9.1	raises	5	agree	could not find interpreter "child"
+cases2/var-trace-remove	8.4	raises		missed	could not find interpreter "child"
+cases2/var-trace-remove	8.5	raises		missed	could not find interpreter "child"
+cases2/var-trace-remove	8.6	raises		missed	could not find interpreter "child"
+cases2/var-trace-remove	9.0	raises		missed	could not find interpreter "child"
+cases2/var-trace-remove	9.1	raises		missed	could not find interpreter "child"
+cases2/nested-key	8.4	raises	5	agree	could not find interpreter "p c"
+cases2/nested-key	8.5	raises	5	agree	could not find interpreter "p c"
+cases2/nested-key	8.6	raises	5	agree	could not find interpreter "p c"
+cases2/nested-key	9.0	raises	5	agree	could not find interpreter "p c"
+cases2/nested-key	9.1	raises	5	agree	could not find interpreter "p c"
+cases2/child-domain-proc	8.4	ok		agree	
+cases2/child-domain-proc	8.5	ok		agree	
+cases2/child-domain-proc	8.6	ok		agree	
+cases2/child-domain-proc	9.0	ok		agree	
+cases2/child-domain-proc	9.1	ok		agree	
+cases2/exists-guard	8.4	ok		agree	
+cases2/exists-guard	8.5	ok		agree	
+cases2/exists-guard	8.6	ok		agree	
+cases2/exists-guard	9.0	ok		agree	
+cases2/exists-guard	9.1	ok		agree	
+cases2/exists-guard-body	8.4	ok		agree	
+cases2/exists-guard-body	8.5	ok		agree	
+cases2/exists-guard-body	8.6	ok		agree	
+cases2/exists-guard-body	9.0	ok		agree	
+cases2/exists-guard-body	9.1	ok		agree	
+cases2/exists-guard-return	8.4	ok		agree	
+cases2/exists-guard-return	8.5	ok		agree	
+cases2/exists-guard-return	8.6	ok		agree	
+cases2/exists-guard-return	9.0	ok		agree	
+cases2/exists-guard-return	9.1	ok		agree	
+cases2/site-catch	8.4	ok		agree	
+cases2/site-catch	8.5	ok		agree	
+cases2/site-catch	8.6	ok		agree	
+cases2/site-catch	9.0	ok		agree	
+cases2/site-catch	9.1	ok		agree	
+cases2/sw-in-if	8.4	ok		agree	
+cases2/sw-in-if	8.5	ok		agree	
+cases2/sw-in-if	8.6	ok		agree	
+cases2/sw-in-if	9.0	ok		agree	
+cases2/sw-in-if	9.1	ok		agree	
+cases2/sw-regexp	8.4	ok		agree	
+cases2/sw-regexp	8.5	ok		agree	
+cases2/sw-regexp	8.6	ok		agree	
+cases2/sw-regexp	9.0	ok		agree	
+cases2/sw-regexp	9.1	ok		agree	
+cases2/sw-nomatch-var	8.4	raises	4	agree	could not find interpreter "child"
+cases2/sw-nomatch-var	8.5	raises	4	agree	could not find interpreter "child"
+cases2/sw-nomatch-var	8.6	raises	4	agree	could not find interpreter "child"
+cases2/sw-nomatch-var	9.0	raises	4	agree	could not find interpreter "child"
+cases2/sw-nomatch-var	9.1	raises	4	agree	could not find interpreter "child"
+cases2/sw-unknown-var	8.4	ok		agree	
+cases2/sw-unknown-var	8.5	ok		agree	
+cases2/sw-unknown-var	8.6	ok		agree	
+cases2/sw-unknown-var	9.0	ok		agree	
+cases2/sw-unknown-var	9.1	ok		agree	
+cases2/sw-lappend	8.4	ok		agree	
+cases2/sw-lappend	8.5	ok		agree	
+cases2/sw-lappend	8.6	ok		agree	
+cases2/sw-lappend	9.0	ok		agree	
+cases2/sw-lappend	9.1	ok		agree	
+cases2/sw-global	8.4	ok		agree	
+cases2/sw-global	8.5	ok		agree	
+cases2/sw-global	8.6	ok		agree	
+cases2/sw-global	9.0	ok		agree	
+cases2/sw-global	9.1	ok		agree	
+cases2/sw-array	8.4	ok		agree	
+cases2/sw-array	8.5	ok		agree	
+cases2/sw-array	8.6	ok		agree	
+cases2/sw-array	9.0	ok		agree	
+cases2/sw-array	9.1	ok		agree	
+cases2/sw-late	8.4	raises	2	agree	could not find interpreter "child"
+cases2/sw-late	8.5	raises	2	agree	could not find interpreter "child"
+cases2/sw-late	8.6	raises	2	agree	could not find interpreter "child"
+cases2/sw-late	9.0	raises	2	agree	could not find interpreter "child"
+cases2/sw-late	9.1	raises	2	agree	could not find interpreter "child"
+cases2/sw-copy	8.4	ok		agree	
+cases2/sw-copy	8.5	ok		agree	
+cases2/sw-copy	8.6	ok		agree	
+cases2/sw-copy	9.0	ok		agree	
+cases2/sw-copy	9.1	ok		agree	
+cases2/sw-cmd	8.4	ok		agree	
+cases2/sw-cmd	8.5	ok		agree	
+cases2/sw-cmd	8.6	ok		agree	
+cases2/sw-cmd	9.0	ok		agree	
+cases2/sw-cmd	9.1	ok		agree	
+cases2/sw-2arg	8.4	ok		agree	
+cases2/sw-2arg	8.5	ok		agree	
+cases2/sw-2arg	8.6	ok		agree	
+cases2/sw-2arg	9.0	ok		agree	
+cases2/sw-2arg	9.1	ok		agree	
+cases2/sw-reassigned	8.4	raises	4	agree	could not find interpreter "child"
+cases2/sw-reassigned	8.5	raises	4	agree	could not find interpreter "child"
+cases2/sw-reassigned	8.6	raises	4	agree	could not find interpreter "child"
+cases2/sw-reassigned	9.0	raises	4	agree	could not find interpreter "child"
+cases2/sw-reassigned	9.1	raises	4	agree	could not find interpreter "child"
+cases2/ev-concat	8.4	ok		agree	
+cases2/ev-concat	8.5	ok		agree	
+cases2/ev-concat	8.6	ok		agree	
+cases2/ev-concat	9.0	ok		agree	
+cases2/ev-concat	9.1	ok		agree	
+cases2/ev-uplevel	8.4	ok		agree	
+cases2/ev-uplevel	8.5	ok		agree	
+cases2/ev-uplevel	8.6	ok		agree	
+cases2/ev-uplevel	9.0	ok		agree	
+cases2/ev-uplevel	9.1	ok		agree	
+cases2/ev-nseval	8.4	ok		agree	
+cases2/ev-nseval	8.5	ok		agree	
+cases2/ev-nseval	8.6	ok		agree	
+cases2/ev-nseval	9.0	ok		agree	
+cases2/ev-nseval	9.1	ok		agree	
+cases2/ev-path	8.4	ok		agree	
+cases2/ev-path	8.5	ok		agree	
+cases2/ev-path	8.6	ok		agree	
+cases2/ev-path	9.0	ok		agree	
+cases2/ev-path	9.1	ok		agree	
+cases2/ev-expand	8.4	ok	3	extra	extra characters after close-brace
+cases2/ev-expand	8.5	ok		agree	
+cases2/ev-expand	8.6	ok		agree	
+cases2/ev-expand	9.0	ok		agree	
+cases2/ev-expand	9.1	ok		agree	
+cases2/ev-indirect	8.4	ok		agree	
+cases2/ev-indirect	8.5	ok		agree	
+cases2/ev-indirect	8.6	ok		agree	
+cases2/ev-indirect	9.0	ok		agree	
+cases2/ev-indirect	9.1	ok		agree	
+cases2/ev-quoted	8.4	ok		agree	
+cases2/ev-quoted	8.5	ok		agree	
+cases2/ev-quoted	8.6	ok		agree	
+cases2/ev-quoted	9.0	ok		agree	
+cases2/ev-quoted	9.1	ok		agree	
+cases2/ev-body-elsewhere	8.4	ok		agree	
+cases2/ev-body-elsewhere	8.5	ok		agree	
+cases2/ev-body-elsewhere	8.6	ok		agree	
+cases2/ev-body-elsewhere	9.0	ok		agree	
+cases2/ev-body-elsewhere	9.1	ok		agree	
+cases2/ev-timer	8.4	ok		agree	
+cases2/ev-timer	8.5	ok		agree	
+cases2/ev-timer	8.6	ok		agree	
+cases2/ev-timer	9.0	ok		agree	
+cases2/ev-timer	9.1	ok		agree	
+cases2/import-new	8.4	ok		agree	
+cases2/import-new	8.5	ok		agree	
+cases2/import-new	8.6	ok		agree	
+cases2/import-new	9.0	ok		agree	
+cases2/import-new	9.1	ok		agree	
+cases2/query-before	8.4	raises	4	agree	could not find interpreter "child"
+cases2/query-before	8.5	raises	4	agree	could not find interpreter "child"
+cases2/query-before	8.6	raises	4	agree	could not find interpreter "child"
+cases2/query-before	9.0	raises	4	agree	could not find interpreter "child"
+cases2/query-before	9.1	raises	4	agree	could not find interpreter "child"
+cases2/query-helper	8.4	ok		agree	
+cases2/query-helper	8.5	ok		agree	
+cases2/query-helper	8.6	ok		agree	
+cases2/query-helper	9.0	ok		agree	
+cases2/query-helper	9.1	ok		agree	
+cases2/query-children	8.4	ok		agree	
+cases2/query-children	8.5	ok		agree	
+cases2/query-children	8.6	ok		agree	
+cases2/query-children	9.0	ok		agree	
+cases2/query-children	9.1	ok		agree	
+cases2/query-other	8.4	raises		missed	could not find interpreter "child"
+cases2/query-other	8.5	raises		missed	could not find interpreter "child"
+cases2/query-other	8.6	raises		missed	could not find interpreter "child"
+cases2/query-other	9.0	raises		missed	could not find interpreter "child"
+cases2/query-other	9.1	raises		missed	could not find interpreter "child"
+cases2/query-dyn	8.4	ok		agree	
+cases2/query-dyn	8.5	ok		agree	
+cases2/query-dyn	8.6	ok		agree	
+cases2/query-dyn	9.0	ok		agree	
+cases2/query-dyn	9.1	ok		agree	
+cases2/query-parent	8.4	ok		agree	
+cases2/query-parent	8.5	ok		agree	
+cases2/query-parent	8.6	ok		agree	
+cases2/query-parent	9.0	ok		agree	
+cases2/query-parent	9.1	ok		agree	
+cases2/query-cond	8.4	ok		agree	
+cases2/query-cond	8.5	ok		agree	
+cases2/query-cond	8.6	ok		agree	
+cases2/query-cond	9.0	ok		agree	
+cases2/query-cond	9.1	ok		agree	
+cases2/query-while	8.4	ok		agree	
+cases2/query-while	8.5	ok		agree	
+cases2/query-while	8.6	ok		agree	
+cases2/query-while	9.0	ok		agree	
+cases2/query-while	9.1	ok		agree	
+cases2/query-guarded-delete	8.4	raises		missed	could not find interpreter "child"
+cases2/query-guarded-delete	8.5	raises		missed	could not find interpreter "child"
+cases2/query-guarded-delete	8.6	raises		missed	could not find interpreter "child"
+cases2/query-guarded-delete	9.0	raises		missed	could not find interpreter "child"
+cases2/query-guarded-delete	9.1	raises		missed	could not find interpreter "child"
+cases2/ev-two	8.4	ok		agree	
+cases2/ev-two	8.5	ok		agree	
+cases2/ev-two	8.6	ok		agree	
+cases2/ev-two	9.0	ok		agree	
+cases2/ev-two	9.1	ok		agree	
+cases2/ev-lead	8.4	ok		agree	
+cases2/ev-lead	8.5	ok		agree	
+cases2/ev-lead	8.6	ok		agree	
+cases2/ev-lead	9.0	ok		agree	
+cases2/ev-lead	9.1	ok		agree	
+cases2/ev-cmdvar	8.4	ok		agree	
+cases2/ev-cmdvar	8.5	ok		agree	
+cases2/ev-cmdvar	8.6	ok		agree	
+cases2/ev-cmdvar	9.0	ok		agree	
+cases2/ev-cmdvar	9.1	ok		agree	
+cases2/ev-noname	8.4	ok		agree	
+cases2/ev-noname	8.5	ok		agree	
+cases2/ev-noname	8.6	ok		agree	
+cases2/ev-noname	9.0	ok		agree	
+cases2/ev-noname	9.1	ok		agree	
+cases2/ev-interp	8.4	ok		agree	
+cases2/ev-interp	8.5	ok		agree	
+cases2/ev-interp	8.6	ok		agree	
+cases2/ev-interp	9.0	ok		agree	
+cases2/ev-interp	9.1	ok		agree	
+cases2/ev-interp-self	8.4	raises	2	agree	could not find interpreter "child"
+cases2/ev-interp-self	8.5	raises	2	agree	could not find interpreter "child"
+cases2/ev-interp-self	8.6	raises	2	agree	could not find interpreter "child"
+cases2/ev-interp-self	9.0	raises	2	agree	could not find interpreter "child"
+cases2/ev-interp-self	9.1	raises	2	agree	could not find interpreter "child"
+cases2/ev-list	8.4	ok		agree	
+cases2/ev-list	8.5	ok		agree	
+cases2/ev-list	8.6	ok		agree	
+cases2/ev-list	9.0	ok		agree	
+cases2/ev-list	9.1	ok		agree	
+cases2/ev-harmless	8.4	raises	3	agree	could not find interpreter "child"
+cases2/ev-harmless	8.5	raises	3	agree	could not find interpreter "child"
+cases2/ev-harmless	8.6	raises	3	agree	could not find interpreter "child"
+cases2/ev-harmless	9.0	raises	3	agree	could not find interpreter "child"
+cases2/ev-harmless	9.1	raises	3	agree	could not find interpreter "child"
+cases2/ev-splat	8.4	ok	3	extra	extra characters after close-brace
+cases2/ev-splat	8.5	ok		agree	
+cases2/ev-splat	8.6	ok		agree	
+cases2/ev-splat	9.0	ok		agree	
+cases2/ev-splat	9.1	ok		agree	
+cases3/src	8.4	ok		agree	
+cases3/src	8.5	ok		agree	
+cases3/src	8.6	ok		agree	
+cases3/src	9.0	ok		agree	
+cases3/src	9.1	ok		agree	
+cases3/fe-proc	8.4	ok		agree	
+cases3/fe-proc	8.5	ok		agree	
+cases3/fe-proc	8.6	ok		agree	
+cases3/fe-proc	9.0	ok		agree	
+cases3/fe-proc	9.1	ok		agree	
+cases3/mock	8.4	ok		agree	
+cases3/mock	8.5	ok		agree	
+cases3/mock	8.6	ok		agree	
+cases3/mock	9.0	ok		agree	
+cases3/mock	9.1	ok		agree	
+cases3/interp-self	8.4	ok		agree	
+cases3/interp-self	8.5	ok		agree	
+cases3/interp-self	8.6	ok		agree	
+cases3/interp-self	9.0	ok		agree	
+cases3/interp-self	9.1	ok		agree	
+cases3/ev-proc	8.4	ok		agree	
+cases3/ev-proc	8.5	ok		agree	
+cases3/ev-proc	8.6	ok		agree	
+cases3/ev-proc	9.0	ok		agree	
+cases3/ev-proc	9.1	ok		agree	
+cases3/ev-proc2	8.4	ok		agree	
+cases3/ev-proc2	8.5	ok		agree	
+cases3/ev-proc2	8.6	ok		agree	
+cases3/ev-proc2	9.0	ok		agree	
+cases3/ev-proc2	9.1	ok		agree	
+cases3/nspath	8.4	ok		agree	bad option "path": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+cases3/nspath	8.5	ok		agree	
+cases3/nspath	8.6	ok		agree	
+cases3/nspath	9.0	ok		agree	
+cases3/nspath	9.1	ok		agree	
+cases3/nspath2	8.4	ok		agree	bad option "path": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+cases3/nspath2	8.5	ok		agree	
+cases3/nspath2	8.6	ok		agree	
+cases3/nspath2	9.0	ok		agree	
+cases3/nspath2	9.1	ok		agree	
+cases3/alias	8.4	ok		agree	
+cases3/alias	8.5	ok		agree	
+cases3/alias	8.6	ok		agree	
+cases3/alias	9.0	ok		agree	
+cases3/alias	9.1	ok		agree	
+cases3/alias-new	8.4	ok		agree	
+cases3/alias-new	8.5	ok		agree	
+cases3/alias-new	8.6	ok		agree	
+cases3/alias-new	9.0	ok		agree	
+cases3/alias-new	9.1	ok		agree	
+cases3/alias-outer	8.4	ok		agree	
+cases3/alias-outer	8.5	ok		agree	
+cases3/alias-outer	8.6	ok		agree	
+cases3/alias-outer	9.0	ok		agree	
+cases3/alias-outer	9.1	ok		agree	
+cases3/trace	8.4	ok		agree	
+cases3/trace	8.5	ok		agree	
+cases3/trace	8.6	ok		agree	
+cases3/trace	9.0	ok		agree	
+cases3/trace	9.1	ok		agree	
+cases3/trace-new	8.4	ok		agree	
+cases3/trace-new	8.5	ok		agree	
+cases3/trace-new	8.6	ok		agree	
+cases3/trace-new	9.0	ok		agree	
+cases3/trace-new	9.1	ok		agree	
+cases3/trace-outer	8.4	ok		agree	
+cases3/trace-outer	8.5	ok		agree	
+cases3/trace-outer	8.6	ok		agree	
+cases3/trace-outer	9.0	ok		agree	
+cases3/trace-outer	9.1	ok		agree	
+cases3/trace-exec	8.4	ok		agree	interpreter named "child" already exists, cannot create
+cases3/trace-exec	8.5	ok		agree	interpreter named "child" already exists, cannot create
+cases3/trace-exec	8.6	ok		agree	interpreter named "child" already exists, cannot create
+cases3/trace-exec	9.0	ok		agree	interpreter named "child" already exists, cannot create
+cases3/trace-exec	9.1	ok		agree	interpreter named "child" already exists, cannot create
+cases3/trace-old	8.4	ok		agree	
+cases3/trace-old	8.5	ok		agree	
+cases3/trace-old	8.6	ok		agree	
+cases3/trace-old	9.0	ok		agree	bad option "variable": must be add, info, or remove
+cases3/trace-old	9.1	ok		agree	bad option "variable": must be add, info, or remove
+cases3/infocmd	8.4	raises		missed	could not find interpreter "child"
+cases3/infocmd	8.5	raises		missed	could not find interpreter "child"
+cases3/infocmd	8.6	raises		missed	could not find interpreter "child"
+cases3/infocmd	9.0	raises		missed	could not find interpreter "child"
+cases3/infocmd	9.1	raises		missed	could not find interpreter "child"
+cases3/infocmd2	8.4	ok		agree	
+cases3/infocmd2	8.5	ok		agree	
+cases3/infocmd2	8.6	ok		agree	
+cases3/infocmd2	9.0	ok		agree	
+cases3/infocmd2	9.1	ok		agree	
+cases3/nswhich	8.4	ok		agree	
+cases3/nswhich	8.5	ok		agree	
+cases3/nswhich	8.6	ok		agree	
+cases3/nswhich	9.0	ok		agree	
+cases3/nswhich	9.1	ok		agree	
+cases3/issafe	8.4	ok		agree	
+cases3/issafe	8.5	ok		agree	
+cases3/issafe	8.6	ok		agree	
+cases3/issafe	9.0	ok		agree	
+cases3/issafe	9.1	ok		agree	
+cases3/probe	8.4	ok		agree	
+cases3/probe	8.5	ok		agree	
+cases3/probe	8.6	ok		agree	
+cases3/probe	9.0	ok		agree	
+cases3/probe	9.1	ok		agree	
+cases3/probe2	8.4	ok		agree	
+cases3/probe2	8.5	ok		agree	
+cases3/probe2	8.6	ok		agree	
+cases3/probe2	9.0	ok		agree	
+cases3/probe2	9.1	ok		agree	
+cases3/infoall	8.4	ok		agree	syntax error in expression ""child" in [info commands]": extra tokens at end of expression
+cases3/infoall	8.5	ok		agree	
+cases3/infoall	8.6	ok		agree	
+cases3/infoall	9.0	ok		agree	
+cases3/infoall	9.1	ok		agree	
+cases3/infoglob	8.4	ok		agree	
+cases3/infoglob	8.5	ok		agree	
+cases3/infoglob	8.6	ok		agree	
+cases3/infoglob	9.0	ok		agree	
+cases3/infoglob	9.1	ok		agree	
+cases3/quoted	8.4	ok		agree	
+cases3/quoted	8.5	ok		agree	
+cases3/quoted	8.6	ok		agree	
+cases3/quoted	9.0	ok		agree	
+cases3/quoted	9.1	ok		agree	
+cases3/subst	8.4	ok		agree	
+cases3/subst	8.5	ok		agree	
+cases3/subst	8.6	ok		agree	
+cases3/subst	9.0	ok		agree	
+cases3/subst	9.1	ok		agree	
+cases3/idle	8.4	ok		agree	
+cases3/idle	8.5	ok		agree	
+cases3/idle	8.6	ok		agree	
+cases3/idle	9.0	ok		agree	
+cases3/idle	9.1	ok		agree	
+cases3/uplq	8.4	ok		agree	
+cases3/uplq	8.5	ok		agree	
+cases3/uplq	8.6	ok		agree	
+cases3/uplq	9.0	ok		agree	
+cases3/uplq	9.1	ok		agree	
+cases3/safe	8.4	ok		agree	
+cases3/safe	8.5	ok		agree	
+cases3/safe	8.6	ok		agree	
+cases3/safe	9.0	ok		agree	
+cases3/safe	9.1	ok		agree	
+cases3/exprv	8.4	ok		agree	
+cases3/exprv	8.5	ok		agree	
+cases3/exprv	8.6	ok		agree	
+cases3/exprv	9.0	ok		agree	
+cases3/exprv	9.1	ok		agree	
+cases3/try-h	8.4	ok		agree	
+cases3/try-h	8.5	ok		agree	
+cases3/try-h	8.6	ok		agree	
+cases3/try-h	9.0	ok		agree	
+cases3/try-h	9.1	ok		agree	
+cases3/flag	8.4	raises		missed	could not find interpreter "child"
+cases3/flag	8.5	raises		missed	could not find interpreter "child"
+cases3/flag	8.6	raises		missed	could not find interpreter "child"
+cases3/flag	9.0	raises		missed	could not find interpreter "child"
+cases3/flag	9.1	raises		missed	could not find interpreter "child"
+cases3/flag2	8.4	ok		agree	
+cases3/flag2	8.5	ok		agree	
+cases3/flag2	8.6	ok		agree	
+cases3/flag2	9.0	ok		agree	
+cases3/flag2	9.1	ok		agree	
+cases3/flag-body	8.4	ok		agree	
+cases3/flag-body	8.5	ok		agree	
+cases3/flag-body	8.6	ok		agree	
+cases3/flag-body	9.0	ok		agree	
+cases3/flag-body	9.1	ok		agree	
+cases3/catch-ret	8.4	ok		agree	
+cases3/catch-ret	8.5	ok		agree	
+cases3/catch-ret	8.6	ok		agree	
+cases3/catch-ret	9.0	ok		agree	
+cases3/catch-ret	9.1	ok		agree	
+cases3/lost	8.4	raises	4	agree	could not find interpreter "missing"
+cases3/lost	8.5	raises	4	agree	could not find interpreter "missing"
+cases3/lost	8.6	raises	4	agree	could not find interpreter "missing"
+cases3/lost	9.0	raises	4	agree	could not find interpreter "missing"
+cases3/lost	9.1	raises	4	agree	could not find interpreter "missing"
+cases3/plain	8.4	raises	5	agree	could not find interpreter "child"
+cases3/plain	8.5	raises	5	agree	could not find interpreter "child"
+cases3/plain	8.6	raises	5	agree	could not find interpreter "child"
+cases3/plain	9.0	raises	5	agree	could not find interpreter "child"
+cases3/plain	9.1	raises	5	agree	could not find interpreter "child"
+cases3/many	8.4	raises	6	agree	could not find interpreter "child"
+cases3/many	8.5	raises	6	agree	could not find interpreter "child"
+cases3/many	8.6	raises	6	agree	could not find interpreter "child"
+cases3/many	9.0	raises	6	agree	could not find interpreter "child"
+cases3/many	9.1	raises	6	agree	could not find interpreter "child"
+cases3/comment	8.4	raises	6	agree	could not find interpreter "child"
+cases3/comment	8.5	raises	6	agree	could not find interpreter "child"
+cases3/comment	8.6	raises	6	agree	could not find interpreter "child"
+cases3/comment	9.0	raises	6	agree	could not find interpreter "child"
+cases3/comment	9.1	raises	6	agree	could not find interpreter "child"
+cases3/body-plain	8.4	raises	4	agree	could not find interpreter "child"
+cases3/body-plain	8.5	raises	4	agree	could not find interpreter "child"
+cases3/body-plain	8.6	raises	4	agree	could not find interpreter "child"
+cases3/body-plain	9.0	raises	4	agree	could not find interpreter "child"
+cases3/body-plain	9.1	raises	4	agree	could not find interpreter "child"
+cases4/rename-over	8.4	ok		agree	
+cases4/rename-over	8.5	ok		agree	
+cases4/rename-over	8.6	ok		agree	
+cases4/rename-over	9.0	ok		agree	
+cases4/rename-over	9.1	ok		agree	
+cases4/tr-enter	8.4	ok		agree	
+cases4/tr-enter	8.5	ok		agree	
+cases4/tr-enter	8.6	ok		agree	
+cases4/tr-enter	9.0	ok		agree	
+cases4/tr-enter	9.1	ok		agree	
+cases4/oo-over	8.4	ok		agree	invalid command name "oo::class"
+cases4/oo-over	8.5	ok		agree	invalid command name "oo::class"
+cases4/oo-over	8.6	ok		agree	
+cases4/oo-over	9.0	ok		agree	
+cases4/oo-over	9.1	ok		agree	
+cases4/nsproc	8.4	ok		agree	
+cases4/nsproc	8.5	ok		agree	
+cases4/nsproc	8.6	ok		agree	
+cases4/nsproc	9.0	ok		agree	
+cases4/nsproc	9.1	ok		agree	
+cases4/cond-proc	8.4	ok		agree	
+cases4/cond-proc	8.5	ok		agree	
+cases4/cond-proc	8.6	ok		agree	
+cases4/cond-proc	9.0	ok		agree	
+cases4/cond-proc	9.1	ok		agree	
+cases4/apply-proc	8.4	ok		agree	invalid command name "apply"
+cases4/apply-proc	8.5	ok		agree	
+cases4/apply-proc	8.6	ok		agree	
+cases4/apply-proc	9.0	ok		agree	
+cases4/apply-proc	9.1	ok		agree	
+cases4/after-proc	8.4	ok		agree	
+cases4/after-proc	8.5	ok		agree	
+cases4/after-proc	8.6	ok		agree	
+cases4/after-proc	9.0	ok		agree	
+cases4/after-proc	9.1	ok		agree	
+cases4/unk	8.4	raises	5	agree	could not find interpreter "child"
+cases4/unk	8.5	raises	5	agree	could not find interpreter "child"
+cases4/unk	8.6	raises	5	agree	could not find interpreter "child"
+cases4/unk	9.0	raises	5	agree	could not find interpreter "child"
+cases4/unk	9.1	raises	5	agree	could not find interpreter "child"
+cases4/unk2	8.4	ok		agree	
+cases4/unk2	8.5	ok		agree	
+cases4/unk2	8.6	ok		agree	
+cases4/unk2	9.0	ok		agree	
+cases4/unk2	9.1	ok		agree	
+cases4/lm	8.4	ok		agree	invalid command name "lmap"
+cases4/lm	8.5	ok		agree	invalid command name "lmap"
+cases4/lm	8.6	ok		agree	
+cases4/lm	9.0	ok		agree	
+cases4/lm	9.1	ok		agree	
+cases4/dictfor	8.4	ok		agree	invalid command name "dict"
+cases4/dictfor	8.5	ok		agree	
+cases4/dictfor	8.6	ok		agree	
+cases4/dictfor	9.0	ok		agree	
+cases4/dictfor	9.1	ok		agree	
+cases4/swq	8.4	ok		agree	
+cases4/swq	8.5	ok		agree	
+cases4/swq	8.6	ok		agree	
+cases4/swq	9.0	ok		agree	
+cases4/swq	9.1	ok		agree	
+cases4/nsq	8.4	ok		agree	
+cases4/nsq	8.5	ok		agree	
+cases4/nsq	8.6	ok		agree	
+cases4/nsq	9.0	ok		agree	
+cases4/nsq	9.1	ok		agree	
+cases4/upvar	8.4	ok		agree	
+cases4/upvar	8.5	ok		agree	
+cases4/upvar	8.6	ok		agree	
+cases4/upvar	9.0	ok		agree	
+cases4/upvar	9.1	ok		agree	
+cases4/esc	8.4	raises		missed	could not find interpreter "child"
+cases4/esc	8.5	raises		missed	could not find interpreter "child"
+cases4/esc	8.6	ok		agree	
+cases4/esc	9.0	ok		agree	
+cases4/esc	9.1	ok		agree	
+cases4/fmt	8.4	ok		agree	
+cases4/fmt	8.5	ok		agree	
+cases4/fmt	8.6	ok		agree	
+cases4/fmt	9.0	ok		agree	
+cases4/fmt	9.1	ok		agree	
+cases4/fmt2	8.4	ok		agree	bad option "reverse": must be bytelength, compare, equal, first, index, is, last, length, map, match, range, repeat, replace, tolower, toupper, totitle, trim, trimleft, trimright, wordend, or wordstart
+cases4/fmt2	8.5	ok		agree	
+cases4/fmt2	8.6	ok		agree	
+cases4/fmt2	9.0	ok		agree	
+cases4/fmt2	9.1	ok		agree	
+cases4/oo-ctor	8.4	ok		agree	invalid command name "oo::class"
+cases4/oo-ctor	8.5	ok		agree	invalid command name "oo::class"
+cases4/oo-ctor	8.6	ok		agree	
+cases4/oo-ctor	9.0	ok		agree	
+cases4/oo-ctor	9.1	ok		agree	
+cases4/oo-dtor	8.4	ok		agree	invalid command name "oo::class"
+cases4/oo-dtor	8.5	ok		agree	invalid command name "oo::class"
+cases4/oo-dtor	8.6	ok		agree	
+cases4/oo-dtor	9.0	ok		agree	
+cases4/oo-dtor	9.1	ok		agree	
+cases4/enslv	8.4	ok		agree	
+cases4/enslv	8.5	ok		agree	
+cases4/enslv	8.6	ok		agree	
+cases4/enslv	9.0	ok		agree	
+cases4/enslv	9.1	ok		agree	
+cases4/ilimit	8.4	raises	6	agree	could not find interpreter "child"
+cases4/ilimit	8.5	raises	6	agree	could not find interpreter "child"
+cases4/ilimit	8.6	raises	6	agree	could not find interpreter "child"
+cases4/ilimit	9.0	raises	6	agree	could not find interpreter "child"
+cases4/ilimit	9.1	raises	6	agree	could not find interpreter "child"
+cases4/ns-same	8.4	raises	5	agree	could not find interpreter "child"
+cases4/ns-same	8.5	raises	5	agree	could not find interpreter "child"
+cases4/ns-same	8.6	raises	5	agree	could not find interpreter "child"
+cases4/ns-same	9.0	raises	5	agree	could not find interpreter "child"
+cases4/ns-same	9.1	raises	5	agree	could not find interpreter "child"
+cases4/var-tr-local	8.4	ok		agree	
+cases4/var-tr-local	8.5	ok		agree	
+cases4/var-tr-local	8.6	ok		agree	
+cases4/var-tr-local	9.0	ok		agree	
+cases4/var-tr-local	9.1	ok		agree	
+cases4/unset-tr	8.4	ok		agree	
+cases4/unset-tr	8.5	ok		agree	
+cases4/unset-tr	8.6	ok		agree	
+cases4/unset-tr	9.0	ok		agree	
+cases4/unset-tr	9.1	ok		agree	
+cases4/ret-tr	8.4	ok		agree	interpreter named "child" already exists, cannot create
+cases4/ret-tr	8.5	ok		agree	interpreter named "child" already exists, cannot create
+cases4/ret-tr	8.6	ok		agree	interpreter named "child" already exists, cannot create
+cases4/ret-tr	9.0	ok		agree	interpreter named "child" already exists, cannot create
+cases4/ret-tr	9.1	ok		agree	interpreter named "child" already exists, cannot create
+cases4/args-cb	8.4	ok		agree	
+cases4/args-cb	8.5	ok		agree	
+cases4/args-cb	8.6	ok		agree	
+cases4/args-cb	9.0	ok		agree	
+cases4/args-cb	9.1	ok		agree	
+cases4/eval-order	8.4	ok		agree	
+cases4/eval-order	8.5	ok		agree	
+cases4/eval-order	8.6	ok		agree	
+cases4/eval-order	9.0	ok		agree	
+cases4/eval-order	9.1	ok		agree	
+cases4/same-line	8.4	raises	3	agree	could not find interpreter "child"
+cases4/same-line	8.5	raises	3	agree	could not find interpreter "child"
+cases4/same-line	8.6	raises	3	agree	could not find interpreter "child"
+cases4/same-line	9.0	raises	3	agree	could not find interpreter "child"
+cases4/same-line	9.1	raises	3	agree	could not find interpreter "child"
+cases4/child-rm	8.4	raises		missed	could not find interpreter "child"
+cases4/child-rm	8.5	raises		missed	could not find interpreter "child"
+cases4/child-rm	8.6	raises		missed	could not find interpreter "child"
+cases4/child-rm	9.0	raises		missed	could not find interpreter "child"
+cases4/child-rm	9.1	raises		missed	could not find interpreter "child"
+cases4/case-lists	8.4	ok		agree	
+cases4/case-lists	8.5	ok		agree	
+cases4/case-lists	8.6	ok		agree	
+cases4/case-lists	9.0	ok		agree	
+cases4/case-lists	9.1	ok		agree	
