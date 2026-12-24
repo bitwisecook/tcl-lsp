@@ -11,3 +11,6 @@ traced_read_miss
 # tcl_precision: the WASM runtime prints every double at the release's default
 # precision, and its foreach reads the list's string without converting it.
 double_string_reread_precision
+# Dict bodies and alias calls: the WASM runtime keeps the original `dict map` key and lacks
+# the dict body frames and the alias in usage errors (#3519).
+dict_body_and_alias_frames
