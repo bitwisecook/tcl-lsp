@@ -271,6 +271,10 @@ pub(crate) fn fold_split(args: &[&str]) -> Option<String> {
         [s, c] => (*s, *c),
         _ => return None,
     };
+    // An empty string has no pieces, not one empty piece.
+    if s.is_empty() {
+        return Some(String::new());
+    }
     let pieces: Vec<String> = if chars.is_empty() {
         // Split on every character.
         s.chars().map(|c| c.to_string()).collect()
@@ -698,6 +702,8 @@ mod tests {
         // the default split set includes `\r`. `split "a\r\nb"`
         // → tclsh `a {} b` (empty element between \r and \n).
         assert_eq!(fold_split(&["a\r\nb"]).as_deref(), Some("a {} b"));
+        assert_eq!(fold_split(&["", ","]).as_deref(), Some(""));
+        assert_eq!(fold_split(&["", ""]).as_deref(), Some(""));
         assert_eq!(fold_split(&["a b\tc"]).as_deref(), Some("a b c"));
         assert_eq!(fold_lrepeat(&["3", "x"]).as_deref(), Some("x x x"));
         assert_eq!(fold_lrepeat(&["2", "a", "b"]).as_deref(), Some("a b a b"));

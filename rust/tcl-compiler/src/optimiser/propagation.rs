@@ -3402,14 +3402,16 @@ pub(super) fn sccp_constants_for(fu: &FunctionUnit) -> std::collections::HashMap
     without_early_reads(constants, fu)
 }
 
-/// `constants` but for each variable a read may find before it is set.
+/// `constants` but for each variable a read may find before it is set. A
+/// parameter that every call gives one value is set at entry.
 fn without_early_reads(
     mut constants: std::collections::HashMap<String, String>,
     fu: &FunctionUnit,
 ) -> std::collections::HashMap<String, String> {
-    for (symbol, version) in super::helpers::expr_simplify::read_without_a_value(fu) {
-        if version == 0 {
-            constants.remove(fu.ssa.var_name(symbol));
+    for key in super::helpers::expr_simplify::read_without_a_value(fu) {
+        let given = matches!(fu.sccp.values.get(&key), Some(LatticeValue::Const(_)));
+        if key.1 == 0 && !given {
+            constants.remove(fu.ssa.var_name(key.0));
         }
     }
     constants
