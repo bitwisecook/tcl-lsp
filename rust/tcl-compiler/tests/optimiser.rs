@@ -389,6 +389,7 @@ fn instcombine_reassociation_and_identity_annihilator() {
     // `x ** 1` returns `x` as it is spelt (`0x10`), so only a computed one drops.
     assert!(optimised(&int_x("set v [expr {$x ** 1}]"), TCL).contains("$x ** 1"));
     assert!(opt_fires(&int_x("set v [expr {-$x ** 1}]"), TCL, "O110"));
+    assert!(optimised(&int_x("set v [expr {abs($x) ** 1}]"), TCL).contains("abs($x) ** 1"));
     assert!(opt_fires(&int_x("set v [expr {$x << 0}]"), TCL, "O110"));
     assert!(opt_fires(&int_x("set v [expr {$x >> 0}]"), TCL, "O110"));
     assert!(optimised(&int_x("set v [expr {$x & 0}]"), TCL).contains("set v 0"));
