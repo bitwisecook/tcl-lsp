@@ -111,7 +111,8 @@ lattice memos.
    `durability` / `<field>_durability` call.
 2. Anything that interns one of the seven per-revision keys runs inside a tracked
    query. `memoised_compilation_unit` is `pub(crate)` for this reason; the
-   sanctioned entry point is the tracked `compilation_unit` query.
+   sanctioned entry point is `compilation_unit`, which reads the tracked
+   `built_compilation_unit` query.
 3. A new interned struct whose key contains per-revision content joins the
    table above, the crate documentation, and `PER_REVISION_INTERNED` in
    `rust/tcl-lsp-db/tests/interned_gc.rs`.
