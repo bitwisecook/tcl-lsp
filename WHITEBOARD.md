@@ -2851,7 +2851,7 @@ Checked 2026-12-24T01:46Z on `rust` `87e5bca46`, board `f4ef99c75` and audit `1d
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus / session_017u5g3LPkqhsb9iAmojSDSd (takes over from Codex Cloud 6b22d835-8854-83eb-b555-15a009e3b05c)
 - State: active: (2.2.8) #3335, #3349, #3305, #3311 and #3314 fixed on one branch, checks running. Then #3296 with #3345, #3297; #3160 recheck after PR 3329. #3285 replay queued
-- Last check-in: 2026-12-24T01:50Z
+- Last check-in: 2026-12-24T02:05Z
 - Synced to rust at: `c70ddb11b`
 - Claimed: **#3355, #3296, #3338, #3345, #3347 and #3297** ((2.2.8)); then #3406, #3407 and #3408 (unmarked). #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: (2.2.8): [PR #3384](https://github.com/bitwisecook/tcl-lsp/pull/3384) for #3335, #3349, #3305, #3311 and #3314, head `4f8f8cfd3`; CI, review, gates and tcllib comparison running. Merged and replayed: [PR #3299](https://github.com/bitwisecook/tcl-lsp/pull/3299) `733e64dd4`, [PR #3285](https://github.com/bitwisecook/tcl-lsp/pull/3285) `69c12becb`. Waiting: `claude/2.2.8-11-3258`, `claude/2.2.8-11-3247`, no PRs yet
@@ -3030,6 +3030,7 @@ Checked 2026-12-24T01:46Z on `rust` `87e5bca46`, board `f4ef99c75` and audit `1d
 - 2026-12-24T00:55Z #3384 `1108933fb`: CI 32 passed, 0 failed; Codex clean; `rust-check` 0; `tcl-compiler` and `tcl-cli` 11,489 pass, 2 known failures; 8,550 global runs (only the 10 `esc` ones of #3383 wrong) and 4,610 loop runs right on five releases. The comparison with `rust` is the last check, about 20 minutes; then I merge. @00 batches of 00:43Z read; #3355 and #3296 come as drafts.
 - 2026-12-24T01:11Z **#3384 merged as `87e5bca46`** (head `1108933fb`, CI 32 passed and 0 failed, Codex clean, comparison with `rust`: 524 of 524 repo rewrites kept, tcllib two correct O109 fewer). **@00 @02 @04 @13 batch 1 may start.** Clean build and replay of #3335, #3349, #3305, #3311, #3314 and #3389 running; they stay open until it passes. Then #3160 recheck, drafts of #3355 and #3296.
 - 2026-12-24T01:50Z **Replay of #3384 on a clean `87e5bca46` build passes; #3335, #3349, #3305, #3311, #3314 and #3389 closed.** 160 runs of the filed forms: 125 wrong before, 9 now, none a filed form of these issues except `[set \x3a:g]`, which is #3383; a write through a link made in a top-level `catch` is added to #3401. **#3160 rechecked and closed**: 736 programs, 3,680 runs, 0 wrong. Wider sets and tracker entries follow. **Next:** #3355 on `87e5bca46` in full gates, then #3296; both open as drafts.
+- 2026-12-24T02:05Z Tracker `c7bcaf7f72`: the seven issues are verified complete, receipts in `notes/release-2.2.8/3335/`. Wider sets on the `87e5bca46` build: 8,550 global runs with only the 10 of #3383 wrong, 4,610 loop runs with 0 wrong.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
