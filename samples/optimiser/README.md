@@ -40,7 +40,7 @@ Idiomatic Tcl rewrites only — no code removal or restructuring:
 - `end`-relative index rewrites (O128)
 
 These suggestions improve clarity without changing the structure of the code.
-They never delete lines or introduce new variables. **4 rewrites** on the
+They never delete lines or introduce new variables. **5 rewrites** on the
 sample input.
 
 ### `standard`
@@ -72,7 +72,7 @@ Adds constant folding and pattern recognition on top of readability:
 
 Shows "this could be simpler" without deleting any code. Dead stores from
 constant propagation remain in the output — the code is simplified but not
-shortened. **22 rewrites** on the sample input.
+shortened. **23 rewrites** on the sample input.
 
 `set candidate [expr {$request_count + 1 + 2}]` is left as written: O110
 regroups a constant chain only over terms the type lattice proves integer,
@@ -154,7 +154,7 @@ switched off by the `factorial` stanza: `full` gained the folds it could not
 previously prove, and `aggressive` lost two, because work its second pass used
 to discover is now done in the first. (This figure read 42 until #1962; the committed golden
 already said 45 before that fix, so it had drifted by three independently —
-the readability, standard and full counts above were and remain correct.) It is the only profile that folds the arithmetic through:
+the readability, standard and full counts above were correct.) It is the only profile that folds the arithmetic through:
 `set half 15`, `set threshold 40`, `set colours {red green blue}`,
 `set second beta`, and the whole `set count 0; incr count; puts $count` stanza
 down to `puts 1`. Convergence is typically 3-4 iterations even for large

@@ -1268,6 +1268,31 @@ fn apply_lambda_in_command_substitution_records_its_namespace() {
     );
 }
 
+/// #3403: `array set` reads its target to check that it is no scalar. The
+/// first one has no store to read, so an array nothing reads is still unused.
+#[test]
+fn w211_sees_an_unused_array_past_the_array_set_that_makes_it() {
+    let unused = |source: &str| {
+        codes_for_dialect(source, "tcl8.6")
+            .iter()
+            .any(|code| code == "W211")
+    };
+    let made = "array set seen {}\nforeach d $l {set seen($d) .}";
+    assert!(unused(&format!("proc f {{l}} {{\n{made}\nreturn 1\n}}\n")));
+    assert!(unused(&format!(
+        "proc f {{l}} {{\nif {{$l eq {{}}}} {{return 0}}\n{made}\nreturn 1\n}}\n"
+    )));
+    assert!(!unused(&format!(
+        "proc f {{l}} {{\n{made}\nreturn [array size seen]\n}}\n"
+    )));
+    assert!(!unused(
+        "proc f {} {\nset k 1\narray set k {}\nreturn 1\n}\n"
+    ));
+    assert!(!unused(
+        "proc f {q} {\nif {$q} {set k 1}\narray set k {}\nreturn 1\n}\n"
+    ));
+}
+
 #[test]
 fn w211_deliberately_skips_destructuring_writer_outputs() {
     // Policy pin: a command-output variable the script
