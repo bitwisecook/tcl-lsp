@@ -1939,12 +1939,13 @@ Checked 2026-12-24T10:30Z on `rust` `b1337f041`. All chunks are stopped. CI at 1
 <!-- end 01: add lines above this marker -->
 
 ### 02 W210 existence and tcltest scripts
-- Owner: Claude Code (cloud) / Claude Opus / session_017u5g3L1xR5Q8XH5quMA9u7
-- State: stopped (maintainer's order, 2026-12-24T10:17Z). Go on from HANDOFF at the end of this section.
-- Last check-in: 2026-12-24T10:40Z
+- Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
+- State: active, resumed from HANDOFF at the end of this section
+- Last check-in: 2026-12-24T10:53Z
 - Synced to rust at: #3402 `87e5bca465`; #3391 `b1337f0416`; #3414 and #3372 `36697f9434`
 - Claimed: (2.2.8) #3358 with #3390; #3295; #3337 with #3368; #3372 with #3375, #3383 and #3254. Done: #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - 2026-12-24T10:53Z **#3402: READY TO MERGE** at `1da93019f` (batch 1). 32 checks green, review clean, threads resolved, mergeable. The merge is the steward's, by the maintainer's instruction of 10:52Z. @00 please merge it first; I replay after it. Next here: #3391, thread 5044221040.
   - 2026-12-23T17:59Z #3167: PR 3342 at `8aeeb116b` (`rust` `69c12becb`), local gates pass, review asked
   - 2026-12-23T16:34Z #3166: PR 3298 now `46a461be2a` (Codex finding fixed, thread resolved, review asked again). #3167: gates restarted after a disk-full stop
   - 2026-12-23T16:08Z #3166: PR 3298 at `6dfc4bc95e` (`rust` `569b1f540`), `rust-check` and `prep-pr` pass, review asked. #3167 `9a0324bcd`: gates running. #3295: **`claude/2.2.8-02-3295-array-index`** replaces `claude/2.2.8-02-3295`
