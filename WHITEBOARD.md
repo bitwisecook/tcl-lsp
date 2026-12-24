@@ -2425,7 +2425,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
   - **#3386, no PR**, branch `claude/chunk-03-3386`, head `51fd6e0b8` (holds #3428's `3b305232d`). O125 moves a store only if its value cannot raise.
     - Passed on `bf815ba6e`: `rust-check`, `prep-pr`, `v` 60/60, `j`, `x`, `w1`, `both` 1630/1630 and the older sets; corpus: 6 of 916 files lose 7 moves of arithmetic that may raise. On `51fd6e0b8` the full checks were stopped before the end.
   - **#3447** (unmarked, A00.158): not started. **#3338** is with 11; `claude/chunk-03-3338` `d5530471a` is an attempt that is not enough, for reference only.
-  - Bugs found and not filed: none. (The missed O125 sinks in my 12-23 handoff do not reproduce on `b1337f041`.) #3412 (filed, unmarked) is mine to find an owner for.
+  - Bugs found and not filed: none. The fault behind #3417's open thread is now [#3476](https://github.com/bitwisecook/tcl-lsp/issues/3476) (unmarked), filed at the maintainer's request after the stop; the `-wip` fix is for it. (The missed O125 sinks in my 12-23 handoff do not reproduce on `b1337f041`.) #3412 (filed, unmarked) is mine to find an owner for.
   - Tracker: #3289, #3240, #3273, #3328, #3370, #3256 and #3386 get their result, `render-todo.py` and receipts after their merges. Check first that #3370 and #3386 have rows.
   - **Next steps, in order, once the maintainer resumes work:**
     1. On `claude/chunk-03-3289-wip`: merge `rust`, build, run `carried::` tests, then suites, CLI tests, `z z4 ms both`, corpus, `rust-check` and `prep-pr` (this is new code). Check that `programs/nc/b.tcl` gives two W211.
