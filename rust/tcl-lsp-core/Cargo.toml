@@ -66,6 +66,7 @@ xxhash-rust = { workspace = true }
 # The runtime ARE engine, used as an oracle in the semantic-token regex tests:
 # every pattern the tokenizer sub-tokenises is confirmed to be valid ARE by the
 # same engine Tcl uses at runtime, tying the two to one source of truth.
+tcl-test-support = { path = "../tcl-test-support" }
 
 [lints]
 workspace = true
