@@ -33,14 +33,20 @@ use tcl_binding::command_binding::cfg::{BlockId, Function as CfgFunction};
 use tcl_binding::command_binding::ir::{Module, Statement, SyntheticMarker};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::is_event_activation;
+use tcl_binding::ir_helpers::{CommandWord, tokenise_command_words};
 use tcl_binding::registry_invocation::{
     InvocationMetadataContext, possible_variable_name_operands_with_metadata_context,
 };
-use tcl_lexer::Span;
+use tcl_binding::var_refs::command_subst_texts_with_config;
+use tcl_lexer::{LexerConfig, Span};
 use tcl_lowering::ssa::{SsaFunction, SsaReadReference, Symbol, ValueKey};
+use tcl_lowering::word_values::recorded_word_value;
 use tcl_names::origin::{ExecutedScriptMapping, ExecutedScriptSource};
 use tcl_names::variable::VariableCellKey;
 use tcl_registry::facts::FactView;
+use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
+use tcl_syntax::list::split_list_in;
 
 /// True when any procedure reachable from the current function (the
 /// caller named `ssa.name`) has `writes_global = true`.
@@ -207,6 +213,50 @@ fn simple_name(name: &str) -> &[u8] {
     tcl_syntax::naming::written_command_tail(root.as_bytes())
 }
 
+/// Whether the command stores through a name that its text does not give, such
+/// as `set $name 1`. An array element with a computed index still names its
+/// array. Only an expanded word or a computed subcommand hides which words are
+/// names: a computed option can only move them to the right.
+fn writes_a_computed_name(words: &[CommandWord], registry: FactView<'_>) -> bool {
+    let Some((head, arguments)) = words.split_first() else {
+        return false;
+    };
+    let Some((command, spec)) = head
+        .literal()
+        .and_then(|command| Some((command, registry.get(command)?)))
+    else {
+        return false;
+    };
+    let computed_subcommand =
+        !spec.subcommands.is_empty() && arguments.first().is_some_and(|word| word.substituted);
+    if computed_subcommand || arguments.iter().any(|word| word.expanded) {
+        return CommandRegistry::spec_may_have_arg_role(spec, ArgRole::VarWrite);
+    }
+    let supplied: Vec<_> = arguments
+        .iter()
+        .map(|word| word.literal().unwrap_or_default())
+        .collect();
+    registry
+        .arg_indices_for_role(command, &supplied, ArgRole::VarWrite)
+        .into_iter()
+        .filter_map(|index| arguments.get(index))
+        .any(|word| {
+            let name = written_name(word);
+            let array = name.split_once('(').map_or(name, |(array, _)| array);
+            word.substituted && array.contains(['$', '['])
+        })
+}
+
+fn written_name(word: &CommandWord) -> &str {
+    word.raw.strip_prefix('"').unwrap_or(&word.raw)
+}
+
+/// The text inside a braced or quoted word.
+fn quoted_content(raw: &str) -> Option<&str> {
+    let braced = raw.strip_prefix('{').and_then(|raw| raw.strip_suffix('}'));
+    braced.or_else(|| raw.strip_prefix('"')?.strip_suffix('"'))
+}
+
 /// The variable that several bodies reach by one name: a namespace variable, or
 /// one that the event handlers of a connection share. An array's members share
 /// its entry.
@@ -316,7 +366,7 @@ impl SharedStores {
                 } => {
                     self.opaque |= tokens.synthetic == Some(SyntheticMarker::DictionaryScopeEntry);
                     if tokens.has_unproved_source_binding() {
-                        self.record_mentions(source.bytes(), *span);
+                        self.record_mentions(source.bytes(), *span, registry);
                     } else {
                         self.opaque |= possible_variable_name_operands_with_metadata_context(
                             registry, metadata, tokens,
@@ -332,7 +382,7 @@ impl SharedStores {
                     (defs.as_slice(), known_value)
                 }
                 Statement::UpFrame { span, .. } | Statement::Barrier { span, .. } => {
-                    self.record_mentions(source.bytes(), *span);
+                    self.record_mentions(source.bytes(), *span, registry);
                     continue;
                 }
                 _ => continue,
@@ -351,8 +401,8 @@ impl SharedStores {
     }
 
     /// Any word in code that no analysis follows may name a variable it writes.
-    /// A `$name` there only reads, and a body analysed on its own reports itself.
-    fn record_mentions(&mut self, source: &[u8], span: Span) {
+    /// A body analysed on its own reports itself.
+    fn record_mentions(&mut self, source: &[u8], span: Span, registry: FactView<'_>) {
         let statement = span.start() as usize..span.end() as usize;
         let Some(text) = source.get(statement.clone()) else {
             self.opaque = true;
@@ -364,11 +414,55 @@ impl SharedStores {
                 text[body.start - statement.start..body.end - statement.start].fill(b' ');
             }
         }
-        let breaks = |byte: &u8| byte.is_ascii_whitespace() || b"{}[]();\"".contains(byte);
-        for word in text.split(breaks).filter(|word| !word.contains(&b'$')) {
-            let simple = tcl_syntax::naming::written_command_tail(word);
-            self.unplaced.insert(simple.to_vec());
+        match String::from_utf8(text) {
+            Ok(text) => self.record_script(&text, registry, 0),
+            Err(_) => self.opaque = true,
         }
+    }
+
+    fn record_script(&mut self, script: &str, registry: FactView<'_>, depth: u32) {
+        if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+            self.opaque = true;
+            return;
+        }
+        let config = LexerConfig::for_profile(registry.profile());
+        for words in tokenise_command_words(script, config) {
+            self.opaque |= writes_a_computed_name(&words, registry);
+            for word in &words {
+                self.record_word(word, &config);
+                if let Some(inner) = quoted_content(&word.raw) {
+                    self.record_script(inner, registry, depth + 1);
+                }
+                for inner in command_subst_texts_with_config(&word.raw, config) {
+                    self.record_script(&inner, registry, depth + 1);
+                }
+            }
+        }
+    }
+
+    /// The names `word` can give: its value, the elements of that value as a
+    /// list, and the array of an element with a computed index.
+    fn record_word(&mut self, word: &CommandWord, config: &LexerConfig) {
+        if word.substituted {
+            if let Some((array, _)) = written_name(word).split_once('(')
+                && let Some(array) = recorded_word_value(array, false, config)
+            {
+                self.record_name(&array);
+            }
+            return;
+        }
+        let Some(value) = recorded_word_value(&word.text, word.braced_literal, config) else {
+            self.opaque = true;
+            return;
+        };
+        self.record_name(&value);
+        for element in split_list_in(&value, config.escapes).into_iter().flatten() {
+            self.record_name(&element);
+        }
+    }
+
+    fn record_name(&mut self, name: &str) {
+        self.unplaced.insert(simple_name(name).to_vec());
     }
 
     /// Add what one function stores, and name the variables that changed.

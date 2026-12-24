@@ -105,11 +105,7 @@ fn inspect(pattern: &str, flags: RegexFlags) -> Option<SyntaxFacts> {
     }
     let units = NativeRegexpRecipe::for_version(VERSION)
         .pattern_units(pattern.as_bytes(), NativeCPlainChar::Signed);
-    let flags = RegexFlags {
-        z_anchor: VERSION.regex_z_anchor(),
-        ..flags
-    };
-    tcl_regex::cmd_core::AreEngine::inspect(&units, flags).ok()
+    tcl_regex::cmd_core::AreEngine::inspect(&units, flags.with_release_escapes(VERSION)).ok()
 }
 
 fn classify_regex(pattern: &str) -> Option<Component> {

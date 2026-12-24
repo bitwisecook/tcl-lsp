@@ -184,6 +184,32 @@ fn a_global_written_indirectly_is_not_called_clean() {
     }
 }
 
+/// Code that no analysis follows names its variables with Tcl's word rules.
+#[test]
+fn a_global_with_a_quoted_name_is_not_called_clean() {
+    let source = |write: &str| {
+        format!(
+            "proc p {{}} {{\n fill; eval ${{::two words}}\n}}\nproc fill {{}} {{uplevel #0 {{{write}}}}}\np\n"
+        )
+    };
+    for write in [
+        "set {two words} [gets stdin]",
+        "set two\\ words [gets stdin]",
+        "set \"two words\" [gets stdin]",
+        "foreach {{two words}} [gets stdin] {}",
+        "if {[catch {set {two words} [gets stdin]}]} return",
+        "set n [gets stdin]; set $n [gets stdin]",
+        "set n [gets stdin]; incr {*}$n",
+        "set n [gets stdin]; dict $n d k v",
+    ] {
+        let found = t100(&source(write), "tcl8.6");
+        let is_at_eval = matches!(&*found, [at] if at.starts_with("2:"));
+        assert!(is_at_eval, "{write}: {found:?}");
+    }
+    check(&source("set two [gets stdin]; set words $two"), &[]);
+    check(&source("set two [gets stdin]; regexp $two abc words"), &[]);
+}
+
 #[test]
 fn input_passed_from_a_namespace_body_reaches_the_procedure() {
     check(

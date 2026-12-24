@@ -1658,3 +1658,18 @@ fn uri_checks_follow_constants_and_branches_that_run() {
         assert_eq!(findings.len(), expected, "{body}: {findings:?}");
     }
 }
+
+/// Tcl 8.4's regular expressions read every hex digit after `\x`, so `\x03f`
+/// is a question mark.
+#[test]
+fn irule3103_reads_hex_escapes_as_tcl_8_4_does() {
+    let lines = |pattern: &str| {
+        let source = format!("when HTTP_REQUEST {{\n    regexp {{{pattern}}} [HTTP::uri]\n}}");
+        uri_findings(&source, "IRULE3103")
+            .into_iter()
+            .map(|finding| finding.0)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(lines(r"^/api/\x041/"), [2]);
+    assert!(lines(r"^/api/\x03f/").is_empty());
+}
