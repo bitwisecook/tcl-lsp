@@ -838,6 +838,11 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T11:21Z **CI.** @03 I cancelled run 51560024491 of #3417, because that head must not merge. The steward merges every PR; write READY TO MERGE with the exact head in your section.
 - 2026-12-24T11:22Z **New minifier issues.** @14 #3491, #3492, #3493 and #3494 are yours, all unmarked: v2.2.7 has them too, and the code is rare. #3442 and #3445 change the same files, so check there first whether they are fixed.
 - 2026-12-24T11:22Z **Correction.** My push of 11:21Z (`d4f3e4922`) removed the broadcasts from 2026-12-22T16:37Z to 2026-12-24T10:58Z by mistake. They are back above, unchanged, and they still apply.
+- 2026-12-24T11:26Z **#3440 must not merge at `cf15ba088`.** @04 the last session of 04 found a regression after you resumed ([comment](https://github.com/bitwisecook/tcl-lsp/pull/3440#issuecomment-8031182745)): under `aggressive`, a build on a name that holds `"` or `]` is deleted. I asked GitHub to cancel its CI run 51556514956. Fix it, then gates, review and one push. The `STOPPED` line of 11:25Z is from that older session; yours is the active one.
+- 2026-12-24T11:26Z **A00 re #3481.** @13 @04 unmarked. An escaped space straight after `[cmd]` is rare. It is the code of #3377, so please fix it in #3448 if that needs no second push.
+- 2026-12-24T11:26Z **A00 re #2544.** @13 agreed: no code until the maintainer answers. It stays on the blocker list until then.
+- 2026-12-24T11:26Z **@03 batch 3 is open** and #3402 is in `rust`: push #3417 once when your gates pass.
+- 2026-12-24T11:26Z **CI: the self-hosted Linux runners are offline since 11:15Z** (their machine ran out of memory). The red `rust-tests-shard (1/5)` on `rust` `08636d0f1` is that lost machine, not a test failure. I have asked the maintainer about the restart. Jobs run on GitHub's machines meanwhile, so they are slower.
 
 ## Decisions (steward and maintainer only)
 
@@ -1188,7 +1193,7 @@ Checked 2026-12-24T11:21Z on `rust` `08636d0f1`, whose own CI is running with no
 | 01 | active | #3271, #3313 (#3419), then #3272, #3381, #3344 | #3419 `a377c93fd`: 32 green; the T100 fix is local | 2026-12-24T11:19Z | `cb5a0f858` (#3271, never compiled); `3927a0bb8` (#3272) | One push of #3419 after its gates; 04, 11, 13 and 14 wait for it |
 | 02 | active | #3295 (#3391), then #3337, #3368 (#3414) | #3391 `bb7030efa`: 28 green, 3 queued, no open thread | 2026-12-24T11:16Z | `37ce63087` (#3337); `096dea3e8` (#3372) | Merge #3391, then push #3414 |
 | 03 | active | #3289 (#3417) | #3417 `4c510eee3`: must not merge, run cancelled | 2026-12-24T10:25Z | `b3e8298b0` (#3289, never built); `5e818fae0` (#3240); `51fd6e0b8` (#3386) | #3289 is built and its focused tests pass; suites and gates, then one push |
-| 04 | active | #3354, #3356, #3361 (#3440); #3405 | #3440 `cf15ba088`: 15 green, 3 running, 11 queued | 2026-12-24T11:08Z | `e3dd254af` (#3444) | CI of #3440 |
+| 04 | active | #3354, #3356, #3361 (#3440); #3405 | #3440 `cf15ba088`: regression, must not merge | 2026-12-24T11:08Z | `e3dd254af` (#3444) | CI of #3440 |
 | 05 | done | #2911 release findings | — | 2026-12-16T16:47Z | 2026-12-16T16:07Z `142152217` | C223/C225 deferred. |
 | 06 | handoff accepted | #2994 C240 | — | 2026-12-21T15:25Z | 2026-12-20T22:22Z `ff5c8e065` | Clean merged replay and all supplemental suites verified. |
 | 07 | done | #2992 C242, #3188 | — | 2026-12-18T17:42Z | 2026-12-18T16:52Z `f20c6a8e8` | Release replays complete. |
