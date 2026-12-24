@@ -48,7 +48,7 @@ ByteCode ::in_for, 21 instructions, 49 bytes, 4 literals, 1 variables
     (39) loadScalar1 %v0	# var "i"
     (41) push1 3	# "3"
     (43) lt
-    (44) jumpTrue1 -34	# pc 10
+    (44) jumpTrue1 -37	# pc 7
     (46) push1 1	# ""
     (48) done
 

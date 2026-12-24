@@ -60,6 +60,6 @@ ByteCode ::in_while, 40 instructions, 79 bytes, 5 literals, 2 variables
     (70) returnStk
     (71) loadScalar1 %v0	# var "x"
     (73) nop
-    (74) jumpTrue1 -69	# pc 5
+    (74) jumpTrue1 -72	# pc 2
     (76) push1 0	# ""
     (78) done
