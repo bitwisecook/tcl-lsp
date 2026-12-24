@@ -2904,6 +2904,41 @@ fn w210_guarded_test_bodies_wait_on_their_constraint_3144() {
 }
 
 #[test]
+fn w210_a_test_body_honours_every_existence_guard_3290() {
+    let guarded = |body: &str, at: Option<(u64, u64)>| {
+        let source = format!(
+            "package require tcltest\n::tcltest::test t d -body {{\n\
+             if {{$argc}} {{set x 1; set y 1; set a(k) 1}}\n{body}\n}}\n"
+        );
+        (source, at.into_iter().collect::<Vec<_>>())
+    };
+    let cases = [
+        guarded("if {[info exists a(k)]} {puts $a(k)}", None),
+        guarded("if {![info exists a(k)]} {puts no} else {puts $a(k)}", None),
+        guarded("if {![info exists a(k)]} return\nputs $a(k)", None),
+        guarded("if {[info exists x] && [info exists y]} {puts $x$y}", None),
+        guarded(
+            "if {![info exists x] || ![info exists y]} return\nputs $x$y",
+            None,
+        ),
+        guarded("if {[info exists x] && $x > 0} {puts $x}", None),
+        guarded(
+            "unset -nocomplain a\nif {[info exists a(k)]} {puts $a(k)}",
+            None,
+        ),
+        guarded("puts $a(k)", Some((4, 6))),
+        guarded("if {![info exists a(k)]} {puts $a(k)}", Some((4, 32))),
+        guarded("if {[info exists a(j)]} {puts $a(k)}", Some((4, 31))),
+        guarded(
+            "if {[info exists x] || [info exists y]} {puts $y}",
+            Some((4, 47)),
+        ),
+        guarded("if {[info exists x]} {puts hi}\nputs $x", Some((5, 6))),
+    ];
+    check_w210(&cases);
+}
+
+#[test]
 fn w210_the_root_frame_has_one_variable_for_both_spellings_3249() {
     let tests = |setup: &str| {
         format!("package require tcltest\n{setup}\n::tcltest::test t d -body {{\nputs $x\n}}\n")
