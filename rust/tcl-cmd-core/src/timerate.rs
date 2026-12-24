@@ -111,7 +111,7 @@ pub fn parse<E>(
     let max_count = number(script + 2)?.map_or(u64::MAX, |count| u64::try_from(count).unwrap_or(0));
     Ok(Request {
         calibrate,
-        overhead: overhead.filter(|&micros| micros != -1.0),
+        overhead: overhead.filter(|&micros| micros.to_bits() != (-1.0_f64).to_bits()),
         script,
         millis,
         max_count,
@@ -326,22 +326,18 @@ impl Sample {
     #[allow(clippy::cast_precision_loss)]
     fn rate(self) -> Vec<String> {
         let Self { count, micros } = self;
-        let (each, rate) = if count == 0 {
-            ("0".to_owned(), "0".to_owned())
-        } else {
-            let whole = micros / count;
-            let each = match whole {
-                1_000_000.. => whole.to_string(),
-                _ => {
-                    let digits = match whole {
-                        0..10 => 6,
-                        10..100 => 4,
-                        100..1000 => 3,
-                        1000..10_000 => 2,
-                        _ => 1,
-                    };
-                    format!("{:.digits$}", micros as f64 / count as f64)
-                }
+        let (each, rate) = if let Some(whole) = micros.checked_div(count) {
+            let digits = match whole {
+                0..10 => 6,
+                10..100 => 4,
+                100..1000 => 3,
+                1000..10_000 => 2,
+                _ => 1,
+            };
+            let each = if whole >= 1_000_000 {
+                whole.to_string()
+            } else {
+                format!("{:.digits$}", micros as f64 / count as f64)
             };
             let micros = micros.max(1);
             let rate = if count < i64::MAX as u64 / 1_000_000 {
@@ -361,6 +357,8 @@ impl Sample {
                 (count / micros * 1_000_000).to_string()
             };
             (each, rate)
+        } else {
+            ("0".to_owned(), "0".to_owned())
         };
         [&each, "\u{b5}s/#", &count.to_string(), "#", &rate, "#/sec"]
             .map(str::to_owned)
