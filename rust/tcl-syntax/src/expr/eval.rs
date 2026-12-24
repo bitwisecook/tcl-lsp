@@ -152,12 +152,11 @@ pub fn eval<O: ExprOps>(node: &ExprNode, ops: &mut O) -> Result<O::Value, O::Err
         //
         // A braced word's value is literal, so it always evaluates. An
         // unbraced one is a constant only while nothing is left for the word
-        // substitution to do; with a `${…}` or `[…]` still live the value is
-        // not known here and the evaluator must decline rather than fold the
-        // unsubstituted text. That is the same marker test the codegen side
-        // applies (`push_word_value`).
+        // substitution to do; with a `$…` (`$a($i)` keeps its own spelling,
+        // not `${…}`) or `[…]` still live the value is not known here and the
+        // evaluator must decline rather than fold the unsubstituted text.
         ExprNode::CompiledWord { text, braced } => {
-            if *braced || !(text.contains("${") || text.contains('[')) {
+            if *braced || !text.contains(['$', '[']) {
                 // The word's value, already final: nothing left to substitute.
                 ops.string(text, false)
             } else {
