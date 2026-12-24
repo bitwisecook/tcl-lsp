@@ -87,6 +87,7 @@ impl RunHazards {
             ),
             computed_writes: names.writes
                 || names.destroys
+                || store_is_unplaced(inputs, executable)
                 || callback_writes_any(inputs.cfg, trace.deferred_writes, executable),
             caller_frame: inputs.cfg.facts.caller_frame_barrier_in(executable),
         }
@@ -103,6 +104,26 @@ impl RunHazards {
         self.computed_writes |= other.computed_writes;
         self.caller_frame = self.caller_frame.union(other.caller_frame);
     }
+}
+
+/// Whether an executable statement writes a variable nothing selects there, so
+/// the write reaches one SSA does not record.
+fn store_is_unplaced(inputs: &SolveInputs<'_>, executable: &dyn Fn(&BlockId) -> bool) -> bool {
+    let Some(points) = inputs.ssa.point_contexts.as_ref() else {
+        return false;
+    };
+    let registry = inputs.trace.registry;
+    inputs
+        .cfg
+        .blocks
+        .iter()
+        .filter(|(id, _)| executable(id))
+        .flat_map(|(id, block)| block.statements.iter().enumerate().map(move |at| (*id, at)))
+        .any(|(id, (index, statement))| {
+            tcl_binding::place_bridge::def_places_at(statement, id, index, points, registry)
+                .iter()
+                .any(|place| place.kind == tcl_names::place::PlaceKind::Unknown)
+        })
 }
 
 /// Whether a callback a statement registers may write any variable, leaving

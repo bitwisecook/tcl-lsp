@@ -177,6 +177,16 @@ fn programs_found_by_a_sweep_run_alike() {
     assert_programs_run_alike(include_str!("fixtures/optimiser/found_by_sweep.txt"));
 }
 
+/// A store that a loop makes with a value it changes, one program to a line.
+#[test]
+fn stores_in_loops_keep_their_programs_alike() {
+    let programs: String = include_str!("fixtures/optimiser/loop_stores.txt")
+        .lines()
+        .flat_map(|program| ["\n=== ", program, "\n", program])
+        .collect();
+    assert_programs_run_alike(programs.trim_start());
+}
+
 /// #3256: a store goes only with the reads it feeds, so turning the rewrite of
 /// the reads off keeps it.
 #[test]
