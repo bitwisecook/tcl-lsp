@@ -196,6 +196,59 @@ fn the_word_that_names_a_handlers_variables_is_read() {
     }
 }
 
+/// An alias of an element whose index is computed reaches every element, and
+/// one made inside another command is as good as one that is not.
+#[test]
+fn an_alias_of_a_computed_element_reaches_the_array() {
+    let bodies = [
+        "upvar 0 a($i) m\nincr m\nif {[info exists a(x)]} {puts $a(x)} else {puts no}",
+        "upvar 0 a($i) m\nset m 5\nif {![info exists a(x)]} {set a(x) 0}\nputs $a(x)",
+        "set a(x) 1\nif {[catch {upvar 0 a($i) m}]} return\nset m 5\nset a(x) 7\nputs $m",
+        "time {upvar 0 a($i) m}\nset a(x) 1\nset m 5\nputs $a(x)",
+        "puts [upvar 0 a($i) m]\nset a(x) 1\nif {[info exists m]} {puts yes} else {puts no}",
+        "puts [catch {upvar 0 ::ns::$i m}]\nset m 5\nset ::ns::x 7\nputs $m",
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for body in bodies {
+            let source = format!("namespace eval ns {{}}\nproc p {{i}} {{\n{body}\n}}\np x\n");
+            rewrite_behaves_alike(&source, series, &tclsh);
+            assert_eq!(unset_reads(&source), 0, "{source}");
+        }
+    }
+}
+
+/// Another word of the command may write the variable the binding word reads,
+/// and a handler binds only the first two names of its list.
+#[test]
+fn a_binding_word_is_read_whatever_the_other_words_write() {
+    let mut programs = Vec::new();
+    for body in [
+        "set v n\nforeach $v [set v u] {}",
+        "set v n\nforeach $v {1 2} q [set v u] {}",
+        "set v n\nforeach q [set v u] $v {1 2} {}\nputs $u",
+        "foreach q [set v u] $v {1 2} {}\nputs $u",
+        "set o 5\nset v {e z}\ncatch {foreach \"$v o\" {1 2 3} {}}\nputs $o",
+    ] {
+        programs.push(("8.4", format!("{body}\nputs end\n")));
+        programs.push(("8.4", format!("proc p {{}} {{\n{body}\nputs end\n}}\np\n")));
+    }
+    for body in [
+        "set v n\ntry {error a} on error $v {} on ok [set v u] {}",
+        "set v {a b}\ndict for \"$v\" [set v {a b}] {}",
+        "set o 5\nset v {e z}\ntry {error x} on error \"$v o\" {}\nputs $o",
+        "set n 41\nset {n n n} q\ntry {error x} on error ${n n n} {}\nputs $n",
+    ] {
+        programs.push(("8.6", format!("{body}\nputs end\n")));
+        programs.push(("8.6", format!("proc p {{}} {{\n{body}\nputs end\n}}\np\n")));
+    }
+    for (since, source) in programs {
+        for (series, tclsh) in tclshs_from(since) {
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+        assert_eq!(unset_reads(&source), 0, "{source}");
+    }
+}
+
 /// #3381
 #[test]
 fn a_nested_script_may_reach_any_variable() {
@@ -232,8 +285,7 @@ fn a_computed_loop_variable_replaces_a_constant() {
     }
 }
 
-/// A name written out, or braced, is no computed name, and an element or a
-/// namespace variable is no plain local.
+/// A name written out, or braced, is no computed name.
 #[test]
 fn a_literal_name_blocks_nothing() {
     for bind in [
@@ -241,9 +293,6 @@ fn a_literal_name_blocks_nothing() {
         "foreach {$v} {1 2} {puts ${$v}}",
         "try {error a} on error m {puts $m}",
         "upvar 0 other m; incr m",
-        "upvar 0 a($v) m; set m 1",
-        "upvar 0 ::http::$v state; set state 1",
-        "upvar 0 [namespace current]::$v state; set state 1",
     ] {
         let source = format!("proc p {{v}} {{\nset n 41\n{bind}\nputs $n\n}}\n");
         assert!(opt_under(&source, "8.6").contains("puts 41"), "{source}");

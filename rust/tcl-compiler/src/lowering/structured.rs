@@ -702,7 +702,7 @@ impl Lowerer<'_> {
             if self.target.is_bytecode() && var_names.is_empty() {
                 return self.barrier(seg, "foreach with empty variable list");
             }
-            let (vars, vars_word) = super::spelled_binders(seg, i + 1, &args[i], var_names);
+            let (vars, vars_word) = super::known_binders(seg, i + 1, &args[i], var_names);
             iterators.push(ForeachIterator {
                 vars,
                 vars_word,
@@ -813,7 +813,7 @@ impl Lowerer<'_> {
         else {
             return self.barrier(seg, "foreachLine with malformed variable list");
         };
-        let (vars, vars_word) = super::spelled_binders(seg, 1, &args[0], vars);
+        let (vars, vars_word) = super::known_binders(seg, 1, &args[0], vars);
         let iterators = vec![ForeachIterator {
             vars,
             vars_word,
@@ -1038,15 +1038,10 @@ impl Lowerer<'_> {
         ) else {
             return Err("try with malformed handler variable list");
         };
-        let binder = |index: usize| {
-            let name = var_names.get(index..=index)?.to_vec();
-            let (name, _) =
-                super::spelled_binders(seg, var_list_idx + 1, &args[var_list_idx], name);
-            name.first().map(|name| normalise_var_name(name).to_owned())
-        };
-        let (var_name, options_var) = (binder(0), binder(1));
-        let vars_word =
-            super::seg_word_substitutes(seg, var_list_idx + 1).then(|| args[var_list_idx].clone());
+        let (var_names, vars_word) =
+            super::known_binders(seg, var_list_idx + 1, &args[var_list_idx], var_names);
+        let var_name = var_names.first().map(|v| normalise_var_name(v).to_owned());
+        let options_var = var_names.get(1).map(|v| normalise_var_name(v).to_owned());
         let handler_tok = arg_tokens.get(body_idx);
         // A handler whose script word is the fall-through marker shares the
         // next handler's body (like `switch`). Tcl recognises the marker by
@@ -1387,7 +1382,7 @@ impl Lowerer<'_> {
                 }
                 let body = self.lower_body_from_tok(&sub_args[2], body_tok, namespace);
 
-                let (vars, vars_word) = super::spelled_binders(seg, 2, &sub_args[0], var_names);
+                let (vars, vars_word) = super::known_binders(seg, 2, &sub_args[0], var_names);
                 Statement::Foreach {
                     span: seg.span,
                     iterators: vec![ForeachIterator {

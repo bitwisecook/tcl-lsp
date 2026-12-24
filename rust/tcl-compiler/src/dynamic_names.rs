@@ -138,7 +138,7 @@
 //!   over-broad fact kills real diagnostics just as surely as a wrong one
 //!   invents false positives.
 
-use tcl_lexer::{Lexer, LexerConfig, SourceMap, TokenType};
+use tcl_lexer::LexerConfig;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameEffectSpec, FrameLevel};
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 use tcl_syntax::naming::split_written_element_ref;
@@ -875,13 +875,15 @@ pub(crate) fn invocation_barrier(
 ///   names a proc cannot separate from its own bare locals.
 /// * [`FrameArgLayout::AliasPairs`] (`upvar`) binds a statically named local,
 ///   which stands for any variable of this frame when the level selects it and
-///   the source is computed (`upvar 0 $name x`).
+///   the source is computed (`upvar 0 $name x`). A computed element or
+///   namespace variable (`upvar 0 a($i) x`) counts too: an alias made inside a
+///   nested command is recorded nowhere else.
 fn scan_frame_effect(
     frame: FrameEffectSpec,
     args: &[&str],
     arg_braced: Option<&[bool]>,
+    global_frame: bool,
     barrier: &mut DynamicNameBarrier,
-    (global_frame, config): (bool, LexerConfig),
 ) {
     match frame.layout {
         // Every caller-frame variable `argparse` creates is named from its
@@ -918,36 +920,14 @@ fn scan_frame_effect(
             if (level.is_current_frame()
                 || (global_frame && level.is_global_frame())
                 || computed_level)
-                && pairs.iter().enumerate().step_by(2).any(|(index, source)| {
-                    let braced = arg_braced.and_then(|braced| braced.get(taken + index));
-                    braced != Some(&true) && may_name_a_local(source, global_frame, config)
+                && pairs.iter().enumerate().step_by(2).any(|(index, _)| {
+                    script_words_are_opaque(&pairs[index..=index], arg_braced, taken + index)
                 })
             {
                 *barrier = barrier.union(DynamicNameBarrier::OPAQUE_SCRIPT);
             }
         }
     }
-}
-
-/// Whether the alias source `word` may name any plain variable of the frame.
-///
-/// An element (`a($i)`) belongs to an array the word spells out. A name with a
-/// written `::` (`::http::$token`) is a namespace variable, which is no local
-/// of a procedure, and in the global frame may be one of its own.
-fn may_name_a_local(word: &str, global_frame: bool, config: LexerConfig) -> bool {
-    let base = split_written_element_ref(word).map_or(word, |(base, _)| base);
-    if !base.contains('$') && !base.contains('[') {
-        return false;
-    }
-    let source_map = SourceMap::new(base);
-    let qualified = Lexer::with_config(base, config.nested().normalized())
-        .tokenise_all()
-        .is_ok_and(|tokens| {
-            tokens.iter().any(|token| {
-                token.kind == TokenType::Esc && source_map.token_text(*token).contains("::")
-            })
-        });
-    global_frame || !qualified
 }
 
 /// Whether a script assembled from `words` is code this analysis cannot
@@ -1023,13 +1003,7 @@ fn scan_command(
         || commands.declared_frame_effect(command),
         |spec| spec.frame_effect,
     ) {
-        scan_frame_effect(
-            frame,
-            &arg_strs,
-            arg_braced,
-            barrier,
-            (commands.global_frame, at.1),
-        );
+        scan_frame_effect(frame, &arg_strs, arg_braced, commands.global_frame, barrier);
     }
     let Some(spec) = spec else {
         return;

@@ -1050,8 +1050,7 @@ pub struct TryHandler {
     /// Variable bound to the options dict, if any.
     pub options_var: Option<String>,
     /// The variable-list word when it substitutes (`on error $names …`): it
-    /// may bind any variable, and the two fields above hold only the names it
-    /// spells out.
+    /// may bind any variable, and the two fields above are `None`.
     pub vars_word: Option<String>,
     /// Handler body.
     pub body: Script,
@@ -1110,8 +1109,7 @@ pub struct ForeachIterator {
     /// Variable names assigned each iteration.
     pub vars: Vec<String>,
     /// The variable-list word when it substitutes (`foreach $names …`): it may
-    /// bind any variable, and [`Self::vars`] holds only the names it spells
-    /// out.
+    /// bind any variable, and [`Self::vars`] is empty.
     pub vars_word: Option<String>,
     /// Source text of the list argument.
     pub list_arg: String,

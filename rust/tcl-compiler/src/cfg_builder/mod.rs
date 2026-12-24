@@ -3417,8 +3417,9 @@ impl<'a> CfgBuilder<'a> {
     }
 
     /// State what the substituting `words` of a loop's or a `try`'s variable
-    /// lists and selectors read, and what they may bind, where Tcl evaluates
-    /// them: once, before the statement dispatches.
+    /// lists and selectors read, and what they may bind. Tcl evaluates them
+    /// once, before the statement dispatches; they are stated ahead of what the
+    /// other words write, so that no such write hides the store they read.
     fn push_binder_words(&mut self, stmt: &Statement, words: Vec<&str>, current: &str) {
         if words.is_empty() {
             return;
@@ -3757,6 +3758,8 @@ impl<'a> CfgBuilder<'a> {
             unreachable!();
         };
 
+        let words = iterators.iter().filter_map(|it| it.vars_word.as_deref());
+        self.push_binder_words(stmt, words.collect(), current);
         // Foreach/lmap list words substitute once, before the header binds
         // any iteration variables; the back edge only advances the iterators.
         self.push_embedded_control_effects(
@@ -3764,8 +3767,6 @@ impl<'a> CfgBuilder<'a> {
             current,
             "foreach list runs an unreadable script at the global frame",
         );
-        let words = iterators.iter().filter_map(|it| it.vars_word.as_deref());
-        self.push_binder_words(stmt, words.collect(), current);
 
         // `array for {k v} arr body` (Tcl 9.0): the body runs in the caller's
         // frame, so the analysis CFG inlines it (shared reaching-defs / const
@@ -3992,6 +3993,10 @@ impl<'a> CfgBuilder<'a> {
 
     /// Dispatch `Try` — deferred opaque or inlined.
     fn lower_try_dispatch(&mut self, stmt: &Statement, current: &str) -> String {
+        if let Statement::Try { handlers, .. } = stmt {
+            let words = handlers.iter().flat_map(TryHandler::substituted_words);
+            self.push_binder_words(stmt, words.collect(), current);
+        }
         // Header words substitute before either the generic invocation or
         // the inlined body begins, and may mutate this frame through a handler.
         self.push_embedded_control_effects(
@@ -4010,8 +4015,6 @@ impl<'a> CfgBuilder<'a> {
         else {
             unreachable!();
         };
-        let words = handlers.iter().flat_map(TryHandler::substituted_words);
-        self.push_binder_words(stmt, words.collect(), current);
 
         let defer = !self.inline_loops
             && !raw_args.is_empty()
