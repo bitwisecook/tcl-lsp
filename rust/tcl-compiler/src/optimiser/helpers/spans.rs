@@ -210,8 +210,13 @@ pub fn statement_delete_rewrite_range(
 /// opening the inner `"b"`, so O129's auto-fix replaces that truncated
 /// prefix and leaves `]c"` behind.
 #[must_use]
-pub fn full_quoted_string_span(source: &str, argv_span: Span) -> Span {
-    let Some(close) = tcl_lexer::close_quote_offset(source, argv_span.start() as usize) else {
+pub fn full_quoted_string_span(
+    source: &str,
+    argv_span: Span,
+    config: tcl_lexer::LexerConfig,
+) -> Span {
+    let Some(close) = tcl_lexer::close_quote_offset(source, argv_span.start() as usize, config)
+    else {
         return argv_span;
     };
     let Ok(end) = u32::try_from(close + 1) else {
@@ -345,7 +350,7 @@ mod tests {
         // Argv span points at just the opening `"` token (5..7
         // covering `"$`). Extension should reach the closing `"`.
         assert_eq!(
-            full_quoted_string_span(source, Span::new(5, 7)),
+            full_quoted_string_span(source, Span::new(5, 7), tcl_lexer::LexerConfig::default()),
             Span::new(5, 15),
         );
     }
@@ -355,7 +360,7 @@ mod tests {
         // `"a\"b"` — the `\"` is an escape, not the close quote.
         let source = "\"a\\\"b\"";
         assert_eq!(
-            full_quoted_string_span(source, Span::new(0, 1)),
+            full_quoted_string_span(source, Span::new(0, 1), tcl_lexer::LexerConfig::default()),
             Span::new(0, 6),
         );
     }
@@ -364,7 +369,7 @@ mod tests {
     fn full_quoted_string_span_no_open_quote_unchanged() {
         let source = "plain";
         assert_eq!(
-            full_quoted_string_span(source, Span::new(0, 3)),
+            full_quoted_string_span(source, Span::new(0, 3), tcl_lexer::LexerConfig::default()),
             Span::new(0, 3),
         );
     }
@@ -376,7 +381,8 @@ mod tests {
         // quote would make O129's auto-fix replace `"a[foo "` and leave
         // `b"]c"` behind as a stray fragment.
         let source = "set x \"a[foo \"b\"]c\"";
-        let span = full_quoted_string_span(source, Span::new(6, 8));
+        let span =
+            full_quoted_string_span(source, Span::new(6, 8), tcl_lexer::LexerConfig::default());
         assert_eq!(
             span,
             Span::new(6, u32::try_from(source.len()).unwrap()),
@@ -392,7 +398,8 @@ mod tests {
         // inner `"b"` would give O129 a truncated rewrite span and corrupt
         // otherwise valid source.
         let source = "set x \"a[\n# ] comment\nset y \"b\"\n]c\"";
-        let span = full_quoted_string_span(source, Span::new(6, 8));
+        let span =
+            full_quoted_string_span(source, Span::new(6, 8), tcl_lexer::LexerConfig::default());
         assert_eq!(
             span,
             Span::new(6, u32::try_from(source.len()).unwrap()),
@@ -407,7 +414,8 @@ mod tests {
         // closes at the final `"`; anchoring on the inner `"b"` instead made
         // O129 rewrite `set y "b"` into `set y b""b"`.
         let source = "set x \"a[\n\\\n# ] comment\nset y \"b\"\n]c\"";
-        let span = full_quoted_string_span(source, Span::new(6, 8));
+        let span =
+            full_quoted_string_span(source, Span::new(6, 8), tcl_lexer::LexerConfig::default());
         assert_eq!(
             span,
             Span::new(6, u32::try_from(source.len()).unwrap()),
@@ -421,7 +429,7 @@ mod tests {
         // rewrite anchors on a guessed offset.
         let source = "puts \"abc";
         assert_eq!(
-            full_quoted_string_span(source, Span::new(5, 7)),
+            full_quoted_string_span(source, Span::new(5, 7), tcl_lexer::LexerConfig::default()),
             Span::new(5, 7),
         );
     }

@@ -3061,6 +3061,7 @@ fn fold_static_substrings(
             style: dialect.grammar.braced_var,
             var_syntax: dialect.grammar.var_syntax,
             escapes: dialect.grammar.escapes,
+            lexer: LexerConfig::for_profile(Some(dialect)),
         };
         collect_folds_for_scope(source, cx, &mut edits, &mut fold_map);
     }
@@ -3089,6 +3090,7 @@ struct FoldContext<'a> {
     style: tcl_dialect::BracedVarStyle,
     var_syntax: tcl_dialect::VarSyntax,
     escapes: tcl_dialect::EscapeSyntax,
+    lexer: LexerConfig,
 }
 
 /// Collect static-fold edits for one function scope.
@@ -3159,7 +3161,7 @@ fn collect_folds_for_scope(
                             ) {
                                 continue;
                             }
-                            if let Some(close) = close_quote_offset(source, arg_off) {
+                            if let Some(close) = close_quote_offset(source, arg_off, cx.lexer) {
                                 edits.push((
                                     arg_off,
                                     close - arg_off + 1,
@@ -3211,7 +3213,7 @@ fn try_fold_region(
         return;
     };
     let abs_start = start + q;
-    let Some(close) = close_quote_offset(source, abs_start) else {
+    let Some(close) = close_quote_offset(source, abs_start, cx.lexer) else {
         return;
     };
     let inner = &source[abs_start + 1..close];

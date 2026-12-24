@@ -2948,7 +2948,7 @@ fn visit_string_interpolation(
     // matching close quote so the rewrite target covers the full
     // string — otherwise we leave trailing `$b $c"` garbage.
     let rewrite_span = if quoted {
-        full_quoted_string_span(ctx.source, span)
+        full_quoted_string_span(ctx.source, span, config)
     } else {
         let written = tcl_lexer::word_span_at(ctx.source, span);
         if ctx.source.get(written.as_range()) != Some(text) {
