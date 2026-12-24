@@ -83,7 +83,7 @@ pub fn build_document_with_ghosts(
         ..config
     };
     let sm = SourceMap::new(source);
-    let lexer = Lexer::with_source_map(SourceMap::new(source), config).with_ghosts(ghosts);
+    let lexer = Lexer::with_source_map(sm.clone(), config).with_ghosts(ghosts);
     let Ok((tokens, warnings)) = lexer.tokenise_all_with_warnings() else {
         return (GreenNode::document(Vec::new(), Vec::new()), Vec::new());
     };
