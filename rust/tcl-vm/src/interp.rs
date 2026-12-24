@@ -5929,17 +5929,17 @@ impl Vm {
         words.extend_from_slice(argv);
         let found = self.qualify_alias_target(&mut words[0]);
         let head = words[0].to_str();
-        let args = &words[1..];
+        let arguments = &words[1..];
         let completion = if found && !self.runtime_version().alias_usage_names_alias() {
-            self.invoke_command(&head, args)
+            self.invoke_command(&head, arguments)
         } else if found {
             let source = vec![Value::string(name)];
-            self.with_ensemble_usage(args, argv, source, target.len(), |vm| {
-                vm.invoke_command(&head, args)
+            self.with_ensemble_usage(arguments, argv, source, target.len(), |vm| {
+                vm.invoke_command(&head, arguments)
             })
         } else {
             self.push_ns(String::new());
-            let completion = self.invoke_command(&head, args);
+            let completion = self.invoke_command(&head, arguments);
             self.pop_ns();
             completion
         };
@@ -6126,11 +6126,12 @@ impl Vm {
             missing,
         } = call;
         let target = words[0].to_str();
-        let args = &words[1..];
+        let arguments = &words[1..];
         let mut completion = match usage {
-            Some(source) => self
-                .with_ensemble_usage(args, argv, source, 1, |vm| vm.invoke_command(&target, args)),
-            None => self.invoke_command(&target, args),
+            Some(source) => self.with_ensemble_usage(arguments, argv, source, 1, |vm| {
+                vm.invoke_command(&target, arguments)
+            }),
+            None => self.invoke_command(&target, arguments),
         };
         if let Some(member) = missing
             && completion.code == Code::Error
