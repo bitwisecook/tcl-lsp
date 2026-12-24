@@ -1,0 +1,31 @@
+2994 BAD C200 a nearer class in another file takes the call | [['a.tcl', 1], ['a.tcl', 3], ['a.tcl', 6]] want [('a.tcl', 1), ('a.tcl', 3)]
+2994 BAD C200 rename beside that call | 3 edits, before ('k\no\n', '') after ('k\n', 'unknown method "zz": must be create, destroy, make or new')
+2994 ok  C11 rename from `[Kid new] greet` | 3 edits, before ('b\nb\n', '') after ('b\nb\n', '')
+2994 ok  C197 rename from an inherited call | 3 edits, before ('b\nb\n', '') after ('b\nb\n', '')
+2994 BAD C32 lens and references agree | [('m', 3, 1)]
+2994 BAD C32 rename a grouped method | 2 edits, before ('hit\nhit\nhit\n', '') after ('hit\n', 'unknown method "m": must be destroy or zz')
+2994 BAD C40 rename a class a loop names | 2 edits, before ('hit\n', '') after ('', 'class1 does not refer to an object')
+2994 BAD C137 rename onto a `self method` | None
+2994 BAD C137 rename onto an objdefine method | None
+2994 ok  C200 rename `self method`, same class name elsewhere | 2 edits, before ('k\no\n', '') after ('k\no\n', '')
+2994 ok  C200 its references | [['a.tcl', 1], ['a.tcl', 3]] want [('a.tcl', 1), ('a.tcl', 3)]
+2956 BAD C219 helper at a global call | {'tcl9.0': []} want ['W123@4']
+2956 ok  C219 no helper declared | {'tcl9.0': ['W123@1']} want ['W123@1']
+2956 ok  C219 control: helper in a method | {'tcl8.6': [], 'tcl9.0': []} want []
+2993 ok  C7 the class declares `configure` itself | tclsh 'bad property "-nope": must be -p', ['W127@7']
+2993 ok  C7 a plain property class | tclsh 'bad property "-nope": must be -p', ['W127@6']
+2993 ok  C201 `mixin -append` | tclsh 'bad property "-nope": must be -p', ['W127@7']
+2993 BAD C201 `mixin -append` and an own `configure` | tclsh 'bad property "-nope": must be -p', []
+2993 ok  C201 `mixin` replaces, own `configure` | tclsh '', []
+3007 BAD C77 a rebound `if` in a namespace | [['a.tcl', 0], ['a.tcl', 3], ['a.tcl', 6]] want [('a.tcl', 0), ('a.tcl', 6)]
+3007 BAD C77 a rebound `if` in a procedure body | [['a.tcl', 0], ['a.tcl', 4], ['a.tcl', 8]] want [('a.tcl', 0), ('a.tcl', 8)]
+3007 BAD C204 `new` answered by the class object: Kid | [['a.tcl', 3], ['a.tcl', 7]] want [('a.tcl', 3)]
+3139 BAD the issue's program | {'tcl9.0': []} want ['W308@3', 'E002@4']
+3139 ok  control: good calls | {'tcl9.0': []} want []
+3139 BAD a user subclass | {'tcl9.0': []} want ['W308@4', 'E002@5']
+3139 BAD completion and hover on a subclass instance | ['destroy', 'own'] 'None'
+3224 BAD the issue's program | {'tcl8.6': [], 'tcl9.0': []} want ['W123@6']
+3224 ok  control: an overridden `destroy` | {'tcl8.6': [], 'tcl9.0': []} want []
+3224 BAD control: another live instance | {'tcl8.6': [], 'tcl9.0': []} want ['W123@6']
+3224 ok  a namespace path leads to a procedure | {'tcl8.6': ['W308@8'], 'tcl9.0': ['W308@8']} want ['W308@8']
+{2994: 7, 2956: 1, 2993: 1, 3007: 3, 3139: 3, 3224: 2} (13 of 30)

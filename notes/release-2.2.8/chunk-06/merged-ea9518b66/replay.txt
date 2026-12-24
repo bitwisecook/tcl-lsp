@@ -1,0 +1,31 @@
+2994 ok  C200 a nearer class in another file takes the call | [['a.tcl', 1], ['a.tcl', 3]] want [('a.tcl', 1), ('a.tcl', 3)]
+2994 ok  C200 rename beside that call | 2 edits, before ('k\no\n', '') after ('k\no\n', '')
+2994 ok  C11 rename from `[Kid new] greet` | 3 edits, before ('b\nb\n', '') after ('b\nb\n', '')
+2994 ok  C197 rename from an inherited call | 3 edits, before ('b\nb\n', '') after ('b\nb\n', '')
+2994 ok  C32 lens and references agree | [('m', 3, 3)]
+2994 ok  C32 rename a grouped method | 4 edits, before ('hit\nhit\nhit\n', '') after ('hit\nhit\nhit\n', '')
+2994 ok  C40 rename a class a loop names | 3 edits, before ('hit\n', '') after ('hit\n', '')
+2994 ok  C137 rename onto a `self method` | LSP error -32600: `make` is already a method of the object `C`; renaming `build` to it would replace that method
+2994 ok  C137 rename onto an objdefine method | LSP error -32600: `build` is already a method of the object `::C`; renaming `make` to it would replace that method
+2994 ok  C200 rename `self method`, same class name elsewhere | 2 edits, before ('k\no\n', '') after ('k\no\n', '')
+2994 ok  C200 its references | [['a.tcl', 1], ['a.tcl', 3]] want [('a.tcl', 1), ('a.tcl', 3)]
+2956 ok  C219 helper at a global call | {'tcl9.0': ['W123@4']} want ['W123@4']
+2956 ok  C219 no helper declared | {'tcl9.0': ['W123@1']} want ['W123@1']
+2956 ok  C219 control: helper in a method | {'tcl8.6': [], 'tcl9.0': []} want []
+2993 ok  C7 the class declares `configure` itself | tclsh 'bad property "-nope": must be -p', ['W127@7']
+2993 ok  C7 a plain property class | tclsh 'bad property "-nope": must be -p', ['W127@6']
+2993 ok  C201 `mixin -append` | tclsh 'bad property "-nope": must be -p', ['W127@7']
+2993 ok  C201 `mixin -append` and an own `configure` | tclsh 'bad property "-nope": must be -p', ['W127@8']
+2993 ok  C201 `mixin` replaces, own `configure` | tclsh '', []
+3007 ok  C77 a rebound `if` in a namespace | [['a.tcl', 0], ['a.tcl', 6]] want [('a.tcl', 0), ('a.tcl', 6)]
+3007 ok  C77 a rebound `if` in a procedure body | [['a.tcl', 0], ['a.tcl', 8]] want [('a.tcl', 0), ('a.tcl', 8)]
+3007 ok  C204 `new` answered by the class object: Kid | [['a.tcl', 3]] want [('a.tcl', 3)]
+3139 ok  the issue's program | {'tcl9.0': ['E002@4', 'W308@3']} want ['W308@3', 'E002@4']
+3139 ok  control: good calls | {'tcl9.0': []} want []
+3139 ok  a user subclass | {'tcl9.0': ['E002@5', 'W308@4']} want ['W308@4', 'E002@5']
+3139 ok  completion and hover on a subclass instance | ['allow', 'destroy', 'disallow', 'finalize', 'initialize', 'own', 'watch'] '**method** `::tcl::chan::events watch`  \nRecord the events t'
+3224 ok  the issue's program | {'tcl8.6': ['W123@6'], 'tcl9.0': ['W123@6']} want ['W123@6']
+3224 ok  control: an overridden `destroy` | {'tcl8.6': [], 'tcl9.0': []} want []
+3224 ok  control: another live instance | {'tcl8.6': ['W123@6'], 'tcl9.0': ['W123@6']} want ['W123@6']
+3224 ok  a namespace path leads to a procedure | {'tcl8.6': ['W308@8'], 'tcl9.0': ['W308@8']} want ['W308@8']
+all right (30 of 30)
