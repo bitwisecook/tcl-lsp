@@ -342,7 +342,10 @@ fn element_value(src: &[u8], e: &Elem) -> Vec<u8> {
     if e.literal {
         src[e.value.clone()].to_vec()
     } else {
-        tcl_syntax::backslash::decode_bytes(&src[e.value.clone()]).into_owned()
+        tcl_syntax::backslash::decode_value_bytes(
+            &src[e.value.clone()],
+            tcl_syntax::backslash::runtime_escapes(),
+        )
     }
 }
 

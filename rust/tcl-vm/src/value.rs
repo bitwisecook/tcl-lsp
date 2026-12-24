@@ -620,10 +620,11 @@ impl Value {
             return Ok(items);
         }
         let text = self.to_text();
-        let elems = list::split_value_list(text.as_bytes(), tcl_dialect::EscapeSyntax::default())
-            .map_err(|e| {
-            TclError::with_error_code(e.full_message(&text.to_unicode()), e.error_code())
-        })?;
+        let elems =
+            list::split_value_list(text.as_bytes(), tcl_syntax::backslash::runtime_escapes())
+                .map_err(|e| {
+                    TclError::with_error_code(e.full_message(&text.to_unicode()), e.error_code())
+                })?;
         let items = Rc::new(
             elems
                 .into_iter()

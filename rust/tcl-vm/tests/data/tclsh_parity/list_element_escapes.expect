@@ -1,0 +1,244 @@
+==== 8.4 file ====
+lindex 0 1 B
+join 0 3 a-B
+foreach 0 6 <a><B>
+lsort 0 3 B a
+lrange 0 3 a B
+list 0 3 a B
+switch 0 3 yes
+switch2 1 24 invalid command name "B"
+arrset 0 1 B
+concat 0 8 a \x4142
+linsert 0 5 z a B
+string 0 2 xD
+surr 0 5 55296
+subst 0 1 B
+lassign 0 1 B
+expr 0 1 B
+inlist 0 1 1
+==== 8.4 stdin ====
+lindex 0 1 B
+join 0 3 a-B
+foreach 0 6 <a><B>
+lsort 0 3 B a
+lrange 0 3 a B
+list 0 3 a B
+switch 0 3 yes
+switch2 1 24 invalid command name "B"
+arrset 0 1 B
+concat 0 8 a \x4142
+linsert 0 5 z a B
+string 0 2 xD
+surr 0 5 55296
+subst 0 1 B
+lassign 0 1 B
+expr 0 1 B
+inlist 0 1 1
+==== 8.5 file ====
+lindex 0 1 B
+join 0 3 a-B
+foreach 0 6 <a><B>
+lsort 0 3 B a
+lrange 0 3 a B
+list 0 3 a B
+switch 0 3 yes
+switch2 1 24 invalid command name "B"
+arrset 0 1 B
+concat 0 8 a \x4142
+linsert 0 5 z a B
+string 0 2 xD
+surr 0 5 55296
+subst 0 1 B
+lassign 0 1 B
+expr 0 1 B
+inlist 0 1 1
+dget 0 1 B
+dset 0 7 a B b 1
+dkeys 0 1 B
+dfor 0 1 B
+dmerge 0 11 a B b 1 c 1
+dsurr 0 5 55296
+dcreate 0 1 1
+inop 0 1 1
+==== 8.5 stdin ====
+lindex 0 1 B
+join 0 3 a-B
+foreach 0 6 <a><B>
+lsort 0 3 B a
+lrange 0 3 a B
+list 0 3 a B
+switch 0 3 yes
+switch2 1 24 invalid command name "B"
+arrset 0 1 B
+concat 0 8 a \x4142
+linsert 0 5 z a B
+string 0 2 xD
+surr 0 5 55296
+subst 0 1 B
+lassign 0 1 B
+expr 0 1 B
+inlist 0 1 1
+dget 0 1 B
+dset 0 7 a B b 1
+dkeys 0 1 B
+dfor 0 1 B
+dmerge 0 11 a B b 1 c 1
+dsurr 0 5 55296
+dcreate 0 1 1
+inop 0 1 1
+==== 8.6 file ====
+lindex 0 3 A42
+join 0 5 a-A42
+foreach 0 8 <a><A42>
+lsort 0 5 A42 a
+lrange 0 5 a A42
+list 0 5 a A42
+switch 0 2 no
+switch2 1 26 invalid command name "A42"
+arrset 0 3 A42
+concat 0 8 a \x4142
+linsert 0 7 z a A42
+string 0 4 xC44
+surr 0 5 55296
+subst 0 3 A42
+lassign 0 3 A42
+expr 0 3 A42
+inlist 0 2 -1
+dget 0 3 A42
+dset 0 9 a A42 b 1
+dkeys 0 3 A42
+dfor 0 3 A42
+dmerge 0 13 a A42 b 1 c 1
+dsurr 0 5 55296
+dcreate 0 1 2
+inop 0 1 0
+==== 8.6 stdin ====
+lindex 0 3 A42
+join 0 5 a-A42
+foreach 0 8 <a><A42>
+lsort 0 5 A42 a
+lrange 0 5 a A42
+list 0 5 a A42
+switch 0 2 no
+switch2 1 26 invalid command name "A42"
+arrset 0 3 A42
+concat 0 8 a \x4142
+linsert 0 7 z a A42
+string 0 4 xC44
+surr 0 5 55296
+subst 0 3 A42
+lassign 0 3 A42
+expr 0 3 A42
+inlist 0 2 -1
+dget 0 3 A42
+dset 0 9 a A42 b 1
+dkeys 0 3 A42
+dfor 0 3 A42
+dmerge 0 13 a A42 b 1 c 1
+dsurr 0 5 55296
+dcreate 0 1 2
+inop 0 1 0
+==== 9.0 file ====
+lindex 0 3 A42
+join 0 5 a-A42
+foreach 0 8 <a><A42>
+lsort 0 5 A42 a
+lrange 0 5 a A42
+list 0 5 a A42
+switch 0 2 no
+switch2 1 26 invalid command name "A42"
+arrset 0 3 A42
+concat 0 8 a \x4142
+linsert 0 7 z a A42
+string 0 4 xC44
+surr 0 5 55296
+subst 0 3 A42
+lassign 0 3 A42
+expr 0 3 A42
+inlist 0 2 -1
+dget 0 3 A42
+dset 0 9 a A42 b 1
+dkeys 0 3 A42
+dfor 0 3 A42
+dmerge 0 13 a A42 b 1 c 1
+dsurr 0 5 55296
+dcreate 0 1 2
+inop 0 1 0
+==== 9.0 stdin ====
+lindex 0 3 A42
+join 0 5 a-A42
+foreach 0 8 <a><A42>
+lsort 0 5 A42 a
+lrange 0 5 a A42
+list 0 5 a A42
+switch 0 2 no
+switch2 1 26 invalid command name "A42"
+arrset 0 3 A42
+concat 0 8 a \x4142
+linsert 0 7 z a A42
+string 0 4 xC44
+surr 0 5 55296
+subst 0 3 A42
+lassign 0 3 A42
+expr 0 3 A42
+inlist 0 2 -1
+dget 0 3 A42
+dset 0 9 a A42 b 1
+dkeys 0 3 A42
+dfor 0 3 A42
+dmerge 0 13 a A42 b 1 c 1
+dsurr 0 5 55296
+dcreate 0 1 2
+inop 0 1 0
+==== 9.1 file ====
+lindex 0 3 A42
+join 0 5 a-A42
+foreach 0 8 <a><A42>
+lsort 0 5 A42 a
+lrange 0 5 a A42
+list 0 5 a A42
+switch 0 2 no
+switch2 1 26 invalid command name "A42"
+arrset 0 3 A42
+concat 0 8 a \x4142
+linsert 0 7 z a A42
+string 0 4 xC44
+surr 0 5 55296
+subst 0 3 A42
+lassign 0 3 A42
+expr 0 3 A42
+inlist 0 2 -1
+dget 0 3 A42
+dset 0 9 a A42 b 1
+dkeys 0 3 A42
+dfor 0 3 A42
+dmerge 0 13 a A42 b 1 c 1
+dsurr 0 5 55296
+dcreate 0 1 2
+inop 0 1 0
+==== 9.1 stdin ====
+lindex 0 3 A42
+join 0 5 a-A42
+foreach 0 8 <a><A42>
+lsort 0 5 A42 a
+lrange 0 5 a A42
+list 0 5 a A42
+switch 0 2 no
+switch2 1 26 invalid command name "A42"
+arrset 0 3 A42
+concat 0 8 a \x4142
+linsert 0 7 z a A42
+string 0 4 xC44
+surr 0 5 55296
+subst 0 3 A42
+lassign 0 3 A42
+expr 0 3 A42
+inlist 0 2 -1
+dget 0 3 A42
+dset 0 9 a A42 b 1
+dkeys 0 3 A42
+dfor 0 3 A42
+dmerge 0 13 a A42 b 1 c 1
+dsurr 0 5 55296
+dcreate 0 1 2
+inop 0 1 0

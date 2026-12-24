@@ -70,6 +70,14 @@ pub fn decode_bytes_in(raw: &[u8], escapes: EscapeSyntax) -> Cow<'_, [u8]> {
     }
 }
 
+/// The escape grammar of the release this thread's runtime emulates
+/// ([`crate::number::runtime_release`]), which value text such as a list
+/// element is read with.
+#[must_use]
+pub fn runtime_escapes() -> EscapeSyntax {
+    crate::number::runtime_release().map_or_else(EscapeSyntax::default, EscapeSyntax::of_release)
+}
+
 /// Decode backslashes in value text, including isolated surrogates.
 #[must_use]
 pub fn decode_value_bytes(raw: &[u8], escapes: EscapeSyntax) -> Vec<u8> {
