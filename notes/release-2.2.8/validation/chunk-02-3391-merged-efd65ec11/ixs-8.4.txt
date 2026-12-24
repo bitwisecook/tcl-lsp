@@ -1,0 +1,12 @@
+260 programs
+before miscompiled 90
+  hosts {'ix/unset': 6, 'sq/switch': 4, 'sq/quote': 2, 'ix/orarg': 2, 'ix/expr1': 2, 'ix/expr': 3, 'ix/after': 3, 'ix/or': 3, 'ix/if1': 4, 'ix/braceq': 3, 'ix/if': 2, 'ix/and': 3, 'ix/append': 3, 'ix/incr': 2, 'ix/foreach': 1, 'ix/ternset': 2, 'ix/seta': 2, 'ix/exprq': 1, 'ix/nest': 2, 'ix/for': 1, 'ix/andarg': 1, 'ix/eval': 1, 'ix/set': 3, 'sq/if': 3, 'sq/arg': 4, 'sq/append': 3, 'ix/switch': 2, 'ix/elseif': 1, 'ix/tern': 3, 'ix/arg': 1, 'ix/incrtern': 2, 'ix/catch': 1, 'sq/list': 2, 'ix/list': 2, 'ix/mathf': 2, 'ix/quote': 2, 'ix/bracevar': 1, 'ix/sub': 2, 'ix/incrs': 1, 'sq/set': 1, 'sq/setuse': 1}
+  cmds {'unsetset': 12, 'app': 5, 'scan': 5, 'incrname': 13, 'proc': 14, 'set': 11, 'byname': 2, 'pset': 6, 'catch': 5, 'lset': 6, 'incr': 10, 'get': 1}
+after miscompiled 5
+  hosts {'ix/if': 1, 'ix/seta': 1, 'ix/incr': 1, 'ix/if1': 1, 'ix/mathf': 1}
+  cmds {'incrname': 5}
+('if', 'ix', 'incrname', 'set i 7; puts $i')
+('seta', 'ix', 'incrname', 'set i 7; puts $i')
+('incr', 'ix', 'incrname', 'set i 7; puts $i')
+('if1', 'ix', 'incrname', 'set i 7; puts $i')
+('mathf', 'ix', 'incrname', 'set i 7; puts $i')

@@ -1,0 +1,9 @@
+260 programs
+before miscompiled 67
+  hosts {'sq/if': 2, 'sq/set': 2, 'sq/switch': 3, 'ix/or': 1, 'ix/seta': 4, 'ix/tern': 1, 'ix/set': 2, 'ix/eval': 3, 'ix/after': 2, 'ix/ternret': 2, 'ix/append': 2, 'ix/incr': 5, 'ix/and': 2, 'ix/if': 1, 'sq/quote': 1, 'sq/list': 2, 'ix/catch': 1, 'ix/nest': 1, 'ix/expr': 1, 'ix/quote': 1, 'ix/orarg': 1, 'ix/mathf': 3, 'ix/switch': 1, 'ix/elseif': 2, 'sq/setuse': 2, 'ix/expr1': 1, 'sq/arg': 3, 'ix/if1': 1, 'ix/exprq': 2, 'ix/braceq': 2, 'ix/bracevar': 1, 'ix/andset': 1, 'ix/lappend': 1, 'ix/incrs': 1, 'sq/append': 1, 'ix/sub': 1, 'ix/unset': 3, 'ix/foreach': 1}
+  cmds {'proc': 5, 'byname': 5, 'unsetset': 17, 'get': 1, 'pset': 11, 'lset': 7, 'incr': 6, 'app': 4, 'incrname': 3, 'set': 3, 'scan': 3, 'catch': 2}
+after miscompiled 2
+  hosts {'ix/ternret': 2}
+  cmds {'pset': 2}
+('ternret', 'ix', 'pset', 'set i 7; puts $i')
+('ternret', 'ix', 'pset', 'puts $i')
