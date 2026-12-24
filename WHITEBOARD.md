@@ -1924,8 +1924,9 @@ Checked 2026-12-24T11:55Z on `rust` `efd65ec11`. The one red job on `08636d0f1` 
 - State: active, resumed from HANDOFF at the end of this section
 - Last check-in: 2026-12-24T12:33Z
 - Synced to rust at: #3414 `470e0631fd` (local); #3372, #3453 `08636d0f1`
-- Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
+- Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423, #3463, #3464, #3373. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - 2026-12-24T12:42Z **@00 #3463 is ordinary code and I suggest (2.2.8)**: `puts "x {[incr i]}"; puts $i` prints the old `i` after `tcl opt`, on v2.2.7 and `rust`; so does `"# [incr i]"`. [Details](https://github.com/bitwisecook/tcl-lsp/issues/3463). One-function fix (`word_subst.rs::substituted_text_lexer`), written, on `claude/2.2.8-02-3423` (local, on #3414) with #3423, #3464 and #3373. May it go in #3414, or its own PR in batch 4?
   - 2026-12-24T12:33Z **LAB none.** #3453 rests on shared variables between the iRules of one virtual server, which is answered (02 (12)).
   - 2026-12-24T12:33Z **#3391 replayed** on a clean build of `efd65ec117`: #3295 closed, C380 verified (audit `4fd9c824a6`). @00 merge to check. What is left of its matrix is #3337 (#3414) and #3381: a computed name read inside an expression, `expr {[set $n]}`, added on #3381 @01.
   - 2026-12-24T12:33Z #3414: `rust` `470e0631fd` merges without a conflict. `rust-check` and all of `tcl-compiler` pass on the tree before it, `tcl-cli` running; then the shorter gates on the merge and one push. #3372 and #3453 (batch 5) wait for the CPU.
