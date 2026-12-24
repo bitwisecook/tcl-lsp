@@ -2175,8 +2175,7 @@ impl Analyser {
         let key = args
             .get(1)
             .filter(|path| !crate::naming::is_dynamic_word(path))
-            .map(|path| self.qualified_interp_key(path))
-            .unwrap_or_default();
+            .map_or_else(String::new, |path| self.qualified_interp_key(path));
         let at = arg_tokens.first().map_or(0, |tok| tok.span.start());
         let in_body = self.scope_path_in_proc_body(scope_path);
         self.record_interp_event(key, at, in_body, InterpEventKind::Query);
