@@ -21,8 +21,8 @@
 use super::regexp_command::{ByteOptionArguments, OptionArguments, slice_match};
 use super::{
     AnalysisMatch, Common, NO_MATCH, PrecisionDecline, RegMatch, RegexEngine, RegexError,
-    RegexFailure, RegexpPrecision, RegsubResult, Run, decode_utf8, resolve_start_checked,
-    wrong_args,
+    RegexFailure, RegexpPrecision, RegsubResult, Run, SearchFrom, decode_utf8, notbol_at,
+    resolve_start_checked, wrong_args,
 };
 use crate::index::NativeIndexOps;
 use crate::prefix::OptionTable;
@@ -511,9 +511,10 @@ where
     let mut result: Vec<u8> = Vec::new();
     let mut count: i64 = 0;
 
+    let start = offset;
     while offset <= char_len {
-        let notbol = offset > 0 && cps[offset - 1] != i32::from(b'\n');
-        let answer = run.exec::<E>(&re, &cps, offset, notbol);
+        let from = SearchFrom::resumed(&cps, start, offset, version, |at| notbol_at(&cps, at));
+        let answer = run.exec::<E>(&re, &cps, from);
         if let RegexpPrecision::Declined(decline) = answer {
             // A search cut short is not a no-match: the unsubstituted text
             // would claim nothing matched.

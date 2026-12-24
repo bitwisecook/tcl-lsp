@@ -1,9 +1,5 @@
 # Candidate private-state test bodies; review, not automatic deletion.
 # crate	module	bodies	private-field-sites	internal-item-sites	private-method-sites
-bigip-report-gen-rust	rust/bigip-report-gen/rust/src/apm.rs::tests	3	1	0	3
-bigip-report-gen-rust	rust/bigip-report-gen/rust/src/forensics.rs::tests	3	0	0	3
-bigip-report-gen-rust	rust/bigip-report-gen/rust/src/model/config_diagnostic_tests.rs	2	0	0	2
-bigip-report-gen-rust	rust/bigip-report-gen/rust/src/security.rs::tests	1	0	0	1
 bpf-tcl-ir	rust/bpf-tcl-ir/src/capability.rs::original_operand_tests	1	0	2	0
 bpf-tcl-ir	rust/bpf-tcl-ir/src/deploy.rs::original_operand_tests	1	0	2	0
 bpf-tcl-ir	rust/bpf-tcl-ir/src/frontend.rs	1	0	0	1
@@ -14,9 +10,6 @@ bpf-tcl-ir	rust/bpf-tcl-ir/src/ringbuf.rs::tests	2	0	0	5
 bpf-tcl-ir	rust/bpf-tcl-ir/src/semantic_bridge.rs::tests	3	0	0	5
 bpf-tcl-ir	rust/bpf-tcl-ir/src/source.rs::tests	5	3	0	30
 bpf-tcl-ir	rust/bpf-tcl-ir/src/source/phase.rs::tests	6	4	18	23
-f5-cli	rust/f5-cli/src/commands/query.rs::provider_source_tests	1	2	0	1
-f5-cli	rust/f5-cli/src/commands/query.rs::ucs_cert_tests	2	0	1	1
-f5-cli	rust/f5-cli/src/commands/remote/auth.rs::tests	1	0	0	1
 f5-xc	rust/f5-xc/src/translator.rs	3	0	0	3
 f5-xc	rust/f5-xc/src/translator/original_expression_owner_tests.rs	1	1	0	4
 tcl-analysis	rust/tcl-analysis/src/condition_facts.rs::tests	1	7	0	0
@@ -67,24 +60,6 @@ tcl-analysis	rust/tcl-analysis/src/value_transfer/original_child_script_purpose_
 tcl-analysis	rust/tcl-analysis/src/value_transfer/queries/dict_bodies.rs	3	2	0	10
 tcl-analysis	rust/tcl-analysis/src/value_transfer/tests.rs	28	18	0	75
 tcl-analysis	rust/tcl-analysis/src/world_state_ssa/tests.rs	15	18	7	31
-tcl-bigip	rust/tcl-bigip/src/canonical.rs::tests	2	0	0	2
-tcl-bigip	rust/tcl-bigip/src/conf_tokens.rs::tests	1	0	0	1
-tcl-bigip	rust/tcl-bigip/src/flow/sessions.rs::tests	4	0	0	6
-tcl-bigip	rust/tcl-bigip/src/flow/tshark.rs::tests	1	0	0	1
-tcl-bigip	rust/tcl-bigip/src/parser/bespoke/tests.rs	2	1	0	2
-tcl-bigip	rust/tcl-bigip/src/parser/driver.rs::tests	1	0	0	1
-tcl-bigip	rust/tcl-bigip/src/parser/helpers.rs::tests	2	0	0	4
-tcl-bigip	rust/tcl-bigip/src/pcap_remap.rs::tests	1	0	0	2
-tcl-bigip-query	rust/tcl-bigip-query/src/builtins/f5profile.rs::tests	1	0	0	1
-tcl-bigip-query	rust/tcl-bigip-query/src/builtins/mod.rs::add_tests	2	0	0	2
-tcl-bigip-query	rust/tcl-bigip-query/src/builtins/mod.rs::recursion_tests	3	0	0	4
-tcl-bigip-query	rust/tcl-bigip-query/src/builtins/net/tests.rs	2	4	0	3
-tcl-bigip-query	rust/tcl-bigip-query/src/builtins/time_dt.rs::tests	1	0	0	1
-tcl-bigip-query	rust/tcl-bigip-query/src/edit_plan.rs::recursion_tests	2	0	0	3
-tcl-bigip-query	rust/tcl-bigip-query/src/grammar.rs::tests	1	0	0	2
-tcl-bigip-query	rust/tcl-bigip-query/src/probes/tls.rs::tests	1	0	0	3
-tcl-bigip-query	rust/tcl-bigip-query/src/special.rs::recursion_tests	2	0	0	3
-tcl-bigip-query	rust/tcl-bigip-query/src/value.rs::recursion_tests	1	0	0	2
 tcl-binding	rust/tcl-binding/src/command_binding/argument_slots.rs::tests	1	0	0	2
 tcl-binding	rust/tcl-binding/src/command_binding/array_destruction.rs::tests	1	0	0	1
 tcl-binding	rust/tcl-binding/src/command_binding/compilation_lookup_advice.rs	1	1	0	0

@@ -55,7 +55,7 @@ j18-loop-range.tcl	tcl9.0	W002@1	review
 j18-loop-range.tcl	jimtcl	-	review
 j19-proc-statics.tcl	tcl8.6	E003@2	review
 j19-proc-statics.tcl	tcl9.0	E003@2	review
-j19-proc-statics.tcl	jimtcl	E003@2 W210@4	review
+j19-proc-statics.tcl	jimtcl	E003@2	review
 j20-octal-and-expr.tcl	tcl8.6	W155@3	review
 j20-octal-and-expr.tcl	tcl9.0	W155@3	review
 j20-octal-and-expr.tcl	jimtcl	W155@3	review

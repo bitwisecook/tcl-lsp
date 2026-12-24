@@ -219,6 +219,9 @@ pub struct RegexFlags {
     /// `\x` reads every hex digit
     /// ([`TclVersion::regex_hex_escapes_take_all_digits`]).
     pub long_hex: bool,
+    /// A star over an empty extent still tries one empty iteration, which sets
+    /// its captures ([`TclVersion::regex_empty_star_captures`]).
+    pub empty_star: bool,
     /// Native LSEARCH suppresses subexpression storage on its first compilation.
     pub nosub: bool,
 }
@@ -253,6 +256,7 @@ impl RegexFlags {
             | ((self.nosub as u32) << 5)
             | ((self.split_star as u32) << 6)
             | ((self.long_hex as u32) << 7)
+            | ((self.empty_star as u32) << 8)
     }
 
     /// No switches, with the escapes `version` accepts.
@@ -266,6 +270,7 @@ impl RegexFlags {
             z_anchor: version.regex_z_anchor(),
             split_star: !version.regex_star_is_iteration(),
             long_hex: version.regex_hex_escapes_take_all_digits(),
+            empty_star: version.regex_empty_star_captures(),
             nosub: false,
         }
     }
@@ -366,6 +371,18 @@ pub trait RegexEngine {
     ) -> RegexpPrecision<RegMatch> {
         let _ = limits;
         Self::exec(re, cps, offset, notbol)
+    }
+
+    /// [`Self::exec_within`] with the subject's start and the resume point
+    /// apart. An engine that cannot look back past the resume point starts
+    /// the subject there, as every release but 9.0.5 does.
+    fn exec_from(
+        re: &mut Self::Regex,
+        cps: &[i32],
+        from: SearchFrom,
+        limits: MatchLimits<'_>,
+    ) -> RegexpPrecision<RegMatch> {
+        Self::exec_within(re, cps, from.offset, from.notbol, limits)
     }
 
     /// The engine's identity and revision (the pattern cache's key).
@@ -481,22 +498,6 @@ pub struct RegsubResult {
     pub var: Option<Vec<u8>>,
 }
 
-impl RegexFlags {
-    /// All compile flags, including original no-capture compilation, packed for
-    /// the pattern cache key.
-    #[must_use]
-    pub const fn packed(self) -> u8 {
-        (self.nocase as u8)
-            | ((self.expanded as u8) << 1)
-            | ((self.linestop as u8) << 2)
-            | ((self.lineanchor as u8) << 3)
-            | ((self.z_anchor as u8) << 4)
-            | ((self.nosub as u8) << 5)
-            | ((self.split_star as u8) << 6)
-            | ((self.long_hex as u8) << 7)
-    }
-}
-
 /// The compiled-pattern cache key (`docs/design/compiler/value-evaluation.md`
 /// § *The pattern cache, its bound, and the cancellation point*). Every field
 /// is part of the identity a compiled pattern is only valid under.
@@ -505,7 +506,7 @@ pub struct PatternCacheKey {
     /// The pattern's exact bytes, never a normalised or trimmed form.
     pub pattern: Rc<[u8]>,
     /// Every [`RegexFlags`] compile flag, packed ([`RegexFlags::packed`]).
-    pub flags: u8,
+    pub flags: u32,
     /// The engine's identity and revision, so a change to the engine cannot
     /// serve a stale compilation.
     pub engine: EngineIdentity,
@@ -687,7 +688,7 @@ impl Run<'_, '_> {
         };
         let key = PatternCacheKey {
             pattern: Rc::from(pattern),
-            flags: flags.packed(),
+            flags: flags.cache_key(),
             engine: E::IDENTITY,
             target: analysis.target,
         };
@@ -719,14 +720,13 @@ impl Run<'_, '_> {
         &self,
         re: &RefCell<E::Regex>,
         cps: &[i32],
-        offset: usize,
-        notbol: bool,
+        from: SearchFrom,
     ) -> RegexpPrecision<RegMatch> {
         let mut re = re.borrow_mut();
         match self {
-            Self::Runtime => E::exec(&mut re, cps, offset, notbol),
+            Self::Runtime => E::exec_from(&mut re, cps, from, MatchLimits::default()),
             Self::Analysis(analysis) => {
-                match E::exec_within(&mut re, cps, offset, notbol, analysis.limits) {
+                match E::exec_from(&mut re, cps, from, analysis.limits) {
                     RegexpPrecision::Exact {
                         groups,
                         captures_exact: false,
@@ -821,6 +821,55 @@ fn regexp_notbol_at(cps: &[i32], offset: usize, version: TclVersion) -> bool {
     } else {
         offset > 0
     }
+}
+
+/// Where one search of a `regexp` or `regsub` starts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SearchFrom {
+    /// The character the engine takes as the start of the subject.
+    pub origin: usize,
+    /// The first character a match may start at, never before `origin`.
+    pub offset: usize,
+    /// Whether `^` is suppressed at `origin` (`REG_NOTBOL`).
+    pub notbol: bool,
+}
+
+impl SearchFrom {
+    /// A single search from the start of the subject.
+    pub const START: Self = Self {
+        origin: 0,
+        offset: 0,
+        notbol: false,
+    };
+
+    /// A search at `offset` in a command whose `-start` is `start`. `notbol`
+    /// is the rule for a release that starts a new subject at each search.
+    pub(crate) fn resumed(
+        cps: &[i32],
+        start: usize,
+        offset: usize,
+        version: TclVersion,
+        notbol: impl FnOnce(usize) -> bool,
+    ) -> Self {
+        if version.regex_keeps_initial_subject() {
+            Self {
+                origin: start,
+                offset,
+                notbol: notbol_at(cps, start),
+            }
+        } else {
+            Self {
+                origin: offset,
+                offset,
+                notbol: notbol(offset),
+            }
+        }
+    }
+}
+
+/// Whether a `-all` search is over once the next one would start at `offset`.
+fn search_is_spent(offset: usize, length: usize, version: TclVersion) -> bool {
+    offset > length || (offset == length && !version.regex_keeps_initial_subject())
 }
 
 /// Resolve a `-start` index spec (integer / `end` / `end±N`) against the

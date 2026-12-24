@@ -26,11 +26,11 @@ s01b-brace-in-body-comment.tcl	vm8.5	1	extra characters after close-brace ¶    
 s01b-brace-in-body-comment.tcl	vm8.6	1	extra characters after close-brace ¶     while executing ¶ "set code {proc p {} { ¶     # } brace in comment inside body ¶     return ok ¶ }}" ¶     (file "s01b-brace-in-body-comment.tcl" line 1)
 s01b-brace-in-body-comment.tcl	vm9.0	1	extra characters after close-brace ¶     while executing ¶ "set code {proc p {} { ¶     # } brace in comment inside body ¶     return ok ¶ }}" ¶     (file "s01b-brace-in-body-comment.tcl" line 1)
 s01b-brace-in-body-comment.tcl	vm9.1	1	extra characters after close-brace ¶     while executing ¶ "set code {proc p {} { ¶     # } brace in comment inside body ¶     return ok ¶ }}" ¶     (file "s01b-brace-in-body-comment.tcl" line 1)
-s01b-brace-in-body-comment.tcl	rt8.4	1	error: extra characters after close-brace
-s01b-brace-in-body-comment.tcl	rt8.5	1	error: extra characters after close-brace
-s01b-brace-in-body-comment.tcl	rt8.6	1	error: extra characters after close-brace
-s01b-brace-in-body-comment.tcl	rt9.0	1	error: extra characters after close-brace
-s01b-brace-in-body-comment.tcl	rt9.1	1	error: extra characters after close-brace
+s01b-brace-in-body-comment.tcl	rt8.4	1	extra characters after close-brace ¶     while executing ¶ "set code {proc p {} { ¶     # } brace in comment inside body ¶     return ok ¶ }}" ¶     (file "s01b-brace-in-body-comment.tcl" line 1)
+s01b-brace-in-body-comment.tcl	rt8.5	1	extra characters after close-brace ¶     while executing ¶ "set code {proc p {} { ¶     # } brace in comment inside body ¶     return ok ¶ }}" ¶     (file "s01b-brace-in-body-comment.tcl" line 1)
+s01b-brace-in-body-comment.tcl	rt8.6	1	extra characters after close-brace ¶     while executing ¶ "set code {proc p {} { ¶     # } brace in comment inside body ¶     return ok ¶ }}" ¶     (file "s01b-brace-in-body-comment.tcl" line 1)
+s01b-brace-in-body-comment.tcl	rt9.0	1	extra characters after close-brace ¶     while executing ¶ "set code {proc p {} { ¶     # } brace in comment inside body ¶     return ok ¶ }}" ¶     (file "s01b-brace-in-body-comment.tcl" line 1)
+s01b-brace-in-body-comment.tcl	rt9.1	1	extra characters after close-brace ¶     while executing ¶ "set code {proc p {} { ¶     # } brace in comment inside body ¶     return ok ¶ }}" ¶     (file "s01b-brace-in-body-comment.tcl" line 1)
 s02-continuation.tcl	tclsh8.4	0	2 4 {x  y}
 s02-continuation.tcl	tclsh8.5	0	2 4 {x  y}
 s02-continuation.tcl	tclsh8.6	0	2 4 {x  y}
@@ -54,11 +54,11 @@ s03-expansion.tcl	tclsh9.0	0	4 3 1
 s03-expansion.tcl	tclsh9.1	0	4 3 1
 s03-expansion.tcl	jim	0	4 3 1
 s03-expansion.tcl	vm8.4	1	extra characters after close-brace ¶     while executing ¶ "puts [list [llength [list {*}$" ¶     (file "s03-expansion.tcl" line 2)
-s03-expansion.tcl	vm8.5	1	
-s03-expansion.tcl	vm8.6	1	
-s03-expansion.tcl	vm9.0	1	
-s03-expansion.tcl	vm9.1	1	
-s03-expansion.tcl	rt8.4	1	error: extra characters after close-brace
+s03-expansion.tcl	vm8.5	0	4 3 1
+s03-expansion.tcl	vm8.6	0	4 3 1
+s03-expansion.tcl	vm9.0	0	4 3 1
+s03-expansion.tcl	vm9.1	0	4 3 1
+s03-expansion.tcl	rt8.4	1	extra characters after close-brace ¶     while executing ¶ "puts [list [llength [list {*}$l e]] [llength [list {*}"x y" z]] [llength [list {*}{} q]]]" ¶     (file "s03-expansion.tcl" line 2)
 s03-expansion.tcl	rt8.5	0	4 3 1
 s03-expansion.tcl	rt8.6	0	4 3 1
 s03-expansion.tcl	rt9.0	0	4 3 1
@@ -70,11 +70,11 @@ s03b.tcl	tclsh9.0	0	A:4 ¶ B:3 ¶ C:1
 s03b.tcl	tclsh9.1	0	A:4 ¶ B:3 ¶ C:1
 s03b.tcl	jim	0	A:4 ¶ B:3 ¶ C:1
 s03b.tcl	vm8.4	1	extra characters after close-brace ¶     while executing ¶ "puts A:[llength [list {*}$" ¶     (file "s03b.tcl" line 2)
-s03b.tcl	vm8.5	1	
-s03b.tcl	vm8.6	1	
-s03b.tcl	vm9.0	1	
-s03b.tcl	vm9.1	1	
-s03b.tcl	rt8.4	1	error: extra characters after close-brace
+s03b.tcl	vm8.5	0	A:4 ¶ B:3 ¶ C:1
+s03b.tcl	vm8.6	0	A:4 ¶ B:3 ¶ C:1
+s03b.tcl	vm9.0	0	A:4 ¶ B:3 ¶ C:1
+s03b.tcl	vm9.1	0	A:4 ¶ B:3 ¶ C:1
+s03b.tcl	rt8.4	1	extra characters after close-brace ¶     while executing ¶ "puts A:[llength [list {*}$l e]]" ¶     (file "s03b.tcl" line 2)
 s03b.tcl	rt8.5	0	A:4 ¶ B:3 ¶ C:1
 s03b.tcl	rt8.6	0	A:4 ¶ B:3 ¶ C:1
 s03b.tcl	rt9.0	0	A:4 ¶ B:3 ¶ C:1
@@ -149,7 +149,7 @@ s08-list-parse.tcl	tclsh8.6	0	4 {a b} 1 {unmatched open brace in list} 1 {list e
 s08-list-parse.tcl	tclsh9.0	0	4 {a b} 1 {unmatched open brace in list} 1 {list element in braces followed by "b" instead of space} 0 0
 s08-list-parse.tcl	tclsh9.1	0	4 {a b} 1 {unmatched open brace in list} 1 {list element in braces followed by "b" instead of space} 0 0
 s08-list-parse.tcl	jim	0	4 {a b} 0 2 0 2 0 0
-s08-list-parse.tcl	vm8.4	1	list element in braces followed by "b" instead of space ¶     while executing ¶ "llength $bad2"
+s08-list-parse.tcl	vm8.4	0	4 {a b} 1 {unmatched open brace in list} 1 {list element in braces followed by "b" instead of space} 0 0
 s08-list-parse.tcl	vm8.5	0	4 {a b} 1 {unmatched open brace in list} 1 {list element in braces followed by "b" instead of space} 0 0
 s08-list-parse.tcl	vm8.6	0	4 {a b} 1 {unmatched open brace in list} 1 {list element in braces followed by "b" instead of space} 0 0
 s08-list-parse.tcl	vm9.0	0	4 {a b} 1 {unmatched open brace in list} 1 {list element in braces followed by "b" instead of space} 0 0
@@ -282,7 +282,7 @@ s16-dict-string.tcl	vm8.5	0	{a 1 b {x y}} {x y} 4 1 {missing value to go with ke
 s16-dict-string.tcl	vm8.6	0	{a 1 b {x y}} {x y} 4 1 {missing value to go with key}
 s16-dict-string.tcl	vm9.0	0	{a 1 b {x y}} {x y} 4 1 {missing value to go with key}
 s16-dict-string.tcl	vm9.1	0	{a 1 b {x y}} {x y} 4 1 {missing value to go with key}
-s16-dict-string.tcl	rt8.4	1	error: invalid command name "dict"
+s16-dict-string.tcl	rt8.4	1	invalid command name "dict" ¶     while executing ¶ "dict create a 1 b {x y}" ¶     invoked from within ¶ "set d [dict create a 1 b {x y}]" ¶     (file "s16-dict-string.tcl" line 1)
 s16-dict-string.tcl	rt8.5	0	{a 1 b {x y}} {x y} 4 1 {missing value to go with key}
 s16-dict-string.tcl	rt8.6	0	{a 1 b {x y}} {x y} 4 1 {missing value to go with key}
 s16-dict-string.tcl	rt9.0	0	{a 1 b {x y}} {x y} 4 1 {missing value to go with key}
@@ -326,11 +326,11 @@ vm-literal-expansion.tcl	tclsh9.0	0	a b
 vm-literal-expansion.tcl	tclsh9.1	0	a b
 vm-literal-expansion.tcl	jim	0	a b
 vm-literal-expansion.tcl	vm8.4	1	extra characters after close-brace ¶     while executing ¶ "puts [list {*}{" ¶     (file "vm-literal-expansion.tcl" line 1)
-vm-literal-expansion.tcl	vm8.5	1	
-vm-literal-expansion.tcl	vm8.6	1	
-vm-literal-expansion.tcl	vm9.0	1	
-vm-literal-expansion.tcl	vm9.1	1	
-vm-literal-expansion.tcl	rt8.4	1	error: extra characters after close-brace
+vm-literal-expansion.tcl	vm8.5	0	a b
+vm-literal-expansion.tcl	vm8.6	0	a b
+vm-literal-expansion.tcl	vm9.0	0	a b
+vm-literal-expansion.tcl	vm9.1	0	a b
+vm-literal-expansion.tcl	rt8.4	1	extra characters after close-brace ¶     while executing ¶ "puts [list {*}{a b}]" ¶     (file "vm-literal-expansion.tcl" line 1)
 vm-literal-expansion.tcl	rt8.5	0	a b
 vm-literal-expansion.tcl	rt8.6	0	a b
 vm-literal-expansion.tcl	rt9.0	0	a b

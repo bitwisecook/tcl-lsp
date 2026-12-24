@@ -17,6 +17,6 @@ notice command fileutil::traverse 294 presentation unknown flag `-readonly` on `
 notice command fileutil::traverse / object_class ::fileutil::traverse / method foreach 322 presentation unknown flag `-body-kind` on `arg` dropped
 notice command fileutil::traverse / object_class ::fileutil::traverse / method foreach 322 presentation unknown flag `Plain` on `arg` dropped
 commands 3
-command struct::tree line 36 overrides false degraded false spec 2f3c898923ecf61e hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
-command struct::graph line 193 overrides false degraded false spec 939750cc99aec951 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
-command fileutil::traverse line 247 overrides false degraded false spec 76525ce34157edca hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
+command struct::tree line 36 overrides false degraded false spec bfb352a619210786 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
+command struct::graph line 193 overrides false degraded false spec d1d2903ada0c8891 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
+command fileutil::traverse line 247 overrides false degraded false spec efe97443bfe4be3e hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9

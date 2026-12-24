@@ -33,7 +33,7 @@ c16-quote-brace-in-body.tcl	tcl8.6	E200@2	review
 c16-quote-brace-in-body.tcl	tcl9.0	E200@2	review
 c17-hash-in-quoted-string.tcl	tcl8.6	-	review
 c17-hash-in-quoted-string.tcl	tcl9.0	-	review
-c18-expr-continuation-and-comment.tcl	tcl8.6	-	review
+c18-expr-continuation-and-comment.tcl	tcl8.6	W003@3	review
 c18-expr-continuation-and-comment.tcl	tcl9.0	-	review
 c19-comment-body-continuation.tcl	tcl8.6	-	review
 c19-comment-body-continuation.tcl	tcl9.0	-	review

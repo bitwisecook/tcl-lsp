@@ -51,7 +51,7 @@ In VS Code this needs no setup: install the `-universal` package, which
 carries the module and falls back to it when it has no native binary for your
 platform.
 
-Build from source when you want the `tcl`, `f5-query`, or `tcl-mcp` command,
+Build from source when you want the `tcl` or `tcl-mcp` command,
 or the extra speed of a native language server. The WebAssembly module is the
 same analyser, but it runs single-threaded inside a sandbox.
 
@@ -68,22 +68,21 @@ Clone the `rust` branch, then build only the programs you want:
 ```sh
 git clone --branch rust https://github.com/bitwisecook/tcl-lsp.git
 cd tcl-lsp
+make ensure-bigip-control-rs
 
 cargo build --release -p tcl-lsp-server  # language server
 cargo build --release -p tcl-cli         # tcl command
-cargo build --release -p f5-cli          # f5-query command
 cargo build --release -p tcl-mcp         # MCP server for AI clients
 ```
 
 The outputs are `target/release/tcl-lsp-server`, `target/release/tcl`,
-`target/release/f5-query`, and `target/release/tcl-mcp`. Install only those
+and `target/release/tcl-mcp`. Install only those
 you built:
 
 ```sh
 install -d "$HOME/.local/bin"
 install -m 0755 target/release/tcl-lsp-server "$HOME/.local/bin/"
 install -m 0755 target/release/tcl "$HOME/.local/bin/"
-install -m 0755 target/release/f5-query "$HOME/.local/bin/f5"
 install -m 0755 target/release/tcl-mcp "$HOME/.local/bin/"
 ```
 
@@ -101,7 +100,7 @@ codex mcp add tcl_lsp -- "$HOME/.local/bin/tcl-mcp"
 
 | Feature to build | Additional dependencies | Build command or note |
 |---|---|---|
-| Native server, `tcl`, `f5`, or MCP server | None beyond the native requirements above | Use the matching `cargo build` command above. |
+| Native server, `tcl` or MCP server | None beyond the native requirements above | Use the matching `cargo build` command above. |
 | VS Code extension | Node.js 26+, Corepack, npm 12, `rsync`, `zip`, and `unzip` | Run `npm install -g corepack`, `corepack enable npm`, `npm ci` in `editors/vscode`, and `make package-vsix BUNDLED_TARGETS=`. Then set `tclLsp.rustServerPath` to your locally built server. The normal release package targets need the published target binaries instead. |
 | JetBrains extension | A Java Development Kit 17, Node.js for the optional compiler-explorer page, `zip`, and `unzip` | Run `./gradlew buildPlugin` in `editors/jetbrains`, then set **Settings → Tools → Tcl Language Server → Server path** to your locally built server. The Gradle wrapper downloads Gradle and the Kotlin compiler. A separately installed `kotlinc` is needed only for the repository's Kotlin catalogue check. |
 | Zed extension | `rustup`, the Rust `wasm32-wasip2` target, Node.js, and `zip` | Run `rustup target add wasm32-wasip2`, then `make build-editor-zed`. The extension downloads a native server at run time; an unsupported platform also needs a Zed-side server-download mapping before it can be distributed. |

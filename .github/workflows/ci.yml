@@ -135,12 +135,12 @@ jobs:
   #                    the committed lockfile by
   #                    scripts/dev/test-runtime-rust-paths.sh, so it cannot
   #                    silently narrow.
-  #   web_frontends_changed — the shared BIG-IP report front-end or the spec
-  #                    studio web app changed, so `web-frontends` must install
-  #                    and check them.  Those two npm roots are NOT covered by
+  #   web_frontends_changed — the spec studio web app changed, so
+  #                    `web-frontends` must install and check it.  That npm
+  #                    root is NOT covered by
   #                    `ext_changed`'s jobs, which only ever install
   #                    `editors/vscode`; until this flag existed nothing on a
-  #                    pull request resolved their dependency trees at all, and
+  #                    pull request resolved its dependency tree at all, and
   #                    the only workflow that does (github-pages.yml) runs on
   #                    push to `rust`, never on a PR.  A broken bump therefore
   #                    merged green and took the Pages deploy down afterwards.
@@ -187,6 +187,11 @@ jobs:
           # Depth 2 so a two-parent merge commit's PR parent resolves locally.
           # Squash PR heads are resolved through the API below.
           fetch-depth: 2
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
+
       - name: Detect release channel from the ref
         id: detect
         run: |
@@ -262,7 +267,6 @@ jobs:
               for path in \
                 scripts/dev/changed-paths.sh \
                 scripts/dev/python-ci-path.sh \
-                scripts/dev/python-engine-package-paths.txt \
                 scripts/dev/rust-tests-path.sh \
                 scripts/dev/rust-tests-package-paths.txt \
                 scripts/dev/rust-tests-input-paths.txt \
@@ -281,7 +285,6 @@ jobs:
               python_ci_path="$trusted/python-ci-path.sh"
               rust_tests_path="$trusted/rust-tests-path.sh"
               lsp_e2e_path="$trusted/lsp-e2e-path.sh"
-              export TCL_LSP_PYTHON_ENGINE_PACKAGE_MANIFEST="$trusted/python-engine-package-paths.txt"
               export TCL_LSP_RUST_TESTS_PACKAGE_MANIFEST="$trusted/rust-tests-package-paths.txt"
               export TCL_LSP_RUST_TESTS_INPUT_MANIFEST="$trusted/rust-tests-input-paths.txt"
               export TCL_LSP_E2E_PACKAGE_MANIFEST="$trusted/lsp-e2e-package-paths.txt"
@@ -337,15 +340,15 @@ jobs:
                 rust/tcl-ide-*/*) lsp_wasm_changed=true ;;
                 rust/tcl-lowering/* | rust/tcl-session/* | rust/tcl-lsp-session/* | rust/tcl-lsp-documents/* | rust/tcl-lsp-workspace/* | rust/tcl-lsp-diagnostics/* | rust/tcl-lsp-navigation/* | rust/tcl-lsp-commands/*)
                   lsp_wasm_changed=true ;;
-                rust/f5-xc/* | rust/tcl-bigip/* | rust/tcl-bigip-it/* | rust/tcl-binding/* | rust/tcl-bytecode/* | rust/tcl-bytecode-tables/* | rust/tcl-catalogue/* | rust/tcl-cmd-core/* | rust/tcl-codegen/* | rust/tcl-compile/* | rust/tcl-unit/* | rust/tcl-core-types/* | rust/tcl-diagram/* | rust/tcl-diagram-it/* | rust/tcl-dialect/* | rust/tcl-engine-api/* | rust/tcl-engine-tclvm/* | rust/tcl-explorer/* | rust/tcl-explorer-it/* | rust/tcl-host-native/* | rust/tcl-irules/* | rust/tcl-irules-it/* | rust/tcl-lexer/* | rust/tcl-lib-bpf/* | rust/tcl-lib-expect/* | rust/tcl-dialect-tcl/* | rust/tcl-lib-irules/* | rust/tcl-lib-iapps/* | rust/tcl-lib-tmsh/* | rust/tcl-lib-tk/* | rust/tcl-lib-sslictcl/* | rust/tcl-lib-spectcl/* | rust/tcl-lib-itcl/* | rust/tcl-lib-thread/* | rust/tcl-lib-ticklecharts/* | rust/tcl-lib-argparse/* | rust/tcl-ide-*/* | rust/tcl-lsp-it/* | rust/tcl-db/* | rust/tcl-db-it/* | rust/tcl-lsp-server/* | rust/tcl-lsp-server-it/* | rust/tcl-lsp-server-wasm/* | rust/tcl-lsp-server-wasi/* | rust/tcl-native-model/* | rust/tcl-platform/* | rust/tcl-regex/* | rust/tcl-lib-aes/* | rust/tcl-lib-ascii85/* | rust/tcl-lib-asn/* | rust/tcl-lib-autoproxy/* | rust/tcl-lib-base32/* | rust/tcl-lib-base32-core/* | rust/tcl-lib-base32-hex/* | rust/tcl-lib-base64/* | rust/tcl-lib-bee/* | rust/tcl-lib-bench/* | rust/tcl-lib-bench-in/* | rust/tcl-lib-bench-out-csv/* | rust/tcl-lib-bench-out-text/* | rust/tcl-lib-bibtex/* | rust/tcl-lib-blowfish/* | rust/tcl-lib-cksum/* | rust/tcl-lib-clay/* | rust/tcl-lib-cmdline/* | rust/tcl-lib-comm/* | rust/tcl-lib-control/* | rust/tcl-lib-counter/* | rust/tcl-lib-crc16/* | rust/tcl-lib-crc32/* | rust/tcl-lib-cron/* | rust/tcl-lib-csv/* | rust/tcl-lib-debug/* | rust/tcl-lib-defer/* | rust/tcl-lib-des/* | rust/tcl-lib-dns/* | rust/tcl-lib-doctools/* | rust/tcl-lib-doctools-changelog/* | rust/tcl-lib-doctools-cvs/* | rust/tcl-lib-doctools-html-cssdefaults/* | rust/tcl-lib-doctools-idx/* | rust/tcl-lib-doctools-msgcat/* | rust/tcl-lib-doctools-nroff-man-macros/* | rust/tcl-lib-doctools-toc/* | rust/tcl-lib-fileutil/* | rust/tcl-lib-fileutil-magic-cgen/* | rust/tcl-lib-fileutil-magic-filetype/* | rust/tcl-lib-fileutil-magic-rt/* | rust/tcl-lib-fileutil-traverse/* | rust/tcl-lib-ftp/* | rust/tcl-lib-generator/* | rust/tcl-lib-gpx/* | rust/tcl-lib-grammar-fa-op/* | rust/tcl-lib-grammar-me-cpu/* | rust/tcl-lib-grammar-me-cpu-gasm/* | rust/tcl-lib-grammar-me-tcl/* | rust/tcl-lib-grammar-peg-interp/* | rust/tcl-lib-hook/* | rust/tcl-lib-html/* | rust/tcl-lib-htmlparse/* | rust/tcl-lib-imap4/* | rust/tcl-lib-inifile/* | rust/tcl-lib-interp/* | rust/tcl-lib-ip/* | rust/tcl-lib-irc/* | rust/tcl-lib-javascript/* | rust/tcl-lib-jpeg/* | rust/tcl-lib-json/* | rust/tcl-lib-lambda/* | rust/tcl-lib-ldap/* | rust/tcl-lib-log/* | rust/tcl-lib-logger/* | rust/tcl-lib-logger-utils/* | rust/tcl-lib-map-slippy/* | rust/tcl-lib-mapproj/* | rust/tcl-lib-markdown/* | rust/tcl-lib-math/* | rust/tcl-lib-math-bignum/* | rust/tcl-lib-math-calculus/* | rust/tcl-lib-math-combinatorics/* | rust/tcl-lib-math-complexnumbers/* | rust/tcl-lib-math-constants/* | rust/tcl-lib-math-decimal/* | rust/tcl-lib-math-exact/* | rust/tcl-lib-math-figurate/* | rust/tcl-lib-math-filters/* | rust/tcl-lib-math-fourier/* | rust/tcl-lib-math-fuzzy/* | rust/tcl-lib-math-geometry/* | rust/tcl-lib-math-interpolate/* | rust/tcl-lib-math-linearalgebra/* | rust/tcl-lib-math-optimize/* | rust/tcl-lib-math-pca/* | rust/tcl-lib-math-polynomials/* | rust/tcl-lib-math-probopt/* | rust/tcl-lib-math-rationalfunctions/* | rust/tcl-lib-math-roman/* | rust/tcl-lib-math-special/* | rust/tcl-lib-math-statistics/* | rust/tcl-lib-math-trig/* | rust/tcl-lib-md4/* | rust/tcl-lib-md5/* | rust/tcl-lib-md5crypt/* | rust/tcl-lib-mime/* | rust/tcl-lib-mkdoc/* | rust/tcl-lib-multiplexer/* | rust/tcl-lib-nameserv/* | rust/tcl-lib-nameserv-common/* | rust/tcl-lib-nameserv-server/* | rust/tcl-lib-namespacex/* | rust/tcl-lib-ncgi/* | rust/tcl-lib-nettool/* | rust/tcl-lib-nmea/* | rust/tcl-lib-oauth/* | rust/tcl-lib-otp/* | rust/tcl-lib-page-pluginmgr/* | rust/tcl-lib-page-util-flow/* | rust/tcl-lib-page-util-norm-lemon/* | rust/tcl-lib-page-util-norm-peg/* | rust/tcl-lib-page-util-peg/* | rust/tcl-lib-page-util-quote/* | rust/tcl-lib-picoirc/* | rust/tcl-lib-pki/* | rust/tcl-lib-png/* | rust/tcl-lib-pop3/* | rust/tcl-lib-processman/* | rust/tcl-lib-profiler/* | rust/tcl-lib-pt-peg/* | rust/tcl-lib-pt-rde/* | rust/tcl-lib-rc4/* | rust/tcl-lib-rcs/* | rust/tcl-lib-report/* | rust/tcl-lib-rest/* | rust/tcl-lib-ripemd128/* | rust/tcl-lib-ripemd160/* | rust/tcl-lib-sasl/* | rust/tcl-lib-sha1/* | rust/tcl-lib-sha256/* | rust/tcl-lib-simulation-annealing/* | rust/tcl-lib-simulation-montecarlo/* | rust/tcl-lib-simulation-random/* | rust/tcl-lib-smtp/* | rust/tcl-lib-smtpd/* | rust/tcl-lib-snit/* | rust/tcl-lib-soundex/* | rust/tcl-lib-stooop/* | rust/tcl-lib-oo-util/* | rust/tcl-lib-stringprep/* | rust/tcl-lib-struct-disjointset/* | rust/tcl-lib-struct-graph/* | rust/tcl-lib-struct-list/* | rust/tcl-lib-struct-map/* | rust/tcl-lib-struct-matrix/* | rust/tcl-lib-struct-pool/* | rust/tcl-lib-struct-prioqueue/* | rust/tcl-lib-struct-queue/* | rust/tcl-lib-struct-set/* | rust/tcl-lib-struct-stack/* | rust/tcl-lib-struct-tree/* | rust/tcl-lib-sum/* | rust/tcl-lib-tar/* | rust/tcl-lib-tcl-chan-cat/* | rust/tcl-lib-tcl-chan-core/* | rust/tcl-lib-tcl-chan-events/* | rust/tcl-lib-tcl-chan-facade/* | rust/tcl-lib-tcl-chan-fifo/* | rust/tcl-lib-tcl-chan-fifo2/* | rust/tcl-lib-tcl-chan-halfpipe/* | rust/tcl-lib-tcl-chan-memchan/* | rust/tcl-lib-tcl-chan-null/* | rust/tcl-lib-tcl-chan-nullzero/* | rust/tcl-lib-tcl-chan-random/* | rust/tcl-lib-tcl-chan-std/* | rust/tcl-lib-tcl-chan-string/* | rust/tcl-lib-tcl-chan-textwindow/* | rust/tcl-lib-tcl-chan-variable/* | rust/tcl-lib-tcl-chan-zero/* | rust/tcl-lib-tcl-randomseed/* | rust/tcl-lib-tcl-transform-adler32/* | rust/tcl-lib-tcl-transform-base64/* | rust/tcl-lib-tcl-transform-core/* | rust/tcl-lib-tcl-transform-counter/* | rust/tcl-lib-tcl-transform-crc32/* | rust/tcl-lib-tcl-transform-hex/* | rust/tcl-lib-tcl-transform-identity/* | rust/tcl-lib-tcl-transform-limitsize/* | rust/tcl-lib-tcl-transform-observe/* | rust/tcl-lib-tcl-transform-otp/* | rust/tcl-lib-tcl-transform-rot/* | rust/tcl-lib-tcl-transform-spacer/* | rust/tcl-lib-tcl-transform-zlib/* | rust/tcl-lib-term-ansi-code/* | rust/tcl-lib-term-ansi-code-attr/* | rust/tcl-lib-term-ansi-code-ctrl/* | rust/tcl-lib-term-ansi-code-macros/* | rust/tcl-lib-term-ansi-ctrl-unix/* | rust/tcl-lib-term-ansi-send/* | rust/tcl-lib-term-send/* | rust/tcl-lib-textutil/* | rust/tcl-lib-textutil-adjust/* | rust/tcl-lib-textutil-patch/* | rust/tcl-lib-textutil-repeat/* | rust/tcl-lib-textutil-split/* | rust/tcl-lib-textutil-string/* | rust/tcl-lib-textutil-tabify/* | rust/tcl-lib-textutil-trim/* | rust/tcl-lib-textutil-wcswidth/* | rust/tcl-lib-tie/* | rust/tcl-lib-tiff/* | rust/tcl-lib-time/* | rust/tcl-lib-uevent/* | rust/tcl-lib-unicode/* | rust/tcl-lib-units/* | rust/tcl-lib-uri/* | rust/tcl-lib-uuencode/* | rust/tcl-lib-uuid/* | rust/tcl-lib-websocket/* | rust/tcl-lib-yaml/* | rust/tcl-lib-yencode/* | rust/tcl-lib-zipfile-decode/* | rust/tcl-registry/* | rust/tcl-runtime-api/* | rust/tcl-spec-hooks/* | rust/tcl-spectcl/* | rust/tcl-sslictcl/* | rust/tcl-syntax/* | rust/tcl-source/* | rust/tcl-bigip-schema/* | rust/tcl-userdirs/* | rust/tcl-version/* | rust/tcl-vm/* | rust/vendor/unicode-segmentation/* | .cargo/config.toml | scripts/verify-wasm-externref.mjs | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
+                rust/f5-xc/* | rust/vendor/unicode-segmentation/* | rust/bigip-archive-rs.rev | rust/bigip-conf-tree-rs.rev | rust/bigip-conf-rs.rev | rust/bigip-control-rs.rev | rust/f5q-rs.rev | scripts/dev/sync-bigip-control-rs.sh | rust/tcl-binding/* | rust/tcl-bytecode/* | rust/tcl-bytecode-tables/* | rust/tcl-catalogue/* | rust/tcl-cmd-core/* | rust/tcl-codegen/* | rust/tcl-compile/* | rust/tcl-unit/* | rust/tcl-core-types/* | rust/tcl-diagram/* | rust/tcl-diagram-it/* | rust/tcl-dialect/* | rust/tcl-engine-api/* | rust/tcl-engine-tclvm/* | rust/tcl-explorer/* | rust/tcl-explorer-it/* | rust/tcl-host-native/* | rust/tcl-irules/* | rust/tcl-irules-it/* | rust/tcl-lexer/* | rust/tcl-lib-bpf/* | rust/tcl-lib-expect/* | rust/tcl-dialect-tcl/* | rust/tcl-lib-irules/* | rust/tcl-lib-iapps/* | rust/tcl-lib-tmsh/* | rust/tcl-lib-tk/* | rust/tcl-lib-sslictcl/* | rust/tcl-lib-spectcl/* | rust/tcl-lib-itcl/* | rust/tcl-lib-thread/* | rust/tcl-lib-ticklecharts/* | rust/tcl-lib-argparse/* | rust/tcl-ide-*/* | rust/tcl-lsp-it/* | rust/tcl-db/* | rust/tcl-db-it/* | rust/tcl-lsp-server/* | rust/tcl-lsp-server-it/* | rust/tcl-lsp-server-wasm/* | rust/tcl-lsp-server-wasi/* | rust/tcl-native-model/* | rust/tcl-platform/* | rust/tcl-regex/* | rust/tcl-lib-aes/* | rust/tcl-lib-ascii85/* | rust/tcl-lib-asn/* | rust/tcl-lib-autoproxy/* | rust/tcl-lib-base32/* | rust/tcl-lib-base32-core/* | rust/tcl-lib-base32-hex/* | rust/tcl-lib-base64/* | rust/tcl-lib-bee/* | rust/tcl-lib-bench/* | rust/tcl-lib-bench-in/* | rust/tcl-lib-bench-out-csv/* | rust/tcl-lib-bench-out-text/* | rust/tcl-lib-bibtex/* | rust/tcl-lib-blowfish/* | rust/tcl-lib-cksum/* | rust/tcl-lib-clay/* | rust/tcl-lib-cmdline/* | rust/tcl-lib-comm/* | rust/tcl-lib-control/* | rust/tcl-lib-counter/* | rust/tcl-lib-crc16/* | rust/tcl-lib-crc32/* | rust/tcl-lib-cron/* | rust/tcl-lib-csv/* | rust/tcl-lib-debug/* | rust/tcl-lib-defer/* | rust/tcl-lib-des/* | rust/tcl-lib-dns/* | rust/tcl-lib-doctools/* | rust/tcl-lib-doctools-changelog/* | rust/tcl-lib-doctools-cvs/* | rust/tcl-lib-doctools-html-cssdefaults/* | rust/tcl-lib-doctools-idx/* | rust/tcl-lib-doctools-msgcat/* | rust/tcl-lib-doctools-nroff-man-macros/* | rust/tcl-lib-doctools-toc/* | rust/tcl-lib-fileutil/* | rust/tcl-lib-fileutil-magic-cgen/* | rust/tcl-lib-fileutil-magic-filetype/* | rust/tcl-lib-fileutil-magic-rt/* | rust/tcl-lib-fileutil-traverse/* | rust/tcl-lib-ftp/* | rust/tcl-lib-generator/* | rust/tcl-lib-gpx/* | rust/tcl-lib-grammar-fa-op/* | rust/tcl-lib-grammar-me-cpu/* | rust/tcl-lib-grammar-me-cpu-gasm/* | rust/tcl-lib-grammar-me-tcl/* | rust/tcl-lib-grammar-peg-interp/* | rust/tcl-lib-hook/* | rust/tcl-lib-html/* | rust/tcl-lib-htmlparse/* | rust/tcl-lib-imap4/* | rust/tcl-lib-inifile/* | rust/tcl-lib-interp/* | rust/tcl-lib-ip/* | rust/tcl-lib-irc/* | rust/tcl-lib-javascript/* | rust/tcl-lib-jpeg/* | rust/tcl-lib-json/* | rust/tcl-lib-lambda/* | rust/tcl-lib-ldap/* | rust/tcl-lib-log/* | rust/tcl-lib-logger/* | rust/tcl-lib-logger-utils/* | rust/tcl-lib-map-slippy/* | rust/tcl-lib-mapproj/* | rust/tcl-lib-markdown/* | rust/tcl-lib-math/* | rust/tcl-lib-math-bignum/* | rust/tcl-lib-math-calculus/* | rust/tcl-lib-math-combinatorics/* | rust/tcl-lib-math-complexnumbers/* | rust/tcl-lib-math-constants/* | rust/tcl-lib-math-decimal/* | rust/tcl-lib-math-exact/* | rust/tcl-lib-math-figurate/* | rust/tcl-lib-math-filters/* | rust/tcl-lib-math-fourier/* | rust/tcl-lib-math-fuzzy/* | rust/tcl-lib-math-geometry/* | rust/tcl-lib-math-interpolate/* | rust/tcl-lib-math-linearalgebra/* | rust/tcl-lib-math-optimize/* | rust/tcl-lib-math-pca/* | rust/tcl-lib-math-polynomials/* | rust/tcl-lib-math-probopt/* | rust/tcl-lib-math-rationalfunctions/* | rust/tcl-lib-math-roman/* | rust/tcl-lib-math-special/* | rust/tcl-lib-math-statistics/* | rust/tcl-lib-math-trig/* | rust/tcl-lib-md4/* | rust/tcl-lib-md5/* | rust/tcl-lib-md5crypt/* | rust/tcl-lib-mime/* | rust/tcl-lib-mkdoc/* | rust/tcl-lib-multiplexer/* | rust/tcl-lib-nameserv/* | rust/tcl-lib-nameserv-common/* | rust/tcl-lib-nameserv-server/* | rust/tcl-lib-namespacex/* | rust/tcl-lib-ncgi/* | rust/tcl-lib-nettool/* | rust/tcl-lib-nmea/* | rust/tcl-lib-oauth/* | rust/tcl-lib-otp/* | rust/tcl-lib-page-pluginmgr/* | rust/tcl-lib-page-util-flow/* | rust/tcl-lib-page-util-norm-lemon/* | rust/tcl-lib-page-util-norm-peg/* | rust/tcl-lib-page-util-peg/* | rust/tcl-lib-page-util-quote/* | rust/tcl-lib-picoirc/* | rust/tcl-lib-pki/* | rust/tcl-lib-png/* | rust/tcl-lib-pop3/* | rust/tcl-lib-processman/* | rust/tcl-lib-profiler/* | rust/tcl-lib-pt-peg/* | rust/tcl-lib-pt-rde/* | rust/tcl-lib-rc4/* | rust/tcl-lib-rcs/* | rust/tcl-lib-report/* | rust/tcl-lib-rest/* | rust/tcl-lib-ripemd128/* | rust/tcl-lib-ripemd160/* | rust/tcl-lib-sasl/* | rust/tcl-lib-sha1/* | rust/tcl-lib-sha256/* | rust/tcl-lib-simulation-annealing/* | rust/tcl-lib-simulation-montecarlo/* | rust/tcl-lib-simulation-random/* | rust/tcl-lib-smtp/* | rust/tcl-lib-smtpd/* | rust/tcl-lib-snit/* | rust/tcl-lib-soundex/* | rust/tcl-lib-stooop/* | rust/tcl-lib-oo-util/* | rust/tcl-lib-stringprep/* | rust/tcl-lib-struct-disjointset/* | rust/tcl-lib-struct-graph/* | rust/tcl-lib-struct-list/* | rust/tcl-lib-struct-map/* | rust/tcl-lib-struct-matrix/* | rust/tcl-lib-struct-pool/* | rust/tcl-lib-struct-prioqueue/* | rust/tcl-lib-struct-queue/* | rust/tcl-lib-struct-set/* | rust/tcl-lib-struct-stack/* | rust/tcl-lib-struct-tree/* | rust/tcl-lib-sum/* | rust/tcl-lib-tar/* | rust/tcl-lib-tcl-chan-cat/* | rust/tcl-lib-tcl-chan-core/* | rust/tcl-lib-tcl-chan-events/* | rust/tcl-lib-tcl-chan-facade/* | rust/tcl-lib-tcl-chan-fifo/* | rust/tcl-lib-tcl-chan-fifo2/* | rust/tcl-lib-tcl-chan-halfpipe/* | rust/tcl-lib-tcl-chan-memchan/* | rust/tcl-lib-tcl-chan-null/* | rust/tcl-lib-tcl-chan-nullzero/* | rust/tcl-lib-tcl-chan-random/* | rust/tcl-lib-tcl-chan-std/* | rust/tcl-lib-tcl-chan-string/* | rust/tcl-lib-tcl-chan-textwindow/* | rust/tcl-lib-tcl-chan-variable/* | rust/tcl-lib-tcl-chan-zero/* | rust/tcl-lib-tcl-randomseed/* | rust/tcl-lib-tcl-transform-adler32/* | rust/tcl-lib-tcl-transform-base64/* | rust/tcl-lib-tcl-transform-core/* | rust/tcl-lib-tcl-transform-counter/* | rust/tcl-lib-tcl-transform-crc32/* | rust/tcl-lib-tcl-transform-hex/* | rust/tcl-lib-tcl-transform-identity/* | rust/tcl-lib-tcl-transform-limitsize/* | rust/tcl-lib-tcl-transform-observe/* | rust/tcl-lib-tcl-transform-otp/* | rust/tcl-lib-tcl-transform-rot/* | rust/tcl-lib-tcl-transform-spacer/* | rust/tcl-lib-tcl-transform-zlib/* | rust/tcl-lib-term-ansi-code/* | rust/tcl-lib-term-ansi-code-attr/* | rust/tcl-lib-term-ansi-code-ctrl/* | rust/tcl-lib-term-ansi-code-macros/* | rust/tcl-lib-term-ansi-ctrl-unix/* | rust/tcl-lib-term-ansi-send/* | rust/tcl-lib-term-send/* | rust/tcl-lib-textutil/* | rust/tcl-lib-textutil-adjust/* | rust/tcl-lib-textutil-patch/* | rust/tcl-lib-textutil-repeat/* | rust/tcl-lib-textutil-split/* | rust/tcl-lib-textutil-string/* | rust/tcl-lib-textutil-tabify/* | rust/tcl-lib-textutil-trim/* | rust/tcl-lib-textutil-wcswidth/* | rust/tcl-lib-tie/* | rust/tcl-lib-tiff/* | rust/tcl-lib-time/* | rust/tcl-lib-uevent/* | rust/tcl-lib-unicode/* | rust/tcl-lib-units/* | rust/tcl-lib-uri/* | rust/tcl-lib-uuencode/* | rust/tcl-lib-uuid/* | rust/tcl-lib-websocket/* | rust/tcl-lib-yaml/* | rust/tcl-lib-yencode/* | rust/tcl-lib-zipfile-decode/* | rust/tcl-registry/* | rust/tcl-runtime-api/* | rust/tcl-spec-hooks/* | rust/tcl-spectcl/* | rust/tcl-sslictcl/* | rust/tcl-syntax/* | rust/tcl-source/* | rust/tcl-bigip-schema/* | rust/tcl-userdirs/* | rust/tcl-version/* | rust/tcl-vm/* | .cargo/config.toml | scripts/verify-wasm-externref.mjs | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
                   lsp_wasm_changed=true ;;
               esac
               case "$f" in
-                rust/tcl-explorer-wasm/* | rust/tcl-vm-wasm/* | rust/tcl-spec-studio-wasm/* | rust/tcl-lsp-server-wasm/* | rust/bigip-query-wasm/* | rust/bigip-report-gen/wasm/* | scripts/dev/ensure-test-deps.sh | scripts/dev/wasm-cc-env.sh | scripts/dev/test-wasm-cc-env.sh | scripts/dev/prepare-homebrew-ci.sh | scripts/dev/test-prepare-homebrew-ci.sh | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
+                rust/tcl-explorer-wasm/* | rust/tcl-vm-wasm/* | rust/tcl-spec-studio-wasm/* | rust/tcl-lsp-server-wasm/* | scripts/dev/ensure-test-deps.sh | scripts/dev/wasm-cc-env.sh | scripts/dev/test-wasm-cc-env.sh | scripts/dev/prepare-homebrew-ci.sh | scripts/dev/test-prepare-homebrew-ci.sh | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
                   wasm_cc_changed=true ;;
               esac
               case "$f" in
-                rust/bigip-report-gen/assets/* | rust/bigip-report-gen/frontend/* | rust/tcl-spec-studio/web/* | Makefile | .github/workflows/ci.yml)
+                rust/tcl-spec-studio/web/* | Makefile | .github/workflows/ci.yml)
                   web_frontends_changed=true ;;
               esac
               case "$f" in
@@ -486,6 +489,10 @@ jobs:
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
+
       # rust-toolchain.toml pins the channel (stable); the action installs it
       # plus fmt/clippy and wires up Swatinem cache, one per leg: clippy's
       # check metadata and the drift leg's xtask build share little, and two
@@ -497,7 +504,7 @@ jobs:
           components: clippy, rustfmt
           cache-key: rust-check-${{ matrix.part }}
 
-      - name: Fetch pinned Tcl 9.0.4 TomMath sources
+      - name: Fetch pinned Tcl 9.0.5 TomMath sources
         timeout-minutes: 16
         if: needs.channel.outputs.prerelease != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
         run: |
@@ -507,7 +514,7 @@ jobs:
             test "$(df -PB1 "$mount" | awk 'NR==2 {print $4}')" -ge 2147483648
           done
           timeout --signal=TERM --kill-after=20s 900s bash .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
           for mount in "$GITHUB_WORKSPACE" "$RUNNER_TEMP"; do
             test "$(df -PB1 "$mount" | awk 'NR==2 {print $4}')" -ge 2147483648
           done
@@ -518,36 +525,6 @@ jobs:
         # Already-green merge pushes still run to warm the base-branch cache.
         if: needs.channel.outputs.prerelease != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
         run: make rust-check-${{ matrix.part }}
-
-      - name: Install report WASM bindgen
-        if: matrix.part == 'drift' && needs.channel.outputs.prerelease != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
-        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
-        with:
-          tool: wasm-bindgen-cli@0.2.130
-
-      - name: Rebuild and compare the bundled report query engine
-        if: matrix.part == 'drift' && needs.channel.outputs.prerelease != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
-        timeout-minutes: 20
-        run: |
-          set -euo pipefail
-          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
-          tools="$RUNNER_TEMP/report-wasm-tools"
-          mkdir -p "$tools"
-          cd "$tools"
-          curl --fail --silent --show-error --location --retry 3 \
-            --output wasi-sdk.tar.gz https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz
-          curl --fail --silent --show-error --location --retry 3 \
-            --output binaryen.tar.gz https://github.com/WebAssembly/binaryen/releases/download/version_134.a/binaryen-version_134.a-x86_64-linux.tar.gz
-          sha256sum --check <<'CHECKSUMS'
-          b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4  wasi-sdk.tar.gz
-          1d36402f83ccef82f7d53ed5cc4a1f55b73b4e9e141e469397cdcdc33d46f6dd  binaryen.tar.gz
-          CHECKSUMS
-          mkdir wasi-sdk binaryen
-          tar -xzf wasi-sdk.tar.gz -C wasi-sdk --strip-components=1
-          tar -xzf binaryen.tar.gz -C binaryen --strip-components=1
-          cd "$GITHUB_WORKSPACE"
-          PATH="$tools/binaryen/bin:$PATH" WASI_SDK_PATH="$tools/wasi-sdk" RUSTUP_TOOLCHAIN=1.100.1 \
-            bash rust/bigip-query-wasm/build-wasm.sh --check
 
   # `pr-gate` is the required status on `rust`. It must run even when a needed
   # job failed: Actions otherwise skips a dependent job, and a skipped required
@@ -586,6 +563,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       # The hosted image can retain the unused, untrusted aws/tap. The Rust
       # setup action installs bash through Homebrew, which inspects configured
@@ -641,6 +622,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Set up Rust
         if: env.RUN_EXT == 'true'
@@ -730,6 +715,10 @@ jobs:
         with:
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       # `make test-ext` still needs `cargo` for `xtask-gen-zed-queries` /
       # `zed-query-check` (generated Zed asset drift), even though the
@@ -909,6 +898,10 @@ jobs:
         with:
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       # `make test-ext` still needs `cargo` for `xtask-gen-zed-queries` /
       # `zed-query-check` (generated Zed asset drift), even though the
@@ -1140,6 +1133,10 @@ jobs:
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
+
       - name: Free disk space for the browser toolchain
         if: env.RUN_EXT_WEB == 'true'
         run: |
@@ -1257,7 +1254,7 @@ jobs:
   #                     (minus VM-sim heavies and tcl-lsp-server)
   #   rust-tests-doctest all workspace doctests, independently concurrent with
   #                     the direct nextest consumers
-  #   rust-tests-heavy  the VM-sim heavies (`tcl-irule-test`, `f5-cli`) plus
+  #   rust-tests-heavy  the VM-sim heavies (`tcl-irule-test`) plus
   #                     `tcl-fuzz`'s plumbing unit tests (excluded from
   #                     rust-tests-shard so wasmtime/cranelift stay out of the main
   #                     partition's build graph; fuzz campaigns themselves are
@@ -1415,6 +1412,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Verify canonical Rust homes
         if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5')
@@ -1602,9 +1603,9 @@ jobs:
           if [ "$ALREADY_GREEN" = "true" ]; then
             echo "tree already green on its PR run — building test binaries (cache warmth) without re-running them"
             if [ "$RUST_TESTS_RUNNER" = tank ]; then
-              bash scripts/dev/persistent-cargo-target.sh with-lock "$CARGO_TARGET_DIR" cargo nextest run --no-run --workspace --exclude tcl-irule-test --exclude f5-cli --exclude tcl-lsp-server --exclude tcl-fuzz --exclude tcl-engine-wasm --all-features
+              bash scripts/dev/persistent-cargo-target.sh with-lock "$CARGO_TARGET_DIR" cargo nextest run --no-run --workspace --exclude tcl-irule-test --exclude tcl-lsp-server --exclude tcl-fuzz --exclude tcl-engine-wasm --all-features
             else
-              cargo nextest run --no-run --workspace --exclude tcl-irule-test --exclude f5-cli --exclude tcl-lsp-server --exclude tcl-fuzz --exclude tcl-engine-wasm --all-features
+              cargo nextest run --no-run --workspace --exclude tcl-irule-test --exclude tcl-lsp-server --exclude tcl-fuzz --exclude tcl-engine-wasm --all-features
             fi
             exit 0
           fi
@@ -1697,6 +1698,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Set up Rust
         if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.already_green != 'true'
@@ -1797,6 +1802,10 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
+
       - name: Resolve the exact Tcl 9.0 cache identity
         if: needs.channel.outputs.spectcl_compat_changed == 'true' && needs.channel.outputs.already_green != 'true'
         id: tcl-oracle
@@ -1887,6 +1896,10 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
+
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
@@ -1921,7 +1934,7 @@ jobs:
       - name: Record selected heavy listing
         continue-on-error: true
         if: needs.channel.outputs.docs_only != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && needs.channel.outputs.already_green != 'true'
-        run: cargo nextest list -p tcl-irule-test -p f5-cli -p tcl-fuzz --all-features --message-format json > "$RUNNER_TEMP/rust-tests-heavy-selected.json"
+        run: cargo nextest list -p tcl-irule-test -p tcl-fuzz --all-features --message-format json > "$RUNNER_TEMP/rust-tests-heavy-selected.json"
 
       - name: Upload selected heavy listing
         continue-on-error: true
@@ -1945,9 +1958,9 @@ jobs:
             extra="--no-run"
           fi
           if [ "$ALREADY_GREEN" = "true" ]; then
-            cargo nextest run $extra -p tcl-irule-test -p f5-cli -p tcl-fuzz --all-features
+            cargo nextest run $extra -p tcl-irule-test -p tcl-fuzz --all-features
           else
-            python3 scripts/dev/nextest-terminal-capture.py --selected-json "$RUNNER_TEMP/rust-tests-heavy-selected.json" --output-dir "$RUNNER_TEMP/nextest-capture-heavy" -- cargo nextest run $extra -p tcl-irule-test -p f5-cli -p tcl-fuzz --all-features --message-format libtest-json-plus --message-format-version 0.1
+            python3 scripts/dev/nextest-terminal-capture.py --selected-json "$RUNNER_TEMP/rust-tests-heavy-selected.json" --output-dir "$RUNNER_TEMP/nextest-capture-heavy" -- cargo nextest run $extra -p tcl-irule-test -p tcl-fuzz --all-features --message-format libtest-json-plus --message-format-version 0.1
           fi
 
       - name: Upload heavy terminal capture
@@ -2050,12 +2063,12 @@ jobs:
       # the `::tcl::mathfunc`/`mathop` ensembles.  The suite would still be
       # green while covering far less than it appears to.
       # `make runtime-rust-test` passes the directory explicitly.
-      - name: Fetch the Tcl 9.0.4 source (libtommath)
+      - name: Fetch the Tcl 9.0.5 source (libtommath)
         if: needs.channel.outputs.runtime_rust_changed == 'true' && needs.channel.outputs.already_green != 'true'
         run: |
           set -euo pipefail
           .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
 
       # The shared make target, so a contributor reproducing a failure runs
       # the identical locked command CI ran.
@@ -2082,7 +2095,7 @@ jobs:
   # missing dimension of the toolchain is a hard failure instead of a skip, so
   # the job cannot silently revert to reporting green for nothing.
   #
-  # The Tcl 9.0.4 source is fetched for libtommath: `runtime/rust`'s build
+  # The Tcl 9.0.5 source is fetched for libtommath: `runtime/rust`'s build
   # script degrades *silently* to a bignum-less runtime without it, and the
   # link then fails with a missing-output diff that reads like a codegen
   # regression rather than a missing dependency.
@@ -2100,6 +2113,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
@@ -2147,12 +2164,12 @@ jobs:
 
       # libtommath.  Fetched through the same helper contributors use, so CI
       # and a developer checkout resolve the identical tree.
-      - name: Fetch the Tcl 9.0.4 source (libtommath)
+      - name: Fetch the Tcl 9.0.5 source (libtommath)
         if: needs.channel.outputs.docs_only != 'true'
         run: |
           set -euo pipefail
           .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
-          test -f tmp/tcl9.0.4/libtommath/tommath.h
+          test -f tmp/tcl9.0.5/libtommath/tommath.h
 
       # `runtime/rust/include/tcl.h` held to both of its hosts: the wasm32
       # compiles need wasi-sdk, so with the toolchain required a missing
@@ -2220,6 +2237,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Set up Rust
         if: env.BUILD_LSP_WASM == 'true'
@@ -2310,6 +2331,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Set up Rust
         if: env.RUN_LSP_WASI == 'true' || env.RELEASE_WASI == 'true'
@@ -2468,6 +2493,10 @@ jobs:
         if: needs.channel.result == 'success' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.lsp_e2e_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
         with:
           fetch-depth: 1
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Set up Rust
         if: needs.channel.result == 'success' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.lsp_e2e_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
@@ -2832,6 +2861,10 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
+
       - name: Install cargo-deny
         uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
@@ -2843,13 +2876,7 @@ jobs:
   # Python gate: ruff (format + lint) and two type checkers (ty, pyright) over
   # every tracked .py file.  Runs concurrently with the cargo jobs.
   #
-  # `make typecheck-py` builds a venv that installs the f5report package, which
-  # maturin-compiles the native `_engine` extension — so the checkers resolve
-  # every import for real rather than suppressing `unresolved-import`.  That is
-  # why this job needs a Rust toolchain.  The Sublime host APIs (`sublime`,
-  # `sublime_plugin`, `LSP.plugin`) exist only inside the editor process and are
-  # declared by hand-written stubs under typings/.
-  #
+  # Sublime host APIs are declared in the stubs under typings/.
   # Tool versions are pinned in the Makefile so a new ruff/ty/pyright release
   # cannot change a gate's verdict between a local run and CI.
   python:
@@ -2858,7 +2885,7 @@ jobs:
     env:
       # Only 30 .py files exist in the repo (the product is the Rust
       # workspace); a pure-Rust PR shouldn't pay for ruff + two type checkers
-      # + a maturin build.  Tags run in full unless their SHA is already
+      # locally. Tags run in full unless their SHA is already
       # green.  Steps skip, the job still reports success — see the channel
       # job header.
       RUN_PY: ${{ (needs.channel.outputs.python_changed == 'true' || startsWith(github.ref, 'refs/tags/')) && needs.channel.outputs.already_green != 'true' }}
@@ -2869,34 +2896,6 @@ jobs:
 
       # `make lint-py` / `typecheck-py` derive their file list from
       # `git ls-files '*.py'`, so the checkout must be a real git repo (it is).
-
-      # Needed by maturin to build the native `_engine` extension module.
-      - name: Set up Rust
-        if: env.RUN_PY == 'true'
-        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
-        with:
-          toolchain: stable
-          cache-key: python-engine
-
-      # The venv build maturin-compiles the native `_engine` in release mode
-      # (~4 min); `make py-venv` skips the reinstall when its content stamp
-      # matches, so restoring the venv turns ty + pyright into a ~10 s step.
-      # The system python version is part of the key: a restored venv built
-      # against a different interpreter would fail confusingly, not loudly.
-      - name: Compute venv cache key
-        if: env.RUN_PY == 'true'
-        id: pykey
-        run: |
-          echo "pyver=$(python3 -V | tr ' ' '-')" >> "$GITHUB_OUTPUT"
-          engine=$(make --no-print-directory python-engine-source-hash)
-          echo "engine=$engine" >> "$GITHUB_OUTPUT"
-
-      - name: Cache typecheck venv
-        if: env.RUN_PY == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .venv-typecheck
-          key: ${{ runner.os }}-venv-typecheck-${{ steps.pykey.outputs.pyver }}-${{ steps.pykey.outputs.engine }}
 
       # Pinned installer rather than a floating action, so the uv that resolves
       # the pinned tool versions is itself pinned.  The installer is fetched to
@@ -2924,21 +2923,13 @@ jobs:
           echo "uv $actual"
           [ "$actual" = "0.13.13" ] || { echo "::error::expected uv 0.13.13, got $actual"; exit 1; }
 
-      - name: ruff (format --check + check)
+      - name: Lint and type-check Python
         if: env.RUN_PY == 'true'
-        run: make lint-py
+        run: make lint-py typecheck-py
 
-      - name: ty + pyright
-        if: env.RUN_PY == 'true'
-        run: make typecheck-py
-
-      - name: Native engine binding tests
-        if: env.RUN_PY == 'true'
-        run: make test-py-engine
-
-  # The two npm roots that are NOT `editors/vscode`.  Nothing else on a pull
-  # request installs them: every `npm ci` in this workflow is in
-  # `editors/vscode`, and the only workflow that resolves these two trees
+  # The npm root that is NOT `editors/vscode`.  Nothing else on a pull
+  # request installs it: every other `npm ci` in this workflow is in
+  # `editors/vscode`, and the only workflow that resolves this tree
   # (github-pages.yml) triggers on push to `rust` and on tags, never on a PR.
   # Without this job, a dependency bump that cannot resolve passes the whole
   # gate and only breaks afterwards, on the deploy.
@@ -2962,7 +2953,7 @@ jobs:
         with:
           node-version: "26"
 
-      # Both front-end package.json files pin the npm CLI through
+      # The package.json pins the npm CLI through
       # `packageManager`, and this job's entire value is how npm resolves a
       # peer range — so it has to be the pinned npm and not whatever
       # setup-node bundled. Same shim + assertion as `test-ext`.
@@ -2974,7 +2965,7 @@ jobs:
           # `corepack enable` alone only shims pnpm/yarn; npm must be named
           # explicitly or the shim isn't created and the bundled npm wins.
           bash scripts/dev/install-corepack.sh "$(dirname "$(command -v node)")"
-          cd rust/bigip-report-gen/frontend
+          cd rust/tcl-spec-studio/web
           active="$(npm --version)"
           echo "Active npm: $active (pinned via packageManager)"
           case "$active" in
@@ -2982,15 +2973,14 @@ jobs:
             *) echo "::error::expected npm 12 from packageManager pin, got $active"; exit 1 ;;
           esac
 
-      # Keyed on both lockfiles: the cache invalidates whenever either
-      # resolved tree changes, which is the only time a re-resolve costs
-      # anything.
+      # Keyed on the lockfile: the cache invalidates whenever the resolved
+      # tree changes, which is the only time a re-resolve costs anything.
       - name: Cache npm registry
         if: env.RUN_WEB_FRONTENDS == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-npm-frontends-${{ hashFiles('rust/bigip-report-gen/frontend/package-lock.json', 'rust/tcl-spec-studio/web/package-lock.json') }}
+          key: ${{ runner.os }}-npm-frontends-${{ hashFiles('rust/tcl-spec-studio/web/package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-npm-frontends-
 
@@ -3004,29 +2994,13 @@ jobs:
       # Then record the stamps, exactly as the `test-ext` job does, so the Make
       # targets below consume this install instead of immediately running a
       # second one.
-      - name: Install both front-end dependency trees
+      - name: Install spec studio dependencies
         if: env.RUN_WEB_FRONTENDS == 'true'
         run: |
           mkdir -p build/stamps
-          (cd rust/bigip-report-gen/frontend && npm ci)
-          touch build/stamps/report-npm-install
           (cd rust/tcl-spec-studio/web && npm ci)
           touch build/stamps/spec-studio-npm-install
 
-      # `check-report-assets` and not just typecheck+lint: `frontend/dist/*.js`
-      # is committed and `include_str!`d into the report binary by
-      # rust/bigip-report-gen/rust/src/render.rs, so a PR that edits the
-      # TypeScript without rebuilding the bundles would otherwise stay green
-      # and ship the old front-end in a native release.
-      - name: Shared report front-end (typecheck + lint + asset drift)
-        if: env.RUN_WEB_FRONTENDS == 'true'
-        run: make typecheck-report-ts lint-report-ts check-report-assets
-
-      # `spec-studio-assets` builds the production bundle. `spec-studio-test`
-      # alone does not: `build.mjs --tests` bundles the unit tests and then
-      # `process.exit(0)`s, so the controller, native-editor, Monaco, grammar
-      # and asset paths never execute and a break there would surface only in
-      # the post-merge Pages build.
       - name: Spec studio front-end (typecheck + lint + build + unit tests)
         if: env.RUN_WEB_FRONTENDS == 'true'
         run: make typecheck-spec-studio-ts lint-spec-studio-ts spec-studio-assets spec-studio-test
@@ -3131,9 +3105,9 @@ jobs:
       fail-fast: false
       # Cargo unions dependency features across roots in one invocation. Keep
       # one program per job so release bytes retain their independently-built
-      # feature graphs, while the runner matrix removes the old four-command
+      # feature graphs, while the runner matrix removes the old multi-command
       # serial critical path. Keep the platform list and the Makefile's
-      # SERVER_TARGET_MAP in sync (7 triples total), and keep all four programs.
+      # SERVER_TARGET_MAP in sync (7 triples total), and keep all three programs.
       matrix:
         platform:
           - os: macos-latest
@@ -3173,9 +3147,6 @@ jobs:
           - package: tcl-cli
             binary: tcl
             id: tcl
-          - package: f5-cli
-            binary: f5-query
-            id: f5
     runs-on: ${{ matrix.platform.os }}
     permissions:
       contents: read
@@ -3184,6 +3155,10 @@ jobs:
         with:
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       # Both Darwin legs share the hosted image's Homebrew state. Remove only
       # the unused aws/tap before Rust setup invokes `brew install bash`; never
@@ -3398,19 +3373,17 @@ jobs:
           # upload-artifact intentionally normalises file modes. Restore the
           # executable bit before both the ELF gate and the distro handshake.
           chmod +x \
-            target/{x86_64-unknown-linux-gnu,aarch64-unknown-linux-gnu,riscv64gc-unknown-linux-gnu}/release/{tcl-lsp-server,tcl-mcp,tcl,f5-query}
+            target/{x86_64-unknown-linux-gnu,aarch64-unknown-linux-gnu,riscv64gc-unknown-linux-gnu}/release/{tcl-lsp-server,tcl-mcp,tcl}
           for triple in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
             scripts/verify-glibc-baseline.sh 2.28 \
               "target/$triple/release/tcl-lsp-server" \
               "target/$triple/release/tcl-mcp" \
-              "target/$triple/release/tcl" \
-              "target/$triple/release/f5-query"
+              "target/$triple/release/tcl"
           done
           scripts/verify-glibc-baseline.sh 2.35 \
             target/riscv64gc-unknown-linux-gnu/release/tcl-lsp-server \
             target/riscv64gc-unknown-linux-gnu/release/tcl-mcp \
-            target/riscv64gc-unknown-linux-gnu/release/tcl \
-            target/riscv64gc-unknown-linux-gnu/release/f5-query
+            target/riscv64gc-unknown-linux-gnu/release/tcl
 
       - name: Test the release server across supported Linux distributions
         env:
@@ -3418,7 +3391,7 @@ jobs:
         run: scripts/test-linux-distro-compat.sh target/x86_64-unknown-linux-gnu/release/tcl-lsp-server
 
   # Publish the standalone native binaries as per-triple release assets
-  # (`<name>-<triple>[.exe]` for tcl-lsp-server, tcl-mcp, tcl, f5-query), so
+  # (`<name>-<triple>[.exe]` for tcl-lsp-server, tcl-mcp, tcl), so
   # `install.sh` fetches a prebuilt binary for the host platform.
   #
   # `tcl-lsp-server` MUST be in that list.  A Zed extension is a single
@@ -3457,7 +3430,7 @@ jobs:
           mkdir -p out
           shopt -s nullglob
           # download-artifact restores `<triple>/release/<name>[.exe]`.
-          for name in tcl-lsp-server tcl-mcp tcl f5-query; do
+          for name in tcl-lsp-server tcl-mcp tcl; do
             for bin in server-bins/*/release/"$name" server-bins/*/release/"$name".exe; do
               triple="$(printf '%s\n' "$bin" | sed -E 's#.*/([^/]+)/release/.*#\1#')"
               case "$bin" in *.exe) ext=".exe" ;; *) ext="" ;; esac
@@ -3505,6 +3478,10 @@ jobs:
           # HEAD; tag refs already have the tag at HEAD so don't re-fetch).
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       # `make package-vsix-all` / `make claude-skills` shell out to `cargo xtask`, so
       # this job needs a toolchain. The runner image ships a pinned stable
@@ -3661,6 +3638,10 @@ jobs:
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
+
       # `make package-vsix` / `make claude-skills` shell out to `cargo xtask`, so
       # this job needs a toolchain. The runner image ships a pinned stable
       # (1.96.1) and `rust-toolchain.toml`'s `channel = "stable"` resolves to
@@ -3702,6 +3683,10 @@ jobs:
           # HEAD; tag refs already have the tag at HEAD so don't re-fetch).
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Download native server binaries
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -3787,6 +3772,10 @@ jobs:
           # HEAD; tag refs already have the tag at HEAD so don't re-fetch).
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       # Restores `<triple>/release/tcl-lsp-server[.exe]` — the same bytes
       # publish-native-binaries attaches to the release, so hashing them here
@@ -3879,6 +3868,10 @@ jobs:
           # HEAD; tag refs already have the tag at HEAD so don't re-fetch).
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       # `make build-editor-zed` builds the Zed WASM helper. The native language
       # server is downloaded for the user's platform on first use.

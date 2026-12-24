@@ -1,5 +1,5 @@
 # Single-byte encodings from C Tcl's catalogue through `encoding convertfrom`,
-# `encoding convertto` and `encoding names` (#2997). Values print as the hex of
+# `encoding convertto` and `encoding names` (#2330, #2997). Values print as the hex of
 # their UTF-8.
 proc hex {s} {
     binary scan [encoding convertto utf-8 $s] H* h

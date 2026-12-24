@@ -451,7 +451,7 @@ where
                 let re = run.compile::<E>(&pattern_bytes, flags, version)?;
                 let value_bytes = ops.native_string_bytes(value)?;
                 let (cps, byteoff) = decode_utf8(&value_bytes);
-                let answer = run.exec::<E>(&re, &cps, 0, false);
+                let answer = run.exec::<E>(&re, &cps, crate::regex::SearchFrom::START);
                 if let crate::regex::RegexpPrecision::Declined(decline) = answer {
                     // A search cut short selects no arm: the runtime raises
                     // it and the analysis path declines, never reading it

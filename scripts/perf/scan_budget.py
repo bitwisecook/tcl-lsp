@@ -25,7 +25,7 @@ it stops the server as soon as a budget is certainly exceeded, so a
 regression that grows without bound reports instead of exhausting the host.
 
     python3 scripts/perf/scan_budget.py --server target/ci/tcl-lsp-server \\
-        --root tmp/tk9.0.4 --open tmp/tk9.0.4/library/text.tcl \\
+        --root tmp/tk9.0.5 --open tmp/tk9.0.5/library/text.tcl \\
         --max-cpu 90 --max-rss-gb 1.0 --max-wall 120
 """
 

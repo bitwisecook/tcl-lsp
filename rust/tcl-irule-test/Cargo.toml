@@ -25,7 +25,7 @@
 # orchestrator through a session API.
 #
 # Status: the topology generator is portable today (it consumes the Rust
-# BIG-IP model in `tcl-bigip`); the session driver is gated on the VM growing
+# BIG-IP model in `bigip-conf`); the session driver is gated on the VM growing
 # the iRule command surface (HTTP::, pool/node, events) that the orchestrator
 # Tcl needs — see the `session` module.
 [package]
@@ -43,7 +43,7 @@ authors.workspace = true
 tcl-source = { path = "../tcl-source" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
-tcl-bigip = { path = "../tcl-bigip" }
+bigip-conf = { path = "../.deps/bigip-conf-rs/crates/bigip-conf" }
 tcl-vm = { path = "../tcl-vm" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-compile = { path = "../tcl-compile" }

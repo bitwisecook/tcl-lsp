@@ -50,6 +50,16 @@ mixin filter ::FM class mf
 base filter ::FB class bf
 0 <FB unknown whatever 2>
 1 <unknown method "other": must be destroy or m>
+0 <go>
+0 <1>
+0 <7>
+1 <can't read "z": no such variable>
+1 <bad>
+1 <wrong # args: should be "next arg ?arg ...?">
+0 <7>
+eval filtered: {::EF mk} {::oo::object eval} {::oo::object eval} {::EF local} {::oo::object eval} {::EF bad} {::oo::object eval} {::EF none} {::oo::object eval} {::oo::object eval}
+factory filtered: {::oo::class new} {::oo::class create}
+0 <hi>
 ==== 8.6 stdin ====
 0 <unknown:-sync:get k>
 0 <unknown:nosuch:>
@@ -94,6 +104,16 @@ mixin filter ::FM class mf
 base filter ::FB class bf
 0 <FB unknown whatever 2>
 1 <unknown method "other": must be destroy or m>
+0 <go>
+0 <1>
+0 <7>
+1 <can't read "z": no such variable>
+1 <bad>
+1 <wrong # args: should be "next arg ?arg ...?">
+0 <7>
+eval filtered: {::EF mk} {::oo::object eval} {::oo::object eval} {::EF local} {::oo::object eval} {::EF bad} {::oo::object eval} {::EF none} {::oo::object eval} {::oo::object eval}
+factory filtered: {::oo::class new} {::oo::class create}
+0 <hi>
 ==== 9.0 file ====
 0 <unknown:-sync:get k>
 0 <unknown:nosuch:>
@@ -138,6 +158,16 @@ mixin filter ::FM class mf
 base filter ::FB class bf
 0 <FB unknown whatever 2>
 1 <unknown method "other": must be destroy or m>
+0 <go>
+0 <1>
+0 <7>
+1 <can't read "z": no such variable>
+1 <bad>
+1 <wrong # args: should be "next arg ?arg ...?">
+0 <7>
+eval filtered: {::EF mk} {::oo::object eval} {::oo::object eval} {::EF local} {::oo::object eval} {::EF bad} {::oo::object eval} {::EF none} {::oo::object eval} {::oo::object eval}
+factory filtered: {::oo::class new} {::oo::class create}
+0 <hi>
 ==== 9.0 stdin ====
 0 <unknown:-sync:get k>
 0 <unknown:nosuch:>
@@ -182,6 +212,16 @@ mixin filter ::FM class mf
 base filter ::FB class bf
 0 <FB unknown whatever 2>
 1 <unknown method "other": must be destroy or m>
+0 <go>
+0 <1>
+0 <7>
+1 <can't read "z": no such variable>
+1 <bad>
+1 <wrong # args: should be "next arg ?arg ...?">
+0 <7>
+eval filtered: {::EF mk} {::oo::object eval} {::oo::object eval} {::EF local} {::oo::object eval} {::EF bad} {::oo::object eval} {::EF none} {::oo::object eval} {::oo::object eval}
+factory filtered: {::oo::class new} {::oo::class create}
+0 <hi>
 ==== 9.1 file ====
 0 <unknown:-sync:get k>
 0 <unknown:nosuch:>
@@ -226,6 +266,16 @@ mixin filter ::FM class mf
 base filter ::FB class bf
 0 <FB unknown whatever 2>
 1 <unknown method "other": must be destroy or m>
+0 <go>
+0 <1>
+0 <7>
+1 <can't read "z": no such variable>
+1 <bad>
+1 <wrong # args: should be "next arg ?arg ...?">
+0 <7>
+eval filtered: {::EF mk} {::oo::object eval} {::oo::object eval} {::EF local} {::oo::object eval} {::EF bad} {::oo::object eval} {::EF none} {::oo::object eval} {::oo::object eval}
+factory filtered: {::oo::class new} {::oo::class create}
+0 <hi>
 ==== 9.1 stdin ====
 0 <unknown:-sync:get k>
 0 <unknown:nosuch:>
@@ -270,3 +320,13 @@ mixin filter ::FM class mf
 base filter ::FB class bf
 0 <FB unknown whatever 2>
 1 <unknown method "other": must be destroy or m>
+0 <go>
+0 <1>
+0 <7>
+1 <can't read "z": no such variable>
+1 <bad>
+1 <wrong # args: should be "next arg ?arg ...?">
+0 <7>
+eval filtered: {::EF mk} {::oo::object eval} {::oo::object eval} {::EF local} {::oo::object eval} {::EF bad} {::oo::object eval} {::EF none} {::oo::object eval} {::oo::object eval}
+factory filtered: {::oo::class new} {::oo::class create}
+0 <hi>

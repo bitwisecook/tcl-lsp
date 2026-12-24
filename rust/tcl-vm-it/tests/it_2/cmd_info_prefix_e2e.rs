@@ -536,7 +536,7 @@ fn info_version_patchlevel() {
     // tclsh9.0: 9.0  (tclsh8.6: 8.6) — VM targets 9.
     assert_eq!(run("info tclversion").1, "9.0");
     // tclsh9.0: 9.0.4  (tclsh8.6: 8.6.14) — VM targets 9.
-    assert_eq!(run("info patchlevel").1, "9.0.4");
+    assert_eq!(run("info patchlevel").1, "9.0.5");
     // arg-count guards.
     let (ok, _, _) = run("info tclversion x");
     assert!(!ok);

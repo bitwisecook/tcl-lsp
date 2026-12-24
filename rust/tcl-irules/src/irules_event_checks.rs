@@ -128,7 +128,7 @@ fn missing_requirements_description(
     reasons.join("; ")
 }
 
-fn is_hot_event(event: &str) -> bool {
+pub(super) fn is_hot_event(event: &str) -> bool {
     event_registry().get_props(event).is_some_and(|p| p.hot)
 }
 
@@ -167,7 +167,6 @@ pub(super) fn check(site: &SiteContext<'_>, out: &mut Vec<Diagnostic>) {
     check.emit_irules_handler_diagnostics(command, args, tokens, site.single, command_token);
     check.emit_irule2003_unsafe_command(command, command_token);
     check.emit_irule3102_unnormalised_getter();
-    check.emit_irule2101_heavy_regex(command, command_token, event);
     check.emit_irule5001_ungated_log(command, command_token, event);
     let context = execution_context(site);
     check.emit_irule5006_top_level_only(command, command_token, context);
@@ -668,27 +667,6 @@ impl EventCheck<'_, '_> {
                 ),
                 Severity::Hint,
             ));
-    }
-
-    /// **IRULE2101.** Heavy `regexp` in a high-frequency event.
-    fn emit_irule2101_heavy_regex(&mut self, cmd_name: &str, cmd_tok: Token, event: Option<&str>) {
-        if cmd_name != "regexp" {
-            return;
-        }
-        let Some(event) = event else { return };
-        if !is_hot_event(event) {
-            return;
-        }
-        self.out.push(Diagnostic::new(
-            Producer::Analyser,
-            DiagCode::Irule2101,
-            cmd_tok.span,
-            format!(
-                "'regexp' in {event} may be expensive at high traffic volumes. \
-                 Consider 'string match', 'switch -glob', or a data-group lookup."
-            ),
-            Severity::Hint,
-        ));
     }
 
     /// **IRULE5001.** Ungated `log` in a high-frequency event.

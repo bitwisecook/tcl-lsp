@@ -47,14 +47,15 @@ thread_local! {
     // C settles these at build time (9.1.0's `regc_lex.c` accepts `\z`
     // unconditionally); this runtime settles them when the interpreter pins its
     // release, so a C caller passing plain `REG_ADVANCED` gets that release's
-    // engine. Empty matches the default 9.0 pin.
-    static RELEASE_CFLAGS: Cell<c_int> = const { Cell::new(0) };
+    // engine. The first value is the default 9.0 pin's.
+    static RELEASE_CFLAGS: Cell<c_int> = const { Cell::new(tcl_regex::defs::REG_EMPTYSTAR) };
 }
 
 /// Install the compile flags `version`'s C engine applies implicitly: `\z`
-/// ([`TclVersion::regex_z_anchor`]) and the 8.4/8.5 quantifier split
+/// ([`TclVersion::regex_z_anchor`]), the 8.4/8.5 quantifier split
 /// ([`TclVersion::regex_star_is_iteration`]) and hex escapes
-/// ([`TclVersion::regex_hex_escapes_take_all_digits`]).
+/// ([`TclVersion::regex_hex_escapes_take_all_digits`]), and 9.0's empty star
+/// iteration ([`TclVersion::regex_empty_star_captures`]).
 pub(crate) fn set_runtime_release(version: TclVersion) {
     let mut bits = if version.regex_z_anchor() {
         tcl_regex::defs::REG_ZANCHOR
@@ -66,6 +67,9 @@ pub(crate) fn set_runtime_release(version: TclVersion) {
     }
     if version.regex_hex_escapes_take_all_digits() {
         bits |= tcl_regex::defs::REG_LONGHEX;
+    }
+    if version.regex_empty_star_captures() {
+        bits |= tcl_regex::defs::REG_EMPTYSTAR;
     }
     RELEASE_CFLAGS.with(|c| c.set(bits));
 }

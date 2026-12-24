@@ -18,8 +18,8 @@
 
 //! Offline provenance, version, hash, and embedded-file inventory gate for the
 //! Tcl script libraries the runtimes embed: each release's pinned library under
-//! `rust/tcl-platform/vendor/tcl_library`, and the 9.0.4 read-closure
-//! `runtime/rust` embeds, which must be a byte-identical subset of 9.0.4's.
+//! `rust/tcl-platform/vendor/tcl_library`, and the 9.0.5 read-closure
+//! `runtime/rust` embeds, which must be a byte-identical subset of 9.0.5's.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -284,7 +284,7 @@ mod tests {
     fn manifest(files: Vec<FileEntry>) -> Manifest {
         Manifest {
             schema_version: 1,
-            tcl_patchlevel: "9.0.4".to_owned(),
+            tcl_patchlevel: "9.0.5".to_owned(),
             source_url: "https://example.invalid/tcl".to_owned(),
             source_revision: "0123456789abcdef0123456789abcdef01234567".to_owned(),
             revision: None,
@@ -299,8 +299,8 @@ mod tests {
             entry("a.tcl", "aa", true),
             entry("license.terms", "ll", false),
         ]));
-        assert!(base.starts_with("9.0.4+0123456789ab."), "{base}");
-        assert_eq!(base.len(), "9.0.4+0123456789ab.".len() + 12);
+        assert!(base.starts_with("9.0.5+0123456789ab."), "{base}");
+        assert_eq!(base.len(), "9.0.5+0123456789ab.".len() + 12);
 
         // Listing order, and what is not embedded, do not matter.
         assert_eq!(

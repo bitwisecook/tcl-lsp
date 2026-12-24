@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_bigip::validator::{ConfigDiagnostic, DiagSeverity};
+use bigip_conf::validator::{ConfigDiagnostic, DiagSeverity};
 use tcl_core_types::{DiagCode, Severity, UnknownDiagCode};
 use tcl_ide_f5::diagnostics::configuration_finding;
 use tcl_lexer::{LineIndex, Span};
@@ -28,8 +28,8 @@ fn config_diagnostic_normalises_its_inclusive_end() {
         code: "BIGIP6002".to_owned(),
         message: "pool missing".to_owned(),
         severity: DiagSeverity::Warning,
-        subject: tcl_bigip::validator::ConfigDiagnosticSubject::IRule,
-        range: tcl_bigip::Range::from_offsets(
+        subject: bigip_conf::validator::ConfigDiagnosticSubject::IRule,
+        range: bigip_conf::Range::from_offsets(
             "pool my_pool\n",
             &LineIndex::new("pool my_pool\n"),
             5,

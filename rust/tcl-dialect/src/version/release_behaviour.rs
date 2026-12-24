@@ -98,6 +98,29 @@ impl TclVersion {
         self.release_policy().regex_z_anchor
     }
 
+    /// Whether `regexp -all` and `regsub -all` keep the original `-start` as
+    /// the start of the subject for every search, and try a final empty match
+    /// at its end. Tcl 9.0.5 does; tclsh 8.4.20 to 9.0.4 and 9.1.0 start a new
+    /// subject at each resume point.
+    #[must_use]
+    pub const fn regex_keeps_initial_subject(self) -> bool {
+        matches!(
+            self.release_policy().regex_subject,
+            crate::RegexSubjectStart::RequestedStart
+        )
+    }
+
+    /// Whether each `leave` and `leavestep` callback gets the command's own
+    /// result. Tcl 8.4.20 and 9.0.5 (bugs 2811381 and 1030133) do; tclsh
+    /// 8.5.19, 8.6.18, 9.0.4 and 9.1.0 pass on the previous callback's result.
+    #[must_use]
+    pub const fn leave_traces_keep_command_result(self) -> bool {
+        matches!(
+            self.release_policy().leave_trace_result,
+            crate::LeaveTraceResult::Command
+        )
+    }
+
     /// Whether an ARE quantifier with a minimum of zero over a capturing atom
     /// is an iteration node, as Tcl 8.6 compiles it. Tcl 8.4 and 8.5
     /// (`parseqatom`) rewrite `x{0,n}` as `x{1,n}|` and then `x{1,n}` as
@@ -118,6 +141,15 @@ impl TclVersion {
     #[must_use]
     pub const fn regex_hex_escapes_take_all_digits(self) -> bool {
         matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
+    /// Whether a star that spans no characters prefers one empty iteration,
+    /// so that its captures take part: `regexp -inline -indices {(a*)*} {}`
+    /// is `{0 -1} {0 -1}` on tclsh 9.0.5 and `{0 -1} {-1 -1}` on 8.4.20
+    /// through 9.0.4 and on 9.1.0 (`citerdissect`).
+    #[must_use]
+    pub const fn regex_empty_star_captures(self) -> bool {
+        matches!(self, Self::V9_0)
     }
 
     /// Whether `regexp` lets `^` match at a `-start` or `-all` restart offset

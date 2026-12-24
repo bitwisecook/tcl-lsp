@@ -72,11 +72,100 @@
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, Token, TokenType};
 
+use super::diagnostic_registry::{OriginalDiagnosticInvocation, OriginalDiagnosticSource};
 use super::state::Analyser;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::WordFragment;
 
+/// Whether a braced script written as the next word would complete `original`.
+fn misses_script_body(original: &OriginalDiagnosticInvocation, script: &str) -> bool {
+    use tcl_registry::ClauseShapeError;
+
+    if original
+        .with_schema(super::diagnostic_registry::source_clause_issue)
+        .flatten()
+        .is_some_and(|issue| matches!(issue.error(), ClauseShapeError::MissingBody { .. }))
+    {
+        return true;
+    }
+    let count = original.words().arguments().len();
+    let accepts_next = original
+        .with_schema(|schema| {
+            let signature = schema.authored_source_arity()?;
+            let supplied = signature.count.minimum;
+            Some(
+                !signature.count.indeterminate
+                    && supplied < signature.arity.min
+                    && signature.arity.accepts(supplied.checked_add(1)?),
+            )
+        })
+        .flatten()
+        .unwrap_or(false);
+    if !accepts_next {
+        return false;
+    }
+    let mut arguments: Vec<&str> = (0..count)
+        .map(|index| original.literal(index).unwrap_or_default())
+        .collect();
+    arguments.push(script);
+    original
+        .context()
+        .commands()
+        .arg_indices_for_role(original.command(), &arguments, tcl_registry::ArgRole::Body)
+        .contains(&count)
+}
+
 impl Analyser {
+    /// BIG-IP joins braces across one newline only. After a blank or comment
+    /// line, a script becomes a separate command with a braced name.
+    pub(super) fn note_detached_braced_body(
+        &mut self,
+        commands: &[SegmentedCommand],
+        index: usize,
+    ) {
+        if !self.profile.is_irules() || self.structure_only {
+            return;
+        }
+        let Some(previous) = index.checked_sub(1).map(|previous| &commands[previous]) else {
+            return;
+        };
+        let body = &commands[index];
+        let ([head], [script]) = (body.argv.as_slice(), body.texts.as_slice()) else {
+            return;
+        };
+        if head.kind != TokenType::Str || previous.is_partial || previous.expand_word.is_some() {
+            return;
+        }
+        let gap = previous.execution_span(&self.source).end() as usize..head.span.start() as usize;
+        let terminator = self
+            .source
+            .get(gap)
+            // segmentation-drift-ok: the segmenter already bounded both commands.
+            .and_then(|gap| gap.bytes().find(|byte| matches!(byte, b'\n' | b';')));
+        if terminator != Some(b'\n') {
+            return;
+        }
+        let Some(OriginalDiagnosticSource::Registry(original)) =
+            self.original_diagnostic_source_for_segment(previous)
+        else {
+            return;
+        };
+        if !misses_script_body(&original, script) {
+            return;
+        }
+        let words = tcl_source::segment::segment_commands_with_offset_and_config(
+            script,
+            0,
+            self.lexer_config(),
+        );
+        if matches!(words.as_slice(), [] | [_]) && words.iter().all(|only| only.argv.len() == 1) {
+            return;
+        }
+        self.result
+            .detached_braced_bodies
+            .insert(head.span, body.execution_span(&self.source));
+    }
+
     /// Repair a command whose source contains a stray ``]`` (a
     /// missing ``[``).
     ///

@@ -17,13 +17,13 @@ from the Cargo workspace; it is unrelated to the rest of this guide.
 Two architectural constraints that override local simplicity when they conflict.
 If you find yourself working around one, stop and raise the design question.
 
-### 0. C Tcl 9.0.4 is the reference standard
+### 0. C Tcl 9.0.5 is the reference standard
 
 The lexer, compiler, VM, and runtime must produce behaviour identical to **C Tcl
-9.0.4**, the pinned reference release. Every escape sequence, quoting rule,
+9.0.5**, the pinned reference release. Every escape sequence, quoting rule,
 brace-nesting edge case, and backslash-continuation behaviour is measured
 against what `tclsh9.0` produces, and the C source is the reference algorithm —
-`tmp/tcl9.0.4/generic/` carries the `tclParse.c` / `tclUtil.c` / `tclExecute.c`
+`tmp/tcl9.0.5/generic/` carries the `tclParse.c` / `tclUtil.c` / `tclExecute.c`
 files the implementations mirror.
 
 Verify a behaviour against real `tclsh` 8.4–9.0 (the source trees live under
@@ -247,7 +247,7 @@ whole lexer" (too big to review for correctness), "rewrite `tcl-compiler`",
 the data structure out first).
 
 Every change that replaces real logic ships with a **differential test**: feed
-the same inputs through the implementation and the oracle — **C Tcl 9.0.4**
+the same inputs through the implementation and the oracle — **C Tcl 9.0.5**
 (`tclsh9.0`) for runtime and language behaviour — and assert identical output.
 In-crate `*_parity.rs` harnesses are the standard shape. Do not land until the
 harness is green across the whole corpus.
@@ -305,7 +305,7 @@ point: reshape the design, rename things, split or merge modules.
   paraphrase the code, don't add banner dividers. Every public item gets one;
   `#![deny(missing_docs)]` makes that a build error in the crates that carry it
   (`tcl-lexer`, `tcl-dialect`, `tcl-registry`, `tcl-compiler`, `tcl-lsp-core`,
-  `tcl-lsp-server`, `tcl-bigip`, `f5-xc`).
+  `tcl-lsp-server`, `f5-xc`).
 
 ### Tests
 
@@ -359,8 +359,7 @@ rust/
   tcl-vm/                 native Rust bytecode VM             tcl-vm-cli/  the `tclvm` binary
   bpf-tcl-ir/ bpf-tcl-codegen/ bpf-tcl/                       eBPF backend
   # --- F5 dialect crates ---
-  tcl-bigip/              BIG-IP object model + config parser  tcl-bigip-io/    UCS archive + path resolver
-  tcl-bigip-query/        BIG-IP query DSL                     tcl-irules/      object-ref extractor
+  tcl-irules/             object-ref extractor
   f5-xc/                  BIG-IP → F5-XC translator + XC diagnostics
   # --- LSP ---
   tcl-lsp-core/           pure LSP feature providers (folding, symbols, diagnostics, inlay_hints)
@@ -370,9 +369,9 @@ rust/
   tcl-explorer/           compiler-explorer pipeline + serialiser (CLI/TUI/WASM consume this)
   tcl-diagram/            flow/diagram extraction              tcl-spec-studio/  registry spec studio
   tcl-cli-support/        shared CLI plumbing for the native tcl / f5 CLIs
-  tcl-cli/                native `tcl` CLI (incl. `tcl explore --serve`)   f5-cli/  native `f5-query` CLI
+  tcl-cli/                native `tcl` CLI (incl. `tcl explore --serve`)
   tcl-pkg/                package manager (manifest/resolver/lockfile/CAS/venv/docker)
-  tcl-sandbox/            sandboxed execution seam             tcl-f5mku/  F5 master-key utility
+  tcl-sandbox/            sandboxed execution seam
   tcl-mcp/                native MCP server (the binary the Claude skills call)
   tcl-fuzz/               differential fuzzer (seeded generator + any-backend-pair harness + findings)
   tcl-irule-test/         iRule TMM-sim: SCF→orchestrator topology + LiveSession over tcl-vm

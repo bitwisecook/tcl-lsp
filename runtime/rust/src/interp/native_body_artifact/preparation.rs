@@ -79,7 +79,7 @@ impl Interp {
             steps: traces
                 .step_active
                 .iter()
-                .map(|trace| (trace.token, trace.ops, trace.command.clone()))
+                .map(|step| (step.id, step.ops))
                 .collect(),
             borrowed_table: if procedure.is_none() && self.frames.borrow().in_proc() {
                 let frames = self.frames.borrow();

@@ -18,7 +18,8 @@
 
 //! Command and execution traces: `rename` and `delete` traces, `enter`, `leave` and step traces, and the traced dispatch path.
 
-use super::super::native_error_headers::NativeReturnOptions;
+use super::super::native_error_headers::{NativeErrorStack, NativeReturnOptions};
+use super::super::native_error_variables::NativeErrorTraceState;
 use super::super::{
     cmd_trace_owned_by, drop_fresh, native_operation_currency, native_script, new_string,
     obj_bytes, Code, Interp,
@@ -28,6 +29,15 @@ use crate::obj;
 use crate::obj::TclObj;
 use std::rc::Rc;
 use tcl_runtime_api::guard::GuardDomain;
+
+/// The error state an execution-trace walk saves around its callbacks.
+struct ExecutionTraceErrors {
+    exception: Option<NativeErrorTraceState>,
+    stack: NativeErrorStack,
+    line: u32,
+    return_code: Code,
+    return_level: usize,
+}
 
 impl Interp {
     /// Fire matching command traces (`rename`/`delete`) as `command oldName
@@ -224,6 +234,55 @@ impl Interp {
         options_outcome
     }
 
+    /// The error half of C's `Tcl_SaveInterpState` around an execution-trace
+    /// walk. A failing callback keeps its own error, so only a walk that
+    /// completes restores this.
+    fn save_execution_trace_errors(&self) -> ExecutionTraceErrors {
+        ExecutionTraceErrors {
+            exception: self.save_native_error_trace_state(),
+            stack: self.error_stack.borrow().clone(),
+            line: self.error_line.get(),
+            return_code: self.return_code.get(),
+            return_level: self.return_level.get(),
+        }
+    }
+
+    fn restore_execution_trace_errors(&self, saved: ExecutionTraceErrors) {
+        let mut stack = saved.stack;
+        stack.renew_incarnation();
+        if let Some(exception) = saved.exception {
+            let _ = self.restore_native_error_trace_state(exception);
+        }
+        let retired = self.error_stack.replace(stack);
+        drop(retired);
+        self.error_line.set(saved.line);
+        self.return_code.set(saved.return_code);
+        self.return_level.set(saved.return_level);
+    }
+
+    /// From 8.6 C names a failed `enter` or `leave` trace in an errorInfo frame
+    /// of its own, and the traced command is not logged again.
+    fn name_failed_execution_trace(&mut self, op: &[u8], command: &[u8], code: Code) {
+        const LIMIT: usize = 55;
+        if code != Code::Error || !self.runtime_version().has_execution_trace_error_frames() {
+            return;
+        }
+        let mut end = command.len().min(LIMIT);
+        while end < command.len() && command[end] & 0xc0 == 0x80 {
+            end -= 1;
+        }
+        let mut frame = b"(".to_vec();
+        frame.extend_from_slice(op);
+        frame.extend_from_slice(b" trace on \"");
+        frame.extend_from_slice(&command[..end]);
+        if end < command.len() {
+            frame.extend_from_slice(b"...");
+        }
+        frame.extend_from_slice(b"\")");
+        self.append_error_info_context(&frame);
+        self.exc.borrow_mut().already_logged = true;
+    }
+
     /// Fire `enter` execution traces on `fqn` (creation order), invoking each as
     /// `<prefix> {cmd args} enter`. Returns `Some(code)` if a callback completed
     /// non-OK — the command is then aborted with that code and the callback's
@@ -252,6 +311,7 @@ impl Interp {
         let saved = self.result.get();
         unsafe { obj::incr_ref_count(saved) };
         let saved_options = self.take_return_options();
+        let saved_errors = self.save_execution_trace_errors();
         self.traces.borrow_mut().exec_firing += 1;
         let mut abort: Option<Code> = None;
         for id in ids {
@@ -287,22 +347,29 @@ impl Interp {
             saved_options,
             abort.is_none(),
         );
+        if abort.is_none() {
+            self.restore_execution_trace_errors(saved_errors);
+        }
         if let Err(first) = scope.currency().ensure_current_or_refuse().and(cleanup) {
             return Some(self.refuse_native_execution(first));
+        }
+        if let Some(failed) = abort {
+            self.name_failed_execution_trace(b"enter", cmd_word, failed);
         }
         abort
     }
 
     /// Fire `leave` execution traces on `fqn` (reverse creation order), invoking
     /// each as `<prefix> {cmd args} <code> <result> leave`. A leave-trace non-OK
-    /// code overrides the command's result/code (C's `TEOV_RunLeaveTraces`).
+    /// code overrides the command's result/code (C's `TEOV_RunLeaveTraces`), and
+    /// is returned.
     fn fire_exec_leave(
         &mut self,
         fqn: &[u8],
         token: Option<u64>,
         cmd_word: &[u8],
         code: Code,
-    ) -> Code {
+    ) -> Option<Code> {
         use crate::cmd_trace::ops;
         // C fires `leave` oldest-first (reverse-scan of the prepended list). Our
         // Vec pushes newest-last, so iterate forward.
@@ -315,22 +382,24 @@ impl Interp {
             .map(|t| t.id)
             .collect();
         if ids.is_empty() {
-            return code;
+            return None;
         }
         // Save the command's result once; restore it after the callbacks (C's
         // single Tcl_SaveInterpState/RestoreInterpState around the loop). The
-        // result is NOT restored *between* callbacks: each leave callback's
-        // `<result>` element is the live result, so a callback that changes the
-        // result is observed by the next one.
+        // result is NOT restored *between* callbacks: outside Tcl 8.4 and 9.0.5 each
+        // leave callback's `<result>` element is the live result, so a callback
+        // that changes the result is observed by the next one.
         let scope = match native_operation_currency::NativeOperationScope::enter(self) {
             Ok(scope) => scope,
-            Err(first) => return self.refuse_native_execution(first),
+            Err(first) => return Some(self.refuse_native_execution(first)),
         };
         let saved_currency = native_operation_currency::SavedNativeOperationCurrency::capture(self);
         let saved = self.result.get();
         unsafe { obj::incr_ref_count(saved) };
         let saved_options = self.take_return_options();
+        let saved_errors = self.save_execution_trace_errors();
         let code_str = code.as_int().to_string().into_bytes();
+        let keep_result = self.runtime_version().leave_traces_keep_command_result();
 
         self.traces.borrow_mut().exec_firing += 1;
         let mut override_code: Option<Code> = None;
@@ -343,7 +412,11 @@ impl Interp {
             let Some(cmd) = self.live_cmd_trace(id) else {
                 continue;
             };
-            let result_bytes = obj_bytes(self.result.get());
+            let result_bytes = obj_bytes(if keep_result {
+                saved
+            } else {
+                self.result.get()
+            });
             let args = self.new_list_object(&[
                 new_string(cmd_word),
                 new_string(&code_str),
@@ -373,10 +446,16 @@ impl Interp {
             saved_options,
             override_code.is_none(),
         );
-        if let Err(first) = scope.currency().ensure_current_or_refuse().and(cleanup) {
-            return self.refuse_native_execution(first);
+        if override_code.is_none() {
+            self.restore_execution_trace_errors(saved_errors);
         }
-        override_code.unwrap_or(code)
+        if let Err(first) = scope.currency().ensure_current_or_refuse().and(cleanup) {
+            return Some(self.refuse_native_execution(first));
+        }
+        if let Some(failed) = override_code {
+            self.name_failed_execution_trace(b"leave", cmd_word, failed);
+        }
+        override_code
     }
 
     /// Keep a moved token's in-flight trace suppression attached to that token.
@@ -577,11 +656,18 @@ impl Interp {
         if self.host_refusal_pending() {
             return Code::Error;
         }
-        // (E) per-command leave (before interp/step leave), then (F) leavestep.
+        // (E) per-command leave (before interp/step leave), then (F) leavestep,
+        // which C skips when a leave callback failed.
+        let mut leave_completed = true;
         if has_leave {
-            code = self.fire_exec_leave(fqn.as_deref().unwrap(), token, &cmd_word, code);
+            if let Some(failed) =
+                self.fire_exec_leave(fqn.as_deref().unwrap(), token, &cmd_word, code)
+            {
+                code = failed;
+                leave_completed = false;
+            }
         }
-        if stepping {
+        if stepping && leave_completed {
             if let Some(c) = self.fire_step(&cmd_word, ops::LEAVESTEP, Some(code)) {
                 code = c;
             }
@@ -590,33 +676,24 @@ impl Interp {
     }
 
     /// Push a `StepActive` for each step trace on `fqn` not already live (dedup
-    /// by owner+prefix handles recursion: only the outermost installs). Returns
+    /// by registration ID handles recursion: only the outermost installs). Returns
     /// how many were pushed (the last `n` of `step_active`, popped on exit).
     fn install_step_traces(&mut self, fqn: &[u8], token: Option<u64>) -> usize {
         use crate::cmd_trace::{ops, StepActive};
-        let to_install: Vec<(u8, Vec<u8>)> = {
+        let to_install: Vec<StepActive> = {
             let t = self.traces.borrow();
             t.cmd_traces
                 .iter()
                 .filter(|c| c.name == fqn && c.token == token && (c.ops & ops::STEP_ANY) != 0)
-                .filter(|c| {
-                    !t.step_active
-                        .iter()
-                        .any(|s| s.owner == fqn && s.token == token && s.command == c.command)
+                .filter(|c| !t.step_active.iter().any(|s| s.id == c.id))
+                .map(|c| StepActive {
+                    ops: c.ops & ops::STEP_ANY,
+                    id: c.id,
                 })
-                .map(|c| (c.ops & ops::STEP_ANY, c.command.clone()))
                 .collect()
         };
         let n = to_install.len();
-        let mut tt = self.traces.borrow_mut();
-        for (ops_bits, command) in to_install {
-            tt.step_active.push(StepActive {
-                owner: fqn.to_vec(),
-                token,
-                ops: ops_bits,
-                command,
-            });
-        }
+        self.traces.borrow_mut().step_active.extend(to_install);
         n
     }
 
@@ -632,23 +709,23 @@ impl Interp {
     /// reverse install order with `<prefix> {cmd args} enterstep` (a non-OK code
     /// aborts); `LEAVESTEP` fires in install order with `<prefix> {cmd args}
     /// <code> <result> leavestep` (a non-OK code overrides). The result is saved
-    /// once and restored after, but live between callbacks (C's interp-trace
+    /// once and restored after (C's interp-trace
     /// `SaveInterpState`/`RestoreInterpState`).
     fn fire_step(&mut self, cmd_word: &[u8], op_bit: u8, code: Option<Code>) -> Option<Code> {
         use crate::cmd_trace::ops;
         let is_enter = op_bit == ops::ENTERSTEP;
-        let mut cmds: Vec<Vec<u8>> = self
+        let mut ids: Vec<u64> = self
             .traces
             .borrow()
             .step_active
             .iter()
             .filter(|s| (s.ops & op_bit) != 0)
-            .map(|s| s.command.clone())
+            .map(|s| s.id)
             .collect();
         if is_enter {
-            cmds.reverse();
+            ids.reverse();
         }
-        if cmds.is_empty() {
+        if ids.is_empty() {
             return None;
         }
         let scope = match native_operation_currency::NativeOperationScope::enter(self) {
@@ -659,16 +736,25 @@ impl Interp {
         let saved = self.result.get();
         unsafe { obj::incr_ref_count(saved) };
         let saved_options = self.take_return_options();
+        let saved_errors = self.save_execution_trace_errors();
         let code_str = code.map(|c| c.as_int().to_string().into_bytes());
+        let keep_result = self.runtime_version().leave_traces_keep_command_result();
         let op_label: &[u8] = if is_enter { b"enterstep" } else { b"leavestep" };
 
         self.traces.borrow_mut().exec_firing += 1;
         let mut outcome: Option<Code> = None;
-        for cmd in cmds {
+        for id in ids {
+            let Some(cmd) = self.live_cmd_trace(id) else {
+                continue;
+            };
             let args = if is_enter {
                 self.new_list_object(&[new_string(cmd_word), new_string(op_label)])
             } else {
-                let result_bytes = obj_bytes(self.result.get());
+                let result_bytes = obj_bytes(if keep_result {
+                    saved
+                } else {
+                    self.result.get()
+                });
                 self.new_list_object(&[
                     new_string(cmd_word),
                     new_string(code_str.as_deref().unwrap_or(b"0")),
@@ -697,6 +783,9 @@ impl Interp {
             saved_options,
             outcome.is_none(),
         );
+        if outcome.is_none() {
+            self.restore_execution_trace_errors(saved_errors);
+        }
         if let Err(first) = scope.currency().ensure_current_or_refuse().and(cleanup) {
             return Some(self.refuse_native_execution(first));
         }

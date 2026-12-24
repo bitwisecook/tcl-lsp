@@ -26,7 +26,7 @@ f02-ns-path.tcl	vm8.5	0	::lib::helper
 f02-ns-path.tcl	vm8.6	0	::lib::helper
 f02-ns-path.tcl	vm9.0	0	::lib::helper
 f02-ns-path.tcl	vm9.1	0	::lib::helper
-f02-ns-path.tcl	rt8.4	1	error: bad option "path": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+f02-ns-path.tcl	rt8.4	1	bad option "path": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which ¶     while executing ¶ "namespace path ::lib" ¶     (in namespace eval "::app" script line 2) ¶     invoked from within ¶ "namespace eval ::app { ¶     namespace path ::lib ¶     proc run {} { helper ;# CALL ¶     } ¶ }" ¶     (file "f02-ns-path.tcl" line 3)
 f02-ns-path.tcl	rt8.5	0	::lib::helper
 f02-ns-path.tcl	rt8.6	0	::lib::helper
 f02-ns-path.tcl	rt9.0	0	::lib::helper
@@ -42,8 +42,8 @@ f03-tcloo-defining-ns.tcl	vm8.5	1	invalid command name "oo::class" ¶     while 
 f03-tcloo-defining-ns.tcl	vm8.6	0	::helper
 f03-tcloo-defining-ns.tcl	vm9.0	0	::helper
 f03-tcloo-defining-ns.tcl	vm9.1	0	::helper
-f03-tcloo-defining-ns.tcl	rt8.4	1	error: invalid command name "oo::class"
-f03-tcloo-defining-ns.tcl	rt8.5	1	error: invalid command name "oo::class"
+f03-tcloo-defining-ns.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} { helper ;# CALL ¶     } }" ¶     (in namespace eval "::ns" script line 3) ¶     invoked from within ¶ "namespace eval ::ns { ¶     proc helper {} { return ::ns::helper } ¶     oo::class create C { method m {} { helper ;# CALL ¶     } } ¶ }" ¶     (file "f03-tcloo-defining-ns.tcl" line 2)
+f03-tcloo-defining-ns.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method m {} { helper ;# CALL ¶     } }" ¶     (in namespace eval "::ns" script line 3) ¶     invoked from within ¶ "namespace eval ::ns { ¶     proc helper {} { return ::ns::helper } ¶     oo::class create C { method m {} { helper ;# CALL ¶     } } ¶ }" ¶     (file "f03-tcloo-defining-ns.tcl" line 2)
 f03-tcloo-defining-ns.tcl	rt8.6	0	::helper
 f03-tcloo-defining-ns.tcl	rt9.0	0	::helper
 f03-tcloo-defining-ns.tcl	rt9.1	0	::helper
@@ -58,8 +58,8 @@ f04-tcloo-next.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executi
 f04-tcloo-next.tcl	vm8.6	0	B
 f04-tcloo-next.tcl	vm9.0	0	B
 f04-tcloo-next.tcl	vm9.1	0	B
-f04-tcloo-next.tcl	rt8.4	1	error: invalid command name "oo::class"
-f04-tcloo-next.tcl	rt8.5	1	error: invalid command name "oo::class"
+f04-tcloo-next.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B { method m {} { return B } }" ¶     (file "f04-tcloo-next.tcl" line 1)
+f04-tcloo-next.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create B { method m {} { return B } }" ¶     (file "f04-tcloo-next.tcl" line 1)
 f04-tcloo-next.tcl	rt8.6	0	B
 f04-tcloo-next.tcl	rt9.0	0	B
 f04-tcloo-next.tcl	rt9.1	0	B
@@ -74,7 +74,7 @@ f05-apply-ns.tcl	vm8.5	0	::lib::helper
 f05-apply-ns.tcl	vm8.6	0	::lib::helper
 f05-apply-ns.tcl	vm9.0	0	::lib::helper
 f05-apply-ns.tcl	vm9.1	0	::lib::helper
-f05-apply-ns.tcl	rt8.4	1	error: invalid command name "apply"
+f05-apply-ns.tcl	rt8.4	1	invalid command name "apply" ¶     while executing ¶ "apply {{} { helper ;# CALL ¶ } ::lib}" ¶     invoked from within ¶ "puts [apply {{} { helper ;# CALL ¶ } ::lib}]" ¶     (file "f05-apply-ns.tcl" line 3)
 f05-apply-ns.tcl	rt8.5	0	::lib::helper
 f05-apply-ns.tcl	rt8.6	0	::lib::helper
 f05-apply-ns.tcl	rt9.0	0	::lib::helper
@@ -202,8 +202,8 @@ f13-tcloo-forward.tcl	vm8.5	1	invalid command name "oo::class" ¶     while exec
 f13-tcloo-forward.tcl	vm8.6	0	::helper
 f13-tcloo-forward.tcl	vm9.0	0	::helper
 f13-tcloo-forward.tcl	vm9.1	0	::helper
-f13-tcloo-forward.tcl	rt8.4	1	error: invalid command name "oo::class"
-f13-tcloo-forward.tcl	rt8.5	1	error: invalid command name "oo::class"
+f13-tcloo-forward.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { forward f helper ;# CALL ¶     }" ¶     (in namespace eval "::ns" script line 3) ¶     invoked from within ¶ "namespace eval ::ns { ¶     proc helper {} { return ::ns::helper } ¶     oo::class create C { forward f helper ;# CALL ¶     } ¶ }" ¶     (file "f13-tcloo-forward.tcl" line 2)
+f13-tcloo-forward.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { forward f helper ;# CALL ¶     }" ¶     (in namespace eval "::ns" script line 3) ¶     invoked from within ¶ "namespace eval ::ns { ¶     proc helper {} { return ::ns::helper } ¶     oo::class create C { forward f helper ;# CALL ¶     } ¶ }" ¶     (file "f13-tcloo-forward.tcl" line 2)
 f13-tcloo-forward.tcl	rt8.6	0	::helper
 f13-tcloo-forward.tcl	rt9.0	0	::helper
 f13-tcloo-forward.tcl	rt9.1	0	::helper
@@ -218,8 +218,8 @@ f14-tcloo-my.tcl	vm8.5	1	invalid command name "oo::class" ¶     while executing
 f14-tcloo-my.tcl	vm8.6	0	C.b
 f14-tcloo-my.tcl	vm9.0	0	C.b
 f14-tcloo-my.tcl	vm9.1	0	C.b
-f14-tcloo-my.tcl	rt8.4	1	error: invalid command name "oo::class"
-f14-tcloo-my.tcl	rt8.5	1	error: invalid command name "oo::class"
+f14-tcloo-my.tcl	rt8.4	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method a {} { my b ;# CALL ¶ }; method b {} { return C.b } }" ¶     (file "f14-tcloo-my.tcl" line 1)
+f14-tcloo-my.tcl	rt8.5	1	invalid command name "oo::class" ¶     while executing ¶ "oo::class create C { method a {} { my b ;# CALL ¶ }; method b {} { return C.b } }" ¶     (file "f14-tcloo-my.tcl" line 1)
 f14-tcloo-my.tcl	rt8.6	0	C.b
 f14-tcloo-my.tcl	rt9.0	0	C.b
 f14-tcloo-my.tcl	rt9.1	0	C.b
@@ -250,7 +250,7 @@ g02-path-set-later.tcl	vm8.5	0	::lib::helper
 g02-path-set-later.tcl	vm8.6	0	::lib::helper
 g02-path-set-later.tcl	vm9.0	0	::lib::helper
 g02-path-set-later.tcl	vm9.1	0	::lib::helper
-g02-path-set-later.tcl	rt8.4	1	error: bad option "path": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+g02-path-set-later.tcl	rt8.4	1	bad option "path": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which ¶     while executing ¶ "namespace path ::lib" ¶     (in namespace eval "::app" script line 4) ¶     invoked from within ¶ "namespace eval ::app { ¶     proc run {} { helper ;# CALL ¶     } ¶     namespace path ::lib ¶ }" ¶     (file "g02-path-set-later.tcl" line 2)
 g02-path-set-later.tcl	rt8.5	0	::lib::helper
 g02-path-set-later.tcl	rt8.6	0	::lib::helper
 g02-path-set-later.tcl	rt9.0	0	::lib::helper
