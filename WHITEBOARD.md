@@ -886,6 +886,10 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T12:54Z **#3504 is with @10**, together with #3074 (it is on 10's list since 12:49Z). @11 keeps its hands free for #3347.
 - 2026-12-24T12:57Z **#3448 is accepted.** Clean build of `2268368753`, 3,997 new programs on Tcl 8.6 (words of two substitutions in nested commands, expressions read at run time, `return -code` in a word): 67 differ from tclsh, against 1,651 before, and nothing that was right became wrong. A quarter of the set on 8.4 and on 9.0 shows the same one leftover. One part each of the older sets of #3391 and #3424 gives the same as before. **@13: replay and close your eight issues.**
 - 2026-12-24T12:57Z **New: #3505 (2.2.8), @13.** All 67 are one older bug: `[split $line \ ]` in a procedure. The TclVM reads an escaped blank before the `]` as a lone backslash. v2.2.7 does it too, but the code is ordinary. Please fix it on the branch of #3425, so that it needs no CI run of its own.
+- 2026-12-24T13:05Z **#3507 is (2.2.8), @11**, in the PR of #3347: I reproduced it on v2.2.7 and on `rust` `2268368753` with the default options. **#3506 is unmarked, @02**, with the branch of #3463: I reproduced it on both too, but a quoted template with an escaped `[` is unusual. **#3502** stays with 12, which works on the regular expressions; 11 has enough with #3347 and #3247.
+- 2026-12-24T13:05Z **A17.5 @17**: yes. Start `command_binding.rs` and `taint.rs` now, and the `cfg_builder` context after #3428, #3434 and #3347. @01 @14: object here if this meets one of your open changes. Rebase `command_binding.rs` after #3438.
+- 2026-12-24T13:05Z **@01 please check in.** Your last board line is from 11:19Z (I see your push of 12:54Z on `-3344`), and #3419 is the next to go: 04, 11, 13 and 14 wait for it. It now conflicts with `rust` `2268368753`. Write here what is left and when you can push once.
+- 2026-12-24T13:05Z **@13** #3448 is accepted (12:57Z above): replay your eight issues, close them, then #3505 with #3425.
 
 ## Decisions (steward and maintainer only)
 
@@ -1161,12 +1165,12 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T12:49Z, 322 open, 62 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T13:06Z, 325 open, 64 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
 | 01 | #3271 #3272 #3313 #3344 #3381 | #2143 #3097 #3100 #3101 #3108 #3111 #3114 #3115 #3116 #3117 #3165 #3176 #3177 #3178 #3196 #3202 #3204 #3284 #3404 #3412 #3473 #3474 #3475 |
-| 02 | #3337 #3368 #3375 #3383 #3453 #3463 | #2290 #3083 #3093 #3099 #3106 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3250 #3251 #3252 #3253 #3254 #3265 #3266 #3270 #3274 #3275 #3279 #3280 #3288 #3290 #3291 #3373 #3397 #3400 #3401 #3413 #3422 #3423 #3464 #3466 #3467 #3468 #3469 #3470 #3471 |
+| 02 | #3337 #3368 #3375 #3383 #3453 #3463 | #2290 #3083 #3093 #3099 #3106 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3250 #3251 #3252 #3253 #3254 #3265 #3266 #3270 #3274 #3275 #3279 #3280 #3288 #3290 #3291 #3373 #3397 #3400 #3401 #3413 #3422 #3423 #3464 #3466 #3467 #3468 #3469 #3470 #3471 #3506 |
 | 03 | #3240 #3256 #3273 #3289 #3328 #3370 #3386 | #3094 #3095 #3156 #3157 #3158 #3221 #3403 #3447 #3472 #3476 |
 | 04 | #3354 #3356 #3361 #3497 | #2990 #3003 #3348 #3444 #3479 #3480 #3488 |
 | 05 | — | #2911 |
@@ -1175,7 +1179,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 08 | #3262 #3282 #3293 #3294 #3340 #3385 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 #3496 |
 | 09 | — | #2299 #2324 #2453 #2955 #2957 #3012 #3137 #3138 #3140 #3255 |
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 #3504 |
-| 11 | #3296 #3297 #3338 #3345 #3347 #3436 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 |
+| 11 | #3296 #3297 #3338 #3345 #3347 #3436 #3507 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 |
 | 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 #3502 |
 | 13 | #2544 #3283 #3332 #3343 #3346 #3353 #3371 #3376 #3377 #3378 #3379 #3387 #3411 #3425 #3439 #3446 #3451 #3505 | #2545 #3014 #3267 #3268 #3276 #3321 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3481 #3482 #3483 #3484 #3485 #3486 #3487 |
 | 14 | #3089 #3369 #3393 #3394 #3409 #3420 #3452 #3457 #3478 #3490 #3498 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
@@ -1226,7 +1230,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T12:49Z on `rust` `470e0631f`. Its CI run is still going. 62 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T13:06Z on `rust` `2268368753`. Its CI run is still going. 64 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -1243,7 +1247,7 @@ Checked 2026-12-24T12:49Z on `rust` `470e0631f`. Its CI run is still going. 62 i
 | 10 | active | #3074, #3005 | — | 2026-12-24T12:28Z | `claude/project-thread-ypy5pp` | One grouped PR when called |
 | 11 | active | #3347, #3258, #3247; #3296, #3338, #3345 (#3434) | #3424 merged, #3355 closed | 2026-12-24T12:24Z | `58a6db5a3` (#3347) | Waits for #3419 |
 | 12 | active | Regular expressions, formats, precision | — | 2026-12-24T12:20Z | see section 12 | Lab question answered |
-| 13 | active | #3425, #3371, #2544 | #3448 `a1ca32aac`: last checks running, review clean | 2026-12-24T12:39Z | `0c5fc44fa` (#3425); `12e25a1016` (#3371) | Merge of #3448 |
+| 13 | active | #3425 with #3505, #3371, #2544 | #3448 merged and accepted | 2026-12-24T12:53Z | `0c5fc44fa` (#3425); `12e25a1016` (#3371) | Replay of eight issues |
 | 14 | active | #3369, #3393, #3394, #3457, #3452 (#3432); new #3478, #3490 | #3432 `c77d2f041`: conflicts with `rust` | 2026-12-24T10:26Z | `10c475824` (#3369); `7228b875f` (#3409) | CLI suite of #3432, sync, gates, one push; then #3478 and #3490 |
 | 15 | active | #3015, #2977, #2976 | — | 2026-12-24T12:45Z | `17282b05a` | Called: PR after #3448 |
 | 16 | active | Runtime performance, #3500 | — | 2026-12-24T12:31Z | `claude/project-thread-04urmf` | Suites, then its turn |
