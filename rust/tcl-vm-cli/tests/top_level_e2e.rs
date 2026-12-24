@@ -2980,6 +2980,26 @@ puts [list [a] [b] [c] [d] [e]]
 }
 
 #[test]
+fn an_escape_in_a_word_whose_dollar_starts_no_name_is_decoded() {
+    let script = r#"proc id x {set x}
+proc a {} {id "$ \{a"}
+proc b {} {id [id $-\"a]}
+proc c {} {set r "$)\t|"}
+proc d {} {id [id "$%\t|"]}
+proc e {} {set k($-\}) v; array names k}
+proc f {} {set n(1) x; id "$,\t$n(1)"}
+puts [list [a] [b] [c] [d] [e] [f]]
+"#;
+    let expected = "\\$\\ \\{a {$-\"a} {$)\t|} {$%\t|} {\\$-\\}} {$,\tx}\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+#[test]
 fn adjacent_substitutions_in_a_nested_command_stay_one_word() {
     let script = r"proc id x {set x}
 proc a {} {set r [[id string][id {}] length abc]}

@@ -33,7 +33,6 @@ use crate::word_subst::whole_word_command_site;
 
 use super::emitter::bytecoded::applicable_codegen_binding;
 use super::helpers::{SubstPart, parse_subst_template};
-use super::statements::has_unescaped_subst;
 use super::values::{is_qualified, parse_simple_var_ref, split_array_ref};
 use super::{CodegenCtx, INDEX_END, Op, Operand, bytecode_imm, end_relative_imm, str_class_id};
 
@@ -785,7 +784,7 @@ impl CodegenCtx<'_> {
             self.push_lit_verbatim(arg);
             return;
         }
-        if arg.contains('\\') && !has_unescaped_subst(arg) {
+        if arg.contains('\\') && !self.has_unescaped_subst(arg) {
             self.push_escaped_word(arg);
             return;
         }
@@ -1012,7 +1011,7 @@ impl CodegenCtx<'_> {
     /// words that still hold substitutions wrapped for runtime handling, and
     /// otherwise push the literal (backslash-decoded).
     pub(crate) fn emit_cmd_word(&mut self, word: &str, braced: bool) {
-        if !braced && word.contains('\\') && !has_unescaped_subst(word) {
+        if !braced && word.contains('\\') && !self.has_unescaped_subst(word) {
             // Decoded here, so the result is this word's value: substituted
             // again, a decoded `\{\}` would lose its braces.
             self.push_escaped_word(word);
@@ -1798,7 +1797,7 @@ impl CodegenCtx<'_> {
         {
             return false;
         }
-        if has_unescaped_subst(name) {
+        if self.has_unescaped_subst(name) {
             let Some(target) = self.local_store_target(name, *braced) else {
                 return false;
             };
