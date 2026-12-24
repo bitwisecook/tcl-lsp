@@ -1250,6 +1250,10 @@ pub struct InterpState {
     /// (`interp create`) or safe interpreter can emulate a different release
     /// from its parent, exactly as each owns its own global namespace.
     runtime_version: Cell<tcl_dialect::TclVersion>,
+    /// The precision `Tcl_PrintDouble` prints at, which `tcl_precision` sets
+    /// through 8.6. C keeps it in thread data, so a child interpreter shares
+    /// its parent's.
+    precision: RefCell<Rc<Cell<u8>>>,
     /// The dialect profile this interpreter validates its builtin command
     /// surface against and derives its lexing grammar from. Defaults to the
     /// permissive fallback profile, which hides nothing and lexes with the
@@ -1605,6 +1609,9 @@ impl Interp {
             limit_tick: Cell::new(0),
             debug_frame: Cell::new(false),
             runtime_version: Cell::new(DEFAULT_RUNTIME_VERSION),
+            precision: RefCell::new(Rc::new(Cell::new(
+                DEFAULT_RUNTIME_VERSION.number_syntax().default_precision(),
+            ))),
             // The "no dialect pinned" ingress: the lenient environment,
             // whose unit profile is the permissive fallback that hides
             // nothing. `set_dialect_profile` replaces all three together.
@@ -1746,7 +1753,16 @@ impl Interp {
         // second interpreter constructed on a thread where an earlier one
         // installed 8.4 must re-install its own release even when its version
         // field needs no change.
+        if self.runtime_version() != version {
+            *self.0.precision.borrow_mut() =
+                Rc::new(Cell::new(version.number_syntax().default_precision()));
+        }
         install_ambient_release(version);
+        tcl_syntax::number::set_runtime_print(
+            version
+                .number_syntax()
+                .double_format(self.precision().get()),
+        );
         if std::ptr::eq(self.dialect_profile(), profile) {
             return;
         }
@@ -1772,6 +1788,23 @@ impl Interp {
         // the pre-provided entries were written against the *previous* pin —
         // re-derive them.
         self.packages.borrow_mut().provide_core(version);
+    }
+
+    /// The printing precision, shared with the interpreter's children.
+    pub(crate) fn precision(&self) -> Rc<Cell<u8>> {
+        Rc::clone(&self.0.precision.borrow())
+    }
+
+    /// Print this thread's doubles at this interpreter's precision.
+    pub(crate) fn claim_print(&self) {
+        let syntax = self.runtime_version().number_syntax();
+        tcl_syntax::number::set_runtime_print(syntax.double_format(self.precision().get()));
+    }
+
+    /// Install this interpreter's release and precision as the thread's.
+    pub(crate) fn claim_numbers(&self) {
+        install_ambient_release(self.runtime_version());
+        self.claim_print();
     }
 
     /// The Tcl release this interpreter emulates (see
@@ -3490,7 +3523,7 @@ impl Interp {
         }
         let (base, _) = crate::frame::split_array_ref(name);
         let home = self.trace_identity(&base);
-        self.env_trace_reaches(&home)
+        self.native_trace_reaches(&home)
             || self
                 .traces
                 .borrow()
@@ -3507,7 +3540,7 @@ impl Interp {
         }
         let home = self.trace_identity(base);
         let elem = elem.or(home.link_elem.as_deref());
-        self.env_trace_reaches(&home)
+        self.native_trace_reaches(&home)
             || self.traces.borrow().traces.iter().any(|trace| {
                 crate::cmd_trace::same_variable(trace, &home.base, home.ns, home.level)
                     && (trace.elem.is_none() || trace.elem.as_deref() == elem)
@@ -3656,7 +3689,7 @@ impl Interp {
         self.rebootstrap_host_globals(true);
     }
 
-    fn set_global_raw(&mut self, name: &[u8], value: &[u8]) {
+    pub(crate) fn set_global_raw(&mut self, name: &[u8], value: &[u8]) {
         let object = new_string(value);
         if self.var_set_at(name, object, 0).is_err() {
             drop_fresh(object);
@@ -5188,7 +5221,7 @@ impl Interp {
                 && crate::cmd_trace::matches(trace, home, elem, op)
         });
         drop(traces);
-        if !(any || (whole_array && self.env_trace_reaches(home))) {
+        if !(any || (whole_array && self.native_trace_reaches(home))) {
             return false;
         }
         // C aborts the chain on the first callback error for every op *except*
@@ -5256,19 +5289,18 @@ impl Interp {
                 }
                 self.restore_return_options(saved_options.clone());
             }
-            // The `env` trace is the array's oldest, so it runs last among the
-            // whole-array traces — after any a script added to `env`, before
+            // A native trace is its variable's oldest, so it runs last among the
+            // whole-array traces — after any a script added to it, before
             // the element's own (tclsh 8.4-9.1). Re-checked here because a
             // callback may have unset the array.
-            if whole_array_group
-                && self.env_trace_reaches(home)
-                && self.run_env_trace(elem, op)
-                && propagate
-            {
-                self.error(b"no such variable");
-                self.var_trace_failed(op, reported, access);
-                errored = true;
-                break 'groups;
+            if whole_array_group {
+                let refused = self.run_native_trace(home, elem, op);
+                if let Some(message) = refused.filter(|_| propagate) {
+                    self.error(message.as_bytes());
+                    self.var_trace_failed(op, reported, access);
+                    errored = true;
+                    break 'groups;
+                }
             }
         }
         let popped = self.active_var_trace_scopes.borrow_mut().pop();
@@ -10107,6 +10139,11 @@ impl Interp {
         // context it is pinned to, so the identity it states is its parent's.
         let pin = self.0.pin.borrow().clone();
         child.install_pin(pin);
+        child
+            .0
+            .precision
+            .replace(Rc::clone(&self.0.precision.borrow()));
+        self.claim_print();
         child
             .channels
             .borrow_mut()

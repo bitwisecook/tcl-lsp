@@ -37,6 +37,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::atomic::AtomicBool;
 
+pub use tcl_dialect::RegexEscapes;
 use tcl_dialect::{ByteStringEncoding, StringCharacterModel, TclVersion};
 use tcl_syntax::text::TclText;
 use tcl_syntax::value::ValueOps;
@@ -213,6 +214,8 @@ pub struct RegexFlags {
     pub lineanchor: bool,
     /// `\z` is an end-of-string anchor ([`TclVersion::regex_z_anchor`]).
     pub z_anchor: bool,
+    /// How numeric escapes read ([`TclVersion::regex_escapes`]).
+    pub escapes: RegexEscapes,
 }
 
 impl RegexFlags {
@@ -225,6 +228,7 @@ impl RegexFlags {
             linestop: false,
             lineanchor: false,
             z_anchor: version.regex_z_anchor(),
+            escapes: version.regex_escapes(),
         }
     }
 }
@@ -415,8 +419,8 @@ pub struct RegsubResult {
 }
 
 impl RegexFlags {
-    /// The five booleans packed, for the pattern cache's key: nocase,
-    /// expanded, linestop, lineanchor, `\z` as an anchor.
+    /// The flags packed, for the pattern cache's key: nocase, expanded,
+    /// linestop, lineanchor, `\z` as an anchor, then the escape grammar.
     #[must_use]
     pub const fn packed(self) -> u8 {
         (self.nocase as u8)
@@ -424,6 +428,7 @@ impl RegexFlags {
             | ((self.linestop as u8) << 2)
             | ((self.lineanchor as u8) << 3)
             | ((self.z_anchor as u8) << 4)
+            | ((self.escapes as u8) << 5)
     }
 }
 
@@ -434,7 +439,7 @@ impl RegexFlags {
 pub struct PatternCacheKey {
     /// The pattern's exact bytes, never a normalised or trimmed form.
     pub pattern: Rc<[u8]>,
-    /// [`RegexFlags`]' five booleans, packed ([`RegexFlags::packed`]).
+    /// [`RegexFlags`], packed ([`RegexFlags::packed`]).
     pub flags: u8,
     /// The engine's identity and revision, so a change to the engine cannot
     /// serve a stale compilation.

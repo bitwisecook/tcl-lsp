@@ -77,6 +77,12 @@ pub const REG_PROGRESS: i32 = 0o020000;
 /// reject it as an invalid escape, so the one engine here gates it on a bit C
 /// never assigns.
 pub const REG_ZANCHOR: i32 = 0o040000;
+/// Project-local: read numeric escapes as the Tcl 8.4 and 8.5 `regc_lex.c`
+/// does. `\x` takes up to 255 digits, `\u` exactly four and `\U` exactly
+/// eight, and a character keeps the low 16 bits.
+pub const REG_ESC84: i32 = 0o100000;
+/// Project-local: read `\U` past the BMP as U+FFFD, as Tcl 8.6 does.
+pub const REG_ESC86: i32 = 0o200000;
 
 // execution flags (eflags) — regex.h
 

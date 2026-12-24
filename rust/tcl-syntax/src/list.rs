@@ -588,12 +588,13 @@ pub fn max_list_length(s: &str) -> usize {
 
 /// Describe a value that failed a numeric/boolean coercion, for the
 /// `expected <type> but got <here>` error. Matches C (`tclStrToD.c` `formaterr`
-/// and `tclObj.c` `TclSetBooleanFromAny`): a multi-token, well-formed list is
-/// reported as `a list`; any other value is quoted, truncated to 50 bytes with
+/// and `tclObj.c` `TclSetBooleanFromAny`): Tcl 9 reports a multi-token,
+/// well-formed list as `a list`; any other value is quoted, truncated to 50 bytes with
 /// no ellipsis (`Tcl_AppendLimitedToObj(..., 50, "")`).
 #[must_use]
 pub fn describe_bad_value(s: &str) -> String {
-    if max_list_length(s) > 1 && split_list(s).is_ok() {
+    let names_lists = crate::number::runtime_syntax() == tcl_dialect::NumberSyntax::Tcl90;
+    if names_lists && max_list_length(s) > 1 && split_list(s).is_ok() {
         "a list".to_string()
     } else {
         quoted_head(s)

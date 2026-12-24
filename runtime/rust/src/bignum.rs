@@ -368,6 +368,16 @@ fn to_obj(v: NumVal) -> *mut TclObj {
     }
 }
 
+/// The number `obj` spells, as a fresh object without that spelling: C's
+/// `INST_TRY_CVT_TO_NUMERIC` (`tclExecute.c`), where `0x10` becomes `16`.
+/// `None` when `obj` is no number, or is one that has no spelling to drop.
+pub(crate) fn respelled(obj: *mut TclObj) -> Option<*mut TclObj> {
+    if !obj::has_string_rep(obj) {
+        return None;
+    }
+    read(obj).map(to_obj)
+}
+
 /// The integer binary operators routed through the bignum path.
 #[derive(Clone, Copy)]
 enum IntOp {

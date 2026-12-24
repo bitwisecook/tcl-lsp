@@ -244,7 +244,7 @@ fn binary_format(rest: &[Value]) -> Completion<Value> {
     let Some((fmt, args)) = rest.split_first() else {
         return err("wrong # args: should be \"binary format formatString ?arg ...?\"");
     };
-    let fmt_bytes = value_to_bytes(fmt);
+    let fmt = fmt.to_str();
     let arg_bytes: Vec<Vec<u8>> = args.iter().map(value_to_bytes).collect();
     let refs: Vec<&[u8]> = arg_bytes.iter().map(Vec::as_slice).collect();
     let held_of = |v: &Value| tcl_cmd_core::binary::Held {
@@ -258,7 +258,7 @@ fn binary_format(rest: &[Value]) -> Completion<Value> {
             .and_then(|items| items.get(index).map(held_of))
             .unwrap_or_default(),
     };
-    match tcl_cmd_core::binary::format_with(&fmt_bytes, &refs, &mut held) {
+    match tcl_cmd_core::binary::format_with(fmt.as_bytes(), &refs, &mut held) {
         Ok(out) => ok(bytes_to_value(&out)),
         Err(e) => crate::command::completion_from_cmd_error(e),
     }
@@ -269,20 +269,19 @@ fn binary_scan(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         return err("wrong # args: should be \"binary scan string formatString ?varName ...?\"");
     };
     let data = value_to_bytes(data_v);
-    let fmt = value_to_bytes(fmt_v);
+    let fmt = fmt_v.to_str();
     // The unpack grammar is shared; the variable assignment stays here.
-    let values = match tcl_cmd_core::binary::scan(&data, &fmt) {
-        Ok(v) => v,
-        Err(e) => return vm.cmd_error(e),
-    };
-    for (k, val) in values.iter().enumerate() {
-        let Some(var) = vars.get(k) else {
-            return err("not enough arguments for all format specifiers");
-        };
+    let scanned = tcl_cmd_core::binary::scan(&data, fmt.as_bytes(), vars.len());
+    for (val, var) in scanned.values.iter().zip(vars) {
         let name = var.to_str();
         if let Err(c) = vm.var_set(&name, bytes_to_value(val)) {
             return c;
         }
     }
-    ok(Value::int(i64::try_from(values.len()).unwrap_or(i64::MAX)))
+    if let Some(e) = scanned.error {
+        return vm.cmd_error(e);
+    }
+    ok(Value::int(
+        i64::try_from(scanned.values.len()).unwrap_or(i64::MAX),
+    ))
 }

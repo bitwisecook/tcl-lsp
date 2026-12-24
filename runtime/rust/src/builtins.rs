@@ -970,7 +970,8 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         propagated: false,
         propagated_code: Code::Error,
     };
-    let result = crate::expr::eval_expr(&node, &mut ctx);
+    let result =
+        crate::expr::eval_expr(&node, &mut ctx).and_then(crate::expr::converted_result);
     let propagated = ctx.propagated;
     let propagated_code = ctx.propagated_code;
     match result {

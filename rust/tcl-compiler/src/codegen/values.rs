@@ -34,6 +34,9 @@ use std::rc::Rc;
 pub(crate) type ScriptLocals =
     Rc<RefCell<HashMap<(String, tcl_lexer::LexerConfig, Option<&'static str>), Rc<[String]>>>>;
 
+/// The amounts `TclCompileIncrCmd` (`tclCompCmdsGR.c`) puts in the instruction.
+pub(super) const INCR_IMMEDIATES: std::ops::RangeInclusive<i64> = -127..=127;
+
 // Literal emission.
 
 impl CodegenCtx<'_> {
@@ -713,7 +716,7 @@ impl CodegenCtx<'_> {
             None => Some(1),
             Some(amt) if is_integer_literal(amt) => self
                 .parse_int_operand(amt)
-                .filter(|imm| (-128..=127).contains(imm))
+                .filter(|imm| INCR_IMMEDIATES.contains(imm))
                 .map(|imm| i32::try_from(imm).expect("incr literal fits in i32 after range check")),
             Some(_) => None,
         };
@@ -764,6 +767,11 @@ impl CodegenCtx<'_> {
         amount_braced: bool,
     ) {
         let is_array = split_array_ref(name).is_some();
+        let stk_op = if is_array {
+            Op::INCR_ARRAY_STK
+        } else {
+            Op::INCR_STK
+        };
         let step = |ctx: &mut Self, imm: i32| {
             let op = if is_array {
                 Op::INCR_ARRAY_STK_IMM
@@ -779,16 +787,18 @@ impl CodegenCtx<'_> {
             }
             Some(amt) if is_integer_literal(amt) => {
                 match self.parse_int_operand(amt) {
-                    Some(imm) if (-128..=127).contains(&imm) => {
+                    Some(imm) if INCR_IMMEDIATES.contains(&imm) => {
                         self.push_incr_target(name, key_is_literal);
                         step(
                             self,
                             i32::try_from(imm).expect("incr literal fits in i32 after range check"),
                         );
                     }
-                    // Out of the immediate range (or unparseable) — the generic
-                    // `incr` invoke.
-                    _ => self.invoke_incr_fallback(name, key_is_literal, amt, amount_braced),
+                    _ => {
+                        self.push_incr_target(name, key_is_literal);
+                        self.emit_word(amt, amount_braced);
+                        self.emit(stk_op, vec![]);
+                    }
                 }
             }
             Some(amt) => {
@@ -798,53 +808,12 @@ impl CodegenCtx<'_> {
                     self.load_var(vr);
                     self.emit(Op::INCR_STK, vec![]);
                 } else {
-                    self.invoke_incr_fallback(name, key_is_literal, amt, amount_braced);
+                    self.push_incr_target(name, key_is_literal);
+                    self.emit_word(amt, amount_braced);
+                    self.emit(stk_op, vec![]);
                 }
             }
         }
-    }
-
-    /// Fallback: emit `incr name amt` as a generic invokeStk1 — the shape an
-    /// out-of-immediate-range or non-literal amount takes.
-    ///
-    /// The name word must reach the command *already resolved*. Pushing a
-    /// [resolved store name](CodegenCtx::store_target) through the plain
-    /// `push_lit` path sends it back through the VM's `subst_word`, which
-    /// re-substitutes a base whose escapes the compiler has already decoded:
-    /// `incr a\133b\135($i) 999` names the array `a[b]`, and re-substituting
-    /// `a[b]($i)` executed the command `b` and incremented the array `a7`.
-    /// tclsh 8.4.20 / 8.5.19 / 8.6.16 / 9.0.4 / 9.1 all agree:
-    ///
-    /// ```text
-    /// proc b {} { puts "BOOM-b-ran" ; return 7 }
-    /// set i K ; set a\133b\135(K) 5 ; incr a\133b\135($i) 999
-    /// -> array `a[b]` (4 bytes) is `K 1004`, and `b` never runs
-    /// ```
-    ///
-    /// So the halves are pushed separately — the resolved base verbatim, the
-    /// live key as [`push_array_key`](Self::push_array_key) builds it — and joined into the one word
-    /// the command takes. A fully resolved name (the scalar case, and any
-    /// braced or escape-only target) is a single verbatim push as before.
-    fn invoke_incr_fallback(
-        &mut self,
-        name: &str,
-        key_is_literal: bool,
-        amt: &str,
-        amount_braced: bool,
-    ) {
-        self.push_lit("incr");
-        match split_array_ref(name) {
-            Some((base, elem)) if !key_is_literal => {
-                self.push_lit_exact(base);
-                self.push_lit_exact("(");
-                self.push_array_key(elem);
-                self.push_lit_exact(")");
-                self.emit(Op::STR_CONCAT1, vec![Operand::Imm(4)]);
-            }
-            _ => self.push_lit_exact(name),
-        }
-        self.emit_word(amt, amount_braced);
-        self.emit_comment(Op::INVOKE_STK1, vec![Operand::Imm(3)], "incr");
     }
 }
 

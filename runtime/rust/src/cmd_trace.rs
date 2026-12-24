@@ -290,10 +290,10 @@ pub struct TraceTable {
     /// `env` still finds no traces at all (see
     /// [`crate::interp::Interp::traces_may_observe`]).
     pub env: Option<tcl_runtime_api::VarId>,
-    /// Whether a link whose target is named `env` was ever made under a
-    /// different local name (`upvar #0 env e`). Until then only a spelling
-    /// whose tail is `env` can reach the global `env` array.
-    pub env_aliased: bool,
+    /// Whether a link to a natively traced name (`env`, `tcl_precision`) was
+    /// ever made under a different local name (`upvar #0 env e`). Until then
+    /// only a spelling with that tail can reach the traced global.
+    pub native_aliased: bool,
 }
 
 impl TraceTable {

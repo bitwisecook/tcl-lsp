@@ -1453,9 +1453,9 @@ impl CommandSemantics for FormatTemplateSemantics {
 /// the target names packs alike is evaluated, each difference measured on
 /// tclsh 8.4 to 9.1:
 ///
-/// - a field letter from its release (`t n m r R q Q` from 8.5); the `u`
-///   suffix, which the packer refuses, and every other packer error decline
-///   as the program's error;
+/// - a field letter from its release (`t n m r R q Q` from 8.5), and the `u`
+///   suffix, which `binary format` ignores, from 8.5 too; every packer error
+///   declines as the program's error;
 /// - an integer only as a plain decimal within 64 bits: `binary format c
 ///   010` is `\x08` up to 8.6 and `\x0a` from 9.0, `0b` and `0o` arrive in
 ///   8.5 and `1_0` in 9.0, and past 64 bits 8.x raises where 9.x wraps;
@@ -1464,12 +1464,9 @@ impl CommandSemantics for FormatTemplateSemantics {
 ///   spelling reads as an integer from 8.5 (`d -0` is -0.0 on 8.4 and 0.0
 ///   after), past the double range or below its normal range 8.4 raises, and
 ///   a single-precision value past `FLT_MAX` is clamped by 8.x and packed as
-///   an infinity by 9.x; a float field without a count takes its whole
-///   argument, where the packer would take a list's first element;
+///   an infinity by 9.x;
 /// - a character above `U+00FF` in an argument, which crosses to bytes by
-///   the release's rule;
-/// - `x*` and an `@` without a count, which C Tcl refuses and the packer
-///   does not.
+///   the release's rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BinaryFormatSemantics;
 
@@ -1552,7 +1549,14 @@ impl BinaryFormatSemantics {
         args: &[String],
     ) -> Option<DeclineReason> {
         let mut next = args.iter();
-        for field in tcl_cmd_core::binary::specifiers(format.as_bytes(), false) {
+        for field in tcl_cmd_core::binary::specifiers(format.as_bytes(), true) {
+            if field.modifier.is_some()
+                && release.is_none_or(|release| release < tcl_dialect::TclVersion::V8_5)
+            {
+                return Some(DeclineReason::ReleaseAmbiguous(Axis::Availability(
+                    tcl_dialect::model::SpecSurface::TCL85_PLUS[0],
+                )));
+            }
             if let Some(floor) = tcl_cmd_core::binary::specifier_min_version(field.letter)
                 && release.is_none_or(|release| release < floor)
             {
@@ -1562,8 +1566,6 @@ impl BinaryFormatSemantics {
             }
             let counted = field.star || field.count.is_some();
             match field.letter {
-                b'x' if field.star => return Some(DeclineReason::WrongRepresentation),
-                b'@' if !counted => return Some(DeclineReason::WrongRepresentation),
                 b'x' | b'X' | b'@' => {}
                 b'a' | b'A' | b'b' | b'B' | b'h' | b'H' => {
                     next.next();
