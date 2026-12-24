@@ -87,7 +87,7 @@ impl RunHazards {
             ),
             computed_writes: names.writes
                 || names.destroys
-                || carried_name_is_unplaced(inputs, executable)
+                || store_is_unplaced(inputs, executable)
                 || callback_writes_any(inputs.cfg, trace.deferred_writes, executable),
             caller_frame: inputs.cfg.facts.caller_frame_barrier_in(executable),
         }
@@ -106,13 +106,9 @@ impl RunHazards {
     }
 }
 
-/// Whether an executable statement carries the name of a variable some
-/// substitution writes and the name selects no single variable there, so the
-/// write reaches one SSA does not record.
-fn carried_name_is_unplaced(
-    inputs: &SolveInputs<'_>,
-    executable: &dyn Fn(&BlockId) -> bool,
-) -> bool {
+/// Whether an executable statement writes a variable nothing selects there, so
+/// the write reaches one SSA does not record.
+fn store_is_unplaced(inputs: &SolveInputs<'_>, executable: &dyn Fn(&BlockId) -> bool) -> bool {
     let Some(points) = inputs.ssa.point_contexts.as_ref() else {
         return false;
     };
@@ -123,11 +119,6 @@ fn carried_name_is_unplaced(
         .iter()
         .filter(|(id, _)| executable(id))
         .flat_map(|(id, block)| block.statements.iter().enumerate().map(move |at| (*id, at)))
-        .filter(|(_, (_, statement))| {
-            statement
-                .tokens()
-                .is_some_and(tcl_binding::command_binding::ir::CommandTokens::carries_proved_names)
-        })
         .any(|(id, (index, statement))| {
             tcl_binding::place_bridge::def_places_at(statement, id, index, points, registry)
                 .iter()
