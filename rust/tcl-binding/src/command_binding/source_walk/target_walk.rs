@@ -544,7 +544,7 @@ impl SourceCommandBindings {
         });
         let (invocation, original_variable_operands) = invocation.as_ref();
         self.retain_original_variable_operands(
-            state.current_source_origin.as_ref(),
+            state,
             segment.span.start(),
             original_variable_operands,
         );

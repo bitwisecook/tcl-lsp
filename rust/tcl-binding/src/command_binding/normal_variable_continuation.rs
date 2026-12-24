@@ -59,6 +59,12 @@ impl SourceCommandBindings {
         outcomes: &SourceOutcomes,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
+        if !self
+            .declared_frame_observation
+            .keeps(&before.variable_frame)
+        {
+            return;
+        }
         let writes = crate::variable_bindings::source_variable_write_places_with_original_operands(
             facts,
             native.invocation.arguments(),
@@ -117,7 +123,10 @@ impl SourceCommandBindings {
     ) {
         // Implementation contract: naming.variable.quiet-normal-continuation
         // docs/design/analysis/name-resolution-proofs/quiet-normal-variable-continuation.md
-        if !write.is_current(&before.source_variables, registry)
+        if !self
+            .declared_frame_observation
+            .keeps(&before.variable_frame)
+            || !write.is_current(&before.source_variables, registry)
             || !unobserved_command_boundary(before, native)
             || outcomes.normal_completion.is_none()
             || !outcomes.abrupt.is_empty()
@@ -157,12 +166,15 @@ impl SourceCommandBindings {
     /// command exit callback, before the receipt becomes queryable.
     pub(super) fn complete_normal_variable_continuation(
         &mut self,
-        origin: Option<&Arc<SourceOriginId>>,
+        state: &ModuleCommandBindings,
         offset: u32,
         outcomes: &SourceOutcomes,
         observed_boundary: bool,
     ) {
-        let Some(origin) = origin else {
+        if !self.declared_frame_observation.keeps(&state.variable_frame) {
+            return;
+        }
+        let Some(origin) = state.current_source_origin.as_ref() else {
             return;
         };
         let site = CommandAllocationSite {

@@ -1282,6 +1282,9 @@ impl SourceCommandBindings {
         state: &ModuleCommandBindings,
         context: SourceExecutionContext<'_>,
     ) {
+        if !self.declared_frame_observation.keeps(&state.variable_frame) {
+            return;
+        }
         // Preparation and reached operands may shimmer shared native values,
         // including expression operands of control handlers. Retain their
         // bytes/cell identities while withdrawing unproved representation.

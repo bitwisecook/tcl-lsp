@@ -234,6 +234,7 @@ impl SourceCommandBindings {
             != tcl_registry::SemanticOperationId::StructuredLowering(
                 tcl_registry::hooks::LoweringHookId::Set,
             )
+            || !self.declared_frame_observation.keeps(&state.variable_frame)
         {
             return;
         }

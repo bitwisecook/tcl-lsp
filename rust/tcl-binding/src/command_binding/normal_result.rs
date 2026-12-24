@@ -291,6 +291,12 @@ impl SourceCommandBindings {
         basis: Box<InvocationResultBasis>,
         outcomes: &SourceOutcomes,
     ) {
+        if !self
+            .declared_frame_observation
+            .keeps(&basis.binding.variable_frame)
+        {
+            return;
+        }
         let Some(site) = basis.binding.dispatch_site.clone() else {
             return;
         };

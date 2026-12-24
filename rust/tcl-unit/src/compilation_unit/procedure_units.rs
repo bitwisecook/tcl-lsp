@@ -232,7 +232,13 @@ fn prepare_procedure_build<'a>(
         .procedures
         .get(id)
         .map_or(&[][..], |p| p.params.as_slice());
-    let proc = ctx.ir_module.procedures.get(id);
+    // The body in its own declared frame, where a caller's activation also
+    // entered it: the unit serves every caller.
+    let declared = ctx.cfg_module.declared_frame_procedures.get(id);
+    let cfg = declared.unwrap_or(cfg);
+    let proc = declared
+        .and_then(|_| ctx.ir_module.declared_frame_bodies.get(id))
+        .or_else(|| ctx.ir_module.procedures.get(id));
     let qname = cfg.name.as_str();
     let event_body = retained_procedure_event_body(ctx, id, proc, config);
     if procedure_is_complexity_guarded(proc, cfg) {
