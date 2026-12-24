@@ -319,6 +319,18 @@ fn source_in(vm: &mut Vm, args: &[Value], names: &OriginalNameConsumerScope) -> 
         }
         return completion_from_cmd_error(vm, error.into());
     }
+    run_source_script(vm, names, prepared, package_scope)
+}
+
+/// Run the file as an activation of its own, so a coroutine can yield inside
+/// it.
+fn run_source_script(
+    vm: &mut Vm,
+    names: &OriginalNameConsumerScope,
+    prepared: tcl_cmd_core::encoding::PreparedSourceFile,
+    package_scope: Option<Vec<tcl_core_types::NameBytes>>,
+) -> Completion<Value> {
+    let path = prepared.path.as_slice();
     let suspended = SuspendedSource {
         path: path.to_vec(),
         script_paths: vm.script_paths(),
@@ -330,7 +342,7 @@ fn source_in(vm: &mut Vm, args: &[Value], names: &OriginalNameConsumerScope) -> 
         vm.push_script(label.to_owned());
     }
     let image = tcl_lexer::SourceImage::native(std::sync::Arc::<[u8]>::from(prepared.script));
-    let evaluation = match dialect.native_source_file_protocol() {
+    let evaluation = match vm.native_invocation_dialect().native_source_file_protocol() {
         Some(tcl_cmd_core::encoding::NativeSourceFileProtocol::CSystem(version))
             if tcl_registry::release_compilation::evaluates_script_directly(
                 version, "source", 1,
@@ -340,8 +352,6 @@ fn source_in(vm: &mut Vm, args: &[Value], names: &OriginalNameConsumerScope) -> 
         }
         _ => tcl_runtime_api::CommandEvaluation::Compiled,
     };
-    // The script runs as an activation of its own, so a coroutine can yield
-    // inside the file.
     let completion = match vm.prepare_source_image(&image, None, evaluation) {
         Ok(PreparedSourceImage::Unit { unit, fatal_tail }) => {
             vm.pending.eval = Some(crate::exec::EvalReq {

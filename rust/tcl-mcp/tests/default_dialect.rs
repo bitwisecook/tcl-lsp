@@ -21,7 +21,9 @@ use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
 
-// #2721: diagnostic tools advertise and return structured results.
+// #2685: a session that names no dialect runs as tcl8.6. #2721: diagnostic
+// tools advertise and return structured results. #2722: the guidance is a
+// readable resource.
 #[test]
 fn fresh_mcp_session_uses_tcl86() {
     let source = "set items {a b}\nlmap item $items {string toupper $item}\nlpop items\n";

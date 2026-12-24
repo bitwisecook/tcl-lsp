@@ -35,4 +35,3 @@ fn w315_messages(r: &super::super::types::AnalysisResult) -> Vec<String> {
 fn has_w315(r: &super::super::types::AnalysisResult) -> bool {
     !w315_messages(r).is_empty()
 }
-

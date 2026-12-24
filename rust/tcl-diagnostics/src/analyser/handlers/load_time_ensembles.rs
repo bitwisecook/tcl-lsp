@@ -433,9 +433,7 @@ impl Analyser {
             // The ensemble has to reach its own implementation first.
             let backing = super::qualify(call.spec.implementation_namespace?, subcommand.name);
             let at = segment.argv.first()?.span.start();
-            if self.registry_name_at(&backing, at).is_none() {
-                return None;
-            }
+            self.registry_name_at(&backing, at)?;
             let written = literal_word(&segment, 1)?;
             if walk.ensembles.get(&command).is_some_and(|state| {
                 state.added.is_some()
