@@ -1143,16 +1143,37 @@ impl<'a> CfgBuilder<'a> {
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
         self.record_caller_frame_barrier(&direct_effects, &embedded_effects, embedded.opaque);
         self.record_alias_observed(&stmt, &embedded, &direct_effects, &embedded_effects);
-        let mut reached = direct_effects
+        // A word that certainly fails keeps the call from running (#3470).
+        let runs = !embedded.commands.iter().any(|words| {
+            words.split_first().is_some_and(|(head, args)| {
+                let args: Vec<_> = args
+                    .iter()
+                    .map(crate::ir_helpers::CommandWord::invocation_word)
+                    .collect();
+                head.literal()
+                    .and_then(|head| self.exact_completion(head, &args))
+                    .is_some_and(|code| code != tcl_registry::completion::CompletionCode::Ok)
+            })
+        });
+        let mut reached: BTreeSet<String> = embedded_effects
             .reached_defs
-            .iter()
-            .chain(&embedded_effects.reached_defs)
-            .peekable();
-        if reached.peek().is_some() {
+            .union(&embedded_effects.passed_names)
+            .cloned()
+            .collect();
+        let global = self.global_effects_from_commands(&embedded.commands).names;
+        reached.extend(global.into_iter().filter(|n| self.outer_write_reaches(n)));
+        if runs {
+            reached.extend(direct_effects.reached_defs.iter().cloned());
+            reached.extend(direct_effects.passed_names.iter().cloned());
+            let global = self.direct_global_effects(&stmt).map(|info| &info.names);
+            let global = global.into_iter().flatten();
+            reached.extend(global.filter(|n| self.outer_write_reaches(n)).cloned());
+        }
+        if !reached.is_empty() {
             self.callee_writes
                 .entry(stmt.span())
                 .or_default()
-                .extend(reached.cloned());
+                .extend(reached);
         }
         let invalidated =
             self.upvar_invalidated(stmt, &embedded, &direct_effects, &embedded_effects);
@@ -1520,19 +1541,33 @@ impl<'a> CfgBuilder<'a> {
             })
             .collect();
         let handled = !possible.is_empty();
-        if handled {
-            steps.push(CaughtStep::Arms {
-                arms: possible
-                    .into_iter()
-                    .filter_map(runs)
-                    .map(|script| self.caught_steps_of(script, reached))
-                    .collect(),
-                exhaustive: certain.is_some(),
-            });
+        let mut arms: Vec<_> = possible
+            .into_iter()
+            .filter_map(runs)
+            .map(|script| self.caught_steps_of(script, reached))
+            .collect();
+        if certain.is_none() {
+            // No handler runs.
+            arms.push(leaves.then_some(CaughtStep::Leave).into_iter().collect());
         }
+        // The `finally` script runs after a handler that leaves too, and only
+        // then does the `try` leave (#3280).
         if let Some(finally) = finally_body {
-            steps.extend(self.caught_steps_of(finally, reached));
+            let last = self.caught_steps_of(finally, reached);
+            for arm in &mut arms {
+                let left = arm.last() == Some(&CaughtStep::Leave);
+                CaughtStep::stay(arm);
+                arm.extend(last.iter().cloned());
+                if left && arm.last() != Some(&CaughtStep::Leave) {
+                    arm.push(CaughtStep::Leave);
+                }
+            }
         }
+        steps.push(CaughtStep::Arms {
+            arms,
+            exhaustive: true,
+        });
+        // Nothing after a `try` that certainly leaves runs.
         if leaves && !handled {
             steps.push(CaughtStep::Leave);
         }
@@ -1543,10 +1578,14 @@ impl<'a> CfgBuilder<'a> {
     /// the registry can say.
     fn leaving_code(&self, script: &Script) -> Option<tcl_registry::completion::CompletionCode> {
         let leaves = |stmt: &&Statement| {
-            flow_facts_stmt_with_classes(stmt, &self.command_classes).1 != Completion::Normal
+            self.loop_leaves(stmt)
+                || flow_facts_stmt_with_classes(stmt, &self.command_classes).1 != Completion::Normal
         };
         let stmt = script.statements.iter().find(leaves)?;
         let (command, tokens) = match stmt {
+            Statement::For { body, .. }
+            | Statement::While { body, .. }
+            | Statement::Foreach { body, .. } => return self.leaving_code(body),
             Statement::Return { .. } => {
                 return Some(tcl_registry::completion::CompletionCode::Return);
             }
@@ -1558,17 +1597,27 @@ impl<'a> CfgBuilder<'a> {
             } => (command, tokens.as_ref()?),
             _ => return None,
         };
-        let target = self
-            .command_bindings
-            .resolved_embedded_head(command, &self.invocation_namespace)
-            .filter(|target| target.prepended.is_empty())?;
         let words: Vec<_> = tokens
             .word_exprs
             .iter()
             .skip(1)
             .map(crate::registry_invocation::invocation_word)
             .collect();
-        let words = tcl_registry::InvocationArguments::structured(&words);
+        self.exact_completion(command, &words)
+    }
+
+    /// The one completion code `command` with `words` has, when the registry
+    /// can say.
+    fn exact_completion(
+        &self,
+        command: &str,
+        words: &[tcl_registry::InvocationWord<'_>],
+    ) -> Option<tcl_registry::completion::CompletionCode> {
+        let target = self
+            .command_bindings
+            .resolved_embedded_head(command, &self.invocation_namespace)
+            .filter(|target| target.prepended.is_empty())?;
+        let words = tcl_registry::InvocationArguments::structured(words);
         match self
             .registry
             .exact_invocation_completion_words(&target.command, words, None)?
@@ -1632,8 +1681,9 @@ impl<'a> CfgBuilder<'a> {
             ),
             _ => return false,
         };
-        runs && flow_facts_script_with_classes(body, &self.command_classes).1
+        runs && (flow_facts_script_with_classes(body, &self.command_classes).1
             == Completion::ProcExit
+            || body.statements.iter().any(|stmt| self.loop_leaves(stmt)))
             && escaping_loop_jumps_with_classes(body, 0, &self.command_classes) == (false, false)
     }
 
@@ -1653,6 +1703,9 @@ impl<'a> CfgBuilder<'a> {
                 init, next, body, ..
             } => {
                 let mut steps = of(init);
+                if steps.last() == Some(&CaughtStep::Leave) {
+                    return steps;
+                }
                 CaughtStep::stay(&mut steps);
                 let mut ran = of(body);
                 let leaves = ran.last() == Some(&CaughtStep::Leave);

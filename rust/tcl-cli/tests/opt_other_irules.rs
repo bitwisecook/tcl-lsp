@@ -163,7 +163,7 @@ fn nothing_else_relies_on_one_file() {
     assert!(opt(&dir, &["overwritten.irul"]).contains("set v b"));
     let text = opt(&dir, &["uncalled.irul"]);
     assert_eq!(
-        text,
+        text.trim_end(),
         format!("# O124: Proc 'h' {NOTE}\n{}", uncalled.trim_end())
     );
     assert!(opt(&dir, &["feeds.irul"]).contains("set b [HTTP::uri]"));

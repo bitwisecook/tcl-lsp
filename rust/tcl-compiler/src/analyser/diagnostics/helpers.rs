@@ -935,20 +935,27 @@ impl CaughtWrites<'_> {
                 CaughtStep::Destroy(names) => held.retain(|name| !names.contains(name)),
                 CaughtStep::Call(call, writes) => self.call(call, writes, held),
                 CaughtStep::Arms { arms, exhaustive } => {
-                    let mut left: Option<HashSet<String>> = (!exhaustive).then(|| held.clone());
+                    let mut past: Option<HashSet<String>> = (!exhaustive).then(|| held.clone());
+                    let mut stopped = None;
                     for arm in arms {
                         let mut after = held.clone();
-                        if self.follow(arm, &mut after) {
-                            left = Some(match left {
-                                Some(left) => left.intersection(&after).cloned().collect(),
-                                None => after,
-                            });
-                        }
+                        let end = if self.follow(arm, &mut after) {
+                            &mut past
+                        } else {
+                            &mut stopped
+                        };
+                        *end = Some(match end.take() {
+                            Some(held) => held.intersection(&after).cloned().collect(),
+                            None => after,
+                        });
                     }
-                    let Some(left) = left else {
+                    let gets_past = past.is_some();
+                    if let Some(left) = past.or(stopped) {
+                        *held = left;
+                    }
+                    if !gets_past {
                         return false;
-                    };
-                    *held = left;
+                    }
                 }
             }
         }

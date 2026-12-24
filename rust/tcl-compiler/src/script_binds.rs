@@ -178,11 +178,21 @@ fn binds(
         //
         // `ArgRole::OpaqueScript` goes with it: the registry's contract is
         // that such a word is not executed here at all.
+        let list = case_list_clause_index(registry, command, &args);
         if registry
             .plain_body_arg_indices(command, &args)
             .into_iter()
-            .filter_map(|index| args.get(index))
-            .any(|body| binds(body, name, ownership, registry, config, depth - 1))
+            .filter_map(|index| Some((index, args.get(index)?)))
+            .any(|(index, body)| {
+                let within = |body: &str| binds(body, name, ownership, registry, config, depth - 1);
+                if list == Some(index) {
+                    case_list_arm_scripts(registry, command, &args, body)
+                        .iter()
+                        .any(|arm| within(arm))
+                } else {
+                    within(body)
+                }
+            })
         {
             return true;
         }
@@ -205,6 +215,51 @@ fn binds(
         }
     }
     false
+}
+
+/// The index of a clause-list word — `switch`'s and `case`'s single braced
+/// `{pat body …}` argument — among a command's arguments, if it has one.
+pub(crate) fn case_list_clause_index(
+    registry: &CommandRegistry,
+    cmd_name: &str,
+    words: &[&str],
+) -> Option<usize> {
+    let dialect = registry
+        .profile()
+        .map(tcl_dialect::DialectProfile::surface_query);
+    registry
+        .case_invocation(cmd_name, words, dialect)
+        .and_then(|(_, invocation)| invocation.clause_list_index)
+}
+
+/// The arm scripts inside a clause-list word.
+///
+/// A clause list carries the `ArgRole::Body` role, but it is not itself a
+/// script: `{high {set debug 1} default {set debug 0}}` is a pattern/body
+/// sequence, and reading it as one script makes each *pattern* a command head
+/// and hides every assignment in an arm. The clause layout belongs to the
+/// registry's case-list descriptor, so ask it rather than splitting here.
+pub(crate) fn case_list_arm_scripts(
+    registry: &CommandRegistry,
+    cmd_name: &str,
+    words: &[&str],
+    clause_list: &str,
+) -> Vec<String> {
+    let dialect = registry
+        .profile()
+        .map(tcl_dialect::DialectProfile::surface_query);
+    let Some((case, _)) = registry.case_invocation(cmd_name, words, dialect) else {
+        return Vec::new();
+    };
+    let shape = tcl_syntax::case_list::CaseListShape {
+        clause_flags: case.clause_flags,
+        clause_value_flags: case.clause_value_flags,
+    };
+    tcl_syntax::case_list::split_case_list(clause_list, &shape)
+        .iter()
+        .filter_map(|clause| clause.body)
+        .filter_map(|body| clause_list.get(body.content_range()).map(str::to_owned))
+        .collect()
 }
 
 #[cfg(test)]
@@ -261,6 +316,17 @@ mod tests {
         }
         assert!(binds("puts \"[catch {x} quoted]\"\nputs $quoted", "quoted"));
         assert!(!binds("puts [string length $err]", "err"));
+    }
+
+    /// #3541: the arms of a braced clause list run in the script's frame.
+    #[test]
+    fn a_set_in_a_switch_arm_binds() {
+        let body = "switch -- $x {\n a { set v 1 }\n default { catch {y} err }\n}";
+        assert!(binds(body, "v"));
+        assert!(binds(body, "err"));
+        assert!(!binds("switch -- $x {\n a { puts $v }\n}", "v"));
+        assert!(!binds("switch -- $x {\n v { puts 1 }\n}", "v"));
+        assert!(binds("switch -- $x a { set v 1 }", "v"));
     }
 
     /// Depth, in both directions: a write far enough down is not found, which

@@ -293,7 +293,9 @@ fn a_procedure_run_by_call_reads_its_callers_locals() {
                 "proc {procedure}\nwhen HTTP_REQUEST {{\n    set d 0\n{next}    {call}\n}}\n"
             );
             let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "f5-irules"]);
-            assert_eq!(optimised.contains("set d 0"), kept, "{source}\n{optimised}");
+            let unused = optimised.contains("# O126: 'd' may be unused");
+            assert_eq!(!unused, kept, "{source}\n{optimised}");
+            assert!(optimised.contains("set d 0"), "{source}\n{optimised}");
         }
     }
 }
@@ -415,10 +417,7 @@ fn a_store_a_package_command_is_given_by_name_is_kept_3514() {
         assert!(!optimised.contains("puts {-v f}"), "{source}\n{optimised}");
     }
     // A name the call is not given, and a value, are as they were.
-    for body in [
-        "cmdline::getopt argv {v} o",
-        "puts [textutil::trim::trim $x]",
-    ] {
+    for body in ["cmdline::getopt argv {v} o", "textutil::trim::trim $x"] {
         let source = format!("proc p {{}} {{set x 3; {body}}}\np\n");
         let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.6"]);
         assert!(!optimised.contains("set x 3"), "{source}\n{optimised}");

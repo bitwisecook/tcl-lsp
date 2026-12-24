@@ -5758,6 +5758,8 @@ fn irules_a_store_for_the_next_request_is_kept_3390() {
         ),
         when("HTTP_REQUEST", seen) + &when("HTTP_RESPONSE", "set v 1"),
         when("HTTP_REQUEST", "if {[catch {pool $v}]} { reject }") + &when("LB_SELECTED", "set v a"),
+        // Another iRule on the virtual server may read it (#3453).
+        when("CLIENT_ACCEPTED", &format!("{seen}; set v 1")),
     ] {
         let out = irules_opt(&source);
         assert!(!out.contains("# O"), "{source}: {out}");
@@ -5767,7 +5769,6 @@ fn irules_a_store_for_the_next_request_is_kept_3390() {
         );
     }
     for source in [
-        when("CLIENT_ACCEPTED", &format!("{seen}; set v 1")),
         when("HTTP_REQUEST", "set v 1; set v 2; log local0. $v"),
         when("HTTP_REQUEST", "log local0. hi") + &when("HTTP_RESPONSE", "set v 1"),
     ] {

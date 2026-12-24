@@ -613,6 +613,23 @@ impl<'a> ModuleProcedures<'a> {
         Some(CallTransfer::Places(places))
     }
 
+    /// The words of a call that name a place `callee`, which always fails, has
+    /// not touched by then.
+    pub(crate) fn places_left_alone(&self, callee: &str, words: &[Option<&str>]) -> Vec<String> {
+        self.summaries
+            .borrow()
+            .get(callee)
+            .filter(|summary| summary.completion == CompletionCodeDomain::Exact(ERROR_ONLY))
+            .into_iter()
+            .flat_map(|summary| summary.params.iter().zip(words))
+            .filter(|(role, _)| {
+                matches!(role, ParamRole::Name { outcomes, .. }
+                    if outcomes[..] == [ExistenceOutcome::Preserve])
+            })
+            .filter_map(|(_, word)| word.map(str::to_owned))
+            .collect()
+    }
+
     /// The words of a call to `callee` that name a place only a loop without a
     /// pass leaves unbound ([`ParamRole::Name`]).
     pub(crate) fn places_loops_bind<'w>(
@@ -1343,8 +1360,13 @@ impl<'a> ModuleProcedures<'a> {
             } else if let Some(roles) = roles[index].take() {
                 (roles, self.completion_of(calls, qname))
             } else {
+                let outcomes: &[_] = if self.fails_untouched(qname, inputs) {
+                    &[ExistenceOutcome::Preserve]
+                } else {
+                    &ANY_OUTCOME
+                };
                 (
-                    linked_roles(declared, inputs, &[ExistenceOutcome::Preserve]),
+                    linked_roles(declared, inputs, outcomes),
                     CompletionCodeDomain::Exact(ERROR_ONLY),
                 )
             };
@@ -1615,6 +1637,53 @@ impl<'a> ModuleProcedures<'a> {
             };
         }
         Some(roles)
+    }
+
+    /// Whether `qname`, whose body reaches no normal exit, fails before a
+    /// statement may write or unset the places its parameters name.
+    fn fails_untouched(&self, qname: &str, inputs: &ModuleInputs<'_>) -> bool {
+        let (Some(declared), Some(cfg)) = (
+            inputs.ir.procedures.get(qname),
+            inputs.cfg.procedures.get(qname),
+        ) else {
+            return false;
+        };
+        let ssa = crate::ssa::build_ssa_for_entry(
+            cfg,
+            inputs.registry,
+            inputs.config,
+            Some(&declared.params),
+        );
+        let owned: HashSet<String> = links_of(declared, inputs)
+            .into_iter()
+            .map(|(_, local)| local)
+            .collect();
+        [Existence::Bound(BindingKind::Either), Existence::Unbound]
+            .into_iter()
+            .all(|entry| {
+                let run = self.summary_run(qname, (cfg, &ssa), &owned, entry, inputs);
+                let raises = |block| {
+                    let in_block = run.completion.raises.iter().filter(|&&(at, _)| at == block);
+                    in_block
+                        .map(|&(_, index)| index)
+                        .min()
+                        .unwrap_or(usize::MAX)
+                };
+                run.executable_blocks.iter().all(|&block| {
+                    ssa.blocks.get(&block).is_none_or(|body| {
+                        body.statements
+                            .iter()
+                            .take(raises(block).saturating_add(1))
+                            .all(|entry| {
+                                owned.iter().all(|local| {
+                                    ssa.var_symbol(local)
+                                        .is_none_or(|symbol| !entry.defs.contains_key(&symbol))
+                                        || links_local(&entry.statement, local, inputs.registry)
+                                })
+                            })
+                    })
+                })
+            })
     }
 
     /// One run of `qname`'s body for its summary, with its linked locals

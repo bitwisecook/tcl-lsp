@@ -62,6 +62,8 @@ struct Facts {
     unbound: FxHashSet<String>,
     /// The literal each place was last given.
     values: FxHashMap<String, String>,
+    /// The arrays that hold no element but those in `places`.
+    whole: FxHashSet<String>,
     opaque: bool,
     dispatch_uncertain: bool,
     /// The scripts run in the root frame, where `x` and `::x` are one place.
@@ -83,6 +85,7 @@ impl Facts {
         self.written.clear();
         self.unbound.clear();
         self.values.clear();
+        self.whole.clear();
         self.opaque = true;
     }
 
@@ -126,6 +129,17 @@ impl Facts {
         }
     }
 
+    /// Whether a write named `name`, or the array it is an element of.
+    fn wrote(&self, name: &str) -> bool {
+        let array = crate::naming::split_element_ref(name).map(|(array, _)| array);
+        let place = |name: &str| {
+            self.written
+                .iter()
+                .any(|w| globalless(w) == globalless(name))
+        };
+        place(name) || array.is_some_and(place)
+    }
+
     fn write(&mut self, name: String, fact: Existence) {
         use crate::naming::split_element_ref;
         let name = match self.place(&name) {
@@ -141,6 +155,7 @@ impl Facts {
             self.places.retain(|element, _| {
                 split_element_ref(element).is_none_or(|(array, _)| array != name)
             });
+            self.whole.remove(&name);
         }
         self.unbound.remove(globalless(&name));
         self.values.remove(&name);
@@ -268,6 +283,7 @@ impl Reads<'_> {
         {
             return match base {
                 Existence::Unbound | Existence::Bound(BindingKind::Scalar) => Existence::Unbound,
+                Existence::Bound(_) if facts.whole.contains(array) => Existence::Unbound,
                 _ => Existence::Pending,
             };
         }
@@ -313,11 +329,13 @@ impl Reads<'_> {
         current
             .values
             .retain(|name, value| incoming.values.get(name) == Some(value));
+        current.whole.retain(|array| incoming.whole.contains(array));
         *current = Facts {
             places,
             written: std::mem::take(&mut current.written),
             unbound: std::mem::take(&mut current.unbound),
             values: std::mem::take(&mut current.values),
+            whole: std::mem::take(&mut current.whole),
             opaque: current.opaque || incoming.opaque,
             dispatch_uncertain: current.dispatch_uncertain || incoming.dispatch_uncertain,
             root: current.root,
@@ -552,6 +570,19 @@ impl Reads<'_> {
         }
     }
 
+    /// The words of the one command in `text`, which run before it does.
+    fn header(&mut self, text: &str, base: u32, flow: &mut Flow) -> Option<()> {
+        let config = self.analyser.lexer_config();
+        let segments = segment_commands_with_offset_and_config(text, base, config);
+        let [segment] = segments.as_slice() else {
+            return None;
+        };
+        let map = map_of(self.map, text, base);
+        let tokens = CommandTokens::from_segmented(&map, config, segment);
+        self.words(&tokens.word_exprs, 0, flow, 0);
+        Some(())
+    }
+
     fn expression(
         &mut self,
         word: &WordExpr,
@@ -559,20 +590,31 @@ impl Reads<'_> {
         flow: &mut Flow,
         depth: u32,
     ) -> Condition {
-        use crate::tcl_expr_eval::{FoldPolicy, constant_condition};
-        use crate::var_refs::{ExpressionStep, VarReferenceScanner, VarScanOptions};
-
         let Some((text, base)) = source_literal_word(word, origin) else {
             return Condition::default();
         };
         let expr = crate::parse_expr_for_profile(text, self.registry.profile());
+        self.expression_tree(&expr, base, flow, depth)
+    }
+
+    /// The parsed expression whose text starts at `base`.
+    fn expression_tree(
+        &mut self,
+        expr: &ExprNode,
+        base: u32,
+        flow: &mut Flow,
+        depth: u32,
+    ) -> Condition {
+        use crate::tcl_expr_eval::{FoldPolicy, constant_condition};
+        use crate::var_refs::{ExpressionStep, VarReferenceScanner, VarScanOptions};
+
         let policy = FoldPolicy::from_registry(self.registry);
         let config = self.analyser.lexer_config();
         let dispatch_uncertain = flow
             .normal
             .as_ref()
             .is_none_or(|facts| facts.opaque || facts.dispatch_uncertain);
-        let brackets = bracket_offsets(&expr);
+        let brackets = bracket_offsets(expr);
         let analyser = self.analyser;
         let trusted = |head: &str| {
             !dispatch_uncertain
@@ -599,7 +641,7 @@ impl Reads<'_> {
             config,
         );
         let mut branches = Vec::new();
-        crate::var_refs::visit_expression_paths_before_error(&expr, policy, &mut |step| {
+        crate::var_refs::visit_expression_paths_before_error(expr, policy, &mut |step| {
             match step {
                 ExpressionStep::Operand {
                     node, conditional, ..
@@ -611,7 +653,7 @@ impl Reads<'_> {
                                 text,
                                 config.braced_var,
                             );
-                            if !scanner.expression_guards_read(&expr, name, reading) {
+                            if !scanner.expression_guards_read(expr, name, reading) {
                                 self.variable(base + start, flow, depth);
                             }
                         }
@@ -648,10 +690,10 @@ impl Reads<'_> {
             false
         });
         Condition {
-            truth: constant_condition(&expr, policy),
-            first: self.first_truth(&expr, policy, flow.normal.as_ref()),
-            edges: local_predicate_edges(&expr, reading, flow.normal.as_ref()),
-            truthy_outputs: self.truthy_outputs(&expr, base, flow),
+            truth: constant_condition(expr, policy),
+            first: self.first_truth(expr, policy, flow.normal.as_ref()),
+            edges: local_predicate_edges(expr, reading, flow.normal.as_ref()),
+            truthy_outputs: self.truthy_outputs(expr, base, flow),
         }
     }
 
@@ -1675,6 +1717,17 @@ impl Reads<'_> {
         }
     }
 
+    /// A write of the element `name` to an array that did not exist leaves it
+    /// with that element alone.
+    fn starts_array(&self, facts: &mut Facts, name: &str) {
+        if let Some((array, _)) = crate::naming::split_element_ref(facts.place(name))
+            && self.at(facts, array) == Existence::Unbound
+        {
+            let array = array.to_owned();
+            facts.whole.insert(array);
+        }
+    }
+
     fn write_outputs(
         &self,
         call: &ResolvedInvocation<'_, '_>,
@@ -1704,6 +1757,7 @@ impl Reads<'_> {
             };
             for name in exact {
                 if !self.scalar_output_conflicts(facts, &name) {
+                    self.starts_array(facts, &name);
                     facts.write(name, Existence::Bound(kind));
                 }
             }
@@ -1721,6 +1775,7 @@ impl Reads<'_> {
                     prior.join(bound)
                 }
             };
+            self.starts_array(facts, &name);
             facts.write(name, fact);
         }
     }
@@ -1761,7 +1816,14 @@ impl Reads<'_> {
         facts.dispatch_uncertain |=
             transitions.command_resolution_impact() != tcl_registry::CommandResolutionImpact::None;
         if writes.opaque_variable_frame {
-            facts.widen_places();
+            match computed_element_arrays(call, args) {
+                Some(arrays) => {
+                    for array in arrays {
+                        facts.write(array.to_owned(), Existence::Pending);
+                    }
+                }
+                None => facts.widen_places(),
+            }
         }
         for alias in transitions
             .variable_aliases()
@@ -1935,11 +1997,23 @@ fn local_predicate_edges(
 
 /// Where each command substitution of `expr` starts.
 fn bracket_offsets(expr: &ExprNode) -> Vec<u32> {
+    let brackets = brackets(expr).into_iter();
+    brackets.map(|(start, _)| start).collect()
+}
+
+/// The length of the texts [`Reads::expression_tree`] may run in `expr`.
+fn bracket_lengths(expr: &ExprNode) -> usize {
+    let brackets = brackets(expr).into_iter();
+    brackets.map(|(_, text)| text.len()).sum()
+}
+
+/// The command substitutions of `expr`, each with where it starts.
+fn brackets(expr: &ExprNode) -> Vec<(u32, &str)> {
     let mut offsets = Vec::new();
     let mut pending = vec![expr];
     while let Some(node) = pending.pop() {
         match node {
-            ExprNode::Command { start, .. } => offsets.push(*start),
+            ExprNode::Command { start, text, .. } => offsets.push((*start, text.as_str())),
             ExprNode::Unary { operand, .. } => pending.push(operand),
             ExprNode::Binary { left, right, .. } => pending.extend([&**left, &**right]),
             ExprNode::Ternary {
@@ -1952,6 +2026,36 @@ fn bracket_offsets(expr: &ExprNode) -> Vec<u32> {
         }
     }
     offsets
+}
+
+/// The arrays whose elements `call` writes, where every name it writes and
+/// does not spell out is an element of a named one (`a($k)`).
+fn computed_element_arrays<'w>(
+    call: &ResolvedInvocation<'_, '_>,
+    args: &'w [WordExpr],
+) -> Option<Vec<&'w str>> {
+    let words = call.words.arguments();
+    call.arg_roles()?
+        .into_iter()
+        .filter(|&(index, role)| role == ArgRole::VarWrite && words.literal_at(index).is_none())
+        .map(|(index, _)| {
+            let WordExpr::Template {
+                parts,
+                rejected: None,
+                ..
+            } = args.get(index)?
+            else {
+                return None;
+            };
+            let (WordPart::Text { text: head, .. }, WordPart::Text { text: tail, .. }) =
+                (parts.first()?, parts.last()?)
+            else {
+                return None;
+            };
+            let (array, _) = head.split_once('(')?;
+            (tcl_syntax::naming::is_bare_var_name(array) && tail.ends_with(')')).then_some(array)
+        })
+        .collect()
 }
 
 fn absolute_span(span: Span, base: u32) -> Span {
@@ -2021,9 +2125,15 @@ fn source_literal_word(word: &WordExpr, origin: u32) -> Option<(&str, u32)> {
 }
 
 #[derive(Clone, Copy)]
-enum Projection {
+enum Projection<'a> {
     Phases(OrderedCallerScripts),
     Invocation,
+    /// The command at a span, which the CFG keeps without its words.
+    Source(Span),
+    /// The words at a span of a control command, before it dispatches.
+    Words(Span),
+    /// A condition and where its text starts.
+    Condition(&'a ExprNode, u32),
 }
 
 fn projection(
@@ -2034,7 +2144,7 @@ fn projection(
     (head, args): (&WordExpr, &[WordExpr]),
     base: u32,
     host_count: &mut usize,
-) -> Option<Projection> {
+) -> Option<Projection<'static>> {
     use tcl_registry::hooks::LoweringHookId;
 
     let lookup = resolved_head(analyser, head, base)?;
@@ -2103,6 +2213,10 @@ fn projection(
         needs_ordered_reads |= writes_frame
             || call.semantics.value.writes_value_word()
             || call.semantics.traits.contains(Traits::READS_BEFORE_WRITE)
+            || !registry
+                .variable_write_projection(words)
+                .literal_names
+                .is_empty()
             || crate::existence_query::kind_of(call.semantics.operation).is_some();
     }
     needs_ordered_reads.then_some(Projection::Invocation)
@@ -2143,10 +2257,12 @@ fn eager_entry_index(
 
 struct ProjectionCall<'a> {
     block: BlockId,
+    /// The statement, or -1 for the block's terminator.
     index: i32,
-    tokens: &'a CommandTokens,
+    /// `None` where the projection holds the source itself.
+    tokens: Option<&'a CommandTokens>,
     args: &'a [WordExpr],
-    projection: Projection,
+    projection: Projection<'a>,
     prelude: std::ops::Range<usize>,
 }
 
@@ -2171,7 +2287,7 @@ impl ProjectionCall<'_> {
         );
         let entry = if matches!(self.projection, Projection::Phases(_)) {
             OrderedEntry::SelectedScript
-        } else if point < self.index {
+        } else if point != self.index {
             OrderedEntry::BeforePrelude
         } else {
             OrderedEntry::Invocation
@@ -2194,7 +2310,7 @@ impl ProjectionCall<'_> {
     ) -> (bool, UnbindEvidence) {
         let may_have_trace = match self.projection {
             Projection::Phases(phases) => trace_possible || phases.cleanup.is_some(),
-            Projection::Invocation => true,
+            _ => true,
         };
         let selected = matches!(self.projection, Projection::Phases(_));
         let unbind = if frame_trace == TraceEvidence::Possible || host_count > usize::from(selected)
@@ -2208,6 +2324,22 @@ impl ProjectionCall<'_> {
         (may_have_trace, unbind)
     }
 
+    /// The work this replay may do. Every traversal of a source script is
+    /// charged, including replays of a finally clause reached by multiple
+    /// completion paths.
+    fn work(&self) -> usize {
+        let source = match self.projection {
+            Projection::Source(span) | Projection::Words(span) => span.as_range().len(),
+            Projection::Condition(expr, _) => bracket_lengths(expr),
+            Projection::Phases(_) | Projection::Invocation => self
+                .args
+                .iter()
+                .map(|word| word.source().span.as_range().len())
+                .sum(),
+        };
+        source.saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize)
+    }
+
     fn replay(&self, reads: &mut Reads<'_>, base: u32) -> Option<Flow> {
         let mut flow = Flow::continuing(Facts {
             root: reads.root,
@@ -2215,12 +2347,26 @@ impl ProjectionCall<'_> {
         });
         match self.projection {
             Projection::Phases(phases) => reads.phases(self.args, base, phases, &mut flow),
-            Projection::Invocation => reads.command(
-                &self.tokens.word_exprs,
-                InvocationTokens::Cfg(self.tokens, base),
-                &mut flow,
-                0,
-            ),
+            Projection::Invocation => {
+                let tokens = self.tokens?;
+                reads.command(
+                    &tokens.word_exprs,
+                    InvocationTokens::Cfg(tokens, base),
+                    &mut flow,
+                    0,
+                );
+            }
+            Projection::Source(span) => {
+                let text = reads.analyser.source.get(span.as_range())?;
+                reads.script(text, span.start(), &mut flow, 0);
+            }
+            Projection::Words(span) => {
+                let text = reads.analyser.source.get(span.as_range())?;
+                reads.header(text, span.start(), &mut flow)?;
+            }
+            Projection::Condition(expr, start) => {
+                reads.expression_tree(expr, start, &mut flow, 0);
+            }
         }
         // Unmapped scripts and resolution changes leave the CFG verdict in use.
         (reads.complete
@@ -2244,6 +2390,12 @@ fn projection_calls<'a>(
             continue;
         };
         for (entry_index, statement) in cfg_block.statements.iter().enumerate() {
+            if let Some(call) = effects_call(fu, block, entry_index, base)
+                && frame.scope_aliases.is_empty()
+            {
+                calls.push(call);
+                continue;
+            }
             let (Statement::Call {
                 tokens: Some(tokens),
                 ..
@@ -2293,7 +2445,7 @@ fn projection_calls<'a>(
             calls.push(ProjectionCall {
                 block,
                 index,
-                tokens,
+                tokens: Some(tokens),
                 args,
                 projection,
                 prelude: entry_index - prelude..entry_index,
@@ -2301,6 +2453,76 @@ fn projection_calls<'a>(
         }
     }
     (calls, host_count)
+}
+
+/// The replay of the words whose effects the definition point at `index` of
+/// `block` states, where the statement they belong to does not keep them: an
+/// assignment or an expression, a condition, or the header of a control
+/// command.
+fn effects_call(
+    fu: &FunctionUnit,
+    block: BlockId,
+    index: usize,
+    base: u32,
+) -> Option<ProjectionCall<'_>> {
+    use crate::cfg::Terminator;
+    use crate::ir::WordEffectsHost;
+
+    let body = fu.cfg.blocks.get(&block)?;
+    let point = &body.statements[index];
+    let condition = point.synthetic_marker() == Some(crate::ir::SyntheticMarker::Condition);
+    let host = point.word_effects_host();
+    if host.is_none() && !condition {
+        return None;
+    }
+    if matches!(point, Statement::Call { defs, .. } if defs.is_empty()) {
+        return None;
+    }
+    let span = fu.abs_span(point.span());
+    if span.is_empty() || crate::carried::is_carried(span) {
+        return None;
+    }
+    let (at, projection) = match (host, body.statements.get(index + 1)) {
+        (Some(WordEffectsHost::Dispatch), _) => (index, Projection::Words(span)),
+        (Some(WordEffectsHost::Statement), Some(next)) => {
+            let bare = matches!(
+                next,
+                Statement::ExprEval { .. }
+                    | Statement::AssignExpr { .. }
+                    | Statement::AssignValue { .. }
+                    | Statement::Incr { .. }
+            );
+            if !bare || next.span() != point.span() {
+                return None;
+            }
+            (index + 1, Projection::Source(span))
+        }
+        (Some(WordEffectsHost::Statement), None) => return None,
+        (None, _) => {
+            let Some(Terminator::Branch {
+                condition,
+                condition_base: Some(start),
+                ..
+            }) = &body.terminator
+            else {
+                return None;
+            };
+            (usize::MAX, Projection::Condition(condition, base + start))
+        }
+    };
+    let before = body.statements[..index]
+        .iter()
+        .rev()
+        .take_while(|stmt| stmt.synthetic_marker().is_some() && stmt.span() == point.span())
+        .count();
+    Some(ProjectionCall {
+        block,
+        index: i32::try_from(at).unwrap_or(-1),
+        tokens: None,
+        args: &[],
+        projection,
+        prelude: index - before..index + 1,
+    })
 }
 
 /// What the replays of a function's ordered scripts say of its other reads.
@@ -2328,13 +2550,17 @@ impl Replays {
                 .ssa
                 .var_symbol(name)
                 .is_some_and(|symbol| fu.ssa.binding_version(symbol, version) != 0)
+            || twin(name).is_some_and(|twin| version_before(fu, (block, index), &twin) != 0)
         {
             return false;
         }
         let ends = |leaves: EarlierScript| {
             self.completed
                 .iter()
-                .filter(move |(_, facts)| facts.leave(name, false) == leaves)
+                .filter(move |(_, facts)| {
+                    facts.leave(name, false) == leaves
+                        && (leaves != EarlierScript::Binds || facts.wrote(name))
+                })
                 .map(|(at, _)| *at)
         };
         ends(EarlierScript::Unbinds).next().is_none()
@@ -2401,16 +2627,6 @@ fn sort_in_execution_order(fu: &FunctionUnit, calls: &mut [ProjectionCall<'_>]) 
     calls.sort_unstable_by_key(|call| (order.get(&call.block), call.block, call.index));
 }
 
-/// The work a replay of the scripts in `args` may do. Every traversal of a
-/// source script is charged, including replays of a finally clause reached by
-/// multiple completion paths.
-fn replay_work(args: &[WordExpr]) -> usize {
-    args.iter()
-        .map(|word| word.source().span.as_range().len())
-        .sum::<usize>()
-        .saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize)
-}
-
 pub(super) fn collect(
     analyser: &Analyser,
     fu: &FunctionUnit,
@@ -2443,7 +2659,6 @@ pub(super) fn collect(
         let ProjectionCall {
             block,
             index,
-            args,
             projection,
             ..
         } = call;
@@ -2485,7 +2700,7 @@ pub(super) fn collect(
             complete: true,
             may_have_trace,
             unbind_evidence,
-            work_left: replay_work(args),
+            work_left: call.work(),
             guards: &guards,
             guard: None,
             root: fu.cfg.root_frame,
@@ -2519,6 +2734,18 @@ pub(super) fn collect(
 }
 
 /// `name` without the marker of the global namespace, where test scripts run.
+/// The other spelling of a global a root script names.
+fn twin(name: &str) -> Option<String> {
+    let bare = globalless(name);
+    (!tcl_syntax::naming::is_qualified(bare.as_bytes())).then(|| {
+        if bare.len() == name.len() {
+            format!("::{bare}")
+        } else {
+            bare.to_owned()
+        }
+    })
+}
+
 fn globalless(name: &str) -> &str {
     name.strip_prefix("::").unwrap_or(name)
 }

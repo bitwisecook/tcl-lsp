@@ -790,8 +790,9 @@ pub(crate) fn call_literal_words(
 
 /// The step each place a call statement's `Name` arguments name takes from
 /// its callee's transfer summary: what the read-before-set check reads of the
-/// call. Empty for any other statement, and for a call the summary does not
-/// answer or that never completes normally.
+/// call. A callee that always fails before it touches them leaves each as it
+/// was. Empty for any other statement, and for a call the summary does not
+/// answer or that never completes normally for another reason.
 pub(crate) fn summary_steps(
     module: &crate::interprocedural::ModuleProcedures<'_>,
     function: &str,
@@ -800,7 +801,18 @@ pub(crate) fn summary_steps(
 ) -> Vec<(String, ExistenceStep)> {
     match statement_transfer(module, function, statement, view) {
         Some(crate::interprocedural::CallTransfer::Places(places)) => places,
-        _ => Vec::new(),
+        Some(crate::interprocedural::CallTransfer::Never) => {
+            call_places(module, function, statement, view)
+                .map(|(callee, words)| {
+                    let words: Vec<_> = words.iter().map(Option::as_deref).collect();
+                    module.places_left_alone(&callee, &words)
+                })
+                .unwrap_or_default()
+                .into_iter()
+                .map(|place| (place, ExistenceStep::PRESERVE))
+                .collect()
+        }
+        None => Vec::new(),
     }
 }
 
@@ -842,8 +854,21 @@ fn statement_transfer(
     module: &crate::interprocedural::ModuleProcedures<'_>,
     function: &str,
     statement: &Statement,
-    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+    view: (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
 ) -> Option<crate::interprocedural::CallTransfer> {
+    let (callee, words) = call_places(module, function, statement, view)?;
+    let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
+    module.call_transfer(&callee, &words)
+}
+
+/// The procedure a call statement reaches from `function`, and its literal
+/// words.
+fn call_places(
+    module: &crate::interprocedural::ModuleProcedures<'_>,
+    function: &str,
+    statement: &Statement,
+    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+) -> Option<(String, Vec<Option<String>>)> {
     let Statement::Call {
         command,
         args,
@@ -859,8 +884,7 @@ fn statement_transfer(
     }
     let callee = module.resolve(command, function, FoldTrust::ObservedBindings)?;
     let words = call_literal_words(args, tokens.as_ref(), config, profile)?;
-    let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
-    module.call_transfer(&callee, &words)
+    Some((callee, words))
 }
 
 /// Each word's literal text, `None` for a word that substitutes.
