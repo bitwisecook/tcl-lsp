@@ -45,8 +45,8 @@ One owner per lane. Put your session, branch and the UTC time in the row before 
 | D | TclVM and the standalone runtime | G for the 9.0.5 pin | [Fix TclVM and runtime issues](https://claude.ai/code/session_017u5g3LncXK9StmM9ox7V1P), claimed 2026-12-23 22:27 | `claude/project-thread-azlo84` | active |
 | E | Editor: navigation, rename, completion, settling | | [Fix editor navigation, rename and completion](https://claude.ai/code/session_017u5g3LUJCSHz3vn951kfEG), claimed 2026-12-23 22:31 | `claude/project-thread-v5wx4v`, [PR 3429](https://github.com/bitwisecook/tcl-lsp/pull/3429) | active |
 | F | Minifier, reports, other CLI, registry, the rest | | lane F thread, since 2026-12-23 22:35 UTC | `claude/project-thread-6qfoof` | active, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
-| G | Tcl 9.0.5 pin, tclsh parity vectors, test shards, CI, dependencies | | catch-up thread | `claude/project-thread-v02vn0` | 9.0.5 pushed at `f1cae64ea9`; PR to come |
-| H | F5 code out to the external repositories | four iRules analyses, below | catch-up thread | `claude/project-thread-v02vn0` | active |
+| G | Tcl 9.0.5 pin, tclsh parity vectors, test shards, CI, dependencies | | catch-up thread | `claude/project-thread-v02vn0` | in [PR 3427](https://github.com/bitwisecook/tcl-lsp/pull/3427) |
+| H | F5 code out to the external repositories | four iRules analyses, below | catch-up thread | `claude/project-thread-v02vn0` | F5 crates removed in [PR 3427](https://github.com/bitwisecook/tcl-lsp/pull/3427); companions wait for lane C's checks |
 | I | Final merge of `rust` into `work`, gates | all | | | waiting |
 
 ## `rust` CLI tests on `work`
@@ -140,3 +140,6 @@ Board items there with no issue number: QSS.3 is #3351 and #3352 (lane F, PR 343
 - 2026-12-24: lane A, rewrites `rust` makes and `work` does not: folding in the body of a procedure called from two places, argument-seeded loop folds, `expr` inside a condition, `catch` with a proven completion, and append chains. The output is correct without them. They go in a second PR.
 - 2026-12-24: for lane C: W210 is reported for a `-matchvar` variable read in a `switch` arm. Untouched `work` does this too.
 - 2026-12-24: lane F opened PR 3433. 100 of its 167 rows now have a test on `work` that names them; most of the rest are performance and audit issues. #2992 fails: `work` does not follow changes to the `dict` ensemble map. Next: #2992, #2130 and `tcl report` (#3059, #3136). Lane B has #2960.
+- 2026-12-24: lane H removed the nine F5 crates from `work` in PR 3427 (`fb9b9053a1`). Draft PRs from `tcl-lsp-work` are open in the six F5 repositories, and `rust/<name>.rev` pins them. f5q-rs waits for E208, and bigip-report for the GTM and advisory checks (lane C).
+- 2026-12-24: lane G matches the captures of `(a*)*` and the leave-trace results of Tcl 9.0.5. The usage-difference list holds 3,381 rows measured on 9.0.5.
+- 2026-12-24: for lane D: 30 live iRule tests fail on untouched `work` with `ValueAccessRefusal(... "native string cache origin")`. The analyser takes 8 seconds in a debug build for a 170-line iRule.
