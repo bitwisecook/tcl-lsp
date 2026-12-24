@@ -3760,12 +3760,26 @@ impl Analyser {
     pub(in crate::analyser) fn emit_e004_clause_shape_diagnostic(
         &mut self,
         cmd_name: &str,
-        error: tcl_registry::ClauseShapeError,
         args: &[String],
         cmd_tok: tcl_lexer::Token,
         arg_tokens: &[tcl_lexer::Token],
     ) {
         use tcl_registry::ClauseShapeError;
+
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let defect = self
+            .registry
+            .as_ref()
+            .and_then(|registry| registry.clause_shape_defect(cmd_name, &words));
+        let Some(error) = defect else {
+            return;
+        };
+        let binding = self
+            .head_identities
+            .binding_at(cmd_name, cmd_tok.span.start());
+        if binding == crate::realm::RealmBindingFact::Rebound {
+            return;
+        }
 
         let word_span = |i: usize| {
             arg_tokens.get(i).map_or(cmd_tok.span, |t| {
