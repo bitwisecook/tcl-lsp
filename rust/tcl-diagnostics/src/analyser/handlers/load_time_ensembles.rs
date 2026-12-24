@@ -174,9 +174,10 @@ impl Analyser {
         }
     }
 
+    /// `span` is a command token's: from its `[` up to its `]`.
     fn walk_substitution(&mut self, span: Span, runs: Runs, depth: u32, walk: &mut LoadWalk) {
-        if span.len() >= 2 {
-            let script = Span::new(span.start() + 1, span.end() - 1);
+        if span.len() > 1 {
+            let script = Span::new(span.start() + 1, span.end());
             self.walk_loaded_script(script, runs, depth + 1, walk);
         }
     }
@@ -205,14 +206,22 @@ impl Analyser {
             .any(|(index, _)| literal_word(segment, index + 1).is_none());
         let env = HashMap::new();
         for arm in self.control_arms_for_segment(segment).arms {
-            let timing = self
-                .control_arm_body_index(&arm)
+            let timing = segment
+                .arg_tokens()
+                .iter()
+                .position(|token| token.span == arm.body_span)
+                .or_else(|| self.control_arm_body_index(&arm))
                 .and_then(|index| facts.script_timing(segment.name(), &args, index, Some(query)));
             let selected = match (timing, self.control_arm_semantics_for(&arm)) {
                 (Some(ScriptTiming::ReferenceOnly), _) => Runs::Never,
                 (Some(ScriptTiming::Deferred), _) => Runs::Perhaps,
-                (_, Some(ControlArmSemantics::FrameBoundary)) => continue,
-                (_, Some(ControlArmSemantics::Always)) => Runs::Always,
+                (Some(ScriptTiming::SameInvocation), Some(ControlArmSemantics::FrameBoundary)) => {
+                    Runs::Always
+                }
+                (
+                    _,
+                    Some(ControlArmSemantics::Always | ControlArmSemantics::CompletionBoundary),
+                ) => Runs::Always,
                 (_, Some(ControlArmSemantics::Selected)) => {
                     match self.control_body_is_selected("", &arm, &env, depth) {
                         Some(true) => Runs::Always,
@@ -261,7 +270,7 @@ impl Analyser {
             reached_commands(&parsed, policy, runs, 0, &mut commands);
             let base = token.span.start() + u32::from(token.content_offset);
             for (start, end, runs) in commands {
-                self.walk_substitution(Span::new(base + start, base + end), runs, depth, walk);
+                self.walk_substitution(Span::new(base + start, base + end - 1), runs, depth, walk);
             }
         }
     }
@@ -274,19 +283,16 @@ impl Analyser {
     }
 
     fn registry_name_at(&self, name: &str, at: u32) -> Option<String> {
-        use tcl_binding::realm::RealmBindingFact;
-
         let namespace =
             super::super::scope::command_resolution_namespace_at(&self.result.global_scope, at);
         let local = super::qualify(&namespace, name);
-        if local != super::qualify("::", name) && self.ensemble_namespaces.contains(&local) {
+        if self.command_name_disturbed(name)
+            || (local != super::qualify("::", name)
+                && (self.ensemble_namespaces.contains(&local)
+                    || self.command_name_disturbed(&local)))
+        {
             return None;
         }
-        let name = match self.head_identities.binding_at(name, at) {
-            RealmBindingFact::Unchanged => name,
-            RealmBindingFact::Command(name) => name,
-            RealmBindingFact::Rebound => return None,
-        };
         let context = self.analysis_context();
         context
             .context()
@@ -382,10 +388,10 @@ impl Analyser {
     /// The keys that `[dict replace EXISTING key target ...]` certainly holds,
     /// whatever `EXISTING` is.
     fn added_map_keys(&self, value: Token, walk: &LoadWalk) -> Option<HashSet<String>> {
-        if value.kind != TokenType::Cmd || value.span.len() < 2 {
+        if value.kind != TokenType::Cmd || value.span.is_empty() {
             return None;
         }
-        let script = Span::new(value.span.start() + 1, value.span.end() - 1);
+        let script = Span::new(value.span.start() + 1, value.span.end());
         let mut commands = self.direct_statements_in_span(script)?;
         let segment = commands.pop().filter(|_| commands.is_empty())?;
         let expanded = (0..segment.argv.len()).any(|word| is_expanded(&segment, word));
@@ -393,12 +399,21 @@ impl Analyser {
             return None;
         }
         let command = self.registry_command_at(&segment)?;
-        let args: Vec<&str> = segment.args().iter().map(String::as_str).collect();
+        let mut args: Vec<&str> = segment.args().iter().map(String::as_str).collect();
         let context = self.analysis_context();
+        let query = context.context().authoring_query();
+        let resolved =
+            context
+                .commands()
+                .facts()
+                .resolve_invocation(segment.name(), &args, Some(query))?;
+        if let Some(subcommand) = resolved.subcommand.resolved() {
+            args[0] = subcommand.canonical_name;
+        }
         let call = tcl_registry::model::resolve_call_in_context(
             context.commands(),
             Some(context.context()),
-            &command,
+            segment.name(),
             &args,
         )?;
         let pairs = call.replaced_dictionary_pairs(args.len())?;

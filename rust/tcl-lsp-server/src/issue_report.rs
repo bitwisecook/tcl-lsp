@@ -124,6 +124,31 @@ impl ReportRequest {
     }
 }
 
+/// How long a report waits for one answer about a settled document.
+const READY_WITHIN: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// Ask until the server can answer. It says `ContentModified` while a document
+/// or its workspace is still being read, and an editor then asks again.
+macro_rules! when_ready {
+    ($ask:expr) => {{
+        let mut pause = std::time::Duration::from_millis(10);
+        let mut waited = std::time::Duration::ZERO;
+        loop {
+            match $ask.await {
+                Err(error)
+                    if error.code == jsonrpc::ErrorCode::ContentModified
+                        && waited < READY_WITHIN =>
+                {
+                    crate::rt::sleep(pause).await;
+                    waited += pause;
+                    pause = (pause * 2).min(std::time::Duration::from_millis(500));
+                }
+                answer => break answer,
+            }
+        }
+    }};
+}
+
 impl Backend {
     /// Handle `tcl-lsp.generateIssueReport`: `{markdown, bundle, notice}` for
     /// the named document or folder, or null when it cannot be read. `notice`
@@ -196,6 +221,10 @@ impl Backend {
         doc: &DocumentState,
         root: &Path,
     ) -> jsonrpc::Result<(Value, Value, Option<Value>, Value)> {
+        // An editor diagnoses what it opens. The minimiser starts from those
+        // diagnostics, and the other answers read the files they load.
+        self.report_diagnostics(request, doc, false, Arc::clone(&doc.text))
+            .await?;
         let minimized = match &request.minimize {
             Some(code) => {
                 self.minimize_diagnostic_command(&[json!(request.uri.as_str()), json!(code)])
@@ -458,15 +487,14 @@ impl Backend {
         }
 
         let document = TextDocumentIdentifier { uri: uri.clone() };
-        let lenses = <Self as LanguageServer>::code_lens(
+        let lenses = when_ready!(<Self as LanguageServer>::code_lens(
             self,
             CodeLensParams {
                 text_document: document.clone(),
                 work_done_progress_params: WorkDoneProgressParams::default(),
                 partial_result_params: PartialResultParams::default(),
             },
-        )
-        .await
+        ))
         .ok()
         .flatten()
         .unwrap_or_default();
@@ -490,7 +518,28 @@ impl Backend {
             text_document: document,
             position,
         };
-        let mut references = <Self as LanguageServer>::references(
+        // Definition loads the library file an autoloaded command comes from,
+        // and references then read it.
+        let definition = when_ready!(<Self as LanguageServer>::goto_definition(
+            self,
+            GotoDefinitionParams {
+                text_document_position_params: at.clone(),
+                work_done_progress_params: WorkDoneProgressParams::default(),
+                partial_result_params: PartialResultParams::default(),
+            },
+        ))
+        .ok()
+        .flatten();
+        let hover = when_ready!(<Self as LanguageServer>::hover(
+            self,
+            HoverParams {
+                text_document_position_params: at.clone(),
+                work_done_progress_params: WorkDoneProgressParams::default(),
+            },
+        ))
+        .ok()
+        .flatten();
+        let mut references = when_ready!(<Self as LanguageServer>::references(
             self,
             ReferenceParams {
                 text_document_position: at.clone(),
@@ -500,34 +549,12 @@ impl Backend {
                     include_declaration: true,
                 },
             },
-        )
-        .await
+        ))
         .ok()
         .flatten()
         .unwrap_or_default();
         references
             .sort_by(|a, b| (a.uri.as_str(), a.range.start).cmp(&(b.uri.as_str(), b.range.start)));
-        let definition = <Self as LanguageServer>::goto_definition(
-            self,
-            GotoDefinitionParams {
-                text_document_position_params: at.clone(),
-                work_done_progress_params: WorkDoneProgressParams::default(),
-                partial_result_params: PartialResultParams::default(),
-            },
-        )
-        .await
-        .ok()
-        .flatten();
-        let hover = <Self as LanguageServer>::hover(
-            self,
-            HoverParams {
-                text_document_position_params: at,
-                work_done_progress_params: WorkDoneProgressParams::default(),
-            },
-        )
-        .await
-        .ok()
-        .flatten();
         outputs["references"] = json!(references);
         outputs["definition"] = json!(definition);
         outputs["hover"] = json!(hover);
@@ -556,17 +583,15 @@ impl Backend {
                 .and_then(|answer| serde_json::from_value(answer["diagnostics"].clone()).ok())
                 .unwrap_or_default());
         }
-        let report = self
-            .serve_diagnostic(DocumentDiagnosticParams {
-                text_document: TextDocumentIdentifier {
-                    uri: request.uri.clone(),
-                },
-                identifier: None,
-                previous_result_id: None,
-                work_done_progress_params: WorkDoneProgressParams::default(),
-                partial_result_params: PartialResultParams::default(),
-            })
-            .await?;
+        let report = when_ready!(self.serve_diagnostic(DocumentDiagnosticParams {
+            text_document: TextDocumentIdentifier {
+                uri: request.uri.clone(),
+            },
+            identifier: None,
+            previous_result_id: None,
+            work_done_progress_params: WorkDoneProgressParams::default(),
+            partial_result_params: PartialResultParams::default(),
+        }))?;
         Ok(match report {
             DocumentDiagnosticReportResult::Report(DocumentDiagnosticReport::Full(full)) => {
                 full.full_document_diagnostic_report.items

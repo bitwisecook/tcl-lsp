@@ -339,7 +339,7 @@ impl Analyser {
             if token.kind != tcl_lexer::TokenType::Cmd || token.span.len() < 2 {
                 continue;
             }
-            let inner = Span::new(token.span.start() + 1, token.span.end() - 1);
+            let inner = Span::new(token.span.start() + 1, token.span.end());
             for command in self.direct_statements_in_span(inner).unwrap_or_default() {
                 if self.a_substitution_provably_blocks(&command, depth + 1)
                     || matches!(

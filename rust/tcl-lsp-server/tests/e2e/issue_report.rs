@@ -121,6 +121,8 @@ fn the_editor_command_and_the_cli_host_give_the_same_report() {
         "{answer:#}"
     );
 
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("install the server's command surfaces");
     let cli = local::generate(&local::LocalRequest {
         file: main.clone(),
         root: workspace.0.clone(),

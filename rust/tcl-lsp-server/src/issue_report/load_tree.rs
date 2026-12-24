@@ -171,6 +171,8 @@ pub(super) struct Walker<'a> {
     nodes: Vec<Value>,
     edges: Vec<Value>,
     visited: HashMap<PathBuf, usize>,
+    /// How the script spelt each file it named outside the workspace.
+    outside_names: HashMap<PathBuf, String>,
     /// The workspace's `pkgIndex.tcl` and `tclIndex` files a
     /// resolution read, by path.
     indexes: HashMap<PathBuf, usize>,
@@ -215,6 +217,7 @@ impl<'a> Walker<'a> {
             nodes: Vec::new(),
             edges: Vec::new(),
             visited: HashMap::new(),
+            outside_names: HashMap::new(),
             indexes: HashMap::new(),
             namespaces: Vec::new(),
             workspace_procs,
@@ -800,9 +803,9 @@ impl<'a> Walker<'a> {
 
     /// Spell `path`, outside the workspace, so a replay from another root
     /// names the same file: relative to an external autoload index's
-    /// directory, as the script wrote it when it wrote it absolutely, and
+    /// directory, as the script wrote it where any edge wrote it absolutely, and
     /// otherwise relative to the workspace root.
-    fn outside_target(&self, edge: &mut Value, path: &Path, index: Option<&Path>) {
+    fn outside_target(&mut self, edge: &mut Value, path: &Path, index: Option<&Path>) {
         if let Some(base) = index
             .filter(|index| !index.starts_with(&self.root))
             .and_then(Path::parent)
@@ -816,6 +819,13 @@ impl<'a> Walker<'a> {
             .is_some_and(|written| written.is_absolute() && lexically_normalise(written) == path)
         {
             edge["target"] = edge["written"].clone();
+            edge["targetBase"] = json!("written");
+            if let Some(written) = edge["written"].as_str() {
+                self.outside_names
+                    .insert(path.to_path_buf(), written.to_owned());
+            }
+        } else if let Some(written) = self.outside_names.get(path) {
+            edge["target"] = json!(written);
             edge["targetBase"] = json!("written");
         } else {
             edge["target"] = json!(relative_to(path, &self.root));

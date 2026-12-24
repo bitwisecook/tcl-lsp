@@ -44,7 +44,8 @@ fn trace_body_inventory(stage: &str, offset: Option<u32>, passed: bool, count: u
     );
 }
 
-/// One original expression command region under its retained parent schema.
+/// One original `[command]` region of an expression or a substituted word,
+/// under its retained parent schema.
 /// This source-only owner supplies neither a script Body role nor execution.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct OriginalSourceExpressionCommand {
@@ -577,6 +578,78 @@ impl AdviceInvocationContext<'_> {
         tape.extend_inventory(walk.authored_prefixes);
     }
 
+    /// The commands substituted into the invocation's own words, and the bodies
+    /// those commands run, stay readable source where an earlier unknown
+    /// command leaves no entered world to step them in.
+    pub(super) fn retain_original_substitution_catalogue(
+        &self,
+        tape: &mut OriginalSourceTransitionAdviceTape,
+        graph: &AdviceGraph,
+        invocation: AdviceInvocation<'_>,
+        schema: &tcl_registry::ResolvedInvocation<'_, '_>,
+    ) {
+        let substituted = |word: &NativeWord| {
+            word.executable_parts()
+                .all_parts()
+                .any(|part| matches!(part.part, ExecutablePart::Command { .. }))
+        };
+        if !matches!(self.policy, AdviceNamingPolicy::Native(_))
+            || !invocation
+                .arguments
+                .iter()
+                .any(|argument| substituted(&argument.original))
+        {
+            return;
+        }
+        let Some(advice) = self.schema_advice(invocation, graph, schema) else {
+            return;
+        };
+        let parent = Arc::new(advice);
+        // Later words are substituted after earlier ones, in one world.
+        let mut branch = graph.clone();
+        for (ordinal, argument) in invocation.arguments.iter().enumerate() {
+            if !matches!(
+                argument.origin,
+                crate::registry_invocation::InvocationWordOrigin::Written(_)
+            ) {
+                continue;
+            }
+            for effect in original_operand_effects(std::slice::from_ref(&argument.original)) {
+                let OriginalOperandEffect::Command(command) = effect else {
+                    continue;
+                };
+                let owner = OriginalSourceExpressionCommand {
+                    parent: Arc::clone(&parent),
+                    ordinal,
+                    original: argument.original.clone(),
+                    command,
+                };
+                if !owner.matches_source(self.origin.source_image(), self.config)
+                    || !owner.matches_context(self.context)
+                {
+                    continue;
+                }
+                let mut walk = BodyWalk {
+                    context: self,
+                    visited: 0,
+                    unavailable_lifecycle_effects: false,
+                    inventory: None,
+                    authored_prefixes: OriginalSourceTransitionAdviceTape::default(),
+                    source_body: None,
+                    logical_scope: None,
+                    member_catalogue_body: None,
+                    catalogue_body: Some(super::OriginalSourceCatalogueBody::Expression(Arc::new(
+                        owner,
+                    ))),
+                };
+                let _ = walk.script(&mut branch, command, 0);
+                for (offset, receipt) in walk.authored_prefixes.body_catalogue {
+                    super::source_class::merge_receipt(&mut tape.body_catalogue, offset, receipt);
+                }
+            }
+        }
+    }
+
     pub(super) fn retain_original_expression_catalogue(
         &self,
         tape: &mut OriginalSourceTransitionAdviceTape,
@@ -617,12 +690,8 @@ impl AdviceInvocationContext<'_> {
             member_catalogue_body: None,
             catalogue_body: None,
         };
-        if walk
-            .expression_commands(&mut branch, &advice, schema, 0, true)
-            .is_none()
-        {
-            return;
-        }
+        // An incomplete walk still owns each child schema it already issued.
+        let _ = walk.expression_commands(&mut branch, &advice, schema, 0, true);
         // Only immutable child schemas leave the discarded expression branch.
         for (offset, receipt) in walk.authored_prefixes.body_catalogue {
             super::source_class::merge_receipt(&mut tape.body_catalogue, offset, receipt);
