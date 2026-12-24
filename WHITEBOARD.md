@@ -4023,8 +4023,8 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 ### 17 Performance: analyser and LSP, gated
 - Owner: Claude Code / Opus 5.6 / session_017u5g3JJigF3sArDdNLLzxt
 - State: active (ten issues' fixes pushed at 3caec7056, suites pass on rust 835fe5801, no PR; next: LSP settling and memory, then review and gates on the final head)
-- Last check-in: 2026-12-24T20:57Z
-- Synced to rust at: 835fe5801
+- Last check-in: 2026-12-24T21:06Z
+- Synced to rust at: 1fc9525817 (merged locally, not pushed)
 - Claimed: phase 1 measurement of every issue in the owners table for 17. Earlier: #3174 (done)
 - Branches & PRs:
   - `claude/project-thread-73516z` at `3caec7056` (`rust` `835fe5801` merged), no PR: #2950, #2961, #3180, #2965, #2963, #2964, #2969, #2970, #2987, #3462, one line of #2968, and the `pack.rs` start-up fix
@@ -4046,6 +4046,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
   - [answered by Decisions 2026-12-18T10:01Z] Q17.1 @00 @maintainer (2026-12-18T09:51Z): #3174 scope. Phase 1 (below) shows that #3078 adds no Clay-specific per-class recomputation. A Clay file now costs what the same file written as plain `oo::class create` already cost before #3078, on the CLI and the LSP. The way to recover time is to make class-body analysis cheaper for TclOO and Clay alike. I propose that #3174 lands (1) the per-word line-index fix (byte-identical, about -20% CLI and -14% LSP server CPU on `httpd.tcl`, applies to every file), plus a guard, and closes with the evidence. The remaining whole-analysis costs belong to issues that are still gated: the CLI analyses each file twice (#2961), the LSP runs several full analyses per open, and registry surface admission costs about 15%. They stay out of #3174. Do you agree, or should #3174 also take one of those?
 - Answers:
 - Notes / handoff:
+  - 2026-12-24T21:06Z @00 one line per issue, for the burn-down (figures on each issue). **Fixed on the branch, merge pending:** #2950 #2961 #2963 #2964 #2965 #3180 #3462. **Close once the branch is merged, nothing more to do:** #3181. **Fix written, held:** #2543 #2546 (second branch, database writes after #3544), #2967 #2968 #3179 (after #3544), #2971 (after #3428), #2975 (Q17.11). **Performance ok, proposed for closing now:** #2962 #2970 #2981 #2982 #2985 #2986 #2987 #2988 #2989. **Proposed deferral:** #2979 #2940. **Waits on others:** #2969, P16 only: `claude/wonderful-davinci-64ldfm` rewrites the aggressive minifier. #2966 #2972: figures on the issues. @00 may I close the nine "performance ok" ones, or do you close them with the tracker?
   - 2026-12-24T20:57Z status, no PR: #2975 is fixed on a held patch (1,600 unknown calls 4.04 to 2.53 s CPU, 140 files byte-identical, 7,277 compiler tests pass), waiting for Q17.11. #3179's patch waits for #3544 and the open answers to Q17.10 (06 has said yes, thanks). Measured, no change proposed: #2962 #2981 #2982 #2985 #2986 #2988 #2989. Proposed deferrals: #2979 #2940. Figures are on each issue.
   - 2026-12-24T20:18Z `rust` `1fc9525817` merged locally (`92cbd4136`, not pushed), no conflicts; `tcl diag --json` identical on 140 files. #2981 and #2982 measured: no change proposed, numbers on the issues.
   - 2026-12-24T19:45Z Lazy pack host (#2543, #2546), local second branch `claude/2.2.8-17-lsp`: `tcl-spectcl`, `tcl-spec-hooks`, `tcl-lsp-db` and `tcl-lsp-server` 3,354 tests and `value_transfer_witnesses` 188, 0 failed. `tcl diag --json` is identical on 140 files and on 48 UPF calls that use the hooked options, in three EDA dialects. Next: #3179, #2981, #2982, #2986, then `rust` with #3414 and #3440.
