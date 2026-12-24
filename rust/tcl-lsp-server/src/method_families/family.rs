@@ -151,7 +151,7 @@ fn definer_reference_spans(
             None => next_reaches_seed.contains(cq),
             // The document may not know the class, so compare global forms.
             Some(target) => {
-                tcl_syntax::naming::without_leading_colons(&target)
+                tcl_syntax::naming::without_leading_colons(target)
                     == tcl_syntax::naming::without_leading_colons(seed_class)
             }
         })

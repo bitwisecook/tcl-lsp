@@ -393,6 +393,7 @@
 4	tcl-cli-support-it::it_4	test	tcl-cli-support-it	it_4
 4	tcl-cli::bin/tcl	bin	tcl-cli	tcl
 4	tcl-cli::cli	test	tcl-cli	cli
+4	tcl-cli::report	test	tcl-cli	report
 4	tcl-codegen-it::codegen_depth	test	tcl-codegen-it	codegen_depth
 4	tcl-codegen-it::wasm_tiers	test	tcl-codegen-it	wasm_tiers
 4	tcl-compiler-it	lib	tcl-compiler-it	tcl_compiler_it
@@ -495,6 +496,7 @@
 5	tcl-vm-it	lib	tcl-vm-it	tcl_vm_it
 5	tcl-vm-it::it_5	test	tcl-vm-it	it_5
 5	tcl-vm-it::step_trace_inline_e2e	test	tcl-vm-it	step_trace_inline_e2e
+5	tcl-mcp::default_dialect	test	tcl-mcp	default_dialect
 5	tcl-mcp::installs_surfaces	test	tcl-mcp	installs_surfaces
 5	tcl-names	lib	tcl-names	tcl_names
 5	tcl-names::cell_tables	test	tcl-names	cell_tables

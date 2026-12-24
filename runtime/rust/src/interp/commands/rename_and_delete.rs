@@ -90,6 +90,16 @@ impl Interp {
                 }
             }
         }
+        // C looks the source up first, so a missing one is reported before the
+        // destination's namespaces are created. A builtin the emulated release
+        // does not carry is missing here too: rebinding it under a name the
+        // registry has no spec for would hand it back ungated.
+        if self
+            .resolve_dispatchable(self.current_ns.get(), old)
+            .is_none()
+        {
+            return RenameOutcome::NoSuchCommand;
+        }
         // C's `TclPreventAliasLoop` guards `rename` too, and refuses before
         // anything observable happens — no rename trace fires for a rename that
         // does not take place.
@@ -132,23 +142,6 @@ impl Interp {
             } else {
                 return RenameOutcome::TargetExists;
             }
-        }
-        // A builtin the emulated release does not carry is not there to be
-        // renamed or deleted: rebinding it under a name the registry has no
-        // spec for would hand it back ungated, defeating the availability
-        // mask outright. Checked before any observable effect, like the
-        // alias-loop refusal above.
-        let bound = self
-            .namespaces
-            .borrow()
-            .resolve(self.current_ns.get(), old)
-            .is_some();
-        if bound
-            && self
-                .resolve_dispatchable(self.current_ns.get(), old)
-                .is_none()
-        {
-            return RenameOutcome::NoSuchCommand;
         }
         if new.is_empty() {
             self.delete_bound_command(old)

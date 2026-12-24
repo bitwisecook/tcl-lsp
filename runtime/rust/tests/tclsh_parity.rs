@@ -30,6 +30,7 @@
 #![cfg(have_tommath)]
 
 use std::cell::RefCell;
+use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -70,6 +71,16 @@ impl Host for CaptureHost {
         self.native.env()
     }
 
+    fn numeric_environment(&self) -> Option<&dyn tcl_platform::NumericEnvironment> {
+        self.native.numeric_environment()
+    }
+
+    fn native_list_sorting_environment(
+        &self,
+    ) -> Option<&dyn tcl_platform::NativeListSortingEnvironment> {
+        self.native.native_list_sorting_environment()
+    }
+
     fn system_encoding(&self) -> tcl_platform::SystemEncoding {
         self.native.system_encoding()
     }
@@ -97,6 +108,15 @@ enum Entry {
     Stdin,
 }
 
+impl Entry {
+    const fn name(self) -> &'static str {
+        match self {
+            Self::File => "file",
+            Self::Stdin => "stdin",
+        }
+    }
+}
+
 fn data_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../rust/tcl-vm/tests/data/tclsh_parity")
 }
@@ -105,11 +125,7 @@ fn data_dir() -> PathBuf {
 fn expected(name: &str, release: TclVersion, entry: Entry) -> String {
     let text = std::fs::read_to_string(data_dir().join(format!("{name}.expect")))
         .expect("expectation file");
-    let entry = match entry {
-        Entry::File => "file",
-        Entry::Stdin => "stdin",
-    };
-    let header = format!("==== {} {entry} ====\n", release.version_string());
+    let header = format!("==== {} {} ====\n", release.version_string(), entry.name());
     let start = text.find(&header).expect("section") + header.len();
     let end = text[start..]
         .find("\n==== ")
@@ -117,17 +133,14 @@ fn expected(name: &str, release: TclVersion, entry: Entry) -> String {
     text[start..end].to_owned()
 }
 
-/// The vectors the runtime runs: every script in the data directory but
-/// those named in `runtime.skip` there, one per line.
+/// Every script in the data directory.
 fn vectors() -> Vec<(String, String)> {
-    let skip = std::fs::read_to_string(data_dir().join("runtime.skip")).unwrap_or_default();
     let mut names: Vec<String> = std::fs::read_dir(data_dir())
         .expect("data directory")
         .filter_map(|entry| {
             let name = entry.ok()?.file_name().into_string().ok()?;
             name.strip_suffix(".tcl").map(str::to_owned)
         })
-        .filter(|name| !skip.lines().any(|line| line.trim() == name))
         .collect();
     names.sort();
     names
@@ -160,24 +173,20 @@ fn runtime_output(script: &str, release: TclVersion, entry: Entry) -> String {
     let mut interp = Interp::with_host(host.clone());
     interp.set_runtime_version(release);
     let tail = match entry {
-        Entry::File => {
-            let completion = interp
-                .eval_script_file_completion(script.as_bytes(), b"parity.tcl")
-                .expect("no host refusal");
-            if completion.code == CompletionCode::Ok {
-                String::new()
-            } else {
-                format!("{}\n", error_info(&completion.options))
-            }
-        }
+        Entry::File => match interp.eval_script_file_completion(script.as_bytes(), b"parity.tcl") {
+            Ok(completion) if completion.code == CompletionCode::Ok => String::new(),
+            Ok(completion) => format!("{}\n", error_info(&completion.options)),
+            Err(refusal) => format!("--- host refusal\n{refusal:?}\n"),
+        },
         Entry::Stdin => {
             let mut reported = String::new();
-            interp
-                .eval_stdin(script.as_bytes(), |_, message| {
-                    reported.push_str(&String::from_utf8_lossy(message));
-                    reported.push('\n');
-                })
-                .expect("no host refusal");
+            let ran = interp.eval_stdin(script.as_bytes(), |_, message| {
+                reported.push_str(&String::from_utf8_lossy(message));
+                reported.push('\n');
+            });
+            if let Err(refusal) = ran {
+                writeln!(reported, "--- host refusal\n{refusal:?}").expect("write to a string");
+            }
             if reported.is_empty() {
                 reported
             } else {
@@ -190,19 +199,28 @@ fn runtime_output(script: &str, release: TclVersion, entry: Entry) -> String {
     format!("{}{tail}", String::from_utf8(stdout).expect("utf-8"))
 }
 
+/// `runtime.skip` lists what the runtime does not answer as C does yet: a
+/// vector by name, or by name, release and entry when only that run differs.
 #[test]
 fn the_runtime_reads_each_script_as_each_tclsh_does() {
+    let skip = std::fs::read_to_string(data_dir().join("runtime.skip")).expect("skip list");
+    let mut differences = Vec::new();
     for (name, script) in vectors() {
         for release in RELEASES {
             for entry in [Entry::File, Entry::Stdin] {
-                assert_eq!(
-                    runtime_output(&script, release, entry),
-                    expected(&name, release, entry),
-                    "{name} on {release:?} from {entry:?}"
-                );
+                let run = format!("{name} {} {}", release.version_string(), entry.name());
+                if skip.lines().any(|line| line == name || line == run) {
+                    continue;
+                }
+                let observed = runtime_output(&script, release, entry);
+                let expected = expected(&name, release, entry);
+                if observed != expected {
+                    differences.push(format!("{run}\n{observed}\n--- tclsh\n{expected}"));
+                }
             }
         }
     }
+    assert!(differences.is_empty(), "{}", differences.join("\n\n"));
 }
 
 #[test]

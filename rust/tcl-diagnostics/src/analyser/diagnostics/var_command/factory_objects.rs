@@ -57,13 +57,24 @@ impl Analyser {
     ) -> (bool, Option<BodyFrameId>) {
         use tcl_binding::registry_invocation::registry_invocation_assistance_in_context;
         let context = self.analysis_context();
-        let object_metadata = registry_invocation_assistance_in_context(&context, tokens)
-            .is_some_and(|assistance| {
+        let object_metadata =
+            registry_invocation_assistance_in_context(&context, tokens).is_some_and(|assistance| {
                 assistance
                     .candidates
                     .iter()
                     .any(|shape| shape.nominal_return_type == Some(tcl_registry::TclType::Object))
-            });
+            }) || original_source_facts(module, registry, tokens, |facts| {
+                facts.return_type == Some(tcl_registry::TclType::Object)
+                    && registry
+                        .get(&facts.canonical_command)
+                        .and_then(|spec| spec.required_package)
+                        .is_none_or(|package| {
+                            self.result
+                                .package_requires
+                                .iter()
+                                .any(|required| required.name == package)
+                        })
+            }) == Some(true);
         let Some(binding) = &tokens.facts.source_binding else {
             return (object_metadata, None);
         };
@@ -264,6 +275,91 @@ pub(super) fn original_source_return_operand<'a>(
     tokens.words().get(*written)
 }
 
+/// What the registry says about the command `tokens` spells, whether or not
+/// the command table still proves that spelling reaches it.
+pub(super) fn original_source_facts<T>(
+    module: &tcl_binding::command_binding::ir::Module,
+    registry: tcl_registry::facts::FactView<'_>,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    project: impl FnOnce(&tcl_registry::InvocationFacts) -> T,
+) -> Option<T> {
+    let source =
+        tcl_binding::registry_invocation::source_structure::original_registry_words_for_module(
+            module, registry, tokens,
+        )?;
+    let input =
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry, module)?
+            .source_analysis_input()?;
+    source.with_source_schema(input.borrowed_context_registry(), |schema| {
+        project(&schema.facts())
+    })
+}
+
+/// `set NAME VALUE` as written, for a call the command table leaves open.
+fn written_assignment(
+    module: &tcl_binding::command_binding::ir::Module,
+    context: &tcl_registry::model::ContextRegistry,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+) -> Option<tcl_binding::registry_invocation::AdvisoryValueAssignment> {
+    let sets = original_source_facts(module, context.commands().facts(), tokens, |facts| {
+        facts.operation
+            == tcl_registry::SemanticOperationId::StructuredLowering(
+                tcl_registry::hooks::LoweringHookId::Set,
+            )
+    })?;
+    let [_, name, value] = tokens.words() else {
+        return None;
+    };
+    sets.then(
+        || tcl_binding::registry_invocation::AdvisoryValueAssignment {
+            name: name.legacy_text(),
+            value: value.clone(),
+        },
+    )
+}
+
+/// The variables one statement may set to a written value.
+pub(super) fn statement_assignments(
+    (module, context): (
+        &tcl_binding::command_binding::ir::Module,
+        &tcl_registry::model::ContextRegistry,
+    ),
+    stmt: &tcl_binding::command_binding::ir::Statement,
+    config: tcl_lexer::LexerConfig,
+) -> Vec<tcl_binding::registry_invocation::AdvisoryValueAssignment> {
+    match stmt {
+        tcl_binding::command_binding::ir::Statement::AssignValue {
+            name,
+            value,
+            tokens,
+            ..
+        } => tokens
+            .as_ref()
+            .and_then(|tokens| tokens.words().get(2))
+            .cloned()
+            .or_else(|| tcl_analysis::value_shapes::value_word_with_config(value, config))
+            .map_or_default(|value| {
+                vec![tcl_binding::registry_invocation::AdvisoryValueAssignment {
+                    name: name.clone(),
+                    value,
+                }]
+            }),
+        _ => stmt.tokens().map_or_default(|tokens| {
+            let assignments =
+                tcl_binding::registry_invocation::advisory_value_assignments_in_context(
+                    context, tokens,
+                );
+            if assignments.is_empty() {
+                written_assignment(module, context, tokens)
+                    .into_iter()
+                    .collect()
+            } else {
+                assignments
+            }
+        }),
+    }
+}
+
 /// Retain possible assignments and unanimous returned scalar names for one
 /// actual body. Source return advice remains independent of completion and
 /// dispatch closure.
@@ -292,29 +388,7 @@ fn collect_factory_body_facts(
     let mut returned_variables = Vec::new();
     for block in fu.cfg.blocks.values() {
         for stmt in &block.statements {
-            let assignments = match stmt {
-                tcl_binding::command_binding::ir::Statement::AssignValue {
-                    name,
-                    value,
-                    tokens,
-                    ..
-                } => tokens
-                    .as_ref()
-                    .and_then(|tokens| tokens.words().get(2))
-                    .cloned()
-                    .or_else(|| tcl_analysis::value_shapes::value_word_with_config(value, config))
-                    .map_or_default(|value| {
-                        vec![tcl_binding::registry_invocation::AdvisoryValueAssignment {
-                            name: name.clone(),
-                            value,
-                        }]
-                    }),
-                _ => stmt.tokens().map_or_default(|tokens| {
-                    tcl_binding::registry_invocation::advisory_value_assignments_in_context(
-                        context, tokens,
-                    )
-                }),
-            };
+            let assignments = statement_assignments((module, context), stmt, config);
             for word in stmt.tokens().into_iter().flat_map(|tokens| {
                 original_source_return_operand(module, context.commands().facts(), tokens)
                     .cloned()

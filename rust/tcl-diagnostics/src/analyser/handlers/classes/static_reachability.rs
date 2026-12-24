@@ -329,12 +329,46 @@ impl Analyser {
         Some(true)
     }
 
+    /// Whether a `[…]` among the words of `seg` certainly leaves the script, so
+    /// that the command itself never runs: `set x [error stop]`.
+    fn a_substitution_provably_blocks(&mut self, seg: &SegmentedCommand, depth: u32) -> bool {
+        if depth >= MAX_UNKNOWN_BODY_DEPTH {
+            return false;
+        }
+        for token in &seg.all_tokens {
+            if token.kind != tcl_lexer::TokenType::Cmd || token.span.len() < 2 {
+                continue;
+            }
+            let inner = Span::new(token.span.start() + 1, token.span.end());
+            for command in self.direct_statements_in_span(inner).unwrap_or_default() {
+                if self.a_substitution_provably_blocks(&command, depth + 1)
+                    || matches!(
+                        self.segment_invocation_completion(&command),
+                        tcl_registry::registry::InvocationCompletion::Terminates
+                    )
+                    || self.static_user_proc_call_falls_through(
+                        "",
+                        &command,
+                        depth + 1,
+                        &mut Vec::new(),
+                    ) == Some(false)
+                {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     pub(in super::super) fn static_statement_falls_through(
         &mut self,
         seg: &SegmentedCommand,
         depth: u32,
     ) -> bool {
         if depth >= MAX_UNKNOWN_BODY_DEPTH {
+            return false;
+        }
+        if self.a_substitution_provably_blocks(seg, depth) {
             return false;
         }
         let Some(context) = self.retained_static_source_context() else {

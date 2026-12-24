@@ -408,7 +408,6 @@ tcl-diagnostics	rust/tcl-diagnostics/src/analyser/name_producer_tests.rs	3	0	0	6
 tcl-diagnostics	rust/tcl-diagnostics/src/analyser/oo/lifecycle_formal_tests.rs	1	0	0	1
 tcl-diagnostics	rust/tcl-diagnostics/src/analyser/oo/tests.rs	1	0	0	2
 tcl-diagnostics	rust/tcl-diagnostics/src/analyser/oo/tests/definition_aborts.rs	13	11	0	17
-tcl-diagnostics	rust/tcl-diagnostics/src/analyser/oo/tests/member_effects.rs	22	0	0	46
 tcl-diagnostics	rust/tcl-diagnostics/src/analyser/oo/tests/member_references.rs	4	0	0	8
 tcl-diagnostics	rust/tcl-diagnostics/src/analyser/oo/tests/member_visibility.rs	1	0	0	3
 tcl-diagnostics	rust/tcl-diagnostics/src/analyser/oo/tests/method_bodies.rs	2	0	0	3

@@ -609,6 +609,59 @@ impl<'a> FrameWalk<'a> {
         self.walk_same_frame(source, command, 0, out);
     }
 
+    /// The first command under `command` that reaches the call stack from a
+    /// frame the command itself opens, as `apply {{} {info level}}` does.
+    ///
+    /// Such a frame moves with the code, but its depth and its callers do not
+    /// stay the same.  A procedure definition's body runs under some later
+    /// call, so it is not entered.  A command with no known grammar is passed
+    /// over: this names only what is known to observe the stack.
+    pub fn frame_reach_in_opened_frame(
+        &self,
+        source: &str,
+        command: &SegmentedCommand,
+    ) -> Option<SegmentedCommand> {
+        self.opened_frame_reach(source, command, 0)
+    }
+
+    fn opened_frame_reach(
+        &self,
+        source: &str,
+        command: &SegmentedCommand,
+        depth: u32,
+    ) -> Option<SegmentedCommand> {
+        if crate::dispatch_regions::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+            self.complete.set(false);
+            return None;
+        }
+        let traits = self.source_traits(source, command)?;
+        if traits.contains(tcl_registry::Traits::DEFINES_PROCEDURE) {
+            return None;
+        }
+        for (start, end) in self.frame_shifted_regions(source, command) {
+            let Some(text) = source.get(start..end) else {
+                continue;
+            };
+            for inner in self.segment_nested(text, u32::try_from(start).unwrap_or(0)) {
+                let mut running = Vec::new();
+                self.nested_same_frame_commands(source, &inner, &mut running);
+                running.push(inner);
+                for candidate in running {
+                    if self
+                        .source_traits(source, &candidate)
+                        .is_some_and(|traits| traits.intersects(tcl_registry::FRAME_REACH_TRAITS))
+                    {
+                        return Some(candidate);
+                    }
+                    if let Some(found) = self.opened_frame_reach(source, &candidate, depth + 1) {
+                        return Some(found);
+                    }
+                }
+            }
+        }
+        None
+    }
+
     fn walk_same_frame(
         &self,
         source: &str,

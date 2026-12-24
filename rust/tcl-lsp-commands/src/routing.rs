@@ -44,6 +44,7 @@ pub enum CommandRoute {
     ValidateDiagnosticPublication,
     ProposalDiagnostics,
     GetEffectiveConfig,
+    GenerateIssueReport,
     FixAllSafeIssues,
     ListSubcommands,
     InsertPackageRequire,
@@ -132,6 +133,10 @@ const COMMANDS: &[(&str, CommandRoute)] = &[
     (
         "tcl-lsp.getEffectiveConfig",
         CommandRoute::GetEffectiveConfig,
+    ),
+    (
+        "tcl-lsp.generateIssueReport",
+        CommandRoute::GenerateIssueReport,
     ),
     ("tcl-lsp.fixAllSafeIssues", CommandRoute::FixAllSafeIssues),
     ("tcl-lsp.listSubcommands", CommandRoute::ListSubcommands),

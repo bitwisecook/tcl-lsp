@@ -27,8 +27,8 @@
 //! Inspired by the CHA techniques used in LLVM and JVM `HotSpot`
 //! for devirtualisation and call graph construction.
 
-/// Original byte-joined relation order for source declaration assistance.
 mod dispatch;
+/// Original byte-joined relation order for source declaration assistance.
 pub mod original_metadata;
 
 use std::collections::{HashMap, HashSet};

@@ -165,18 +165,17 @@ fn object_method_validation_uses_the_inventory_at_each_dispatch() {
 }
 
 #[test]
-fn instance_name_inventory_does_not_prove_fallback_or_visibility() {
+fn instance_name_inventory_does_not_prove_fallback() {
     crate::install_surfaces();
     for source in [
         "oo::class create C {method unknown {name args} {return YES}}\nset object [C new]\n$object missing\n",
         "oo::class create C {}\noo::define oo::object method unknown {name args} {return YES}\nset object [C new]\n$object missing\n",
-        "oo::class create C {method Hidden {} {return YES}}\nset object [C new]\n$object Hidden\n",
         "oo::class create C {superclass External}\nset object [C new]\n$object missing\n",
     ] {
         for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
             assert!(
                 !fires(source, dialect, "W308"),
-                "{dialect}: neither an unknown handler, private visibility, nor unknown inheritance licenses absence: {:?}",
+                "{dialect}: neither an unknown handler nor unknown inheritance licenses absence: {:?}",
                 codes(source, dialect),
             );
         }
@@ -787,14 +786,14 @@ fn fp_obj_13_my_method_returns_literal_fires() {
 }
 
 #[test]
-fn fp_obj_13_method_returned_handle_still_fires_w307() {
+fn fp_obj_13_method_returned_object_is_a_known_receiver() {
     crate::install_surfaces();
-    // A handle returned by a method is untyped (kcs-diagnostic-w307): a
-    // subclass or mixin may override `obj` for some receiver.
+    // tclsh 8.6.18, 9.0.4 and 9.1.0 run this program: the one `obj` in the
+    // document returns a new `D`, so its handle is a typed receiver (#2609).
     let src = "oo::class create D { method run {} { return ok } }\noo::class create C {\n    method obj {} { return [D new] }\n    method m {} { [my obj] run }\n}";
     assert!(
-        fires(src, D, "W307"),
-        "FP-OBJ-13: [my obj] dispatch on a method-returned handle warns; emitted: {:?}",
+        !fires(src, D, "W307"),
+        "FP-OBJ-13: [my obj] returns an object; emitted: {:?}",
         codes(src, D)
     );
 }

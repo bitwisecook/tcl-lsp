@@ -62,20 +62,36 @@ pub fn format_cmd_with_syntax<O: ValueOps>(
     args: &[O::Value],
     syntax: tcl_dialect::NumberSyntax,
 ) -> Result<O::Value, CmdError> {
-    format_cmd_rendering(ops, args, syntax, false)
+    format_cmd_rendering(
+        ops,
+        args,
+        FormatRules {
+            syntax,
+            garbles_wide_min: false,
+            has_binary_verb: true,
+        },
+    )
+}
+
+/// What one release's `format` accepts and how it renders it.
+#[derive(Clone, Copy)]
+struct FormatRules {
+    syntax: tcl_dialect::NumberSyntax,
+    garbles_wide_min: bool,
+    /// `%b`, from Tcl 8.6.
+    has_binary_verb: bool,
 }
 
 fn format_cmd_rendering<O: ValueOps>(
     ops: &mut O,
     args: &[O::Value],
-    syntax: tcl_dialect::NumberSyntax,
-    garbles_wide_min: bool,
+    rules: FormatRules,
 ) -> Result<O::Value, CmdError> {
     let Some((fmt, rest)) = args.split_first() else {
         return Err(CmdError::wrong_args("format formatString ?arg ...?"));
     };
     let fmt = ops.try_as_str(fmt)?.to_string();
-    let rendered = render(ops, &fmt, rest, syntax, garbles_wide_min)?;
+    let rendered = render(ops, &fmt, rest, rules)?;
     Ok(ops.new_string(rendered))
 }
 
@@ -99,8 +115,11 @@ pub fn format_cmd_for_release<O: ValueOps>(
     format_cmd_rendering(
         ops,
         args,
-        release.number_syntax(),
-        release.format_garbles_wide_min(),
+        FormatRules {
+            syntax: release.number_syntax(),
+            garbles_wide_min: release.format_garbles_wide_min(),
+            has_binary_verb: release >= tcl_dialect::TclVersion::V8_6,
+        },
     )
     .map_err(|error| {
         if release < tcl_dialect::TclVersion::V8_6
@@ -126,8 +145,7 @@ fn render<O: ValueOps>(
     ops: &mut O,
     fmt: &str,
     args: &[O::Value],
-    syntax: tcl_dialect::NumberSyntax,
-    garbles_wide_min: bool,
+    rules: FormatRules,
 ) -> Result<String, CmdError> {
     let bytes = fmt.as_bytes();
     let mut out = String::new();
@@ -172,7 +190,7 @@ fn render<O: ValueOps>(
                 let mut fields = ConversionFields::from(partial);
                 let _ = consume_conversion_args(ops, &mut fields, args, &mut arg_state)?;
                 if let Some(size) = partial.size {
-                    reject_unknown_modifier(size, syntax)?;
+                    reject_unknown_modifier(size, rules.syntax)?;
                 }
                 return Err(format_error(
                     "format string ended in middle of field specifier",
@@ -214,7 +232,7 @@ fn render<O: ValueOps>(
                 .max(precision as u64);
             (out.len() as u64).saturating_add(field)
         })?;
-        out.push_str(&render_spec(ops, &spec, arg, syntax, garbles_wide_min)?);
+        out.push_str(&render_spec(ops, &spec, arg, rules)?);
         i = j;
     }
     Ok(out)
@@ -421,15 +439,22 @@ fn render_spec<O: ValueOps>(
     ops: &mut O,
     spec: &Spec,
     arg: &O::Value,
-    syntax: tcl_dialect::NumberSyntax,
-    garbles_wide_min: bool,
+    rules: FormatRules,
 ) -> Result<String, CmdError> {
+    let FormatRules {
+        syntax,
+        garbles_wide_min,
+        has_binary_verb,
+    } = rules;
     let verb = spec.verb;
     if let Some(size) = spec.size {
         reject_unknown_modifier(size, syntax)?;
     }
     if verb == b'p' && syntax != tcl_dialect::NumberSyntax::Tcl90 {
         return Err(format_error("bad field specifier \"p\"", "BADTYPE"));
+    }
+    if verb == b'b' && !has_binary_verb {
+        return Err(format_error("bad field specifier \"b\"", "BADTYPE"));
     }
     if spec.size.is_some_and(SizeModifier::is_big)
         && verb == b'u'

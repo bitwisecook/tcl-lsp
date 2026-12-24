@@ -82,7 +82,8 @@ pub fn resolve_under(base_dir: &Path, raw_path: &str) -> PathBuf {
 /// Fold `.` and `..` segments lexically (no filesystem access). A leading `..`
 /// with nothing to pop is preserved so a path that escapes its root still
 /// resolves to a stable, comparable form.
-fn lexically_normalise(path: &Path) -> PathBuf {
+#[must_use]
+pub fn lexically_normalise(path: &Path) -> PathBuf {
     let mut out: Vec<Component<'_>> = Vec::new();
     for comp in path.components() {
         match comp {

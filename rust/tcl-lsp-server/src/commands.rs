@@ -36,4 +36,4 @@ pub(super) use catalogue_queries::{
 };
 #[cfg(test)]
 pub(super) use config_reports::{config_ini_path, non_ascii_mode_str};
-pub(super) use document_views::sha256_digest_hex;
+pub(super) use document_views::{sha256_digest_hex, sha256_hex};

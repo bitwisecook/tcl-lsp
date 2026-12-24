@@ -139,6 +139,7 @@ impl AdviceInvocationContext<'_> {
         self.retain_schema_advice(tape, invocation, graph, schema, procedure.is_some())?;
         self.retain_native_expression_syntax_inventory(tape, graph, invocation, schema);
         self.retain_original_expression_catalogue(tape, graph, invocation, schema);
+        self.retain_substituted_body_catalogue(tape, graph, invocation);
         self.retain_c_source_lifecycle_inventory(tape, graph, invocation, schema, None, 0);
         self.retain_authored_command_prefix(tape, invocation, graph, schema, None);
         self.retain_definition_member_prefix_inventory(tape, graph, invocation, schema);

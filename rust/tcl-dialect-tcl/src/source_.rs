@@ -232,6 +232,8 @@ pub fn spec() -> CommandSpec {
         body_execution: Some(tcl_registry::body_execution::BodyExecutionSpec::SourceFile),
         return_type: Some(TclType::String),
         side_effects: tcl_registry::knowledge::Knowledge::declared(SIDE_EFFECTS),
+        // C Tcl compares the option by its full spelling.
+        prefix_matching: PrefixMatching::Strict,
         options: const {
             &[
                 OptionSpec {

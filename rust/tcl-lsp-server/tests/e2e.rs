@@ -114,6 +114,8 @@ mod issue2021_workspace_scan_cap;
 mod issue3109_import_lifetime;
 #[path = "e2e/issue3110_failed_rename.rs"]
 mod issue3110_failed_rename;
+#[path = "e2e/issue2992_ensembles.rs"]
+mod issue2992_ensembles;
 #[path = "e2e/issue923_class_refs.rs"]
 mod issue923_class_refs;
 #[path = "e2e/issue923_crossdoc.rs"]
@@ -126,6 +128,8 @@ mod issue945;
 mod issue954_followup;
 #[path = "e2e/issue996_stack_overflow.rs"]
 mod issue996_stack_overflow;
+#[path = "e2e/issue_report.rs"]
+mod issue_report;
 #[path = "e2e/jim.rs"]
 mod jim;
 #[path = "e2e/name_resolution.rs"]

@@ -16,15 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The implementation a method call reaches, with the export state each branch
-//! of the linearisation gives the name.
+//! Which implementation a `TclOO` dispatch reaches once export state and
+//! `private` are taken into account.
 
-use std::collections::{HashSet, VecDeque};
-
+use super::ClassHierarchy;
+use tcl_binding::declarations::MethodDef;
 use tcl_model::class_members::MemberSide;
 use tcl_registry::definer::DeclaredMemberVisibility;
-
-use super::{ClassHierarchy, MethodDef};
 
 impl ClassHierarchy {
     /// The **first applicable implementation** of `method` on `class_q`'s
@@ -51,6 +49,10 @@ impl ClassHierarchy {
     /// `None` is a definitive "no implementation is callable here" — mirroring
     /// C's `unknown method` — not "look somewhere else".
     ///
+    /// Returns the provider as well as the [`MethodDef`] because every caller
+    /// needs it: definition renders the `name_span`, hover names the providing
+    /// class in its "inherited from" note, and references re-anchors its whole
+    /// scan on the class that actually declares the method.
     #[must_use]
     pub fn dispatch_provider(
         &self,
@@ -78,8 +80,11 @@ impl ClassHierarchy {
                 continue;
             };
             let md = match side {
-                // A class-side method is never itself instance-callable: tclsh
-                // answers `unknown method` when an instance calls one.
+                // A class-side method is never itself instance-callable (real
+                // tclsh: `unknown method` when an instance calls a
+                // classmethod) — no `class_methods` fallback here, matching
+                // `completion.rs`'s `method_items`, which already excludes it
+                // for the identical reason.
                 MemberSide::Instance => cd.methods.get(method),
                 MemberSide::ClassObject => cd
                     .class_methods
@@ -162,8 +167,10 @@ impl ClassHierarchy {
     fn dispatch_branch_spines(&self, class_q: &str) -> Vec<Vec<String>> {
         let spine_of = |q: &str| self.spine_map.get(q).cloned().unwrap_or_default();
         let mut roots: Vec<String> = Vec::new();
-        let mut queue: VecDeque<String> = VecDeque::from([class_q.to_owned()]);
-        let mut seen: HashSet<String> = HashSet::from([class_q.to_owned()]);
+        let mut queue: std::collections::VecDeque<String> =
+            std::collections::VecDeque::from([class_q.to_owned()]);
+        let mut seen: std::collections::HashSet<String> =
+            std::collections::HashSet::from([class_q.to_owned()]);
         while let Some(root) = queue.pop_front() {
             for spine_q in spine_of(&root) {
                 for mixin in self.mixin_map.get(&spine_q).into_iter().flatten() {
