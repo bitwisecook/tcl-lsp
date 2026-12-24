@@ -36,7 +36,7 @@ use std::collections::{BTreeSet, HashSet};
 
 use tcl_registry::CommandRegistry;
 
-use crate::cfg::{BlockId, Function as CfgFunction};
+use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::compilation_unit::FunctionUnit;
 use crate::ir::{Statement, SyntheticMarker};
 use crate::ssa::SsaFunction;
@@ -262,8 +262,11 @@ impl<'a> StoreObservers<'a> {
     /// of `targets`: a write trace it added fires on the store, or it may run
     /// after the store on a path that reaches no target first. So may a callee
     /// whose summary writes a name it cannot state (`if {[w g]}` where `w` runs
-    /// `set ::$nm 7`), which the CFG marks. A span the CFG does not hold
-    /// answers that it may.
+    /// `set ::$nm 7`), which the CFG marks. In a procedure a callee that only
+    /// reaches globals counts where a target may follow it: the caller asks
+    /// for a store whose name nothing else reaches ([`ObservedNames::observes`]),
+    /// so past the last target there is nothing for it to read. A span the CFG
+    /// does not hold answers that it may.
     #[must_use]
     pub(crate) fn unseen_observes_move(
         &self,
@@ -290,7 +293,8 @@ impl<'a> StoreObservers<'a> {
     }
 
     /// The block and index of the statement spanning `span`, the one `pick`
-    /// chooses where a marker shares the host's span.
+    /// chooses where a marker shares the host's span. A `return` is its block's
+    /// terminator, which comes after every statement.
     fn position(
         &self,
         span: tcl_lexer::Span,
@@ -303,7 +307,13 @@ impl<'a> StoreObservers<'a> {
                 .enumerate()
                 .filter(|(_, stmt)| stmt.span() == span)
                 .map(|(index, _)| index);
-            pick(&mut indices).map(|index| (id, index))
+            let returns = matches!(
+                &block.terminator,
+                Some(Terminator::Return { span: Some(at), .. }) if *at == span
+            );
+            pick(&mut indices)
+                .or_else(|| returns.then_some(block.statements.len()))
+                .map(|index| (id, index))
         })
     }
 
@@ -315,8 +325,8 @@ impl<'a> StoreObservers<'a> {
             .any(|block| block.statements.iter().any(marks_an_opaque_callee))
     }
 
-    /// Whether a site kept, or an opaque callee, lies after statement `from` on a path that meets
-    /// none of `stops` before it.
+    /// Whether a site kept, or an opaque callee that matters, lies after
+    /// statement `from` on a path that meets none of `stops` before it.
     fn unseen_runs_from(&self, from: (BlockId, usize), stops: &[(BlockId, usize)]) -> bool {
         let mut seen = HashSet::new();
         let mut work = vec![(from.0, from.1 + 1)];
@@ -327,12 +337,15 @@ impl<'a> StoreObservers<'a> {
                 .map(|&(_, index)| index)
                 .min();
             let between = |index: usize| index >= start && stop.is_none_or(|stop| index < stop);
-            let marked = self.fu.cfg.blocks.get(&block).is_some_and(|block| {
-                block
-                    .statements
-                    .iter()
-                    .enumerate()
-                    .any(|(index, stmt)| between(index) && marks_an_opaque_callee(stmt))
+            let marked = self.fu.cfg.blocks.get(&block).is_some_and(|body| {
+                body.statements.iter().enumerate().any(|(index, stmt)| {
+                    between(index)
+                        && marks_an_opaque_callee(stmt)
+                        && (self.fu.cfg.top_level
+                            || stmt.synthetic_marker() != Some(SyntheticMarker::GlobalFrameScript)
+                            || stop.is_some()
+                            || self.leads_to(block, stops))
+                })
             });
             if marked
                 || self
@@ -349,6 +362,23 @@ impl<'a> StoreObservers<'a> {
             for next in self.fu.cfg.block_successors(block) {
                 if seen.insert(next) {
                     work.push((next, 0));
+                }
+            }
+        }
+        false
+    }
+
+    /// Whether a path leaves `block` for one of `stops`.
+    fn leads_to(&self, block: BlockId, stops: &[(BlockId, usize)]) -> bool {
+        let mut seen = HashSet::new();
+        let mut work = vec![block];
+        while let Some(block) = work.pop() {
+            for next in self.fu.cfg.block_successors(block) {
+                if stops.iter().any(|&(at, _)| at == next) {
+                    return true;
+                }
+                if seen.insert(next) {
+                    work.push(next);
                 }
             }
         }

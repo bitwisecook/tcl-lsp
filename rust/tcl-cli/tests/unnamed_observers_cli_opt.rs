@@ -340,3 +340,27 @@ fn a_store_stays_before_a_condition_that_writes_a_computed_global_3441() {
         ),
     ]);
 }
+
+/// In a procedure, a callee that writes a computed global after the last use
+/// cannot tell where the store of a local ran, so the store still sinks.
+#[test]
+fn a_local_store_sinks_past_a_later_writer_of_a_computed_global_3441() {
+    let used = "proc w {nm} {set ::$nm 7; return 1}\nproc p {a c} {set x [expr {$a * 2}]\nif {$c} {puts $x}\nw g\nreturn [w h]}\np 2 1; p 2 0\n";
+    let returned = "proc w {nm} {set ::$nm 7; return 1}\nproc p {a c} {set x [expr {$a * 2}]\nif {$c} {return $x} else {return [w $x]}}\nputs [p 2 1][p 2 0]\n";
+    for source in [used, returned] {
+        let optimised = opt_under(source, "8.6");
+        assert!(optimised.contains("O125"), "{optimised}");
+    }
+    assert_rewrites_behave_alike(&[
+        ("8.4", used),
+        ("8.4", returned),
+        (
+            "8.4",
+            "proc w {nm} {set ::$nm 7; return 1}\nproc p {c} {global g; set x $g\nif {[w g]} {puts $x}\nreturn 1}\nset g 1; p 1\n",
+        ),
+        (
+            "8.4",
+            "proc w {nm} {set ::$nm 7; return 1}\nproc p {} {global g; foreach i {1 2} {set x $g\nif {$i > 1} {puts $x}\nw g}}\nset g 1; p\n",
+        ),
+    ]);
+}
