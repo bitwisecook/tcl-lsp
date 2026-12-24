@@ -994,6 +994,31 @@ impl CfgBuilder<'_> {
         }
     }
 
+    /// End `dispatch` with one test of a `switch`: `subject` against
+    /// `pattern`, to the first of `targets` where they are the same string and
+    /// to the second where not.
+    fn test_switch_subject(
+        &mut self,
+        dispatch: &str,
+        subject: ExprNode,
+        pattern: ExprNode,
+        targets: [&str; 2],
+        span: Span,
+    ) {
+        let [true_target, false_target] = targets.map(|target| self.bid(target));
+        self.block_mut(dispatch).terminator = Some(Terminator::Branch {
+            condition: ExprNode::Binary {
+                op: BinOp::StrEq,
+                left: Box::new(subject),
+                right: Box::new(pattern),
+            },
+            true_target,
+            false_target,
+            span: span.into(),
+            condition_base: None,
+        });
+    }
+
     pub(super) fn lower_switch(&mut self, stmt: &Statement, block_name: &str) -> String {
         let Statement::Switch {
             span,
@@ -1074,34 +1099,36 @@ impl CfgBuilder<'_> {
             // `lower_opaque_switch` above — and it dispatches on a foldable
             // `STR_EQ(subject, pattern)` so the backend can build a jump
             // table.
-            let cond = ExprNode::Binary {
-                op: BinOp::StrEq,
-                left: Box::new(switch_subject_operand(
-                    subject,
-                    *subject_braced,
-                    &self.config,
-                )),
-                // The pattern is a *word value* too — the arm list's decoded
-                // element — so it takes the same operand shape as the subject.
-                // A `Literal` slot would read its text back as expression
-                // source, costing a pattern that looks braced a layer: `{7}`
-                // compares as `7`.
-                //
-                // Per arm, not per switch: a single braced arm list holds
-                // literal elements, but the multi-word form is a word each,
-                // where `{${x}}` is literal and a bare `$pat` substitutes.
-                right: Box::new(word_operand(&arm.pattern, arm.pattern_braced, &self.config)),
-            };
-            let true_id = self.bid(&final_targets[i]);
-            let false_id = self.bid(&next_dispatch);
-            self.block_mut(&dispatch).terminator = Some(Terminator::Branch {
-                condition: cond,
-                true_target: true_id,
-                false_target: false_id,
-                span: arm.pattern_span.into(),
-                condition_base: None,
-            });
+            //
+            // The pattern is a *word value* too — the arm list's decoded
+            // element — so it takes the same operand shape as the subject.
+            // A `Literal` slot would read its text back as expression
+            // source, costing a pattern that looks braced a layer: `{7}`
+            // compares as `7`.
+            //
+            // Per arm, not per switch: a single braced arm list holds
+            // literal elements, but the multi-word form is a word each,
+            // where `{${x}}` is literal and a bare `$pat` substitutes.
+            self.test_switch_subject(
+                &dispatch,
+                switch_subject_operand(subject, *subject_braced, &self.config),
+                word_operand(&arm.pattern, arm.pattern_braced, &self.config),
+                [&final_targets[i], &next_dispatch],
+                arm.pattern_span,
+            );
             dispatch = next_dispatch;
+        }
+
+        // With no arm to test it, the subject is still evaluated, once.
+        if arms.is_empty() && recorded_word_value(subject, *subject_braced, &self.config).is_none()
+        {
+            self.test_switch_subject(
+                &dispatch,
+                switch_subject_operand(subject, *subject_braced, &self.config),
+                word_operand("", true, &self.config),
+                [&default_block, &default_block],
+                *span,
+            );
         }
 
         // Last dispatch falls through to default.

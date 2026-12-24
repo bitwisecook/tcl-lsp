@@ -24,7 +24,7 @@
 //! modified before an exception, and at condition sites to track
 //! definitions produced by command substitutions.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use tcl_cmd_core::list::concat_strings;
 use tcl_lexer::{LexerConfig, SourceMap, Span, TokenType};
@@ -668,10 +668,8 @@ fn expr_has_command_at(expr: &ExprNode, depth: u32) -> bool {
         // `set y [expr {"[incr x]"}]` as an unused store, losing the `incr`
         // tclsh 8.6.18 performs (#2227, found in review).
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text).is_some(),
-        ExprNode::Literal { .. }
-        | ExprNode::CompiledWord { .. }
-        | ExprNode::Var { .. }
-        | ExprNode::Raw { .. } => false,
+        ExprNode::Var { text, .. } => crate::word_subst::indexed_operand(text).is_some(),
+        ExprNode::Literal { .. } | ExprNode::CompiledWord { .. } | ExprNode::Raw { .. } => false,
     }
 }
 
@@ -772,6 +770,7 @@ fn expression_substitution_text(operand: &ExprNode) -> Option<&str> {
             braced: false,
         } => text.contains('[').then_some(text),
         ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text),
+        ExprNode::Var { text, .. } => crate::word_subst::indexed_operand(text),
         _ => None,
     }
 }
@@ -1008,18 +1007,42 @@ pub(crate) fn bracket_scripts(stmt: &Statement, registry: &CommandRegistry) -> V
     let config = LexerConfig::for_profile(registry.profile());
     let mut scripts = Vec::new();
     for (word, may_skip) in words {
-        if !word.contains('[') {
-            continue;
-        }
-        let Ok(tokens) = tcl_lexer::Lexer::with_config(word, config).tokenise_all() else {
+        if !collect_bracket_scripts(word, may_skip, config, 0, &mut scripts) {
             return Vec::new();
-        };
-        let source_map = SourceMap::new(word);
-        for token in tokens.iter().filter(|token| token.kind == TokenType::Cmd) {
-            scripts.push((source_map.token_text(*token).to_owned(), may_skip));
         }
     }
     scripts
+}
+
+/// Add the scripts `text` runs, those in an array index before the word that
+/// holds it; `false` where the text cannot be read.
+fn collect_bracket_scripts(
+    text: &str,
+    may_skip: bool,
+    config: LexerConfig,
+    depth: u32,
+    out: &mut Vec<(String, bool)>,
+) -> bool {
+    if !text.contains('[') {
+        return true;
+    }
+    if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        return false;
+    }
+    let Ok(tokens) = crate::word_subst::substituted_text_lexer(text, config).tokenise_all() else {
+        return false;
+    };
+    let source_map = SourceMap::new(text);
+    tokens.iter().all(|token| match token.kind {
+        TokenType::Var => crate::word_subst::var_index(text, *token, config).is_none_or(|index| {
+            collect_bracket_scripts(&text[index], may_skip, config, depth + 1, out)
+        }),
+        TokenType::Cmd => {
+            out.push((source_map.token_text(*token).to_owned(), may_skip));
+            true
+        }
+        _ => true,
+    })
 }
 
 fn collect_expr_commands_at(expr: &ExprNode, out: &mut Vec<String>, depth: u32) {
@@ -1487,12 +1510,6 @@ pub(crate) struct EvaluatedCommandSubstitutions {
     /// own command may bind a name no command here shows (`dict with`), so
     /// what one of these reads by name is live and never a read before set.
     in_body: BTreeSet<usize>,
-    /// The nested script each position in that order stands in directly, by
-    /// that script's place in [`Self::in_frame_texts`].
-    script_of: BTreeMap<usize, usize>,
-    /// Whether one of the nested scripts is protected (the body of a `catch`),
-    /// so that an error in it does not end the statement.
-    has_protected_script: bool,
     /// A malformed fragment, a recursion-limit hit, or a script whose text is
     /// not known (`[catch $script]`) prevented complete recovery.
     pub opaque: bool,
@@ -1502,6 +1519,17 @@ pub(crate) struct EvaluatedCommandSubstitutions {
 }
 
 impl EvaluatedCommandSubstitutions {
+    /// Mark the commands recovered from position `first` on as ones Tcl may skip.
+    fn protect_from(&mut self, first: usize) {
+        for index in &self.evaluation_order[first..] {
+            let words = match *index {
+                CommandSubstitutionIndex::Ordinary(at) => &self.commands[at],
+                CommandSubstitutionIndex::InFrame(at) => &self.in_frame_commands[at],
+            };
+            self.protected_commands.push(words.clone());
+        }
+    }
+
     /// Record `words`, reached as `reach` says, after every command the walk
     /// met before it.
     fn record(&mut self, reach: Reach, in_body: bool, words: Vec<CommandWord>) {
@@ -1539,18 +1567,6 @@ impl EvaluatedCommandSubstitutions {
     /// body.
     pub(crate) fn is_in_body(&self, position: usize) -> bool {
         self.in_body.contains(&position)
-    }
-
-    /// The nested script the command at `position` in [`Self::all_commands`]
-    /// is a command of. Two of one script both run, in order, unless an error
-    /// or a jump leaves it between them.
-    pub(crate) fn script_of(&self, position: usize) -> Option<usize> {
-        self.script_of.get(&position).copied()
-    }
-
-    /// Whether an error in a nested script may leave the statement running.
-    pub(crate) fn has_protected_script(&self) -> bool {
-        self.has_protected_script
     }
 
     /// [`Self::all_commands`], each flagged when it is reached only through a
@@ -1756,6 +1772,8 @@ enum Reach {
     Protected,
 }
 
+/// Recovers the commands `text`'s substitutions run, in evaluation order,
+/// the ones in the index of a `$name(index)` included (#3295).
 fn walk_text(
     text: &str,
     context: &SubstitutionWalkContext<'_>,
@@ -1769,11 +1787,26 @@ fn walk_text(
         return;
     }
     let source_map = SourceMap::new(text);
-    let Ok(tokens) = tcl_lexer::Lexer::with_config(text, context.config).tokenise_all() else {
+    let Ok(tokens) = crate::word_subst::substituted_text_lexer(text, context.config).tokenise_all()
+    else {
         out.opaque = true;
         return;
     };
-    for token in tokens.iter().filter(|token| token.kind == TokenType::Cmd) {
+    for token in &tokens {
+        if token.kind == TokenType::Var
+            && let Some(index) = crate::word_subst::var_index(text, *token, context.config)
+        {
+            let start = u32::try_from(index.start).ok();
+            let base = start.and_then(|start| base?.checked_add(start));
+            let first = out.evaluation_order.len();
+            walk_text(&text[index], context, depth + 1, reach, base, out);
+            if context.conditional && reach != Reach::Protected {
+                out.protect_from(first);
+            }
+        }
+        if token.kind != TokenType::Cmd {
+            continue;
+        }
         let inner = source_map.token_text(*token);
         let origin = base.filter(|_| !context.conditional && reach == Reach::Statement);
         let observed = context
@@ -2316,9 +2349,7 @@ fn walk_frame_script(
     depth: u32,
     out: &mut EvaluatedCommandSubstitutions,
 ) {
-    let id = out.in_frame_texts.len();
     out.in_frame_texts.push(script.to_owned());
-    out.has_protected_script |= run == ScriptRun::Protected;
     let in_body = context.in_body || run != ScriptRun::Protected;
     let commands = tokenise_command_words(script, context.config);
     for (position, inner) in commands.into_iter().enumerate() {
@@ -2339,7 +2370,6 @@ fn walk_frame_script(
         if let Some(observe) = context.observe {
             observe(&inner, context.reach());
         }
-        out.script_of.insert(out.evaluation_order.len(), id);
         out.record(reach, in_body, inner);
     }
 }
@@ -2377,7 +2407,8 @@ fn unbraced_words<'a>(
 ///
 /// A `Plain` body — `catch`, `eval`, a loop — shares this frame and stays,
 /// exactly where [`crate::ssa::structural_body_indices`] draws the line for
-/// `ssa::scan_command_words`. A braced regular expression is literal data.
+/// `ssa::scan_command_words`. Any other braced word is literal data, save
+/// a template `subst` reads: `puts {[set i 7]}` prints the brackets.
 fn invoked_word_surfaces<'a>(
     lookup: &str,
     args: &'a [String],
@@ -2385,10 +2416,20 @@ fn invoked_word_surfaces<'a>(
     registry: &CommandRegistry,
 ) -> impl Iterator<Item = &'a str> {
     let structural = crate::ssa::structural_body_indices(lookup, args, tokens, registry);
-    let regex = braced_regex_arguments(lookup, args, tokens, registry);
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let templates = registry
+        .get(lookup)
+        .is_some_and(|spec| spec.traits.contains(Traits::PERFORMS_SUBSTITUTION));
+    let evaluated = registry.arg_indices_evaluated_in_frame(lookup, &words);
+    let braced: std::collections::HashSet<usize> = (0..args.len())
+        .filter(|&idx| tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(idx)))
+        .collect();
     args.iter()
         .enumerate()
-        .filter(move |(idx, _)| !structural.contains(idx) && !regex.contains(idx))
+        .filter(move |(idx, _)| {
+            !structural.contains(idx)
+                && (templates || !braced.contains(idx) || evaluated.contains(idx))
+        })
         .map(|(_, arg)| arg.as_str())
 }
 
