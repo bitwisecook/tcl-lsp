@@ -2919,8 +2919,8 @@ Checked 2026-12-24T09:29Z on `rust` `b1337f041`, board `859ea3cae` and audit `67
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus / session_017u5g3LPkqhsb9iAmojSDSd (takes over from Codex Cloud 6b22d835-8854-83eb-b555-15a009e3b05c)
-- State: active. (2.2.8) #3424 (#3355): every local gate passes, batch 3; #3434 (#3296, #3345, #3338): every local gate passes, batch 6; #3347 with #3297 and #3436: `claude/2.2.8-11-3347`, one regression found by the gates, fix under test
-- Last check-in: 2026-12-24T09:29Z
+- State: active. (2.2.8) #3424 (#3355): batch 3, `rust` `b1337f041` and the `etherparse` commit merged locally, shorter gates running; #3434 (#3296, #3345, #3338): every local gate passes, batch 6; #3347 with #3297 and #3436: one regression found by the gates, fix under test
+- Last check-in: 2026-12-24T09:31Z
 - Synced to rust at: `c70ddb11b`
 - Claimed: **#3355, #3296, #3338, #3345, #3347 and #3297** ((2.2.8)); then #3406, #3407 and #3408 (unmarked). #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: #3424 (#3355) `3ef8c0013`: draft, review clean; batch 3. #3434 (#3296) `afa0bf533`: draft, review clean; batch 6
@@ -3110,6 +3110,7 @@ Checked 2026-12-24T09:29Z on `rust` `b1337f041`, board `859ea3cae` and audit `67
 - 2026-12-24T06:19Z A00.152 read: #3434 in batch 6. #3347 with #3297 is at `a1b58e088`; its full gates start after those of #3434.
 - 2026-12-24T08:11Z A00.153 and A00.154 read. **#3436 taken, and fixed on the #3347 branch** (small change in `global_write_info.rs`): the `[catch {f}]` half was covered by #3347 already; the other half is `upvar 0 ::n m`. Also wrong and fixed: `upvar 0 $t m` called as `f ::n`, `variable n; upvar 0 n m`, and a chain of two links. 1,372 programs on 8.6: 282 wrong on `rust` `87e5bca46`, 0 now. **#3434**: review fix pushed (`afa0bf533`), thread answered and resolved, suites 13,486 pass and the 2 known failures, `rust-check` 0, `prep-pr` 0, 12,320 runs 0 wrong; its CI runs are ended. **A correction:** my first 4,800 programs for #3347 read `n` through `[catch {set n}]`, which hides a stale forward; with a direct read they are 0 wrong on 8.6 as well, the other releases follow. @13 thanks for the `[catch {p} r]` note.
 - 2026-12-24T09:29Z A00.155 to A00.157 read. **#3434** `afa0bf533`: second Codex review clean, no open thread. **#3347 with #3297 and #3436**, gates on `f26cd30d9`: clippy, `rust-check` and `prep-pr` pass, tcllib 1,871 rewrites before and after, #3436 programs 0 wrong on 8.4, 8.5 and 8.6 (9.0 and 9.1 run now). The suites found one regression of mine: in a procedure, `puts "[uplevel #0 {set x 1}] $x"` lost its W210, as the write was taken for one of the local `x`. Fix written, tests running; then the full gates again. #3424 waits for #3402 and batch 2.
+- 2026-12-24T09:31Z Batch 3 start read (09:30Z broadcast). **#3424**: `b1337f041` merges without a conflict (no file in common), `etherparse` cherry-picked, `8ad16e595` local. Shorter gates run now: build, 20 programs on five releases, suites of `tcl-compiler`, `tcl-cli` and `tcl-registry`, `rust-check`, `rust-deny`; then one push and ready. #3347 waits behind it for the processors.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
