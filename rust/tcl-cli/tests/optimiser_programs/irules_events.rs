@@ -98,3 +98,41 @@ fn a_procedure_a_substitution_calls_is_kept() {
         assert!(!rewritten.contains("O124"), "{source}\n---\n{rewritten}");
     }
 }
+
+/// #3452: a computed `call` may name any procedure of the rule.
+#[test]
+fn a_procedure_a_computed_call_may_name_is_kept() {
+    for body in [
+        "if {[HTTP::uri] eq \"/a\"} { set q r } else { set q s }\n    call $q d",
+        "set q r\n    call $q d",
+        "set q [string range [HTTP::uri] 1 end]\n    call $q d",
+    ] {
+        let source =
+            format!("proc r {{n}} {{ log local0. $n }}\nwhen HTTP_REQUEST {{\n    {body}\n}}\n");
+        let rewritten = optimised(&source);
+        assert!(!rewritten.contains("O124"), "{source}\n---\n{rewritten}");
+    }
+}
+
+/// #3453: another rule on the virtual server may read the variable.
+#[test]
+fn a_store_another_rule_may_read_is_kept() {
+    let rewritten = statements_of(&optimised("when HTTP_REQUEST { set mode a }\n"));
+    assert!(rewritten.contains("set mode a"), "{rewritten}");
+}
+
+/// #3457: a called procedure may change the variable through `upvar`.
+#[test]
+fn a_read_after_a_call_that_may_write_is_kept() {
+    for (write, read) in [
+        ("set v blue", "log local0. \"write $color\""),
+        ("incr v", "if {$color == 1} { log local0. one }"),
+    ] {
+        let source = format!(
+            "proc put {{n}} {{\n    upvar 1 $n v\n    {write}\n}}\nwhen HTTP_REQUEST {{\n    \
+             set color 1\n    call put color\n    {read}\n}}\n"
+        );
+        let rewritten = statements_of(&optimised(&source));
+        assert!(rewritten.contains(read), "{source}\n---\n{rewritten}");
+    }
+}

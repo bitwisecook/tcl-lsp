@@ -21,7 +21,7 @@
 use super::super::helpers::expr_simplify::NumericCtx;
 use super::super::helpers::literals::{quoted_interpolation_text, quoted_splice_is_inert};
 use super::super::helpers::spans::{
-    original_quoted_word_rewrite_span, original_statement_rewrite_span,
+    original_quoted_word_rewrite_span, original_statement_rewrite_span, variable_word_span,
 };
 use super::super::{Optimisation, PassContext};
 use super::command_substitution_folds::{
@@ -216,6 +216,9 @@ fn visit_simple_var_word(
     // Re-render a metacharacter-bearing constant as a
     // single self-contained word instead of bailing.
     let Some(word) = render_propagation_word(value, config) else {
+        return;
+    };
+    let Some(span) = variable_word_span(ctx.source, span) else {
         return;
     };
     ctx.report(Optimisation::new(

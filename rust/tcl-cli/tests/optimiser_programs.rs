@@ -173,6 +173,11 @@ fn programs_of_issues_from_3346_run_alike() {
 }
 
 #[test]
+fn programs_of_issues_from_3394_run_alike() {
+    assert_programs_run_alike(include_str!("fixtures/optimiser/from_3394.txt"));
+}
+
+#[test]
 fn programs_found_by_a_sweep_run_alike() {
     assert_programs_run_alike(include_str!("fixtures/optimiser/found_by_sweep.txt"));
 }

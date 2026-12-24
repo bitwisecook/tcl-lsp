@@ -290,3 +290,16 @@ switch -regexp -matchvar m(k) -- $a {q(.) {puts hi}}
 puts [array size m]}
 f 1
 f qx
+=== tcl8.6
+proc put name {global kind; switch -exact -- $kind($name) {0 {puts b} default {puts d}}}
+set kind(q) 0
+put q
+=== tcl8.6
+proc put name {global kind; switch -exact -- "a $kind($name)" {{a 0} {puts b} default {puts d}}}
+set kind(q) 0
+put q
+=== tcl8.6
+set name q; set kind(q) 0
+switch -exact -- $kind($name) {0 {puts b}}
+=== tcl8.6
+switch -exact -- {$x} {$x {puts b} default {puts c}}

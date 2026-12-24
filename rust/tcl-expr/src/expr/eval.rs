@@ -468,10 +468,7 @@ impl<V, Text: ExprText> ExprEvalState<V, Text> {
                 }
             }
             ExprNode::CompiledWord { text, braced } => {
-                if !braced
-                    && (text.bytes().windows(2).any(|part| part == b"${")
-                        || text.bytes().contains(&b'['))
-                {
+                if !braced && text.bytes().iter().any(|byte| matches!(byte, b'$' | b'[')) {
                     return Err(ops.unsupported("compiled word with a live substitution"));
                 }
                 self.values.push(ops.string_bytes(text.bytes(), false)?);
