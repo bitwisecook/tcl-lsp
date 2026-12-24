@@ -1050,12 +1050,30 @@ pub(super) struct UserResolutionFacts {
     stub_names: std::collections::HashSet<String>,
 }
 
+/// Registry classes whose class object gains members from an `oo::objdefine`
+/// here or an `oo::define` in another workspace document. Their registry
+/// subcommand table no longer lists everything the class answers to.
+fn extended_registry_classes(a: &Analyser) -> impl Iterator<Item = String> + '_ {
+    let elsewhere = a.workspace_class_defs.iter().flat_map(|defs| defs.keys());
+    a.objdefined_vars
+        .iter()
+        .chain(a.result.object_member_state.keys())
+        .chain(elsewhere)
+        .filter(|name| {
+            a.registry
+                .as_deref()
+                .is_some_and(|r| r.object_class(name).is_some())
+        })
+        .map(|name| crate::naming::normalise_qualified_name(name))
+}
+
 impl UserResolutionFacts {
     pub(super) fn build(a: &Analyser) -> Self {
         let mut non_proc_qnames: FxHashSet<String> = FxHashSet::default();
         non_proc_qnames.extend(a.result.all_classes.keys().cloned());
         non_proc_qnames.extend(a.result.command_aliases.keys().cloned());
         non_proc_qnames.extend(a.ensemble_namespaces.iter().cloned());
+        non_proc_qnames.extend(extended_registry_classes(a));
         let proc_offsets: FxHashMap<String, u32> = a
             .result
             .all_procs

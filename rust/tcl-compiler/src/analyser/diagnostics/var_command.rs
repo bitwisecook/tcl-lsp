@@ -1043,7 +1043,32 @@ impl Analyser {
             || class_names.iter().any(|cls| {
                 hierarchy.is_property_accessor(self.registry.as_deref(), cls, method_name)
                     || self.exports_unlisted_method(cls, method_name, Some(hierarchy))
+                    || self.registry_class_supplies_method(cls, method_name, hierarchy)
             })
+    }
+
+    /// Whether `class_q`, or a class it inherits from, is a registry class
+    /// that declares `method`. A document that extends such a class with
+    /// `oo::define` records only the members it adds.
+    fn registry_class_supplies_method(
+        &self,
+        class_q: &str,
+        method: &str,
+        hierarchy: &super::class_hierarchy::ClassHierarchy,
+    ) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        hierarchy.mro_map.get(class_q).is_some_and(|mro| {
+            mro.iter().any(|ancestor| {
+                let name = ancestor.trim_start_matches("::");
+                self.result
+                    .all_classes
+                    .get(ancestor)
+                    .is_some_and(|record| record.via_define)
+                    && registry.instance_method(name, method).is_some()
+            })
+        })
     }
 
     /// Whether a bareword instance command (`Cc create E`) also names a class
@@ -1141,8 +1166,20 @@ impl Analyser {
             .chain(lattice)
             .flatten()
             .filter(|cls| self.class_live_by_name_for_call(cls, call_off))
-            .cloned()
+            .map(|cls| self.recorded_class_name(cls))
             .collect()
+    }
+
+    /// The `all_classes` key for a lattice class name. The registry spells
+    /// its classes without the leading `::` that an `oo::define` record has.
+    fn recorded_class_name(&self, class: &str) -> String {
+        let qualified = crate::naming::normalise_qualified_name(class);
+        if !self.result.all_classes.contains_key(class)
+            && self.result.all_classes.contains_key(&qualified)
+        {
+            return qualified;
+        }
+        class.to_owned()
     }
 
     /// Whether the class `name` is still live at `call_off` — the
