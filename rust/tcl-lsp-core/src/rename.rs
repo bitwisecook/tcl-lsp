@@ -2095,6 +2095,18 @@ pub fn cross_document_symbol_edits(
             new_text: new_qualified.clone(),
         });
     }
+    // A `namespace export` word in any document can hold the command in an
+    // ensemble. The current document's own provider cannot see that when the
+    // ensemble is elsewhere, so its words are included.
+    for (uri, span) in index.ensemble_export_words(qualified_name) {
+        if !edits.iter().any(|e| e.uri == uri && e.span == span) {
+            edits.push(WorkspaceTextEdit {
+                uri: uri.to_owned(),
+                span,
+                new_text: new_name.to_owned(),
+            });
+        }
+    }
     // Definition sites (proc + class) in other documents — matched by
     // *qualified* name so a same-simple-name proc in a different namespace is
     // not rewritten (and moved into the target's namespace).

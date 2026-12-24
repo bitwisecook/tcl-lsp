@@ -991,34 +991,40 @@ pub(crate) fn export_pattern_rename_refusal(
         })
         .find_map(|inv| {
             let in_force = namespace_exports::in_force_surely_at(analysis, ns, inv.range.start());
-            // A pattern naming the old proc is rewritten with it.
-            let admits = |pattern: &str| {
-                if namespace_exports::names_one_command(pattern) {
-                    pattern == old_tail || pattern == new_tail
-                } else {
-                    namespace_exports::admits(pattern, new_tail)
-                }
-            };
-            let reaching = in_force
-                .iter()
-                .map(|&(pattern, _)| pattern)
-                .find(|pattern| namespace_exports::admits(pattern, old_tail) && !admits(pattern))?;
-            let admitted = in_force
-                .iter()
-                .any(|&(pattern, sure)| sure && admits(pattern));
-            (!admitted).then(|| {
-                RenameRefusal::new(
-                    format!(
-                        "`{ns}` exports `{old_tail}` to its ensemble through `namespace export \
-                         {reaching}`, which does not match `{new_tail}`, so this ensemble call \
-                         would fail after the rename"
-                    ),
-                    source,
-                    line_index,
-                    Some(inv.range),
-                )
-            })
+            let pattern = namespace_exports::pattern_lost_by_rename(&in_force, old_tail, new_tail)?;
+            Some(RenameRefusal::new(
+                format!(
+                    "`{ns}` exports `{old_tail}` to its ensemble through `namespace export \
+                     {pattern}`, which does not match `{new_tail}`, so this ensemble call would \
+                     fail after the rename"
+                ),
+                source,
+                line_index,
+                Some(inv.range),
+            ))
         })
+}
+
+/// [`export_pattern_rename_refusal`] over the whole workspace: the export, the
+/// ensemble and the call may each be in a different document.
+#[must_use]
+pub fn workspace_export_pattern_rename_refusal(
+    index: &crate::workspace_index::WorkspaceIndex,
+    qualified: &str,
+    new_name: &str,
+) -> Option<RenameRefusal> {
+    let lost = index.export_rename_break(qualified, new_name)?;
+    let (ns, old_tail) = tcl_syntax::naming::key_holder_and_tail(qualified);
+    let new_tail = new_name.rsplit("::").next().unwrap_or(new_name);
+    Some(RenameRefusal {
+        reason: format!(
+            "`{ns}` exports `{old_tail}` to its ensemble through `namespace export {}`, which does \
+             not match `{new_tail}`, so the ensemble call in {} would fail after the rename",
+            lost.pattern,
+            lost.uri.rsplit('/').next().unwrap_or(&lost.uri)
+        ),
+        range: None,
+    })
 }
 
 #[cfg(test)]

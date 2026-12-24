@@ -19,19 +19,20 @@
 //! Owned database schema for the facts admitted by a disk scan.
 use super::{
     DiskIndexSeed, DocumentRecords, WorkspaceClass, WorkspaceCommandDeletion, WorkspaceCommandLink,
-    WorkspaceCommandRetirement, WorkspaceDefinedSymbol, WorkspaceGlobImport, WorkspaceImportGate,
-    WorkspaceInvocation, WorkspaceMethod, WorkspaceNamespaceExport, WorkspaceNamespaceForget,
-    WorkspaceNamespaceRef, WorkspacePackageIfneeded, WorkspacePackagePrefer,
-    WorkspacePackageProvide, WorkspacePackageRequire, WorkspaceProc, WorkspaceSource,
-    WorkspaceVariable, WorkspaceVariableAlias, WorkspaceVariableRef,
+    WorkspaceCommandRetirement, WorkspaceDefinedSymbol, WorkspaceEnsemble, WorkspaceGlobImport,
+    WorkspaceImportGate, WorkspaceInvocation, WorkspaceMethod, WorkspaceNamespaceExport,
+    WorkspaceNamespaceForget, WorkspaceNamespaceRef, WorkspacePackageIfneeded,
+    WorkspacePackagePrefer, WorkspacePackageProvide, WorkspacePackageRequire, WorkspaceProc,
+    WorkspaceSource, WorkspaceVariable, WorkspaceVariableAlias, WorkspaceVariableRef,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use tcl_compiler::analyser::types::{
     AutoPathEntry, AutoPathForm, ClassCommandFallback, ClassDef, ClassFactory, DefinitionAbort,
-    DefinitionAbortKind, FactoryMember, FactoryWord, ManufacturerSpec, MemberRetractionRecord,
-    MemberSide, MetaclassProvenance, MethodDef, MixinSlot, PropertyDef, RenamedMember,
+    DefinitionAbortKind, EnsembleSubcommandTarget, EnsembleTable, FactoryMember, FactoryWord,
+    ManufacturerSpec, MemberRetractionRecord, MemberSide, MetaclassProvenance, MethodDef,
+    MixinSlot, PropertyDef, RenamedMember,
 };
 use tcl_compiler::analyser::{Item, ItemId, ItemKind, ItemSig, ItemTree};
 use tcl_compiler::auto_path_eval::{PathConstantValue, PathConstantWrite};
@@ -352,6 +353,43 @@ impl Store for PathConstantValue {
             StoredPathConstantValue::Raw { text, literal } => Self::Raw { text, literal },
             StoredPathConstantValue::Declared => Self::Declared,
             StoredPathConstantValue::Poisoned => Self::Poisoned,
+        })
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+enum StoredEnsembleTable {
+    Exports(String),
+    Explicit(Vec<(String, String, StoredEnsembleSubcommandProvenance)>),
+}
+
+no_positions!(StoredEnsembleTable);
+
+impl Store for EnsembleTable {
+    type Stored = StoredEnsembleTable;
+    fn store(self) -> Self::Stored {
+        match self {
+            Self::Exports(ns) => StoredEnsembleTable::Exports(ns),
+            Self::Explicit(entries) => StoredEnsembleTable::Explicit(
+                entries
+                    .into_iter()
+                    .map(|(sub, entry)| (sub, entry.target, entry.provenance.store()))
+                    .collect(),
+            ),
+        }
+    }
+    fn restore(value: Self::Stored, source: &Source<'_>) -> Option<Self> {
+        Some(match value {
+            StoredEnsembleTable::Exports(ns) => Self::Exports(ns),
+            StoredEnsembleTable::Explicit(entries) => Self::Explicit(
+                entries
+                    .into_iter()
+                    .map(|(sub, target, provenance)| {
+                        let provenance = EnsembleSubcommandProvenance::restore(provenance, source)?;
+                        Some((sub, EnsembleSubcommandTarget { target, provenance }))
+                    })
+                    .collect::<Option<_>>()?,
+            ),
         })
     }
 }
@@ -710,6 +748,7 @@ row!(StoredInvocation for WorkspaceInvocation {
     rename_safe: bool,
     ensemble_dispatch:
         Option<tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance>,
+    dispatch_heads: Vec<String>,
     enclosing_body: Option<Span>,
 } uri = (),);
 
@@ -823,6 +862,15 @@ row!(StoredNamespaceExport for WorkspaceNamespaceExport {
     at: u32,
     range: Span,
     clears: bool,
+    enclosing_body: Option<Span>,
+} uri = (),);
+
+row!(StoredEnsemble for WorkspaceEnsemble {
+    ensemble: String,
+    at: u32,
+    enclosing_body: Option<Span>,
+    table: EnsembleTable,
+    prefixless: bool,
 } uri = (),);
 
 row!(DocumentFacts for DocumentRecords {
@@ -843,6 +891,7 @@ row!(DocumentFacts for DocumentRecords {
     command_links: Vec<WorkspaceCommandLink>,
     glob_imports: Vec<WorkspaceGlobImport>,
     namespace_exports: Vec<WorkspaceNamespaceExport>,
+    ensembles: Vec<WorkspaceEnsemble>,
     namespace_forgets: Vec<WorkspaceNamespaceForget>,
     command_deletions: Vec<WorkspaceCommandDeletion>,
     command_retirements: Vec<WorkspaceCommandRetirement>,
@@ -1081,6 +1130,7 @@ fact_tables! {
     CommandLink: command_links => StoredCommandLink,
     GlobImport: glob_imports => StoredGlobImport,
     NamespaceExport: namespace_exports => StoredNamespaceExport,
+    Ensemble: ensembles => StoredEnsemble,
     NamespaceForget: namespace_forgets => StoredNamespaceForget,
     CommandDeletion: command_deletions => StoredCommandDeletion,
     CommandRetirement: command_retirements => StoredCommandRetirement,
@@ -1177,6 +1227,7 @@ pub(super) fn trace(tracer: &mut serde_reflection::Tracer) -> serde_reflection::
     tracer.trace_simple_type::<StoredMixinSlot>()?;
     tracer.trace_simple_type::<StoredAutoPathForm>()?;
     tracer.trace_simple_type::<StoredEnsembleSubcommandProvenance>()?;
+    tracer.trace_simple_type::<StoredEnsembleTable>()?;
     tracer.trace_simple_type::<StoredTokenType>()?;
     tracer.trace_simple_type::<StoredDefinedSymbolKind>()?;
     tracer.trace_simple_type::<StoredFactoryWord>()?;

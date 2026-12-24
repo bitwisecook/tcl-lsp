@@ -164,7 +164,9 @@ when:
   goes ahead. Patterns from every `namespace export` command in force
   count, so a later `namespace export j*` also makes `job` safe, and a
   `-clear` drops every pattern before it. A literal `namespace export work` is
-  rewritten with the proc;
+  rewritten with the proc. The calls and the patterns are read from every
+  file of the workspace, so the rename is refused when only another file
+  calls `tool work`, and the error names that file;
 - for a namespace variable: the new name would **collide** with a cell that
   already exists, a file in that namespace **computes a variable name**
   (`set $n 1`, `variable $n`, or the cell an `upvar #0 $n local` links) that

@@ -7353,6 +7353,7 @@ fn command_diagnostic_consumers(
         .collect();
     index
         .invocations()
+        .filter(|invocation| invocation.dispatch_heads.is_empty())
         .filter(|invocation| {
             tails.contains(invocation.name.trim_start_matches("::"))
                 || invocation
@@ -14624,7 +14625,9 @@ impl Backend {
         // below).  Without this gate, an argument word that happens to
         // collide with a sibling proc/class name produces a
         // false-positive go-to-definition jump.
-        let on_command_head = position_is_command_head(&doc.text, pos, &analysis, &doc.line_index);
+        // The subcommand of an ensemble of another document is a command too.
+        let on_command_head = position_is_command_head(&doc.text, pos, &analysis, &doc.line_index)
+            || open_dispatch_at(&analysis, offset_at(&doc.text, pos)).is_some();
         // A namespace-name argument is answered here, in full, and never
         // reaches the tiers below.  Two reasons: the position is
         // *definitive* (a proc or class of the same
@@ -15042,6 +15045,10 @@ impl Backend {
         pos: Position,
         analysis: &AnalysisResult,
     ) -> jsonrpc::Result<Vec<Location>> {
+        // A library proc spelled like the subcommand is not what it runs.
+        if open_dispatch_at(analysis, offset_at(source, pos)).is_some() {
+            return Ok(Vec::new());
+        }
         let Some((word, namespace)) = core_definition::command_head_and_namespace_at(
             source,
             analysis,
@@ -15819,7 +15826,24 @@ impl Backend {
             .iter()
             .find(|i| covers(i.range))
         else {
-            return Vec::new();
+            let Some(open) = open_dispatch_at(analysis, offset_u32) else {
+                return Vec::new();
+            };
+            let at = open.range.start();
+            let index = self.workspace_index.read().await;
+            return index
+                .resolve_ensemble_dispatch(
+                    &open.heads,
+                    &open.subcommand,
+                    core_workspace_index::CallSite {
+                        uri: uri.as_str(),
+                        at,
+                        enclosing_body: analysis.innermost_definition_body_span(at),
+                    },
+                )
+                .map(|target| index.resolve_command_target(&target))
+                .into_iter()
+                .collect();
         };
         {
             let index = self.workspace_index.read().await;
@@ -15889,7 +15913,7 @@ impl Backend {
         {
             return indexed;
         }
-        let Some((word, namespace)) = core_definition::command_head_and_namespace_at(
+        let Some((mut word, namespace)) = core_definition::command_head_and_namespace_at(
             source,
             analysis,
             pos.line,
@@ -15897,6 +15921,13 @@ impl Backend {
         ) else {
             return indexed;
         };
+        // A library file is found by the ensemble it creates, not by the
+        // subcommand under the cursor.
+        if let Some(open) = open_dispatch_at(analysis, offset_at(source, pos))
+            && let Some(head) = open.heads.last()
+        {
+            head.trim_start_matches("::").clone_into(&mut word);
+        }
         let _ = self
             .ensure_library_indexed(uri, analysis, offset_at(source, pos), &word, &namespace)
             .await;
@@ -18026,7 +18057,7 @@ impl Backend {
         pos: Position,
         new_name: &str,
         changes: &mut std::collections::HashMap<Uri, Vec<TextEdit>>,
-    ) -> bool {
+    ) -> Result<bool, core_rename_safety::RenameRefusal> {
         let prefer = self.default_package_prefer().await;
         let (rehoming_guard, symbols) = self
             .resolved_symbol_index_snapshot(uri, source, analysis, pos)
@@ -18037,8 +18068,9 @@ impl Backend {
             let navigation = package_navigation::Navigation::new(&index, &resolver, prefer);
             let origin = symbol_point(uri, source, analysis, pos);
             if symbols.iter().any(|q| index.rename_blocked(q)) {
-                return true;
+                return Ok(true);
             }
+            refuse_lost_ensemble_export(&index, &symbols, new_name)?;
             let mut intents: Vec<core_rename::WorkspaceTextEdit> = Vec::new();
             for qualified in &symbols {
                 let edits = core_rename::cross_document_symbol_edits(
@@ -18049,7 +18081,7 @@ impl Backend {
                 );
                 let Some(edits) = navigation.filter_rename(qualified, new_name, origin, edits)
                 else {
-                    return true;
+                    return Ok(true);
                 };
                 intents.extend(edits);
             }
@@ -18057,7 +18089,7 @@ impl Backend {
         };
         let library = self.autoloaded_library_uris.lock().await.clone();
         drop(rehoming_guard);
-        !self.merge_rename_intents(intents, changes, &library).await
+        Ok(!self.merge_rename_intents(intents, changes, &library).await)
     }
 
     /// Consumer-document rename: the cursor's command has no local
@@ -18076,7 +18108,7 @@ impl Backend {
         pos: Position,
         new_name: &str,
         changes: &mut std::collections::HashMap<Uri, Vec<TextEdit>>,
-    ) {
+    ) -> Result<(), core_rename_safety::RenameRefusal> {
         // The commit below would put a buffer that is kept out of the index
         // (an orphan or a view) back into it.
         if self
@@ -18086,14 +18118,14 @@ impl Backend {
             .get(uri)
             .is_some_and(DocumentState::outside_index)
         {
-            return;
+            return Ok(());
         }
         let prefer = self.default_package_prefer().await;
         let (rehoming_guard, symbols) = self
             .resolved_symbol_index_snapshot(uri, source, analysis, pos)
             .await;
         if symbols.is_empty() {
-            return;
+            return Ok(());
         }
         // The open document's own call sites are edited from the index here (its
         // in-document rename found nothing local to resolve against), and only
@@ -18113,6 +18145,7 @@ impl Backend {
             let index = self.workspace_index.read().await;
             let navigation = package_navigation::Navigation::new(&index, &resolver, prefer);
             let origin = symbol_point(uri, source, analysis, pos);
+            refuse_lost_ensemble_export(&index, &symbols, new_name)?;
             // Every identity of a multi-seeded declaration must accept the
             // rename (no collision, no unwritable indirect dispatch) — a
             // partial multi-symbol edit would leave the views inconsistent,
@@ -18122,12 +18155,12 @@ impl Backend {
                 let Some(symbol_intents) =
                     core_rename::workspace_symbol_rename_edits(qualified, new_name, &index)
                 else {
-                    return;
+                    return Ok(());
                 };
                 let Some(edits) =
                     navigation.filter_rename(qualified, new_name, origin, symbol_intents)
                 else {
-                    return;
+                    return Ok(());
                 };
                 intents.extend(edits);
             }
@@ -18136,6 +18169,7 @@ impl Backend {
         let library = self.autoloaded_library_uris.lock().await.clone();
         drop(rehoming_guard);
         let _ = self.merge_rename_intents(intents, changes, &library).await;
+        Ok(())
     }
 
     /// Extend `changes` with cross-document rename edits — or resolve
@@ -18157,11 +18191,11 @@ impl Backend {
         ctx: RenameContext<'_>,
         local_rejected: bool,
         changes: &mut std::collections::HashMap<Uri, Vec<TextEdit>>,
-    ) -> bool {
+    ) -> Result<bool, core_rename_safety::RenameRefusal> {
         let new_name_safe = core_rename::is_safe_symbol_name(ctx.new_name)
             && !core_rename::is_builtin_command_name(ctx.new_name, ctx.registry);
         if !new_name_safe {
-            return false;
+            return Ok(false);
         }
         if !local_rejected {
             return self
@@ -18183,8 +18217,8 @@ impl Backend {
             ctx.new_name,
             changes,
         )
-        .await;
-        false
+        .await?;
+        Ok(false)
     }
 
     /// Resolve each byte-span edit intent to an LSP range against its target
@@ -29210,6 +29244,7 @@ impl LanguageServer for Backend {
                 &mut changes,
             )
             .await
+            .map_err(|refusal| rename_refusal_error(&refusal))?
         {
             return Ok(None);
         }
@@ -29669,6 +29704,34 @@ fn lift_lsp_range(r: CoreLspRange) -> Range {
         },
     }
 }
+
+/// The ensemble call this document cannot settle whose subcommand is at
+/// `offset`.
+fn open_dispatch_at(
+    analysis: &AnalysisResult,
+    offset: u32,
+) -> Option<&tcl_compiler::signature_scan::types::OpenEnsembleDispatch> {
+    analysis
+        .open_ensemble_dispatches
+        .iter()
+        .find(|open| open.range.start() <= offset && offset < open.range.end())
+}
+
+/// Refuse a rename that would take a command out of an ensemble some document
+/// of the workspace calls it through.
+fn refuse_lost_ensemble_export(
+    index: &core_workspace_index::WorkspaceIndex,
+    symbols: &[String],
+    new_name: &str,
+) -> Result<(), core_rename_safety::RenameRefusal> {
+    symbols
+        .iter()
+        .find_map(|qualified| {
+            core_rename_safety::workspace_export_pattern_rename_refusal(index, qualified, new_name)
+        })
+        .map_or(Ok(()), Err)
+}
+
 /// Turn a rename safety refusal into the LSP error response the editor shows.
 ///
 /// A refusal is deliberately **not** a `null` result: `null` means "nothing to
@@ -49181,7 +49244,8 @@ proc p {} {
                 "ListToArray",
                 &mut changes,
             )
-            .await;
+            .await
+            .unwrap();
         let consumer_edits = changes.get(&consumer).cloned().unwrap_or_default();
         assert_eq!(
             consumer_edits.len(),
@@ -49292,7 +49356,8 @@ proc p {} {
                     "enable",
                     &mut changes,
                 )
-                .await;
+                .await
+                .unwrap();
             let consumer_edits = changes.get(&consumer).cloned().unwrap_or_default();
             assert_eq!(
                 consumer_edits.len(),
@@ -49396,7 +49461,8 @@ proc p {} {
                 "Rbc_Shiny",
                 &mut changes,
             )
-            .await;
+            .await
+            .unwrap();
         let lib_edits = changes.get(&lib_uri).cloned().unwrap_or_default();
         assert_eq!(
             lib_edits.len(),
@@ -49810,7 +49876,8 @@ proc p {} {
                 "assist",
                 &mut changes,
             )
-            .await;
+            .await
+            .unwrap();
         assert!(!blocked, "nothing blocks this rename");
         let a_edit_lines: std::collections::BTreeSet<u32> = changes
             .get(&a)

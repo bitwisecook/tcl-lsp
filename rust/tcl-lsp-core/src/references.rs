@@ -1174,9 +1174,8 @@ fn proc_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
 /// call site — the reference twin of `definition()`'s identical check.
 /// The actual per-call-site matching needs no new
 /// code: `proc_reference_spans` already matches on `resolved_qualified_name`
-/// (not `inv.name == def_name`), and `record_ensemble_subcommand_invocation`
-/// (analyser side) already carries the target's resolved name on every
-/// subcommand call site — so rename / call-hierarchy / code-lens reference
+/// (not `inv.name == def_name`), and `analyser::ensemble_dispatch` puts the
+/// target's resolved name on every subcommand call site — so rename / call-hierarchy / code-lens reference
 /// counts pick this up automatically too, no separate changes needed there.
 fn ensemble_subcommand_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
     let RefCtx {
@@ -6534,10 +6533,6 @@ mod tests {
     /// subcommand the way the ensemble does, so an **abbreviated** call site
     /// is a reference too. Oracle (tclsh 8.6.16 / 9.0.4): with `-map {foo
     /// ::e::Foo}` and the default `-prefixes 1`, `e fo` returns `foo: bar`.
-    ///
-    /// The abbreviated site sits inside a proc body so the deferred replay
-    /// path (`flush_pending_ensemble_subcommand_invocations`) resolves it,
-    /// not only the direct one.
     #[test]
     fn ensemble_abbreviated_dispatch_is_a_reference_to_the_target() {
         let src = "namespace eval ::e {\n    namespace ensemble create -map {\n        foo ::e::Foo\n    }\n}\nproc ::e::Foo {args} { return \"foo: $args\" }\nproc caller {} {\n    return [e fo bar]\n}\n";

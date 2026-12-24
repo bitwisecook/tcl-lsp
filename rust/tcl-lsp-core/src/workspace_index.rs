@@ -72,6 +72,7 @@
 //! on both interpreters) has no declaring row of its own, because its name is
 //! not written anywhere.
 
+mod ensembles;
 #[cfg(not(target_family = "wasm"))]
 pub mod persistence;
 #[cfg(not(target_family = "wasm"))]
@@ -91,8 +92,12 @@ use tcl_compiler::analyser::{
     AnalysisResult, ClassDef, MemberRetractionRecord, MemberSide, WorkspaceClassDefs,
 };
 use tcl_compiler::ir::MethodKind;
+use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
 use tcl_lexer::Span;
 use tcl_registry::definer::DeclaredMemberVisibility;
+
+use ensembles::EnsembleIndex;
+pub use ensembles::{ExportRenameBreak, WorkspaceEnsemble};
 
 /// The class-object side's member kind — [`MethodKind::ClassMethod`]'s
 /// spelling, which the analyser records on every class-side member and this
@@ -518,6 +523,11 @@ pub struct WorkspaceInvocation {
     /// either way.
     pub ensemble_dispatch:
         Option<tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance>,
+    /// Every name the head could mean when this site is the first argument of
+    /// a call its own document cannot explain, and empty otherwise. Such a
+    /// site is a call of whatever an ensemble of the workspace dispatches
+    /// [`Self::name`] to, and of nothing when there is no such ensemble.
+    pub dispatch_heads: Vec<String>,
     /// Span of the innermost proc/class **body** containing this call site,
     /// within [`Self::uri`]; `None` when the call sits at load level.
     ///
@@ -1060,6 +1070,8 @@ pub struct WorkspaceNamespaceExport {
     pub range: Span,
     /// `true` for a `namespace export -clear` tombstone.
     pub clears: bool,
+    /// Span of the innermost proc or class body containing the event.
+    pub enclosing_body: Option<Span>,
 }
 
 impl WorkspaceNamespaceExport {
@@ -1157,6 +1169,7 @@ struct DocumentRecords {
     command_links: Vec<WorkspaceCommandLink>,
     glob_imports: Vec<WorkspaceGlobImport>,
     namespace_exports: Vec<WorkspaceNamespaceExport>,
+    ensembles: Vec<WorkspaceEnsemble>,
     namespace_forgets: Vec<WorkspaceNamespaceForget>,
     command_deletions: Vec<WorkspaceCommandDeletion>,
     command_retirements: Vec<WorkspaceCommandRetirement>,
@@ -1313,6 +1326,7 @@ struct SettlementDependencies {
     command_links: Vec<WorkspaceCommandLink>,
     glob_imports: Vec<WorkspaceGlobImport>,
     namespace_exports: Vec<WorkspaceNamespaceExport>,
+    ensembles: Vec<WorkspaceEnsemble>,
     namespace_forgets: Vec<WorkspaceNamespaceForget>,
     command_deletions: Vec<WorkspaceCommandDeletion>,
     command_retirements: Vec<WorkspaceCommandRetirement>,
@@ -1347,6 +1361,7 @@ impl DocumentRecords {
             command_links: self.command_links.clone(),
             glob_imports: self.glob_imports.clone(),
             namespace_exports: self.namespace_exports.clone(),
+            ensembles: self.ensembles.clone(),
             namespace_forgets: self.namespace_forgets.clone(),
             command_deletions: self.command_deletions.clone(),
             command_retirements: self.command_retirements.clone(),
@@ -1382,6 +1397,7 @@ impl DocumentRecords {
             command_links,
             glob_imports,
             namespace_exports,
+            ensembles,
             namespace_forgets,
             command_deletions,
             command_retirements,
@@ -1405,6 +1421,7 @@ impl DocumentRecords {
         command_links.clear();
         glob_imports.clear();
         namespace_exports.clear();
+        ensembles.clear();
         namespace_forgets.clear();
         command_deletions.clear();
         command_retirements.clear();
@@ -1573,9 +1590,11 @@ impl DocumentRecords {
                 indirect: inv.indirect,
                 rename_safe: inv.rename_safe,
                 ensemble_dispatch: inv.ensemble_dispatch,
+                dispatch_heads: Vec::new(),
                 enclosing_body,
             });
         }
+        self.index_ensembles(uri, analysis);
         self.contributes_auto_path |= !analysis.auto_path_entries.is_empty();
         self.index_sources(uri, analysis);
         for pr in &analysis.package_requires {
@@ -1626,6 +1645,7 @@ impl DocumentRecords {
                 at: exp.range.start(),
                 range: exp.range,
                 clears: exp.clears,
+                enclosing_body: analysis.innermost_definition_body_span(exp.range.start()),
             });
         }
         self.index_import_lifecycle(uri, analysis);
@@ -3380,6 +3400,7 @@ impl WorkspaceIndex {
             command_links,
             glob_imports,
             namespace_exports,
+            ensembles,
             namespace_forgets,
             command_deletions,
             command_retirements,
@@ -3406,6 +3427,7 @@ impl WorkspaceIndex {
         current.command_links.extend(command_links);
         current.glob_imports.extend(glob_imports);
         current.namespace_exports.extend(namespace_exports);
+        current.ensembles.extend(ensembles);
         current.namespace_forgets.extend(namespace_forgets);
         current.command_deletions.extend(command_deletions);
         current.command_retirements.extend(command_retirements);
@@ -5260,6 +5282,7 @@ impl WorkspaceIndex {
             let defined = self.defined_command_names(follow_links);
             let links = follow_links.then(|| self.command_link_map());
             let wci = WildcardImportIndex::build(self);
+            let ensembles = EnsembleIndex::build(self);
             for slot in slots {
                 if let Some(previous) = state.by_document[slot].take() {
                     for (old_target, idx) in previous {
@@ -5276,7 +5299,7 @@ impl WorkspaceIndex {
                 let mut contribution = Vec::new();
                 for (idx, inv) in self.docs[slot].invocations.iter().enumerate() {
                     if let Some(resolved) =
-                        self.settle_invocation(inv, &defined, links.as_deref(), &wci)
+                        self.settle_invocation(inv, &defined, links.as_deref(), &wci, &ensembles)
                     {
                         state
                             .by_target
@@ -5310,7 +5333,20 @@ impl WorkspaceIndex {
         defined: &HashSet<String>,
         links: Option<&std::collections::HashMap<String, String>>,
         wci: &WildcardImportIndex<'_>,
+        ensembles: &EnsembleIndex<'_>,
     ) -> Option<String> {
+        if !inv.dispatch_heads.is_empty() {
+            let entry = ensembles.settle(inv)?;
+            // A `-map` key keeps its spelling when its target is renamed, so
+            // only the view references read may link the two.
+            if links.is_none() && entry.provenance == EnsembleSubcommandProvenance::Map {
+                return None;
+            }
+            let target = entry.target.trim_start_matches("::");
+            return Some(
+                links.map_or_else(|| target.to_owned(), |m| Self::follow_links(m, target)),
+            );
+        }
         let call = CallSite {
             uri: &inv.uri,
             at: inv.range.start(),
@@ -6628,11 +6664,9 @@ impl<'a> WildcardImportIndex<'a> {
 /// [`tcl_compiler::analyser::namespace_exports::ExportEvent`]s — the one place
 /// `WorkspaceNamespaceExport` is turned into one.
 ///
-/// No enclosing-body span: the index stores none per export row, so this
-/// tier ranks a `-clear` against a pattern by position alone. The
-/// same-document fold places each export in its proc body, so a top-level
-/// `-clear` written below a body does not revoke what the body exports; this
-/// tier still lets it.
+/// Each event keeps its enclosing body, so the fold orders it as the
+/// same-document one does: a top-level `-clear` written below a proc does not
+/// revoke what that proc's body exports.
 fn export_events<'e: 'p, 'p>(
     exports: impl Iterator<Item = &'e WorkspaceNamespaceExport>,
 ) -> impl Iterator<Item = ExportEvent<'e, RunPoint<'p>>> {
@@ -6642,7 +6676,7 @@ fn export_events<'e: 'p, 'p>(
         at: RunPoint {
             uri: e.uri.as_str(),
             at: e.at,
-            enclosing_body: None,
+            enclosing_body: e.enclosing_body,
         },
     })
 }

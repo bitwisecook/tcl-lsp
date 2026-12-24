@@ -2474,6 +2474,7 @@ impl Analyser {
                 existence_probe: false,
                 is_mathfunc_call: false,
                 ensemble_dispatch: None,
+                subcommand_word: None,
             });
         }
         self.result.command_invocations.extend(new_invocations);

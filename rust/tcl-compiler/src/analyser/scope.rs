@@ -1275,15 +1275,11 @@ impl Analyser {
         };
         for (idx, inv) in result.command_invocations.iter_mut().enumerate() {
             let implicit_path = implicit_paths.get(idx).copied().unwrap_or(&[]);
-            // Absolute names are exact — the sole candidate is the name itself.
-            // `None` means a background scan that skipped the scope walk; leave
-            // its (empty) candidate list untouched.
-            if inv.name.starts_with("::") {
-                inv.resolution_candidates = vec![inv.name.clone()];
-                inv.resolved_user_definition =
-                    known_ctx.user_definition_known(&inv.name, inv.range.start());
+            if settle_exact_name(inv, &known_ctx) {
                 continue;
             }
+            // `None` means a background scan that skipped the scope walk; leave
+            // its (empty) candidate list untouched.
             let Some(resolved) = inv.resolved_qualified_name.clone() else {
                 continue;
             };
@@ -1409,6 +1405,28 @@ impl Analyser {
         // constant map is last-write-wins across `if`/loop joins and discards
         // the defining literal's writable span, so it cannot answer here.
     }
+}
+
+/// Settle an invocation that needs no command resolution: an absolute name is
+/// its own sole candidate, and an ensemble dispatch reference already names its
+/// target. Returns whether `inv` is one of these.
+fn settle_exact_name<A>(
+    inv: &mut crate::signature_scan::types::SignatureCommandInvocation,
+    known_ctx: &KnownPredicateCtx<'_, A>,
+) -> bool {
+    if inv.ensemble_dispatch.is_some() {
+        if let Some(target) = inv.resolved_qualified_name.clone() {
+            settle_prebuilt_candidates(inv, target, known_ctx);
+        }
+        return true;
+    }
+    if inv.name.starts_with("::") {
+        inv.resolution_candidates = vec![inv.name.clone()];
+        inv.resolved_user_definition =
+            known_ctx.user_definition_known(&inv.name, inv.range.start());
+        return true;
+    }
+    false
 }
 
 /// Settle an invocation whose candidate list was built at **walk** time

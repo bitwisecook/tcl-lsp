@@ -183,37 +183,6 @@ pub(super) struct PendingInstanceClassSite {
     pub target_name: String,
 }
 
-/// One `<ensemble> <subcommand> …` call site the shell pass could not
-/// resolve yet, held until every deferred proc/method
-/// body has been walked.
-///
-/// The whole-file DFS walks a proc body at its *definition* point, so a
-/// `namespace ensemble create -map` written inside `proc ::app::widget::Setup`
-/// is on the books long before a top-level `::app::widget show` further down
-/// the file. The per-item shell pass defers that body, so the identical call
-/// site is walked while `ensemble_subcommand_targets` is still empty and the
-/// subcommand reference is silently never recorded — go-to-definition
-/// (an on-demand lookup against the *finished* analysis) answered, but
-/// find-references / rename / code-lens / call-hierarchy (which enumerate
-/// recorded invocations) could not. Deferring the miss and replaying it in
-/// [`Analyser::flush_pending_ensemble_subcommand_invocations`] restores the
-/// whole-file result exactly.
-#[derive(Debug, Clone, PartialEq)]
-pub(super) struct PendingEnsembleSubcommand {
-    /// The ensemble's own resolved command name — the
-    /// [`super::types::AnalysisResult::ensemble_subcommand_targets`] key the
-    /// walk would have looked up, computed exactly as the immediate path
-    /// computes it so the replay cannot resolve differently.
-    pub ensemble: String,
-    /// The static subcommand word.
-    pub sub: String,
-    /// The subcommand word's span — the reference this records.
-    pub span: Span,
-    /// Arguments *after* the consumed subcommand word (`None` when any is
-    /// `{*}`-expanded), the same convention the immediate path uses.
-    pub argc: Option<usize>,
-}
-
 #[derive(Debug, Clone, Default)]
 pub(super) struct LoadTimeEnsembleMap {
     /// Keys proved by the last map write. `None` means no reachable map write.
@@ -1117,32 +1086,6 @@ pub struct Analyser {
     /// their tail names become valid commands.
     pub ensemble_namespaces: HashSet<String>,
 
-    /// Source offset of the **latest** `namespace ensemble` list token that
-    /// (re)filed each [`super::types::AnalysisResult::ensemble_subcommand_targets`]
-    /// key.  Analyser-side book-keeping for the per-item path only: the
-    /// snapshot attached to a deferred body includes an ensemble exactly
-    /// when its recording precedes the body in source order — the same
-    /// visibility the whole-file DFS gives a body walked at its definition
-    /// point.  Never merged into the result.
-    pub(super) ensemble_record_offsets: HashMap<String, u32>,
-    /// `(namespace, ensemble key)` for every ensemble created **without**
-    /// `-map` / `-subcommands`, whose subcommands are therefore the
-    /// namespace's exported commands (#2611).  Re-derived into
-    /// [`super::types::AnalysisResult::ensemble_subcommand_targets`] whenever
-    /// the namespace gains a proc or an export pattern — see
-    /// `ensemble_exports.rs`.  Never merged into the result.
-    pub(super) export_ensembles: Vec<(String, String)>,
-    /// Start offsets of the literal `namespace export` words already recorded
-    /// as references by `ensemble_exports.rs`, so a later refresh of the same
-    /// namespace does not record one twice.
-    pub(super) export_word_references: HashSet<u32>,
-    /// `<ensemble> <subcommand> …` call sites the **shell pass** met before
-    /// the ensemble that maps them was known, replayed against the finished
-    /// map by [`Self::flush_pending_ensemble_subcommand_invocations`].
-    /// Only the shell pass fills this: the whole-file
-    /// DFS and the isolated body pass both resolve at walk time against a
-    /// map that already holds everything their own walk order could see.
-    pub(super) pending_ensemble_subcommands: Vec<PendingEnsembleSubcommand>,
     /// `namespace ensemble create|configure ... -map {sub target ...}`
     /// subcommand-to-target maps, keyed by the ensemble's own qualified
     /// command name (`-command NAME`, or the enclosing namespace's own
@@ -2078,10 +2021,6 @@ impl Analyser {
             ensemble_namespaces: HashSet::new(),
             ensemble_command_maps: HashMap::new(),
             load_time_ensemble_maps: HashMap::new(),
-            ensemble_record_offsets: HashMap::new(),
-            export_ensembles: Vec::new(),
-            export_word_references: HashSet::new(),
-            pending_ensemble_subcommands: Vec::new(),
             objdefined_vars: HashSet::new(),
             objdefine_bindings: HashMap::new(),
             objdefine_abort_candidates: Vec::new(),
@@ -3781,18 +3720,16 @@ impl Analyser {
     }
 
     fn finalise_index_records(&mut self) {
-        // Replay the `<ensemble> <subcommand>` call sites the shell pass met
-        // before the deferred body that declares the ensemble was walked
-        // — before `finalise_invocation_resolutions`, so
-        // the replayed invocations go through exactly the same settlement
-        // the walk-time ones do. A no-op on every other entry point.
-        self.flush_pending_ensemble_subcommand_invocations();
+        // Before `finalise_invocation_resolutions`, which settles the
+        // references this records like any other.
+        self.settle_ensemble_dispatches();
         // Settle every invocation's `resolved_qualified_name` with Tcl's
         // existence-checked two-step rule now that the walk has recorded
         // every definition in the file (a local candidate defined later in
         // the file still wins; an absent one falls back to global).
         self.retire_destroyed_objects();
         self.finalise_invocation_resolutions();
+        self.publish_open_ensemble_dispatches();
         self.publish_load_level_destructions();
         // Attach every namespace-qualified occurrence to the cell it names,
         // now that the whole file's `namespace eval` bodies have been walked
