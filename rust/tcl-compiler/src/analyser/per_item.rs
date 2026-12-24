@@ -1070,6 +1070,9 @@ impl Analyser {
             self.record_qualified_instance_command(binding);
         }
         self.result
+            .created_command_sites
+            .extend(r.created_command_sites);
+        self.result
             .ambiguous_instance_names
             .extend(r.ambiguous_instance_names);
         self.result.diagnostics.extend(r.diagnostics);
@@ -1879,6 +1882,10 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     for binding in &mut r.instance_command_bindings {
         binding.creation_offset += d;
     }
+    r.created_command_sites = std::mem::take(&mut r.created_command_sites)
+        .into_iter()
+        .map(|(name, offset)| (name, offset + d))
+        .collect();
     for offset in r.command_replacements.values_mut().flatten() {
         *offset += d;
     }
@@ -2161,6 +2168,13 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
         fix(&mut binding.qualified_name);
         fix(&mut binding.class_q);
     }
+    r.created_command_sites = std::mem::take(&mut r.created_command_sites)
+        .into_iter()
+        .map(|(mut name, offset)| {
+            fix(&mut name);
+            (name, offset)
+        })
+        .collect();
     fix_string_set(&mut r.ambiguous_instance_names, fix);
     fix_string_keys(&mut r.object_methods, fix);
 }

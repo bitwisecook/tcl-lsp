@@ -404,6 +404,11 @@ impl CommandBindingRealm {
         (!seen.is_empty()).then_some(BodyIdentities(seen))
     }
 
+    /// Every namespace the document deletes, with the offset of the deletion.
+    pub(crate) fn deleted_namespaces(&self) -> &[(String, u32)] {
+        &self.namespace_deletions
+    }
+
     /// Deletion offsets for the namespace, optionally delayed until active
     /// frames unwind. Includes deletions of ancestor namespaces.
     pub(crate) fn namespace_teardowns<'a>(
@@ -1100,7 +1105,8 @@ pub(crate) fn document_realm_bindings_from_segments(
     Scan::document(source, segments, config, registry)
 }
 
-fn namespace_tree_contains(root: &str, namespace: &str) -> bool {
+/// Whether `namespace` is `root` or lies below it, both qualified.
+pub fn namespace_tree_contains(root: &str, namespace: &str) -> bool {
     namespace == root
         || namespace
             .strip_prefix(root)

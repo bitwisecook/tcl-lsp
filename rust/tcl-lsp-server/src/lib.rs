@@ -15723,6 +15723,9 @@ impl Backend {
         let covers =
             |sp: tcl_lexer::Span| (sp.start() as usize) <= offset && offset < (sp.end() as usize);
         let offset_u32 = u32::try_from(offset).unwrap_or(u32::MAX);
+        if core_definition::call_decided_here(analysis, offset_u32) {
+            return Vec::new();
+        }
 
         // A declaration in a *sourced* document resolves standalone to its
         // global-rooted name; the index holds one source-site re-homed twin

@@ -6320,7 +6320,7 @@ impl Analyser {
         // …`, `interp create NAME`).  Registry data only, so it is recorded
         // eagerly (like the factory binding below) and works inside an
         // isolated proc body too.
-        self.record_registry_defined_command(cmd_name, args);
+        self.record_registry_defined_command(cmd_name, args, creation_ns, site_offset);
         // Registry object-factories (`struct::graph g` naming form, `set g
         // [struct::graph …]` return form) resolve from the registry alone — no
         // `all_classes` — so bind them IMMEDIATELY, even inside an isolated proc
@@ -6412,9 +6412,8 @@ impl Analyser {
             // The class identity is unknown, so no
             // `instance_classes` entry (that would enable W308 method
             // validation we can't perform).
-            self.result
-                .created_instance_commands
-                .insert(name.to_owned());
+            let name = name.to_owned();
+            self.record_created_command(&name, creation_ns, site_offset);
         }
     }
 
@@ -6450,7 +6449,7 @@ impl Analyser {
             {
                 let class = spec.object_class.map_or(cmd_name, |class| class.class_name);
                 self.bind_registry_instance_class(name.clone(), class.to_owned());
-                self.result.created_instance_commands.insert(name.clone());
+                self.record_created_command(name, creation_ns, site_offset);
                 return true;
             }
             if let Some((word, arguments)) = args.split_first()
@@ -6626,7 +6625,13 @@ impl Analyser {
     /// still starts with `-` after the option-word skip is an undeclared or
     /// ambiguous flag, never a name — a missing name is auto-generated at run
     /// time and needs no recording.
-    fn record_registry_defined_command(&mut self, cmd_name: &str, args: &[String]) {
+    fn record_registry_defined_command(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        creation_ns: &str,
+        site_offset: u32,
+    ) {
         let Some(reg) = self.registry.as_deref() else {
             return;
         };
@@ -6687,7 +6692,17 @@ impl Analyser {
         if (!options_ended && name.starts_with('-')) || !is_plain_created_name(name) {
             return;
         }
-        self.result.created_instance_commands.insert(name.clone());
+        self.record_created_command(name, creation_ns, site_offset);
+    }
+
+    /// Record a created command that has no user class.
+    fn record_created_command(&mut self, name: &str, creation_ns: &str, site_offset: u32) {
+        self.result
+            .created_instance_commands
+            .insert(name.to_owned());
+        self.result
+            .created_command_sites
+            .insert((crate::naming::qualify(creation_ns, name), site_offset));
     }
 
     /// Collision-safe `instance_classes` insertion for the two *registry*

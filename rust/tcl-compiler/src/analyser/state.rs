@@ -3542,6 +3542,13 @@ impl Analyser {
                 (!offsets.is_empty()).then_some((name, offsets))
             })
             .collect();
+        self.result.deleted_namespaces = self
+            .head_identities
+            .deleted_namespaces()
+            .iter()
+            .filter(|&&(_, off)| !self.result.offset_is_inside_any_definition_body(off))
+            .cloned()
+            .collect();
     }
 
     /// Record the packages a declared edge says the document's own `package

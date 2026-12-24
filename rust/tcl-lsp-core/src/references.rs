@@ -178,9 +178,11 @@ pub(crate) fn proc_reference_spans(
     proc_def: &tcl_compiler::analyser::ProcDef,
 ) -> Vec<tcl_lexer::Span> {
     let indirect = indirect_names_reaching(analysis, &proc_def.qualified_name);
+    let retired = crate::definition::retired_call_sites(analysis);
     analysis
         .command_invocations
         .iter()
+        .filter(|inv| !retired.contains(&inv.range.start()))
         .filter(|inv| {
             (invocation_references_proc(analysis, inv, qname, proc_def)
                 && !forced_shadow_takes_the_call(
@@ -319,15 +321,22 @@ fn invocation_references_via_indirection(
         .map(String::as_str)
         .chain(std::iter::once(inv.name.as_str()));
     candidates.into_iter().any(|cand| {
-        indirect
-            .get(&tcl_syntax::naming::normalise_qualified_name(cand))
-            .is_some_and(|reaching| {
-                tcl_compiler::analyser::indirection::in_effect(
+        let key = tcl_syntax::naming::normalise_qualified_name(cand);
+        indirect.get(&key).is_some_and(|reaching| {
+            tcl_compiler::analyser::indirection::in_effect(analysis, reaching.established, call_off)
+                && captures_target(reaching)
+                && !crate::definition::held_ahead_of(
                     analysis,
-                    reaching.established,
+                    &crate::definition::namespace_context_at(
+                        &analysis.global_scope,
+                        call_off,
+                        &analysis.namespace_overrides,
+                    ),
+                    &inv.name,
+                    &key,
                     call_off,
-                ) && captures_target(reaching)
-            })
+                )
+        })
     })
 }
 
@@ -1058,9 +1067,11 @@ pub(crate) fn class_reference_spans(
     class_def: &tcl_compiler::analyser::ClassDef,
 ) -> Vec<tcl_lexer::Span> {
     let indirect = indirect_names_reaching(analysis, &class_def.qualified_name);
+    let retired = crate::definition::retired_call_sites(analysis);
     analysis
         .command_invocations
         .iter()
+        .filter(|inv| !retired.contains(&inv.range.start()))
         .filter(|inv| {
             (invocation_references_class(analysis, inv, qname, class_def)
                 && !forced_shadow_takes_the_call(
