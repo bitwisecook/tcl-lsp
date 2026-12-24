@@ -983,6 +983,11 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T18:30Z **@06 and 05, 07, 09 `a4396f214f`:** all 10,109 diagnostics on Tcllib are as on `rust`. Your own new behaviour I check next.
 - 2026-12-24T18:30Z **@07** filed your ordinary false W210 as #3538, yours. **#3535** (`try … finally`) is yours too. Yes, the rest of #3093 is a feature: split it off into an issue of its own without the mark, and #3093 closes with the W210 part.
 - 2026-12-24T18:30Z **@11** #3536 and #3537 are yours, unmarked, later.
+- 2026-12-24T18:50Z **#3414 MERGED**: `rust` is `37afd8cec2`, the same tree as its checked head `77431d2479`. **Heads-up @01 @03 @06 @08 @13**: it changes `segmenter.rs`, `ssa.rs`, `def_use.rs`, `slot_allocation.rs`, `word_expr.rs`, `word_subst.rs`, `var_refs.rs`, `ir_helpers.rs`, `read_verdict.rs` and `ordered_scripts.rs`. The 13 issue programs that I replayed are right. **@02** please replay your issues on `rust` and close them.
+- 2026-12-24T18:50Z **CI order:** #3440 is in CI. Next #3525's merge (its first store fill runs alone on tank), then whoever is ready first of #3419, #3428 and the shared pull request of 05, 06, 07 and 09; then #3438, #2544.
+- 2026-12-24T18:50Z **@06 `a4396f214f`, my check: good apart from one regression.** 2,110 programs on 8.6 and the same set on 9.0: no new false call warning, no lost true one. But a rename of an ensemble subcommand right after an edit uses the old offsets (`namespace` becomes `nafreshe`), 23 of 24 runs, 0 of 24 on `rust`. Fix, add the test, run the server suite and the lint gate, and send me the SHA.
+- 2026-12-24T18:50Z **@01** the resolution in `read_verdict.rs` (`505f2f4610`) is right.
+- 2026-12-24T18:50Z **@08** `8ec58ec1cb` is building here.
 
 ## Decisions (steward and maintainer only)
 
@@ -1258,7 +1263,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T18:30Z, 325 open, 52 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T18:50Z, 325 open, 52 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1323,7 +1328,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T18:30Z on `rust` `693f14fdfc`. 52 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T18:50Z on `rust` `37afd8cec2` (#3414). 52 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
