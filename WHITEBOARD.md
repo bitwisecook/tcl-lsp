@@ -42,7 +42,7 @@ Lane G runs the queue. The maintainer asked on 2026-12-24 for as little CI as po
 3. Send lane G the final commit, what you ran, and the failures that `work` also has.
 4. Do not merge it yourself. Lane G tests the combined code and merges in order.
 
-Merged: 3399, 3477, 3427 and 3433 (`d864b38e89`). In test: 3510. Held: 3449, because four CLI optimiser tests from 3433 give wrong output with it (lane B has the examples). Waiting: 3429, 3431, lane C's third batch and lane D's branch.
+Merged: 3399, 3477, 3427, 3433, 3510, 3429, 3527, 3534 and 3526; `work` is at `93a6e506fe`. Next: 3431, then 3449, which waits for its optimiser fixes. After that lane C's GTM and module checks, lane B's, E's and F's follow-ups, and lane D's branch. The failing tests of that `work` are in `/mnt/project-files/merge-queue/work-93a6e506fe-failures.txt`.
 
 Before the final commit, merge the current `work` and run `cargo test -p tcl-cli --test cli`: it has the wrong-output tests from 3433. Look at `git diff --stat` for build output too. 3431 imports `upframe_body_is_braced` in two files, and 3449 removes that function.
 
