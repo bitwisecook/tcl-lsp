@@ -58,6 +58,10 @@ env:
 permissions:
   contents: read
 
+# Pull requests test on ubuntu-24.04 while hosted ubuntu-26.04 machines are
+# scarce. Pushes to `rust`, tags and dispatched runs stay on ubuntu-26.04, so
+# the merged tree and every release build keep their image.
+
 jobs:
   # Preflight facts.  Every expensive job step-skips on these outputs; the jobs
   # themselves always run and report success, so required status checks and the
@@ -407,7 +411,7 @@ jobs:
     # must report a real result for every graph shape; only its unchanged,
     # pre-release, and already-green work is step-gated below.
     needs: [channel]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -452,7 +456,7 @@ jobs:
   pr-gate:
     if: ${{ always() }}
     needs: [channel, rust-check, spectcl-compat, web-frontends]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     steps:
       - name: Propagate prerequisite gate failures
         env:
@@ -486,7 +490,7 @@ jobs:
   # not a speed win, so left alone.
   build-tcl-lsp-server:
     needs: [channel]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     env:
       # This build exists only so test-ext can RUN the server; skip it when
       # test-ext's own run step will skip (nothing extension-facing changed,
@@ -595,7 +599,7 @@ jobs:
           - { index: 1, id: one }
           - { index: 2, id: two }
           - { index: 3, id: three }
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     env:
       # Keep in sync with build-tcl-lsp-server's RUN_EXT — this job consumes
       # the artifact that job only uploads under the same condition.
@@ -791,7 +795,7 @@ jobs:
     # nothing extension-facing changed (`ext_changed`), while the job still
     # reports success so the release graph and required checks stay unbroken.
     needs: [channel, build-tcl-lsp-server]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     env:
       # Keep in sync with build-tcl-lsp-server's RUN_EXT — this job consumes
       # the artifact that job only uploads under the same condition.
@@ -972,7 +976,7 @@ jobs:
   test-ext:
     if: ${{ always() }}
     needs: [channel, test-ext-partition, test-ext-multi-folder]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     env:
       RUN_EXT: ${{ (needs.channel.outputs.ext_changed == 'true' || startsWith(github.ref, 'refs/tags/')) && needs.channel.outputs.already_green != 'true' && needs.channel.outputs.prerelease != 'true' }}
     steps:
@@ -1021,7 +1025,7 @@ jobs:
   # release `needs:` graph stays intact.
   test-ext-web:
     needs: [channel]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     env:
       RUN_EXT_WEB: ${{ (needs.channel.outputs.ext_changed == 'true' || needs.channel.outputs.lsp_wasm_changed == 'true' || startsWith(github.ref, 'refs/tags/')) && needs.channel.outputs.already_green != 'true' && needs.channel.outputs.prerelease != 'true' }}
     steps:
@@ -1279,7 +1283,7 @@ jobs:
           - shard: "5/5"
             id: "5-5"
             tank_capable: false
-    runs-on: ${{ matrix.tank_capable && needs.channel.outputs.rust_tests_runner == 'tank' && !(github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.login == 'dependabot[bot]' || needs.channel.outputs.runner_policy_changed == 'true')) && 'tank' || 'ubuntu-26.04' }}
+    runs-on: ${{ matrix.tank_capable && needs.channel.outputs.rust_tests_runner == 'tank' && !(github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.login == 'dependabot[bot]' || needs.channel.outputs.runner_policy_changed == 'true')) && 'tank' || github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     # The action starts the sccache server during setup, so the backend must be
     # configured at job scope rather than only on the later Cargo steps.
     # Self-hosted Tank has several runner registrations on one host. Their
@@ -1549,7 +1553,7 @@ jobs:
     # its work instead (see the shard matrix's note).
     if: ${{ needs.channel.outputs.rust_tests_changed == 'true' }}
     needs: [channel]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1581,7 +1585,7 @@ jobs:
   rust-tests:
     if: ${{ always() }}
     needs: [channel, rust-tests-shard, rust-tests-doctest]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     steps:
       - name: Require all Rust test shards
         env:
@@ -1642,7 +1646,7 @@ jobs:
   # runs the 15+3+4+2 internal cases plus the one real-C-Tcl parse case.
   spectcl-compat:
     needs: [channel]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     env:
       SCCACHE_GHA_ENABLED: "true"
     steps:
@@ -1664,7 +1668,7 @@ jobs:
           tcl_reference_load_toolchains "$PWD"
           patchlevel="$(tcl_reference_patchlevel 9.0)"
           echo "path=tmp/tcl${patchlevel}" >> "$GITHUB_OUTPUT"
-          echo "key=spectcl-tcl90-ubuntu-26.04-x64-${{ hashFiles('rust/tcl-dialect/data/reference-toolchains.tsv', '.claude/skills/fetch-tcl-source/fetch_tcl_source.sh', 'scripts/dev/ensure-test-deps.sh', 'scripts/dev/tcl-reference-toolchains.sh') }}" >> "$GITHUB_OUTPUT"
+          echo "key=spectcl-tcl90-${ImageOS:?}-x64-${{ hashFiles('rust/tcl-dialect/data/reference-toolchains.tsv', '.claude/skills/fetch-tcl-source/fetch_tcl_source.sh', 'scripts/dev/ensure-test-deps.sh', 'scripts/dev/tcl-reference-toolchains.sh') }}" >> "$GITHUB_OUTPUT"
 
       # The static Tcl shell is only about 23 MB with its source tree, but a
       # cold runner otherwise fetches, configures and builds it on every gate.
@@ -1736,7 +1740,7 @@ jobs:
     # sent there execute serially; measured, moving this job as well pushed the
     # critical path from 239s to 253s. See `rust-tests-shard` for the full reasoning.
     needs: [channel]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1811,7 +1815,7 @@ jobs:
   # per the redundancy contract in AGENTS.md.
   runtime-rust-tests:
     needs: [channel]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1882,7 +1886,7 @@ jobs:
   wasm-real-link:
     # Deliberately hosted -- see `rust-tests-heavy`.
     needs: [channel]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1999,7 +2003,7 @@ jobs:
   # Pages deployment.
   lsp-server-wasm:
     needs: [channel]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     env:
       # Keep the expensive release/LTO link targeted to the browser server's
       # local dependency closure.  An ambiguous path classification is true;
@@ -2075,7 +2079,7 @@ jobs:
   # transient wasmtime 404 still cannot fail a tag build.
   lsp-server-wasi:
     needs: [channel]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     env:
       # Same gate as `lsp-server-wasm`: keep the expensive release/LTO link
       # targeted to the dependency closure the two transports share.  An
@@ -2171,7 +2175,7 @@ jobs:
     # provides three independently reported, deterministic partitions.
     if: ${{ always() }}
     needs: [channel, lsp-e2e-archive, lsp-e2e-partition]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     steps:
       - name: Require all lsp-e2e partitions
         env:
@@ -2233,7 +2237,7 @@ jobs:
     name: lsp-e2e archive
     if: ${{ always() }}
     needs: [channel]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     env:
       RUSTC_WRAPPER: sccache
       SCCACHE_GHA_ENABLED: "true"
@@ -2398,7 +2402,7 @@ jobs:
     # Deliberately hosted -- see `rust-tests-heavy`.
     # Matrix contexts are not individually required; the aggregate above is.
     needs: [channel, lsp-e2e-archive]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     steps:
       - name: Prepare result metadata directory
         if: needs.channel.result == 'success' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.lsp_e2e_changed == 'true' && needs.channel.outputs.already_green != 'true'
@@ -2574,7 +2578,7 @@ jobs:
   # tree, so "this SHA already passed" does not carry the audit's verdict
   # forward the way it carries a test verdict.  It costs under a minute.
   cargo-deny:
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -2606,7 +2610,7 @@ jobs:
   # cannot change a gate's verdict between a local run and CI.
   python:
     needs: [channel]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     env:
       # Only 30 .py files exist in the repo (the product is the Rust
       # workspace); a pure-Rust PR shouldn't pay for ruff + two type checkers
@@ -2703,7 +2707,7 @@ jobs:
   # release prerequisite as well as a PR gate.
   web-frontends:
     needs: [channel]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}
     env:
       # Steps skip, the job still reports success — see the channel job header.
       RUN_WEB_FRONTENDS: ${{ (needs.channel.outputs.web_frontends_changed == 'true' || startsWith(github.ref, 'refs/tags/')) && needs.channel.outputs.already_green != 'true' }}

@@ -315,7 +315,7 @@ END {
     doctest = step(doctest_job, "name", "cargo test --doc")
     need(doctest >= 0, "doctests must run in their own job")
     need(values[doctest_job ".if"] == values[shard_job ".if"], "doctests must retain the shard matrix unchanged/exact-green job skips")
-    need(values[doctest_job ".runs-on"] == "ubuntu-26.04", "doctests must run concurrently on hosted capacity")
+    need(values[doctest_job ".runs-on"] == "${{ github.event_name == '\''pull_request'\'' && '\''ubuntu-24.04'\'' || '\''ubuntu-26.04'\'' }}", "doctests must run concurrently on hosted capacity")
     need(values[doctest_job ".needs"] == "[channel]", "doctests must be independently concurrent with shards")
     need(values[doctest_job ".steps." doctest ".if"] == changed " && needs.channel.outputs.docs_only != '\''true'\'' && needs.channel.outputs.already_green != '\''true'\''", "doctests must retain exact changed-path and exact-green skip semantics")
     contains(doctest_job ".steps." doctest ".run", "cargo test --workspace --all-features --doc --no-fail-fast", "doctests must retain whole-workspace coverage")

@@ -295,7 +295,7 @@ doctest_job=$(awk '
 ' "$WORKFLOW")
 [ -n "$doctest_job" ] || fail "ci.yml must define rust-tests-doctest"
 case "$doctest_job" in
-    *"if: \${{ needs.channel.outputs.rust_tests_changed == 'true' }}"*'needs: [channel]'*'runs-on: ubuntu-26.04'*"if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.already_green != 'true'"*'cargo test --workspace --all-features --doc --no-fail-fast'*) ;;
+    *"if: \${{ needs.channel.outputs.rust_tests_changed == 'true' }}"*'needs: [channel]'*"runs-on: \${{ github.event_name == 'pull_request' && 'ubuntu-24.04' || 'ubuntu-26.04' }}"*"if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.already_green != 'true'"*'cargo test --workspace --all-features --doc --no-fail-fast'*) ;;
     *) fail "doctests must be independently hosted and retain changed-path/exact-green step gates" ;;
 esac
 
