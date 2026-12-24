@@ -960,7 +960,6 @@ fn w140_requires_earlier_delete_targets_to_complete_2911() {
 #[test]
 fn w140_follows_a_deletion_in_a_called_procedure_2911() {
     for (source, expected) in [
-        // delete-call
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -968,7 +967,6 @@ fn w140_follows_a_deletion_in_a_called_procedure_2911() {
              puts [interp eval child {set x 1}]\n",
             &[4][..],
         ),
-        // delete-call-subst
         (
             "interp create child\n\
              proc Remove {} {set i [interp delete child]}\n\
@@ -976,7 +974,6 @@ fn w140_follows_a_deletion_in_a_called_procedure_2911() {
              puts [interp eval child {set x 1}]\n",
             &[4],
         ),
-        // call-in-set
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -984,7 +981,6 @@ fn w140_follows_a_deletion_in_a_called_procedure_2911() {
              puts [interp eval child {set x 1}]\n",
             &[4],
         ),
-        // two-level
         (
             "interp create child\n\
              proc A {} {interp delete child}\n\
@@ -993,7 +989,6 @@ fn w140_follows_a_deletion_in_a_called_procedure_2911() {
              puts [interp eval child {set x 1}]\n",
             &[5],
         ),
-        // guard-callee
         (
             "interp create child\n\
              proc g {} {return ok}\n\
@@ -1002,7 +997,6 @@ fn w140_follows_a_deletion_in_a_called_procedure_2911() {
              puts [interp eval child {set x 1}]\n",
             &[5],
         ),
-        // new-before
         (
             "proc New {} {interp create child}\n\
              proc Remove {} {interp delete child}\n\
@@ -1011,14 +1005,12 @@ fn w140_follows_a_deletion_in_a_called_procedure_2911() {
              puts [interp eval child {set x 1}]\n",
             &[5],
         ),
-        // reset-reverse
         (
             "proc Cycle {} {interp create child; interp delete child}\n\
              Cycle\n\
              puts [interp eval child {set x 1}]\n",
             &[3],
         ),
-        // ns-proc
         (
             "interp create child\n\
              namespace eval app {proc Remove {} {interp delete child}}\n\
@@ -1026,7 +1018,6 @@ fn w140_follows_a_deletion_in_a_called_procedure_2911() {
              puts [interp eval child {set x 1}]\n",
             &[4],
         ),
-        // ns-eval-site
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1034,7 +1025,6 @@ fn w140_follows_a_deletion_in_a_called_procedure_2911() {
              namespace eval app {puts [interp eval child {set x 1}]}\n",
             &[4],
         ),
-        // parent-delete
         (
             "interp create p\n\
              interp create {p c}\n\
@@ -1043,7 +1033,6 @@ fn w140_follows_a_deletion_in_a_called_procedure_2911() {
              puts [interp eval {p c} {set x 1}]\n",
             &[5],
         ),
-        // protected-body
         (
             "interp create child\n\
              proc Remove {} {catch {interp delete child}}\n\
@@ -1051,7 +1040,6 @@ fn w140_follows_a_deletion_in_a_called_procedure_2911() {
              puts [interp eval child {set x 1}]\n",
             &[4],
         ),
-        // loop-child-script
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1059,7 +1047,6 @@ fn w140_follows_a_deletion_in_a_called_procedure_2911() {
              foreach i {1 2} {puts [interp eval child {foo $i}]}\n",
             &[4],
         ),
-        // cond-proc-def
         (
             "interp create child\n\
              if 1 {proc Remove {} {interp delete child}}\n\
@@ -1067,7 +1054,6 @@ fn w140_follows_a_deletion_in_a_called_procedure_2911() {
              puts [interp eval child {set x 1}]\n",
             &[4],
         ),
-        // uplevel-return
         (
             "interp create child\n\
              proc g {} {uplevel 1 {return}}\n\
@@ -1076,7 +1062,6 @@ fn w140_follows_a_deletion_in_a_called_procedure_2911() {
              puts [interp eval child {set x 1}]\n",
             &[5],
         ),
-        // foreach-break
         (
             "interp create child\n\
              proc Remove {} {foreach i {1 2} {break}; interp delete child}\n\
@@ -1092,7 +1077,6 @@ fn w140_follows_a_deletion_in_a_called_procedure_2911() {
 #[test]
 fn w140_needs_the_called_deletion_proven_2911() {
     for (source, expected) in [
-        // early-return
         (
             "interp create child\n\
              proc Remove {} {if {[info exists ::keep]} {return}; interp delete child}\n\
@@ -1101,7 +1085,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[][..],
         ),
-        // early-return-subst
         (
             "interp create child\n\
              proc Remove {} {set x [return]; interp delete child}\n\
@@ -1109,7 +1092,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // return-code-callee
         (
             "interp create child\n\
              proc g {} {return -code return}\n\
@@ -1118,7 +1100,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // conditional-delete
         (
             "interp create child\n\
              proc Remove {} {if {[info exists ::go]} {interp delete child}}\n\
@@ -1126,7 +1107,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // catch-call
         (
             "interp create child\n\
              proc Remove {} {error x; interp delete child}\n\
@@ -1134,7 +1114,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // if-call
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1142,7 +1121,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // call-before-create
         (
             "proc Remove {} {catch {interp delete child}}\n\
              Remove\n\
@@ -1150,7 +1128,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // recreate-load
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1159,7 +1136,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // recreate-cond
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1168,7 +1144,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // recreate-proc
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1178,7 +1153,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // recreate-nested
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1189,7 +1163,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // reset-in-one
         (
             "interp create child\n\
              proc Reset {} {interp delete child; interp create child}\n\
@@ -1197,7 +1170,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // after-cb
         (
             "interp create child\n\
              proc New {} {interp create child}\n\
@@ -1208,7 +1180,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // after-script
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1218,7 +1189,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // trace-cb
         (
             "interp create child\n\
              proc New args {interp create child}\n\
@@ -1229,7 +1199,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // exec-trace
         (
             "interp create child\n\
              proc New args {interp create child}\n\
@@ -1239,7 +1208,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // eval-dynamic
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1249,7 +1217,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // dyn-head
         (
             "interp create child\n\
              proc New {} {interp create child}\n\
@@ -1260,7 +1227,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // renamed
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1270,7 +1236,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // redefined
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1279,7 +1244,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // redefined-after
         (
             "interp create child\n\
              proc Remove {} {}\n\
@@ -1288,7 +1252,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              proc Remove {} {interp delete child}\n",
             &[],
         ),
-        // two-arm-def
         (
             "interp create child\n\
              if {[info exists ::q]} {proc Remove {} {interp delete child}} else {proc Remove {} {}}\n\
@@ -1296,7 +1259,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // alias-remove
         (
             "interp create child\n\
              proc Nop {} {}\n\
@@ -1307,7 +1269,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // ns-shadow
         (
             "interp create child\n\
              namespace eval app {proc Remove {} {}\n\
@@ -1317,7 +1278,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // other-child
         (
             "interp create child\n\
              interp create other\n\
@@ -1326,7 +1286,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // child-delete-parent-ok
         (
             "interp create p\n\
              interp create {p c}\n\
@@ -1335,7 +1294,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval p {set x 1}]\n",
             &[],
         ),
-        // protected-fails
         (
             "interp create child\n\
              proc Remove {} {catch {error e; interp delete child}}\n\
@@ -1343,7 +1301,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // loop-later-create
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1351,7 +1308,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              foreach i {1 2} {if {$i==2} {puts [interp eval child {set x 1}]}; catch {interp create child}}\n",
             &[],
         ),
-        // recursion
         (
             "interp create child\n\
              proc Remove {n} {if {$n} {Remove 0}; interp delete child}\n\
@@ -1360,7 +1316,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // subst-eval-cond
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1368,7 +1323,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // expr-short
         (
             "interp create child\n\
              proc Remove {} {interp delete child; return 1}\n\
@@ -1376,7 +1330,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // expr-short2
         (
             "interp create child\n\
              proc Remove {} {interp delete child; return 1}\n\
@@ -1384,7 +1337,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // while-remove
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1392,7 +1344,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // list-remove
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1400,7 +1351,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // subst-catch
         (
             "interp create child\n\
              proc Remove {} {error x; interp delete child}\n\
@@ -1408,7 +1358,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // tailcallish
         (
             "interp create child\n\
              proc nop {} {}\n\
@@ -1417,7 +1366,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // child-uses-alias
         (
             "interp create child\n\
              interp create o\n\
@@ -1429,7 +1377,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // deferred-site
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1447,7 +1394,6 @@ fn w140_needs_the_called_deletion_proven_2911() {
 #[test]
 fn w140_follows_a_deletion_in_the_same_body_2911() {
     for (source, expected) in [
-        // body-delete
         (
             "interp create child\n\
              proc P {} {\n\
@@ -1457,7 +1403,6 @@ fn w140_follows_a_deletion_in_the_same_body_2911() {
              P\n",
             &[4][..],
         ),
-        // body-local
         (
             "proc P {} {\n\
              interp create child\n\
@@ -1467,7 +1412,6 @@ fn w140_follows_a_deletion_in_the_same_body_2911() {
              P\n",
             &[4],
         ),
-        // body-recreate
         (
             "proc P {} {\n\
              interp create child\n\
@@ -1478,7 +1422,6 @@ fn w140_follows_a_deletion_in_the_same_body_2911() {
              P\n",
             &[],
         ),
-        // body-cond
         (
             "interp create child\n\
              proc P {} {\n\
@@ -1488,7 +1431,6 @@ fn w140_follows_a_deletion_in_the_same_body_2911() {
              P\n",
             &[],
         ),
-        // body-branch-return
         (
             "interp create child\n\
              proc P {} {\n\
@@ -1498,7 +1440,6 @@ fn w140_follows_a_deletion_in_the_same_body_2911() {
              P\n",
             &[],
         ),
-        // body-before
         (
             "interp create child\n\
              proc P {} {\n\
@@ -1508,7 +1449,6 @@ fn w140_follows_a_deletion_in_the_same_body_2911() {
              P\n",
             &[],
         ),
-        // body-callee
         (
             "interp create child\n\
              proc Remove {} {interp delete child}\n\
@@ -1519,7 +1459,6 @@ fn w140_follows_a_deletion_in_the_same_body_2911() {
              P\n",
             &[5],
         ),
-        // body-callee-new
         (
             "interp create child\n\
              proc New {} {interp create child}\n\
@@ -1531,7 +1470,6 @@ fn w140_follows_a_deletion_in_the_same_body_2911() {
              P\n",
             &[],
         ),
-        // body-same-stmt
         (
             "interp create child\n\
              proc P {} {\n\
@@ -1540,7 +1478,6 @@ fn w140_follows_a_deletion_in_the_same_body_2911() {
              P\n",
             &[3],
         ),
-        // body-loop
         (
             "interp create child\n\
              proc P {} {\n\
@@ -1550,7 +1487,6 @@ fn w140_follows_a_deletion_in_the_same_body_2911() {
              P\n",
             &[],
         ),
-        // body-update
         (
             "interp create child\n\
              proc New {} {interp create child}\n\
@@ -1563,7 +1499,6 @@ fn w140_follows_a_deletion_in_the_same_body_2911() {
              P\n",
             &[],
         ),
-        // body-other-after
         (
             "interp create child\n\
              proc P {} {\n\
@@ -1583,63 +1518,53 @@ fn w140_follows_a_deletion_in_the_same_body_2911() {
 #[test]
 fn w140_reads_scripts_a_variable_holds_2911() {
     for (source, expected) in [
-        // c225
         (
             "set arms [list a {interp create child}]\n\
              puts [switch -- a $arms; interp eval child {set x 1}]\n",
             &[][..],
         ),
-        // c225-unselected
         (
             "set arms [list b {interp create child}]\n\
              puts [switch -- a $arms; interp eval child {set x 1}]\n",
             &[2],
         ),
-        // c225-default
         (
             "set arms [list b {set y 1} default {interp create child}]\n\
              puts [switch -- a $arms; interp eval child {set x 1}]\n",
             &[],
         ),
-        // c225-fall
         (
             "set arms [list a - b {interp create child}]\n\
              puts [switch -- a $arms; interp eval child {set x 1}]\n",
             &[],
         ),
-        // c225-lit
         (
             "set arms {a {interp create child}}\n\
              puts [switch -- a $arms; interp eval child {set x 1}]\n",
             &[],
         ),
-        // c225-lit-un
         (
             "set arms {b {interp create child}}\n\
              puts [switch -- a $arms; interp eval child {set x 1}]\n",
             &[2],
         ),
-        // c225-glob
         (
             "set arms [list a* {interp create child}]\n\
              puts [switch -glob -- ab $arms; interp eval child {set x 1}]\n",
             &[],
         ),
-        // c225-stmt
         (
             "set arms [list a {interp create child}]\n\
              switch -- a $arms\n\
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // c225-stmt-un
         (
             "set arms [list b {interp create child}]\n\
              switch -- a $arms\n\
              puts [interp eval child {set x 1}]\n",
             &[3],
         ),
-        // c225-varsub
         (
             "set m a\n\
              set arms [list a {interp create child}]\n\
@@ -1647,13 +1572,11 @@ fn w140_reads_scripts_a_variable_holds_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // c225-other
         (
             "set arms [list a {interp create other}]\n\
              puts [switch -- a $arms; interp eval child {set x 1}]\n",
             &[2],
         ),
-        // c225-in-proc
         (
             "proc P {} {\n\
              set arms [list a {interp create child}]\n\
@@ -1663,34 +1586,29 @@ fn w140_reads_scripts_a_variable_holds_2911() {
              P\n",
             &[],
         ),
-        // c225-proc-call
         (
             "proc New {} {interp create child}\n\
              set arms [list a New]\n\
              puts [switch -- a $arms; interp eval child {set x 1}]\n",
             &[],
         ),
-        // c225-nested
         (
             "set arms [list a {if 1 {interp create child}}]\n\
              puts [switch -- a $arms; interp eval child {set x 1}]\n",
             &[],
         ),
-        // eval-var
         (
             "set s {interp create child}\n\
              eval $s\n\
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // eval-var-un
         (
             "set s {set y 1}\n\
              eval $s\n\
              puts [interp eval child {set x 1}]\n",
             &[3],
         ),
-        // eval-unused
         (
             "set s {interp create child}\n\
              set t {set y 1}\n\
@@ -1698,35 +1616,30 @@ fn w140_reads_scripts_a_variable_holds_2911() {
              puts [interp eval child {set x 1}]\n",
             &[4],
         ),
-        // eval-late
         (
             "set s {interp create child}\n\
              puts [interp eval child {set x 1}]\n\
              eval $s\n",
             &[2],
         ),
-        // eval-list
         (
             "set s [list interp create child]\n\
              eval $s\n\
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // eval-param
         (
             "proc run {s} {eval $s}\n\
              run {interp create child}\n\
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // eval-param2
         (
             "proc run {s} {uplevel 1 $s}\n\
              run {set y 1}\n\
              puts [interp eval child {set x 1}]\n",
             &[3],
         ),
-        // eval-deleted
         (
             "set s {interp create child}\n\
              eval $s\n\
@@ -1734,7 +1647,6 @@ fn w140_reads_scripts_a_variable_holds_2911() {
              puts [interp eval child {set x 1}]\n",
             &[4],
         ),
-        // eval-cond
         (
             "set s {set y 1}\n\
              if {[clock seconds]} {set s {interp create child}}\n\
@@ -1742,41 +1654,181 @@ fn w140_reads_scripts_a_variable_holds_2911() {
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // if-var
         (
             "set s {interp create child}\n\
              if 1 $s\n\
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // catch-var
         (
             "set s {interp create child}\n\
              catch $s\n\
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // foreach-var
         (
             "set s {interp create child}\n\
              foreach i 1 $s\n\
              puts [interp eval child {set x 1}]\n",
             &[],
         ),
-        // data-only
         (
             "set s {interp create child}\n\
              puts $s\n\
              puts [interp eval child {set x 1}]\n",
             &[3],
         ),
-        // uneval-proc
         (
             "proc New {} {interp create child}\n\
              set c New\n\
              eval $c\n\
              puts [interp eval child {set x 1}]\n",
             &[],
+        ),
+    ] {
+        assert_eq!(w140_lines(source), expected, "{source}");
+    }
+}
+
+#[test]
+fn w140_leaves_an_eval_that_asks_whether_its_child_exists_2911() {
+    for (source, expected) in [
+        (
+            "interp create child\n\
+             proc Remove {} {interp delete child}\n\
+             Remove\n\
+             if {[interp exists child]} {puts [interp eval child {set x 1}]}\n",
+            &[][..],
+        ),
+        (
+            "interp create child\n\
+             proc P {} {\n\
+             interp delete child\n\
+             if {[interp exists child]} {puts [interp eval child {set x 1}]}\n\
+             }\n\
+             P\n",
+            &[],
+        ),
+        (
+            "interp create child\n\
+             proc Remove {} {interp delete child}\n\
+             proc P {} {\n\
+             Remove\n\
+             if {![interp exists child]} return\n\
+             puts [interp eval child {set x 1}]\n\
+             }\n\
+             P\n",
+            &[],
+        ),
+        (
+            "interp create child\n\
+             proc Remove {} {interp delete child}\n\
+             proc Has {} {return [interp exists child]}\n\
+             Remove\n\
+             if {[Has]} {puts [interp eval child {set x 1}]}\n",
+            &[],
+        ),
+        (
+            "interp create child\n\
+             proc Remove {} {interp delete child}\n\
+             Remove\n\
+             foreach c [interp slaves] {puts [interp eval child {set x 1}]}\n",
+            &[],
+        ),
+        (
+            "interp create child\n\
+             proc Remove {} {interp delete child}\n\
+             set c child\n\
+             Remove\n\
+             if {[interp exists $c]} {puts [interp eval child {set x 1}]}\n",
+            &[],
+        ),
+        (
+            "interp create p\n\
+             interp create {p c}\n\
+             proc Remove {} {interp delete p}\n\
+             Remove\n\
+             if {[interp exists p]} {puts [interp eval {p c} {set x 1}]}\n",
+            &[],
+        ),
+        (
+            "interp create child\n\
+             proc Remove {} {puts [interp exists child]; interp delete child}\n\
+             Remove\n\
+             puts [interp eval child {set x 1}]\n",
+            &[4],
+        ),
+        (
+            "interp create child\n\
+             namespace eval a {proc Remove {} {}; namespace export Remove}\n\
+             proc Remove {} {interp delete child}\n\
+             namespace import -force a::Remove\n\
+             Remove\n\
+             puts [interp eval child {set x 1}]\n",
+            &[],
+        ),
+    ] {
+        assert_eq!(w140_lines(source), expected, "{source}");
+    }
+}
+
+#[test]
+fn w140_joins_the_words_of_a_script_variables_hold_2911() {
+    for (source, expected) in [
+        (
+            "set s {interp create}\n\
+             eval $s child\n\
+             puts [interp eval child {set x 1}]\n",
+            &[][..],
+        ),
+        (
+            "set a interp\n\
+             set b {create child}\n\
+             eval $a $b\n\
+             puts [interp eval child {set x 1}]\n",
+            &[],
+        ),
+        (
+            "set b {create child}\n\
+             eval interp $b\n\
+             puts [interp eval child {set x 1}]\n",
+            &[],
+        ),
+        (
+            "set s {interp create child}\n\
+             {*}$s\n\
+             puts [interp eval child {set x 1}]\n",
+            &[],
+        ),
+        (
+            "set s {interp create}\n\
+             {*}$s child\n\
+             puts [interp eval child {set x 1}]\n",
+            &[],
+        ),
+        (
+            "set c interp\n\
+             $c create child\n\
+             puts [interp eval child {set x 1}]\n",
+            &[],
+        ),
+        (
+            "interp create p\n\
+             set s {interp create c}\n\
+             interp eval p $s\n\
+             puts [interp eval {p c} {set x 1}]\n",
+            &[],
+        ),
+        (
+            "set s {interp create child}\n\
+             puts [interp eval child $s]\n",
+            &[2],
+        ),
+        (
+            "set s {set y 1}\n\
+             eval $s {}\n\
+             puts [interp eval child {set x 1}]\n",
+            &[3],
         ),
     ] {
         assert_eq!(w140_lines(source), expected, "{source}");

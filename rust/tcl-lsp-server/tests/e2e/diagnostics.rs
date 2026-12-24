@@ -227,6 +227,43 @@ fn w140_preserves_child_interpreters_after_protected_substitutions_2911() {
 }
 
 #[test]
+fn w140_follows_called_deletions_and_scripts_in_variables_2911() {
+    let mut lsp = Lsp::tcl();
+    let removed = "interp create child\nproc Remove {} {interp delete child}\n";
+    for (source, expected) in [
+        (
+            format!("{removed}Remove\ninterp eval child {{set x 1}}\n"),
+            &[((3, 12), (3, 17))][..],
+        ),
+        (
+            format!(
+                "{removed}Remove\nif {{[interp exists child]}} {{interp eval child {{set x 1}}}}\n"
+            ),
+            &[],
+        ),
+        (
+            "set arms [list a {interp create child}]\nswitch -- a $arms\n\
+             interp eval child {set x 1}\n"
+                .to_owned(),
+            &[],
+        ),
+        (
+            "set arms [list a {interp create child}]\nswitch -- b $arms\n\
+             interp eval child {set x 1}\n"
+                .to_owned(),
+            &[((2, 12), (2, 17))],
+        ),
+    ] {
+        let diagnostics = lsp.open_ready(&unique_uri("tcl"), &source);
+        let ranges: Vec<_> = with_code(&diagnostics, "W140")
+            .iter()
+            .map(diag_range)
+            .collect();
+        assert_eq!(ranges, expected, "{source}");
+    }
+}
+
+#[test]
 fn e208_marks_the_invalid_regex_fragment_in_utf16() {
     let src = r#"regexp {é😀hello(abc} input
 regexp "before\[after" input

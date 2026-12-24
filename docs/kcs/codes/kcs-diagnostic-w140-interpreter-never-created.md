@@ -32,6 +32,8 @@ entirely.
 - A yellow squiggle under the interpreter path word of an `interp eval`, with
   the message "interpreter 'worker' is never created in this file — `interp
   eval` will raise `could not find interpreter`".
+- Where the file created the interpreter and then deleted it, the message says
+  "is deleted before this call" instead.
 
 ## Example that triggers it
 
@@ -75,6 +77,33 @@ Tcl 8.4 to 9.1 all fail this file, and W140 flags it:
 proc New {} { interp create worker }
 interp eval worker { puts hi }
 ```
+
+## Deletions inside procedures
+
+A deletion inside a procedure counts when it surely runs before the eval, in
+the same body or in a procedure called before it. Tcl 8.4 to 9.1 all fail this
+file, and W140 flags its last line:
+
+```tcl
+interp create worker
+proc Remove {} { interp delete worker }
+Remove
+interp eval worker { puts hi }
+```
+
+The analyser does not warn where it cannot show that the deletion runs: the
+call or the deletion is conditional, the procedure may return first, or the
+procedure is redefined, imported over or renamed. It also does not warn where
+something between the deletion and the eval may create the interpreter again,
+such as a computed command or a sourced file, or asks whether it exists with
+`interp exists` or `interp children`.
+
+## Scripts held in a variable
+
+`eval $script` and `switch -- $value $arms` run text the file wrote elsewhere.
+Where the analyser knows the value, it reads the script Tcl would run. Where it
+does not, a creation of that interpreter written anywhere in the file may be
+the one that runs, so it does not warn.
 
 ## When it does not fire
 

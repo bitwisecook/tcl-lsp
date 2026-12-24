@@ -2169,6 +2169,19 @@ impl Analyser {
         self.handle_interp_delete_command(&transitions, at, scope_path);
     }
 
+    /// Record a question about which interpreters exist. One whose path is not
+    /// literal may be about any.
+    fn record_interp_query(&mut self, args: &[String], arg_tokens: &[Token], scope_path: &[usize]) {
+        let key = args
+            .get(1)
+            .filter(|path| !crate::naming::is_dynamic_word(path))
+            .map(|path| self.qualified_interp_key(path))
+            .unwrap_or_default();
+        let at = arg_tokens.first().map_or(0, |tok| tok.span.start());
+        let in_body = self.scope_path_in_proc_body(scope_path);
+        self.record_interp_event(key, at, in_body, InterpEventKind::Query);
+    }
+
     /// Note, in the per-item shell walk, a definer only the workspace's packs
     /// declare: the shell reads the un-overlaid store, where `cmd_name` has no
     /// definition-body grammar, while the walk's own generation (the overlaid
@@ -2422,6 +2435,10 @@ impl Analyser {
             }
             Hook::InterpDelete => {
                 self.record_interp_delete(cmd_name, args, arg_tokens, words.expanded, scope_path);
+                false
+            }
+            Hook::InterpQuery => {
+                self.record_interp_query(args, arg_tokens, scope_path);
                 false
             }
             Hook::InterpHide => {
@@ -5676,6 +5693,9 @@ impl Analyser {
                     site.arg_expand_in.get(1..).unwrap_or(&[]),
                     site.scope_path,
                 );
+            }
+            Some(Hook::InterpQuery) => {
+                self.record_interp_query(site.args, site.arg_tokens, site.scope_path);
             }
             _ => {}
         }

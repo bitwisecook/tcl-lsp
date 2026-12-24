@@ -466,9 +466,12 @@ pub(super) enum InterpEventKind {
     /// A deletion its script surely reaches: no child is left whether or not
     /// it finds one.
     Delete,
+    /// A question about whether the child, or one at or under it, exists.
+    Query,
 }
 
-/// One creation or deletion of a named child, in source order.
+/// One creation or deletion of a named child, or question about one, in
+/// source order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct InterpEvent {
     pub(super) key: String,
@@ -485,6 +488,18 @@ impl InterpEvent {
             && key
                 .strip_prefix(self.key.as_str())
                 .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+    }
+
+    /// Whether this question's answer tells whether the child at `key` exists.
+    pub(super) fn asks_about(&self, key: &str) -> bool {
+        let at_or_under = |path: &str, root: &str| {
+            root.is_empty()
+                || path
+                    .strip_prefix(root)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+        };
+        self.kind == InterpEventKind::Query
+            && (at_or_under(key, &self.key) || at_or_under(&self.key, key))
     }
 
     /// How surely this event creates the child at `key`, where it may.

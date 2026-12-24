@@ -27,12 +27,13 @@
 use std::cell::OnceCell;
 
 use tcl_lexer::{LexerConfig, Span, TokenType};
-use tcl_registry::{ArgRole, CommandRegistry, TransitionSubject};
+use tcl_registry::hooks::AnalyserHookId;
+use tcl_registry::{ArgRole, CommandRegistry, Traits, TransitionSubject};
 use tcl_syntax::word_rules::WordValueRules;
 
 use super::LoadOrder;
 use crate::analyser::Analyser;
-use crate::analyser::handlers::created_interpreter;
+use crate::analyser::handlers::{created_interpreter, interp_path_key};
 use crate::analyser::state::PendingInterpEval;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
@@ -56,6 +57,19 @@ struct ComputedScript {
     span: Span,
     /// The scripts it may run, where its value is proven.
     texts: Option<Vec<String>>,
+    /// The key of the child that runs it, where it is not this interpreter.
+    child: Option<String>,
+}
+
+impl ComputedScript {
+    /// Whether the interpreter that runs the script is the one at `key` or
+    /// under it, which such a script can never create.
+    fn needs(&self, key: &str) -> bool {
+        self.child
+            .as_deref()
+            .and_then(|child| child.strip_prefix(key))
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+    }
 }
 
 /// The children some text may create.
@@ -63,6 +77,8 @@ struct ComputedScript {
 struct Creations {
     /// The last name of each literal path.
     names: Vec<String>,
+    /// The text creates a child whose name it does not show.
+    unnamed: bool,
     /// The text runs a command only the module or a value can explain.
     unknown: bool,
 }
@@ -70,7 +86,7 @@ struct Creations {
 impl Creations {
     fn may_name(&self, key: &str) -> bool {
         let name = last_name(key);
-        self.names.iter().any(|created| created == name)
+        self.unnamed || self.names.iter().any(|created| created == name)
     }
 }
 
@@ -138,7 +154,7 @@ impl<'a> ComputedScripts<'a> {
                             && retired.is_none_or(|deleted| deleted < script.span.end())
                     }
                 };
-            runs && self.script_may_create(script, &site.key)
+            runs && !script.needs(&site.key) && self.script_may_create(script, &site.key)
         })
     }
 
@@ -204,7 +220,13 @@ impl<'a> ComputedScripts<'a> {
     ) -> Option<ComputedScript> {
         let (head, args) = words.split_first()?;
         if head.computed {
-            return None;
+            // An unproven head is a command, and only a proven one is known
+            // to be a creation.
+            return Some(ComputedScript {
+                span,
+                texts: Some(vec![self.joined(words, span, unit)?]),
+                child: None,
+            });
         }
         let head = self
             .analyser
@@ -212,10 +234,38 @@ impl<'a> ComputedScripts<'a> {
             .head_words(&head.text, span.start())
             .resolved;
         let texts: Vec<&str> = args.iter().map(|word| word.text.as_str()).collect();
+        let child = self
+            .registry
+            .resolve_call(head, &texts, None)
+            .filter(|call| call.analyser_hook == Some(AnalyserHookId::InterpEval))
+            .and_then(|_| args.get(1))
+            .filter(|path| !path.computed)
+            .map(|path| interp_path_key(&path.text));
         let list = self.computed_case_list(head, args, &texts);
+        let bodies = self
+            .registry
+            .arg_indices_for_role(head, &texts, ArgRole::Body);
+        if list.is_none()
+            && self
+                .registry
+                .invocation_traits(head, &texts, None)
+                .contains(Traits::SCRIPT_CONCATENATES_ARGS)
+        {
+            let script = args.get(bodies.into_iter().min()?..)?;
+            return script
+                .iter()
+                .any(|word| word.computed)
+                .then(|| ComputedScript {
+                    span,
+                    texts: match script {
+                        [word] => self.values(word, span, unit),
+                        _ => self.joined(script, span, unit).map(|text| vec![text]),
+                    },
+                    child,
+                });
+        }
         let index = list.or_else(|| {
-            self.registry
-                .arg_indices_for_role(head, &texts, ArgRole::Body)
+            bodies
                 .into_iter()
                 .find(|&index| args.get(index).is_some_and(|word| word.computed))
         })?;
@@ -227,10 +277,10 @@ impl<'a> ComputedScripts<'a> {
                     .map(|value| self.selected_arms(head, args, index, value, span, unit))
                     .collect::<Option<Vec<_>>>()
                     .map(|arms| arms.concat()),
-                // A further word joins the script.
+                // A further word may be another script.
                 None => (index + 1 == args.len()).then_some(values),
             });
-        Some(ComputedScript { span, texts })
+        Some(ComputedScript { span, texts, child })
     }
 
     /// The position of a clause list whose text is a value. The registry
@@ -243,6 +293,22 @@ impl<'a> ComputedScripts<'a> {
             self.registry
                 .case_invocation(head, &words, self.registry.own_surface_query())?;
         call.clause_list_index.filter(|&at| at == last)
+    }
+
+    /// The words joined into one script, where each has one proven value.
+    fn joined(&self, words: &[Word], span: Span, unit: &FunctionUnit) -> Option<String> {
+        let values: Vec<String> = words
+            .iter()
+            .map(|word| {
+                if !word.computed {
+                    return Some(word.text.clone());
+                }
+                <[String; 1]>::try_from(self.values(word, span, unit)?)
+                    .ok()
+                    .map(|[value]| value)
+            })
+            .collect::<Option<_>>()?;
+        Some(values.join(" "))
     }
 
     /// Every value a computed word may hold, where it is one variable whose
@@ -314,7 +380,8 @@ impl<'a> ComputedScripts<'a> {
                     TokenType::Cmd => self.read(map.token_text(token), creations, depth + 1),
                     TokenType::Str | TokenType::Esc => {
                         let word = map.token_text(token);
-                        if word.contains(|c: char| c.is_ascii_whitespace()) && word.len() < text.len()
+                        if word.contains(|c: char| c.is_ascii_whitespace())
+                            && word.len() < text.len()
                         {
                             self.read(word, creations, depth + 1);
                         }
@@ -323,14 +390,19 @@ impl<'a> ComputedScripts<'a> {
                 }
             }
             let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-            let Some(call) = self.registry.resolve_invocation(command.name(), &args, None) else {
+            let Some(call) = self
+                .registry
+                .resolve_invocation(command.name(), &args, None)
+            else {
                 creations.unknown = true;
                 continue;
             };
-            if let Some((Some(TransitionSubject::Literal(path)), _)) =
-                created_interpreter(&call.state_transitions())
-            {
-                creations.names.push(last_name(&path).to_owned());
+            match created_interpreter(&call.state_transitions()) {
+                Some((Some(TransitionSubject::Literal(path)), _)) => {
+                    creations.names.push(last_name(&path).to_owned());
+                }
+                Some(_) => creations.unnamed = true,
+                None => {}
             }
         }
     }

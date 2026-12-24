@@ -429,11 +429,7 @@ impl<'a> RunWindow<'a> {
     /// What `statement`, run in `namespace`, runs by itself: the statements
     /// and bodies it holds with it, and no procedure's body.
     #[must_use]
-    pub(crate) fn statement(
-        &self,
-        statement: &Statement,
-        namespace: &ExecutionNamespace,
-    ) -> Reach {
+    pub(crate) fn statement(&self, statement: &Statement, namespace: &ExecutionNamespace) -> Reach {
         let mut ignored = Reach::default();
         let span = statement.span();
         let script = Script {

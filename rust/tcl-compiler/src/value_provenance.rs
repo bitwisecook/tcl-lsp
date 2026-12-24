@@ -232,11 +232,7 @@ fn fold_literal_list_call(
     // `inner`'s own offset 0 is one byte past `value`'s opening `[`.
     let first_offset = arg_tokens[0].span.start() + 1;
     let first_len = u32::try_from(words[0].len()).ok()?;
-    Some((
-        tcl_syntax::list::join_list(words),
-        first_offset,
-        first_len,
-    ))
+    Some((tcl_syntax::list::join_list(words), first_offset, first_len))
 }
 
 /// The contributing constant definitions for the value of `var_name` at

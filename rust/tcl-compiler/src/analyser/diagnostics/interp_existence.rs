@@ -131,11 +131,7 @@ impl Analyser {
             .any(|event| event.in_body && event.deletes(&site.key))
     }
 
-    fn child_may_exist_at(
-        &self,
-        site: &PendingInterpEval,
-        order: &LoadOrder<'_>,
-    ) -> bool {
+    fn child_may_exist_at(&self, site: &PendingInterpEval, order: &LoadOrder<'_>) -> bool {
         if site.in_body {
             return self.created_interp_keys.contains(&site.key);
         }

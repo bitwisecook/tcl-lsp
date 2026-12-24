@@ -24,7 +24,8 @@
 //! deletion its script surely reaches, or where it calls a procedure that has
 //! removed the child on every normal return. A statement that may create the
 //! child, or may run code no name shows, ends the proof. Every answer short
-//! of that proof leaves the eval alone.
+//! of that proof leaves the eval alone. So does a question about the child
+//! between the two, since the eval may then run only where one exists.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -58,7 +59,8 @@ struct Frame<'a> {
 enum Step {
     Removes,
     Keeps,
-    /// It may create the child, or run code the module does not show.
+    /// It may create the child or ask whether one exists, or run code the
+    /// module does not show.
     Unknown,
 }
 
@@ -67,7 +69,7 @@ struct Child<'a, 'd> {
     deletions: &'d Deletions<'a>,
     key: &'d str,
     events: Vec<&'d InterpEvent>,
-    /// The procedures whose own bodies may create the child.
+    /// The procedures whose own bodies may create the child or ask about it.
     creators: HashSet<&'a str>,
     /// Whether each procedure leaves no child on return; `false` while the
     /// proof of a recursive one is open.
@@ -102,7 +104,9 @@ impl<'a> Deletions<'a> {
             .deferred_diagnostics
             .interp_events
             .iter()
-            .filter(|event| event.deletes(key) || event.creates(key).is_some())
+            .filter(|event| {
+                event.deletes(key) || event.creates(key).is_some() || event.asks_about(key)
+            })
             .collect();
         let mut creators = HashSet::new();
         for event in &events {
@@ -120,12 +124,26 @@ impl<'a> Deletions<'a> {
         {
             return None;
         }
+        creators.extend(
+            events
+                .iter()
+                .filter(|event| event.in_body && event.asks_about(key))
+                .filter_map(|event| self.window.owner(point(event.offset))),
+        );
         Some(Child {
             deletions: self,
             key,
             events,
             creators,
             removers: RefCell::default(),
+        })
+    }
+
+    /// Whether a `namespace import` may give `callee`'s name another command.
+    fn import_may_replace(&self, callee: &str) -> bool {
+        let name = callee.rsplit("::").next().unwrap_or(callee);
+        self.analyser.result.namespace_imports.iter().any(|import| {
+            tcl_cmd_core::namespace::imported_command_candidate(&import.pattern, name).is_some()
         })
     }
 
@@ -233,8 +251,7 @@ impl<'a> Child<'a, '_> {
         self.after(
             deleted,
             self.events_in(statement, frame).filter(|event| {
-                event.offset < at
-                    || event.creates(self.key) != Some(InterpreterExecution::Definite)
+                event.offset < at || event.creates(self.key) != Some(InterpreterExecution::Definite)
             }),
         )
     }
@@ -246,10 +263,7 @@ impl<'a> Child<'a, '_> {
             .map(|event| event.offset)
             .max();
         let events = self.after(deleted, self.events_in(statement, frame));
-        let own = self
-            .deletions
-            .window
-            .statement(statement, &frame.namespace);
+        let own = self.deletions.window.statement(statement, &frame.namespace);
         if events == Step::Keeps
             && !own.unnamed
             && own.named.len() == 1
@@ -272,6 +286,9 @@ impl<'a> Child<'a, '_> {
         events: impl Iterator<Item = &'e InterpEvent>,
     ) -> Step {
         for event in events {
+            if event.asks_about(self.key) && deleted.is_none_or(|at| event.offset > at) {
+                return Step::Unknown;
+            }
             let Some(execution) = event.creates(self.key) else {
                 continue;
             };
@@ -341,6 +358,7 @@ impl<'a> Child<'a, '_> {
             (identities.head_words(head, at).resolved == head)
                 .then(|| window.target(head, &frame.namespace))
                 .flatten()
+                .filter(|callee| !self.deletions.import_may_replace(callee))
         };
         match statement {
             Statement::Call {
