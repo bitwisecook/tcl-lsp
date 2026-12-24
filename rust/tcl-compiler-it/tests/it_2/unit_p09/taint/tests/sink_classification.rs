@@ -114,23 +114,24 @@ fn classify_irules_sink_http_cookie_replace() {
     assert_eq!(hit.1, "HTTP::cookie replace");
 }
 
-/// `HTTP::cookie ins` is a legal abbreviation of `insert` and still
-/// classifies as the IRULE3002 output sink, labelled with the canonical
-/// subcommand name.
+/// BIG-IP reads a shortened subcommand as the cookie's name (#3490), so only
+/// the full `insert` is the IRULE3002 output sink.
 #[test]
-fn classify_irules_sink_prefix_abbreviation() {
+fn classify_irules_sink_needs_the_full_subcommand() {
     crate::install_surfaces();
     let reg = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    let hits = tainted_sinks(
-        reg,
-        "HTTP::cookie ins sid $x",
-        Some(tcl_dialect::DialectProfile::irules()),
-    );
+    let sinks = |script| tainted_sinks(reg, script, Some(tcl_dialect::DialectProfile::irules()));
+    let hits = sinks("HTTP::cookie insert sid $x");
     let hit = hits
         .iter()
         .find(|(code, _)| *code == DiagCode::Irule3002)
         .unwrap_or_else(|| panic!("{hits:?}"));
     assert_eq!(hit.1, "HTTP::cookie insert");
+    let hits = sinks("HTTP::cookie ins sid $x");
+    assert!(
+        hits.iter().all(|(code, _)| *code != DiagCode::Irule3002),
+        "{hits:?}"
+    );
 }
 
 #[test]
