@@ -2679,6 +2679,7 @@ mod tests {
             folded_types: HashMap::new(),
             preserved: HashMap::new(),
             raised: HashSet::default(),
+            conditions_catching_errors: HashSet::new(),
             template_plans: Vec::new(),
             selections: Vec::new(),
             existence: HashMap::new(),

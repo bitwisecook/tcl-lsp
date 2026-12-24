@@ -468,26 +468,13 @@ impl CodegenCtx<'_> {
             ExprNode::Literal { text, .. } => self.emit_expr_literal(text),
 
             ExprNode::String { text, .. } => self.emit_expr_string(text),
-            // A word already reduced to its value: pushed by the word-value
-            // rule, not re-read as expression source. A braced word's value is
-            // literal outright; anything else keeps whatever substitution the
-            // runtime still owns.
+            // A word, never expression source: a braced one is its value, and
+            // any other is substituted as a word of a command is.
             ExprNode::CompiledWord { text, braced } => {
                 if *braced {
                     self.push_lit_verbatim(text);
-                } else if tcl_syntax::word_rules::whole_braced_word(text).is_some() {
-                    // The value looks like a braced word, so deferring it to
-                    // the runtime is not an option in either direction: the
-                    // VM's `subst_word` would strip a layer that was never
-                    // source *and* suppress the substitution the word still
-                    // owes. Resolve it here instead — `emit_value` decomposes
-                    // the word into its literal / `$var` / `[cmd]` parts and
-                    // concatenates, which is the only reading that gets both
-                    // halves right. `switch -- "{$x}"` is the case: value
-                    // `{${x}}`, which must compare as `{7}`.
-                    self.emit_value(text, true);
                 } else {
-                    self.push_word_value(text);
+                    self.emit_value_word(text, false);
                 }
                 false
             }
