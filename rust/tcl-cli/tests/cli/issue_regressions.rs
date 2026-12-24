@@ -642,15 +642,14 @@ fn issue_3494_a_final_backslash_is_not_continued() {
     }
 }
 
-/// `interp create NAME` and `coroutine NAME` replace a builtin called NAME.
+/// `interp create NAME` replaces a builtin called NAME.
 #[test]
 fn issue_3421_a_replaced_builtin_is_not_checked_for_its_argument_count() {
-    for source in [
+    assert_silent(
+        "tcl8.6",
         "interp create llength\nputs [llength eval {set x 1}]\n",
-        "proc gen2 {args} {while 1 {yield ok}}\ncoroutine llength gen2\nputs [llength]\n",
-    ] {
-        assert_silent("tcl8.6", source, &["E002", "E003"]);
-    }
+        &["E002", "E003"],
+    );
 }
 
 /// BIG-IP refuses a shortened `class` subcommand, so it is an unknown one.

@@ -55,6 +55,7 @@ const RENAMES: &[Tier] = &[Tier::Compact, Tier::Isolated];
 const AGGRESSIVE: &[Tier] = &[Tier::Aggressive];
 
 fn assert_same_behaviour(tiers: &[Tier], programs: &[Program]) {
+    crate::common::install_surfaces();
     for version in RELEASES {
         let Some(tclsh) = witness_tclsh(version) else {
             continue;
@@ -659,6 +660,7 @@ longname",
 /// #3326, #3164: Jim has no pinned interpreter here, so the text is checked.
 #[test]
 fn jim_keeps_names_that_dict_with_and_quoted_scripts_use() {
+    crate::common::install_surfaces();
     let dialect = tcl_registry::model::ingress::resolve_environment("jim").analyser_profile();
     let registry = static_context_for("jim").commands().facts();
     for (source, kept) in [
@@ -785,6 +787,7 @@ fn aliases_leave_options_before_code_and_computed_commands_alone() {
 /// #3330: snit compiles a type definition in an interpreter of its own.
 #[test]
 fn a_snit_type_definition_gets_no_alias() {
+    crate::common::install_surfaces();
     let dialect = DialectProfile::find("tcl9.0").expect("release dialect");
     let registry = static_context_for("tcl9.0").commands().facts();
     let options = "    option -colour -default some-long-default\n".repeat(8);
@@ -796,6 +799,7 @@ fn a_snit_type_definition_gets_no_alias() {
 /// #3352: an iRule's top level only declares, so it cannot set an alias.
 #[test]
 fn an_irule_gets_no_alias_variables() {
+    crate::common::install_surfaces();
     let dialect = DialectProfile::find("f5-irules").expect("iRules dialect");
     let registry = static_context_for("f5-irules").commands().facts();
     let call = " log local0. [HTTP::uri]\n log local0. {a long repeated string}\n";
@@ -1030,6 +1034,7 @@ fn a_rename_reaches_a_name_spelt_another_way() {
 /// #3455: files minified apart and loaded together keep their own constants.
 #[test]
 fn files_minified_apart_do_not_share_alias_variables() {
+    crate::common::install_surfaces();
     let file = |name: &str, word: &str| {
         let puts = format!("    puts {word}_a_long_repeated_word\n").repeat(3);
         format!("proc {name} {{}} {{\n{puts}}}\n")
@@ -1057,6 +1062,7 @@ fn files_minified_apart_do_not_share_alias_variables() {
 /// #3409: `$(…)` is Jim's `[expr {…}]`, and reads the same locals.
 #[test]
 fn jim_expression_sugar_reads_the_names_the_body_sets() {
+    crate::common::install_surfaces();
     let dialect = tcl_registry::model::ingress::resolve_environment("jim").analyser_profile();
     let registry = static_context_for("jim").commands().facts();
     for source in [

@@ -62,7 +62,7 @@ pub use docstring::{
     DocstringInfo, ParamDoc, generate_stub_for_proc, parse_docstring, render_comment_block,
     resolve_tag_style,
 };
-pub use engine::{format_tcl, format_tcl_with_input};
+pub use engine::{close_final_backslash, format_tcl, format_tcl_with_input};
 
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::{LspRange, TextEdit};

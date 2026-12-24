@@ -270,7 +270,7 @@ fn words_compared_in_full_have_no_abbreviation() {
         ("namespace", Some("import"), "-force"),
         ("binary", Some("encode"), "-maxlen"),
     ] {
-        let spec = reg.get(command).expect(command);
+        let spec = reg.get_for_surface(command, dialect).expect(command);
         let table = match subcommand {
             None => spec.option_table(dialect, None, None),
             Some(name) => spec
