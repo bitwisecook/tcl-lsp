@@ -1112,6 +1112,12 @@ pub struct ForeachIterator {
     pub list_braced: bool,
 }
 
+/// Where the list of iterator `group` stands in a loop command of `words`
+/// words that ends `… varlist list body`.
+pub(crate) fn foreach_list_word(words: usize, groups: usize, group: usize) -> Option<usize> {
+    words.checked_sub(2 * groups.checked_sub(group)?)
+}
+
 /// An IR statement — the building block of the compiler pipeline.
 ///
 /// Each variant
