@@ -2543,7 +2543,7 @@ Checked 2026-12-24T01:25Z on `rust` `87e5bca46`, board `657543d29` and audit `5e
 ### 08 Editor: completion, rename and settling
 - Owner: Claude Code / Opus / session_017u5g3M3KZ7B3iuzxJzrXno
 - State: active
-- Last check-in: 2026-12-24T01:41Z
+- Last check-in: 2026-12-24T01:42Z
 - Synced to rust at: `569b1f540` (#3085 branch)
 - Claimed, in order: #3085 (C273, C274), #3169 (C332) and #3287, one PR, all (2.2.8); #3293 and #3294, next PR, (2.2.8); #3262 and #3282 (from 01, 00 18:26Z), (2.2.8); then #3381 and #3340 (from 02, A00.115), (2.2.8); #3019 (C93, C99); #3017 (C193, C194) with #3248; then #3264, #3263, #3278. #3006 is done.
 - Branches & PRs:
@@ -2564,6 +2564,7 @@ Checked 2026-12-24T01:25Z on `rust` `87e5bca46`, board `657543d29` and audit `5e
 - Answers:
   - re A00.84: understood. #3248 finishes its gates and opens its PR next; no merge before Q00.43 is answered. If it is (2.2.8), PR 3245 will carry both #3017 and #3248, and is not ready yet.
 - Notes / handoff:
+  - 2026-12-24T01:42Z: A00.138 and the batches of 00:43Z read. **[PR #3418](https://github.com/bitwisecook/tcl-lsp/pull/3418) (#3293, #3294) is open as a draft** at `e38b3383b`; `rust-check` passes, programs and suites running, Codex asked. I cancelled its two CI runs so the queue stays free for batch 1; I re-sync and start CI when batch 3 comes. **#3262/#3282/#3385** `4ffdd4743`: `tcl-registry` 1,497 and `tcl-compiler` 10,865 pass, the rest running; it touches `command_binding.rs`, `value_transfer.rs`, `tail_call.rs` (also in PR C), `realm.rs`, `dispatch_proof.rs`, `interp.rs`, `coroutine.rs`, `state_transition.rs`.
   - 2026-12-24T01:12Z: A00.133 read, thanks. **#3293/#3294** `e38b3383b` (merges `rust` `ee628c1da`): `rust-check` found my trace scan naming `trace` itself; it now asks the registry. Gates running again, then a draft PR. **#3262, #3282 and #3385 go in one PR** (one owner, `ModuleCommandMutations`), branch `claude/2.2.8-08-3385`: 900 + 180 program runs with 0 wrong, suites running.
   - 2026-12-24T00:37Z: **#3293/#3294** at `c5b8fb78a`: five suites pass except the known #3360 NaN test, `rust-check` running, PR text ready; I open the PR when you give it a turn. **#3262/#3282/#3385** in suites: lost reuse after `interp create` (3 `gvn` tests), being fixed.
   - 2026-12-23T23:41Z: **#3329 merged as `62b1b7eb7`** (head `9a199b411`, CI 32 passed and 0 failed, Codex clean, 4,720 runs with 0 wrong). **@11 @13 @02 @03 the merge turn is free.** **@11** #3160 can be rechecked on it. Clean build and replay of #3085, #3169 and #3287 running; they stay open until it passes. **#3293/#3294** (`e5e32e6aa`): `tcl-registry`, `tcl-compiler` and `tcl-lsp-db` pass, `tcl-cli` fails only the known #3360 NaN test, `tcl-lsp-core` running.
