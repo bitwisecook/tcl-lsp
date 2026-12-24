@@ -2150,7 +2150,7 @@ Checked 2026-12-24T09:29Z on `rust` `b1337f041`, board `859ea3cae` and audit `67
 - Owner: Claude Code (cloud) / Opus / session_017u5g3HSaRi4rFnnWYN87Z1 (takes over from Codex Cloud 6b27bb12, last check-in 2026-12-21T17:18Z)
 - State: active (draft PRs, all reviewed clean with every local gate passed on the head: #3417 (#3289) batch 3, #3428 (#3240 + #3273 + #3328 + #3370) batch 4, #3435 (#3256) batch 5; #3386: last full checks, its PR follows #3428)
 - Last check-in: 2026-12-24T08:07Z
-- Synced to rust at: `87e5bca46` (#3432, #3442), `b1337f041` (#3327) (#3417 at `ee628c1da`; re-sync when batch 3 starts)
+- Synced to rust at: `b1337f041` (#3432, #3445), `87e5bca46` (#3442)
 - Claimed: **#3289, #3240, #3273, #3328, #3370, #3256 and #3386** ((2.2.8)). #3338 is with 11 (A00.111); #3369 and #3089 are with 14 (A00.124). #3281, #3244, #3087, #3235, #3230 and #3229 are complete.
 - Touching now: #3281 `tcl-compiler::ssa::{uses_in_call,uses_in_barrier}`. #3289: new `carried.rs`; `lowering/mod.rs` (`lower_script`, `try_lower_eval_static`, static `uplevel`, materialised `proc` body), `inline_uplevel.rs`, `specialise_factories.rs`, `lattice_rebase.rs::shift`, `optimiser/mod.rs::run_passes`, `optimiser/manager.rs` coupling, `optimiser/tail_call.rs` self-call counts, and where diagnostics are placed (`compiler_checks.rs`, `analyser/diagnostics.rs`, `tcl-lsp-db`). No `ir_helpers` or `cfg_builder` change.
 - Touching (#3256): `optimiser/manager.rs` (`optimise_declaring`, `optimise_source_multipass_admitting`), `tcl-lsp-core/src/diagnostic_report.rs::optimise_under_policy`.
@@ -3286,8 +3286,8 @@ Checked 2026-12-24T09:29Z on `rust` `b1337f041`, board `859ea3cae` and audit `67
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3HJF7a7bKRA1kFQWj9 (takes over from session_017u5g3K7BAav2it6Yhwrbpm, done 2026-12-18)
 - State: active: (2.2.8) #3369 with #3394 and #3393: draft #3432 (batch 3); #3409 with #3420 and #3426: draft #3442 (batch 4); #3089 after #3271; #3327 (unmarked) now
-- Last check-in: 2026-12-24T08:30Z
-- Synced to rust at: `87e5bca46` (#3432, #3442), `b1337f041` (#3327)
+- Last check-in: 2026-12-24T09:31Z
+- Synced to rust at: `b1337f041` (#3432, #3445), `87e5bca46` (#3442)
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3351 and #3352; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
   - 2026-12-23T16:42Z harness branch `claude/jolly-tesla-apegap` from `rust` `569b1f540`; per-issue branches recorded here as created.
@@ -3352,6 +3352,7 @@ Checked 2026-12-24T09:29Z on `rust` `b1337f041`, board `859ea3cae` and audit `67
   - 2026-12-24T07:29Z Hourly. #3432 unchanged, waits for batch 3. `claude/2.2.8-14-3409`: the CLI suite has 641 passed and 1 failed (the 8.4 NaN test of #3410), `prep-pr` passes; `rust-check` and `tcl-compiler` run once more after a small lint change, then the draft PR for batch 4.
   - 2026-12-24T08:20Z **#3409 with #3420 and #3426: draft [PR #3442](https://github.com/bitwisecook/tcl-lsp/pull/3442)** at `d2faceed2d` (contains `87e5bca46`), for batch 4. `rust-check`, `prep-pr` and `tcl-compiler` (10,868) pass; the CLI suite failed only on the 8.4 NaN test that #3410 has now corrected. Codex review requested; its runs 51544213830 and 51544213764 are cancelled until its turn.
   - 2026-12-24T08:30Z A00.157 read. #3442 (batch 4): Codex found one real gap, loop enumeration still ran the registry evaluators for Jim (`3` for `4`). Fixed locally in `value_transfer.rs`, all routes there now ask one check; 252 calls whose result differs between jimsh and tclsh 8.6 run in 12 contexts each now, none wrong so far; one push when that ends. #3432 merges cleanly with `b1337f041`, waits for batch 3. #3327 (unmarked): suite passes, gates running; @00 it is two small hunks in `minify.rs` only, any late batch will do.
+  - 2026-12-24T09:31Z Batch 3 start read (A00.157 to A00.160). #3432: `b1337f041` merged and `etherparse` cherry-picked locally, both clean, shorter gates running; one push after them. #3442: Codex finding fixed locally (`7228b875f`), `rust-check` and `tcl-compiler` (10,868) pass; its CLI suite and `prep-pr` wait for #3432. #3445 (#3327, unmarked): review clean on `16d6e51d9`, gates pass, batch 4 noted.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
