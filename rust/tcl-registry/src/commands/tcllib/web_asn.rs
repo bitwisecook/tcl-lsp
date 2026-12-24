@@ -46,21 +46,20 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
         .collect()
 }
 
-/// The variables an `asn` decoder writes by name: the data it consumes, then
-/// its results. `asnGetApplication` and `asnGetContext` take two more names.
+/// The variables an `asn` decoder sets to its results. The data variable before
+/// them is consumed, read as well as written, so it has no write role: the store
+/// ahead of the call feeds the decoder.
 fn written_names(name: &str) -> &'static [(u8, ArgRole)] {
-    const NAMES: &[(u8, ArgRole)] = &[
-        (0, ArgRole::VarWrite),
+    const RESULTS: &[(u8, ArgRole)] = &[
         (1, ArgRole::VarWrite),
         (2, ArgRole::VarWrite),
         (3, ArgRole::VarWrite),
     ];
     match name {
-        "asn::asnGetNull" | "asn::asnRetag" => &NAMES[..1],
-        "asn::asnGetResponse" => &NAMES[1..2],
-        "asn::asnPeekByte" | "asn::asnPeekTag" => &NAMES[1..],
-        "asn::asnGetApplication" | "asn::asnGetContext" => NAMES,
-        name if name.starts_with("asn::asnGet") => &NAMES[..2],
+        "asn::asnGetNull" => &[],
+        "asn::asnPeekByte" => &RESULTS[..1],
+        "asn::asnPeekTag" | "asn::asnGetApplication" | "asn::asnGetContext" => RESULTS,
+        name if name.starts_with("asn::asnGet") => &RESULTS[..1],
         _ => &[],
     }
 }

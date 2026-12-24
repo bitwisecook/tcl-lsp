@@ -1945,7 +1945,7 @@ pub struct ItemBodyKey<'db> {
     /// instance variables pre-bound); `false` for a `proc`.
     #[returns(copy)]
     pub is_method: bool,
-    /// Mirrors `Scope::oo_global_resolution`: `true` for a TclOO method
+    /// Mirrors `Scope::oo_global_resolution`: `true` for a `TclOO` method
     /// body (bare commands resolve globally — object-namespace semantics),
     /// `false` for procs and snit / itcl members.
     #[returns(copy)]
@@ -3033,6 +3033,10 @@ pub struct CheckSolve {
 /// the first one that gains a quick fix must not silently edit at an
 /// unrebased offset.
 fn rebase_check(mut d: CompilerCheck, body_offset: u32) -> CompilerCheck {
+    // A carried script is at no offset in the document.
+    if tcl_compiler::carried::is_carried(d.span) {
+        return d;
+    }
     if d.span.start() != 0 || d.span.end() != 0 {
         d.span = tcl_lexer::Span::new(d.span.start() + body_offset, d.span.end() + body_offset);
     }
@@ -3200,6 +3204,7 @@ pub struct OptCalleeSummary {
     pub writes_global: bool,
     pub has_barrier: bool,
     pub has_unknown_calls: bool,
+    pub calls_computed_name: bool,
     pub return_passthrough_param: Option<String>,
     pub return_depends_on_params: Vec<String>,
     /// Per-parameter traits (`upvar` / call-by-name / passthrough / …), sorted —
@@ -3252,6 +3257,7 @@ fn opt_callee_from_summary(s: &ProcSummary) -> OptCalleeSummary {
         writes_global: s.writes_global,
         has_barrier: s.has_barrier,
         has_unknown_calls: s.has_unknown_calls,
+        calls_computed_name: s.calls_computed_name,
         return_passthrough_param: s.return_passthrough_param.clone(),
         return_depends_on_params: s.return_depends_on_params.clone(),
         param_traits,
@@ -3277,6 +3283,7 @@ fn opt_callee_to_summary(o: &OptCalleeSummary) -> ProcSummary {
     s.writes_global = o.writes_global;
     s.has_barrier = o.has_barrier;
     s.has_unknown_calls = o.has_unknown_calls;
+    s.calls_computed_name = o.calls_computed_name;
     s.return_passthrough_param
         .clone_from(&o.return_passthrough_param);
     s.return_depends_on_params
@@ -4471,6 +4478,7 @@ pub fn compiler_check_diagnostics(
         &mut checks,
         bigip_version,
     );
+    tcl_compiler::compiler_checks::place_in_document(&cu, &mut checks);
     tcl_compiler::compiler_checks::sort_diagnostics(&mut checks);
     let findings = Arc::new(CompilerDiagnostics {
         checks,

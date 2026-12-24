@@ -653,6 +653,39 @@ fn a_read_in_a_return_value_keeps_its_store_3368() {
     }
 }
 
+/// A loop's list and an `incr` amount read what a nested expression reads
+/// (#3368).
+#[test]
+fn a_read_in_a_loop_list_or_an_amount_keeps_its_store_3368() {
+    for value in [
+        "[g [expr {$k - 1}]]",
+        "[expr {$k + 1}]",
+        "\"1[g [expr {$k - 1}]]\"",
+        "[g [g [expr {$k + 1}]]]",
+    ] {
+        for body in [
+            format!("foreach q {value} {{puts $q}}"),
+            format!("foreach a {{1 2}} b {value} {{puts $a$b}}"),
+            format!("foreach k {value} {{puts $k}}"),
+            format!("dict for {{a b}} [list x {value}] {{puts $a$b}}"),
+            format!("puts [lmap q {value} {{set q}}]"),
+            format!("set z 1; incr z {value}; puts $z"),
+        ] {
+            let source = format!(
+                "proc g x {{return $x}}\n\
+                 proc p k {{if {{$k == 9}} {{return z}}; set k 1; {body}; return}}\nputs [p 3]\n"
+            );
+            for (series, tclsh) in tclshs_from("8.6") {
+                rewrite_behaves_alike(&source, series, &tclsh);
+            }
+        }
+    }
+    let braced = "proc p {} {set k 1; foreach q {[expr {$k}]} {puts $q}}\np\n";
+    for (series, optimised) in rewrites_that_behave_alike(braced, &[]) {
+        assert!(!optimised.contains("set k 1"), "tclsh{series}: {optimised}");
+    }
+}
+
 /// A variable name written with escapes is the variable Tcl reads it as
 /// (#3372, #3375, #3383).
 #[test]
@@ -3758,6 +3791,45 @@ fn opt_still_rewrites_a_store_nothing_else_observes() {
                 "tclsh{series}:\n{program}\n---\n{optimised}"
             );
         }
+    }
+}
+
+/// #3289: a script a variable, a list or a passthrough procedure carries is
+/// not text of the document where it runs. No pass may edit through it, and a
+/// store it reads stays.
+#[test]
+fn no_rewrite_reaches_the_text_of_a_carried_script() {
+    let programs = [
+        "proc h {b} {uplevel 1 $b}\nproc p {} {set x 3; h {puts $x}}\np",
+        "proc p {} {set x 3; set c {puts $x}; eval $c}\np",
+        "proc p {} {set x 3; set c {puts $x}; uplevel 0 $c}\np",
+        "proc p {} {eval [list set x 3]; puts $x; eval [list puts $x]}\np",
+        "proc p {} {eval [list set v 9]; return 1}\nputs [p]",
+        "proc p {} {uplevel 0 [list set v 9]; return 1}\nputs [p]",
+        "proc p {} {set s {set v 9; set v 8}; eval $s; return ok}\nputs [p]",
+        "proc p {} {set c {if {1} {puts a} else {puts b}; set u 1; set u 2; puts $u}; eval $c}\np",
+        "proc h {} {uplevel 1 {puts $x}}\nproc p {} {set x 3; h}\nproc q {} {set x 4; h}\np; q",
+        "proc h {} {uplevel 1 {puts $x}}\nproc p {} {set x 3; puts $x; h}\np",
+        "proc h {} {uplevel 1 {if {$x > 3} {puts hi} else {puts lo}}}\n\
+         proc p {} {set x 3; h}\nproc q {} {set x 4; h}\np; q",
+        "proc h {b} {uplevel 1 $b}\nproc p {c} {set x 3; if {$c} {h {puts $x}}; h {set x 4}; puts $x}\np 1; p 0",
+        "set b {set x 3; puts $x; return [expr {$x + 1}]}\nproc p {} $b\nputs [p]",
+        "set c {proc q {} {set x 3; puts $x}}\neval $c\nq",
+        "proc make {name v} {\nproc $name {x} [subst -nocommands {set z 3; puts \\$z; return $v}]\n}\n\
+         make foo 7\nputs [foo 1]",
+        "proc f {n a} {if {$n == 0} {return $a}; set c {set z [f 0 1]}; eval $c; \
+         return [f [expr {$n - 1}] [expr {$a + $z}]]}\nputs [f 3 0]",
+    ];
+    for program in programs {
+        rewrites_that_behave_alike(program, &["--profile", "full"]);
+    }
+    // The store before the carried script is still forwarded past it.
+    let source = "proc p {} {set x 3; set c {puts $x}; eval $c; puts $x}\np";
+    for (series, optimised) in rewrites_that_behave_alike(source, &["--profile", "full"]) {
+        assert!(
+            optimised.contains("eval $c; puts 3}") && optimised.contains("set x 3"),
+            "tclsh{series}:\n{optimised}"
+        );
     }
 }
 

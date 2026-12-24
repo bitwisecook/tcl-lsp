@@ -190,8 +190,8 @@ fn resolve_invocation_semantics<'r>(
                 Traits::empty()
             }
     });
-    let inherited_side_effects = sub.filter(|sub| !sub.side_effects.is_empty()).map_or_else(
-        || {
+    let inherited_side_effects = sub.filter(|sub| !sub.side_effects.is_empty()).map_or(
+        {
             if inherit_command {
                 spec.side_effects
             } else {

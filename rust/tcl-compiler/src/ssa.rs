@@ -1777,10 +1777,36 @@ pub fn uses_of_classified(
                 &mut found.by_name,
                 &mut reads_own_def,
             );
+            if let Statement::Incr {
+                amount: Some(amount),
+                amount_braced: false,
+                ..
+            } = stmt
+            {
+                expressions_in_plain_words([amount], scanner, registry, &mut found.quoted);
+            }
         }
 
-        Statement::Call { .. } => {
+        Statement::Call {
+            args,
+            tokens,
+            foreach_groups,
+            ..
+        } => {
             uses_in_call(stmt, scanner, registry, &mut found, &mut reads_own_def);
+            if foreach_groups.is_some() {
+                let mut nested = BTreeSet::new();
+                let lists = args.iter().enumerate().filter(|&(index, _)| {
+                    !tokens
+                        .as_ref()
+                        .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
+                });
+                let lists = lists.map(|(_, list)| list);
+                expressions_in_plain_words(lists, scanner, registry, &mut nested);
+                // The lists are substituted before the header binds.
+                reads_own_def.extend(nested.iter().cloned());
+                found.quoted.extend(nested);
+            }
         }
 
         // A braced return value is literal: `proc f {} { return {$y} }`
@@ -2325,6 +2351,22 @@ fn scan_command_words(
         }
     }
     scan_nested_substitution_words(tokens, scanner, registry, &mut out.substituted);
+}
+
+/// Record what the braced expressions nested in `words` read, for a statement
+/// that keeps no words of its own: an `incr`, or the header of a `foreach` or `dict for`.
+/// A guard in the expression may skip the read, so it is [`UseClass::Quoted`]:
+/// it keeps the store ahead of the statement and claims no read before a set
+/// (#3368).
+fn expressions_in_plain_words<'a>(
+    words: impl IntoIterator<Item = &'a String>,
+    scanner: &mut VarReferenceScanner,
+    registry: &CommandRegistry,
+    quoted: &mut BTreeSet<String>,
+) {
+    for word in words {
+        quoted.extend(scanner.scan_nested_expressions(word, registry, 0));
+    }
 }
 
 /// Record the reads inside a nested `[cmd …]`'s brace-quoted words that the

@@ -2461,6 +2461,28 @@ fn w210_a_constraint_on_a_global_says_nothing_of_a_local_3144() {
     );
 }
 
+/// A `test` in a script that stands elsewhere than the call that runs it is
+/// read from the script's own text (#3417).
+#[test]
+fn w210_a_test_in_a_carried_script_is_replayed() {
+    let test = |body: &str| format!("::tcltest::test t d -body {{{body}}}");
+    let passed =
+        |body: &str| format!("proc h b {{uplevel 1 $b}}\nproc p {{}} {{h {{\n{body}\n}}}}\np\n");
+    let held = |body: &str| format!("proc p {{}} {{set c {{\n{body}\n}}; eval $c}}\np\n");
+    for body in [
+        "set x 1; puts $x",
+        "set x 1; switch -- $x {1 {puts $x} default {puts a}}",
+        "puts [list [set x 1] $x]",
+    ] {
+        for source in [passed(&test(body)), held(&test(body))] {
+            let found = w210_positions(&format!("package require tcltest\n{source}"), "tcl8.6");
+            assert!(found.is_empty(), "{source}");
+        }
+    }
+    let source = format!("package require tcltest\n{}", passed(&test("puts $x")));
+    assert_eq!(w210_positions(&source, "tcl8.6"), [(4, 33)]);
+}
+
 #[test]
 fn w210_a_registration_no_call_reaches_is_not_in_force_3144() {
     let never = "proc never {} {TC c [info exists ::x]}";
@@ -3411,6 +3433,10 @@ fn w210_an_asn_decoder_sets_its_result() {
         let found = w210_positions(&source, "tcl8.6");
         assert_eq!(!found.is_empty(), reported, "{source}");
     }
+    // It reads its data as well, so the store ahead of it is not dead.
+    let source = "proc p {k} {\n    set data [string trim $k]\n    \
+                  ::asn::asnGetByte data tag\n    puts $tag$data\n}\n";
+    assert_eq!(diagnostics_at(source, "tcl8.6", &["W220"]), []);
 }
 
 /// #3099: a computed command may bind a name it was given.
