@@ -3074,9 +3074,9 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 <!-- end 10: add lines above this marker -->
 
 ### 11 Runtimes: variables, arrays, frames and introspection
-- Owner: Claude Code (cloud) / Opus / session_017u5g3LPkqhsb9iAmojSDSd (takes over from Codex Cloud 6b22d835-8854-83eb-b555-15a009e3b05c)
-- State: stopped (maintainer's order of 2026-12-24T10:17Z). Nothing runs, nothing is scheduled, no PR is watched. (2.2.8) open: #3355 (#3424, ready), #3296 with #3338 and #3345 (#3434, draft), #3347 with #3297 and #3436 (branch, no PR). See Notes / handoff
-- Last check-in: 2026-12-24T10:33Z
+- Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JghmUr363WQKN5Hrc (takes over from session_017u5g3LPkqhsb9iAmojSDSd)
+- State: active. #3424 waits for its CI, which I do not re-trigger. Now: the full gates on `claude/2.2.8-11-3347`, then the unmarked branches #3258 and #3247. PRs are pushed once per batch, by the maintainer's CI rule
+- Last check-in: 2026-12-24T10:53Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
