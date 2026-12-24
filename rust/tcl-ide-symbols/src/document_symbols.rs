@@ -44,6 +44,7 @@ use tcl_model::class_members::PropertyDef;
 use tcl_model::procedure::ParamDef;
 use tcl_model::scope::{ScopeKind, VarDef};
 
+mod objects;
 mod original;
 
 /// LSP `SymbolKind` values used by the document-symbol provider.
@@ -88,6 +89,8 @@ pub enum SymbolKind {
     /// `when EVENT { … }` block in an iRule.  Surfaced with the LSP `Event`
     /// wire kind, which editors render with their event glyph.
     Event,
+    /// An object with methods of its own (`oo::objdefine one { … }`).
+    Object,
 }
 
 impl SymbolKind {
@@ -108,6 +111,7 @@ impl SymbolKind {
             Self::Operator => "Operator",
             Self::Module => "Module",
             Self::Event => "Event",
+            Self::Object => "Object",
         }
     }
 }
@@ -186,9 +190,15 @@ pub fn document_symbols_from_analysis(
     {
         return Vec::new();
     }
-    if let Some(symbols) = original::source_outline(source, analysis) {
-        return symbols;
+    let mut symbols = original::source_outline(source, analysis)
+        .unwrap_or_else(|| scope_outline(source, analysis));
+    if !analysis.object_methods.is_empty() {
+        objects::add_object_symbols(source, analysis, &mut symbols);
     }
+    symbols
+}
+
+fn scope_outline(source: &str, analysis: &AnalysisResult) -> Vec<DocumentSymbol> {
     let line_index = LineIndex::new(source);
     let mut rehomed: Vec<(String, DocumentSymbol)> = Vec::new();
     let mut ctx = SymbolCtx {

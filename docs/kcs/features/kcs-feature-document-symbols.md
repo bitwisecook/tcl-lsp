@@ -41,6 +41,9 @@ The tree nests procs inside namespaces, variables inside procs, and iRules
   (`self method make {n} {…}`) and the block form (`self { method make {n}
   {…} }`) list, and likewise for `private`. A `[self class]` introspection
   call inside a method body contributes nothing.
+- **Objects with methods of their own.** `oo::objdefine one { method ping … }`
+  lists `one` with `ping` as its child, and each method has its own references,
+  code lens and rename.
 - **BIG-IP config.** A `.conf` file gets a `module → kind → object` tree built
   from the config stanza tree instead of the Tcl scope walk. Nameless
   singletons (`auth password-policy`, `net self-allow`, …) fall back to their

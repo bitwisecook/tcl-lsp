@@ -455,7 +455,7 @@ impl Default for SourceInvocationBinding {
             rhs_read_store_observations: None,
             object_callback_effects: None,
             variable_frame: tcl_names::variable::VariableExecutionFrame::default(),
-            existing_namespace_cells: Vec::new(),
+            existing_namespace_cells: tcl_names::variable::VariableCellSet::default(),
             namespace_cell_presence: crate::var_resolve::NamespaceCellPresence::default(),
             known_namespaces: Arc::from([]),
             evaluated_argument_values: Arc::default(),

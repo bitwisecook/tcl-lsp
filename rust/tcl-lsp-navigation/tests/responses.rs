@@ -68,6 +68,7 @@ fn lift_symbol_kind_covers_all_variants() {
         (CoreSymbolKind::Operator, SymbolKind::OPERATOR),
         (CoreSymbolKind::Module, SymbolKind::MODULE),
         (CoreSymbolKind::Event, SymbolKind::EVENT),
+        (CoreSymbolKind::Object, SymbolKind::OBJECT),
     ];
     let range = core_symbols::LineRange {
         start_line: 0,

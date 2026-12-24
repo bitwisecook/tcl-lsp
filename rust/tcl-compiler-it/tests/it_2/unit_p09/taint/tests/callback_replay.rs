@@ -42,8 +42,7 @@ fn loaded_tk_callback_unit(
     )
     .as_ref()
     .clone();
-    let loader = entry
-        .trusted_package_loaders
+    let loader = std::sync::Arc::make_mut(&mut entry.trusted_package_loaders)
         .first_mut()
         .expect("Tk provider");
     for command in ["entry", "bind"] {

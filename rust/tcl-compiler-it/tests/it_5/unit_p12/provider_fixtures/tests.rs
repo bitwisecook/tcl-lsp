@@ -197,7 +197,7 @@ fn snit_dispatcher_recipe_is_conditional_nominal_and_dependency_guarded() {
     let source = format!("{declaration}Counter create mine");
     let offset = u32::try_from(source.rfind("Counter create").unwrap()).unwrap();
     let mut unattested = (*selected).clone();
-    unattested.trusted_package_loaders[0]
+    std::sync::Arc::make_mut(&mut unattested.trusted_package_loaders)[0]
         .definition_dispatchers
         .clear();
     for supplied in [None, Some(&unattested)] {

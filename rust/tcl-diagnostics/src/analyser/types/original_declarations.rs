@@ -63,6 +63,55 @@ impl AnalysisResult {
         self.original_namespace_patterns.iter()
     }
 
+    /// This report read by name rather than by proof.
+    ///
+    /// A native report proves which command a word reaches, and one call it
+    /// cannot follow ends the proof for the rest of the file. A listing still
+    /// wants the words that name the symbol, so it reads this view beside the
+    /// proved answer. The view grants no edit: rename checks for unlisted words
+    /// before it uses such a listing.
+    ///
+    /// A call whose command is proved missing names nothing, so it is left out.
+    #[must_use]
+    pub fn for_name_advice(&self) -> Self {
+        let missing: std::collections::HashSet<_> = self
+            .unresolved_command_sites
+            .iter()
+            .map(|(span, _)| (span.start(), span.end()))
+            .collect();
+        let mut view = Self {
+            reading: super::ReportReading::Name,
+            ..self.clone()
+        };
+        view.command_invocations
+            .retain(|call| !missing.contains(&(call.range.start(), call.range.end())));
+        view
+    }
+
+    /// [`Self::for_name_advice`] with the calls proved missing kept: this file
+    /// alone declares no such command, but another file may.
+    #[must_use]
+    pub fn for_workspace_name_advice(&self) -> Self {
+        Self {
+            reading: super::ReportReading::Name,
+            ..self.clone()
+        }
+    }
+
+    /// Whether the call at `offset` names a command proved missing there.
+    #[must_use]
+    pub fn command_is_proved_missing_at(&self, offset: u32) -> bool {
+        self.unresolved_command_sites
+            .iter()
+            .any(|(span, _)| span.start() <= offset && offset < span.end())
+    }
+
+    /// Whether this is a [`Self::for_name_advice`] view.
+    #[must_use]
+    pub const fn is_name_advice(&self) -> bool {
+        matches!(self.reading, super::ReportReading::Name)
+    }
+
     /// The analyser independently selected lexical-only declaration advice
     /// because no native name recipe was supplied. Byte-policy failures do not
     /// enable this compatibility surface; default-constructed results abstain.
@@ -70,6 +119,9 @@ impl AnalysisResult {
     /// when no complete source name occurrence can be retained.
     #[must_use]
     pub fn allows_lexical_declaration_advice(&self) -> bool {
+        if self.is_name_advice() {
+            return true;
+        }
         self.analysis_context_unavailable.is_none()
             && self.lexical_declaration_advice
             && !self.has_original_vendor_source_names()
@@ -82,9 +134,10 @@ impl AnalysisResult {
     /// Missing input, Native recipes and hosted source cannot borrow this domain
     /// from a copied flag or display profile. This grants no executed operation,
     /// current method-table closure, successful effect or writable identity.
+    /// A native report holds no Logical records, so its name view has none.
     #[must_use]
     pub fn allows_retained_logical_declaration_advice(&self) -> bool {
-        self.allows_lexical_declaration_advice()
+        !self.is_name_advice() && self.allows_lexical_declaration_advice()
     }
 
     /// Original hosted source producers remain present even when interpreted

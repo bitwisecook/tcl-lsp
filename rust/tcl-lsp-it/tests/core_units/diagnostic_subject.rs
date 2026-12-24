@@ -699,7 +699,7 @@ fn original_pattern_shape_transport_keeps_child_ancestry_and_value_premises() {
                 payload["subject"]["listElementPath"],
                 serde_json::json!([index])
             );
-            assert_eq!(&source[diagnostic.span.as_range()], r"^((é+)+)\\1$");
+            assert_eq!(&source[diagnostic.span.as_range()], "+)+");
         } else {
             assert!(payload["subject"].get("listElementPath").is_none());
         }

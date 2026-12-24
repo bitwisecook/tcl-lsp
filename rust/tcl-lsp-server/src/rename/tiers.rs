@@ -18,6 +18,7 @@
 
 //! Execute the rename tier plan against a workspace source snapshot.
 
+use tcl_ide_edit::named_variable_rename::{NamedVariable, UNSELECTED, refused_for_coverage};
 use tcl_session::rename::{CursorRenameGate, GuardedRenameTier, RenameTier, RenameTierDecision};
 
 use super::{RenameContext, WorkspaceRenameCaller, WorkspaceSourcePlanToken, rename_refusal_error};
@@ -133,7 +134,7 @@ impl Backend {
                     ) else {
                         continue;
                     };
-                    if let Some(occurrence) = selected {
+                    let proved = if let Some(occurrence) = selected {
                         self.cross_document_original_variable_rename(
                             uri,
                             doc,
@@ -144,11 +145,18 @@ impl Backend {
                         .await
                     } else {
                         Err(core_rename_safety::RenameRefusal {
-                            reason:
-                                "cannot prove the original variable selected by this occurrence"
-                                    .into(),
+                            reason: UNSELECTED.to_owned(),
                             range: None,
                         })
+                    };
+                    if proved.as_ref().is_err_and(refused_for_coverage)
+                        && core_rename::is_safe_symbol_name(new_name)
+                        && let Some(variable) =
+                            NamedVariable::at(&doc.text, analysis, pos.line, pos.character)
+                    {
+                        self.named_variable_rename(uri, &variable, new_name).await?
+                    } else {
+                        proved
                     }
                 }
                 CursorRenameGate::MethodSafety => {
@@ -285,11 +293,14 @@ impl Backend {
         self.refresh_stale_complete_host_inventory_for_rename()
             .await?;
         let uri = params.text_document_position.text_document.uri.clone();
-        let pos = params.text_document_position.position;
         let new_name = params.new_name;
         let Some(doc) = self.read_document(&uri).await? else {
             return Ok(None);
         };
+        let pos = tcl_lsp_session::positions::symbol_position(
+            &doc.text,
+            params.text_document_position.position,
+        );
         // Per-dialect cached registry for safety gating — proc renames
         // refuse to overwrite built-in command names.
         let registry = crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
@@ -391,8 +402,45 @@ impl Backend {
                 .await?
                 .map_or(ControlFlow::Continue(()), ControlFlow::Break),
             GuardedRenameTier::OriginalCommand => {
-                self.original_command_rename_tier(ctx.uri, doc, ctx.analysis, ctx.pos, ctx.new_name)
+                let proved = self
+                    .original_command_rename_tier(ctx.uri, doc, ctx.analysis, ctx.pos, ctx.new_name)
+                    .await?;
+                if matches!(&proved, ControlFlow::Break(Err(refusal))
+                    if super::advised::refused_for_coverage(refusal))
+                    && let Some(edit) = self
+                        .advised_command_rename(
+                            ctx.uri,
+                            doc,
+                            ctx.analysis,
+                            (ctx.pos, ctx.new_name),
+                            ctx.registry,
+                        )
+                        .await?
+                {
+                    // Listing references can settle the index, so this plan
+                    // carries its own snapshot check.
+                    return Ok(ControlFlow::Break(edit.map(Some)));
+                }
+                let by_name = match &proved {
+                    ControlFlow::Break(Ok(None)) => true,
+                    ControlFlow::Break(Err(refusal)) => {
+                        super::advised_methods::refused_for_member_coverage(refusal)
+                    }
+                    _ => false,
+                };
+                if by_name
+                    && let Some(answer) = Box::pin(self.advised_method_rename(
+                        ctx.uri,
+                        doc,
+                        ctx.analysis,
+                        ctx.pos,
+                        ctx.new_name,
+                    ))
                     .await?
+                {
+                    return Ok(ControlFlow::Break(answer.map(Some)));
+                }
+                proved
             }
         };
         if matches!(&decision, ControlFlow::Break(Ok(Some(_))))

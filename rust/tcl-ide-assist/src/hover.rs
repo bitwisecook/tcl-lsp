@@ -620,7 +620,7 @@ fn native_hover(
     // geometry. A standalone static-word label is not their prerequisite.
     original_hover(source, (line, character), analysis, ctx)
         .or_else(|| word.and_then(ip_address_hover_text).map(Hover::markdown))
-        .or_else(|| lenient_declared_procedure_hover(analysis, cursor_offset, word?, ctx))
+        .or_else(|| lenient_declared_procedure_hover(analysis, source, cursor_offset, word?, ctx))
 }
 
 /// The body of [`hover_with_profile`] / [`hover_in_program`], stated once over

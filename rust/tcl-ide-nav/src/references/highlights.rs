@@ -155,8 +155,22 @@ pub fn document_highlights_in_program(
     if let std::ops::ControlFlow::Break(selected) =
         variable_symbol::select(source, analysis, line, character)
     {
+        let named = tcl_ide_names::named_variables::named_occurrences(analysis);
+        let offset = byte_offset_at(&line_index, source, line, character);
+        let selected = selected.or_else(|| {
+            named
+                .iter()
+                .filter(|site| site.span().start() <= offset && offset < site.span().end())
+                .min_by_key(|site| site.span().len())
+        });
         return selected.map_or_else(Vec::new, |occurrence| {
             let sites = variable_symbol::occurrences(analysis, occurrence.symbol())
+                .filter(|site| !named.iter().any(|named| named.span() == site.span()))
+                .chain(
+                    named
+                        .iter()
+                        .filter(|site| site.symbol() == occurrence.symbol()),
+                )
                 .map(|site| (site.span(), site.is_declaration()))
                 .collect::<Vec<_>>();
             // A read the document never declares anywhere resolves to no

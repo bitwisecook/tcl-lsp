@@ -71,7 +71,10 @@ fn replacement_ends_store_exposure_before_later_opaque_reads() {
         })
         .collect();
     assert_eq!(stores.len(), 2);
-    for (ordinal, &(block, index, statement)) in stores.iter().enumerate() {
+    let mut exposure = StoreExposure::new(&function.cfg, points, registry.facts());
+    // The later stores ask again, so an answer never depends on earlier ones.
+    for ordinal in [0, 1, 0, 1] {
+        let (block, index, statement) = stores[ordinal];
         let written = def_places(
             statement,
             points.before_statement(block, index),
@@ -79,14 +82,7 @@ fn replacement_ends_store_exposure_before_later_opaque_reads() {
         );
         assert_eq!(written.len(), 1);
         assert_eq!(
-            write_observed_by_unknown_access(
-                &function.cfg,
-                block,
-                index,
-                &written[0],
-                points,
-                registry.facts(),
-            ),
+            exposure.is_observed(block, index, &written[0]),
             ordinal == 1,
             "store {ordinal}"
         );

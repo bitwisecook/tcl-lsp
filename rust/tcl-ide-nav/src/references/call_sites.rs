@@ -518,6 +518,9 @@ fn invocation_references_named(
                     .is_some_and(|selected| selected.qualified_name == def_qualified)
         });
     }
+    if callback_reaches_another_namesake(analysis, inv, def_qualified) {
+        return false;
+    }
     let qname_no_prefix = tcl_syntax::naming::unroot_rooted_key(qname).unwrap_or(qname);
     let target_q = tcl_syntax::naming::unroot_rooted_key(def_qualified).unwrap_or(def_qualified);
     let (holder, _) = tcl_syntax::naming::key_holder_and_tail(def_qualified);
@@ -575,6 +578,42 @@ fn invocation_references_named(
         return !shadowed_by_other;
     }
     false
+}
+
+/// Whether a stored command prefix may run a global procedure of this name
+/// rather than `def_qualified`, or the other way round. Only a prefix looked
+/// up in the storing frame prefers the namespace it is written in: the target
+/// of `interp alias {} al {} helper` is the global `helper` in every namespace.
+fn callback_reaches_another_namesake(
+    analysis: &AnalysisResult,
+    inv: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
+    def_qualified: &str,
+) -> bool {
+    use tcl_registry::ScriptLookupScope;
+
+    let Some(prefix) = inv.original_callback_prefix.as_ref() else {
+        return false;
+    };
+    if prefix.scope() == Some(ScriptLookupScope::InvokingFrame)
+        || tcl_syntax::naming::unroot_rooted_key(&inv.name).is_some()
+    {
+        return false;
+    }
+    let global = tcl_syntax::naming::qualify("::", &inv.name);
+    let here = analysis
+        .all_procs
+        .contains_key(&global)
+        .then_some(global.as_str());
+    if prefix.scope() == Some(ScriptLookupScope::GlobalFrame) {
+        return here.is_some_and(|global| global != def_qualified);
+    }
+    let namespace = call_resolution::innermost_namespace_at(
+        &analysis.global_scope,
+        inv.range.start(),
+        &analysis.namespace_overrides,
+    );
+    let local = tcl_syntax::naming::qualify(&namespace, &inv.name);
+    here.is_some() && local != global && analysis.all_procs.contains_key(&local)
 }
 
 /// Whether the definition declared at `decl_off` under the name

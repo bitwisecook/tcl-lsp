@@ -40,7 +40,7 @@ impl Backend {
         let Some(doc) = self.read_document(&uri).await? else {
             return Ok(None);
         };
-        let pos = params.position;
+        let pos = tcl_lsp_session::positions::symbol_position(&doc.text, params.position);
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;
@@ -54,6 +54,10 @@ impl Backend {
             .original_command_prepare_tier(&uri, &doc, &analysis, pos)
             .await?
         {
+            let prepared = match prepared {
+                Some(prepared) => Some(prepared),
+                None => self.advised_prepare(&uri, &doc, &analysis, pos).await?,
+            };
             return prepared.map(Some).ok_or_else(refusal_error);
         }
         let text = doc.text.clone();
@@ -133,8 +137,12 @@ impl Backend {
         &self,
         params: RenameParams,
     ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
+        // An index still being filled misses callers, and an edit that leaves
+        // them behind breaks the program.
+        self.wait_for_workspace_scan().await?;
         // A refusal computed against a workspace snapshot that moved during
         // the request says nothing about the current workspace: plan again.
+        let mut answer = Ok(None);
         for attempt in 0..readonly_reference_reports::READONLY_CURRENCY_ATTEMPTS {
             if attempt != 0 {
                 let _ = crate::rt::timeout(
@@ -144,14 +152,14 @@ impl Backend {
                 .await;
             }
             let mut plan = None;
-            let result = self.rename_attempt(params.clone(), &mut plan).await?;
+            answer = self.rename_attempt(params.clone(), &mut plan).await;
             let Some(plan) = plan else {
-                return Ok(result);
+                break;
             };
-            if result.is_some() || self.workspace_source_plan_is_current(plan).await {
-                return Ok(result);
+            if matches!(answer, Ok(Some(_))) || self.workspace_source_plan_is_current(plan).await {
+                break;
             }
         }
-        Ok(None)
+        answer
     }
 }

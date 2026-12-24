@@ -871,14 +871,10 @@ fn inline_braced_expr_body_keeps_closing_brace() {
 // refactor-engine: switch -> dict lookup (via the code-actions surface)
 
 #[test]
-fn switch_to_dict_never_edits_a_switch_without_a_default() {
+fn switch_to_dict_guards_a_switch_without_a_default() {
     crate::common::install_surfaces();
-    // Without a default arm the two forms differ on an unmatched key:
-    //   set color purple; set rgb old
-    //   switch -exact -- $color {red {set rgb 1} green {set rgb 2}}   ;# rgb stays old
-    //   set rgb [dict get {red 1 green 2} $color]
-    //     ;# error: key "purple" not known in dictionary
-    //   (verified tclsh8.6 + tclsh9.0). No enabled conversion may be offered.
+    // On an unmatched key the switch writes nothing, so a bare `dict get`,
+    // which fails there (tclsh 8.6 and 9.0), must not replace it.
     let src = concat!(
         "switch -exact -- $color {\n",
         "    red {set rgb 1}\n",
@@ -894,9 +890,11 @@ fn switch_to_dict_never_edits_a_switch_without_a_default() {
         &report_of(&analysis, src),
         crate::edit_host::analyse_after,
     );
+    let action = find(&actions, "dict").expect("a guarded conversion");
+    let text = &action.edits[0].new_text;
     assert!(
-        find(&actions, "dict").is_none_or(|action| action.edits.is_empty()),
-        "{actions:?}"
+        text.contains("if {[dict exists $rgb_map $rgb_key]} {\n    set rgb [dict get"),
+        "{text}"
     );
 }
 
@@ -1505,5 +1503,175 @@ fn an_unrelated_string_map_does_not_clear_t101() {
     assert!(
         diags.iter().any(|d| d.code == DiagCode::T101),
         "a mapping that proves nothing must keep the finding, got {diags:?}",
+    );
+}
+
+#[test]
+fn extract_variable_evaluates_inside_the_loop_2630() {
+    crate::common::install_surfaces();
+    let source = "set i 0\nforeach n {a b} { puts [incr i] }\nputs $i\n";
+    let analysis = analyse(source);
+    let actions = code_actions(
+        source,
+        selection(1, 23, 31),
+        Some(&analysis),
+        &report_of(&analysis, source),
+        crate::edit_host::analyse_after,
+    );
+    let action = find(&actions, "Extract into variable").expect("extract loop argument");
+    assert_eq!(
+        apply(action, source),
+        "set i 0\nforeach n {a b} { set result [incr i]; puts $result }\nputs $i\n"
+    );
+}
+
+#[test]
+fn extract_variable_requires_the_delimiters_of_a_braced_word_2631() {
+    crate::common::install_surfaces();
+    let source = "puts {hello}\n";
+    let analysis = analyse(source);
+    let report = report_of(&analysis, source);
+    let partial = code_actions(
+        source,
+        selection(0, 6, 11),
+        Some(&analysis),
+        &report,
+        crate::edit_host::analyse_after,
+    );
+    assert!(
+        find(&partial, "Extract into variable").is_none(),
+        "{partial:?}"
+    );
+
+    let whole = code_actions(
+        source,
+        selection(0, 5, 12),
+        Some(&analysis),
+        &report,
+        crate::edit_host::analyse_after,
+    );
+    let action = find(&whole, "Extract into variable").expect("extract complete braced word");
+    assert_eq!(apply(action, source), "set result {hello}\nputs $result\n");
+}
+
+#[test]
+fn inline_variable_rejects_delimiters_in_the_destination_word_2633() {
+    crate::common::install_surfaces();
+    for (value, word) in [("a;b", "pre${v}post"), ("a\"b", "\"pre${v}post\"")] {
+        let source = format!("proc p {{}} {{\n set v {{{value}}}\n puts {word}\n}}\np\n");
+        let analysis = analyse(&source);
+        let actions = code_actions(
+            &source,
+            cursor(1, 1),
+            Some(&analysis),
+            &report_of(&analysis, &source),
+            crate::edit_host::analyse_after,
+        );
+        assert!(
+            find(&actions, "Inline variable").is_none_or(|action| action.edits.is_empty()),
+            "{actions:?}"
+        );
+    }
+}
+
+#[test]
+fn inline_variable_preserves_when_the_value_is_computed_2634() {
+    crate::common::install_surfaces();
+    let source = "proc p {} {\n set x A\n set v [string tolower $x]\n set x B\n puts $v\n}\np\n";
+    assert_refactor_absent(source, cursor(2, 1), "tcl8.6", "Inline variable");
+}
+
+#[test]
+fn extract_variable_rejects_multiple_words_2635() {
+    crate::common::install_surfaces();
+    assert_refactor_absent(
+        "list a b\n",
+        selection(0, 5, 8),
+        "tcl8.6",
+        "Extract into variable",
+    );
+}
+
+#[test]
+fn extract_variable_preserves_an_existing_result_cell_2635() {
+    crate::common::install_surfaces();
+    let source = "set result old\nputs [string length abc]\nputs $result\n";
+    let analysis = analyse(source);
+    let actions = code_actions(
+        source,
+        selection(1, 5, 24),
+        Some(&analysis),
+        &report_of(&analysis, source),
+        crate::edit_host::analyse_after,
+    );
+    let action = find(&actions, "Extract into variable").expect("extract complete argument");
+    // All reference interpreters print 3 and old. Reusing the existing
+    // result cell changes the second line to 3.
+    assert_eq!(
+        apply(action, source),
+        "set result old\nset result_2 [string length abc]\nputs $result_2\nputs $result\n",
+    );
+}
+
+#[test]
+fn dict_lookup_rejects_duplicate_keys_and_unavailable_dict_2636() {
+    crate::common::install_surfaces();
+    let source =
+        "set x a\nswitch -exact -- $x {a {set y 1} a {set y 2} default {set y 3}}\nputs $y\n";
+    assert_refactor_absent(source, cursor(1, 0), "tcl8.6", "Convert to dict lookup");
+    let duplicate = source.replace("a {set y 2}", "{a} {set y 2}");
+    assert_refactor_absent(&duplicate, cursor(1, 0), "tcl9.0", "Convert to dict lookup");
+    let unique = source.replace("a {set y 2}", "b {set y 2}");
+    assert_refactor_absent(&unique, cursor(1, 0), "tcl8.4", "Convert to dict lookup");
+}
+
+#[test]
+fn switch_conversion_rejects_numeric_equality_2637() {
+    crate::common::install_surfaces();
+    let source =
+        "set x 01\nif {$x == 1} {puts one} elseif {$x == 2} {puts two} else {puts other}\n";
+    assert_refactor_absent(source, cursor(1, 0), "tcl9.0", "Convert to switch");
+}
+
+#[test]
+fn dict_lookup_rejects_eager_evaluation_of_unselected_arms_2638() {
+    crate::common::install_surfaces();
+    let source = "set x a\nswitch -exact -- $x {a {set y 1} b {set y [error unselected]} default {set y 3}}\nputs $y\n";
+    assert_refactor_absent(source, cursor(1, 0), "tcl8.6", "Convert to dict lookup");
+    let variable = source.replace("[error unselected]", "$missing");
+    assert_refactor_absent(&variable, cursor(1, 0), "tcl9.0", "Convert to dict lookup");
+}
+
+#[test]
+fn dict_lookup_preserves_a_switch_miss_2641() {
+    crate::common::install_surfaces();
+    let source = "set x c\nswitch -exact -- $x {a {set y 1} b {set y 2}}\nputs ok\n";
+    let analysis = analyse(source);
+    let actions = code_actions(
+        source,
+        cursor(1, 0),
+        Some(&analysis),
+        &report_of(&analysis, source),
+        crate::edit_host::analyse_after,
+    );
+    let action = find(&actions, "Convert to dict lookup").expect("convert literal arms");
+    assert!(
+        apply(action, source).contains("if {[dict exists"),
+        "{action:?}"
+    );
+}
+
+fn assert_refactor_absent(source: &str, range: LspRange, dialect: &str, title: &str) {
+    let analysis = analyse_dialect(source, dialect);
+    let actions = code_actions(
+        source,
+        range,
+        Some(&analysis),
+        &report_of(&analysis, source),
+        crate::edit_host::analyse_after,
+    );
+    assert!(
+        find(&actions, title).is_none_or(|action| action.edits.is_empty()),
+        "{actions:?}"
     );
 }

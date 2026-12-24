@@ -338,6 +338,25 @@ impl OriginalReadonlyReferenceReport {
         }
     }
 
+    pub(super) const fn is_complete(&self) -> bool {
+        matches!(
+            self.coverage,
+            ReadonlyReferenceCoverage::CompleteSourceOccurrenceCensus
+        )
+    }
+
+    /// Show what Find References lists at the declaration, by name included.
+    /// Names prove no census, so an unavailable count becomes a partial one.
+    pub(super) fn widen(&mut self, listed: Vec<Location>) {
+        if listed.is_empty() {
+            return;
+        }
+        self.locations = listed;
+        if self.coverage == ReadonlyReferenceCoverage::Unavailable {
+            self.coverage = ReadonlyReferenceCoverage::Partial;
+        }
+    }
+
     pub(super) fn lens_command(
         self,
         uri: &Uri,

@@ -156,6 +156,7 @@ pub fn definition_with(
     }
     if let std::ops::ControlFlow::Break(selected) =
         tcl_ide_names::method_symbol::local_candidate(source, analysis, line, character)
+        && !(selected.is_none() && analysis.is_name_advice())
     {
         return selected.map_or_else(Vec::new, |candidate| {
             vec![span_to_range(
@@ -195,6 +196,26 @@ pub fn definition_with(
     )
 }
 
+/// Declarations of the method the word names on one object, read by name.
+fn object_method_definition(
+    analysis: &AnalysisResult,
+    source: &str,
+    line_index: &LineIndex,
+    offset: u32,
+) -> Option<Vec<LspRange>> {
+    if !analysis.is_name_advice() {
+        return None;
+    }
+    let sites = tcl_ide_names::receiver_identity::object_method_sites_at(analysis, source, offset)?;
+    Some(
+        sites
+            .declarations
+            .into_iter()
+            .map(|span| span_to_range(source, line_index, span))
+            .collect(),
+    )
+}
+
 fn word_definition(
     source: &str,
     line_index: &LineIndex,
@@ -217,6 +238,9 @@ fn word_definition(
         && let Some(result) =
             list_built_self_method_definition(source, line_index, analysis, word, decl_byte_offset)
     {
+        return result;
+    }
+    if let Some(result) = object_method_definition(analysis, source, line_index, decl_byte_offset) {
         return result;
     }
     // `$obj method` / `[$obj method]` — when the cursor sits on

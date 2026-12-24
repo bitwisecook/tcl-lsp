@@ -44,7 +44,7 @@ proc greet {name} {
 }
 ```
 
-The `[string totitle $name]` expression is extracted into `$result`, and the original site is replaced with the variable reference. The MCP tool takes an optional `var_name`; the editor code action always uses `result`.
+The `[string totitle $name]` expression is extracted into `$result`, and the original site is replaced with the variable reference. The MCP tool takes an optional `var_name`; the editor code action uses `result`. When that name already appears anywhere in the file, the refactoring picks the first unused `result_2`, `result_3`, … instead, so an existing variable is never overwritten. A namespace-qualified name that already appears is declined.
 
 ## Operational context
 

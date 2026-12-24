@@ -27,6 +27,11 @@ name -get {...} -set {...}` form), and every explicit `constructor` /
 exist to that symbol across the workspace. Click the lens to open the Find
 References panel.
 
+A count that may be incomplete reads "at least 2 references". This happens when
+the file runs code that the source does not show, or when other files are open
+that could also use the name. The lens then counts what **Find References**
+lists.
+
 The number shown is exactly the number of locations the click opens, and both
 match **Find All References** on the same declaration — including a `TclOO`
 method or classmethod whose callers live in other files.

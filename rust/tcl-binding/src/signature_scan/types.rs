@@ -561,6 +561,10 @@ pub enum EnsembleSubcommandProvenance {
     /// Declared by `-subcommands {name …}`: the subcommand word *is* the
     /// target command's tail.
     Subcommands,
+    /// Neither option was given, so the subcommands are the namespace's
+    /// exported commands. As for [`Self::Subcommands`], the subcommand word
+    /// *is* the target command's tail.
+    Exports,
 }
 
 /// Lookup purpose of a source command-name occurrence. Navigation references

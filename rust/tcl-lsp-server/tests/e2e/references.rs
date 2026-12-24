@@ -26,7 +26,7 @@
 #![allow(clippy::cast_possible_truncation)]
 
 use crate::common::helpers::*;
-use crate::common::{Lsp, unique_uri};
+use crate::common::{Lsp, ScratchDir, unique_uri};
 use std::time::Duration;
 
 #[test]
@@ -1043,4 +1043,64 @@ fn find_references_reaches_an_unopened_tcltest_file_923_idx27() {
     );
 
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// An editor cursor resting just past a word still names it.
+#[test]
+fn references_and_definition_answer_from_the_end_of_a_name() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, "proc work {} { return 1 }\nputs [work]\n");
+    let middle = lsp.references(&uri, 1, 7, true);
+    assert_eq!(locations(&middle).len(), 2, "{middle:?}");
+    assert_eq!(lsp.references(&uri, 1, 10, true), middle);
+    assert_eq!(lsp.references(&uri, 0, 9, true), middle);
+    assert_eq!(lsp.definition(&uri, 1, 10), lsp.definition(&uri, 1, 7));
+}
+
+/// A call that cannot be followed ends proof, not the listing.
+#[test]
+fn calls_after_an_unknown_call_are_still_found_from_both_ends() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        "proc work {} { return 1 }\n$callback go\nputs [work]\nwork\n",
+    );
+    let from_declaration = lsp.references(&uri, 0, 6, true);
+    assert_eq!(
+        starts(&from_declaration),
+        [(0, 5), (2, 6), (3, 0)].into_iter().collect()
+    );
+    assert_eq!(
+        starts(&lsp.references(&uri, 3, 1, true)),
+        starts(&from_declaration)
+    );
+    assert_eq!(
+        starts(&lsp.definition(&uri, 2, 7)),
+        [(0, 5)].into_iter().collect()
+    );
+}
+
+/// Asked straight after the declaring file opens, while the first workspace
+/// scan still runs, the answer must hold calls in files nobody opened (#3459).
+#[test]
+fn references_wait_for_the_first_workspace_scan() {
+    let root = ScratchDir::at(
+        std::env::temp_dir().join(format!("tcl-lsp-e2e-refs-scan-{}", std::process::id())),
+    );
+    std::fs::create_dir_all(&root).expect("mk workspace root");
+    let declaring = "namespace eval ::pkg { proc helper {} {} }\n";
+    std::fs::write(root.join("a.tcl"), declaring).expect("write a.tcl");
+    for n in 0..20 {
+        std::fs::write(root.join(format!("b{n}.tcl")), "puts [::pkg::helper]\n")
+            .expect("write a caller");
+    }
+    let mut lsp = Lsp::with_config_at_root(serde_json::json!({}), &root);
+    let uri = tcl_lsp_server::canonical_file_uri(root.join("a.tcl"))
+        .expect("a file URI")
+        .to_string();
+    lsp.open_document(&uri, declaring);
+    let found = lsp.references(&uri, 0, 29, false);
+    assert_eq!(locations(&found).len(), 20, "{found:?}");
 }

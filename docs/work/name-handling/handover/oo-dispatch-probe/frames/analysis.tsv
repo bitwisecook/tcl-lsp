@@ -27,24 +27,24 @@ f04-tcloo-next.tcl	tcl9.0	folder
 f04-tcloo-next.tcl	tcl9.0	editor	next | def=["L1c28"] | refs=[] | rename=[] | hover=**`next`** — built-in command
 f05-apply-ns.tcl	tcl8.6	analyser	
 f05-apply-ns.tcl	tcl8.6	folder	
-f05-apply-ns.tcl	tcl8.6	editor	helper | def=["L2c28"] | refs=[] | rename=[] | hover=**Possible procedure**
+f05-apply-ns.tcl	tcl8.6	editor	helper | def=["L2c28"] | refs=["L2c28", "L3c18"] | rename=[] | hover=proc ::lib::helper {} {...}
 f05-apply-ns.tcl	tcl9.0	analyser	
 f05-apply-ns.tcl	tcl9.0	folder	
-f05-apply-ns.tcl	tcl9.0	editor	helper | def=["L2c28"] | refs=[] | rename=[] | hover=**Possible procedure**
+f05-apply-ns.tcl	tcl9.0	editor	helper | def=["L2c28"] | refs=["L2c28", "L3c18"] | rename=[] | hover=proc ::lib::helper {} {...}
 f06-alias-target.tcl	tcl8.6	analyser	
 f06-alias-target.tcl	tcl8.6	folder	O103
 f06-alias-target.tcl	tcl8.6	folded	same
-f06-alias-target.tcl	tcl8.6	editor	helper | def=[] | refs=[] | rename=[] | hover=-
+f06-alias-target.tcl	tcl8.6	editor	helper | def=[] | refs=["L3c9"] | rename=[] | hover=-
 f06-alias-target.tcl	tcl9.0	analyser	
 f06-alias-target.tcl	tcl9.0	folder	O103
 f06-alias-target.tcl	tcl9.0	folded	same
-f06-alias-target.tcl	tcl9.0	editor	helper | def=[] | refs=[] | rename=[] | hover=-
+f06-alias-target.tcl	tcl9.0	editor	helper | def=[] | refs=["L3c9"] | rename=[] | hover=-
 f07-uplevel-global.tcl	tcl8.6	analyser	
 f07-uplevel-global.tcl	tcl8.6	folder	
-f07-uplevel-global.tcl	tcl8.6	editor	helper | def=["L1c5"] | refs=[] | rename=[] | hover=**Possible procedure**
+f07-uplevel-global.tcl	tcl8.6	editor	helper | def=["L1c5"] | refs=["L1c5", "L4c31"] | rename=[] | hover=proc ::helper {} {...}
 f07-uplevel-global.tcl	tcl9.0	analyser	
 f07-uplevel-global.tcl	tcl9.0	folder	
-f07-uplevel-global.tcl	tcl9.0	editor	helper | def=["L1c5"] | refs=[] | rename=[] | hover=**Possible procedure**
+f07-uplevel-global.tcl	tcl9.0	editor	helper | def=["L1c5"] | refs=["L1c5", "L4c31"] | rename=[] | hover=proc ::helper {} {...}
 f08-inscope.tcl	tcl8.6	analyser	
 f08-inscope.tcl	tcl8.6	folder	
 f08-inscope.tcl	tcl8.6	editor	helper | def=["L2c28"] | refs=["L2c28", "L3c32"] | rename=[] | hover=proc ::lib::helper {} {...}
@@ -59,10 +59,10 @@ f09-ns-eval.tcl	tcl9.0	folder
 f09-ns-eval.tcl	tcl9.0	editor	helper | def=["L2c26"] | refs=["L2c26", "L3c27"] | rename=["L2c26", "L3c27"] | hover=proc ::a::helper {} {...}
 f10-after-global.tcl	tcl8.6	analyser	
 f10-after-global.tcl	tcl8.6	folder	
-f10-after-global.tcl	tcl8.6	editor	helper | def=[] | refs=[] | rename=[] | hover=**Possible procedure**
+f10-after-global.tcl	tcl8.6	editor	helper | def=["L3c9"] | refs=["L3c9", "L4c28"] | rename=[] | hover=proc ::a::helper {} {...}
 f10-after-global.tcl	tcl9.0	analyser	
 f10-after-global.tcl	tcl9.0	folder	
-f10-after-global.tcl	tcl9.0	editor	helper | def=[] | refs=[] | rename=[] | hover=**Possible procedure**
+f10-after-global.tcl	tcl9.0	editor	helper | def=["L3c9"] | refs=["L3c9", "L4c28"] | rename=[] | hover=proc ::a::helper {} {...}
 f11-import.tcl	tcl8.6	analyser	
 f11-import.tcl	tcl8.6	folder	
 f11-import.tcl	tcl8.6	editor	helper | def=["L2c53"] | refs=["L2c53", "L5c18"] | rename=[] | hover=proc ::lib::helper {} {...}
@@ -71,16 +71,16 @@ f11-import.tcl	tcl9.0	folder
 f11-import.tcl	tcl9.0	editor	helper | def=["L2c53"] | refs=["L2c53", "L5c18"] | rename=[] | hover=proc ::lib::helper {} {...}
 f12-namespace-code.tcl	tcl8.6	analyser	W101@7
 f12-namespace-code.tcl	tcl8.6	folder	
-f12-namespace-code.tcl	tcl8.6	editor	helper | def=[] | refs=[] | rename=[] | hover=**Possible procedure**
+f12-namespace-code.tcl	tcl8.6	editor	helper | def=["L3c9"] | refs=["L3c9", "L4c34"] | rename=[] | hover=proc ::lib::helper {} {...}
 f12-namespace-code.tcl	tcl9.0	analyser	W101@7
 f12-namespace-code.tcl	tcl9.0	folder	
-f12-namespace-code.tcl	tcl9.0	editor	helper | def=[] | refs=[] | rename=[] | hover=**Possible procedure**
+f12-namespace-code.tcl	tcl9.0	editor	helper | def=["L3c9"] | refs=["L3c9", "L4c34"] | rename=[] | hover=proc ::lib::helper {} {...}
 f13-tcloo-forward.tcl	tcl8.6	analyser	
 f13-tcloo-forward.tcl	tcl8.6	folder	
-f13-tcloo-forward.tcl	tcl8.6	editor	helper | def=[] | refs=[] | rename=[] | hover=-
+f13-tcloo-forward.tcl	tcl8.6	editor	helper | def=[] | refs=["L3c9", "L4c35"] | rename=[] | hover=-
 f13-tcloo-forward.tcl	tcl9.0	analyser	
 f13-tcloo-forward.tcl	tcl9.0	folder	
-f13-tcloo-forward.tcl	tcl9.0	editor	helper | def=[] | refs=[] | rename=[] | hover=-
+f13-tcloo-forward.tcl	tcl9.0	editor	helper | def=[] | refs=["L3c9", "L4c35"] | rename=[] | hover=-
 f14-tcloo-my.tcl	tcl8.6	analyser	W123@1
 f14-tcloo-my.tcl	tcl8.6	folder	
 f14-tcloo-my.tcl	tcl8.6	editor	b | def=["L2c10"] | refs=["L1c38", "L2c10"] | rename=["L1c38", "L2c10"] | hover=**method** `::C::b` (0 param(s))

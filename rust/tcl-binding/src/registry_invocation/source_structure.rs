@@ -1069,7 +1069,8 @@ impl OriginalRegistryWords {
         self.registry == registry.snapshot().semantic_key()
     }
     /// Original expression command regions under the caller's retained complete
-    /// input. Multiple/cooked operands and unknown expression grammar decline.
+    /// input. Each operand is its own expression (`if … elseif …`); a cooked
+    /// operand or unknown expression grammar declines.
     #[must_use]
     pub fn source_expression_script_bodies(
         &self,

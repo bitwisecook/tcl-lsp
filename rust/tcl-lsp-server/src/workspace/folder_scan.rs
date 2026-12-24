@@ -64,6 +64,9 @@ pub(super) const WORKSPACE_ANALYSIS_MAX_CONCURRENCY: usize = 16;
 /// boundary.
 const SCAN_MERGE_BATCH_SIZE: usize = 32;
 
+/// How often a scan starts over because its inputs moved while it ran.
+const SCAN_CURRENCY_ATTEMPTS: usize = 3;
+
 impl Backend {
     /// Wait for the workspace index to reflect a completed folder
     /// scan before answering a workspace-wide query.
@@ -107,7 +110,20 @@ impl Backend {
         .await
     }
 
+    /// Index the workspace folders, starting over when a setting or the class
+    /// factories change meanwhile. Such a scan leaves the index marked
+    /// incomplete, which refuses every rename, and nothing else scans again.
     pub(in super::super) async fn scan_workspace_folders(&self) -> DocumentSourceResult<()> {
+        for _ in 0..SCAN_CURRENCY_ATTEMPTS {
+            if !self.scan_workspace_folders_once().await? {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    /// Returns whether the scan saw every file but its inputs moved.
+    async fn scan_workspace_folders_once(&self) -> DocumentSourceResult<bool> {
         // Held for the whole scan so `ensure_autoload_indexed` can wait out
         // an in-flight scan instead of racing it — see the field doc on
         // `workspace_scan_gate`.
@@ -121,18 +137,14 @@ impl Backend {
             .await
             .invalidate_source_inventory_scan();
         let scan_started = crate::rt::Instant::now();
-        let folders = self.workspace_folder_urls().await;
-        let roots: Vec<PathBuf> = Self::scan_folder_roots(&folders);
+        let roots = Self::scan_folder_roots(&self.workspace_folder_urls().await);
         let roots_count = roots.len();
         workspace_scan_trace!("scan.roots roots={roots:?}");
         // Capture the host's actual source-store census before scanning. Any
         // byte mutation while the index is assembled makes the receipt stale;
         // the final rename gate rechecks it against the live store.
         let source_inventory_provider = self.session.store.workspace_source_inventory_provider();
-        let source_inventory_observations = roots
-            .iter()
-            .map(|root| self.session.store.workspace_source_inventory(root))
-            .collect::<Vec<_>>();
+        let source_inventory_observations = self.source_inventory_observations(&roots);
         // Note: we deliberately do NOT early-return when `roots.is_empty()`.
         // The package resolver must still be (re)built from the editor library
         // paths + `TCLLIBPATH` + discovered installations so single-file /
@@ -153,6 +165,7 @@ impl Backend {
         workspace_scan_trace!("scan.package.begin open={}", open.len());
         let (resolver, files, mut scan_complete) =
             self.build_package_db_and_candidates(roots).await;
+        let walk_complete = scan_complete;
         workspace_scan_trace!(
             "scan.package.end elapsed_ms={} complete={scan_complete} files={files:?}",
             scan_started.elapsed().as_millis()
@@ -239,22 +252,27 @@ impl Backend {
         let scan_handles = self.workspace_scan_evidence_handles();
         let _factory_sync = Self::publish_scan_factory_views(&scan_handles, scan_started).await;
         Self::trace_workspace_scan_stage("scan.inventory.begin", scan_started);
-        let inventory_class_factory_generation = scan_class_factory_generation;
-        self.publish_workspace_scan_inventory_if_current(
-            source_inventory_provider,
-            source_inventory_observations,
-            scan_complete,
+        let published = self
+            .publish_workspace_scan_inventory_if_current(
+                source_inventory_provider,
+                source_inventory_observations,
+                scan_complete,
+                scan_analyser_inputs_epoch,
+                scan_class_factory_generation,
+            )
+            .await;
+        let moved = !self.workspace_scan_inputs_are_current(
             scan_analyser_inputs_epoch,
-            inventory_class_factory_generation,
-        )
-        .await;
+            scan_class_factory_generation,
+        );
+        let start_over = !published && walk_complete && (scan_coverage_complete || moved);
         Self::trace_workspace_scan_stage("scan.inventory.end", scan_started);
         // In-process readiness signal, released before the log line so a
         // handler waiting on it is not held up by a client round-trip.
         self.complete_workspace_scan(scan_started, roots_count, files_count)
             .await;
 
-        Ok(())
+        Ok(start_over)
     }
 
     /// Builds the package database and walks the workspace trees for
@@ -543,6 +561,16 @@ impl Backend {
 }
 
 impl Backend {
+    fn source_inventory_observations(
+        &self,
+        roots: &[PathBuf],
+    ) -> Vec<vfs::WorkspaceSourceInventoryObservation> {
+        roots
+            .iter()
+            .map(|root| self.session.store.workspace_source_inventory(root))
+            .collect()
+    }
+
     fn scan_folder_roots(folders: &[Uri]) -> Vec<PathBuf> {
         folders
             .iter()

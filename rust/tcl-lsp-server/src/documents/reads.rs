@@ -114,6 +114,17 @@ impl Backend {
         self.read_document_at(url, DocumentReadiness::Indexed).await
     }
 
+    /// The position a symbol query at `position` in `url` asks about.
+    pub(in super::super) async fn symbol_position(
+        &self,
+        url: &Uri,
+        position: tower_lsp_server::ls_types::Position,
+    ) -> DocumentSourceResult<tower_lsp_server::ls_types::Position> {
+        Ok(self.read_document(url).await?.map_or(position, |document| {
+            tcl_lsp_session::positions::symbol_position(&document.text, position)
+        }))
+    }
+
     /// Read the current live bytes once their matching Salsa source exists.
     ///
     /// Formatting, folding, outlines, linked editing, and selection ranges are

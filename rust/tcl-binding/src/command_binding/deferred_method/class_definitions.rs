@@ -30,6 +30,25 @@ use super::{
 use tcl_core_types::NameBytes;
 use tcl_registry::native_tcloo_bootstrap::NativeClassFactoryGrammar as _;
 
+/// The argument naming the class a class definer creates.
+pub(super) fn created_class_operand(facts: &InvocationFacts) -> Option<usize> {
+    facts
+        .state_transitions
+        .declared()?
+        .facts()
+        .iter()
+        .find_map(|fact| match &fact.transition {
+            tcl_registry::StateTransition::ObjectDispatch(
+                tcl_registry::ObjectDispatchTransition::Create {
+                    target: tcl_registry::ObjectDispatchTarget::Named(subject),
+                    kind: tcl_registry::ObjectDispatchKind::Class,
+                    ..
+                },
+            ) => subject.argument_index(),
+            _ => None,
+        })
+}
+
 impl ModuleCommandBindings {
     /// A native classmethod body belongs to the original delegated receiver.
     /// This closes only that plain body entry, without creating a `TclOO` object
@@ -535,21 +554,7 @@ impl ModuleCommandBindings {
         mut entries: RetainedClassEntries,
         original_factory: super::super::registered_class_factory::OriginalClassFactoryState,
     ) -> Option<super::super::SourceCommandTarget> {
-        let name = facts.state_transitions.declared().and_then(|transitions| {
-            transitions
-                .facts()
-                .iter()
-                .find_map(|fact| match &fact.transition {
-                    tcl_registry::StateTransition::ObjectDispatch(
-                        tcl_registry::ObjectDispatchTransition::Create {
-                            target: tcl_registry::ObjectDispatchTarget::Named(subject),
-                            kind: tcl_registry::ObjectDispatchKind::Class,
-                            ..
-                        },
-                    ) => subject.argument_index(),
-                    _ => None,
-                })
-        })?;
+        let name = created_class_operand(facts)?;
         let input = native
             .original_variable_operands
             .input(name, &self.source_variables)?;

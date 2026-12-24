@@ -47,7 +47,7 @@ use crate::analyser::state::Analyser;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::ir_helpers::expr_has_command;
 use tcl_binding::place_bridge::{
-    build_point_resolve_contexts, def_places, element_writes_observed_with_contexts,
+    StoreExposure, build_point_resolve_contexts, def_places, element_writes_observed_with_contexts,
 };
 use tcl_lowering::def_use::DefKind;
 use tcl_model::analyses::DeadStore;
@@ -83,6 +83,7 @@ pub fn liveness_dead_stores(fu: &FunctionUnit, registry: FactView<'_>) -> Vec<De
     // observes — keyed by (block, statement_index).
     let element_observed = element_writes_observed_with_contexts(&fu.cfg, points, registry);
 
+    let mut exposure = StoreExposure::new(&fu.cfg, points, registry);
     let mut dead: Vec<DeadStore> = Vec::new();
     for chain in fu.def_use.chains.values() {
         if !chain.is_dead() || chain.definition.kind != DefKind::Statement {
@@ -144,9 +145,7 @@ pub fn liveness_dead_stores(fu: &FunctionUnit, registry: FactView<'_>) -> Vec<De
         if places.len() != 1 || !is_reportable_local(&places[0]) {
             continue;
         }
-        if tcl_binding::place_bridge::write_observed_by_unknown_access(
-            &fu.cfg, block_id, idx, &places[0], points, registry,
-        ) {
+        if exposure.is_observed(block_id, idx, &places[0]) {
             continue;
         }
         // An array-element write a read may alias is not dead.

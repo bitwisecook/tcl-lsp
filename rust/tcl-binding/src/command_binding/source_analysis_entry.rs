@@ -488,7 +488,7 @@ pub struct SourceAnalysisEntry {
     /// Retained declaration contracts for assistance adapters.
     pub declared_commands: Option<tcl_registry::model::DeclaredSurface>,
     /// Selected package loaders with explicit implementation provenance.
-    pub trusted_package_loaders: Vec<TrustedPackageLoader>,
+    pub trusted_package_loaders: Arc<[TrustedPackageLoader]>,
     /// Actual file-read contracts retained through every pipeline consumer.
     pub trusted_source_modules: Vec<TrustedSourceModuleLoader>,
     /// Whether prior interpreter history is unavailable.

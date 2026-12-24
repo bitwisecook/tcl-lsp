@@ -663,7 +663,7 @@ fn assemble(nodes: Vec<Node>) -> Vec<DocumentSymbol> {
 
 fn outline_category(kind: SymbolKind) -> u8 {
     match kind {
-        SymbolKind::Class => 0,
+        SymbolKind::Class | SymbolKind::Object => 0,
         SymbolKind::Function => 1,
         SymbolKind::Variable => 2,
         SymbolKind::Test | SymbolKind::Constant | SymbolKind::Operator | SymbolKind::Event => 3,

@@ -160,9 +160,10 @@ impl SourceInvocationBinding {
                 let descriptor = context
                     .commands()
                     .facts()
-                    .command_names_in_any_dialect()
-                    .filter(|name| {
-                        SourceCommandKey::authored(tcl_syntax::naming::qualify("::", name)) == *key
+                    .command_names_in_any_dialect_where(|name| {
+                        coordinate.ends_with(name)
+                            && SourceCommandKey::authored(tcl_syntax::naming::qualify("::", name))
+                                == *key
                     })
                     .filter_map(|name| context.command_source_unavailability(name, realm))
                     .collect::<Vec<_>>();
@@ -218,6 +219,7 @@ impl super::ModuleCommandBindings {
     )> {
         use super::original_command_table::{
             CatalogueSourceCell, classify_catalogue_source_cell, original_registry_metadata_slot,
+            registry_metadata_slot_is,
         };
         use OriginalCatalogueSourceObligation as Obligation;
         let mut obligations = Vec::new();
@@ -237,9 +239,9 @@ impl super::ModuleCommandBindings {
                 let descriptors = context
                     .commands()
                     .facts()
-                    .command_names_in_any_dialect()
-                    .filter(|name| {
-                        original_registry_metadata_slot(policy, name).as_ref() == Some(slot)
+                    .command_names_in_any_dialect_where(|name| {
+                        name.as_bytes().ends_with(slot.simple.as_bytes())
+                            && registry_metadata_slot_is(policy, name, slot)
                     })
                     .filter_map(|name| context.command_source_unavailability(name, realm))
                     .collect::<Vec<_>>();

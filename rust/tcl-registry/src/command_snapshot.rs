@@ -91,6 +91,10 @@ const TRAIT_FLAGS: &[(&str, Traits)] = &[
     ("produces_canonical_list", Traits::PRODUCES_CANONICAL_LIST),
     ("builds_command_prefix", Traits::BUILDS_COMMAND_PREFIX),
     ("wraps_command_prefix", Traits::WRAPS_COMMAND_PREFIX),
+    (
+        "builds_self_method_prefix",
+        Traits::BUILDS_SELF_METHOD_PREFIX,
+    ),
     ("pure_evaluation", Traits::PURE_EVALUATION),
     ("reads_variable_before_write", Traits::READS_BEFORE_WRITE),
     ("returns_path", Traits::RETURNS_PATH),

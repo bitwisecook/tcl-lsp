@@ -148,6 +148,7 @@ fn lift_symbol_kind(k: CoreSymbolKind) -> SymbolKind {
         CoreSymbolKind::Operator => SymbolKind::OPERATOR,
         CoreSymbolKind::Module => SymbolKind::MODULE,
         CoreSymbolKind::Event => SymbolKind::EVENT,
+        CoreSymbolKind::Object => SymbolKind::OBJECT,
     }
 }
 

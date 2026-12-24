@@ -18,7 +18,7 @@
 
 //! Static layout projections of one immutable lookup point.
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use std::sync::{Arc, Mutex};
 
 use super::SourceInvocationBinding;
@@ -38,7 +38,7 @@ pub(super) struct LayoutProjectionKey {
 /// clone or a joined point starts empty; the memo is not semantic state.
 #[derive(Debug, Default)]
 pub(super) struct LayoutProjectionMemo {
-    projections: Mutex<HashMap<LayoutProjectionKey, Option<Arc<SourceInvocationBinding>>>>,
+    projections: Mutex<FxHashMap<LayoutProjectionKey, Option<Arc<SourceInvocationBinding>>>>,
 }
 
 impl Clone for LayoutProjectionMemo {

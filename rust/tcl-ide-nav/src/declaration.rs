@@ -77,10 +77,9 @@ pub fn declaration(
     if let std::ops::ControlFlow::Break(selected) =
         tcl_ide_names::variable_symbol::select(source, analysis, line, character)
     {
-        let Some(selected) = selected else {
-            return vec![];
-        };
-        if let Some(span) = selected.original_alias_declaration_span() {
+        if let Some(span) = selected.and_then(
+            tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence::original_alias_declaration_span,
+        ) {
             return vec![span_to_range(source, &LineIndex::new(source), span)];
         }
         return definition(source, line, character, analysis);

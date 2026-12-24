@@ -42,7 +42,7 @@ use super::analysis_passes::{
     compute_project_diags_with_read_cancellations,
 };
 use super::delivery::DeliveryCtx;
-use super::publication::publish_diagnostics_result_with_sources;
+use super::publication::{log_failed_diagnostics, publish_diagnostics_result_with_sources};
 use super::report::refine_and_lift_diagnostics;
 use super::run::FastTierGate;
 use super::{
@@ -228,6 +228,9 @@ pub(super) async fn run_deep_diagnostics(
         ControlFlow::Continue(produced) => produced,
         ControlFlow::Break((settled, reason)) => {
             delivery.diagnostic_pass_unavailable(reason).await;
+            if settled && matches!(reason, DiagnosticUnavailable::ProviderError) {
+                log_failed_diagnostics(delivery.client, &timing).await;
+            }
             return settled;
         }
     };

@@ -693,7 +693,7 @@ pub struct SourceInvocationBinding {
     /// Actual variable activation selected for this invocation.
     pub variable_frame: tcl_names::variable::VariableExecutionFrame,
     /// Namespace cells allocated on every reaching execution path.
-    pub existing_namespace_cells: Vec<tcl_names::variable::VariableCellKey>,
+    pub existing_namespace_cells: tcl_names::variable::VariableCellSet,
     /// Complete allocation knowledge, retaining possible cells and closure.
     pub namespace_cell_presence: crate::var_resolve::NamespaceCellPresence,
     /// Namespace objects proved to exist on every path to this dispatch.

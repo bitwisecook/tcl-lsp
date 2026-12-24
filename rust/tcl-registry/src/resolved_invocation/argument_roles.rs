@@ -343,6 +343,7 @@ impl<'w> ResolvedInvocation<'_, 'w> {
                             .get(self.semantics.argument_offset..)
                             .map(resolver)
                     })
+                    .or_else(|| self.case_clause_roles())
                     .map_or_else(
                         || (self.semantics.arg_roles.to_vec(), false),
                         |roles| (roles, true),
@@ -350,6 +351,28 @@ impl<'w> ResolvedInvocation<'_, 'w> {
                 None => (self.semantics.arg_roles.to_vec(), true),
             }
         }
+    }
+
+    /// The body roles of a case list whose words fix its layout although some
+    /// are computed, as the subject of `switch -- $x {…}` is.
+    fn case_clause_roles(&self) -> Option<Vec<(u8, ArgRole)>> {
+        if self.semantics.argument_offset != 0 {
+            return None;
+        }
+        let fallthrough = self.semantics.options.case_list?.fallthrough_body;
+        let (invocation, clauses) = self.case_invocation()?;
+        let arguments = self.words.arguments();
+        invocation
+            .clause_list_index
+            .into_iter()
+            .chain(
+                clauses
+                    .iter()
+                    .filter_map(|clause| clause.body_index)
+                    .filter(|&at| fallthrough.is_none() || arguments.literal_at(at) != fallthrough),
+            )
+            .map(|at| Some((u8::try_from(at).ok()?, ArgRole::Body)))
+            .collect()
     }
 
     /// Authored source grammar, independent of native procedure installation.

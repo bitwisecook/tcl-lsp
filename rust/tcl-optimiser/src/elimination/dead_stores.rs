@@ -26,6 +26,7 @@ use crate::helpers::spans::{line_delete_span, original_statement_rewrite_span};
 use crate::{Optimisation, PassContext};
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::place_bridge::StoreExposure;
 use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_core_types::DiagCode;
 use tcl_lowering::def_use::DefKind;
@@ -159,6 +160,7 @@ pub(super) fn emit_dead_stores_and_unused(
 
     // Collect one DseEntry per dead chain then sort + emit.
     let mut entries: Vec<DseEntry> = Vec::new();
+    let mut exposure = StoreExposure::new(&fu.cfg, point_contexts, scan_registry);
 
     for chain in fu.def_use.chains.values() {
         let Some(physical_key) = fu.def_use.physical_value_key(&fu.ssa, chain.key) else {
@@ -173,14 +175,7 @@ pub(super) fn emit_dead_stores_and_unused(
             point_contexts.before_statement(def_block, idx),
             scan_registry,
         );
-        if dead_store_writes_observed(
-            fu,
-            def_block,
-            idx,
-            &bound_writes,
-            point_contexts,
-            scan_registry,
-        ) {
+        if dead_store_writes_observed(&mut exposure, def_block, idx, &bound_writes) {
             continue;
         }
 
@@ -343,20 +338,16 @@ fn live_dead_chain_statement<'a>(
 
 /// Place callbacks and unknown accesses retain a store even when SSA has no use.
 fn dead_store_writes_observed(
-    fu: &FunctionUnit,
+    exposure: &mut StoreExposure<'_>,
     block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
     writes: &[tcl_names::place::Place],
-    contexts: &tcl_binding::variable_bindings::PointResolveContexts,
-    registry: FactView<'_>,
 ) -> bool {
     writes.iter().any(|written| {
         written.dynamic
             || written.observed
             || written.kind == tcl_names::place::PlaceKind::Unknown
-            || tcl_binding::place_bridge::write_observed_by_unknown_access(
-                &fu.cfg, block, index, written, contexts, registry,
-            )
+            || exposure.is_observed(block, index, written)
     })
 }
 
@@ -647,6 +638,7 @@ fn observed_store_definitions(
         );
         &fallback_contexts
     };
+    let mut exposure = StoreExposure::new(&fu.cfg, contexts, registry);
     fu.def_use
         .chains
         .values()
@@ -663,7 +655,7 @@ fn observed_store_definitions(
                 registry,
             );
             let symbol = fu.def_use.symbol(&fu.ssa, chain.key.0)?;
-            (dead_store_writes_observed(fu, block, index, &writes, contexts, registry)
+            (dead_store_writes_observed(&mut exposure, block, index, &writes)
                 || dead_store_name_observed(
                     ctx,
                     fu.ssa.var_name(symbol),

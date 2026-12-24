@@ -468,17 +468,7 @@ pub(super) fn source_binding_projection_in(
         rhs_read_store_observations: None,
         object_callback_effects: None,
         variable_frame: state.variable_frame.clone(),
-        existing_namespace_cells: {
-            let mut cells = state
-                .source_variables
-                .namespace_cells
-                .present
-                .iter()
-                .cloned()
-                .collect::<Vec<_>>();
-            cells.sort_by_cached_key(|key| format!("{key:?}"));
-            cells
-        },
+        existing_namespace_cells: state.source_variables.namespace_cells.present.clone(),
         namespace_cell_presence: state.source_variables.namespace_cells.clone(),
         known_namespaces: state.namespaces.advisory_names(),
         evaluated_argument_values: Arc::default(),

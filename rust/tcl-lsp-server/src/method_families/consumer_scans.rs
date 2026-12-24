@@ -264,7 +264,8 @@ impl Backend {
                 &doc.text,
                 tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
             )
-            .await?;
+            .await?
+            .for_name_advice();
         let source = doc.text.clone();
         let dialect = doc.dialect.clone();
         let family = plan.family.clone();

@@ -679,15 +679,15 @@ pub(in super::super) fn source_expression_script_bodies(
     if !whole_source {
         return None;
     }
-    let roles = words.roles()?;
-    let mut expressions = roles.iter().filter(|(_, role)| *role == ArgRole::Expr);
-    let Some(&(argument, _)) = expressions.next() else {
-        return Some(Vec::new());
-    };
-    if expressions.next().is_some() {
-        return None;
+    let mut bodies = Vec::new();
+    for &(argument, role) in words.roles()? {
+        if role == ArgRole::Expr {
+            bodies.extend(source_expression_script_bodies_for_argument(
+                words, input, argument,
+            )?);
+        }
     }
-    source_expression_script_bodies_for_argument(words, input, argument)
+    Some(bodies)
 }
 
 /// Expression substitution regions at the genuine content base retained by
@@ -774,8 +774,8 @@ fn source_expression_script_bodies_for_argument(
 }
 
 /// The bodies of the command substitutions `expr` evaluates inside a quoted
-/// operand (`{"[class match a equals b]"}`), which the term scan leaves in
-/// one string term. The expression owner says which ones are live.
+/// operand (`{"[class match a equals b]"}`) or an array index (`{$a([f])}`),
+/// which the term scan leaves in one term. The expression owner says which ones are live.
 fn quoted_operand_commands(
     expression: &[u8],
     terms: &[tcl_lexer::ExprTerm],
@@ -784,8 +784,11 @@ fn quoted_operand_commands(
 ) -> Vec<std::ops::Range<u32>> {
     let quoted = terms
         .iter()
-        .filter(|term| term.kind == tcl_lexer::ExprTermKind::EscapedString)
-        .map(|term| term.value.clone())
+        .filter_map(|term| match term.kind {
+            tcl_lexer::ExprTermKind::EscapedString => Some(term.value.clone()),
+            tcl_lexer::ExprTermKind::IndexedVariable => Some(term.source.clone()),
+            _ => None,
+        })
         .collect::<Vec<_>>();
     if quoted.is_empty() {
         return Vec::new();

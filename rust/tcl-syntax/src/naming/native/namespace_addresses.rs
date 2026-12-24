@@ -18,7 +18,9 @@
 
 //! Namespace names: addresses and lambda namespaces, Jim procedure namespaces, the parent, tail and qualifier text, and import, export and command patterns.
 
-use super::super::{is_qualified, qualifier_segments, written_command_tail};
+use super::super::{
+    is_qualified, qualifier_component_extents, qualifier_segments, written_command_tail,
+};
 use super::{
     NameProjectionUnavailable, NativeJimNamespaceParentResult, NativeNameContext,
     NativeNameProjection, NativeNameProtocol, NativeNamePurpose, NativeNameQualification,
@@ -174,6 +176,20 @@ impl NativeNameProtocol {
             path.push(segment);
         }
         Ok(path)
+    }
+
+    /// Whether [`Self::namespace_address_path`] from the root selects `path`,
+    /// without constructing the path.
+    #[must_use]
+    pub fn root_namespace_address_is(self, original: &[u8], path: &ByteNamespacePath) -> bool {
+        self.namespace_address_input(NativeNameContext::root(), original)
+            .is_ok_and(|input| {
+                let name = input.selected();
+                !self.is_jim084()
+                    && qualifier_component_extents(name)
+                        .map(|extent| &name[extent])
+                        .eq(path.as_segments().iter().map(NameBytes::as_bytes))
+            })
     }
 
     /// Actual Jim procedure namespace from its complete selected flat command key.

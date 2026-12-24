@@ -95,6 +95,7 @@ mod workspace_symbols;
 
 mod dialect_ingress_tests;
 mod minify;
+mod named_variables;
 mod namespace_import;
 mod namespace_rename;
 mod namespace_symbol;

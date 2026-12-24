@@ -1007,6 +1007,7 @@ conflated:
 | Trait | Set on | Means |
 |---|---|---|
 | `TCLOO_SELF_DISPATCH` | `my` | instance self-dispatch — the next word names a method on *this* object, reaching non-exported (and, from 9.0, private) methods |
+| `BUILDS_SELF_METHOD_PREFIX` | `callback`, `mymethod` | builds a prefix that dispatches on this object later — the next word names a method, as after `my` |
 | `TCLOO_NEXT_CHAIN` | `next`, `nextto` | superclass chain — no word names a method; the callee is the next implementation of the *currently executing* one |
 | `TCLOO_INTROSPECTION` | `self` | introspection, never dispatch — its argument is a closed subcommand set |
 

@@ -24,6 +24,8 @@ use super::*;
 mod closed_files;
 #[path = "diagnostics/f5_models.rs"]
 mod f5_models;
+#[path = "diagnostics/failed_run.rs"]
+mod failed_run;
 #[path = "diagnostics/publisher.rs"]
 mod publisher;
 #[path = "diagnostics/report.rs"]

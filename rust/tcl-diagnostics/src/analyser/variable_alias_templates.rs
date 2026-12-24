@@ -29,10 +29,10 @@ use tcl_binding::signature_scan::variable_symbol::{
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_names::origin::ExecutedScriptMapping;
 
-struct SourceAliasAnchor {
-    span: Span,
-    input: SignatureSourceNameInput,
-    receiver: OriginalVariableSymbolReceiver,
+pub(super) struct SourceAliasAnchor {
+    pub(super) span: Span,
+    pub(super) input: SignatureSourceNameInput,
+    pub(super) receiver: OriginalVariableSymbolReceiver,
 }
 
 // Hashes select buckets; the complete retained frame still decides equality.
@@ -235,7 +235,7 @@ impl AnalysisResult {
             .any(|source| source.blocks_logical_template(input, realm, alias, span))
     }
 
-    fn original_alias_source_anchors(&self) -> Vec<SourceAliasAnchor> {
+    pub(super) fn original_alias_source_anchors(&self) -> Vec<SourceAliasAnchor> {
         let mut anchors = self
             .original_variable_symbols
             .iter()

@@ -271,7 +271,8 @@ fn apply_visibility_member(
 /// `record_member_command_references`, so no per-name span is kept here.
 /// A class object's own ancestry is not the class's (`self mixin M` mixes
 /// into the class object, which no instance inherits), so a class-side
-/// superclass or mixin row records nothing.
+/// superclass or mixin row lands in the class object's own list
+/// ([`ClassDef::class_object_relations`]).
 ///
 /// The two filter slots are separate slots that intercept different
 /// dispatches (see [`ClassDef::filters`] and [`ClassDef::class_filters`] for

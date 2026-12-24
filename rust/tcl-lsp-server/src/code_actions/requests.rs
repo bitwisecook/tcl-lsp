@@ -131,7 +131,7 @@ impl Backend {
                 return Ok(lens);
             };
             let analysis = self
-                .analysis_for(&uri, doc.text.clone(), doc.dialect)
+                .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
                 .await?;
             let Some(identity) = self
                 .resolve_original_declaration_data(lens.data.as_ref(), &uri, &doc.text, &analysis)
@@ -145,12 +145,18 @@ impl Backend {
                 line: selected.line,
                 character: selected.character.get(),
             };
-            let report = self
+            let mut report = self
                 .readonly_original_declaration_reference_report(&identity, &uri, false)
                 .await?
                 .unwrap_or_else(
                     readonly_reference_reports::OriginalReadonlyReferenceReport::unavailable,
                 );
+            if !report.is_complete() {
+                report.widen(
+                    Box::pin(self.reference_locations(&uri, &doc, &analysis, position, false))
+                        .await?,
+                );
+            }
             if let Some(data) = lens.data.as_mut() {
                 data["sourceReferenceCoverage"] =
                     serde_json::json!(readonly_reference_reports::coverage_tag(report.coverage));

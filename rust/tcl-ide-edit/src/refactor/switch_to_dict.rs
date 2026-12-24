@@ -20,7 +20,10 @@
 
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, LineIndex};
+use tcl_registry::hooks::LoweringHookId;
+use tcl_syntax::word_rules::original_static_word_unicode_value;
 
+use super::extract_variable::unshadowed_command;
 use super::source_rewrite::{RewriteObligation, select};
 use super::{RefactorEdit, Refactoring};
 use crate::ActionKind;
@@ -36,9 +39,12 @@ enum BranchBody {
 /// Convert a `switch` where every arm sets the same variable / returns a
 /// constant into a `dict` lookup at byte offset `cursor`.
 ///
-/// Source and Registry axes come from the complete current analysis. An
-/// original handler receipt does not grant inserted stores or evaluation
-/// movement; unavailable permissions return a disabled action without edits.
+/// The subject is stored first, so it is evaluated once, as `switch` does. A
+/// lookup guard keeps a subject no arm names an ordinary outcome. The arms
+/// must be literals: `dict create` evaluates every one of them.
+///
+/// A subject that is itself a literal selects the same arm every time, and
+/// gets a disabled action without edits.
 #[must_use]
 pub fn switch_to_dict(
     source: &str,
@@ -52,7 +58,7 @@ pub fn switch_to_dict(
         source,
         cursor,
         analysis,
-        tcl_registry::hooks::LoweringHookId::Switch,
+        LoweringHookId::Switch,
         RewriteObligation::FreshStoreAndInsertion,
     )?;
     let original = super::source_subject::original_exact_case_source_at_analysis(
@@ -60,7 +66,17 @@ pub fn switch_to_dict(
         analysis,
         cmd.argv.first()?.span.start(),
     )?;
-    if let Some(obligation) = obligation {
+    for hook in [
+        LoweringHookId::Set,
+        LoweringHookId::Dict,
+        LoweringHookId::If,
+        LoweringHookId::Return,
+    ] {
+        unshadowed_command(current.registry(), analysis, hook)?;
+    }
+    if let Some(obligation) = obligation
+        && original_static_word_unicode_value(original.subject()).is_some()
+    {
         return Some(obligation.refusal("Convert to dict lookup"));
     }
     let subject = original.subject().try_text().ok()?;
@@ -75,7 +91,7 @@ pub fn switch_to_dict(
         .zip(&selected)
         .map(|((pattern, body), selected)| {
             (selected.body_text()? == body).then_some(())?;
-            let (target, value) = selected.assignment()?;
+            let (target, value) = selected.literal_assignment()?;
             Some((
                 pattern.clone(),
                 match target {
@@ -94,7 +110,16 @@ pub fn switch_to_dict(
         .split('\n')
         .nth(line_index.line_at(cmd.span.start()) as usize)
         .map_or("", super::line_indent);
-    let replacement = build_dict_replacement(&arms, subject, indent, config)?;
+    let stem = if arms.use_return {
+        "result"
+    } else {
+        &arms.target_var
+    };
+    let (key, map) = (format!("{stem}_key"), format!("{stem}_map"));
+    if source.contains(&key) || source.contains(&map) {
+        return None;
+    }
+    let replacement = build_dict_replacement(&arms, subject, (&key, &map), indent, config)?;
     let (start, end) =
         super::FrameWalk::new(source, analysis)?.command_span_offsets(source, &cmd)?;
     let title = if arms.use_return {
@@ -113,26 +138,19 @@ pub fn switch_to_dict(
         data_group: None,
         disabled: None,
     };
-    let final_head = if arms.default_value.is_some() {
-        "if"
-    } else if arms.use_return {
-        "return"
-    } else {
-        "set"
-    };
     proposal.check_replacement(source, |postimage| {
-        check_dict_replacement(postimage, final_head, config)
+        check_dict_replacement(postimage, config)
     })?;
     Some(proposal)
 }
 
-fn check_dict_replacement(source: &str, final_head: &str, config: LexerConfig) -> Option<()> {
+fn check_dict_replacement(source: &str, config: LexerConfig) -> Option<()> {
     use super::source_rewrite::script_word_spellings;
     let words = script_word_spellings(source, config)?;
-    let [initialiser, branch] = words.as_slice() else {
+    let [key, map, lookup] = words.as_slice() else {
         return None;
     };
-    let ["set", _, expression] = initialiser.as_slice() else {
+    let (["set", _, _], ["set", _, expression]) = (key.as_slice(), map.as_slice()) else {
         return None;
     };
     let body = expression.strip_prefix('[')?.strip_suffix(']')?;
@@ -140,7 +158,7 @@ fn check_dict_replacement(source: &str, final_head: &str, config: LexerConfig) -
     let [create] = commands.as_slice() else {
         return None;
     };
-    (create.starts_with(&["dict", "create"]) && branch.first() == Some(&final_head)).then_some(())
+    (create.starts_with(&["dict", "create"]) && lookup.first() == Some(&"if")).then_some(())
 }
 
 /// The arms of a convertible switch, all of one shape.
@@ -157,7 +175,8 @@ fn assemble_arms(pairs: Vec<(String, BranchBody)>) -> Option<ParsedArms> {
     let mut dict_entries: Vec<(String, String)> = Vec::new();
     let mut default_value: Option<String> = None;
 
-    for (pattern, body) in pairs {
+    let last = pairs.len().checked_sub(1)?;
+    for (at, (pattern, body)) in pairs.into_iter().enumerate() {
         let value = match body {
             BranchBody::Set(var, value) => {
                 match &target_var {
@@ -185,10 +204,13 @@ fn assemble_arms(pairs: Vec<(String, BranchBody)>) -> Option<ParsedArms> {
                 value
             }
         };
-        if pattern == "default" {
+        if pattern == "default" && at == last {
             default_value = Some(value);
+        } else if dict_entries.iter().any(|(known, _)| *known == pattern) {
+            // `switch` takes the first of two equal arms, a dict the last.
+            return None;
         } else {
-            dict_entries.push((pattern.clone(), value));
+            dict_entries.push((pattern, value));
         }
     }
 
@@ -208,55 +230,39 @@ fn literal_pattern_source(value: &str, config: LexerConfig) -> Option<String> {
         .then_some(proposed)
 }
 
-/// Build the `dict create` + lookup replacement from the parsed arms.
+/// Build the key, the `dict create` and the guarded lookup.
 fn build_dict_replacement(
     arms: &ParsedArms,
     subject: &str,
+    (key, map): (&str, &str),
     indent: &str,
     config: LexerConfig,
 ) -> Option<String> {
-    let dict_items = arms
+    let items = arms
         .dict_entries
         .iter()
         .map(|(k, v)| Some(format!("{} {v}", literal_pattern_source(k, config)?)))
         .collect::<Option<Vec<_>>>()?
         .join(" ");
-    let dict_name = if arms.use_return {
-        "result_map".to_owned()
+    let action = if arms.use_return {
+        "return".to_owned()
     } else {
-        format!("{}_map", arms.target_var)
+        format!("set {}", literal_pattern_source(&arms.target_var, config)?)
     };
-    let target_var = literal_pattern_source(&arms.target_var, config)?;
-    let dict_word = literal_pattern_source(&dict_name, config)?;
-    let dict_reference = tcl_syntax::naming::scalar_source_reference(&dict_name, config, false)?;
-
-    let mut parts: Vec<String> = vec![format!("set {dict_word} [dict create {dict_items}]")];
+    let key_word = literal_pattern_source(key, config)?;
+    let map_word = literal_pattern_source(map, config)?;
+    let key = tcl_syntax::naming::scalar_source_reference(key, config, false)?;
+    let map = tcl_syntax::naming::scalar_source_reference(map, config, false)?;
+    let mut lines = vec![
+        format!("set {key_word} {subject}"),
+        format!("{indent}set {map_word} [dict create {items}]"),
+        format!("{indent}if {{[dict exists {map} {key}]}} {{"),
+        format!("{indent}    {action} [dict get {map} {key}]"),
+    ];
     if let Some(default) = &arms.default_value {
-        parts.push(format!(
-            "{indent}if {{[dict exists {dict_reference} {subject}]}} {{"
-        ));
-        if arms.use_return {
-            parts.push(format!(
-                "{indent}    return [dict get {dict_reference} {subject}]"
-            ));
-            parts.push(format!("{indent}}} else {{"));
-            parts.push(format!("{indent}    return {default}"));
-        } else {
-            parts.push(format!(
-                "{indent}    set {target_var} [dict get {dict_reference} {subject}]"
-            ));
-            parts.push(format!("{indent}}} else {{"));
-            parts.push(format!("{indent}    set {target_var} {default}"));
-        }
-        parts.push(format!("{indent}}}"));
-    } else if arms.use_return {
-        parts.push(format!(
-            "{indent}return [dict get {dict_reference} {subject}]"
-        ));
-    } else {
-        parts.push(format!(
-            "{indent}set {target_var} [dict get {dict_reference} {subject}]"
-        ));
+        lines.push(format!("{indent}}} else {{"));
+        lines.push(format!("{indent}    {action} {default}"));
     }
-    Some(parts.join("\n"))
+    lines.push(format!("{indent}}}"));
+    Some(lines.join("\n"))
 }

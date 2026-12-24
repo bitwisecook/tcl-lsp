@@ -101,6 +101,46 @@ impl CommandRegistry {
         }
     }
 
+    /// The class object a bracketed command substitution `[cmd args…]` yields
+    /// when it is a dispatch head, so `[cmd args…] method` calls a class-side
+    /// method. The word with an [`crate::OoContextFact::DefiningClass`] fact
+    /// (`[self class]`) and the nested operation with the object-class helper
+    /// (`[info object class $o]`, one object and no class to test) say so.
+    #[must_use]
+    pub fn class_object_receiver(&self, cmd: &str, args: &[&str]) -> Option<ClassObjectReceiver> {
+        let spec = self.spec_for_this_registry(cmd)?;
+        if let [word] = args {
+            return spec
+                .oo_context_facts
+                .iter()
+                .any(|(name, fact)| name == word && *fact == crate::OoContextFact::DefiningClass)
+                .then_some(ClassObjectReceiver::DefiningClass);
+        }
+        let [subcommand, operation, _object] = args else {
+            return None;
+        };
+        let compilation = spec
+            .resolve_subcommand(subcommand)?
+            .resolve_sub_subcommand(operation)?
+            .native_compilation?;
+        compilation
+            .returns_object_class()
+            .then_some(ClassObjectReceiver::ClassOfObject { object_arg: 2 })
+    }
+
+    /// The member vocabulary of `cmd` when it defines members on one object
+    /// (`oo::objdefine OBJ …`) rather than on a class.
+    #[must_use]
+    pub fn object_definition_grammar(
+        &self,
+        cmd: &str,
+    ) -> Option<&'static crate::definer::DefinitionBodyGrammar> {
+        let spec = self.spec_for_this_registry(cmd)?;
+        (spec.analyser_hook == Some(crate::hooks::AnalyserHookId::OoObjdefine))
+            .then_some(spec.definition_body)
+            .flatten()
+    }
+
     /// Whether `head`'s **bare** spelling resolves only from inside a
     /// `TclOO` method context; see [`Traits::TCLOO_METHOD_CONTEXT`] for the oracle
     /// transcripts.
@@ -539,6 +579,19 @@ impl CommandRegistry {
         out.dedup_by_key(|(name, _)| *name);
         out
     }
+}
+
+/// Where the class object of a [`CommandRegistry::class_object_receiver`]
+/// substitution comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClassObjectReceiver {
+    /// The class that defines the enclosing method.
+    DefiningClass,
+    /// The class of the object named by this argument.
+    ClassOfObject {
+        /// Index of the object word among the command's arguments.
+        object_arg: usize,
+    },
 }
 
 /// Which `TclOO` method-context keyword a command word is — the answer

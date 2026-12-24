@@ -25,6 +25,16 @@ use tcl_source::cst::descend::descend_token;
 use tcl_source::cst::segment::segments_from_tree;
 use tcl_syntax::list::find_element;
 
+/// The command that a literal `-command NAME` among `opts` names.
+fn explicit_ensemble_command(opts: &[String], namespace: &str) -> Option<String> {
+    opts.iter()
+        .enumerate()
+        // registry-axis-ok: options — namespace ensemble configuration options; until the ensemble option table drives the walk
+        .find_map(|(i, o)| (o == "-command").then(|| opts.get(i + 1)).flatten())
+        .filter(|v| !v.is_empty() && !tcl_syntax::naming::is_dynamic_word(v))
+        .map(|v| qualify(namespace, v))
+}
+
 impl Analyser {
     /// Handle `namespace ensemble create` — record the namespace as
     /// an ensemble so its tail names become valid commands, plus an
@@ -111,15 +121,8 @@ impl Analyser {
         // `-map`, rather than defaulting eagerly the way `ensemble_namespaces`
         // (a broader, over-inclusive "valid command name" recovery set) does.
         let explicit_command = is_create
-            .then(|| {
-                opts.iter()
-                    .enumerate()
-                    // registry-axis-ok: options — namespace ensemble configuration options; until the ensemble option table drives the walk
-                    .find_map(|(i, o)| (o == "-command").then(|| opts.get(i + 1)).flatten())
-            })
-            .flatten()
-            .filter(|v| !v.is_empty() && !tcl_syntax::naming::is_dynamic_word(v))
-            .map(|v| qualify(&ns_prefix, v));
+            .then(|| explicit_ensemble_command(opts, &ns_prefix))
+            .flatten();
         let ensemble_key = configure_target
             .or(explicit_command)
             .or_else(|| (is_create && !ns.is_empty() && ns != "::").then(|| ns.clone()));
@@ -135,6 +138,7 @@ impl Analyser {
                     .available_sub_option_specs(spec, sub)
             });
 
+        let mut explicit_table = false;
         let mut i = 0usize;
         while i < opts.len() {
             let Some(spec) = option_specs.iter().find(|o| o.matches(opts[i].as_str())) else {
@@ -165,6 +169,7 @@ impl Analyser {
                 // this redirect to the target.
                 // registry-axis-ok: options — namespace ensemble configuration options; until the ensemble option table drives the walk
                 "-map" => {
+                    explicit_table = true;
                     if let (Some(value), Some(tok)) = (value, value_tok)
                         && let Some((text, text_tok)) = self.ensemble_list_literal(value, tok)
                     {
@@ -181,6 +186,7 @@ impl Analyser {
                 // the command `<ns>::a` in the ensemble's namespace.
                 // registry-axis-ok: options — namespace ensemble configuration options; until the ensemble option table drives the walk
                 "-subcommands" => {
+                    explicit_table = true;
                     if let (Some(value), Some(tok)) = (value, value_tok)
                         && let Some((text, text_tok)) = self.ensemble_list_literal(value, tok)
                     {
@@ -198,6 +204,10 @@ impl Analyser {
                 _ => {}
             }
             i += 1 + spec.value_word_count(opts, i);
+        }
+        if let Some(key) = ensemble_key {
+            let created_at = is_create.then(|| arg_tokens.get(1).map_or(0, |t| t.span.start()));
+            self.settle_export_ensemble(&ns, &key, explicit_table, created_at);
         }
     }
 

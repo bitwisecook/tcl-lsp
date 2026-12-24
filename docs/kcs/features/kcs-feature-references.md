@@ -34,6 +34,26 @@ Triggering from the classmethod's own bare dispatch site (not just its declarati
 
 A class is found through every use of its name, not only `<Class> new` instantiations: a `superclass`, `mixin`, or `[incr Tcl]` `inherit` argument that names the class is a reference to it, and a `forward` member's delegated command is a reference to that command. These references are resolved by the class's namespace exactly as a call would be, so a fully-qualified `superclass ::ns::Base` in one file is found from `::ns::Base`'s declaration in another, and a same-named class in an unrelated namespace is never cross-linked. Because the same references drive rename, renaming a class rewrites every `superclass` / `mixin` / `inherit` site that names it, keeping the inheritance graph intact.
 
+The class words of `info class`, `info object class`, `info object isa typeof`,
+`oo::define` and `oo::objdefine … class` are references to the class they name.
+
+A `next` or `nextto` counts as a reference to the method it reaches, not to the
+method it is written in. These receivers are followed as well:
+
+- an object made in place: `[Dog new] bark`, `[Dog create rex] bark`. A class
+  that replaces or filters its own `new` or `create` is left out;
+- a class reached through an object: `[self class] make`,
+  `[info object class $dog] make`;
+- a callback that names the object: `after 10 $dog bark`,
+  `after 10 [list $dog bark]`, `-command [list $dog bark]`;
+- a method that `oo::objdefine` adds to one object, which is listed apart from
+  a method of the same name in its class.
+
+After a call that cannot be followed, such as `uplevel #0 $callback`, later
+calls can no longer be proved to reach a given proc or class. They are still
+listed, by name and namespace. The cursor may be on any character of a name or
+just past its last one.
+
 A **namespace variable** is found across files, in both directions: from the
 `variable v` token inside `namespace eval ns { … }` to every `$::ns::v` /
 `$ns::v` occurrence in sibling documents, and from any of those occurrences
@@ -150,6 +170,12 @@ dialect command, or one added tomorrow all contribute the moment their spec
 declares the position. A value word of the same spelling is not a reference:
 `puts m` prints the literal string `m`.
 
+A local variable is one variable for the whole body of its procedure or
+method. The reads after a loop or after an unknown command are listed with the
+rest, and so are an index (`$k` in `$a($k)`), the names of a loop
+(`foreach {k v} …`), and the name an `upvar` binds. A word that a `global`,
+`variable` or `upvar` alias takes belongs to the aliased variable instead.
+
 Braces make the word a *literal* name rather than a substitution: `set {$n} 1`
 and `[set {$n}]` write and read the variable whose name is the two characters
 `$n`, which Tcl keeps strictly apart from `n` (`set {$n} v; info exists {$n}`
@@ -229,6 +255,8 @@ that reason.
   `property`) are all part of the name. Operator-only names stay out because
   `expr {$a < $b}` would otherwise read as `$a` dispatching a method called
   `<`, and `expr` bodies are far more common than operator-named methods.
+- A request sent while the first workspace scan still runs waits for it, so
+  that the list includes calls in files nobody has opened.
 - [incr Tcl]'s class-scoped `proc` dispatch is followed **within one
   document only**. itcl gives every class a real namespace and installs its
   class-scoped `proc`s as commands inside it, so `Factory::make` is a genuine

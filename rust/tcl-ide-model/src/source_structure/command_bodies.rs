@@ -349,6 +349,13 @@ impl SourceStructure {
                     .and_then(|(_, layout)| layout.clause_list_index)
             })
             .flatten();
+        for body in words
+            .source_expression_script_bodies(input)
+            .into_iter()
+            .flatten()
+        {
+            queue.push_back((body.content_span(), depth + 1, definition_parent.cloned()));
+        }
         for &(argument, role) in words.roles.as_deref().unwrap_or_default() {
             if list_argument == Some(argument) {
                 continue;
@@ -356,17 +363,7 @@ impl SourceStructure {
             let Some(operand) = words.operands.get(argument).and_then(Option::as_ref) else {
                 continue;
             };
-            if role == ArgRole::Expr {
-                if let Some(bodies) = words.source_expression_script_bodies(input) {
-                    for body in bodies {
-                        queue.push_back((
-                            body.content_span(),
-                            depth + 1,
-                            definition_parent.cloned(),
-                        ));
-                    }
-                }
-            } else if role == ArgRole::LambdaLiteral {
+            if role == ArgRole::LambdaLiteral {
                 if let Some(body) = operand_body(source, operand, config) {
                     self.bodies.push(body.extent);
                 }

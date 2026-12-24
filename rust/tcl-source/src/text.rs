@@ -111,8 +111,12 @@ pub fn suggest_similar<'a, I>(
 where
     I: IntoIterator<Item = &'a str>,
 {
+    // An edit changes a name's length by at most one character.
+    // grammar-bypass-ok: encodings — Compares scalar counts, the unit edit distance is measured in.
+    let length = |name: &str| name.chars().count();
     let scored: Vec<(usize, &'a str)> = candidates
         .into_iter()
+        .filter(|name| length(name).abs_diff(length(attempted)) <= max_distance)
         .filter_map(|name| {
             let distance = edit_distance(attempted, name);
             (distance <= max_distance).then_some((distance, name))

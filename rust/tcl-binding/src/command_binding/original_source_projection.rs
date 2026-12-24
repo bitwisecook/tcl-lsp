@@ -22,7 +22,7 @@
 use super::source_origin::SourceOriginProjection;
 #[cfg(test)]
 use crate::command_binding::SourceOriginLexical;
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::registry_invocation::OriginalSourceCommandProjection;
@@ -30,7 +30,7 @@ use tcl_lexer::{LexerConfig, SourceImage};
 use tcl_source::words::WordExpr;
 
 type ProjectionKey = (u32, LexerConfig);
-type ProjectionEntries = HashMap<ProjectionKey, Vec<Arc<ProjectionEntry>>>;
+type ProjectionEntries = FxHashMap<ProjectionKey, Vec<Arc<ProjectionEntry>>>;
 
 struct ProjectionEntry {
     words: Arc<[WordExpr]>,

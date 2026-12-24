@@ -274,7 +274,7 @@ pub struct CommandBindingSite<F: Facts> {
     /// Complete shared variable binding snapshot, including aliases and generations.
     pub variable_context: Option<std::sync::Arc<F::VariableContext>>,
     /// Namespace cells allocated on every reaching path at this site.
-    pub existing_namespace_cells: Option<Vec<tcl_names::variable::VariableCellKey>>,
+    pub existing_namespace_cells: Option<tcl_names::variable::VariableCellSet>,
     /// Original source words and exact nested/read proofs consumed by typed IR.
     /// Generated dependencies have no source carrier and retain `None`.
     pub source_tokens: Option<Box<CommandTokens<F>>>,

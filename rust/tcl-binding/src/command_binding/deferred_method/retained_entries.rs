@@ -22,6 +22,7 @@ use super::super::{
     Arc, DeferredSourceBody, InvocationFacts, ModuleCommandBindings, SourceExecutionContext,
     SourceNativeInvocation, retained_script_operand, source_effective_words,
 };
+use super::class_definitions::created_class_operand;
 use super::closed_members::{class_definition_block, closed_definition_member};
 use super::{
     BoundedMethodDefinition, MethodParameterSource, RetainedClassEntries, SourceMethodReceiver,
@@ -102,14 +103,17 @@ pub(super) fn select_bounded_method_definition(
     let argument = facts.arg_roles.iter().find_map(|(index, role)| {
         (*role == tcl_registry::ArgRole::Body)
             .then_some(facts.argument_offset + usize::from(*index))
-    })?;
-    let definition = retained_script_operand(
-        argument,
-        native.script_operands(),
-        state,
-        native.segment.span.start(),
-        context.config,
-    )?;
+    });
+    let definition = match argument {
+        Some(argument) => retained_script_operand(
+            argument,
+            native.script_operands(),
+            state,
+            native.segment.span.start(),
+            context.config,
+        )?,
+        None => omitted_definition_script(native, state, facts)?,
+    };
     let parameters = state
         .baseline
         .dialect
@@ -120,6 +124,28 @@ pub(super) fn select_bounded_method_definition(
         definition,
         parameters,
     })
+}
+
+/// `oo::class create A` defines the class an empty script would.
+fn omitted_definition_script(
+    native: SourceNativeInvocation<'_>,
+    state: &ModuleCommandBindings,
+    facts: &InvocationFacts,
+) -> Option<ExecutedScriptSource> {
+    let name = created_class_operand(facts)?;
+    let arguments = native.invocation.arguments_ref();
+    if arguments.len() != name + 1 || (0..=name).any(|index| arguments.literal_at(index).is_none())
+    {
+        return None;
+    }
+    Some(ExecutedScriptSource::materialised(
+        CommandAllocationSite {
+            source: Arc::clone(state.current_source_origin.as_ref()?),
+            offset: native.segment.span.start(),
+        },
+        vec![name + 1],
+        "",
+    ))
 }
 
 pub(super) fn retained_class_entries(

@@ -95,7 +95,7 @@ impl SourceAnalysisCacheKey {
                 stock_tclsh_stdout: options.stock_tclsh_stdout.cloned(),
                 incoming_formals: options.incoming_formals.to_vec(),
                 declared_commands: options.declared_commands.cloned(),
-                trusted_package_loaders: options.trusted_package_loaders.to_vec(),
+                trusted_package_loaders: options.trusted_package_loaders.into(),
                 trusted_source_modules: options.effective_source_modules().to_vec(),
                 unknown_entry: options.unknown_entry,
                 host_extensible_command_table: options.host_extensible_command_table,

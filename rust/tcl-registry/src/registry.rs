@@ -337,7 +337,7 @@ pub use invocation_resolution::{
 pub use irules::EventInfo;
 pub use lookup::NameProviders;
 pub use native_registration::NativeCompilerHooks;
-pub use object_model::MethodDispatchKind;
+pub use object_model::{ClassObjectReceiver, MethodDispatchKind};
 pub use snapshot::{RegistrySemanticKey, RegistrySnapshot};
 
 /// The `commands/<pack>/` module that declares `spec`.

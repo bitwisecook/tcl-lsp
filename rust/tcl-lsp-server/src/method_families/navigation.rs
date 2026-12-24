@@ -56,6 +56,7 @@ impl Backend {
             .await;
         let external_callback_receivers = family.external_callback_receivers;
         let classmethod_cmd_names = family.classmethod_cmd_names;
+        let next_reaches_seed = std::sync::Arc::new(family.next_reaches_seed);
         let mut out = Vec::new();
         for (
             u,
@@ -76,12 +77,15 @@ impl Backend {
             };
             let analysis = self
                 .analysis_for(&parsed, target_doc.text.clone(), target_doc.dialect.clone())
-                .await?;
+                .await?
+                .for_name_advice();
             let src = target_doc.text.clone();
             let dialect = target_doc.dialect.clone();
             let method_owned = method.to_owned();
             let classmethod_cmd_names_cl = classmethod_cmd_names.clone();
             let external_receivers_cl = external_callback_receivers.clone();
+            let seed_class = seed_class.to_owned();
+            let next_reaches_seed = std::sync::Arc::clone(&next_reaches_seed);
             let spans: Vec<tcl_lexer::Span> = crate::rt::spawn_blocking(move || {
                 family_spans_in_document(
                     FamilySpanScan {
@@ -100,6 +104,8 @@ impl Backend {
                     &inheritors,
                     DefinerSpans::References {
                         include_declaration,
+                        seed_class: &seed_class,
+                        next_reaches_seed: &next_reaches_seed,
                     },
                 )
             })
@@ -232,7 +238,8 @@ impl Backend {
             };
             let analysis = self
                 .analysis_for(&parsed, target_doc.text.clone(), target_doc.dialect.clone())
-                .await?;
+                .await?
+                .for_name_advice();
             // The chain already picked the side; look the declaration up on
             // that side first so a class that legally defines *both* a `method
             // m` and a `self method m` renders the one the cursor's dispatch
@@ -327,7 +334,8 @@ impl Backend {
             };
             let target_analysis = self
                 .analysis_for(&parsed, target_doc.text.clone(), target_doc.dialect.clone())
-                .await?;
+                .await?
+                .for_name_advice();
             let Some(class_def) = target_analysis.all_classes.get(&provider_q) else {
                 continue;
             };
