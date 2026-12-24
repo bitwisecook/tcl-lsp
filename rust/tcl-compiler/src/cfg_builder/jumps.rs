@@ -145,6 +145,8 @@ struct OtherFrameScript {
     /// How many calls it adds: 1 for the body of a lambda, whose `return`
     /// completes the lambda.
     calls: u32,
+    /// The namespace it runs in, as written, where the command names one.
+    namespace: Option<String>,
 }
 
 /// The scripts the registry command `command` runs, as part of the call, in a
@@ -165,25 +167,34 @@ fn other_frame_scripts(
             let effect = registry.frame_effect(command).expect("checked above");
             effect.resolve_in(&texts, registry).1.join(" ")
         });
-        return vec![OtherFrameScript { text, calls: 0 }];
+        return vec![OtherFrameScript {
+            text,
+            calls: 0,
+            namespace: None,
+        }];
     }
     let mut scripts = Vec::new();
     for index in registry.arg_indices_for_role(command, &texts, ArgRole::LambdaLiteral) {
-        let body = words.get(index).copied().flatten().and_then(|lambda| {
+        let lambda = words.get(index).copied().flatten().and_then(|lambda| {
             tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile())
                 .split_list(lambda)
-                .ok()?
-                .into_iter()
-                .nth(1)
+                .ok()
         });
+        let part = |at: usize| Some(lambda.as_ref()?.get(at)?.to_string());
         scripts.push(OtherFrameScript {
-            text: body.map(|body| body.to_string()),
+            text: part(1),
             calls: 1,
+            namespace: Some(format!("::{}", part(2).unwrap_or_default())),
         });
     }
     let own = registry.plain_body_arg_indices(command, &texts);
     let surface = registry.own_surface_query();
     let bodies = registry.arg_indices_for_role(command, &texts, ArgRole::Body);
+    let namespace = registry
+        .arg_indices_for_role(command, &texts, ArgRole::NamespaceName)
+        .into_iter()
+        .find_map(|index| words.get(index).copied().flatten())
+        .map(str::to_owned);
     scripts.extend(
         bodies
             .into_iter()
@@ -195,9 +206,19 @@ fn other_frame_scripts(
             .map(|index| OtherFrameScript {
                 text: words.get(index).copied().flatten().map(str::to_owned),
                 calls: 0,
+                namespace: namespace.clone(),
             }),
     );
     scripts
+}
+
+/// The namespace a script runs in: the one its command names, looked up from
+/// `around`, or else `around` itself.
+fn script_namespace(named: Option<&str>, around: Option<&str>) -> Option<String> {
+    match named {
+        Some(named) => crate::realm::qualify_namespace(around.unwrap_or("::"), named),
+        None => around.map(str::to_owned),
+    }
 }
 
 /// The jumps a call may make to a procedure or method of `body`.
@@ -219,17 +240,17 @@ pub(super) fn body_jumps(
     };
     crate::ir::for_each_statement(body, &mut |stmt| {
         bindings.for_each_resolved_invocation(stmt, namespace, |target, words| {
-            found.run(target, words.arguments(), 1, 0);
+            found.run(target, words.arguments(), None, 1, 0);
         });
         if let Some(words) = crate::ir_helpers::statement_command_words(stmt) {
             let resolve = |head: &str| bindings.resolved_embedded_head(head, &execution_namespace);
             let scripts = crate::ir_helpers::commands_of_scripts(&words, registry, Some(&resolve));
             for words in scripts.all_commands() {
-                found.run_words(words, 1, 0);
+                found.run_words(words, None, 1, 0);
             }
         }
         for words in substitutions.get(stmt).all_commands() {
-            found.run_words(words, 1, 0);
+            found.run_words(words, None, 1, 0);
         }
     });
     found.jumps
@@ -245,10 +266,12 @@ struct BodyJumps<'a> {
 }
 
 impl BodyJumps<'_> {
-    fn run_words(&mut self, words: &[CommandWord], calls: u32, depth: u32) {
-        let (bindings, namespace) = (self.bindings, self.namespace);
+    /// Add the jumps of the command `words`, whose name is looked up in
+    /// `within`, or else in the body's namespace.
+    fn run_words(&mut self, words: &[CommandWord], within: Option<&str>, calls: u32, depth: u32) {
+        let (bindings, namespace) = (self.bindings, within.unwrap_or(self.namespace));
         bindings.for_each_resolved_command_words(words, namespace, |target, words| {
-            self.run(target, words.arguments(), calls, depth);
+            self.run(target, words.arguments(), within, calls, depth);
         });
     }
 
@@ -258,6 +281,7 @@ impl BodyJumps<'_> {
         &mut self,
         target: &crate::command_binding::ResolvedCommandTarget,
         args: InvocationArguments<'_>,
+        within: Option<&str>,
         calls: u32,
         depth: u32,
     ) {
@@ -294,8 +318,10 @@ impl BodyJumps<'_> {
                 continue;
             };
             let commands = crate::ir_helpers::commands_of_script(&text, self.registry, None);
+            let around = within.or(Some(self.namespace));
+            let inner = script_namespace(script.namespace.as_deref(), around);
             for words in commands.all_commands() {
-                self.run_words(words, calls + script.calls, depth + 1);
+                self.run_words(words, inner.as_deref(), calls + script.calls, depth + 1);
             }
         }
     }
@@ -343,6 +369,7 @@ impl CfgBuilder<'_> {
         &self,
         target: &crate::command_binding::ResolvedCommandTarget,
         args: InvocationArguments<'_>,
+        within: Option<&str>,
         calls: u32,
         depth: u32,
     ) -> LoopJumps {
@@ -366,19 +393,29 @@ impl CfgBuilder<'_> {
             let Some(text) = script.text else {
                 return LoopJumps::EITHER;
             };
-            jumps.add(self.script_text_jumps(&text, calls + script.calls, depth + 1));
+            let around = within.or_else(|| self.invocation_namespace.for_head(""));
+            let inner = script_namespace(script.namespace.as_deref(), around);
+            let calls = calls + script.calls;
+            jumps.add(self.script_text_jumps(&text, inner.as_deref(), calls, depth + 1));
         }
         jumps
     }
 
-    /// The jumps of the commands `script` runs inside `calls` calls.
-    fn script_text_jumps(&self, script: &str, calls: u32, depth: u32) -> LoopJumps {
+    /// The jumps of the commands `script` runs inside `calls` calls, in the
+    /// namespace `within` where the command that runs it names one.
+    fn script_text_jumps(
+        &self,
+        script: &str,
+        within: Option<&str>,
+        calls: u32,
+        depth: u32,
+    ) -> LoopJumps {
         let mut jumps = LoopJumps::default();
         let resolve = self.embedded_head_resolver();
         let commands = crate::ir_helpers::commands_of_script(script, self.registry, Some(&resolve));
         for words in commands.jumping_commands() {
-            self.for_each_target(words, |target, args| {
-                jumps.add(self.target_jumps(target, args, calls, depth));
+            self.for_each_target(words, within, |target, args| {
+                jumps.add(self.target_jumps(target, args, within, calls, depth));
             });
         }
         jumps
@@ -393,21 +430,24 @@ impl CfgBuilder<'_> {
             .collect();
         let mut jumps = LoopJumps::default();
         for script in words.iter().filter(|word| word.contains([' ', '\t', '\n'])) {
-            jumps.add(self.script_text_jumps(script, 1, 0));
+            jumps.add(self.script_text_jumps(script, None, 1, 0));
         }
         if words.len() > 1 && args.are_all_literals() {
-            jumps.add(self.script_text_jumps(&words.join(" "), 1, 0));
+            jumps.add(self.script_text_jumps(&words.join(" "), None, 1, 0));
         }
         jumps
     }
 
+    /// Visit what `words` may run, its name looked up in `within`, or else in
+    /// this frame's namespace.
     fn for_each_target(
         &self,
         words: &[CommandWord],
+        within: Option<&str>,
         mut visit: impl FnMut(&crate::command_binding::ResolvedCommandTarget, InvocationArguments<'_>),
     ) {
         if let Some(head) = words.first().and_then(CommandWord::literal)
-            && let Some(namespace) = self.invocation_namespace.for_head(head)
+            && let Some(namespace) = within.or_else(|| self.invocation_namespace.for_head(head))
         {
             self.command_bindings.for_each_resolved_command_words(
                 words,
@@ -503,8 +543,8 @@ impl CfgBuilder<'_> {
         for words in commands {
             jumps.breaks |= self.may_end_an_endless_loop(words);
             jumps.add(self.method_jumps(words));
-            self.for_each_target(words, |target, args| {
-                jumps.add(self.target_jumps(target, args, 0, 0));
+            self.for_each_target(words, None, |target, args| {
+                jumps.add(self.target_jumps(target, args, None, 0, 0));
             });
         }
         jumps

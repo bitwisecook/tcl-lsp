@@ -801,6 +801,23 @@ fn a_jump_in_a_script_run_elsewhere_leaves_the_loop() {
         ("set s break; uplevel 1 $s", ""),
         ("namespace eval :: break", ""),
         ("namespace eval N {if 1 {break}}", ""),
+        (
+            "namespace eval N {stop}",
+            "namespace eval N {proc stop {} {return -code break}}",
+        ),
+        (
+            "namespace inscope N stop",
+            "namespace eval N {proc stop {} {return -code break}}",
+        ),
+        (
+            "namespace eval N {namespace eval M stop}",
+            "namespace eval N::M {proc stop {} {return -code break}}",
+        ),
+        (
+            "leave",
+            "namespace eval N {proc stop {} {return -code break}}\n\
+             proc leave {} {namespace eval N {return -code break}}",
+        ),
         ("wrap {return -code break}", "proc wrap {s} {eval $s}"),
         ("wrap return -code break", "proc wrap {args} {eval $args}"),
         (
@@ -836,6 +853,14 @@ fn a_jump_in_a_script_run_elsewhere_leaves_the_loop() {
         .map(|(body, set_up)| (body.as_str(), "1", *set_up))
         .collect();
     assert_bodies("8.5", &bodies);
+    assert_bodies(
+        "8.6",
+        &[(
+            &looped("apply {{} {tailcall stop} N}"),
+            "1",
+            "namespace eval N {proc stop {} {return -code break}}",
+        )],
+    );
     assert_bodies(
         "8.4",
         &[(
