@@ -1243,6 +1243,11 @@ impl Lowerer<'_> {
         // Single braced body form: switch subject { pat1 body1 pat2 body2 ... }
         if i == args.len() - 1 && i < arg_single.len() && arg_single[i] {
             let body_text = &args[i];
+            // Outside braces the list is the word's value; where backslashes
+            // make it differ from the source text, only the runtime reads it.
+            if body_text.contains('\\') && !word_is_braced(arg_tokens, arg_single, i) {
+                return self.barrier(seg, "switch with an escaped case list");
+            }
             // Starting offset of the body *content* inside the
             // outer source. For a braced word the content begins
             // one byte after the opening `{`.
