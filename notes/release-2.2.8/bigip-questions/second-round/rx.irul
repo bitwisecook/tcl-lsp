@@ -1,0 +1,7 @@
+when CLIENT_ACCEPTED {
+    log local0. "RX1 [regexp {^\x41$} A] [regexp {^\x0041$} A] [regexp {^\x000041$} A] [regexp {^\x4142$} "\u4142"] [regexp {^\x4142$} "\u0142"] [regexp {^\x61b$} "\u061b"]"
+    log local0. "RX2 [regexp {^\x4142$} "\u0042"] [regexp {^\x414243$} "\u4243"] [regexp {^\x414243$} "\u4142\u0043"] [regexp {^\x414243$} "\u414243"] [regexp {^\x10041$} A] [regexp {^\x4142434$} "\u2434"]"
+    log local0. "RX3 [regexp {^\x41z$} Az] [regexp {\x0d\x0aA} "\r\nA"] [regexp {\x0d\x0ax} "\r\nx"] [regexp {[\x41-\x43]} B] [regexp {^\u0041b$} Ab] [regexp {^\103b$} Cb]"
+    set u "\u4142"; binary scan $u H* h; set l [string length $u]; log local0. "RX4 $l $h [string length "\u0100"] [regexp {^.$} "\u4142"] [catch {regexp {^\x4142$} x} r] $r"
+    set hits ""; foreach c {0061 0042 0142 4142 0041 0014 0002} { set ch [subst "\\u$c"]; if {[regexp {^\x4142$} $ch]} { append hits " $c" } }; log local0. "RX5 hits:$hits"
+}

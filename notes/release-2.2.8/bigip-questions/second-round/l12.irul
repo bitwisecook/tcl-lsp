@@ -1,0 +1,9 @@
+when CLIENT_ACCEPTED {
+    log local0. "L12a [regexp {^\x4142$} B] [regexp {^\x4142$} A42]"
+    log local0. "L12b [catch {format %b 5} m] $m"
+    set m [expr {-9223372036854775807 - 1}]
+    string length $m
+    log local0. "L12c [format {%d %x} $m $m]"
+    set n [expr {1.0 / 3}]
+    log local0. "L12d $n [catch {set ::tcl_precision 17} e] $e"
+}

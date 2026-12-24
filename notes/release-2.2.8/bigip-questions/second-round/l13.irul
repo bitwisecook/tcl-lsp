@@ -1,0 +1,8 @@
+when CLIENT_ACCEPTED {
+    set m [expr {-9223372036854775807 - 1}]
+    log local0. "L13a $m [string length $m] [expr {$m}] [expr {9223372036854775807 + 1}] [catch {expr {9223372036854775808}} x] $x"
+    log local0. "L13b [format %d 4294967296] [format %ld 4294967296] [format %x -1] [format %lx -1] [format %u -1]"
+    log local0. "L13c [expr {1.0/3}] [info exists ::tcl_precision] [catch {set ::tcl_precision} p] $p [expr {2.0/3}]"
+    log local0. "L13d [regexp -all {\Aa} aaa] [regsub -all {\ma} aaa X] [regexp -inline -indices -start 1 {\ma} aaa]"
+    log local0. "L13e [catch {incr z 1} q] $q [expr {-7 / 2}] [expr {-7 % 3}] [expr {1 << 40}] [expr {int(3000000000)}]"
+}
