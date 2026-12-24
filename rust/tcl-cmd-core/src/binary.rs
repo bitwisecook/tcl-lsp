@@ -116,7 +116,7 @@ pub fn encode<O: ValueOps>(
     let uu = format == "uuencode";
     let mut maxlen = if uu { 61 } else { 0 };
     let mut wrap = Rc::from("\n");
-    for pair in options.chunks_exact(2) {
+    for pair in options.as_chunks::<2>().0 {
         let option = ops.as_str(&pair[0]);
         if ENCODE_OPTIONS.index_of_cmd(option.as_bytes())? == 0 {
             maxlen = if uu || release < TclVersion::V9_0 {
@@ -144,17 +144,16 @@ pub fn encode<O: ValueOps>(
             }
         }
     }
-    let data = match held(data) {
-        Some(bytes) => bytes,
-        None => {
-            // 9.0's uuencoder still reads `Tcl_GetByteArrayFromObj`.
-            let policy = if uu && release == TclVersion::V9_0 {
-                ByteStringEncoding::LegacyTruncate
-            } else {
-                release.byte_string_encoding()
-            };
-            text_bytes(&ops.as_str(data), policy)?
-        }
+    let data = if let Some(bytes) = held(data) {
+        bytes
+    } else {
+        // 9.0's uuencoder still reads `Tcl_GetByteArrayFromObj`.
+        let policy = if uu && release == TclVersion::V9_0 {
+            ByteStringEncoding::LegacyTruncate
+        } else {
+            release.byte_string_encoding()
+        };
+        text_bytes(&ops.as_str(data), policy)?
     };
     let maxlen = usize::try_from(maxlen).unwrap_or(usize::MAX);
     Ok(match format {

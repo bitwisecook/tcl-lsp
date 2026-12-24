@@ -69,7 +69,7 @@ const PREFIX_SUBS: &[&str] = &["all", "longest", "match"];
 fn entries(v: &Value) -> Result<Vec<String>, Completion<Value>> {
     v.as_list()
         .map(|e| e.iter().map(|entry| entry.to_str().to_string()).collect())
-        .map_err(|e| completion_from_tcl_error(e))
+        .map_err(completion_from_tcl_error)
 }
 
 /// `tcl::prefix all table string` — every table entry with `string` as a prefix.

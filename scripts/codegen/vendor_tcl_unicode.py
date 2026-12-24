@@ -106,9 +106,9 @@ def render(src_root: Path) -> str:
         out.append(
             f"\n/// Tcl {release}'s characters.\n"
             f"pub(super) static {name}: Table = Table::new(&{name}_GROUPS, &{name}_RUNS);\n"
-            f"\nconst {name}_GROUPS: [i32; {len(groups)}] = [\n"
+            f"\nstatic {name}_GROUPS: [i32; {len(groups)}] = [\n"
             f"{words([str(g) for g in groups])}\n];\n"
-            f"\nconst {name}_RUNS: [u32; {len(packed)}] = [\n"
+            f"\nstatic {name}_RUNS: [u32; {len(packed)}] = [\n"
             f"{words([f'0x{p:x}' for p in packed])}\n];\n"
         )
     return "".join(out)

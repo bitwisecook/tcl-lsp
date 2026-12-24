@@ -2431,26 +2431,32 @@ impl CodegenCtx<'_> {
             }
         } else if class_name == "boolean" {
             self.emit_cmd_subst_arg(&val_arg.0, val_arg.1);
-            self.emit(Op::TRY_CVT_TO_BOOLEAN, vec![]);
-            if strict {
-                self.emit(Op::REVERSE, vec![Operand::Imm(2)]);
-                self.emit(Op::POP, vec![]);
-                return true;
-            }
-            let true_lbl = self.fresh_label("si_true");
-            self.emit(Op::JUMP_TRUE1, vec![Operand::Label(true_lbl.clone())]);
-            self.push_lit("");
-            self.emit(Op::STR_EQ, vec![]);
-            let end_lbl = self.fresh_label("si_end");
-            self.emit(Op::JUMP1, vec![Operand::Label(end_lbl.clone())]);
-            self.place_label(&true_lbl);
-            self.emit(Op::POP, vec![]);
-            self.push_lit("1");
-            self.place_label(&end_lbl);
+            self.emit_is_boolean(strict);
         } else {
             return false;
         }
         true
+    }
+
+    /// `string is boolean` of the value on the stack. An empty string is one
+    /// unless `strict`.
+    fn emit_is_boolean(&mut self, strict: bool) {
+        self.emit(Op::TRY_CVT_TO_BOOLEAN, vec![]);
+        if strict {
+            self.emit(Op::REVERSE, vec![Operand::Imm(2)]);
+            self.emit(Op::POP, vec![]);
+            return;
+        }
+        let true_lbl = self.fresh_label("si_true");
+        self.emit(Op::JUMP_TRUE1, vec![Operand::Label(true_lbl.clone())]);
+        self.push_lit("");
+        self.emit(Op::STR_EQ, vec![]);
+        let end_lbl = self.fresh_label("si_end");
+        self.emit(Op::JUMP1, vec![Operand::Label(end_lbl.clone())]);
+        self.place_label(&true_lbl);
+        self.emit(Op::POP, vec![]);
+        self.push_lit("1");
+        self.place_label(&end_lbl);
     }
 
     /// `string is CLASS ?args…?` via the generic command path, **keeping** the

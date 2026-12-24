@@ -63,12 +63,12 @@ impl Table {
     const fn new(groups: &'static [i32], runs: &'static [u32]) -> Self {
         let mut latin = [0; 0x100];
         let mut run = 0;
-        let mut c = 0;
-        while c < latin.len() {
-            while runs[run + 1] >> 8 <= c as u32 {
+        let mut c: u32 = 0;
+        while c < 0x100 {
+            while runs[run + 1] >> 8 <= c {
                 run += 1;
             }
-            latin[c] = runs[run].to_le_bytes()[0];
+            latin[c as usize] = runs[run].to_le_bytes()[0];
             c += 1;
         }
         Self {
@@ -80,13 +80,10 @@ impl Table {
 
     /// `GetUniCharInfo`.
     fn info(&self, c: u32) -> i32 {
-        let group = match self.latin.get(c as usize) {
-            Some(&group) => group,
-            None => {
-                let next = self.runs.partition_point(|&run| run >> 8 <= c);
-                self.runs[next - 1].to_le_bytes()[0]
-            }
-        };
+        let group = self.latin.get(c as usize).copied().unwrap_or_else(|| {
+            let next = self.runs.partition_point(|&run| run >> 8 <= c);
+            self.runs[next - 1].to_le_bytes()[0]
+        });
         self.groups[usize::from(group)]
     }
 }
