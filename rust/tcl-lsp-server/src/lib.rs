@@ -18365,7 +18365,9 @@ impl Backend {
         // The in-document rename has covered this file's own sites for the
         // identities the cursor names, and only for those.
         let named_here = symbols.len();
-        let symbols = index.identities_sharing_declarations(symbols);
+        let symbols = index.identities_sharing_declarations(symbols, |at, span| {
+            at == uri.as_str() && core_loop_names::has_computed_tail(source, span)
+        });
         let export_words = Self::written_export_words(&settled, uri, analysis);
         let intents = {
             let resolver = self.package_resolver.read().await;
@@ -18467,7 +18469,9 @@ impl Backend {
         // before reading it, so the current document's edits are deterministic
         // rather than dependent on scan timing.
         index.replace_document(uri.as_str(), analysis);
-        let symbols = index.identities_sharing_declarations(symbols);
+        let symbols = index.identities_sharing_declarations(symbols, |at, span| {
+            at == uri.as_str() && core_loop_names::has_computed_tail(source, span)
+        });
         let intents = {
             let resolver = self.package_resolver.read().await;
             let navigation = package_navigation::Navigation::new(&index, &resolver, prefer);

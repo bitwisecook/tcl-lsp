@@ -4908,9 +4908,15 @@ impl WorkspaceIndex {
     /// written declaration can define several commands. Renaming one of them
     /// rewrites that declaration and so renames them all. Those commands have
     /// the same last name: a declaration that a loop variable names defines
-    /// commands that each keep a name of their own.
+    /// commands that each keep a name of their own. `names_each_apart` tells
+    /// such a declaration, by its document and name span, where the names it
+    /// makes happen to end alike (`foreach n {a::work b::work} {proc $n …}`).
     #[must_use]
-    pub fn identities_sharing_declarations(&self, mut symbols: Vec<String>) -> Vec<String> {
+    pub fn identities_sharing_declarations(
+        &self,
+        mut symbols: Vec<String>,
+        names_each_apart: impl Fn(&str, Span) -> bool,
+    ) -> Vec<String> {
         let mut at_site: HashMap<(&str, Span), Vec<&str>> = HashMap::new();
         let mut sites: HashMap<&str, Vec<(&str, Span)>> = HashMap::new();
         let declarations = self
@@ -4932,6 +4938,7 @@ impl WorkspaceIndex {
                 .get(symbol.trim_start_matches("::"))
                 .into_iter()
                 .flatten()
+                .filter(|(uri, span)| !names_each_apart(uri, *span))
                 .flat_map(|site| &at_site[site])
                 .copied()
                 .filter(|name| same_tail(name, symbol))
@@ -7015,7 +7022,7 @@ mod tests {
         assert_eq!(index.procs().count(), 2);
         let symbols = vec!["::p1".to_owned()];
         assert_eq!(
-            index.identities_sharing_declarations(symbols.clone()),
+            index.identities_sharing_declarations(symbols.clone(), |_, _| false),
             symbols
         );
     }

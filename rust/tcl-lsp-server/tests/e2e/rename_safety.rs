@@ -1512,3 +1512,30 @@ fn a_command_a_loop_names_renames_with_its_list_word() {
     let refusal = lsp.rename_error(&main, 0, 7, "fresh").to_string();
     assert!(refusal.contains("computed name"), "{refusal}");
 }
+
+// `$n` is the whole name, so each list word keeps a command of its own even
+// where the names end alike. `${n}::work` gives all of them one last name.
+#[test]
+fn commands_a_loop_names_in_several_namespaces_rename_apart() {
+    let spaces = "namespace eval a {}\nnamespace eval b {}\n";
+    let mut lsp = Lsp::tcl();
+    let listed = format!(
+        "{spaces}foreach n {{a::work b::work}} {{proc $n {{}} {{return hit}}}}\nputs [a::work][b::work]\n"
+    );
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, &listed);
+    let result = lsp.rename(&uri, 3, 10, "fresh");
+    assert_eq!(
+        renamed_files(&result, &[(uri.as_str(), listed.as_str())]),
+        [listed.replace("a::work", "a::fresh")],
+        "{result}"
+    );
+
+    let prefixed = format!(
+        "{spaces}foreach n {{a b}} {{proc ${{n}}::work {{}} {{return hit}}}}\nputs [a::work][b::work]\n"
+    );
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, &prefixed);
+    let refusal = lsp.rename_error(&uri, 3, 10, "fresh").to_string();
+    assert!(refusal.contains("computed name"), "{refusal}");
+}
