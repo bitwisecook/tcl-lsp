@@ -166,6 +166,9 @@ impl Vm {
             message.push(b'"');
             return err(message);
         }
+        if let Some(canceled) = self.poll_cancellation() {
+            return canceled;
+        }
         self.invoke_resolved_command_value_with_usage(
             original,
             CommandSidecarKey::hidden(key),

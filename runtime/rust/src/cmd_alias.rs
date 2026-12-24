@@ -50,8 +50,8 @@ mod hidden_commands;
 pub(crate) use alias_subcommands::child_alias_handle_original;
 use alias_subcommands::{interp_alias, interp_aliases};
 use child_interpreters::{
-    interp_create, interp_debug, interp_delete, interp_eval, interp_limit, interp_marktrusted,
-    interp_target,
+    interp_cancel, interp_create, interp_debug, interp_delete, interp_eval, interp_limit,
+    interp_marktrusted, interp_target,
 };
 pub(crate) use child_interpreters::{interp_path, not_found_original_path};
 pub(crate) use hidden_commands::{hidectl_in, invokehidden_in};
@@ -281,8 +281,8 @@ pub(crate) fn resolve_interp_option(
 
 /// The `interp` ensemble. `alias`, `aliases`, `create`, `delete`, `eval`,
 /// `exists`, `hide`, `expose`, `hidden`, `invokehidden`, `issafe`,
-/// `marktrusted`, `recursionlimit`, `bgerror`, `debug`, `limit`, and `target`
-/// dispatch here. The option list is the release's own; `cancel`, `share`
+/// `marktrusted`, `recursionlimit`, `bgerror`, `cancel`, `debug`, `limit`, and
+/// `target` dispatch here. The option list is the release's own; `share`
 /// and `transfer` resolve but have no worker in this runtime yet.
 fn interp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let arguments = match OriginalArguments::enter(interp, argv) {
@@ -329,6 +329,7 @@ fn interp_cmd_original(
     match sub {
         b"alias" => interp_alias(interp, argv),
         b"aliases" => interp_aliases(interp, argv),
+        b"cancel" => interp_cancel(interp, argv, arguments),
         b"create" => interp_create(interp, argv),
         b"eval" => interp_eval(interp, argv),
         b"delete" => interp_delete(interp, argv),

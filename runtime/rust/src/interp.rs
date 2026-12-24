@@ -57,6 +57,7 @@ mod byte_store_retirement_tests;
 #[cfg(test)]
 mod c_api_error_tests;
 mod cached_increment;
+mod cancellation;
 mod captured_rmw;
 mod codegen_depth_diagnostic;
 #[cfg(test)]
@@ -1140,6 +1141,16 @@ pub struct InterpState {
     /// globals; nested evals (proc bodies, `[cmd]` subst, control bodies) just
     /// accumulate.
     eval_depth: Cell<u32>,
+    /// The pending `interp cancel` of this interpreter.
+    cancellation: RefCell<tcl_cmd_core::interp::Cancellation>,
+    /// The frame whose inline exception range consumes an ordinary cancellation.
+    cancellation_handler_frame: Cell<Option<usize>>,
+    /// A canceled exception range also skips the handlers compiled into the
+    /// same bytecode unit, even if it consumed the ordinary cancellation.
+    skip_inline_handlers: Cell<bool>,
+    /// The argv of the command running under traces, which the release
+    /// invokes instead of compiling.
+    traced_argv: Cell<Option<usize>>,
     /// The variable-trace generation: bumped every time the set of variable
     /// traces changes, through the one `GuardDomain::VariableTrace`
     /// invalidation chokepoint every add / remove / frame teardown / unset

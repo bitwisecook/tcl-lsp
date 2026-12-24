@@ -144,6 +144,10 @@ impl Interp {
         } else {
             self.evaluation.get()
         });
+        if let Some(code) = self.poll_cancellation() {
+            self.leave_native_script();
+            return code;
+        }
         // A release that compiles a script whole refuses it before any of it
         // runs; a procedure body is compiled as its procedure is called, and
         // stdin a chunk at a time.
@@ -217,7 +221,9 @@ impl Interp {
         }
         self.evaluation.set(outer_evaluation);
         self.proc_body.set(outer_proc_body);
-        self.eval_depth.set(self.eval_depth.get() - 1);
+        let depth = self.eval_depth.get() - 1;
+        self.eval_depth.set(depth);
+        self.cancellation.borrow_mut().finish_evaluation(depth == 0);
         self.leave_native_script();
         last
     }

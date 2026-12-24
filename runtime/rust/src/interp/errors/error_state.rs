@@ -341,6 +341,10 @@ impl Interp {
         self.error_line.get()
     }
 
+    pub(crate) fn set_error_line(&self, line: u32) {
+        self.error_line.set(line);
+    }
+
     /// Mark the start of a new error episode (C's `iPtr->resetErrorStack = 1`,
     /// set by `Tcl_ResetResult`): the *next* logged command rebuilds the stack.
     /// The current contents are kept until then (so `info errorstack` after a

@@ -113,6 +113,7 @@ impl Interp {
         let reached = (|| {
             let mut values = Vec::new();
             let mut original_words = Vec::new();
+            let mut expanded = false;
             let written;
             let operands = if let Operation::NamespaceBindings(NamespaceOperation {
                 generic: Some(operands),
@@ -147,6 +148,7 @@ impl Interp {
                     let members = captured
                         .members(self, artifact.stamp.source_protocol)
                         .map_err(|first| self.report_cmd_error(first))?;
+                    expanded = true;
                     original_words.extend(std::iter::repeat_n(None, members.len()));
                     values.extend(members.into_iter().map(obj::Owned::retain));
                 } else {
@@ -190,7 +192,28 @@ impl Interp {
             frame
                 .check(self, &arguments)
                 .map_err(|first| self.report_cmd_error(first))?;
+            let base = argv.as_ptr() as usize;
+            let literals: Vec<_> = original_words
+                .iter()
+                .enumerate()
+                .filter(|(_, word)| word.is_some_and(|word| word.literal.is_some()))
+                .map(|(index, _)| (base, index))
+                .collect();
+            // The compiler sees the words of a command it selects by a literal.
+            let compiled = if literals.first() == Some(&(base, 0)) && !expanded {
+                literals.len()
+            } else {
+                0
+            };
+            self.compiled_literals
+                .borrow_mut()
+                .extend(literals.into_iter().take(compiled));
             let code = self.dispatch(&argv);
+            if compiled != 0 {
+                let mut literals = self.compiled_literals.borrow_mut();
+                let length = literals.len() - compiled;
+                literals.truncate(length);
+            }
             if added != 0 {
                 let mut locations = self.arg_locs.borrow_mut();
                 let length = locations.len() - added;

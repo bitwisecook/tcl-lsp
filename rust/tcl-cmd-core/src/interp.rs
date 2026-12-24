@@ -1,0 +1,146 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Shared argument and evaluation state for `interp cancel`.
+
+use crate::{CmdError, prefix::OptionTable};
+
+/// Read the optional leading switches and leave the path and result words.
+///
+/// # Errors
+/// Returns the Tcl lookup or arity error for invalid arguments.
+pub fn cancel_arguments<T>(
+    mut words: &[T],
+    bytes: impl Fn(&T) -> &[u8],
+) -> Result<(bool, &[T]), CmdError> {
+    const OPTIONS: OptionTable<'static> = OptionTable::abbreviating("option", &["-unwind", "--"]);
+    let mut unwind = false;
+    while let Some((word, rest)) = words.split_first() {
+        let word = bytes(word);
+        if word.first() != Some(&b'-') {
+            break;
+        }
+        let option = OPTIONS.index_of_cmd(word)?;
+        words = rest;
+        if option == 1 {
+            break;
+        }
+        unwind = true;
+    }
+    if words.len() > 2 {
+        return Err(CmdError::wrong_args(
+            "interp cancel ?-unwind? ?--? ?path? ?result?",
+        ));
+    }
+    Ok((unwind, words))
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CancelMode {
+    Once,
+    Unwind,
+}
+
+/// The pending cancellation and its last explicit result, owned by one interpreter.
+#[derive(Default)]
+pub struct Cancellation {
+    mode: Option<CancelMode>,
+    message: Vec<u8>,
+}
+
+impl Cancellation {
+    /// Mark this interpreter canceled with a new result.
+    pub fn request(&mut self, unwind: bool, message: Vec<u8>) {
+        self.message = message;
+        self.mark(unwind);
+    }
+
+    /// Propagate a cancellation to a descendant with its own cancellation result.
+    pub fn mark(&mut self, unwind: bool) {
+        if unwind {
+            self.mode = Some(CancelMode::Unwind);
+        } else if self.mode.is_none() {
+            self.mode = Some(CancelMode::Once);
+        }
+    }
+
+    /// Consume an ordinary cancellation while preserving an existing exception.
+    pub fn discard_once(&mut self) {
+        if self.mode == Some(CancelMode::Once) {
+            self.reset();
+        }
+    }
+
+    /// An exceptional bytecode completion skips its handler while canceled,
+    /// preserving the existing result and consuming an ordinary cancellation.
+    pub fn skip_exception_handler(&mut self) -> bool {
+        let canceled = self.mode.is_some();
+        self.discard_once();
+        canceled
+    }
+
+    /// Whether a cancellation continues across evaluation boundaries.
+    #[must_use]
+    pub fn is_unwinding(&self) -> bool {
+        self.mode == Some(CancelMode::Unwind)
+    }
+
+    /// Clear the flags at an idle interpreter boundary.
+    pub fn reset(&mut self) {
+        self.mode = None;
+    }
+
+    /// Clear cancellation when an evaluation that started finishes at depth zero.
+    pub fn finish_evaluation(&mut self, returned_to_idle: bool) {
+        if returned_to_idle {
+            self.reset();
+        }
+    }
+
+    /// Read the cancellation error, consuming the one-shot flag when appropriate.
+    pub fn error(&mut self) -> Option<(&[u8], Vec<u8>)> {
+        let (default, mut error_code) = match self.mode? {
+            CancelMode::Once => {
+                self.mode = None;
+                (b"eval canceled".as_slice(), b"TCL CANCEL ICANCEL ".to_vec())
+            }
+            CancelMode::Unwind => (b"eval unwound".as_slice(), b"TCL CANCEL IUNWIND ".to_vec()),
+        };
+        let message = if self.message.is_empty() {
+            default
+        } else {
+            &self.message
+        };
+        tcl_syntax::list::append_list_element(&mut error_code, message, false);
+        Some((message, error_code))
+    }
+}
+
+/// The text of the `("interp eval" body line N)` frame `Tcl_TransferResult`
+/// adds from 8.6 to an error a child raised past its script's first line,
+/// before ` line N`. None follows a frame that names a line already.
+#[must_use]
+pub fn child_error_frame(
+    release: tcl_dialect::TclVersion,
+    line: u32,
+    error_info: &[u8],
+) -> Option<&'static [u8]> {
+    let named = error_info.last().is_none_or(|&last| last == b')');
+    (release >= tcl_dialect::TclVersion::V8_6 && line > 1 && !named)
+        .then_some(b"\"interp eval\" body".as_slice())
+}

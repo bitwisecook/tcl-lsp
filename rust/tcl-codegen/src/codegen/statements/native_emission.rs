@@ -262,6 +262,7 @@ impl CodegenCtx<'_> {
                 | Task::PrivateList(..)
                 | Task::ErrorReturn
                 | Task::Operation(..)
+                | Task::GenericInvoke(..)
                 | Task::NativeListIndex(..)
                 | Task::NativeListRange(..)
                 | Task::NativeListInsertion(..)
@@ -371,6 +372,10 @@ impl CodegenCtx<'_> {
             Task::ErrorReturn => self.emit_native_error_return(""),
             Task::Operation(op, operands) => {
                 self.emit(op, operands);
+            }
+            Task::GenericInvoke(op, operands, compiled) => {
+                let invoke = self.emit(op, operands);
+                self.instructions[invoke].release_compiled = Some(compiled);
             }
             Task::NativeListInsertion(recipe, count) => {
                 use tcl_registry::native_list_operations_compilation::NativeListInsertionInstruction;

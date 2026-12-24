@@ -610,10 +610,16 @@ impl Vm {
         };
         let source = tcl_lexer::SourceImage::native(bytes.as_ref());
         let completion = self.in_interp(id, |vm| {
+            let idle = vm.evaluation_depth == 0;
+            vm.reset_idle_descendant_cancellations();
             let mut completion = match vm.eval_source_image_at_internal(&source, None) {
                 Ok(completion) => completion,
                 Err(error) => crate::command::completion_from_tcl_error(vm, error),
             };
+            // C settles a `return` where the interpreter's own evaluation ends.
+            if idle {
+                vm.update_return_info(&mut completion);
+            }
             if completion.code == Code::Error {
                 completion.options = match vm.completion_options_snapshot(&completion) {
                     Ok(options) => options,
@@ -634,6 +640,10 @@ impl Vm {
             return crate::command::completion_from_cmd_error(self, error);
         }
         if completion.code == Code::Error {
+            // The child's options replace those of an error this interpreter
+            // raised while the child ran (C's `Tcl_SetReturnOptions`).
+            self.reset_native_error_result();
+            self.reset_native_global_error_episode();
             let restored = self.restore_completion_error_state(&completion);
             if let Err(error) = original_name_scope.check(self) {
                 drop(completion);
@@ -641,6 +651,16 @@ impl Vm {
             }
             if let Err(error) = restored {
                 return crate::command::completion_from_tcl_error(self, error);
+            }
+            let line = self.error_line();
+            let frame = tcl_cmd_core::interp::child_error_frame(
+                self.runtime_version(),
+                line,
+                self.native_errors.error_info.as_deref().unwrap_or_default(),
+            );
+            if let Some(frame) = frame {
+                let text = [b"\n    (", frame, format!(" line {line})").as_bytes()].concat();
+                self.seed_error_info_frame(&*completion.result.string_bytes(), text);
             }
             // TclTransferResult imports the child's trace, then the caller
             // owns a fresh command-log frontier in the parent interpreter.

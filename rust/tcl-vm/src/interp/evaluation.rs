@@ -88,6 +88,9 @@ impl Vm {
         }
         self.claim_number_grammar();
         self.reset_error_state_for_eval();
+        if let Some(completion) = self.poll_cancellation() {
+            return Ok(completion);
+        }
         // C parses one command immediately before evaluating it, so every
         // command ahead of a malformed one runs before the parse error.
         let (prefix, fatal_tail, prefix_commands) = match self.script_prefix_and_fatal_tail(src) {
@@ -504,6 +507,9 @@ impl Vm {
         }
         self.claim_number_grammar();
         self.reset_error_state_for_eval();
+        if let Some(completion) = self.poll_cancellation() {
+            return Ok(completion);
+        }
         let current = self.current_native_compilation_namespace()?;
         let namespace = self.ns_path(current);
         let direct = evaluation == tcl_runtime_api::CommandEvaluation::Direct;
@@ -641,6 +647,9 @@ impl Vm {
         }
         self.claim_number_grammar();
         self.reset_error_state_for_eval();
+        if let Some(completion) = self.poll_cancellation() {
+            return Ok(completion);
+        }
         // C parses one command immediately before evaluating it, so every
         // command ahead of a malformed one runs before the parse error is
         // raised (#1603). Compile and run that prefix, then raise.
@@ -871,6 +880,9 @@ impl Vm {
         }
         self.claim_number_grammar();
         self.reset_error_state_for_eval();
+        if let Some(completion) = self.poll_cancellation() {
+            return Ok(OriginalScriptRun::Finished(completion));
+        }
         let direct = crate::command::original_script_list(self, value, purpose)
             .map_err(TclError::from_completion)?;
         if let Some(words) = direct {

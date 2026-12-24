@@ -553,7 +553,7 @@ impl Interp {
             .map_err(|error| self.report_cmd_error(error))?;
         let reached = (|| {
             let recipe = &operation.recipe;
-            let body_code = self.execute_control_body(
+            let (body_code, skip_handlers) = self.execute_exception_body(
                 artifact,
                 command,
                 &operation.prepared,
@@ -563,7 +563,8 @@ impl Interp {
             original
                 .check(self)
                 .map_err(|error| self.report_cmd_error(error))?;
-            if execution.done || self.host_refusal_pending() || self.exit_pending() {
+            if skip_handlers || execution.done || self.host_refusal_pending() || self.exit_pending()
+            {
                 return Ok(body_code);
             }
             if recipe.handlers.is_empty() && recipe.finally.is_none() {
@@ -604,6 +605,7 @@ impl Interp {
                 let (result, options) = outcome.originals(self)?;
                 let (result_slot, options_slot) = operation.bindings[index];
                 let mut code = Code::Ok;
+                let mut skip_handlers = false;
                 if let Some(slot) = result_slot {
                     code = self.bind_try_local(
                         original,
@@ -638,7 +640,7 @@ impl Interp {
                                 .expect("registered empty handler"),
                         );
                     } else {
-                        code = self.execute_control_body(
+                        (code, skip_handlers) = self.execute_exception_body(
                             artifact,
                             command,
                             &operation.prepared,
@@ -650,7 +652,11 @@ impl Interp {
                 original
                     .check(self)
                     .map_err(|error| self.report_cmd_error(error))?;
-                if execution.done || self.host_refusal_pending() || self.exit_pending() {
+                if skip_handlers
+                    || execution.done
+                    || self.host_refusal_pending()
+                    || self.exit_pending()
+                {
                     return Ok(code);
                 }
                 if code == Code::Ok && recipe.finally.is_none() {
@@ -666,7 +672,7 @@ impl Interp {
                 outcome = replacement.store(self, &operation.prepared.temporaries)?;
             }
             if let Some(finally) = &recipe.finally {
-                let code = self.execute_control_body(
+                let (code, skip_handlers) = self.execute_exception_body(
                     artifact,
                     command,
                     &operation.prepared,
@@ -676,7 +682,11 @@ impl Interp {
                 original
                     .check(self)
                     .map_err(|error| self.report_cmd_error(error))?;
-                if execution.done || self.host_refusal_pending() || self.exit_pending() {
+                if skip_handlers
+                    || execution.done
+                    || self.host_refusal_pending()
+                    || self.exit_pending()
+                {
                     return Ok(code);
                 }
                 if code != Code::Ok {

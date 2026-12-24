@@ -21,6 +21,7 @@
 use super::super::{
     DriveMode, Frame, OriginalExecutionOwner, RunExit, ScriptNamespace, Tick, TickAction,
 };
+use crate::exec::ActivationUnit;
 use crate::interp::{Vm, err};
 use crate::value::Value;
 use tcl_runtime_api::{Code, Completion};
@@ -79,7 +80,10 @@ impl Vm {
             .collect();
         let previous_outer = std::mem::replace(&mut self.jim_errors.outer, current_evaluations);
         self.activation_depth += 1;
+        self.evaluation_depth += 1;
         let exit = self.drive_loop(acts, mode);
+        self.evaluation_depth -= 1;
+        self.finish_cancellation();
         let restored = original.in_original(self, |vm| {
             let errors = &mut vm.jim_errors;
             errors.frames = errors
@@ -137,7 +141,7 @@ impl Vm {
     pub(in super::super) fn push_frame(&mut self, acts: &mut Vec<Frame>, mut frame: Frame) {
         frame.original_target =
             Some(crate::interp::native_operation_currency::SavedExecutionTarget::capture(self));
-        if frame.is_proc && frame.oo_call_exit.is_none() {
+        if frame.is_procedure() && frame.oo_call_exit.is_none() {
             frame.procedure_call_exit =
                 crate::interp::oo_cleanup::OriginalOoCallExit::capture_procedure(self);
         }
@@ -147,7 +151,7 @@ impl Vm {
                 .map(|frame| &frame.jim_evaluation)
                 .or_else(|| self.jim_errors.outer.last());
             frame.jim_evaluation.procedure_level =
-                parent.map_or(0, |frame| frame.procedure_level) + u32::from(frame.is_proc);
+                parent.map_or(0, |frame| frame.procedure_level) + u32::from(frame.is_procedure());
             self.jim_errors.stack.mark_reset();
         }
         for required in frame.asm.instructions.iter().flat_map(|instruction| {
@@ -206,6 +210,14 @@ impl Vm {
         }
         if let Some(ctx) = self.pending_exec_leave.take() {
             frame.exec_leave.push(ctx);
+        }
+        let in_procedure = std::mem::take(&mut self.pending.procedure_body)
+            || acts.last().is_some_and(|parent| {
+                parent.unit == ActivationUnit::WithinProcedure
+                    && (parent.each_loop.is_some() || parent.control.is_some())
+            });
+        if in_procedure && !frame.is_procedure() {
+            frame.unit = ActivationUnit::WithinProcedure;
         }
         acts.push(frame);
     }
@@ -350,6 +362,15 @@ impl Vm {
         None
     }
 
+    /// A `catch` stores its result and options before its own successful
+    /// completion exposes a pending cancellation.
+    fn canceled_before_tick(&mut self, acts: &[Frame]) -> Option<Completion<Value>> {
+        if acts.last().and_then(Self::innermost_caught).is_some() {
+            return None;
+        }
+        self.poll_cancellation()
+    }
+
     pub(in super::super) fn drive_loop(
         &mut self,
         acts: &mut Vec<Frame>,
@@ -361,9 +382,16 @@ impl Vm {
         // The top activation last found fresh, and the world it was found in.
         let mut verified: Option<((usize, u64), crate::interp::ActivationFreshnessWorld)> = None;
         loop {
+            let fresh = fresh_top.take();
             let top = acts.last().map(|frame| (acts.len(), frame.serial));
             if let Some(exit) = self.refused_before_tick(acts) {
                 return exit;
+            }
+            if let Some(completion) = self.canceled_before_tick(acts) {
+                if let Some(done) = self.settle_completion(acts, completion) {
+                    return RunExit::Done(done);
+                }
+                continue;
             }
             // Enforce `interp limit $i time` for unbounded bytecode loops: the
             // counter is Vm-scoped so it survives the short activations a
@@ -372,17 +400,16 @@ impl Vm {
                 .limit_check_tick()
                 .or_else(|| self.charge_built_value(acts))
             {
-                fresh_top = None;
                 let c = match self.publish_and_log_completion(acts, c) {
                     Ok(completion) => completion,
                     Err(completion) => return RunExit::Done(completion),
                 };
-                if let Some(done) = self.unwind(acts, c) {
+                if let Some(done) = self.unwind(acts, c, false) {
                     return RunExit::Done(done);
                 }
                 continue;
             }
-            if fresh_top.take().is_none_or(|fresh| Some(fresh) != top) {
+            if fresh.is_none_or(|fresh| Some(fresh) != top) {
                 match self.unwind_stale_compilation_frame(acts, None) {
                     Ok(false) => {
                         verified = top.map(|key| (key, self.activation_freshness_world()));

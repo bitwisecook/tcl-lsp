@@ -517,6 +517,9 @@ pub(crate) struct PendingControl {
     /// The command being dispatched is a top-level statement's own command
     /// (C's `numLevels == 0`); `coroutine` takes it.
     pub(crate) top_level_invocation: bool,
+    /// The activation deferred by the command being dispatched is part of the
+    /// procedure body that holds the command, not a unit of its own.
+    pub(crate) procedure_body: bool,
 }
 
 /// Written invocation and selected native implementation are independent.
@@ -1269,6 +1272,10 @@ pub struct InterpState {
     pub(crate) coro: crate::cmd_coro::CoroSystem,
     /// Requests staged by control builtins and drained into stack ticks.
     pub(crate) pending: PendingControl,
+    /// `interp cancel` requests this interpreter has not yet consumed.
+    pub(crate) cancellation: tcl_cmd_core::interp::Cancellation,
+    /// Evaluations of this interpreter on the stack (C's `numLevels`).
+    pub(crate) evaluation_depth: usize,
     /// The event loop's pending timer/idle events (`after`/`vwait`/`update`).
     /// The scheduler half of the coroutine subsystem. See [`crate::cmd_event`].
     pub(crate) events: crate::cmd_event::EventQueue,

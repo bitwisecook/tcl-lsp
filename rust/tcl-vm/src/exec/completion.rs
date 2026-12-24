@@ -207,22 +207,35 @@ impl Vm {
         {
             return None;
         }
-        let c = match self.publish_and_log_completion(acts, c) {
+        let loops = matches!(c.code, Code::Break | Code::Continue);
+        let canceled_loop = if loops && acts.last().is_some_and(Frame::has_inline_handler) {
+            self.poll_cancellation()
+        } else {
+            None
+        };
+        let skips_loop = canceled_loop.is_some();
+        let c = match self.publish_and_log_completion(acts, canceled_loop.unwrap_or(c)) {
             Ok(completion) => completion,
             Err(completion) => return Some(completion),
         };
-        let c = match self
-            .absorb_catch_range(acts.last_mut().expect("activation stack is non-empty"), c)
-        {
+        let skip_handlers = skips_loop
+            || (matches!(c.code, Code::Error | Code::Return | Code::Other(_))
+                && self.cancellation.skip_exception_handler());
+        let c = match self.absorb_catch_range(
+            acts.last_mut().expect("activation stack is non-empty"),
+            c,
+            skip_handlers,
+        ) {
             Ok(()) => return None,
             Err(c) => c,
         };
-        if matches!(c.code, Code::Break | Code::Continue)
+        if !skip_handlers
+            && matches!(c.code, Code::Break | Code::Continue)
             && Self::catch_loop_completion(acts.last_mut().expect("still non-empty"), c.code)
         {
             return None;
         }
-        self.unwind(acts, c)
+        self.unwind(acts, c, skip_handlers)
     }
 
     pub(super) fn publish_and_log_completion(
@@ -435,23 +448,35 @@ impl Vm {
     /// and `pc` moves to the handler. `Err(c)` gives the completion back:
     /// no live range, an uncatchable `exit`, or a `break`/`continue` whose
     /// inline loop is nested *inside* the range (the loop's redirect wins, as
-    /// C picks the smallest enclosing exception range).
+    /// C picks the smallest enclosing exception range). `skip_handlers` passes
+    /// over the ranges of the canceled bytecode unit: only one outside an
+    /// inlined `eval` body, which C compiles apart, may still absorb it.
     pub(super) fn absorb_catch_range(
         &mut self,
         f: &mut Frame,
         c: Completion<Value>,
+        skip_handlers: bool,
     ) -> Result<(), Completion<Value>> {
-        if self.exit_pending() {
+        if self.exit_pending() || self.cancellation.is_unwinding() {
             return Err(c);
         }
+        let canceled_unit = if skip_handlers {
+            let Some(region) = f.inlined_eval_region() else {
+                return Err(c);
+            };
+            Some(region)
+        } else {
+            None
+        };
         // Innermost range not already in its handler (an exception inside a
         // handler belongs to the *enclosing* range, per C's pc containment).
         let fault = f.pc.wrapping_sub(1);
-        let Some(pos) = f
-            .catch_ranges
-            .iter()
-            .rposition(|r| !r.in_handler && fault >= r.start_idx && fault < r.end_idx)
-        else {
+        let Some(pos) = f.catch_ranges.iter().rposition(|r| {
+            !r.in_handler
+                && fault >= r.start_idx
+                && fault < r.end_idx
+                && canceled_unit.is_none_or(|region| f.starts_outside(r.begin_idx, region))
+        }) else {
             return Err(c);
         };
         if matches!(c.code, Code::Break | Code::Continue) {
@@ -671,8 +696,11 @@ impl Vm {
             exit.retire(self, original);
             return None;
         }
-        let tailcall = act.is_proc.then(|| self.take_frame_tailcall()).flatten();
-        if act.is_proc {
+        let tailcall = act
+            .is_procedure()
+            .then(|| self.take_frame_tailcall())
+            .flatten();
+        if act.is_procedure() {
             self.unwind_proc_frame(act, acts, c, oo_exit);
         } else if let Some(previous) = act.replay_namespace_restore.take() {
             self.leave_replay_namespace(previous);
@@ -754,6 +782,7 @@ impl Vm {
         &mut self,
         acts: &mut Vec<Frame>,
         c: Completion<Value>,
+        skip_handlers: bool,
     ) -> Option<Completion<Value>> {
         let original: Vec<_> = acts
             .iter()
@@ -765,7 +794,7 @@ impl Vm {
         if let Some(target) = &target {
             let _ = target.check_current(self);
         }
-        let reached = self.unwind_in_original_scope(acts, c);
+        let reached = self.unwind_in_original_scope(acts, c, skip_handlers);
         if self.execution_refusal.is_some() {
             drop(reached);
             return Some(self.abort_refused_activations_using(acts, target.as_ref()));
@@ -785,6 +814,7 @@ impl Vm {
         &mut self,
         acts: &mut Vec<Frame>,
         mut c: Completion<Value>,
+        mut skip_handlers: bool,
     ) -> Option<Completion<Value>> {
         if self.execution_refusal.is_some() {
             return Some(self.abort_refused_activations(acts));
@@ -799,6 +829,14 @@ impl Vm {
         c = self.validate_unwind_boundary(acts, c);
         loop {
             let mut act = acts.pop().expect("unwinding a non-empty stack");
+            // An ordinary cancellation abandons the whole bytecode unit, whose
+            // inline bodies can be activations of their own here.
+            skip_handlers =
+                skip_handlers && act.shares_exception_unit() && act.inlined_eval_region().is_none();
+            if skip_handlers {
+                act.catch = None;
+                act.try_ctx = None;
+            }
             if acts.is_empty() && !c.code.is_ok() {
                 // An error already logged as it left its command is not
                 // logged again at the top level.
@@ -875,7 +913,7 @@ impl Vm {
                     // inside the range, so this is C's "command returned
                     // non-OK inside a catch range" path at the parent's
                     // invoke instruction.
-                    match self.absorb_catch_range(parent, c) {
+                    match self.absorb_catch_range(parent, c, skip_handlers) {
                         Ok(()) => return None,
                         Err(back) => c = back,
                     }
@@ -890,7 +928,9 @@ impl Vm {
                     // lowered the carried return to its requested completion.
                     // `catch`, `subst`, and runtime-fallback each-loops consume
                     // their own completions above before reaching this hand-off.
-                    if matches!(c.code, Code::Break | Code::Continue)
+                    if !skip_handlers
+                        && !self.cancellation.is_unwinding()
+                        && matches!(c.code, Code::Break | Code::Continue)
                         && Self::catch_loop_completion(parent, c.code)
                     {
                         return None;
@@ -961,7 +1001,7 @@ impl Vm {
         };
         match self.fold_child_completion(parent, completion) {
             ChildCompletion::Resume => None,
-            ChildCompletion::Unwind(completion) => self.unwind(acts, completion),
+            ChildCompletion::Unwind(completion) => self.unwind(acts, completion, false),
             ChildCompletion::Bytecode(completion) if completion.code == Code::Ok => {
                 parent.jim_evaluation.invocation = Value::empty();
                 parent.last_options = completion.options;

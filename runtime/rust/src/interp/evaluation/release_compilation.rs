@@ -87,6 +87,14 @@ impl Interp {
         })
     }
 
+    /// [`Self::compiled_words`] of a `catch` or `try` that runs untraced.
+    pub(crate) fn compiled_exception_words(&self, argv: &[*mut TclObj]) -> Option<Vec<bool>> {
+        if self.traced_argv.get() == Some(argv.as_ptr() as usize) {
+            return None;
+        }
+        self.compiled_words(argv)
+    }
+
     /// Whether the release compiles the structured control command `argv`
     /// where it stands ([`tcl_registry::release_compilation::compiles_control`]):
     /// its bodies then run as code of the script holding it, an error leaving

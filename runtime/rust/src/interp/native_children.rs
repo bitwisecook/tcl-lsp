@@ -168,7 +168,27 @@ impl Interp {
                 Err(error) => return self.report_cmd_error(error),
             }
         };
-        match self.with_child(name, |child| {
+        match self.eval_at_child_path(&[name.to_vec()], &script) {
+            Some(code) => code,
+            None => self.error(b"could not find interpreter"),
+        }
+    }
+
+    /// Evaluate `script` in the interpreter at `path` and move its whole
+    /// completion here, as `Tcl_TransferResult` does: the parent's own log line
+    /// follows the child's trace. `None` when no interpreter is there.
+    pub(crate) fn eval_at_child_path(
+        &mut self,
+        path: &[Vec<u8>],
+        script: &obj::Owned,
+    ) -> Option<Code> {
+        if path.is_empty() {
+            self.reset_idle_descendant_cancellations();
+            let code = self.eval_body_obj(script.as_ptr());
+            self.exc.borrow_mut().already_logged = false;
+            return Some(code);
+        }
+        let outcome = self.with_child_path(path, |child| {
             let scope = match super::native_operation_currency::NativeOperationScope::enter(child) {
                 Ok(scope) => scope,
                 Err(first) => {
@@ -176,7 +196,13 @@ impl Interp {
                     return Err(child.clone());
                 }
             };
-            let code = child.eval_body_obj(script.as_ptr());
+            let idle = child.eval_depth.get() == 0;
+            child.reset_idle_descendant_cancellations();
+            let mut code = child.eval_body_obj(script.as_ptr());
+            // C settles a `return` where the interpreter's own evaluation ends.
+            if idle {
+                code = child.settle_return(code);
+            }
             let completion = match crate::state_traits::capture_completion_checked(
                 child,
                 scope.currency(),
@@ -195,11 +221,26 @@ impl Interp {
                     obj::Owned::from_raw(completion.options),
                 )
             })
-        }) {
-            Some(Ok((result, options))) => self.transfer_child_completion(result, options),
-            Some(Err(child)) => self.transport_host_refusal_from(&child),
-            None => self.error(b"could not find interpreter"),
-        }
+        })?;
+        Some(match outcome {
+            Ok((result, options)) => {
+                let code = self.transfer_child_completion(result, options);
+                if code == Code::Error {
+                    self.publish_c84_child_error();
+                    let frame = tcl_cmd_core::interp::child_error_frame(
+                        self.runtime_version(),
+                        self.error_line.get(),
+                        self.exc.borrow().info.as_deref().unwrap_or_default(),
+                    );
+                    if let Some(frame) = frame {
+                        self.append_frame_line(frame);
+                    }
+                }
+                self.exc.borrow_mut().already_logged = false;
+                code
+            }
+            Err(child) => self.transport_host_refusal_from(&child),
+        })
     }
 
     /// JimInterpCopyObj crosses a counted String, never a Script/Source/List

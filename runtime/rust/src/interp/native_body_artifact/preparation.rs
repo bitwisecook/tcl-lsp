@@ -33,6 +33,7 @@ use tcl_native_model::native_compilation::{
 use tcl_runtime_api::native_compilation::{
     NativeCompiledLocalLayout, NativeCompiledLocalLayoutKind,
 };
+use tcl_runtime_api::CommandEvaluation;
 use tcl_syntax::naming::NativeCompiledVariableEnvironment as Environment;
 
 impl Interp {
@@ -376,6 +377,11 @@ impl Interp {
         artifact: &Rc<NativeBodyArtifact>,
         frame: CmdFrame,
     ) -> Code {
+        let proc_body = self.next_proc_body.replace(false);
+        let evaluation = self
+            .next_evaluation
+            .take()
+            .unwrap_or(CommandEvaluation::Compiled);
         if !self.codegen_activation_enter() {
             return Code::Error;
         }
@@ -385,6 +391,8 @@ impl Interp {
             self.codegen_activation_leave(code);
             return code;
         }
+        let outer_proc_body = self.proc_body.replace(proc_body);
+        let outer_evaluation = self.evaluation.replace(evaluation);
         self.cmd_frames.borrow_mut().push(frame);
         let mut execution = BodyExecution::default();
         #[cfg(have_tommath)]
@@ -417,6 +425,8 @@ impl Interp {
             code
         };
         self.cmd_frames.borrow_mut().pop();
+        self.evaluation.set(outer_evaluation);
+        self.proc_body.set(outer_proc_body);
         self.codegen_activation_leave(code);
         code
     }

@@ -868,21 +868,45 @@ impl Interp {
         if !self.uses_c84_global_error_info() {
             return;
         }
-        let global = Variable::ErrorCode.global_name().as_bytes();
+        self.store_c84_global(Variable::ErrorCode, original);
+        // Tcl_SetObjErrorCode ignores setter failure and sets this flag after
+        // the actual callback, independently of projected -errorcode bytes.
+        self.exc.borrow_mut().native.global_code_set = true;
+    }
+
+    /// C8.4's `TclTransferResult` stores a child's `errorInfo` and `errorCode`
+    /// in the target's globals and leaves the error in progress there.
+    pub(super) fn publish_c84_child_error(&mut self) {
+        if !self.uses_c84_global_error_info() {
+            return;
+        }
+        let (info, code) = {
+            let exc = self.exc.borrow();
+            (exc.info.clone(), exc.code.clone())
+        };
+        let Some(info) = info else { return };
+        let original = obj::Owned::fresh(new_string(&info));
+        self.store_c84_global(Variable::ErrorInfo, original.as_ptr());
+        {
+            let mut exc = self.exc.borrow_mut();
+            exc.native.info_len = info.len();
+            exc.native.legacy_copy = true;
+        }
+        let original = obj::Owned::fresh(new_string(&code));
+        self.publish_original_c84_error_code(original.as_ptr());
+    }
+
+    fn store_c84_global(&mut self, variable: Variable, original: *mut obj::TclObj) {
+        let global = variable.global_name().as_bytes();
         let stored = self.store_captured_byte_variable(GLOBAL, None, global, None, original);
         if stored.is_ok() && self.has_variable_traces() {
             let home = self.trace_identity(global);
-            let bare = tcl_registry::special_vars::NativeBootstrapVariable::ErrorCode
-                .name()
-                .as_bytes();
+            let bare = variable.simple_name().as_bytes();
             let access = self.trace_access(bare, bare, None, &home, false);
             if let Err(first) = self.fire_var_trace_resolved(&home, &access, b"write") {
                 self.refuse_native_execution(first);
             }
         }
-        // Tcl_SetObjErrorCode ignores setter failure and sets this flag after
-        // the actual callback, independently of projected -errorcode bytes.
-        self.exc.borrow_mut().native.global_code_set = true;
     }
 
     /// A nonempty C8.4 error info argument extends the current result through

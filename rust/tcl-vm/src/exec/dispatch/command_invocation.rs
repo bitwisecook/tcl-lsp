@@ -241,6 +241,9 @@ impl Vm {
         ordinary: bool,
     ) -> Result<(Option<String>, u64), Completion<Value>> {
         use tcl_native_model::native_ensemble_rewrite::EnsembleRewriteResetEvent as Event;
+        if let Some(canceled) = self.poll_cancellation() {
+            return Err(canceled);
+        }
         if ordinary
             && let Err(refusal) = self.reset_native_ensemble_rewrite(Event::BeforeOrdinaryLookup)
         {
@@ -826,7 +829,7 @@ impl Vm {
                 optvar,
                 ignored_codes,
                 fatal_tail,
-                evaluates_word: _,
+                release: _,
             } = req;
             return NativeSettlement::Catch(
                 Box::new(Frame::new_script(script, None)),

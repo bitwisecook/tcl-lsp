@@ -28,10 +28,9 @@ use tcl_syntax::value::ValueOps;
 /// target interpreter of `alias`, as installed in the interpreter addressed
 /// by `path`. Cheap given the two alias shapes this runtime supports
 /// (same-interp, or child-to-immediate-parent) — see
-/// [`Interp::alias_target_path`]. `cancel`/`share`/`transfer` are the other
-/// three subcommands tclsh advertises here that this runtime does not
-/// implement; unlike `target` they need infrastructure (script cancellation,
-/// cross-interp channel sharing) this runtime has none of.
+/// [`Interp::alias_target_path`]. `share`/`transfer` are the other two
+/// subcommands tclsh advertises here that this runtime does not implement;
+/// unlike `target` they need cross-interp channel sharing.
 pub(super) fn interp_target(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let arguments = match OriginalArguments::enter(interp, argv) {
         Ok(arguments) => arguments,
@@ -443,6 +442,40 @@ pub(super) fn interp_debug(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
 }
 
+/// `interp cancel ?-unwind? ?--? ?path? ?result?`: cancel the script the named
+/// interpreter, and every descendant of it, is evaluating.
+pub(super) fn interp_cancel(
+    interp: &mut Interp,
+    argv: &[*mut TclObj],
+    arguments: &OriginalArguments,
+) -> Code {
+    let mut words = Vec::with_capacity(argv.len() - 2);
+    for index in 2..argv.len() {
+        match arguments.bytes(index) {
+            Ok(bytes) => words.push(bytes.to_vec()),
+            Err(error) => return interp.report_cmd_error(error),
+        }
+    }
+    let (unwind, operands) = match tcl_cmd_core::interp::cancel_arguments(&words, Vec::as_slice) {
+        Ok(parsed) => parsed,
+        Err(error) => return interp.report_cmd_error(error),
+    };
+    let original = argv.get(argv.len() - operands.len()).copied();
+    let path = match original.map(|original| interp_path(interp, original)) {
+        None => Vec::new(),
+        Some(Ok(path)) => path,
+        Some(Err(code)) => return code,
+    };
+    let message = operands.get(1).cloned().unwrap_or_default();
+    let canceled = interp.with_child_path(&path, |target| {
+        target.request_cancellation(unwind, message);
+    });
+    match (canceled, original) {
+        (None, Some(original)) => not_found_original_path(interp, original),
+        _ => Code::Ok,
+    }
+}
+
 /// `interp eval path arg ?arg ...?` — evaluate a script in a child interpreter.
 pub(super) fn interp_eval(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let arguments = match OriginalArguments::enter(interp, argv) {
@@ -476,42 +509,12 @@ fn interp_eval_original(
     if let Err(error) = arguments.check() {
         return interp.report_cmd_error(error);
     }
-    let outcome = interp.with_child_path(&path, |target| {
-        let scope =
-            match crate::interp::native_operation_currency::NativeOperationScope::enter(target) {
-                Ok(scope) => scope,
-                Err(first) => {
-                    target.refuse_native_execution(first);
-                    return Err(target.clone());
-                }
-            };
-        let code = target.eval_body_obj(script.as_ptr());
-        if let Err(first) = scope.currency().ensure_current_or_refuse() {
-            target.refuse_native_execution(first);
-            return Err(target.clone());
-        }
-        // Preserve the actual owned result, without an extra options getter or
-        // a String reconstruction that would change this existing contract.
-        let result = obj::Owned::retain(target.get_obj_result());
-        if let Err(first) = scope.currency().ensure_current_or_refuse() {
-            target.refuse_native_execution(first);
-            return Err(target.clone());
-        }
-        Ok((code, result))
-    });
+    let outcome = interp.eval_at_child_path(&path, &script);
     drop(script);
     if let Err(error) = arguments.check() {
         return interp.report_cmd_error(error);
     }
-    match outcome {
-        Some(Ok((code, result))) => {
-            interp.set_result(result.as_ptr());
-            drop(result);
-            code
-        }
-        Some(Err(child)) => interp.transport_host_refusal_from(&child),
-        None => not_found_original_path(interp, argv[2]),
-    }
+    outcome.unwrap_or_else(|| not_found_original_path(interp, argv[2]))
 }
 
 /// `interp delete ?path ...?` — delete each named child interpreter.

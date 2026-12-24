@@ -38,13 +38,15 @@ impl Vm {
         acts: &mut Vec<Frame>,
         mut c: Completion<Value>,
     ) -> Result<Completion<Value>, ()> {
-        if let Some(ctx) = act.catch.take() {
+        if let Some(ctx) = act.catch.take().filter(|ctx| {
+            c.code.is_ok() || !ctx.release.compiled || !self.cancellation.is_unwinding()
+        }) {
             if c.code == Code::Ok
                 && let Some(tail) = ctx.fatal_tail
             {
                 c = self.raise_fatal_tail(tail);
             }
-            if ctx.evaluates_word {
+            if ctx.release.evaluates_word {
                 self.log_compiled_catch(acts, &c);
             }
             c = self.finish_catch(

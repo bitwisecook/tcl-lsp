@@ -162,6 +162,17 @@ enum ActivationErrorLog {
     InvokingCommand,
 }
 
+/// The bytecode unit of the emulated release that an activation runs.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ActivationUnit {
+    Script,
+    /// A procedure body. It owns a `Vm` call-frame that must be popped, and its
+    /// boundary absorbs `Return`.
+    Procedure,
+    /// A body the release compiles into the procedure that holds it.
+    WithinProcedure,
+}
+
 /// One activation record owned by the interpreter or a parked coroutine.
 pub(crate) struct Frame {
     jim_script_entry: Option<crate::native_jim_script::NativeJimScriptEntry>,
@@ -259,9 +270,7 @@ pub(crate) struct Frame {
     /// `last_result` makes compiled catch ranges and transparent child
     /// activations observe the same completion as native command dispatch.
     last_options: Value,
-    /// Whether this activation owns a `Vm` call-frame (a proc body) that must be
-    /// popped, and whose boundary absorbs `Return`.
-    is_proc: bool,
+    unit: ActivationUnit,
     /// Authentic OO procedure exit keeps readonly original cleanup observations.
     oo_call_exit: Option<crate::interp::oo_cleanup::OriginalOoCallExit>,
     /// Original physical target and weak plain-procedure cleanup births.
@@ -440,7 +449,31 @@ pub(crate) struct CatchCtx {
     optvar: Option<Value>,
     ignored_codes: u64,
     fatal_tail: Option<FatalTail>,
-    evaluates_word: bool,
+    release: ScriptCompilation,
+}
+
+/// How the emulated release compiles a `catch` or `try`.
+#[derive(Clone, Copy)]
+pub(crate) struct ScriptCompilation {
+    /// The command is compiled into the code that holds it.
+    pub(crate) compiled: bool,
+    /// Its script is a word that code evaluates (C's `INST_EVAL_STK`), a unit
+    /// of its own inside the exception range.
+    pub(crate) evaluates_word: bool,
+}
+
+impl ScriptCompilation {
+    pub(crate) fn of(compiled: Option<tcl_bytecode::ReleaseCompiled>) -> Self {
+        Self {
+            compiled: compiled.is_some(),
+            evaluates_word: compiled.is_some_and(|compiled| compiled.script_word.is_some()),
+        }
+    }
+
+    /// Whether the script belongs to the bytecode unit holding the command.
+    pub(crate) fn is_inlined(self) -> bool {
+        self.compiled && !self.evaluates_word
+    }
 }
 
 /// Actual prepared procedure and argv, without a script/list projection.
@@ -479,9 +512,7 @@ pub(crate) struct CatchReq {
     pub(crate) optvar: Option<Value>,
     pub(crate) ignored_codes: u64,
     pub(crate) fatal_tail: Option<FatalTail>,
-    /// The release compiles this `catch` and evaluates its script word inside
-    /// the catch range of the code that holds it (C's `INST_EVAL_STK`).
-    pub(crate) evaluates_word: bool,
+    pub(crate) release: ScriptCompilation,
 }
 
 /// What [`Vm::settle_native_invoke`] runs for a natively settled invocation.

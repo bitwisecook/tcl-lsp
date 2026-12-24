@@ -23,6 +23,7 @@ use super::{InterpId, InterpSlot, InterpState, Vm, native_operation_currency};
 use crate::command::Command;
 
 mod aliases;
+mod cancellation;
 mod child_command;
 mod children;
 mod hidden_commands;

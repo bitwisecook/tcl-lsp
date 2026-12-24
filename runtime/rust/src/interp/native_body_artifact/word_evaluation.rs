@@ -70,6 +70,9 @@ impl Interp {
             if let Some(code) = self.charge_tick() {
                 return code;
             }
+            if let Some(code) = self.poll_cancellation() {
+                return code;
+            }
             let counted = self.cmd_count.get();
             let code = self.execute_body_instruction(artifact, command, execution);
             let code = if self.cmd_count.get() == counted {
@@ -87,6 +90,7 @@ impl Interp {
             if execution.done {
                 return code;
             }
+            let code = self.settle_cancellation(code);
             if code != Code::Ok || self.host_refusal_pending() {
                 if code == Code::Error && !self.host_refusal_pending() {
                     self.log_evaluated_command_bytes(

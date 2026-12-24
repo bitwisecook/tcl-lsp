@@ -184,6 +184,8 @@ enum NativeEmissionTask {
     StampSubstitution(usize, String),
     RestoreSource(NativeEmissionSource),
     Operation(Op, Vec<Operand>),
+    /// A command no native compiler took, with how the release compiles it.
+    GenericInvoke(Op, Vec<Operand>, tcl_bytecode::ReleaseCompiled),
     NativeListIndex(tcl_syntax::native_compiled_index::NativeCompiledListIndex),
     NativeListRange(tcl_syntax::native_compiled_index::NativeCompiledListRange),
     NativeListInsertion(

@@ -122,14 +122,27 @@ struct InlineLoopRegion {
     break_target: String,
 }
 
-/// The compiled locals of a script body's own compile, keyed by its text and
-/// re-lex configuration ([`CodegenCtx::intern_script_locals`]). One compile
-/// shares it with the nested compiles it makes for that purpose, so a body
-/// nested `n` deep is compiled for its locals once rather than once per
-/// enclosing level.
-pub(crate) type ScriptLocalsMemo = std::rc::Rc<
-    std::cell::RefCell<HashMap<(String, tcl_lexer::LexerConfig), std::rc::Rc<[String]>>>,
->;
+/// What decides the compiled locals of a script body's own compile: the command
+/// surface, the dialect and re-lex configuration, and the body's text.
+#[derive(PartialEq, Eq, Hash)]
+pub(crate) struct ScriptLocalsKey {
+    pub(crate) registry_generation: u64,
+    pub(crate) dialect: Option<*const tcl_dialect::DialectProfile>,
+    pub(crate) config: tcl_lexer::LexerConfig,
+    pub(crate) script: String,
+}
+
+/// Bodies the memo holds before it starts again.
+pub(crate) const SCRIPT_LOCALS_LIMIT: usize = 1024;
+
+std::thread_local! {
+    /// The compiled locals of each script body
+    /// ([`CodegenCtx::intern_script_locals`]), so a nested body, and a library
+    /// procedure every child interpreter loads, is compiled for them once.
+    pub(crate) static SCRIPT_LOCALS: std::cell::RefCell<
+        HashMap<ScriptLocalsKey, std::rc::Rc<[String]>>,
+    > = std::cell::RefCell::default();
+}
 
 /// Mutable context for bytecode emission.
 ///
@@ -235,8 +248,6 @@ pub struct CodegenCtx<'r> {
     pub(crate) label_positions: HashMap<String, usize>,
     /// Monotonic counter for generating unique label names.
     label_counter: u32,
-    /// [`ScriptLocalsMemo`] of this compile and the nested ones it makes.
-    script_locals_memo: ScriptLocalsMemo,
     /// Whether we are compiling a proc body (affects LVT vs stack ops).
     ///
     /// This is the *function's* shape. It is not the same question as "may a
@@ -509,7 +520,6 @@ impl<'r> CodegenCtx<'r> {
             instructions: Vec::new(),
             label_positions: HashMap::new(),
             label_counter: 0,
-            script_locals_memo: ScriptLocalsMemo::default(),
             is_proc,
             same_frame_eval_spans: Vec::new(),
             cmd_index: 0,

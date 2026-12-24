@@ -18,6 +18,7 @@
 
 //! Activation records: building a `Frame`, the trampoline that drives the activation stack, parked and stale activations, and procedure entry.
 
+use super::ActivationUnit;
 use super::instructions::frame_indexes;
 use super::{
     ActivationErrorLog, BytecodeEntry, CatchCtx, CatchReq, EachLoopReq, EachLoopState,
@@ -157,7 +158,11 @@ impl Frame {
             native_bytecode_entry: BytecodeEntry::Pending,
             deferred_dispatch: None,
             last_options: Value::empty(),
-            is_proc,
+            unit: if is_proc {
+                ActivationUnit::Procedure
+            } else {
+                ActivationUnit::Script
+            },
             oo_call_exit: None,
             original_target: None,
             procedure_call_exit: None,
@@ -287,7 +292,7 @@ impl Frame {
             optvar: req.optvar,
             ignored_codes: req.ignored_codes,
             fatal_tail: req.fatal_tail,
-            evaluates_word: req.evaluates_word,
+            release: req.release,
         }));
         f
     }
@@ -393,6 +398,61 @@ impl Frame {
         f.last_options = initial_options;
         f.try_ctx = Some(Box::new(req.state));
         f
+    }
+
+    /// Whether a handler compiled into this activation's own bytecode unit
+    /// covers it.
+    pub(super) fn has_inline_handler(&self) -> bool {
+        self.catch
+            .as_ref()
+            .is_some_and(|ctx| ctx.release.is_inlined())
+            || self.try_ctx.as_ref().is_some_and(|ctx| ctx.is_inlined())
+            || self.catch_ranges.iter().any(|range| !range.in_handler)
+    }
+
+    pub(super) fn is_procedure(&self) -> bool {
+        self.unit == ActivationUnit::Procedure
+    }
+
+    /// Whether an exceptional completion leaving this activation is still
+    /// inside the bytecode unit of the code that holds it.
+    pub(super) fn shares_exception_unit(&self) -> bool {
+        if let Some(ctx) = &self.catch {
+            ctx.release.is_inlined()
+        } else if let Some(ctx) = &self.try_ctx {
+            ctx.is_inlined()
+        } else {
+            self.unit == ActivationUnit::WithinProcedure
+        }
+    }
+
+    /// The innermost `eval` body inlined around the instruction that last ran:
+    /// its source start and end. C compiles such a body apart.
+    pub(super) fn inlined_eval_region(&self) -> Option<(u32, u32)> {
+        let span = self
+            .asm
+            .instructions
+            .get(self.pc.wrapping_sub(1))?
+            .source_span?;
+        self.asm
+            .error_regions
+            .iter()
+            .filter(|region| {
+                matches!(&region.frame, tcl_bytecode::ErrorRegionFrame::Body(label) if label == "eval")
+                    && region.start <= span.start()
+                    && span.end() <= region.end
+            })
+            .map(|region| (region.start, region.end))
+            .max_by_key(|&(start, _)| start)
+    }
+
+    /// Whether instruction `index` lies outside the source region.
+    pub(super) fn starts_outside(&self, index: usize, (start, end): (u32, u32)) -> bool {
+        self.asm
+            .instructions
+            .get(index)
+            .and_then(|instruction| instruction.source_span)
+            .is_none_or(|span| span.start() < start || span.end() > end)
     }
 
     /// Push `v` onto this frame's operand stack. Used by a coroutine `resume` to

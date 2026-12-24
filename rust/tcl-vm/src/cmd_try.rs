@@ -96,7 +96,7 @@ struct TryPlan {
     /// clause binds its own variables before a `-` script falls through,
     /// where the command (`TryPostBody`) binds those of the clause whose
     /// script runs.
-    compiled: bool,
+    release: crate::exec::ScriptCompilation,
 }
 
 /// Which phase of a `try` an explicit-stack activation is running, and the
@@ -122,6 +122,15 @@ pub(crate) struct TryState {
     plan: Rc<TryPlan>,
     phase: TryPhase,
     pub(crate) fatal_tail: Option<FatalTail>,
+}
+
+impl TryState {
+    /// Whether the running phase belongs to the bytecode unit holding the
+    /// `try`: only a body that is not a literal is evaluated apart.
+    pub(crate) fn is_inlined(&self) -> bool {
+        self.plan.release.compiled
+            && (!self.plan.release.evaluates_word || !matches!(self.phase, TryPhase::Body))
+    }
 }
 
 /// One phase of a `try` deferred to the explicit stack: the phase's compiled
@@ -815,7 +824,7 @@ fn run_try_body(
     vm: &mut Vm,
     args: &[Value],
     jim: bool,
-    compiled: bool,
+    release: crate::exec::ScriptCompilation,
     original: Option<&crate::interp::native_name_consumers::OriginalNameConsumerScope>,
     usage: &str,
 ) -> Completion<Value> {
@@ -849,7 +858,7 @@ fn run_try_body(
         jim_prefix,
         ignored_body: false,
         body_error_code: None,
-        compiled,
+        release,
     });
     if let Some(original) = &original
         && let Err(error) = original.current_for_value(vm, body)
@@ -916,7 +925,7 @@ fn advance_try_parse_error(
 /// `Vm::unwind` fold.
 fn cmd_try(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     const USAGE: &str = "wrong # args: should be \"try body ?handler ...? ?finally script?\"";
-    let compiled = vm.pending.release_compiled.take().is_some();
+    let release = crate::exec::ScriptCompilation::of(vm.pending.release_compiled.take());
     let Some(protocol) = vm
         .actual_native_invocation_dialect()
         .return_options_protocol()
@@ -932,7 +941,7 @@ fn cmd_try(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     } else {
         None
     };
-    let reached = run_try_body(vm, args, jim, compiled, original.as_ref(), USAGE);
+    let reached = run_try_body(vm, args, jim, release, original.as_ref(), USAGE);
     if let Some(original) = original
         && let Err(error) = original.finish(vm)
     {
@@ -946,6 +955,9 @@ fn cmd_try(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// `finally`), or the whole construct's final completion. Called from
 /// `Vm::unwind` when a `try_ctx`-tagged frame completes.
 pub(crate) fn advance_try(vm: &mut Vm, state: TryState, c: Completion<Value>) -> TryOutcome {
+    if state.plan.release.compiled && !c.code.is_ok() && vm.cancellation.is_unwinding() {
+        return TryOutcome::Deliver(c);
+    }
     let TryState {
         plan,
         phase,
@@ -992,7 +1004,7 @@ fn advance_deferred_try_clauses(
         jim_prefix: Some(prefix),
         ignored_body: prefix.ignores(body_comp.code.as_int()),
         body_error_code: Some(captured_error_code),
-        compiled: plan.compiled,
+        release: plan.release,
     });
     advance_after_body(vm, &parsed, body_comp)
 }
@@ -1085,7 +1097,7 @@ fn advance_after_body(
     while plan.handlers[handler_index].is_dash {
         handler_index += 1; // guaranteed to terminate (the last body is not `-`)
     }
-    let binding_index = if plan.compiled {
+    let binding_index = if plan.release.compiled {
         matched_index
     } else {
         handler_index

@@ -151,6 +151,31 @@ fn interp_eval_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     }
 }
 
+/// `interp cancel ?-unwind? ?--? ?path? ?result?` — cancel the script the
+/// named interpreter, and every descendant of it, is evaluating.
+fn interp_cancel_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
+    let mut words = Vec::with_capacity(rest.len());
+    for word in rest {
+        match vm.native_name_operand_bytes_checked(word) {
+            Ok(bytes) => words.push(bytes.to_vec()),
+            Err(error) => return completion_from_cmd_error(vm, error),
+        }
+    }
+    let (unwind, operands) = match tcl_cmd_core::interp::cancel_arguments(&words, Vec::as_slice) {
+        Ok(parsed) => parsed,
+        Err(error) => return completion_from_cmd_error(vm, error),
+    };
+    let id = match rest.get(rest.len() - operands.len()) {
+        Some(path) => match vm.resolve_interp_path_original(path) {
+            Ok(id) => id,
+            Err(error) => return error,
+        },
+        None => vm.cur_interp(),
+    };
+    let message = operands.get(1).cloned().unwrap_or_default();
+    vm.cancel_interpreter(id, unwind, message)
+}
+
 /// `interp delete ?path ...?` — destroy each named interpreter.
 fn interp_delete_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     for path in rest {
@@ -533,6 +558,7 @@ fn interp_command(vm: &mut Vm, sub: &str, rest: &[Value]) -> Completion<Value> {
         // interp eval path arg ?arg ...? — empty path is the current interp
         // (evaluate like `eval`); a named path routes into that child.
         "eval" => interp_eval_cmd(vm, rest),
+        "cancel" => interp_cancel_cmd(vm, rest),
         // interp delete ?path ...?
         "delete" => interp_delete_cmd(vm, rest),
         "issafe" => match rest {

@@ -398,6 +398,8 @@ impl InterpState {
             oo: crate::cmd_oo::OoState::default(),
             coro: crate::cmd_coro::CoroSystem::default(),
             pending: PendingControl::default(),
+            cancellation: tcl_cmd_core::interp::Cancellation::default(),
+            evaluation_depth: 0,
             events: crate::cmd_event::EventQueue::default(),
             timer_epoch: Rc::new(crate::frame::ActivationIdentity::new()),
             timer_rules: HashMap::new(),

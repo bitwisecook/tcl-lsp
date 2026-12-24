@@ -1089,6 +1089,21 @@ impl Interp {
         };
         self.eval_compiled_stack_control_body(original.as_ptr())
     }
+    /// [`Self::execute_control_body`] in a compiled exception range, and
+    /// whether its completion passes that range's handlers.
+    pub(super) fn execute_exception_body(
+        &mut self,
+        artifact: &NativeBodyArtifact,
+        command: &CommandInstruction,
+        prepared: &super::native_control_preparation::PreparedControlOperands,
+        body: &NativeControlBody,
+        execution: &mut BodyExecution,
+    ) -> (Code, bool) {
+        let frame = self.cmd_frames.borrow().len();
+        self.with_exception_range(Some(body.script.is_some()), frame, |interp| {
+            interp.execute_control_body(artifact, command, prepared, body, execution)
+        })
+    }
     pub(super) fn body_control_operand(
         &mut self,
         artifact: &NativeBodyArtifact,
@@ -1344,19 +1359,23 @@ impl Interp {
                     } else {
                         None
                     };
-                    let code = if let Some(original) = dynamic {
-                        self.eval_compiled_stack_control_body(original.as_ptr())
-                    } else {
-                        self.execute_body_region(
-                            artifact,
-                            body.script.expect("static catch script"),
-                            execution,
-                        )
-                    };
+                    let frame = self.cmd_frames.borrow().len();
+                    let (code, skip_handler) =
+                        self.with_exception_range(Some(dynamic.is_none()), frame, |interp| {
+                            if let Some(original) = &dynamic {
+                                interp.eval_compiled_stack_control_body(original.as_ptr())
+                            } else {
+                                interp.execute_body_region(
+                                    artifact,
+                                    body.script.expect("static catch script"),
+                                    execution,
+                                )
+                            }
+                        });
                     variable_original
                         .check(self)
                         .map_err(|error| self.report_cmd_error_using(error, Some(&stage)))?;
-                    if self.host_refusal_pending() || execution.done {
+                    if skip_handler || self.host_refusal_pending() || execution.done {
                         return Ok(code);
                     }
                     obj::check_native_liveness(self.result_obj())

@@ -827,6 +827,9 @@ impl Vm {
     }
 
     pub(crate) fn seed_error_info_original(&mut self, original: &Value, bytes: &[u8]) {
+        if self.uses_c84_global_error_info() {
+            self.seed_c84_global_error_info(bytes);
+        }
         self.seed_error_info(bytes);
         if self
             .native_invocation_dialect()

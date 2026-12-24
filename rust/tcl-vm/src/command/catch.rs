@@ -33,7 +33,7 @@ fn finish_catch_preparation(
     resvar: Option<&Value>,
     optvar: Option<&Value>,
     ignored_codes: u64,
-    evaluates_word: bool,
+    release: crate::exec::ScriptCompilation,
 ) -> Completion<Value> {
     match prepared {
         Ok(prepared) if prepared.prefix.is_some() => {
@@ -46,7 +46,7 @@ fn finish_catch_preparation(
                 optvar: optvar.map(|v| (*v).clone()),
                 fatal_tail: prepared.fatal_tail,
                 ignored_codes,
-                evaluates_word,
+                release,
             });
             ok(Value::empty())
         }
@@ -70,7 +70,7 @@ fn run_catch_body(
     vm: &mut Vm,
     args: &[Value],
     dialect: tcl_native_model::InvocationDialect,
-    evaluates_word: bool,
+    release: crate::exec::ScriptCompilation,
     original: Option<&crate::interp::native_name_consumers::OriginalNameConsumerScope>,
 ) -> Completion<Value> {
     let selection = if let Some(original) = &original {
@@ -164,7 +164,7 @@ fn run_catch_body(
         resvar,
         optvar,
         selected.ignored_codes,
-        evaluates_word,
+        release,
     )
 }
 
@@ -173,11 +173,7 @@ pub(super) fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // A compiled `catch` whose script is not a literal evaluates it as a
     // word inside its catch range (C's `INST_EVAL_STK`), and logs itself as
     // an error leaves that script.
-    let evaluates_word = vm
-        .pending
-        .release_compiled
-        .take()
-        .is_some_and(|compiled| compiled.script_word.is_some());
+    let release = crate::exec::ScriptCompilation::of(vm.pending.release_compiled.take());
     if vm.uses_jim_error_stack()
         && let Err(error) = vm.reset_original_jim_global_error_code()
         && vm.refused_completion().is_some()
@@ -198,7 +194,7 @@ pub(super) fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     } else {
         None
     };
-    let reached = run_catch_body(vm, args, dialect, evaluates_word, original.as_ref());
+    let reached = run_catch_body(vm, args, dialect, release, original.as_ref());
     if let Some(original) = original
         && let Err(error) = original.finish(vm)
     {
@@ -279,6 +275,9 @@ impl Vm {
         // status integer (JimCatchTryHelper's Jim_SetResultInt). A deferred
         // Script invocation reads that actual result owner after this returns;
         // the completion carries only a lifetime view of the same object.
+        if let Some(canceled) = self.poll_cancellation() {
+            return canceled;
+        }
         match self.publish_native_interp_completion(ok(Value::int(comp.code.as_int()))) {
             Ok(completion) => completion,
             Err(error) => completion_from_tcl_error(self, error),
