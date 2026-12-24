@@ -422,6 +422,11 @@ pub struct Function {
     /// → O107).  `(from_block, handler_block)` pairs; empty in codegen
     /// builds so the default bytecode is unchanged.
     pub exception_edges: Vec<(BlockId, BlockId)>,
+    /// The edges control takes only if a statement makes a loop jump that is
+    /// not written as one (`set r [step]`, where `step` may do `return -code
+    /// break`). What they carry is live, but a read is not reported as unset
+    /// for a path that takes one.
+    pub possible_jumps: FxHashSet<(BlockId, BlockId)>,
     /// The exception edges that run from the block before a flattened `catch`
     /// or `try` body, each with the block that holds the body's first
     /// command. The body may fail at that command before it has stored
@@ -543,6 +548,7 @@ impl Function {
             loop_nodes: HashMap::new(),
             opaque_catch_bodies: HashMap::new(),
             exception_edges: Vec::new(),
+            possible_jumps: FxHashSet::default(),
             region_entries: Vec::new(),
             catch_ends: Vec::new(),
             inline_body_error_sites: Vec::new(),

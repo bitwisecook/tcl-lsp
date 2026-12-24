@@ -915,14 +915,15 @@ impl CfgBuilder<'_> {
         block_name: &str,
         targets: &[String],
         span: Option<Span>,
-    ) {
+    ) -> Vec<(String, String)> {
+        let mut edges = Vec::new();
         if targets.is_empty() {
-            return;
+            return edges;
         }
         if targets.len() == 1 {
             let target = self.bid(&targets[0]);
             self.block_mut(block_name).terminator = Some(Terminator::Goto { target, span });
-            return;
+            return vec![(block_name.to_owned(), targets[0].clone())];
         }
         let opaque = ExprNode::Raw {
             text: "<switch_jump>".into(),
@@ -943,8 +944,11 @@ impl CfgBuilder<'_> {
                 span,
                 condition_base: None,
             });
+            edges.push((current.clone(), targets[i].clone()));
+            edges.push((current, false_target.clone()));
             current = false_target;
         }
+        edges
     }
 
     pub(super) fn lower_switch(&mut self, stmt: &Statement, block_name: &str) -> String {
@@ -1492,7 +1496,7 @@ impl CfgBuilder<'_> {
         first_body_id: usize,
         chain: &HandlerChain,
         handler_blocks: &[String],
-    ) -> (Vec<String>, bool) {
+    ) -> (Vec<(String, bool)>, bool) {
         if !self.faithful_exceptions {
             return (Vec::new(), false);
         }
@@ -1569,15 +1573,21 @@ impl CfgBuilder<'_> {
             .iter()
             .map(|(name, id)| (*id, name.clone()))
             .collect();
-        let mut targets: Vec<String> = Vec::new();
-        let mut resume = |t: &mut crate::cfg::BlockId| {
-            if leaves(*t) {
-                targets.push(names[t].clone());
-                *t = end_id;
-            }
-        };
+        let mut targets: Vec<(String, bool)> = Vec::new();
+        let mut possible_jumps = std::mem::take(&mut self.possible_jumps);
         jumps.sort();
         for name in &jumps {
+            let from = self.bid(name);
+            let mut resume = |t: &mut crate::cfg::BlockId| {
+                if leaves(*t) {
+                    let possible = possible_jumps.contains(&(from, *t));
+                    targets.push((names[t].clone(), possible));
+                    *t = end_id;
+                    if possible {
+                        possible_jumps.insert((from, end_id));
+                    }
+                }
+            };
             match &mut self.block_mut(name).terminator {
                 Some(crate::cfg::Terminator::Goto { target, .. }) => resume(target),
                 Some(crate::cfg::Terminator::Branch {
@@ -1603,16 +1613,19 @@ impl CfgBuilder<'_> {
         let unwinds = !sources.is_empty();
         for edge in nested {
             self.exception_edges.retain(|e| *e != edge);
+            let possible = possible_jumps.contains(&(self.bid(&edge.0), self.bid(&edge.1)));
             sources.push(edge.0);
-            targets.push(edge.1);
+            targets.push((edge.1, possible));
         }
         sources.sort();
         sources.dedup();
         for src in sources {
             self.exception_edges.push((src, end_block.to_owned()));
         }
+        self.possible_jumps = possible_jumps;
+        // One jump sure to be made to a target makes the resumption sure.
         targets.sort();
-        targets.dedup();
+        targets.dedup_by(|next, kept| next.0 == kept.0);
         (targets, unwinds)
     }
 
@@ -1836,7 +1849,7 @@ impl CfgBuilder<'_> {
         fin_span: Option<tcl_lexer::Span>,
         end_block: &str,
         falls_through: Option<bool>,
-        jump_targets: Vec<String>,
+        jump_targets: Vec<(String, bool)>,
     ) -> String {
         let (after_finally, finally_tail) = self.lower_try_finally(
             body,
@@ -1851,7 +1864,11 @@ impl CfgBuilder<'_> {
                     blocks.push(tail.clone());
                 }
             }
-            for target in jump_targets {
+            for (target, possible) in jump_targets {
+                if possible {
+                    let edge = (self.bid(&tail), self.bid(&target));
+                    self.possible_jumps.insert(edge);
+                }
                 let edge = (tail.clone(), target);
                 self.exception_edges.push(edge.clone());
                 self.finally_jump_edges.push(edge);

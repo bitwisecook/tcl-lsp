@@ -472,6 +472,9 @@ pub(crate) struct CfgBuilder<'a> {
     /// target)`. An enclosing `try … finally` reroutes them through its own
     /// clause, as it does the jumps its own body makes.
     finally_jump_edges: Vec<(String, String)>,
+    /// The edges control takes only if a statement makes a loop jump that is
+    /// not written as one ([`crate::cfg::Function::possible_jumps`]).
+    possible_jumps: rustc_hash::FxHashSet<(BlockId, BlockId)>,
     /// Blocks a plain `return` with a value that cannot substitute ends:
     /// they complete with `TCL_RETURN`, which a `try` handler may select.
     plain_return_blocks: FxHashSet<String>,
@@ -688,6 +691,7 @@ impl<'a> CfgBuilder<'a> {
             split_points: Vec::new(),
             split_parent: FxHashMap::default(),
             finally_jump_edges: Vec::new(),
+            possible_jumps: rustc_hash::FxHashSet::default(),
             plain_return_blocks: FxHashSet::default(),
             total_interceptors: FxHashSet::default(),
             try_entry: None,
@@ -2744,11 +2748,19 @@ impl<'a> CfgBuilder<'a> {
                         ));
                 jumps
                     || own_level == Some(OwnLevelReturn::Raises)
-                    || self.command_classes.is_block_terminating_command(canon)
-                    || (self.faithful_exceptions && self.command_classes.is_tailcall_command(canon))
+                    || self.ends_the_block(command, canon)
             }
             _ => false,
         }
+    }
+
+    /// Whether `command`, which runs the registry command `canon`, never
+    /// returns to the statement after it. An analysis build counts `tailcall`,
+    /// and asks that no procedure of the module may answer to the name.
+    fn ends_the_block(&self, command: &str, canon: &str) -> bool {
+        (self.command_classes.is_block_terminating_command(canon)
+            || (self.faithful_exceptions && self.command_classes.is_tailcall_command(canon)))
+            && (!self.faithful_exceptions || self.only_runs(command, canon, true))
     }
 
     /// The point a split ends at `ended`, where `next` is the statement after
@@ -2809,8 +2821,7 @@ impl<'a> CfgBuilder<'a> {
             // (`faithful_exceptions`) so the codegen / non-faithful CFG shape
             // stays byte-identical — codegen leaves the call as a fall-through.
             let exits_proc = raises
-                || self.command_classes.is_block_terminating_command(canon)
-                || (self.faithful_exceptions && self.command_classes.is_tailcall_command(canon));
+                || self.ends_the_block(command, canon);
             if exits_proc {
                 // A catchable `error` / `throw` (not `exit` / `tailcall`, which
                 // leave the process / pop the frame) is a throw point: record
@@ -2967,6 +2978,7 @@ impl<'a> CfgBuilder<'a> {
             .into_iter()
             .map(|(from, to)| (self.bid(&from), self.bid(&to)))
             .collect();
+        func.possible_jumps = std::mem::take(&mut self.possible_jumps);
         func.region_entries = std::mem::take(&mut self.region_entries)
             .into_iter()
             .map(|(source, handler, first)| crate::cfg::RegionEntry {
@@ -4152,6 +4164,7 @@ fn collect_procedure_upvars(
     );
     info.loop_jumps = jumps.own;
     info.tail_calls = jumps.tail_calls;
+    info.outer_jumps = jumps.beyond;
     if !info.is_empty()
         && upvar_info::leaves_before_writing(procedure, registry, |statement| {
             flow_facts_stmt_with_classes(statement, &classes).1 != Completion::Normal
@@ -4242,8 +4255,19 @@ fn compose_procedure_upvars(
     result
 }
 
-/// Give each procedure the jumps of those it leaves for by `tailcall`.
+/// Give each procedure the jumps of those it leaves for by `tailcall`, and
+/// those a procedure makes further out than its own call.
 fn compose_tail_call_jumps(summaries: &mut HashMap<&str, UpvarInfo>) {
+    // Which procedure is that many calls out is not followed: any may be.
+    let mut outer = jumps::LoopJumps::default();
+    for info in summaries.values_mut() {
+        outer.add(std::mem::take(&mut info.outer_jumps));
+    }
+    if outer.any() {
+        for info in summaries.values_mut() {
+            info.loop_jumps.add(outer);
+        }
+    }
     let calls: Vec<(&str, BTreeSet<String>)> = summaries
         .iter_mut()
         .map(|(name, info)| (*name, std::mem::take(&mut info.tail_calls)))

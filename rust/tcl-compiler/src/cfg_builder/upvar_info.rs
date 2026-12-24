@@ -248,6 +248,9 @@ pub struct UpvarInfo {
     /// The procedures this one leaves for by `tailcall`. Structural
     /// bookkeeping, as [`Self::plain_calls`] is.
     pub tail_calls: BTreeSet<String>,
+    /// The jumps it makes further out than its own call (`return -level 2
+    /// -code break`), until they are given to its callers.
+    pub outer_jumps: super::jumps::LoopJumps,
 }
 
 /// Whether a procedure runs, in its caller's frame, a script whose spelled

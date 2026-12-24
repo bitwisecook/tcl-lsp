@@ -776,3 +776,151 @@ fn a_link_in_a_word_links_the_frame() {
         )],
     );
 }
+
+/// A script run in another frame ends the pass too, and so does one a
+/// procedure is given to run (#3371).
+#[test]
+fn a_jump_in_a_script_run_elsewhere_leaves_the_loop() {
+    let looped = |jump: &str| format!("foreach i {{1 2 3}} {{set n $i; {jump}; set n 9}}; puts $n");
+    let cases = [
+        ("uplevel 1 {break}", ""),
+        ("uplevel #0 break", ""),
+        ("set s break; uplevel 1 $s", ""),
+        ("namespace eval :: break", ""),
+        ("namespace eval N {if 1 {break}}", ""),
+        ("wrap {return -code break}", "proc wrap {s} {eval $s}"),
+        ("wrap return -code break", "proc wrap {args} {eval $args}"),
+        (
+            "stop",
+            "proc stop {} {namespace eval :: {return -code break}}",
+        ),
+        (
+            "stop",
+            "rename eval ev\nproc stop {} {ev {return -code break}}",
+        ),
+    ]
+    .map(|(jump, set_up)| (looped(jump), set_up));
+    let bodies: Vec<(&str, &str, &str)> = cases
+        .iter()
+        .map(|(body, set_up)| (body.as_str(), "1", *set_up))
+        .collect();
+    assert_bodies("8.4", &bodies);
+    let cases = [
+        ("apply {{} {return -code break}}", ""),
+        ("set f {{} {return -code break}}; apply $f", ""),
+        (
+            "oops",
+            "interp alias {} oops {} apply {{} {return -code break}}",
+        ),
+        (
+            "outer",
+            "proc inner {} {return -level 2 -code break}\nproc outer {} {inner; error no}",
+        ),
+    ]
+    .map(|(jump, set_up)| (looped(jump), set_up));
+    let bodies: Vec<(&str, &str, &str)> = cases
+        .iter()
+        .map(|(body, set_up)| (body.as_str(), "1", *set_up))
+        .collect();
+    assert_bodies("8.5", &bodies);
+    assert_bodies(
+        "8.4",
+        &[(
+            "set n 0; while 1 {incr n; if {$n > 3} {uplevel 1 break}}; puts after$n",
+            "after4",
+            "",
+        )],
+    );
+}
+
+/// `error` or `exit` in a namespace with a procedure of that name is a call
+/// that returns (#3283).
+#[test]
+fn a_shadowed_error_or_exit_returns() {
+    for name in ["error", "exit"] {
+        let source = format!(
+            "namespace eval A {{proc {name} {{args}} {{puts e}}}}\n\
+             proc A::q {{}} {{set g 0; {name} 5; set g 1; puts $g}}\nA::q\n"
+        );
+        assert_rewrites("8.4", &[(&source, "e\n1\n", "")]);
+    }
+    assert_bodies(
+        "8.4",
+        &[(
+            "exit 5; puts still",
+            "e\nstill",
+            "rename exit ex\nproc exit {args} {puts e}",
+        )],
+    );
+}
+
+/// A script under a renamed or aliased `if`, `catch` or `eval` links what it
+/// says (#3283, #3346).
+#[test]
+fn a_link_in_a_renamed_command_links_the_frame() {
+    for (set_up, call) in [
+        ("rename if fi", "fi 1 {global g}"),
+        ("rename catch ct", "ct {global g}"),
+        ("interp alias {} imp {} eval", "imp {global g}"),
+        ("interp alias {} lk {} if 1", "lk {global g}"),
+    ] {
+        let source =
+            format!("{set_up}\nset g 1\nproc q {{}} {{{call}; set g 7; return}}\nq\nputs $g\n");
+        assert_rewrites("8.4", &[(&source, "7\n", "")]);
+    }
+}
+
+/// An edit in a script given to `uplevel 1 $body` is made in that script, and
+/// one caller's facts do not change the script a helper runs for all (#3411).
+#[test]
+fn a_script_run_in_the_callers_frame_is_edited_in_place() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc w {s} {uplevel 1 $s}\n\
+                 proc q {} {set n 0; w {set n 4; set n 7}; puts $n}\nq\n",
+                "7\n",
+                "proc w {s} {uplevel 1 $s}",
+            ),
+            (
+                "proc w {s} {uplevel 1 $s}\n\
+                 proc q {} {set n 0; w {set n 4 ; \\\n   set n 7}; puts $n}\nq\n",
+                "7\n",
+                "proc w {s} {uplevel 1 $s}",
+            ),
+            (
+                "proc w {} {uplevel 1 {puts $n}}\nproc q {} {set n 4; w}\n\
+                 proc r {} {set n 9; list [w]}\nq; r\n",
+                "4\n9\n",
+                "uplevel 1 {puts $n}",
+            ),
+            (
+                "proc w {} {uplevel 1 {set n 4}}\nproc q {} {w; return}\n\
+                 proc r {} {list [w]; puts $n}\nq; r\n",
+                "4\n",
+                "uplevel 1 {set n 4}",
+            ),
+        ],
+    );
+}
+
+/// A command in a spliced script that ends the script ends no more (#3283).
+#[test]
+fn a_script_a_procedure_ends_is_not_spliced() {
+    assert_bodies(
+        "8.4",
+        &[
+            (
+                "w; puts $n",
+                "4",
+                "rename return rt\nproc w {} {uplevel 1 {set n 4; rt; set n 7}}",
+            ),
+            (
+                "w; puts $n",
+                "4",
+                "proc done {} {return -code return}\nproc w {} {uplevel 1 {set n 4; done; set n 7}}",
+            ),
+        ],
+    );
+}

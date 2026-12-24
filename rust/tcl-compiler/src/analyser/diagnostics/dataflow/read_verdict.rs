@@ -593,6 +593,7 @@ impl Analyser {
             may_defs: &frame.supp.may_defs,
             considered: frame.considered,
             executable_edges: &fu.sccp.executable_edges,
+            possible_jumps: &fu.cfg.possible_jumps,
             sccp: &fu.sccp,
             initial_global: frame.initial_global,
             global_aliases: frame.global_aliases,

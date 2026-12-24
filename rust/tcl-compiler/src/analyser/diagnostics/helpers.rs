@@ -271,6 +271,9 @@ pub(super) struct PhiUndefCtx<'a> {
     pub may_defs: &'a MayDefMap,
     pub considered: &'a HashSet<BlockId>,
     pub executable_edges: &'a HashSet<(BlockId, BlockId)>,
+    /// The edges only a loop jump not written as one takes, which reach no
+    /// undef origin ([`crate::cfg::Function::possible_jumps`]).
+    pub possible_jumps: &'a FxHashSet<(BlockId, BlockId)>,
     /// The function's solver result, whose existence guards
     /// ([`crate::sccp::SccpResult::guarded`]) prove a place bound in the
     /// region a guard's edge enters: an incoming whose predecessor, or a
@@ -494,8 +497,9 @@ impl PhiUndefIndex {
                 // This filter is only applied when SCCP edge info is available
                 // (a non-empty set).
                 if let Some(block) = this_block
-                    && !ctx.executable_edges.is_empty()
-                    && !ctx.executable_edges.contains(&(pred, block))
+                    && (ctx.possible_jumps.contains(&(pred, block))
+                        || (!ctx.executable_edges.is_empty()
+                            && !ctx.executable_edges.contains(&(pred, block))))
                 {
                     continue;
                 }
@@ -1728,6 +1732,7 @@ pub(super) fn build_undef_suppression(
         may_defs: &may_defs,
         considered,
         executable_edges: &fu.sccp.executable_edges,
+        possible_jumps: &fu.cfg.possible_jumps,
         sccp: &fu.sccp,
         initial_global,
         global_aliases,
@@ -1879,7 +1884,9 @@ fn build_loop_entry_only_undef(
                     // Only in-loop (back-edge) predecessors gate the verdict;
                     // the pre-header entry edge carries the zero-trip undef we
                     // assume away. Non-executable predecessors never read.
-                    if !ctx.considered.contains(&pred) {
+                    if !ctx.considered.contains(&pred)
+                        || ctx.possible_jumps.contains(&(pred, header_id))
+                    {
                         return true;
                     }
                     if !body_blocks.contains(fu.cfg.block_name(pred)) {

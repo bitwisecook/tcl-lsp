@@ -5884,3 +5884,21 @@ fn diag_interval_w230_reads_only_substituted_words_in_order_2954() {
         );
     }
 }
+
+/// A call that may leave the loop keeps a store alive, but a read after it is
+/// not reported as unset (#3371).
+#[test]
+fn a_possible_jump_reports_no_unset_variable() {
+    let set_up = "proc rd {ch} {set c [catch {gets $ch} l]; return -code $c $l}\n";
+    for body in [
+        "foreach x {a b} {set line [rd $f]; lappend r $line}; return $line$r",
+        "while 1 {set line [rd $f]; if {$line eq {}} break}; return $line",
+        "for {set i 0} {$i < 3} {incr i} {set line [rd $f]}; return $line",
+        "foreach i {1 2} {set n 1; try {try {set r [break]} finally {set m $n}} finally {puts $m}}",
+    ] {
+        let source = format!("{set_up}proc main {{f}} {{{body}}}\n");
+        let found = run_tcl_allow_failure(&["diag", "--source", &source]);
+        let found = String::from_utf8_lossy(&found);
+        assert!(!found.contains("W210"), "{source}\n{found}");
+    }
+}

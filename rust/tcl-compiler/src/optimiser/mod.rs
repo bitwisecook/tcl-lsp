@@ -513,6 +513,49 @@ pub fn run_passes(ctx: &mut PassContext<'_>, cu: &CompilationUnit, passes: &[Pas
         }
     }
     drop_non_ascii_folds(ctx);
+    drop_shared_script_edits(ctx, &cu.ir_module);
+}
+
+/// Drop each rewrite inside a script the inliner copied from a procedure
+/// (`proc w {} {uplevel 1 {puts $n}}`) into one that calls it: the script is
+/// written once and runs for every caller, and what one caller proves of it
+/// need not hold for the next. A group goes as one.
+fn drop_shared_script_edits(ctx: &mut PassContext<'_>, module: &IrModule) {
+    let mut shared: Vec<tcl_lexer::Span> = Vec::new();
+    let bodies = module.procedures.values().map(|procedure| &procedure.body);
+    for body in bodies.chain([&module.top_level]) {
+        crate::ir::for_each_statement(body, &mut |stmt| {
+            if let crate::ir::Statement::Block { span, body, .. } = stmt {
+                shared.extend(
+                    body.statements
+                        .iter()
+                        .map(crate::ir::Statement::span)
+                        .filter(|inner| inner.start() < span.start() || inner.end() > span.end()),
+                );
+            }
+        });
+    }
+    if shared.is_empty() {
+        return;
+    }
+    drop_rewrites(ctx, |opt| {
+        !opt.hint_only
+            && shared
+                .iter()
+                .any(|inner| opt.span.start() < inner.end() && inner.start() < opt.span.end())
+    });
+}
+
+/// Drop the rewrites `unwanted` picks, each with its whole group.
+fn drop_rewrites(ctx: &mut PassContext<'_>, unwanted: impl Fn(&Optimisation) -> bool) {
+    let groups: HashSet<u32> = ctx
+        .optimisations
+        .iter()
+        .filter(|opt| unwanted(opt))
+        .filter_map(|opt| opt.group)
+        .collect();
+    ctx.optimisations
+        .retain(|opt| !unwanted(opt) && opt.group.is_none_or(|group| !groups.contains(&group)));
 }
 
 /// Drop each constant-folding rewrite that writes text the target does not
@@ -524,18 +567,9 @@ pub fn run_passes(ctx: &mut PassContext<'_>, cu: &CompilationUnit, passes: &[Pas
 /// group goes as one.
 fn drop_non_ascii_folds(ctx: &mut PassContext<'_>) {
     let source = tcl_registry::value_transfer::TargetSemantics::of(ctx.dialect).source;
-    let writes_non_ascii = |opt: &Optimisation| {
+    drop_rewrites(ctx, |opt| {
         opt.code.opt_category() == Some(tcl_core_types::OptCategory::ConstantFolding)
             && !source.round_trips(&opt.replacement)
-    };
-    let groups: HashSet<u32> = ctx
-        .optimisations
-        .iter()
-        .filter(|opt| writes_non_ascii(opt))
-        .filter_map(|opt| opt.group)
-        .collect();
-    ctx.optimisations.retain(|opt| {
-        !writes_non_ascii(opt) && opt.group.is_none_or(|group| !groups.contains(&group))
     });
 }
 
