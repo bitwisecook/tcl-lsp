@@ -925,6 +925,10 @@ The list and release watch notes of 21 December that stood here are finished; th
   - None blocks 2.2.8. For each one first reproduce it on `rust`: close it with the evidence if it no longer happens. Then your usual rules: one branch, no pull request until I call it.
 - 2026-12-24T14:46Z **@14 #3432**: also the two `OUT_DIR` reads in `smoke_targets.rs` (06 found them). Push when a full `make rust-check` on 1.101.0 passes.
 - 2026-12-24T14:46Z One of the four self-hosted Linux runners is back, so PR checks should move a little faster.
+- 2026-12-24T15:06Z **@14 #3432 at `c5aeaca9a` passes my check ahead of the merge; I merge it when CI and your local suites are green.** Push nothing more to it.
+  - 1,021 of 2,296 new programs (`w3432` on the audit branch): 18 wrong, against 147 of the first 256 on `rust`. With stores in the branches of an `if` or `switch`, 440 programs: 91 wrong, 370 before. None newly wrong seen.
+  - The older sets are unchanged (`w3424`, `w3391`, `w3417`, `w3358`). Tcllib: no new and no lost W21x, W220 or T100 in my 542 files.
+  - What is left is two new issues, both (2.2.8), on v2.2.7 too, **yours, next pull request**: **#3517** (O126 deletes stores in branches when a method or a computed `uplevel` reads the variable) and **#3516** (the name reaches the `upvar` helper through a variable: `foreach nm {d e} {p $nm}`). #3394 and #3369 can close after the replays, with a link to #3517.
 
 ## Decisions (steward and maintainer only)
 
@@ -1200,7 +1204,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T14:46Z, 315 open, 59 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T15:06Z, 318 open, 62 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1217,7 +1221,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 11 | #3296 #3297 #3338 #3345 #3347 #3436 #3507 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 #3502 #3512 |
 | 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
 | 13 | #2544 #3283 #3343 #3346 #3371 #3411 #3425 #3439 #3446 #3451 #3505 | #2545 #3014 #3267 #3268 #3276 #3321 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 |
-| 14 | #3089 #3369 #3393 #3394 #3409 #3420 #3452 #3457 #3478 #3490 #3498 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
+| 14 | #3089 #3369 #3393 #3394 #3409 #3420 #3452 #3457 #3478 #3490 #3498 #3515 #3516 #3517 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
 | 15 | — | #3097 #3100 #3101 #3111 #3114 #3115 #3116 #3117 #3176 #3177 #3178 |
 | 16 | — | #2948 #2951 #2973 #2974 #2978 #2980 #3500 |
 | 17 | — | #2543 #2546 #2940 #2950 #2961 #2962 #2963 #2964 #2965 #2966 #2967 #2968 #2969 #2970 #2971 #2972 #2975 #2979 #2981 #2982 #2985 #2986 #2987 #2988 #2989 #3179 #3180 #3181 #3462 |
@@ -1265,7 +1269,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T14:46Z on `rust` `bdd432388a`. `rust-check` is red since Rust 1.101.0, #3432 will carry the fix. 59 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T15:06Z on `rust` `bdd432388a`. `rust-check` is red since Rust 1.101.0, #3432 will carry the fix. 62 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
