@@ -664,21 +664,11 @@ fn unset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // `unset ?-nocomplain? ?--? ?name name ...?`. `-nocomplain` suppresses the
     // no-such-variable error; `--` ends option parsing (so a var literally named
     // `-nocomplain` can still be unset).
-    let mut i = 1;
-    let mut nocomplain = false;
-    while i < argv.len() {
-        match obj_bytes(argv[i]).as_slice() {
-            b"-nocomplain" => {
-                nocomplain = true;
-                i += 1;
-            }
-            b"--" => {
-                i += 1;
-                break;
-            }
-            _ => break,
-        }
-    }
+    let is = |index: usize, option: &[u8]| argv.get(index).is_some_and(|&w| obj_bytes(w) == option);
+    // Each option is read once, in this order: any other word is a name.
+    let nocomplain = is(1, b"-nocomplain");
+    let mut i = 1 + usize::from(nocomplain);
+    i += usize::from(is(i, b"--"));
     // The release's bytecode names an element's array and key apart, and a
     // procedure's compiled local by its slot (`TclCompileUnsetCmd`, which
     // before 9.0 compiles none outside a procedure body).

@@ -14,3 +14,5 @@ double_string_reread_precision
 # Dict bodies and alias calls: the WASM runtime keeps the original `dict map` key and lacks
 # the dict body frames and the alias in usage errors (#3519).
 dict_body_and_alias_frames
+# Unset traces: the WASM runtime divides an element name whose parenthesis or key is escaped otherwise (#3519).
+escaped_element_traces

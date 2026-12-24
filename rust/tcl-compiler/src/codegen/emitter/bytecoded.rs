@@ -1011,13 +1011,20 @@ fn unset_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
 }
 
 /// The element of a literally named array that `word`, argument `index`,
-/// spells, with whether its key is literal too.
-fn literal_element(ctx: &CodegenCtx, index: usize, word: &str) -> Option<(String, bool)> {
+/// spells, with whether its key is literal too. As C divides the written
+/// word, an escaped parenthesis divides it only once it is built.
+pub(in crate::codegen) fn literal_element(
+    ctx: &CodegenCtx,
+    index: usize,
+    word: &str,
+) -> Option<(String, bool)> {
     let braced = ctx.cmd_arg_braced.get(index).copied().unwrap_or(false);
+    let (base, key) = split_array_ref(word)?;
+    if !braced && (base.contains('\\') || key.ends_with('\\') || ctx.has_unescaped_subst(base)) {
+        return None;
+    }
     let target = ctx.store_target(word, braced);
-    let (base, _) = split_array_ref(&target.name)?;
-    (target.key_is_literal || !ctx.has_unescaped_subst(base))
-        .then_some((target.name, target.key_is_literal))
+    Some((target.name, target.key_is_literal))
 }
 
 // tailcall
