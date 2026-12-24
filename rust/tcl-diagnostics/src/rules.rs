@@ -30,6 +30,7 @@ use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
+use tcl_core_types::DiagCode;
 use tcl_lexer::Token;
 use tcl_model::diagnostic::Diagnostic;
 use tcl_model::host_event::HostEventContext;
@@ -40,6 +41,18 @@ use tcl_unit::api::CompilationUnit;
 /// Names the rule group a [`UnitRule`] belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct RuleSetId(pub &'static str);
+
+/// What whole-unit evidence says about a finding a [`SiteRule`] reported from
+/// one command.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Revision {
+    /// The revised finding's code.
+    pub code: DiagCode,
+    /// The revised finding's span.
+    pub span: tcl_lexer::Span,
+    /// The more specific message, or `None` to withdraw the finding.
+    pub message: Option<String>,
+}
 
 /// A check over a whole built compilation unit.
 pub trait UnitRule: Send + Sync {
@@ -69,6 +82,17 @@ pub trait UnitRule: Send + Sync {
         out: &mut Vec<Diagnostic>,
     ) {
         self.check(unit, registry, out);
+    }
+
+    /// Revise the findings this rule group's site rules reported. `reported`
+    /// answers whether any finding has a code.
+    fn revisions(
+        &self,
+        _unit: &CompilationUnit,
+        _registry: FactView<'_>,
+        _reported: &dyn Fn(DiagCode) -> bool,
+    ) -> Vec<Revision> {
+        Vec::new()
     }
 }
 
@@ -346,5 +370,21 @@ impl RuleSet {
             rule.check_with_source(unit, registry, source, &mut out);
         }
         out
+    }
+
+    /// Every revision of a reported finding that applies under `environment`.
+    #[must_use]
+    pub(crate) fn revisions(
+        &self,
+        environment: &ResolvedAnalysisInput,
+        unit: &CompilationUnit,
+        registry: FactView<'_>,
+        reported: &dyn Fn(DiagCode) -> bool,
+    ) -> Vec<Revision> {
+        self.unit
+            .iter()
+            .filter(|rule| rule.applies(environment))
+            .flat_map(|rule| rule.revisions(unit, registry, reported))
+            .collect()
     }
 }

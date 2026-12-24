@@ -119,6 +119,23 @@ impl WordExpr {
         }
     }
 
+    /// The word's range as written. The lexer ends the span of `${name}` and
+    /// `[command]` before the closing delimiter; the spelling keeps it.
+    #[must_use]
+    pub fn written_span(&self) -> Span {
+        let span = self.source().span;
+        match self {
+            Self::Variable { spelling, .. } | Self::CommandSubstitution { spelling, .. } => {
+                let written = u32::try_from(spelling.len()).unwrap_or(0);
+                Span::new(
+                    span.start(),
+                    span.end().max(span.start().saturating_add(written)),
+                )
+            }
+            _ => span,
+        }
+    }
+
     /// Return this word's source site.
     #[must_use]
     pub const fn source(&self) -> &SourceSite {

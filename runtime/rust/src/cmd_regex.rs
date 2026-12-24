@@ -918,6 +918,34 @@ mod tests {
         }
     }
 
+    /// #3016: before Tcl 8.6 a pattern's `\x` takes every hex digit after it,
+    /// through every command that compiles an ARE. Verified on tclsh 8.4.20,
+    /// 8.5.19, 8.6.18 and 9.0.5.
+    #[test]
+    fn hex_escapes_follow_the_release() {
+        use tcl_dialect::TclVersion;
+        const CASES: &[(&[u8], &[u8], &[u8])] = &[
+            (br"regexp {^\x041$} A", b"1", b"0"),
+            (br"regsub {^\x041$} A b", b"b", b"A"),
+            (br"lsearch -regexp {x A} {^\x041$}", b"1", b"-1"),
+            (
+                br"switch -regexp A {{^\x041$} {set r hit} default {set r miss}}",
+                b"hit",
+                b"miss",
+            ),
+        ];
+        for version in TclVersion::ALL {
+            for &(source, legacy, bounded) in CASES {
+                let bounded_release = version.regex_hex_escapes_are_bounded();
+                leak_free(|i| {
+                    i.set_runtime_version(version);
+                    let want = if bounded_release { bounded } else { legacy };
+                    assert_eq!(ok(i, source), want, "{version:?}");
+                });
+            }
+        }
+    }
+
     /// Tcl 9.0 reworded the compile-error prefix from `couldn't` to `cannot`,
     /// for every command that compiles an ARE. Verified on tclsh 8.4.20,
     /// 8.5.19, 8.6.18, 9.0.4 and 9.1.0.

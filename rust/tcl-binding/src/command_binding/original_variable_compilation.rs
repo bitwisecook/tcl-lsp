@@ -387,7 +387,9 @@ impl OriginalCompiledVariableOperand {
             || context.frame_kind != self.frame
             || context.execution_name_policy != Some(self.policy)
             || self.policy.native_recipe().is_none_or(|policy| {
-                self.word.config().escapes != policy.string_protocol().escape_syntax()
+                !policy
+                    .string_protocol()
+                    .reads_escapes(self.word.config().escapes)
             })
         {
             return tcl_names::place::unknown_top();

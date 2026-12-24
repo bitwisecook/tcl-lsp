@@ -316,6 +316,7 @@ impl SelectedWrapperWords {
         }
         .with_namespace_identity(namespace_key.clone());
         let root = DeferredSourceBody {
+            unpublished: false,
             realm: incoming.baseline.invocation_realm,
             identity,
             implementation_generation: registration.offset,

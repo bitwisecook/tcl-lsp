@@ -21,7 +21,7 @@
 use super::super::*;
 use tcl_registry::facts::FactView;
 
-fn build_isolated_taint_unit<H>(
+pub(super) fn build_isolated_taint_unit<H>(
     source: &str,
     context: &SinkWarningContext<'_, H>,
 ) -> Option<crate::compilation_unit::CompilationUnit> {
@@ -110,27 +110,47 @@ pub(in super::super) fn emit_isolated_script_warnings<
     let constant_setup = command_head_ctx.map_or_else(String::new, |head_context| {
         ambient_constant_setup(&outer_uses, head_context, ssa, context.source.config)
     });
-    let (replay, seeds) = nested_script_replay(
-        script,
-        &command_setup,
-        &constant_setup,
-        &outer_uses,
-        taints,
-        ssa,
-    );
-    let Some(nested_cu) = build_isolated_taint_unit(&replay, context) else {
+    let bindings = outer_uses
+        .iter()
+        .map(|(&symbol, &version)| {
+            (
+                ssa.var_name(symbol).to_owned(),
+                taints.get(&(symbol, version)).copied(),
+            )
+        })
+        .collect();
+    let (replay, seeds) = nested_script_replay(script, &command_setup, &constant_setup, bindings);
+    for mut warning in replayed_warnings(&replay, &seeds, source_span, context, command_head_ctx) {
+        warning.span = source_span;
+        warning.replacement = None;
+        warning.fixes.clear();
+        if !warnings.contains(&warning) {
+            warnings.push(warning);
+        }
+    }
+}
+
+/// The warnings of one replay, with ranges in the replay's own text.
+pub(super) fn replayed_warnings<H: std::hash::BuildHasher>(
+    replay: &str,
+    seeds: &HashMap<String, TaintLattice>,
+    source_span: Span,
+    context: &SinkWarningContext<'_, H>,
+    command_head_ctx: Option<CommandHeadContext<'_>>,
+) -> Vec<TaintWarning> {
+    let Some(nested_cu) = build_isolated_taint_unit(replay, context) else {
         context.unavailable_replay(
             source_span,
             UnavailableTaintReplayReason::SourceMetadata,
             command_head_ctx,
         );
-        return;
+        return Vec::new();
     };
     let nested_report = taint_warning_report_for_cu_base_with_external_variable_seeds(
         &nested_cu,
         context.registry,
         context.dialect,
-        Some(&seeds),
+        Some(seeds),
     );
     if matches!(
         &nested_report.replays,
@@ -146,14 +166,7 @@ pub(in super::super) fn emit_isolated_script_warnings<
     for residual in nested_report.replays.unavailable_replays() {
         context.unavailable_replay(source_span, residual.reason, command_head_ctx);
     }
-    for mut warning in nested_report.warnings {
-        warning.span = source_span;
-        warning.replacement = None;
-        warning.fixes.clear();
-        if !warnings.contains(&warning) {
-            warnings.push(warning);
-        }
-    }
+    nested_report.warnings
 }
 
 /// The outer source offset at which a nested command substitution starts
@@ -233,20 +246,14 @@ fn expand_constant_outer_uses(
 /// shape as callback replay: interprocedural entry seeding then reaches
 /// structured `eval` bodies, while assignments inside the substitution retain
 /// their normal CFG/SSA evaluation order.
-fn nested_script_replay<S: std::hash::BuildHasher>(
+fn nested_script_replay(
     inner: &str,
     command_setup: &str,
     constant_setup: &str,
-    uses: &HashMap<Symbol, Version>,
-    taints: &HashMap<ValueKey, TaintLattice, S>,
-    ssa: &SsaFunction,
+    mut bindings: Vec<(String, Option<TaintLattice>)>,
 ) -> (String, HashMap<String, TaintLattice>) {
     let collision_text = format!("{command_setup}{constant_setup}{inner}");
     let proc_name = fresh_nested_name(&collision_text, "__tcl_lsp_nested");
-    let mut bindings: Vec<(String, Symbol, Version)> = uses
-        .iter()
-        .map(|(&symbol, &version)| (ssa.var_name(symbol).to_owned(), symbol, version))
-        .collect();
     bindings.sort_by(|left, right| left.0.cmp(&right.0));
 
     let mut params = Vec::with_capacity(bindings.len());
@@ -255,7 +262,7 @@ fn nested_script_replay<S: std::hash::BuildHasher>(
     let mut assignments = String::new();
     let mut globals = String::new();
     let mut seeds = HashMap::new();
-    for (index, (name, symbol, version)) in bindings.into_iter().enumerate() {
+    for (index, (name, taint)) in bindings.into_iter().enumerate() {
         let param = fresh_nested_name(&collision_text, &format!("__tcl_lsp_arg_{index}"));
         let seed = fresh_nested_name(&collision_text, &format!("__tcl_lsp_seed_{index}"));
         params.push(param.clone());
@@ -268,7 +275,7 @@ fn nested_script_replay<S: std::hash::BuildHasher>(
             "set {} ${param}",
             tcl_syntax::list::list_element(&name)
         );
-        if let Some(taint) = taints.get(&(symbol, version)).copied() {
+        if let Some(taint) = taint {
             seeds.insert(param, taint);
             seeds.insert(tcl_syntax::naming::rooted_member_key("::", &seed), taint);
         }
@@ -287,7 +294,7 @@ fn nested_script_replay<S: std::hash::BuildHasher>(
     (source, seeds)
 }
 
-fn fresh_nested_name(source: &str, base: &str) -> String {
+pub(super) fn fresh_nested_name(source: &str, base: &str) -> String {
     if !source.contains(base) {
         return base.to_owned();
     }
@@ -355,7 +362,7 @@ pub(in super::super) fn global_heads_name_one_command(left: &str, right: &str) -
 /// aliases, renames, and user-proc rebindings; this adapter merely spells its
 /// answer as analysis-only Tcl setup so the ordinary lowerer applies the same
 /// identity to sources, sinks, argument roles, and nested bodies.
-fn ambient_command_setup<H: std::hash::BuildHasher>(
+pub(super) fn ambient_command_setup<H: std::hash::BuildHasher>(
     cu: &crate::compilation_unit::CompilationUnit,
     identities: &tcl_binding::realm::CommandBindingRealm,
     at: u32,

@@ -475,6 +475,7 @@ fn the_trust_snapshot_round_trips_every_scanned_summary() {
         "proc llength {l} { return 99 }\n",
         "namespace path ::m\n",
         "oo::class create ::A {\n    method m {} { puts hi }\n}\n",
+        "oo::class create ::llength {}\n",
         "set tcl_precision 3\n",
     ] {
         let cu = CompilationUnit::build_for(src, reg.facts(), false);
@@ -498,6 +499,8 @@ fn the_trust_snapshot_round_trips_every_scanned_summary() {
             "set a llength\nrename $a {}\n"
                 | "oo::class create ::A {\n    method m {} { puts hi }\n}\n"
                 | "someUnknownLibraryCall x\n"
+                // Replaces no builtin, and `puts` leaves the command table alone.
+                | "oo::class create ::A {\n    method m {} { puts hi }\n}\n"
                 | "set tcl_precision 3\n"
         ) {
             assert_ne!(

@@ -437,7 +437,7 @@ impl InvocationDialect {
         self,
     ) -> Option<tcl_syntax::native_string::NativeStringProtocol> {
         let protocol = self.native_string_protocol()?;
-        (self.lexer_grammar.escapes == protocol.escape_syntax()).then_some(protocol)
+        (protocol.reads_escapes(self.lexer_grammar.escapes)).then_some(protocol)
     }
 
     /// Source-word simulation is independently installed and does not borrow
@@ -452,7 +452,7 @@ impl InvocationDialect {
             LogicalSourceWordProvider::Tcl84CoreSimulation
                 if self.native_family == Some(tcl_dialect::model::Family::F5Irules)
                     && self.tcl_version == Some(tcl_dialect::TclVersion::V8_4)
-                    && self.lexer_grammar.escapes == tcl_dialect::EscapeSyntax::Tcl84
+                    && self.lexer_grammar.escapes == tcl_dialect::EscapeSyntax::F5Tcl84
                     && Self::of_profile(profile) == self =>
             {
                 Some(tcl_syntax::native_string::NativeStringProtocol::C(

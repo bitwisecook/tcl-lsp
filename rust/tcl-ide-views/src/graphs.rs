@@ -748,14 +748,7 @@ fn collect_taint_warnings(
         );
     }
     if is_irules_dialect(Some(profile)) {
-        for w in find_uri_split_suggestions(
-            &fu.cfg,
-            &fu.ssa,
-            Some(&fu.sccp.values),
-            &fu.sccp.executable_blocks,
-            registry,
-            Some(profile),
-        ) {
+        for w in find_uri_split_suggestions(fu, unit, registry, Some(profile)) {
             push(
                 w.code.as_str(),
                 w.span,

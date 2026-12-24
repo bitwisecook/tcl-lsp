@@ -113,7 +113,7 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-ide-workspace/src/package_resolver.rs` | 1 |
 | `rust/tcl-ir/src/statement.rs` | 2 |
 | `rust/tcl-irules/src/ilx.rs` | 2 |
-| `rust/tcl-irules/src/irules_checks.rs` | 3 |
+| `rust/tcl-irules/src/irules_checks.rs` | 2 |
 | `rust/tcl-irules/src/irules_event_checks.rs` | 1 |
 | `rust/tcl-irules/src/lib.rs` | 26 |
 | `rust/tcl-lowering/src/lowering/mod.rs` | 9 |
@@ -147,5 +147,5 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-unit/src/shimmer/thunking.rs` | 1 |
 | `rust/tcl-unit/src/taint.rs` | 9 |
 | `rust/tcl-unit/src/unit_scope.rs` | 1 |
-| `rust/tcl-unit/src/uri_split.rs` | 4 |
+| `rust/tcl-unit/src/uri_split.rs` | 1 |
 | `rust/tcl-unit/src/var_escape/handlers.rs` | 1 |

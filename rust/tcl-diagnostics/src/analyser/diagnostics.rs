@@ -592,6 +592,24 @@ impl Analyser {
                 assigned_name_span: &|span| self.narrow_to_assigned_name(span),
             };
             let found = rules.check_unit_with_source(&environment, cu, registry, &source);
+            let revisions = rules.revisions(&environment, cu, registry, &|code| {
+                self.result.diagnostics.iter().any(|item| item.code == code)
+            });
+            for revision in revisions {
+                let revises = |item: &crate::analyser::types::Diagnostic| {
+                    item.code == revision.code && item.span == revision.span
+                };
+                match revision.message {
+                    None => self.result.diagnostics.retain(|item| !revises(item)),
+                    Some(message) => {
+                        for item in &mut self.result.diagnostics {
+                            if revises(item) {
+                                item.message.clone_from(&message);
+                            }
+                        }
+                    }
+                }
+            }
             self.result.diagnostics.extend(
                 found
                     .into_iter()

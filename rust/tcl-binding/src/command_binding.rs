@@ -191,6 +191,11 @@ pub(crate) use source_transition_advice::OriginalSourceProcedureDeclarationValue
 pub use source_transition_advice::original_single_command_substitution_words;
 pub(crate) use source_transition_advice::original_single_command_substitution_words_in_plan;
 pub use source_transition_advice::{
+    ClassDefinitionWalkMemo, LogicalSourceClassRelationCandidates,
+    LogicalSourceClassRelationTarget, OriginalSourceClassRelationProvider,
+    OriginalSourcePublicationProposal,
+};
+pub use source_transition_advice::{
     LogicalExternalClassMemberSelector, OriginalLogicalAbsoluteCommandCandidate,
     OriginalLogicalCallbackCandidates, OriginalLogicalCommandCandidates,
     OriginalLogicalMathFunctionOccurrence, OriginalLogicalNameReference,
@@ -211,10 +216,6 @@ pub use source_transition_advice::{
     OriginalSourceRegisteredHandleBinding, OriginalSourceRegisteredInstance,
     OriginalSourceRegisteredInstanceWords, SourceAdviceNameInput,
     SourceCommandTransitionObligation, logical_math_function_at,
-};
-pub use source_transition_advice::{
-    LogicalSourceClassRelationCandidates, LogicalSourceClassRelationTarget,
-    OriginalSourceClassRelationProvider, OriginalSourcePublicationProposal,
 };
 pub use source_transition_advice::{
     OriginalAuthoredJimClass, OriginalConditionalLambdaFormattingBody,
@@ -848,7 +849,7 @@ use source_walk::{
 };
 pub use source_walk::{
     SourceBodyPhase, SourceBodyPhaseReachability, SourceImplicitMathInvocation,
-    undeclared_transitions_leave_command_world_closed,
+    is_event_activation, undeclared_transitions_leave_command_world_closed,
 };
 pub use trusted_packages::{
     TrustedCommandLookup, TrustedPackageLoader, declared_surface_package_loader,
@@ -916,6 +917,9 @@ struct DeferredSourceBody {
     receiver_method: bool,
     receiver_namespace: Option<conditional_body::SourceReceiverNamespace>,
     future_frame: Option<tcl_names::variable::VariableExecutionFrame>,
+    /// Declared where code the walk did not follow had already run, so no
+    /// command table holds it. Its body is walked in its own right.
+    unpublished: bool,
     parameters: Vec<tcl_syntax::formal_params::FormalParameter>,
     original_parameters: Option<formal_topology::OriginalFormalTopology>,
     statics: Option<crate::raw_binding::CapturedStaticBindings>,

@@ -103,6 +103,20 @@ fn body_argument_indices(
     indices
 }
 
+/// The written arguments an authored command's own schema calls scripts.
+fn authored_body_indices(
+    words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords,
+) -> Vec<usize> {
+    let mut indices: Vec<_> = words
+        .written_argument_roles()
+        .into_iter()
+        .filter_map(|(index, role)| (role == ArgRole::Body).then_some(index))
+        .collect();
+    indices.sort_unstable();
+    indices.dedup();
+    indices
+}
+
 /// Whether the registry declares a body argument for some invocation of
 /// `spec` or one of its subcommands.
 fn may_run_a_body(spec: &tcl_registry::CommandSpec) -> bool {
@@ -289,6 +303,45 @@ impl Analyser {
         )
     }
 
+    /// The scripts of a builtin after code the analysis did not follow. The
+    /// name may have been replaced but usually has not: its written scripts are
+    /// still walked, as its other arguments are still checked. A body that
+    /// declares members holds no commands to run.
+    fn presumed_body_indices(
+        &self,
+        words: Option<&tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
+    ) -> Vec<usize> {
+        let declares_members =
+            |words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords| {
+                self.result.resolved_input.as_ref().is_some_and(|input| {
+                    words
+                        .with_source_schema(&input.context_registry(), |schema| {
+                            schema.authored_source_definition_body_grammar().is_some()
+                        })
+                        .unwrap_or_default()
+                })
+            };
+        words
+            .filter(|words| !declares_members(words))
+            .map_or_else(Vec::new, authored_body_indices)
+    }
+
+    fn emit_unbraced_bodies(
+        &mut self,
+        cmd_name: &str,
+        words: Option<&tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
+        scripts: &[usize],
+    ) {
+        for &written in scripts {
+            if let Some(words) = words
+                && let Some(word) = body_written_effective_index(Some(words), written)
+                    .and_then(|effective| words.original_argument_word(effective))
+            {
+                self.emit_w105_unbraced_body(cmd_name, word);
+            }
+        }
+    }
+
     pub(super) fn dispatch_body_arguments(
         &mut self,
         cmd_name: &str,
@@ -318,7 +371,17 @@ impl Analyser {
             view.definite_traits,
             tcl_binding::registry_invocation::LogicalStructuredInvocation::traits,
         );
-        let body_indices = body_argument_indices(&view, logical.as_ref());
+        let mut body_indices = body_argument_indices(&view, logical.as_ref());
+        let source_words =
+            tcl_binding::registry_invocation::source_structure::original_registry_words_for_tokens(
+                &self.source,
+                &self.result,
+                &tokens,
+            );
+        let presumed = body_indices.is_empty() && logical.is_none();
+        if presumed {
+            body_indices = self.presumed_body_indices(source_words.as_ref());
+        }
         #[cfg(debug_assertions)]
         tcl_binding::registry_invocation::trace_jim_body_dispatch(
             invocation_offset,
@@ -326,12 +389,15 @@ impl Analyser {
             &body_indices,
             arg_tokens,
         );
+        // A body the registry says this command may run, which the analysis
+        // could not enter, may store anything in this scope.
+        let unread = body_indices.is_empty()
+            && logical.is_none()
+            && registry.facts().get(cmd_name).is_some_and(may_run_a_body);
+        if unread || (presumed && !body_indices.is_empty()) {
+            self.withdraw_dominating_constants(scope_path);
+        }
         if body_indices.is_empty() {
-            // A body the registry says this command may run, which the
-            // analysis could not enter, may store anything in this scope.
-            if logical.is_none() && registry.facts().get(cmd_name).is_some_and(may_run_a_body) {
-                self.withdraw_dominating_constants(scope_path);
-            }
             return;
         }
         self.widen_dynamic_body_bindings(
@@ -341,27 +407,17 @@ impl Analyser {
             &body_indices,
             scope_path,
         );
-        let source_words =
-            tcl_binding::registry_invocation::source_structure::original_registry_words_for_tokens(
-                &self.source,
-                &self.result,
-                &tokens,
-            );
         let script_count =
             if logical_traits.contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS) {
                 1
             } else {
                 body_indices.len()
             };
-        if let Some(words) = &source_words {
-            for &written in body_indices.iter().take(script_count) {
-                if let Some(word) = body_written_effective_index(Some(words), written)
-                    .and_then(|effective| words.original_argument_word(effective))
-                {
-                    self.emit_w105_unbraced_body(cmd_name, word);
-                }
-            }
-        }
+        self.emit_unbraced_bodies(
+            cmd_name,
+            source_words.as_ref(),
+            &body_indices[..script_count.min(body_indices.len())],
+        );
         // The `Tcl_ConcatObj` eval family: when the spec carries
         // `SCRIPT_CONCATENATES_ARGS` and words follow the first body index,
         // the script is the *concatenation* of every trailing word, not the

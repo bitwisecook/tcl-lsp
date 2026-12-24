@@ -1196,6 +1196,12 @@ fn scan_original_substitutions(
                 scan_materialized_names(tokens, commands, barrier);
             }
         }
+        if commands.standalone {
+            if let Some((head, args)) = tokens.argv_texts.split_first() {
+                scan_standalone_template(head, args, tokens, commands, barrier, config);
+            }
+            continue;
+        }
         // A closed call to user procedures names nothing computed in this
         // frame by itself: what the procedures do to the caller's frame is
         // their summaries', which the CFG records as the caller-frame

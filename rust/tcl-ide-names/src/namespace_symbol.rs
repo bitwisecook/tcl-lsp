@@ -125,7 +125,7 @@ impl OriginalNamespaceSymbol {
         channel: tcl_lexer::SourceChannel,
         config: tcl_lexer::LexerConfig,
     ) -> Option<Self> {
-        if config.escapes != self.policy.string_protocol().escape_syntax() {
+        if !self.policy.string_protocol().reads_escapes(config.escapes) {
             return None;
         }
         let units = tcl_syntax::backslash::native_source_literal_bytes(

@@ -280,6 +280,7 @@ fn emit_one_branch_condition_command<S: std::hash::BuildHasher>(
         effective: Some(&selected.effective),
         source_read: Some(source_read),
         argument_offset: 0,
+        withdrawn_writes: None,
     };
     let Some((code, sink_label)) = classify_source_sink(&call, ctx.dialect) else {
         return;
@@ -490,6 +491,7 @@ fn emit_branch_condition_nested_command_warnings_standalone<S: std::hash::BuildH
             effective: None,
             source_read: None,
             argument_offset: 0,
+            withdrawn_writes: None,
         };
         emit_sink_warnings(&env, fallback_span, code, &sink_label, &sink_call, warnings);
     }

@@ -1288,6 +1288,7 @@ mod tests {
         };
         for list in [r#""a\x41b" c"#, r"a\x41b c"] {
             assert_eq!(split(list, EscapeSyntax::Tcl84), ["a\u{1b}", "c"], "{list}");
+            assert_eq!(split(list, EscapeSyntax::F5Tcl84), ["aAb", "c"], "{list}");
             assert_eq!(split(list, EscapeSyntax::Tcl86), ["aAb", "c"], "{list}");
             assert_eq!(split(list, EscapeSyntax::Tcl90), ["aAb", "c"], "{list}");
         }
