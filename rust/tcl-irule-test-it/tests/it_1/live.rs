@@ -26,6 +26,8 @@ use tcl_runtime_api::Completion;
 use tcl_syntax::list::list_element;
 use tcl_vm::{Code, NativeCommand, Value, Vm};
 
+#[path = "live/expr_grouping.rs"]
+mod expr_grouping;
 #[path = "live/lifecycle.rs"]
 mod lifecycle;
 #[path = "live/rules.rs"]
@@ -257,49 +259,46 @@ fn rewrite(s: &mut LiveSession, source: &str) -> String {
     .expect("rewrite_irule_source")
 }
 
-/// The refusal a word-form unary earns in front of a custom comparison,
-/// and the neighbouring shapes that must keep working. Split out of the
-/// word-boolean test above only to keep that function under clippy's
+/// BIG-IP 21.1 groups every prefix operator tighter than a custom comparison
+/// (`docs/design/f5/bigip-irule-parser-measurements.md`, section 4a). Split
+/// out of the word-boolean test only to keep that function under clippy's
 /// line cap; it runs in the same session.
-fn unmeasured_unary_grouping_is_refused(s: &mut LiveSession) {
-    // A word-form unary sitting
-    // directly in front of the left operand of a custom comparison has no
-    // measured grouping. `UNARY_BP` (24) in
-    // `rust/tcl-syntax/src/expr/parser.rs` is the parser's shared default
-    // for every prefix operator, not an F5 measurement: `not` is
-    // deliberately absent from `F5_TCL_PRECEDENCE_ROWS`
-    // (`lookup("not") == None`), and
-    // `docs/design/f5/bigip-irule-parser-measurements.md` pins only
-    // `if {not 0}` (§4a `expr_and_or_not`), which exercises no binding
-    // power against `starts_with` at all. So the rewriter must refuse
-    // rather than pick `not (A starts_with B)` or `(not A) starts_with B`.
-    s.eval("set ::u /v1/users").unwrap();
-    match s.eval("expr {not $u starts_with \"/skip\"}") {
-        Err(SessionError::Eval(m)) => {
-            assert!(
-                m.contains("unmeasured"),
-                "the refusal must say the grouping is unmeasured: {m}"
-            );
-            assert!(
-                m.contains("not $u starts_with"),
-                "the refusal must name the expression: {m}"
-            );
-        }
-        other => panic!("an unmeasured `not` grouping must be refused, got {other:?}"),
+fn prefix_operators_bind_tighter_than_a_custom_comparison(s: &mut LiveSession) {
+    for (expression, answer) in expr_grouping::GROUPINGS {
+        assert_eq!(
+            s.eval(&format!("expr {{{expression}}}")).unwrap(),
+            answer,
+            "{expression}"
+        );
     }
-    // …and at load time too, where the source rewrite runs.
-    match s.load_irule(
-            "when HTTP_REQUEST {\n  if { not [HTTP::uri] starts_with \"/skip\" } {\n    pool api_pool\n  }\n}",
-        ) {
-            Err(SessionError::Eval(m)) => assert!(
-                m.contains("unmeasured"),
-                "the load-time refusal must say the grouping is unmeasured: {m}"
-            ),
-            other => panic!("an unmeasured `not` grouping must be refused at load, got {other:?}"),
+    for operator in ["!", "-", "+"] {
+        for expression in [
+            format!("{operator} \"abc\" contains \"a\""),
+            format!("({operator} \"abc\") contains \"a\""),
+        ] {
+            match s.eval(&format!("expr {{{expression}}}")) {
+                Err(SessionError::Eval(m)) => assert!(
+                    m.contains(&format!(
+                        "can't use non-numeric string as operand of \"{operator}\""
+                    )),
+                    "{expression}: {m}"
+                ),
+                other => panic!("{expression} takes a string operand: {other:?}"),
+            }
         }
+    }
 
-    // positive controls for that refusal — the neighbouring shapes must
-    // keep working, so the refusal is narrow and not a blanket ban.
+    // The same grouping where the iRule source is rewritten at load.
+    scenario(s);
+    s.eval("::orch::add_pool api_pool {10.0.1.1:8080}").unwrap();
+    s.load_irule("when HTTP_REQUEST {\n  if { ~ 1 contains \"2\" } {\n    pool api_pool\n  }\n}")
+        .unwrap();
+    s.run_http_request("-host api.example.com -uri /v1/users")
+        .unwrap();
+    assert_eq!(s.pool_selected().unwrap(), "api_pool");
+
+    s.eval("set ::u /v1/users").unwrap();
+    // The neighbouring shapes keep their plain-Tcl grouping.
     assert_eq!(
         s.eval("expr {not 0}").unwrap(),
         "1",

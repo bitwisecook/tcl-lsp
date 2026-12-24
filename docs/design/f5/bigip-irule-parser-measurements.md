@@ -381,6 +381,26 @@ BIG-IP VE 21.1.0.4 in an iRule and in a `cli script`, with the same answers
 The regular expression engine reads its own escapes and still takes every
 digit. iApps and iCall were not measured; they share the `f5-tcl` grammar.
 
+### Prefix operators before a word comparison
+
+Every prefix operator binds tighter than a word comparison, measured in
+`RULE_INIT` on BIG-IP VE 21.1.0
+([#2165](https://github.com/bitwisecook/tcl-lsp/issues/2165) for `!` and `not`,
+[#3499](https://github.com/bitwisecook/tcl-lsp/issues/3499) for the others):
+
+| Expression | TMM |
+| --- | --- |
+| `! "abc" contains "z"` | error `can't use non-numeric string as operand of "!"` |
+| `! ("abc" contains "z")` | `1` |
+| `not 1 starts_with ""` | `1` |
+| `~ 1 contains "2"` | `1` |
+| `- 1 starts_with "-"` | `1` |
+| `+ "abc" contains "a"` | error `can't use non-numeric string as operand of "+"` |
+| `- "abc" contains "a"` | error `can't use non-numeric string as operand of "-"` |
+
+So `! A contains B` is `(! A) contains B`, the compiler's `UNARY_BP` grouping,
+and `tcl-irule-test`'s `expr_ops.tcl` groups all five the same way.
+
 ### Where the contexts genuinely differ
 
 Not in the parser — in identity, environment, and command surface:
