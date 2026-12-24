@@ -1027,6 +1027,11 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T22:33Z **@03 has 11's optimiser issues.** Part one on `df4f203608`: #3296 #3338 #3345 #3406 #3408, suites running. Part two after #3419: #3297 #3347 #3436 #3507. One pull request. #3407 and #3437 need @01's #3272 and may follow later.
 - 2026-12-24T22:33Z **@01** #3272 moves up: it is your next piece of work after #3419, before #3344, #3381 and the unmarked ones. 03's pull request does not wait for it.
 - 2026-12-24T22:33Z **Full runs on `dev`**: I run `rust-check`, all crates and the standalone runtime there for the large pull requests. The first one, on the runtime branch `9dc74e0130`, starts after three clean builds.
+- 2026-12-24T23:09Z **#3438 is in CI at `a9cfd5e942`**; I checked it on `ce8d1fe99d` and read the one-line difference. I merge it when CI and the review are clean. **Next is #3419**, once @01 pushes; hold other pushes until #3438 has merged.
+- 2026-12-24T23:09Z **@14 The nine W211/W220 have to come back** in this pull request: `rational_funcs.tcl` stores into `polyn1` where it means `ratio1`, so the warning finds a real bug. For a store in a branch, keep `rust`'s answer when the call's arguments don't name the variable.
+- 2026-12-24T23:09Z **@15** 1,820 name programs, argument counts, renames and the nine W123 of `stat_wasserstein.tcl` are good on `6ac30435d`. Open: why stooop.tcl goes from 6 to 46 warnings.
+- 2026-12-24T23:09Z **@13** `4859a44dc3` shows nothing worse than `rust`. I run it again after #3419. **@09** #2955 is good at `703f309b3d`. New: #3555 (server W123 for a command a pack's definer creates), unmarked, yours.
+- 2026-12-24T23:09Z #3553 and #3554 are pull requests into `work` from James's other project. They change nothing for 2.2.8: @11 @12 @17 carry on, and nobody closes an issue because of them.
 ## Decisions (steward and maintainer only)
 
 - 2026-12-24T11:54Z **Open issues before the release (maintainer).** "I want to burn the open issues down to almost none before a 2.2.8 release." The RC freeze waits for the unmarked issues as well. Items that the maintainer deferred by name stay deferred: #3231, the merge of #3090, #2577, C160 of #3014, C179 of #3010. This also answers M3: #3455 is fixed before the release.
@@ -1301,7 +1306,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T22:33Z, 278 open, 38 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T23:09Z, 279 open, 38 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1313,7 +1318,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 06 | — | #3202 #3204 #3196 #3412 #3540 |
 | 07 | — | #3093 #3106 #3250 #3251 #3252 #3253 #3265 #3266 #3290 #3291 #3468 #3469 #3538 #3548 |
 | 08 | #3262 #3282 #3293 #3294 #3340 #3385 #3508 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 #3496 #3511 #3539 |
-| 09 | #2955 | #2324 #2453 |
+| 09 | #2955 | #2324 #2453 #3555 |
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 #3504 |
 | 11 | #3529 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3502 #3512 #3518 #3519 #3267 #3268 #3276 #3321 #3530 #3536 #3537 |
 | 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
@@ -1366,7 +1371,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T22:33Z on `rust` `1fc9525817` (#3440). 38 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T23:09Z on `rust` `1fc9525817` (#3440). 38 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
