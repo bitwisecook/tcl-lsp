@@ -1131,9 +1131,10 @@ fn jim_compact_renames_inside_an_expression_substitution() {
             "proc p {} {set long 5; return [string length $($long*1000)]}\nputs [p]",
             "proc p {} {set a 5;return [string length $($a*1000)]};puts [p]",
         ),
+        // As in `[expr {[set long 7] + 1}]`, no write is recorded there.
         (
             "proc p {} {set long 5; return $([set long 7] + 1),$long}\nputs [p]",
-            "proc p {} {set a 5;return $([set a 7] + 1),$a};puts [p]",
+            "proc p {} {set long 5;return $([set long 7] + 1),$long};puts [p]",
         ),
         // The callee reads the caller's `long` by name.
         (

@@ -2354,11 +2354,7 @@ fn nested_scripts(
 
 /// The scripts in the `[…]` of the expression `text`, written at `at`. Each
 /// runs in the frame of the command that holds it.
-fn expr_scripts(
-    text: &str,
-    at: usize,
-    env: MinifyEnv<'_>,
-) -> Vec<(std::ops::Range<usize>, bool)> {
+fn expr_scripts(text: &str, at: usize, env: MinifyEnv<'_>) -> Vec<(std::ops::Range<usize>, bool)> {
     tcl_lexer::tokenise_expr_for_profile(text, env.dialect)
         .into_iter()
         .filter(|token| {
