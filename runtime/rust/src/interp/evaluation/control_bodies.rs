@@ -364,6 +364,8 @@ impl Interp {
                 frame.line_base = 0;
             }
         }
+        // An error names its line in this body, not in the script around it.
+        frame.proc_line_base = frame.line_base;
         self.eval_original_body_framed(purpose, original, frame)
     }
 
@@ -414,6 +416,8 @@ impl Interp {
                 frame.line_base = 0;
             }
         }
+        // An error names its line in this body, not in the script around it.
+        frame.proc_line_base = frame.line_base;
         self.eval_original_body_framed_with_inventory(
             tcl_native_model::native_eval_object::EvalObjectPurpose::Eval,
             obj,

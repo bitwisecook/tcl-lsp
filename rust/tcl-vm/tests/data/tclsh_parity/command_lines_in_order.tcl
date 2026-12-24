@@ -23,11 +23,10 @@ b"
 }]
 for {set i 0} {$i < 3} {incr i} {
     puts [fails {
-        eval {
-            set z 1; if {$z} {
-                set w 1
-                error in-if
-            }
+        uplevel #0 {
+            set z 1; set w 1
+
+            set v 1; error in-eval
         }
     }]
 }

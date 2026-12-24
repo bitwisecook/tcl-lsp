@@ -18,9 +18,11 @@
 
 {
   lib,
+  aws-lc,
   fetchzip,
   installShellFiles,
   makeBinaryWrapper,
+  pkg-config,
   rust_1_100,
   versionCheckHook,
   revision,
@@ -62,7 +64,11 @@ rust_1_100.packages.stable.rustPlatform.buildRustPackage {
   nativeBuildInputs = [
     installShellFiles
     makeBinaryWrapper
+    pkg-config
   ];
+
+  # nixpkgs has every Rust package link its own AWS-LC.
+  buildInputs = [ aws-lc ];
 
   env = {
     TCL_LSP_VERSION = version;
