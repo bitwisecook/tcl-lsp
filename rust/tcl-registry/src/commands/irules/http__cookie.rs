@@ -365,6 +365,7 @@ pub const fn spec() -> CommandSpec {
         }],
         taint_source: Some(TaintColour::TAINTED),
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        prefix_matching: PrefixMatching::Strict,
         ..CommandSpec::DEFAULT
     }
 }

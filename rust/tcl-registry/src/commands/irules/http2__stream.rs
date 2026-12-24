@@ -86,6 +86,7 @@ pub const fn spec() -> CommandSpec {
             ..SideEffect::DEFAULT
         }],
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        prefix_matching: PrefixMatching::Strict,
         ..CommandSpec::DEFAULT
     }
 }

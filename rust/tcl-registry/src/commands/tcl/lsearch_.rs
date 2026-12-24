@@ -276,7 +276,8 @@ pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "lsearch",
         runtime_backing: RuntimeBacking::shipped("lsearch"),
-        surface: Some(SpecSurface::ALL_TCL_AND_IRULES),
+        // The iRules row is `irules::checked_by_the_loader`'s.
+        surface: Some(SpecSurface::ALL_TCL),
         traits: Traits::FRAMELESS_RUNTIME
             | Traits::BYTE_COMPILED
             | Traits::PURE

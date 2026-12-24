@@ -66,6 +66,7 @@ pub const fn spec() -> CommandSpec {
         }],
         arg_role_resolver: Some(call_arg_roles),
         arg_role_resolver_roles: &[ArgRole::Name],
+        prefix_matching: PrefixMatching::Strict,
         ..CommandSpec::DEFAULT
     }
 }

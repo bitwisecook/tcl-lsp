@@ -6053,3 +6053,69 @@ fn diag_interval_w230_reads_only_substituted_words_in_order_2954() {
         );
     }
 }
+
+/// #3490: BIG-IP 21.1.0.4 refuses these words shortened, or reads them as
+/// something else, so every tier of `tcl minify` writes them whole. The words
+/// it does take shortened stay short.
+#[test]
+fn minify_keeps_the_irule_words_big_ip_compares_whole_3490() {
+    let minify = |tier: &[&str], body: &str| {
+        let source = format!("when HTTP_REQUEST {{\n    {body}\n}}\n");
+        let args = [
+            &["minify", "--dialect", "f5-irules", "--source", &source],
+            tier,
+        ]
+        .concat();
+        String::from_utf8(run_tcl(&args)).expect("utf-8 output")
+    };
+    let tiers: [&[&str]; 3] = [&[], &["--compact"], &["--aggressive"]];
+    for body in [
+        "class match -value -- a equals dg",
+        "class lookup a dg",
+        "class search -value dg equals a",
+        "class size dg",
+        "class exists dg",
+        "class startsearch dg",
+        "HTTP::header exists a",
+        "HTTP::header names",
+        "HTTP::header count",
+        "HTTP::header replace a b",
+        "HTTP::header remove a",
+        "HTTP::cookie exists a",
+        "HTTP::cookie value a",
+        "HTTP::cookie names",
+        "HTTP::uri -normalized",
+        "HTTP::path -normalized",
+        "HTTP::query -normalized",
+        "HTTP::respond 200 -version 1.1 content x noserver",
+        "LB::status pool p",
+        "trace vinfo s",
+        "lsearch -exact {a b} a",
+        "lsearch -glob {a b} a",
+        "lsearch -regexp {a b} a",
+        "log -noname local0. x",
+        "connect -timeout 100 -idle 30 -status st 192.0.2.1:80",
+        "send -timeout 100 -status st abc x",
+        "recv -timeout 100 -status st 10 abc",
+    ] {
+        for tier in tiers {
+            let out = minify(tier, body);
+            assert!(out.contains(body), "{tier:?} {body}: {out}");
+        }
+    }
+    for (body, short) in [
+        ("string length abc", "string le abc"),
+        ("info exists s", "info ex s"),
+        ("clock seconds", "clock se"),
+        ("array names a", "array na a"),
+        ("table lookup k", "table lo k"),
+        ("SSL::cipher name", "SSL::cipher n"),
+    ] {
+        for tier in tiers {
+            let out = minify(tier, body);
+            assert!(out.contains(short), "{tier:?} {body}: {out}");
+        }
+    }
+    let out = minify(&["--aggressive"], "lsort -integer {2 1}");
+    assert!(out.contains("lsort -int "), "{out}");
+}

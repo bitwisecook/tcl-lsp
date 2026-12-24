@@ -80,6 +80,7 @@ pub const fn spec() -> CommandSpec {
             ..SideEffect::DEFAULT
         }],
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::irules::IP_ADDR),
+        prefix_matching: PrefixMatching::Strict,
         ..CommandSpec::DEFAULT
     }
 }

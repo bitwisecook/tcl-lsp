@@ -95,6 +95,7 @@ pub const fn spec() -> CommandSpec {
             connection_side: ConnectionSide::Client,
             ..SideEffect::DEFAULT
         }],
+        prefix_matching: PrefixMatching::Strict,
         ..CommandSpec::DEFAULT
     }
 }

@@ -65,6 +65,7 @@ pub const fn spec() -> CommandSpec {
             ..BytePayloadSpec::DEFAULT
         }),
         data_collection: Some(GTP_PAYLOAD),
+        prefix_matching: PrefixMatching::Strict,
         ..CommandSpec::DEFAULT
     }
 }

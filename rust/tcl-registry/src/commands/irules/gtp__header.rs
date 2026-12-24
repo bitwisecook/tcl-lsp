@@ -47,6 +47,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
             ..SideEffect::DEFAULT
         }],
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        prefix_matching: PrefixMatching::Strict,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -74,6 +75,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
             ..SideEffect::DEFAULT
         }],
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        prefix_matching: PrefixMatching::Strict,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -103,6 +105,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
             ..SideEffect::DEFAULT
         }],
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        prefix_matching: PrefixMatching::Strict,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -132,6 +135,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
             ..SideEffect::DEFAULT
         }],
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        prefix_matching: PrefixMatching::Strict,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -161,6 +165,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
             ..SideEffect::DEFAULT
         }],
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        prefix_matching: PrefixMatching::Strict,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -190,6 +195,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
             ..SideEffect::DEFAULT
         }],
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        prefix_matching: PrefixMatching::Strict,
         ..SubCommand::DEFAULT
     },
 ];
@@ -236,6 +242,7 @@ pub const fn spec() -> CommandSpec {
             ..SideEffect::DEFAULT
         }],
         taint_source: Some(TaintColour::TAINTED),
+        prefix_matching: PrefixMatching::Strict,
         ..CommandSpec::DEFAULT
     }
 }
