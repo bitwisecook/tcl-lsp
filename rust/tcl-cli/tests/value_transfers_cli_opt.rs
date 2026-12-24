@@ -682,7 +682,7 @@ fn an_escaped_variable_name_is_that_variable_3372() {
         r"set {a(x y)} 1; set z $a(x\ y); return $z",
         r"set {a(x y)} 1; set a(x\ y) 5; return $a(x\ y)",
         r"set \x3a:g 5; return $::g",
-        r"set n 1; \x73et n 5; return $n",
+        r"set n 1; se\x74 n 5; return $n",
     ] {
         rewrites_that_behave_alike(&format!("proc p {{}} {{{body}}}\nputs [p]\n"), &[]);
     }

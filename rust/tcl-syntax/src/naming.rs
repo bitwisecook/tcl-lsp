@@ -1765,6 +1765,7 @@ pub fn decoded_identifier(text: &str) -> Option<String> {
     if !coded || !text.contains('\\') {
         return None;
     }
+    // dialect-drift-ok: read as every release does, so no one grammar is chosen
     let decoded = tcl_lexer::LexerConfig::default()
         .reading_as(None)
         .read_escapes(text)?;
