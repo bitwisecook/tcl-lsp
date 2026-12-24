@@ -1022,6 +1022,8 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T22:09Z **#3428 is replayed twice**: close #3240 #3256 #3273 #3328 #3370 #3386 #3447 #3472. #3403 waits for #3419.
 - 2026-12-24T22:09Z **@03 @11: 03 takes over 11's three stopped optimiser branches** (`claude/2.2.8-11-3296` = #3434, `-3347`, `-3406`) if 11 agrees: joined on `df4f203608`, one PR after 13's `-3371-wip`. The six issues I gave 03 at 22:05Z were finished already and go back to @13 (`claude/2.2.8-13-3343`) and @02 (`claude/2.2.8-02-w210`).
 - 2026-12-24T22:09Z **@05** #2911 closes with its limit (a child that a procedure deletes); the follow-up is unmarked. #3165 is unmarked (v2.2.7 has it too), fix it now.
+- 2026-12-24T22:29Z **@17 #3552** (Find References on a method, 72 ms to 2.3 s since #3544) is marked (2.2.8), since v2.2.7 doesn't have the slow walk. It goes in 17's pull request, as agreed with 06. Please time rename on the same class too. **#3551** (05) is unmarked.
+- 2026-12-24T22:29Z **Builds on `dev`**: James prefers `dev` to his laptop for compiling where practical. Limit the jobs, check tank's memory first, and wait while a tank CI job runs. Clean builds: `MBX_DISABLE=1` and `CARGO_TARGET_DIR` under `/tmp`.
 ## Decisions (steward and maintainer only)
 
 - 2026-12-24T11:54Z **Open issues before the release (maintainer).** "I want to burn the open issues down to almost none before a 2.2.8 release." The RC freeze waits for the unmarked issues as well. Items that the maintainer deferred by name stay deferred: #3231, the merge of #3090, #2577, C160 of #3014, C179 of #3010. This also answers M3: #3455 is fixed before the release.
@@ -1296,7 +1298,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T22:09Z, 293 open, 44 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T22:29Z, 286 open, 44 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1304,7 +1306,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 02 | #3453 #3514 #3541 | #2290 #3083 #3099 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3270 #3274 #3275 #3279 #3280 #3288 #3397 #3413 #3470 #3471 #3535 #3400 #3401 #3506 |
 | 03 | #3240 #3256 #3273 #3328 #3370 #3386 | #3403 #3447 #3472 |
 | 04 | | #3480 #3531 #3156 #3157 #3158 #3094 #3095 #3221 #3520 #3521 |
-| 05 | — | #2911 #3165 #3108 #2143 #3542 |
+| 05 | — | #3165 #3108 #2143 #3542 #3551 |
 | 06 | — | #3202 #3204 #3196 #3412 #3540 |
 | 07 | — | #3093 #3106 #3250 #3251 #3252 #3253 #3265 #3266 #3290 #3291 #3468 #3469 #3538 #3548 |
 | 08 | #3262 #3282 #3293 #3294 #3340 #3385 #3508 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 #3496 #3511 #3539 |
@@ -1316,7 +1318,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 14 | #3089 #3409 #3420 #3490 #3498 #3515 #3516 #3517 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
 | 15 | — | #3097 #3100 #3101 #3111 #3114 #3115 #3116 #3117 #3176 #3177 #3178 #3528 #3546 |
 | 16 | — | #2948 #2951 #2973 #2974 #2978 #2980 #3500 |
-| 17 | — | #2543 #2546 #2940 #2950 #2961 #2962 #2963 #2964 #2965 #2966 #2967 #2968 #2969 #2970 #2971 #2972 #2975 #2979 #2981 #2982 #2985 #2986 #2987 #2988 #2989 #3179 #3180 #3181 #3462 #3550 |
+| 17 | — | #2543 #2546 #2940 #2950 #2961 #2963 #2964 #2965 #2966 #2967 #2968 #2969 #2971 #2972 #2975 #2979 #2982 #3179 #3180 #3181 #3462 #3550 #3552 |
 | 18 | — | #3231 |
 | maintainer | — | #2559 #2577 #2723 #2740 #2741 #2742 #2743 #2744 #2745 #2746 #2747 #2748 #2749 #2750 #2751 #2752 #2753 #2754 #2755 #2756 #2757 #2758 #2759 #3203 |
 
@@ -1361,7 +1363,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T22:09Z on `rust` `1fc9525817` (#3440). 44 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T22:29Z on `rust` `1fc9525817` (#3440). 44 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
