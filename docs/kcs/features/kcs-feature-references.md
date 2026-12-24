@@ -34,6 +34,14 @@ Triggering from the classmethod's own bare dispatch site (not just its declarati
 
 A class is found through every use of its name, not only `<Class> new` instantiations: a `superclass`, `mixin`, or `[incr Tcl]` `inherit` argument that names the class is a reference to it, and a `forward` member's delegated command is a reference to that command. These references are resolved by the class's namespace exactly as a call would be, so a fully-qualified `superclass ::ns::Base` in one file is found from `::ns::Base`'s declaration in another, and a same-named class in an unrelated namespace is never cross-linked. Because the same references drive rename, renaming a class rewrites every `superclass` / `mixin` / `inherit` site that names it, keeping the inheritance graph intact.
 
+The class words of `info class`, `info object class`, `info object isa typeof`,
+`oo::define` and `oo::objdefine … class` are references to the class they name.
+
+After a call that cannot be followed, such as `uplevel #0 $callback`, later
+calls can no longer be proved to reach a given proc or class. They are still
+listed, by name and namespace. The cursor may be on any character of a name or
+just past its last one.
+
 A **namespace variable** is found across files, in both directions: from the
 `variable v` token inside `namespace eval ns { … }` to every `$::ns::v` /
 `$ns::v` occurrence in sibling documents, and from any of those occurrences

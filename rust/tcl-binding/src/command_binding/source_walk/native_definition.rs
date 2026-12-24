@@ -237,6 +237,10 @@ impl SourceCommandBindings {
         let class_transfer = original_class_factory_transfer::OriginalClassFactoryTransfer::capture(
             native, facts, state, context,
         );
+        let declaring = class_configuration
+            .is_none()
+            .then(|| Self::declaring_definition(native, facts, state, context))
+            .flatten();
         self.retain_standalone_definition_references(native, facts, state, context);
         if procedure_into_absent_namespace(native, facts, state, context) {
             return Err(raised(state));
@@ -288,6 +292,9 @@ impl SourceCommandBindings {
             }
             return Err(Box::new(outcomes));
         }
+        if let Some(definition) = declaring {
+            return Err(self.declare_or_raise(&definition, state, context));
+        }
         if facts
             .traits
             .contains(tcl_registry::Traits::LOADS_EXTERNAL_UNIT)
@@ -319,6 +326,24 @@ impl SourceCommandBindings {
             return Err(Box::new(outcomes));
         }
         Ok(route)
+    }
+
+    /// Publish `definition`, whose handler can also raise.
+    fn declare_or_raise(
+        &mut self,
+        definition: &crate::command_binding::closed_class_configuration::DeclaringDefinition,
+        state: &mut ModuleCommandBindings,
+        context: SourceExecutionContext<'_>,
+    ) -> Box<SourceOutcomes> {
+        self.register_declaring_definition(definition, state, context);
+        let mut outcomes = SourceOutcomes::normal(state);
+        outcomes.add_abrupt(
+            tcl_registry::completion_route::InvocationCompletionRoute::Tcl(
+                tcl_registry::CompletionCode::Error,
+            ),
+            state,
+        );
+        Box::new(outcomes)
     }
 
     fn register_deferred_native(

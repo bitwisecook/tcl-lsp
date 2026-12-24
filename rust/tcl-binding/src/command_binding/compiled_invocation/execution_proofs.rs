@@ -37,18 +37,39 @@ impl SourceInvocationBinding {
         arguments: tcl_registry::InvocationArguments<'_>,
         argument_offset: usize,
     ) -> bool {
+        paths
+            .select(arguments, argument_offset)
+            .is_some_and(|path| self.proves_implementation_path(path))
+    }
+
+    /// Prove every original implementation the compiler descriptor `spec`
+    /// depends on. A nested ensemble (`info class methods`) is reached through
+    /// its parent's own map entry, so its path is proved edge by edge.
+    #[must_use]
+    pub fn proves_native_compilation_implementation(
+        &self,
+        spec: tcl_registry::native_compilation::NativeCompilationSpec,
+        dialect: tcl_native_model::InvocationDialect,
+    ) -> bool {
+        let Some(terminal) = spec.implementation_lookup(dialect) else {
+            return true;
+        };
+        self.proves_native_implementation_lookup(&terminal)
+            || spec
+                .implementation_prerequisites(dialect)
+                .is_some_and(|path| path.len() > 1 && self.proves_implementation_path(&path))
+    }
+
+    fn proves_implementation_path(
+        &self,
+        path: &[tcl_registry::native_compilation::NativeCompilerImplementationLookup],
+    ) -> bool {
         let Some(snapshot) = &self.lookup_state else {
             return false;
         };
         let Some(target) = self.proved_handler_target() else {
             return false;
         };
-        let Some(path) = paths.select(arguments, argument_offset) else {
-            return false;
-        };
-        if path.is_empty() {
-            return false;
-        }
         let mut current = target.clone();
         let start = path.iter().position(|lookup| {
             tcl_registry::command_descriptor_labels_match(&current.command, lookup.ensemble)

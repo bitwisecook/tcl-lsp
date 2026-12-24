@@ -275,16 +275,12 @@ fn native_implementation_dependency_holds(
     }
     facts
         .native_compilation
-        .and_then(|spec| {
-            state
-                .baseline
-                .dialect
-                .and_then(|dialect| spec.implementation_lookup(dialect))
-        })
-        .is_none_or(|lookup| {
-            binding
-                .as_ref()
-                .is_some_and(|binding| binding.proves_native_implementation_lookup(&lookup))
+        .zip(state.baseline.dialect)
+        .is_none_or(|(spec, dialect)| {
+            spec.implementation_lookup(dialect).is_none()
+                || binding.as_ref().is_some_and(|binding| {
+                    binding.proves_native_compilation_implementation(spec, dialect)
+                })
         })
 }
 

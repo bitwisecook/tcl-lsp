@@ -448,13 +448,68 @@ impl Backend {
             ))
             .await?
         {
+            let mut locations = locations;
+            if !analysis.allows_lexical_declaration_advice() {
+                locations.extend(
+                    self.advised_reference_locations(
+                        uri,
+                        doc,
+                        analysis,
+                        position,
+                        include_declaration,
+                    )
+                    .await?,
+                );
+                dedup_locations(&mut locations);
+            }
             return Ok(locations);
         }
         if !analysis.allows_lexical_declaration_advice() {
-            return self
+            let mut locations = self
                 .retained_reference_locations(uri, doc, analysis, position, include_declaration)
-                .await;
+                .await?;
+            if tcl_ide_names::variable_queries::original_variable_cursor_retained(
+                &doc.text,
+                analysis,
+                position.line,
+                position.character,
+            ) {
+                return Ok(locations);
+            }
+            locations.extend(
+                self.advised_reference_locations(uri, doc, analysis, position, include_declaration)
+                    .await?,
+            );
+            dedup_locations(&mut locations);
+            return Ok(locations);
         }
+        self.lexical_reference_locations(uri, doc, analysis, position, include_declaration)
+            .await
+    }
+
+    /// What the document's words name at `position`, beside a native
+    /// profile's proved answer. A listing only.
+    async fn advised_reference_locations(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        position: Position,
+        include_declaration: bool,
+    ) -> DocumentSourceResult<Vec<Location>> {
+        let advice = analysis.for_name_advice();
+        Box::pin(self.lexical_reference_locations(uri, doc, &advice, position, include_declaration))
+            .await
+    }
+
+    async fn lexical_reference_locations(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        position: Position,
+        include_declaration: bool,
+    ) -> DocumentSourceResult<Vec<Location>> {
         let text = doc.text.clone();
         let dialect = doc.dialect.clone();
         let analysis_for_worker = analysis.clone();

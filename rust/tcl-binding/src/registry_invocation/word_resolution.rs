@@ -855,23 +855,35 @@ fn require_native_implementation_lookup(
         return resolution;
     }
     if let RegistryInvocationResolution::Resolved(facts) = &resolution
-        && let Some(lookup) = match facts.normal_handler_implementation_lookup(dialect) {
-            tcl_registry::native_compilation::NormalHandlerImplementationLookup::Required(
-                lookup,
-            ) => Some(lookup),
-            _ => dialect.and_then(|dialect| {
-                facts
-                    .native_compilation
-                    .and_then(|native| native.implementation_lookup(dialect))
-            }),
-        }
-        && !tokens
-            .source_binding()
-            .is_some_and(|binding| binding.proves_native_implementation_lookup(&lookup))
+        && let Some(lookup) =
+            unproved_native_implementation(facts, tokens.source_binding(), dialect)
     {
         return RegistryInvocationResolution::Unresolved(
             OwnedInvocationResolutionUnresolved::UnprovedNativeImplementationLookup { lookup },
         );
     }
     resolution
+}
+
+/// The original implementation this invocation depends on, when its binding
+/// does not prove it.
+fn unproved_native_implementation(
+    facts: &InvocationFacts,
+    binding: Option<&crate::command_binding::SourceInvocationBinding>,
+    dialect: Option<tcl_native_model::InvocationDialect>,
+) -> Option<tcl_registry::native_compilation::NativeCompilerImplementationLookup> {
+    use tcl_registry::native_compilation::NormalHandlerImplementationLookup;
+    if let NormalHandlerImplementationLookup::Required(lookup) =
+        facts.normal_handler_implementation_lookup(dialect)
+    {
+        return (!binding
+            .is_some_and(|binding| binding.proves_native_implementation_lookup(&lookup)))
+        .then_some(lookup);
+    }
+    let dialect = dialect?;
+    let spec = facts.native_compilation?;
+    let lookup = spec.implementation_lookup(dialect)?;
+    (!binding
+        .is_some_and(|binding| binding.proves_native_compilation_implementation(spec, dialect)))
+    .then_some(lookup)
 }

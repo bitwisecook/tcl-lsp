@@ -179,7 +179,7 @@ const OO_OBJDEFINE_SUBCOMMAND_VALUES: &[ArgValue] = &[
     },
 ];
 
-use super::oo_define::oo_define_layout_roles;
+use super::oo_define::oo_definer_layout_roles;
 use tcl_dialect::model::SpecSurface;
 
 fn oo_objdefine_evaluation_context(
@@ -211,8 +211,8 @@ pub fn spec() -> CommandSpec {
         arg_roles: &[(0, ArgRole::Name)],
         // `oo::objdefine` has the same body-shape rules as
         // `oo::define`; share the resolver.
-        arg_role_layout_resolver: Some(oo_define_layout_roles),
-        arg_role_resolver_roles: &[ArgRole::Body],
+        arg_role_layout_resolver: Some(oo_definer_layout_roles),
+        arg_role_resolver_roles: &[ArgRole::CommandName, ArgRole::Body],
         return_type: Some(TclType::String),
         // Same structural-body rule as `oo::define` — bodies
         // run in a per-object definition context, not the caller's
@@ -271,11 +271,11 @@ mod source_target_role_tests {
         };
         assert_eq!(
             bodies(&["object target", "method greet {} {puts hello}"]),
-            Some(vec![(1, ArgRole::Body)])
+            Some(vec![(0, ArgRole::CommandName), (1, ArgRole::Body)])
         );
         assert_eq!(
             bodies(&["object target", "method", "greet", "{}", "puts hello"]),
-            Some(vec![(4, ArgRole::Body)])
+            Some(vec![(0, ArgRole::CommandName), (4, ArgRole::Body)])
         );
     }
 }

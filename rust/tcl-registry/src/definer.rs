@@ -1203,6 +1203,8 @@ pub const BODY0_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::Body)];
 /// `forward NAME TARGET ?arg…?` — the method name at 0, then the delegated
 /// command name at 1 (a command reference the walker follows for navigation).
 pub const FORWARD_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::Name), (1, ArgRole::CommandName)];
+/// `class CLS`: the one word names the object's new class.
+pub const CLASS_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::CommandName)];
 /// A single declared variable name (`typevariable v`, `component c`).
 /// First argument declares a named variable.
 pub const VAR0_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::VarWrite)];

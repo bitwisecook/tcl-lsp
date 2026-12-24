@@ -424,6 +424,27 @@ impl<'a> FrameWalk<'a> {
         Some(arenas)
     }
 
+    /// Every `[…]` body written in `command`'s own words. Syntax alone: an
+    /// inner command still being typed leaves the outer one without a selected
+    /// structure, and [`Self::same_frame_regions`] then reports no region.
+    pub fn command_substitution_regions(
+        &self,
+        source: &str,
+        command: &SegmentedCommand,
+    ) -> Vec<(usize, usize)> {
+        self.components(source, command)
+            .iter()
+            .flatten()
+            .flat_map(tcl_lexer::ExecutablePartArena::all_parts)
+            .filter_map(|part| match part.part {
+                tcl_lexer::ExecutablePart::Command { body } => {
+                    Some((body.start() as usize, body.end() as usize))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
     /// References only from this actual command's selected original components.
     /// The same-frame walker owns command/body descent separately.
     pub fn variable_references(

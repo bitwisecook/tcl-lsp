@@ -197,6 +197,22 @@ fn references_in_program_unchecked(
     if call_resolution::program_forced_import_abstains(analysis, program, cursor) {
         return Vec::new();
     }
+    let ctx = RefCtx {
+        source,
+        dialect,
+        line_index: &line_index,
+        line,
+        character,
+        analysis,
+        include_declaration,
+        resolution: call_resolution::CallResolution {
+            registry: None,
+            program,
+        },
+    };
+    if analysis.is_name_advice() {
+        return lexical_references(&ctx);
+    }
     if let std::ops::ControlFlow::Break(selected) =
         namespace_symbol::select_at_offset(source, analysis, cursor)
     {
@@ -257,20 +273,6 @@ fn references_in_program_unchecked(
     if !analysis.allows_lexical_declaration_advice() {
         return Vec::new();
     }
-    let ctx = RefCtx {
-        source,
-        dialect,
-        line_index: &line_index,
-        line,
-        character,
-        analysis,
-        include_declaration,
-        resolution: call_resolution::CallResolution {
-            registry: None,
-            program,
-        },
-    };
-
     lexical_references(&ctx)
 }
 

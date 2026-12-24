@@ -19,7 +19,7 @@ all-editors, MCP, analyser
 
 ## Operational context
 
-The completion provider offers context-sensitive suggestions based on the cursor position: command names, subcommands after a known command, variable names after `$`, proc arguments, switch flags, and package names after `package require`.
+The completion provider offers context-sensitive suggestions based on the cursor position: command names, subcommands after a known command (also inside `[…]`, wherever that is nested), variable names after `$`, proc arguments, switch flags, and package names after `package require`.
 
 When what you have typed matches nothing by prefix and is at least two
 characters long, the provider falls back to fuzzy matching, so a small typo

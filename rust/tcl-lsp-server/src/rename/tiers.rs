@@ -285,11 +285,14 @@ impl Backend {
         self.refresh_stale_complete_host_inventory_for_rename()
             .await?;
         let uri = params.text_document_position.text_document.uri.clone();
-        let pos = params.text_document_position.position;
         let new_name = params.new_name;
         let Some(doc) = self.read_document(&uri).await? else {
             return Ok(None);
         };
+        let pos = tcl_lsp_session::positions::symbol_position(
+            &doc.text,
+            params.text_document_position.position,
+        );
         // Per-dialect cached registry for safety gating — proc renames
         // refuse to overwrite built-in command names.
         let registry = crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
@@ -391,8 +394,26 @@ impl Backend {
                 .await?
                 .map_or(ControlFlow::Continue(()), ControlFlow::Break),
             GuardedRenameTier::OriginalCommand => {
-                self.original_command_rename_tier(ctx.uri, doc, ctx.analysis, ctx.pos, ctx.new_name)
-                    .await?
+                let proved = self
+                    .original_command_rename_tier(ctx.uri, doc, ctx.analysis, ctx.pos, ctx.new_name)
+                    .await?;
+                if matches!(&proved, ControlFlow::Break(Err(refusal))
+                    if super::advised::refused_for_coverage(refusal))
+                    && let Some(edit) = self
+                        .advised_command_rename(
+                            ctx.uri,
+                            doc,
+                            ctx.analysis,
+                            (ctx.pos, ctx.new_name),
+                            ctx.registry,
+                        )
+                        .await?
+                {
+                    // Listing references can settle the index, so this plan
+                    // carries its own snapshot check.
+                    return Ok(ControlFlow::Break(Ok(Some(edit))));
+                }
+                proved
             }
         };
         if matches!(&decision, ControlFlow::Break(Ok(Some(_))))

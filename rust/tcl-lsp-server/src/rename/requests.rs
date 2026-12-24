@@ -40,7 +40,7 @@ impl Backend {
         let Some(doc) = self.read_document(&uri).await? else {
             return Ok(None);
         };
-        let pos = params.position;
+        let pos = tcl_lsp_session::positions::symbol_position(&doc.text, params.position);
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;
@@ -54,6 +54,13 @@ impl Backend {
             .original_command_prepare_tier(&uri, &doc, &analysis, pos)
             .await?
         {
+            let prepared = match prepared {
+                Some(prepared) => Some(prepared),
+                None => {
+                    self.advised_command_prepare(&uri, &doc, &analysis, pos)
+                        .await?
+                }
+            };
             return prepared.map(Some).ok_or_else(refusal_error);
         }
         let text = doc.text.clone();

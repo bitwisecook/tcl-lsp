@@ -156,6 +156,7 @@ pub fn definition_with(
     }
     if let std::ops::ControlFlow::Break(selected) =
         tcl_ide_names::method_symbol::local_candidate(source, analysis, line, character)
+        && !(selected.is_none() && analysis.is_name_advice())
     {
         return selected.map_or_else(Vec::new, |candidate| {
             vec![span_to_range(

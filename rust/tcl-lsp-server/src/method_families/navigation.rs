@@ -76,7 +76,8 @@ impl Backend {
             };
             let analysis = self
                 .analysis_for(&parsed, target_doc.text.clone(), target_doc.dialect.clone())
-                .await?;
+                .await?
+                .for_name_advice();
             let src = target_doc.text.clone();
             let dialect = target_doc.dialect.clone();
             let method_owned = method.to_owned();
@@ -232,7 +233,8 @@ impl Backend {
             };
             let analysis = self
                 .analysis_for(&parsed, target_doc.text.clone(), target_doc.dialect.clone())
-                .await?;
+                .await?
+                .for_name_advice();
             // The chain already picked the side; look the declaration up on
             // that side first so a class that legally defines *both* a `method
             // m` and a `self method m` renders the one the cursor's dispatch
@@ -327,7 +329,8 @@ impl Backend {
             };
             let target_analysis = self
                 .analysis_for(&parsed, target_doc.text.clone(), target_doc.dialect.clone())
-                .await?;
+                .await?
+                .for_name_advice();
             let Some(class_def) = target_analysis.all_classes.get(&provider_q) else {
                 continue;
             };

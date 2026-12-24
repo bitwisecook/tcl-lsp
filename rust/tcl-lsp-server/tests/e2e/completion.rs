@@ -945,3 +945,163 @@ fn weird_set_names_do_not_break_scan_completion() {
         );
     }
 }
+
+fn irule_completion_server_2733() -> Lsp {
+    let lsp = Lsp::tcl();
+    let timeout = std::time::Duration::from_secs(30);
+    let reload = lsp.await_notification("tcl-lsp/specPacksReloaded", timeout);
+    // Startup sends its folding refresh after the workspace scan and
+    // diagnostic reschedule. A changed pack set sends a refresh before reload completes.
+    let method = "workspace/foldingRange/refresh";
+    let since = if reload["params"]["changed"].as_bool().unwrap() {
+        let refresh = lsp.await_server_request(method, timeout, 0);
+        lsp.server_requests()
+            .iter()
+            .position(|request| *request == refresh)
+            .unwrap()
+            + 1
+    } else {
+        0
+    };
+    lsp.await_server_request(method, timeout, since);
+    lsp
+}
+
+const TCL_ROOT_CONTROL_SUBSTITUTION: &str = "if {1} {set c [string le]}\n";
+
+#[test]
+fn tcl_string_completes_inside_root_control_body_substitution() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, TCL_ROOT_CONTROL_SUBSTITUTION);
+    let items = by_label(&mut lsp, &uri, 0, 24);
+    assert_eq!(
+        items.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["length"],
+        "{items:?}"
+    );
+}
+
+#[test]
+fn tcl_subcommands_complete_inside_root_and_proc_control_bodies() {
+    let mut lsp = irule_completion_server_2733();
+    let clock: &[&str] = &["scan", "seconds"];
+    let string: &[&str] = &["length"];
+    for (source, line, column, expected) in [
+        ("foreach x {1} {set c [clock s]}\n", 0, 29, clock),
+        ("while {1} {set c [string le]; break}\n", 0, 27, string),
+        (
+            "for {set i 0} {$i < 1} {incr i} {set c [string le]}\n",
+            0,
+            49,
+            string,
+        ),
+        ("if {$x} {} else {set c [string le]}\n", 0, 33, string),
+        (
+            "if {1} {\n    foreach x {1} {\n        set c [string le]\n    }\n}\n",
+            2,
+            24,
+            string,
+        ),
+        ("proc p {} {set c [string le]}\n", 0, 27, string),
+        (
+            "proc p {} {\n    foreach x {1} {set c [clock s]}\n}\n",
+            1,
+            33,
+            clock,
+        ),
+    ] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, source);
+        let items = by_label(&mut lsp, &uri, line, column);
+        assert_eq!(
+            items.keys().map(String::as_str).collect::<Vec<_>>(),
+            expected,
+            "{source:?}: {items:?}"
+        );
+    }
+}
+
+#[test]
+fn tcl_string_completes_inside_substitution() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, "set c [string le]\n");
+    let items = by_label(&mut lsp, &uri, 0, 16);
+    assert_eq!(
+        items.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["length"],
+        "{items:?}"
+    );
+}
+
+#[test]
+fn tcl_string_completes_in_array_indices() {
+    let mut lsp = irule_completion_server_2733();
+    for (source, column) in [
+        ("set c $a([string le])\n", 19),
+        ("set c \"$a([string le])\"\n", 20),
+        ("set c $a($b([string le]))\n", 22),
+        ("set c $a([lindex [string le]])\n", 27),
+        ("proc p {} {set c $a([string le])}\n", 30),
+        ("if {1} {set c $a([string le])}\n", 27),
+    ] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, source);
+        let items = by_label(&mut lsp, &uri, 0, column);
+        assert_eq!(
+            items.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["length"],
+            "{source:?}: {items:?}"
+        );
+    }
+}
+
+#[test]
+fn tcl_string_completes_after_a_grouped_literal_head_in_substitution() {
+    let mut lsp = irule_completion_server_2733();
+    for source in ["set c [\"string\" le]\n", "set c [{string} le]\n"] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, source);
+        let items = by_label(&mut lsp, &uri, 0, 18);
+        assert_eq!(
+            items.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["length"],
+            "{source:?}: {items:?}"
+        );
+    }
+}
+
+const TCL_PROC_CONTROL_SUBSTITUTION: &str =
+    "proc example {} {\n    if {1} {set c [string le]}\n}\n";
+
+#[test]
+fn tcl_string_completes_inside_proc_control_body_substitution() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, TCL_PROC_CONTROL_SUBSTITUTION);
+    let items = by_label(&mut lsp, &uri, 1, 28);
+    assert_eq!(
+        items.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["length"],
+        "{items:?}"
+    );
+    assert_eq!(by_label(&mut lsp, &uri, 1, 28), items);
+}
+
+/// The head is the constant `string`, and code that runs before a later
+/// `rename` still runs the original command: tclsh 8.6 and 9.0 print 1 for
+/// each program once `le` is completed.
+#[test]
+fn tcl_string_completes_where_the_command_is_still_the_builtin() {
+    let mut lsp = irule_completion_server_2733();
+    for (source, line, column) in [
+        ("set head string\nset c [\"$head\" le]\n", 1, 17),
+        ("if {1} {set c [string le]}\nrename if {}\n", 0, 24),
+    ] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, source);
+        let items = by_label(&mut lsp, &uri, line, column);
+        assert!(items.contains_key("length"), "{source:?}: {items:?}");
+    }
+}

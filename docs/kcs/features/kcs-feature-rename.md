@@ -122,6 +122,24 @@ renaming resolves to whichever declaration the cursor actually sits on
 rather than a fixed priority, so the rename never silently retargets a
 different member than the one you clicked.
 
+### When one call cannot be followed
+
+A program often runs something the source does not name: `uplevel #0
+$callback`, `$object method`, a `source` of a computed path. Such a call could
+in principle call, delete or redefine any command. Rename does not refuse for
+that reason alone. It renames a proc or class by editing the words **Find
+References** lists, on two conditions:
+
+- the name is not written anywhere else in the workspace files, except in
+  comments, as a `$variable`, or where it is known to mean another command.
+  The name inside a string or a data list counts, because the program may run
+  it later;
+- the new name is not a built-in, a declared command, or a name something
+  already calls, and every `namespace export` pattern that admits the old name
+  also admits the new one.
+
+If either condition fails, rename gives the reason below and edits nothing.
+
 ### When rename refuses
 
 Rename answers with an **error and a reason**, not a silent no-op, whenever

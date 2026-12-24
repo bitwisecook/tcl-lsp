@@ -28,6 +28,7 @@ use super::{
     lift_span, line_col_to_byte_offset, uri_norm,
 };
 
+mod advised;
 mod conditional_variables;
 mod cross_document;
 mod file_rename;

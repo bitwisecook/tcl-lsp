@@ -333,8 +333,9 @@ pub fn selected_vendor_registry_words_at(
 }
 
 /// Available Registry source advice at authentic full command vectors. The
-/// traversal enters only independently retained script/body roles; omitted
-/// unknown commands do not imply complete execution or reference coverage.
+/// traversal enters independently retained script/body roles and every written
+/// command substitution, so a command still being typed inside one is found;
+/// omitted unknown commands do not imply complete execution or reference coverage.
 pub fn registry_commands_in_source(
     source: &str,
     analysis: &AnalysisResult,
@@ -376,7 +377,12 @@ impl RegistrySourceWalk<'_> {
                 .walk
                 .same_frame_regions(self.source, &command)
                 .into_iter()
-                .chain(self.walk.frame_shifted_regions(self.source, &command));
+                .chain(self.walk.frame_shifted_regions(self.source, &command))
+                .chain(
+                    self.walk
+                        .command_substitution_regions(self.source, &command),
+                )
+                .collect::<std::collections::BTreeSet<_>>();
             for (start, end) in regions {
                 let Ok(start_offset) = u32::try_from(start) else {
                     continue;

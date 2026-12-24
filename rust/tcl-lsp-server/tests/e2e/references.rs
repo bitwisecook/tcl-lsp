@@ -1044,3 +1044,40 @@ fn find_references_reaches_an_unopened_tcltest_file_923_idx27() {
 
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// An editor cursor resting just past a word still names it.
+#[test]
+fn references_and_definition_answer_from_the_end_of_a_name() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, "proc work {} { return 1 }\nputs [work]\n");
+    let middle = lsp.references(&uri, 1, 7, true);
+    assert_eq!(locations(&middle).len(), 2, "{middle:?}");
+    assert_eq!(lsp.references(&uri, 1, 10, true), middle);
+    assert_eq!(lsp.references(&uri, 0, 9, true), middle);
+    assert_eq!(lsp.definition(&uri, 1, 10), lsp.definition(&uri, 1, 7));
+}
+
+/// A call that cannot be followed ends proof, not the listing.
+#[test]
+fn calls_after_an_unknown_call_are_still_found_from_both_ends() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        "proc work {} { return 1 }\n$callback go\nputs [work]\nwork\n",
+    );
+    let from_declaration = lsp.references(&uri, 0, 6, true);
+    assert_eq!(
+        starts(&from_declaration),
+        [(0, 5), (2, 6), (3, 0)].into_iter().collect()
+    );
+    assert_eq!(
+        starts(&lsp.references(&uri, 3, 1, true)),
+        starts(&from_declaration)
+    );
+    assert_eq!(
+        starts(&lsp.definition(&uri, 2, 7)),
+        [(0, 5)].into_iter().collect()
+    );
+}
