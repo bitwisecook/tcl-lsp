@@ -371,7 +371,8 @@ mod source_expression;
 pub use source_expression::{
     OriginalSourceAutoPathExpression, OriginalSourceFileRewrite, OriginalSourcePathExpression,
     capture_source_auto_path_expression, capture_source_path_expression,
-    capture_source_path_expression_at_analysis, capture_source_target_path_expression,
+    capture_load_target_path_expression, capture_source_path_expression_at_analysis,
+    capture_source_target_path_expression,
 };
 
 mod path_constants;

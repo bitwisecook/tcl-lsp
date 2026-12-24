@@ -21,6 +21,7 @@
 #![forbid(unsafe_code)]
 
 pub mod config_ini;
+pub mod dialect_choice;
 pub mod dialects;
 pub mod feature_toggles;
 pub mod rename;

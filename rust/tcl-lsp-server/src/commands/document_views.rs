@@ -29,7 +29,7 @@ use tower_lsp_server::ls_types::Uri;
 
 use crate::Backend;
 
-fn sha256_hex(bytes: &[u8]) -> String {
+pub(in super::super) fn sha256_hex(bytes: &[u8]) -> String {
     sha256_digest_hex(&Sha256::digest(bytes))
 }
 

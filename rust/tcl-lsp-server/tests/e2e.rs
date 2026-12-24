@@ -118,6 +118,8 @@ mod issue923_crossdoc;
 mod issue923_idx80_mathfunc;
 #[path = "e2e/issue945.rs"]
 mod issue945;
+#[path = "e2e/issue_report.rs"]
+mod issue_report;
 #[path = "e2e/issue954_followup.rs"]
 mod issue954_followup;
 #[path = "e2e/issue996_stack_overflow.rs"]

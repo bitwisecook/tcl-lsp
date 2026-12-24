@@ -222,6 +222,9 @@ fails.
   event orchestrator and TMM simulation.
 - [irule4005-racy-static-cross-event.md](contracts/irule4005-racy-static-cross-event.md)
   — the IRULE4005 racy `static::` cross-event contract.
+- [issue-report.md](contracts/issue-report.md) — the issue report's one
+  builder, its bundle schema, the load-tree edges and outcomes, redaction,
+  and how `tcl report --replay` rebuilds a workspace.
 - [lexing.md](contracts/lexing.md) — token and range fidelity rules.
 - [lsp-proposal-diagnostics.md](contracts/lsp-proposal-diagnostics.md) — the isolated source-proposal diagnostic protocol and its boundary from checked edits.
 - [lsp-diagnostics-publication.md](contracts/lsp-diagnostics-publication.md) —

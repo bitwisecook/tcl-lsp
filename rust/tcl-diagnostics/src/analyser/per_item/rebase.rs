@@ -152,6 +152,9 @@ pub(super) fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) 
         x.range = shift(x.range, d);
         x.original_interpreter_source_load = None;
     }
+    for x in &mut r.load_targets {
+        x.range = shift(x.range, d);
+    }
     r.original_namespace_patterns.clear();
     for x in &mut r.namespace_imports {
         x.range = shift(x.range, d);

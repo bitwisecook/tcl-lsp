@@ -592,6 +592,7 @@ impl Analyser {
             // at runtime, which static W123 unknown-command analysis can
             // never predict.
             Hook::Load => {
+                self.handle_load_command(args, arg_tokens);
                 self.result.record_unresolved_provider_effect();
                 false
             }

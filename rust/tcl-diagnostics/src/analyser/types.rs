@@ -253,6 +253,8 @@ pub struct AnalysisResult {
     pub(crate) has_unresolved_provider_effects: bool,
     /// Source-target records.
     pub source_targets: Vec<SignatureSource>,
+    /// Every `load` that names a file.
+    pub load_targets: Vec<LoadTarget>,
     /// Conditional source path writes from the same retained analysis input,
     /// immutable realm, whole source and grammar, in document order, values
     /// **unfolded** ([`crate::auto_path_eval::constant_path_assignments_from_analysis`]).
@@ -675,6 +677,7 @@ impl PartialEq for AnalysisResult {
             has_dynamic_providers,
             has_unresolved_provider_effects,
             source_targets,
+            load_targets,
             path_constant_assignments,
             command_aliases,
             alias_offsets,
@@ -736,6 +739,7 @@ impl PartialEq for AnalysisResult {
 mod channel_handlers;
 mod class_def;
 mod class_members;
+mod code_loading;
 mod definition_queries;
 mod diagnostic;
 mod original_declarations;
@@ -749,6 +753,7 @@ pub use channel_handlers::ChannelHandlerUse;
 pub use class_def::{OriginalCountedBodyMethod, OriginalCountedClass};
 pub use class_members::ObjectMemberState;
 
+pub use code_loading::LoadTarget;
 pub use diagnostic::{AnalyserEvidence, Diagnostic, SignedDataGroupComparison};
 pub use procedures::{
     EnsembleSubcommandTarget, PendingCtorArity, PendingNextArity, PendingUserCallArity,
