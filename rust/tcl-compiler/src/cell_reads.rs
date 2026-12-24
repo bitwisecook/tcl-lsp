@@ -777,7 +777,11 @@ fn link_sites(
             } else {
                 None
             };
+            // A link stated ahead of the statement that makes it may not run.
+            let stated = statement.statement.synthetic_marker()
+                == Some(crate::ir::SyntheticMarker::FrameLink);
             for (transitions, embedded, may_not_run, written) in transitions {
+                let may_not_run = may_not_run || stated;
                 unresolved |= transitions.widens(StateTransitionDomain::VariableCells);
                 for alias in transitions.variable_aliases() {
                     let (Some(local), Some(key)) = (
