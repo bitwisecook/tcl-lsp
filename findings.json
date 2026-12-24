@@ -1834,16 +1834,16 @@
   {
     "key": "C202",
     "github_issue": 2992,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "A cross-file ensemble subcommand call is not resolved: no definition, no references, and rename leaves it",
-    "evidence": "2026-12-09 group 14 (PR #2811 merge-train nit, verified): notes/2611/group14/train/xf: a.tcl `namespace eval tool { proc work {} {return w}; namespace export wo*; namespace ensemble create }`, b.tcl `puts [tool work]`. tclsh 8.6.18/9.0.5/9.1.0 print `w` with both sourced; after work->job (call too) they fail with `unknown subcommand \"job\"`. Fresh server from claude/group14-2611 e2f11666 (xf-probe.txt): references at a.tcl 1:9 give only the declaration, definition at b.tcl 0:12 gives 0 locations, rename from a.tcl edits only a.tcl 1:9, rename from b.tcl is NO_EDITS. Same with an explicit `-map {work ::tool::work}` ensemble (xfmap): b.tcl's call is not a reference. So the #2611 export-pattern gate cannot see cross-file calls because the workspace tier never resolves them; fix belongs in the workspace ensemble-dispatch resolution, not the gate. Fresh 4b891f7ad Tcl 9.0 LSP confirms zero cross-file definition targets for exports and explicit maps. References and rename leave the other file out. [Chunk 07 replay](notes/2992/chunk-07/residuals/README.md) The fresh ad7f5eee6214d8ae1a970a5958de839d6930f569 replay matched the original handoff result. [Fresh residuals](notes/2992/chunk-07/residuals/synced-3058-replay.tsv)"
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/2992/chunk-07/merged-3544/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2992#issuecomment-8047328962). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C203",
     "github_issue": 2992,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "An ensemble call inside a proc body written above the ensemble's creation or exports is not resolved",
-    "evidence": "2026-12-09 group 14 (PR #2811 merge-train item 2): notes/2611/group14/train/loadorder.tcl `proc main {} { tool work }` above `namespace eval tool { proc work {} {return w}; namespace export wo*; namespace ensemble create }; puts [main]`. tclsh 8.6.18/9.0.5/9.1.0 print `w`. The analyser derives the ensemble table in source order, so at main's body the table is empty and `tool work` gets no ensemble_dispatch: rename work->worker edits only the proc (a draft e2e, tp_rename_through_an_export_written_below_the_calling_body, failed both before and after the gate change with left {(2,9)} vs right {(0,20),(2,9)} and was dropped from the PR; that log was overwritten by the final red/green run), and work->job leaves `tool work` failing with `unknown subcommand`. The whole file loads before main runs, so the body should see the final table (load order). Separate from the #2611 gate, which now ranks exports by load order for calls the analyser does resolve. Fresh 4b891f7ad Tcl 9.0 LSP now finds the definition. References and rename still contain the declaration only. [Chunk 07 replay](notes/2992/chunk-07/residuals/README.md) The fresh ad7f5eee6214d8ae1a970a5958de839d6930f569 replay matched the original handoff result. [Fresh residuals](notes/2992/chunk-07/residuals/synced-3058-replay.tsv)"
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/2992/chunk-07/merged-3544/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2992#issuecomment-8047328962). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C204",
@@ -1884,18 +1884,18 @@
   {
     "key": "C209",
     "github_issue": 2992,
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "unowned (found by group 14 on #2611)",
     "title": "A call to a namespace's own ensemble from inside a proc of that namespace (`proc tool::main {} { tool work }`) is not resolved, so renaming the subcommand leaves the call broken",
-    "evidence": "2026-12-09 group 14 (PR #2811, second Codex finding). notes/2611/group14/codex2/ctl.tcl: `namespace eval tool { proc work {} {return 1}; namespace export wo*; namespace ensemble create }`, `proc tool::main {} { tool work }`, `puts [tool::main]`. tclsh 8.5.19, 8.6.18, 9.0.5 and 9.1.0 print 1 (`tool` resolves through ::tool::tool to the global ::tool ensemble). On a fresh server built from a5546437 and from its parent, rename work->job at the proc edits only 1:9 and leaves `tool work` at 5:26 (nsproc-green-e2e.txt is the run on a5546437; the run on its parent's definition.rs failed the same way. Draft tests fp_rename_refuses_without_the_body_export_2611 and tn_a_body_export_outlives_a_later_top_level_clear_2611 in the proc tool::main form: no refusal, edits {(1,9)}), so the renamed program fails with `unknown subcommand \"work\"` on 8.6.18, 9.0.5 and 9.1.0 (ctl-procrenamed.tcl). The same call from a global `proc main` is resolved. Owner: ensemble dispatch resolution for a call whose command word resolves through the namespace path to an ensemble (references, rename, definition). Not caused by #2811. Fresh 4b891f7ad Tcl 9.0 LSP now finds the definition in the namespaced-procedure witness. References and rename still omit its call; both include it in the global-procedure control. [Chunk 07 replay](notes/2992/chunk-07/residuals/README.md) The fresh ad7f5eee6214d8ae1a970a5958de839d6930f569 replay matched the original handoff result. [Fresh residuals](notes/2992/chunk-07/residuals/synced-3058-replay.tsv)"
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/2992/chunk-07/merged-3544/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2992#issuecomment-8047328962). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C210",
     "github_issue": 2992,
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "unowned (found by group 14 on #2611)",
     "title": "A bare `namespace export -clear` inside a proc that is never called stops the analyser resolving the namespace's export-derived ensemble calls, so rename leaves them behind",
-    "evidence": "2026-12-09 group 14 (PR #2811, third Codex round). notes/2611/group14/codex3/reset.tcl: `namespace eval tool { proc work {} { return 1 }; namespace export wo*; namespace ensemble create }`, `proc reset {} { namespace eval tool { namespace export -clear } }` (never called), `puts [tool work]`. tclsh 8.5.19, 8.6.18, 9.0.5 and 9.1.0 print 1; renaming work->job everywhere fails with `unknown subcommand \"job\"` (reset-renamed.tcl). Fresh server from claude/group14-2611 883e4ad7, file alone in its folder (probe.txt): references at 1:9 give only the declaration, definition at the call 6:11 gives 0 locations, and rename to worker edits only 1:9, so no rename gate ever sees the call. control.tcl (the same file without `reset`) resolves `tool work` at 5:11. The analyser appears to apply the body-local `-clear` to the derived ensemble table in source order, as if it ran at load time (same family as C203, which applies exports in source order). Owner: the analyser's export-derived ensemble table (ensemble_dispatch). The #2611 gate's fold already treats such a `-clear` as possible, not sure (unit test exports_in_effect_surely_marks_events_from_other_bodies_as_possible); an e2e test drafted for it failed only because the call is unresolved and was dropped from the PR (4c38f185). Not caused by #2811. Fresh 4b891f7ad Tcl 9.0 LSP confirms the uncalled-clear witness still loses definition, references and rename at the ensemble call. The plain control resolves. [Chunk 07 replay](notes/2992/chunk-07/residuals/README.md) The fresh ad7f5eee6214d8ae1a970a5958de839d6930f569 replay matched the original handoff result. [Fresh residuals](notes/2992/chunk-07/residuals/synced-3058-replay.tsv)"
+    "evidence": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/2992/chunk-07/merged-3544/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2992#issuecomment-8047328962). Confirmed by the steward. Issue closed."
   },
   {
     "key": "C211",
