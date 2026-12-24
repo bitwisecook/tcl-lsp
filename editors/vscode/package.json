@@ -8513,12 +8513,40 @@
             "markdownDescription": "Display severity for **IRULE5007:** Executable command used on iRules' declaration-only top level.",
             "order": 23
           },
+          "tclLsp.diagnostics.IRULE2005": {
+            "scope": "resource",
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "**IRULE2005:** iRules command form covered by an F5 security advisory.",
+            "order": 24
+          },
+          "tclLsp.diagnosticSeverity.IRULE2005": {
+            "scope": "resource",
+            "type": "string",
+            "default": "default",
+            "enum": [
+              "default",
+              "error",
+              "warning",
+              "information",
+              "hint"
+            ],
+            "enumDescriptions": [
+              "Use the analyser's built-in severity",
+              "Report as an error",
+              "Report as a warning",
+              "Report as information",
+              "Report as a hint (faded)"
+            ],
+            "markdownDescription": "Display severity for **IRULE2005:** iRules command form covered by an F5 security advisory.",
+            "order": 24
+          },
           "tclLsp.diagnostics.IRULE3001": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE3001:** Tainted data in HTTP response body.",
-            "order": 24
+            "order": 25
           },
           "tclLsp.diagnosticSeverity.IRULE3001": {
             "scope": "resource",
@@ -8539,14 +8567,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE3001:** Tainted data in HTTP response body.",
-            "order": 24
+            "order": 25
           },
           "tclLsp.diagnostics.IRULE3002": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE3002:** Tainted data in HTTP header or cookie value.",
-            "order": 25
+            "order": 26
           },
           "tclLsp.diagnosticSeverity.IRULE3002": {
             "scope": "resource",
@@ -8567,14 +8595,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE3002:** Tainted data in HTTP header or cookie value.",
-            "order": 25
+            "order": 26
           },
           "tclLsp.diagnostics.IRULE3003": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE3003:** Tainted data in `log` command — log injection risk.",
-            "order": 26
+            "order": 27
           },
           "tclLsp.diagnosticSeverity.IRULE3003": {
             "scope": "resource",
@@ -8595,14 +8623,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE3003:** Tainted data in `log` command — log injection risk.",
-            "order": 26
+            "order": 27
           },
           "tclLsp.diagnostics.IRULE3004": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE3004:** Tainted data in an `HTTP::redirect` URL — open-redirect risk.",
-            "order": 27
+            "order": 28
           },
           "tclLsp.diagnosticSeverity.IRULE3004": {
             "scope": "resource",
@@ -8623,14 +8651,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE3004:** Tainted data in an `HTTP::redirect` URL — open-redirect risk.",
-            "order": 27
+            "order": 28
           },
           "tclLsp.diagnostics.IRULE3101": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE3101:** `HTTP::uri`/`HTTP::path` set to value not provably starting with `/`.",
-            "order": 28
+            "order": 29
           },
           "tclLsp.diagnosticSeverity.IRULE3101": {
             "scope": "resource",
@@ -8651,14 +8679,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE3101:** `HTTP::uri`/`HTTP::path` set to value not provably starting with `/`.",
-            "order": 28
+            "order": 29
           },
           "tclLsp.diagnostics.IRULE3102": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE3102:** `HTTP::path`/`HTTP::uri`/`HTTP::query` getter used without `-normalized`.",
-            "order": 29
+            "order": 30
           },
           "tclLsp.diagnosticSeverity.IRULE3102": {
             "scope": "resource",
@@ -8679,14 +8707,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE3102:** `HTTP::path`/`HTTP::uri`/`HTTP::query` getter used without `-normalized`.",
-            "order": 29
+            "order": 30
           },
           "tclLsp.diagnostics.IRULE4001": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE4001:** Write to `static::` variable outside `RULE_INIT`.",
-            "order": 30
+            "order": 31
           },
           "tclLsp.diagnosticSeverity.IRULE4001": {
             "scope": "resource",
@@ -8707,14 +8735,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE4001:** Write to `static::` variable outside `RULE_INIT`.",
-            "order": 30
+            "order": 31
           },
           "tclLsp.diagnostics.IRULE4002": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE4002:** Generic `static::` variable name — collision likely across iRules.",
-            "order": 31
+            "order": 32
           },
           "tclLsp.diagnosticSeverity.IRULE4002": {
             "scope": "resource",
@@ -8735,14 +8763,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE4002:** Generic `static::` variable name — collision likely across iRules.",
-            "order": 31
+            "order": 32
           },
           "tclLsp.diagnostics.IRULE4003": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE4003:** Variable scoping concern across events.",
-            "order": 32
+            "order": 33
           },
           "tclLsp.diagnosticSeverity.IRULE4003": {
             "scope": "resource",
@@ -8763,14 +8791,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE4003:** Variable scoping concern across events.",
-            "order": 32
+            "order": 33
           },
           "tclLsp.diagnostics.IRULE4004": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE4004:** Constant `set` in per-request event could be hoisted to an earlier once-per-connection event.",
-            "order": 33
+            "order": 34
           },
           "tclLsp.diagnosticSeverity.IRULE4004": {
             "scope": "resource",
@@ -8791,14 +8819,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE4004:** Constant `set` in per-request event could be hoisted to an earlier once-per-connection event.",
-            "order": 33
+            "order": 34
           },
           "tclLsp.diagnostics.IRULE4005": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE4005:** Potential race — `static::` variable written outside `RULE_INIT` and read in another event.",
-            "order": 34
+            "order": 35
           },
           "tclLsp.diagnosticSeverity.IRULE4005": {
             "scope": "resource",
@@ -8819,14 +8847,14 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE4005:** Potential race — `static::` variable written outside `RULE_INIT` and read in another event.",
-            "order": 34
+            "order": 35
           },
           "tclLsp.diagnostics.IRULE4006": {
             "scope": "resource",
             "type": "boolean",
             "default": true,
             "markdownDescription": "**IRULE4006:** Per-request handler decodes the same value twice.",
-            "order": 35
+            "order": 36
           },
           "tclLsp.diagnosticSeverity.IRULE4006": {
             "scope": "resource",
@@ -8847,7 +8875,7 @@
               "Report as a hint (faded)"
             ],
             "markdownDescription": "Display severity for **IRULE4006:** Per-request handler decodes the same value twice.",
-            "order": 35
+            "order": 36
           },
           "tclLsp.diagnostics.genericVariablePatterns": {
             "scope": "resource",
@@ -8857,7 +8885,7 @@
             },
             "default": [],
             "markdownDescription": "Regex patterns for generic `static::` variable names (IRULE4002). Each pattern is matched case-insensitively against the bare name after stripping `static::`. Also configurable via the tcl-lsp config file (see docs/kcs/kcs-xdg-config.md).",
-            "order": 36
+            "order": 37
           }
         }
       },

@@ -210,6 +210,7 @@ This index lists every per-code KCS page.
 - [IRULE2001 — deprecated matchclass](kcs-diagnostic-irule2001-deprecated-matchclass.md)
 - [IRULE2002 — deprecated command](kcs-diagnostic-irule2002-deprecated-command.md)
 - [IRULE2003 — unsafe command](kcs-diagnostic-irule2003-unsafe-command.md)
+- [IRULE2005 — F5 security advisory](kcs-diagnostic-irule2005-f5-advisory.md)
 - [IRULE2101 — heavy regexp in hot event](kcs-diagnostic-irule2101-heavy-regexp-in-hot-event.md)
 - [IRULE2102 — separate switch pattern and body arguments](kcs-diagnostic-irule2102-separate-switch-clauses.md)
 - [IRULE2201 — iRule source size limit](kcs-diagnostic-irule2201-irule-source-size-limit.md)

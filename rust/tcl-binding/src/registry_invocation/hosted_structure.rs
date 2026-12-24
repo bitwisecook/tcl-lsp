@@ -68,10 +68,23 @@ fn source_body_layout(
         let clauses = schema.authored_source_case_clause_projection(
             tcl_syntax::word_rules::WordValueRules::from_config(&input.lexer_config()),
         )?;
+        // An operand count the subject's value decides leaves the timing open;
+        // the command's own body trait still answers it.
+        let counted = schema.facts().arity_accepts_frozen_arguments().is_some();
         for body in &clauses.bodies {
-            if schema.authored_source_script_timing_at(body.argument)?
-                != tcl_registry::ScriptTiming::SameInvocation
-            {
+            let runs_now = schema
+                .authored_source_script_timing_at(body.argument)
+                .map_or_else(
+                    || {
+                        !counted
+                            && !schema
+                                .semantics
+                                .traits
+                                .contains(tcl_registry::Traits::DEFERS_BODY)
+                    },
+                    |timing| timing == tcl_registry::ScriptTiming::SameInvocation,
+                );
+            if !runs_now {
                 return None;
             }
         }
@@ -133,9 +146,18 @@ pub fn original_hosted_structured_invocation(
                 hook,
                 tcl_registry::hooks::LoweringHookId::If
                     | tcl_registry::hooks::LoweringHookId::Switch
+                    | tcl_registry::hooks::LoweringHookId::While
+                    | tcl_registry::hooks::LoweringHookId::For
+                    | tcl_registry::hooks::LoweringHookId::Foreach
+                    | tcl_registry::hooks::LoweringHookId::Catch
                     | tcl_registry::hooks::LoweringHookId::Set
-            ) || schema.facts().arity_accepts_frozen_arguments() != Some(true)
-            {
+            ) {
+                return None;
+            }
+            // `switch $subject {list}` counts its operands only when the
+            // subject is no option, which its value decides. Reading it as an
+            // option leaves too few words and raises before any arm runs.
+            if schema.facts().arity_accepts_frozen_arguments() == Some(false) {
                 return None;
             }
             // A handler's scalar store lowers only for a frame-local literal

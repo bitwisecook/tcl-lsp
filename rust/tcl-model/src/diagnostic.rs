@@ -19,6 +19,8 @@
 //! every surface reports, the [`Producer`] that issued it, the code fixes it
 //! offers and how safe each is to apply.
 
+use std::collections::BTreeMap;
+
 use tcl_core_types::{DiagCode, Severity};
 use tcl_lexer::Span;
 
@@ -269,6 +271,17 @@ pub struct Diagnostic {
     pub fixes: Vec<CodeFix>,
     /// Which producer issued it.
     pub producer: Producer,
+    /// The published record the finding comes from, when it has one.
+    pub reference: Option<Box<DiagnosticReference>>,
+}
+
+/// A published record behind a finding, such as a vendor's security advisory.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct DiagnosticReference {
+    /// Where a reader finds the record.
+    pub url: String,
+    /// What the record says about this finding, by stable field name.
+    pub details: BTreeMap<&'static str, String>,
 }
 
 impl Diagnostic {
@@ -288,6 +301,7 @@ impl Diagnostic {
             message: message.into(),
             fixes: Vec::new(),
             producer,
+            reference: None,
         }
     }
 
@@ -295,6 +309,13 @@ impl Diagnostic {
     #[must_use]
     pub fn with_fixes(mut self, fixes: Vec<CodeFix>) -> Self {
         self.fixes = fixes;
+        self
+    }
+
+    /// Attach the published record the finding comes from.
+    #[must_use]
+    pub fn with_reference(mut self, reference: DiagnosticReference) -> Self {
+        self.reference = Some(Box::new(reference));
         self
     }
 }

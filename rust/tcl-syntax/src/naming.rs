@@ -58,8 +58,8 @@ pub use execution_policy::{
 };
 pub use vendor_source::{
     VendorSourceFormalExtent, VendorSourceNameAuthority, VendorSourceNamePolicy,
-    VendorSourceNamePurpose, vendor_scalar_source_reference, vendor_source_formal_extents,
-    vendor_source_literal_units,
+    VendorSourceNamePurpose, vendor_braced_source_text, vendor_scalar_source_reference,
+    vendor_source_formal_extents, vendor_source_literal_units,
 };
 mod alias_chain;
 pub use alias_chain::alias_chain_loops;

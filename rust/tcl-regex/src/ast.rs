@@ -129,6 +129,12 @@ impl CharSet {
         }
     }
 
+    /// The bytes the set holds on the heap.
+    pub(crate) fn retained_bytes(&self) -> usize {
+        self.ranges.capacity() * size_of::<(Chr, Chr)>()
+            + self.classes.capacity() * size_of::<ClassKind>()
+    }
+
     /// A `.`-style set: matches everything (minus newline under `-linestop`).
     #[must_use]
     pub fn any(exclude_newline: bool, release: TclVersion) -> CharSet {

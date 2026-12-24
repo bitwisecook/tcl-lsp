@@ -325,6 +325,25 @@ impl<F: Facts> Script<F> {
         .filter(|tokens| tokens.synthetic.is_none())
     }
 
+    /// Every statement with the tokens
+    /// [`Self::retained_source_tokens_for_statement`] gives it, for a walk
+    /// that visits them all.
+    pub fn statements_with_source_tokens(
+        &self,
+    ) -> impl Iterator<Item = (&Statement<F>, Option<&CommandTokens<F>>)> {
+        let mut sites: std::collections::HashMap<Span, Vec<&CommandBindingSite<F>>> =
+            std::collections::HashMap::new();
+        for site in self.command_binding_sites.iter() {
+            sites.entry(site.span).or_default().push(site);
+        }
+        self.statements.iter().map(move |statement| {
+            let own = sites.get(&statement.span()).into_iter().flatten().copied();
+            let tokens = CommandBindingSites::unanimous_statement_source_tokens(own, statement)
+                .filter(|tokens| tokens.synthetic.is_none());
+            (statement, tokens)
+        })
+    }
+
     /// Classify normal result use without confusing synthetic phase boundaries
     /// with real Tcl commands. Abrupt completion and effects remain separate.
     #[must_use]

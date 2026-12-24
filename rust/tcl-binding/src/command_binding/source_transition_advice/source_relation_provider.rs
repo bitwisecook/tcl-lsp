@@ -26,7 +26,7 @@ use super::{
 use crate::registry_invocation::OriginalSourceScriptBody;
 use crate::registry_invocation::source_structure::OriginalRegistrySource;
 use crate::signature_scan::scope::{SignatureSourceLookup, SignatureSourceNameInput};
-use std::{cell::RefCell, sync::Arc};
+use std::{cell::RefCell, collections::HashMap, sync::Arc};
 use tcl_core_types::ByteCommandSlot;
 use tcl_lexer::NativeWord;
 use tcl_names::namespace::SignatureNamespaceScope;
@@ -254,10 +254,65 @@ impl ClassRelationRequest {
     }
 }
 
+/// What the source walk held when it reached one definition command.
+struct ClassDefinitionVisit {
+    current: OriginalSourceCommandTransitionAdvice,
+    receiver: Option<Arc<OriginalSourceClassDeclaration>>,
+    graph: AdviceGraph,
+}
+
+/// Every visit of a source walk by the offset of its command. `None` where the
+/// visit defines no body or its class is not certain.
+type ClassDefinitionVisits = HashMap<u32, Vec<Option<ClassDefinitionVisit>>>;
+
 #[derive(Clone, Copy)]
-pub(super) struct ClassRelationQuery<'a> {
-    request: &'a ClassRelationRequest,
-    reply: &'a RefCell<ClassRelationObservation<OriginalSourceClassRelationProvider>>,
+pub(super) struct ClassDefinitionQuery<'a>(&'a RefCell<ClassDefinitionVisits>);
+
+struct ClassDefinitionWalk {
+    seed: super::tape_preparation::OriginalSourceTransitionSeed,
+    /// `None` where the source has no walk.
+    visits: Option<ClassDefinitionVisits>,
+}
+
+/// One source walk shared by the class operands of an analysis. A walk of
+/// another source replaces it.
+#[derive(Default)]
+pub struct ClassDefinitionWalkMemo(RefCell<Option<Arc<ClassDefinitionWalk>>>);
+
+impl std::fmt::Debug for ClassDefinitionWalkMemo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ClassDefinitionWalkMemo")
+            .finish_non_exhaustive()
+    }
+}
+
+impl ClassDefinitionWalkMemo {
+    fn walk(
+        &self,
+        seed: super::tape_preparation::OriginalSourceTransitionSeed,
+        context: &ContextRegistry,
+    ) -> Arc<ClassDefinitionWalk> {
+        if let Some(walk) = self.0.borrow().as_ref()
+            && walk.seed.analysis_owner == seed.analysis_owner
+            && walk.seed == seed
+        {
+            return Arc::clone(walk);
+        }
+        let visits = RefCell::default();
+        let read = seed.prepare_for_query(
+            context,
+            OriginalSourceCataloguePurpose::CompletePrefix,
+            Some(super::SourceAdviceQuery::ClassDefinitions(
+                ClassDefinitionQuery(&visits),
+            )),
+        );
+        let walk = Arc::new(ClassDefinitionWalk {
+            seed,
+            visits: read.map(|_| visits.into_inner()),
+        });
+        *self.0.borrow_mut() = Some(Arc::clone(&walk));
+        walk
+    }
 }
 
 impl super::super::SourceCommandBindings {
@@ -266,6 +321,7 @@ impl super::super::SourceCommandBindings {
     #[must_use]
     pub fn original_class_relation_provider(
         &self,
+        walks: &ClassDefinitionWalkMemo,
         body: &OriginalSourceScriptBody,
         member: &[NativeWord],
         input: &SignatureSourceNameInput,
@@ -278,18 +334,22 @@ impl super::super::SourceCommandBindings {
         if request.parent.site().source != seed.origin || request.parent.config != seed.config {
             return None;
         }
-        let reply = RefCell::new(ClassRelationObservation::Unobserved);
-        seed.prepare_for_query(
-            &context,
-            OriginalSourceCataloguePurpose::CompletePrefix,
-            Some(super::SourceAdviceQuery::ClassRelation(
-                ClassRelationQuery {
-                    request: &request,
-                    reply: &reply,
-                },
-            )),
-        )?;
-        reply.into_inner().into_provider()
+        let walk = walks.walk(seed, &context);
+        let mut observed = ClassRelationObservation::Unobserved;
+        for visit in walk
+            .visits
+            .as_ref()?
+            .get(&request.parent.site().offset)
+            .into_iter()
+            .flatten()
+        {
+            observed.retain(
+                visit
+                    .as_ref()
+                    .and_then(|visit| visit.class_relation_provider(&request, &context)),
+            );
+        }
+        observed.into_provider()
     }
 }
 
@@ -316,19 +376,14 @@ impl AdviceInvocationContext<'_> {
         owner: Option<super::source_class::SourceClassDeclarationOwner<'_>>,
         retained: impl FnOnce(&mut OriginalSourceCommandTransitionAdvice),
     ) {
-        let Some(super::SourceAdviceQuery::ClassRelation(query)) = self.query else {
+        let Some(super::SourceAdviceQuery::ClassDefinitions(query)) = self.query else {
             return;
         };
-        if invocation
-            .native
-            .first()
-            .map(NativeWord::span)
-            .map(tcl_lexer::Span::start)
-            != Some(query.request.parent.site().offset)
-        {
+        let Some(command) = invocation.native.first() else {
             return;
-        }
-        let receipt = (|| {
+        };
+        let visit = (|| {
+            schema.authored_source_definition_body_grammar()?;
             let mut current = self.schema_advice(invocation, graph, schema)?;
             retained(&mut current);
             if !graph.uncertain_operations.is_empty()
@@ -336,76 +391,93 @@ impl AdviceInvocationContext<'_> {
             {
                 return None;
             }
-            let receiver = self.source_class_declaration_owned(graph, invocation, schema, owner);
-            if current != *query.request.parent
-                && receiver.as_ref().is_none_or(|declaration| {
-                    declaration.factory() != query.request.parent.as_ref()
-                })
-            {
-                return None;
-            }
-            let policy = query.request.input.policy();
-            match &graph.policy {
-                AdviceNamingPolicy::Native(selected) => (*selected == policy).then_some(())?,
-                AdviceNamingPolicy::Logical(input) => {
-                    (tcl_native_model::InvocationDialect::of_profile(input.unit_profile())
-                        .authored_name_policy()
-                        == Some(policy))
-                    .then_some(())?;
-                }
-            }
-            let namespace = if graph.c_source_namespace.is_some()
-                && !graph.native_baseline
-                && graph.procedure_namespace.is_none()
-            {
-                graph.c_source_namespace.clone()?
-            } else {
-                graph
-                    .procedure_namespace
-                    .as_ref()
-                    .or(graph.logical_namespace.as_ref())
-                    .cloned()
-                    .unwrap_or_else(tcl_core_types::ByteNamespacePath::root)
-            };
-            let selected_lookup = SignatureSourceLookup::from_input(
-                SignatureNamespaceScope::C(namespace),
-                &query.request.input,
-            )?;
-            (selected_lookup == query.request.lookup).then_some(())?;
-            let slot = graph.selected_head_key(query.request.input.bytes())?;
-            let provider = self.class_relation_provider_at(graph, &slot)?;
-            Some(OriginalSourceClassRelationProvider {
-                body: query.request.body.clone(),
-                parent: Arc::clone(&query.request.parent),
-                member: Arc::clone(&query.request.member),
-                input: query.request.input.clone(),
-                lookup: query.request.lookup.clone(),
-                slot,
-                provider,
-                receiver,
+            Some(ClassDefinitionVisit {
+                current,
+                receiver: self.source_class_declaration_owned(graph, invocation, schema, owner),
+                graph: graph.clone(),
             })
         })();
-        query.reply.borrow_mut().retain(receipt);
+        query
+            .0
+            .borrow_mut()
+            .entry(command.span().start())
+            .or_default()
+            .push(visit);
     }
 }
 
-impl AdviceInvocationContext<'_> {
-    fn class_relation_provider_at(
+impl ClassDefinitionVisit {
+    fn class_relation_provider(
         &self,
-        graph: &AdviceGraph,
-        slot: &ByteCommandSlot,
-    ) -> Option<ClassProvider> {
-        match graph.cells.get(slot)? {
-            AdviceCell::SourceClass(class) => Some(ClassProvider::Source(Arc::clone(class))),
-            AdviceCell::Descriptor(command, _) => {
-                let descriptor = self
-                    .context
-                    .context()
-                    .resolve_spec(self.context.commands().facts(), command)?;
-                is_registry_class_root(descriptor).then(|| ClassProvider::Registry(command.clone()))
-            }
-            _ => None,
+        request: &ClassRelationRequest,
+        context: &ContextRegistry,
+    ) -> Option<OriginalSourceClassRelationProvider> {
+        let graph = &self.graph;
+        if self.current != *request.parent
+            && self
+                .receiver
+                .as_ref()
+                .is_none_or(|declaration| declaration.factory() != request.parent.as_ref())
+        {
+            return None;
         }
+        let policy = request.input.policy();
+        match &graph.policy {
+            AdviceNamingPolicy::Native(selected) => (*selected == policy).then_some(())?,
+            AdviceNamingPolicy::Logical(input) => {
+                (tcl_native_model::InvocationDialect::of_profile(input.unit_profile())
+                    .authored_name_policy()
+                    == Some(policy))
+                .then_some(())?;
+            }
+        }
+        let namespace = if graph.c_source_namespace.is_some()
+            && !graph.native_baseline
+            && graph.procedure_namespace.is_none()
+        {
+            graph.c_source_namespace.clone()?
+        } else {
+            graph
+                .procedure_namespace
+                .as_ref()
+                .or(graph.logical_namespace.as_ref())
+                .cloned()
+                .unwrap_or_else(tcl_core_types::ByteNamespacePath::root)
+        };
+        let selected_lookup = SignatureSourceLookup::from_input(
+            SignatureNamespaceScope::C(namespace),
+            &request.input,
+        )?;
+        (selected_lookup == request.lookup).then_some(())?;
+        let slot = graph.selected_head_key(request.input.bytes())?;
+        let provider = class_provider_at(graph, &slot, context)?;
+        Some(OriginalSourceClassRelationProvider {
+            body: request.body.clone(),
+            parent: Arc::clone(&request.parent),
+            member: Arc::clone(&request.member),
+            input: request.input.clone(),
+            lookup: request.lookup.clone(),
+            slot,
+            provider,
+            receiver: self.receiver.clone(),
+        })
+    }
+}
+
+fn class_provider_at(
+    graph: &AdviceGraph,
+    slot: &ByteCommandSlot,
+    context: &ContextRegistry,
+) -> Option<ClassProvider> {
+    match graph.cells.get(slot)? {
+        AdviceCell::SourceClass(class) => Some(ClassProvider::Source(Arc::clone(class))),
+        AdviceCell::Descriptor(command, _) => {
+            let descriptor = context
+                .context()
+                .resolve_spec(context.commands().facts(), command)?;
+            is_registry_class_root(descriptor).then(|| ClassProvider::Registry(command.clone()))
+        }
+        _ => None,
     }
 }
 
@@ -615,7 +687,7 @@ impl AdviceInvocationContext<'_> {
             }
             let namespace = graph.logical_namespace.clone()?;
             let slot = graph.selected_head_key(&query.request.value)?;
-            let provider = self.class_relation_provider_at(graph, &slot)?;
+            let provider = class_provider_at(graph, &slot, self.context)?;
             let receiver = self.source_class_declaration(graph, invocation, schema)?;
             Some(LogicalSourceClassRelationProvider {
                 body: query.request.body.clone(),
@@ -789,7 +861,7 @@ impl AdviceInvocationContext<'_> {
             let namespace = graph.logical_namespace.clone()?;
             let provider = graph
                 .selected_head_key(&query.request.value)
-                .and_then(|slot| self.class_relation_provider_at(graph, &slot));
+                .and_then(|slot| class_provider_at(graph, &slot, self.context));
             let external = if provider.is_none() {
                 let coordinates = super::logical_navigation::logical_coordinates(
                     graph,

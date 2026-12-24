@@ -50,11 +50,11 @@ pub type SpecWindow = (&'static str, Option<&'static str>);
 
 /// [`SpecSurface::covers`]' remembered answers: per window slice (address,
 /// length), each point asked with its answer.
-type CoversMemo = std::collections::HashMap<(usize, usize), Vec<(Box<str>, bool)>>;
+type CoversMemo = std::collections::BTreeMap<(usize, usize), Vec<(Box<str>, bool)>>;
 
 thread_local! {
     static COVERS: std::cell::RefCell<CoversMemo> =
-        std::cell::RefCell::new(std::collections::HashMap::new());
+        const { std::cell::RefCell::new(std::collections::BTreeMap::new()) };
 }
 
 /// One authored availability row: a provider, and when it offers the shape.
@@ -556,7 +556,7 @@ impl SpecSurface {
     /// The answer is remembered per thread: a row's windows are a `'static`
     /// slice, so its address names them for the life of the process, and a
     /// context asks at only a handful of points, so after the first ask a row
-    /// costs a hash lookup rather than parsing and comparing every window.
+    /// costs a map lookup rather than parsing and comparing every window.
     fn covers(&self, point: Option<&str>) -> bool {
         if self.windows.is_empty() {
             return true;

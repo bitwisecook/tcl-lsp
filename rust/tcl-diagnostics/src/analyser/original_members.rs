@@ -171,6 +171,7 @@ impl Analyser {
             readonly_names: Vec::new(),
             source_installer: None,
             class_relation_body: Some(body),
+            class_definition_walks: &self.class_definition_walks,
         };
         let mut scratch = ClassDef::default();
         producer.configuration_body(
@@ -593,6 +594,7 @@ impl Analyser {
             readonly_names: Vec::new(),
             source_installer: None,
             class_relation_body: self.original_class_definition_body.as_deref(),
+            class_definition_walks: &self.class_definition_walks,
         };
         let mut delta = ClassDef::default();
         let inline = words
@@ -696,6 +698,7 @@ impl Analyser {
             readonly_names: Vec::new(),
             source_installer: None,
             class_relation_body: self.original_class_definition_body.as_deref(),
+            class_definition_walks: &self.class_definition_walks,
         };
         if producer
             .member(
@@ -800,6 +803,7 @@ impl Analyser {
             readonly_names: Vec::new(),
             source_installer: None,
             class_relation_body: self.original_class_definition_body.as_deref(),
+            class_definition_walks: &self.class_definition_walks,
         };
         if producer
             .member(
@@ -892,6 +896,7 @@ struct Producer<'a> {
     source_installer: Option<Arc<tcl_binding::command_binding::OriginalCatalogueSourceCandidate>>,
     registry: Option<tcl_registry::facts::FactView<'a>>,
     class_relation_body: Option<&'a tcl_binding::registry_invocation::OriginalSourceScriptBody>,
+    class_definition_walks: &'a tcl_binding::command_binding::ClassDefinitionWalkMemo,
 }
 
 struct LiteralInstaller {
@@ -1335,6 +1340,7 @@ impl Producer<'_> {
                         let lookup = SignatureSourceLookup::from_input(scope, &input)?;
                         let provider = self.class_relation_body.and_then(|body| {
                             self.bindings.original_class_relation_provider(
+                                self.class_definition_walks,
                                 body,
                                 original,
                                 &input,

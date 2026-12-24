@@ -218,8 +218,8 @@ pub struct RegexFlags {
     /// A minimum-zero quantifier splits into a prefix and a capturing final
     /// iteration, as 8.4/8.5 compile it ([`TclVersion::regex_star_is_iteration`]).
     pub split_star: bool,
-    /// `\x` reads every hex digit
-    /// ([`TclVersion::regex_hex_escapes_take_all_digits`]).
+    /// Hex escapes have 8.4/8.5's digit counts
+    /// ([`TclVersion::regex_hex_escapes_are_bounded`]).
     pub long_hex: bool,
     /// A star over an empty extent still tries one empty iteration, which sets
     /// its captures ([`TclVersion::regex_empty_star_captures`]).
@@ -280,7 +280,17 @@ impl RegexFlags {
             | ((self.characters as u32) << 9)
     }
 
-    /// No switches, with the escapes `version` accepts.
+    /// The same switches, with the escapes `version` accepts.
+    #[must_use]
+    pub const fn with_release_escapes(self, version: TclVersion) -> Self {
+        Self {
+            z_anchor: version.regex_z_anchor(),
+            long_hex: !version.regex_hex_escapes_are_bounded(),
+            ..self
+        }
+    }
+
+    /// No switches, as `version` compiles a pattern.
     #[must_use]
     pub const fn for_release(version: TclVersion) -> Self {
         Self {
@@ -289,12 +299,13 @@ impl RegexFlags {
             expanded: false,
             linestop: false,
             lineanchor: false,
-            z_anchor: version.regex_z_anchor(),
+            z_anchor: false,
             split_star: !version.regex_star_is_iteration(),
-            long_hex: version.regex_hex_escapes_take_all_digits(),
+            long_hex: false,
             empty_star: version.regex_empty_star_captures(),
             nosub: false,
         }
+        .with_release_escapes(version)
     }
 
     /// These switches with what `version` reads differently.

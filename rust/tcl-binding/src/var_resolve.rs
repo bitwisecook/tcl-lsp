@@ -115,9 +115,12 @@ impl NamespaceCellPresence {
             self.closed_namespaces.len(),
         );
         self.possible
-            .extend(self.present.symmetric_difference(&other.present).cloned());
-        self.possible.extend(other.possible.iter().cloned());
-        self.present.retain(|cell| other.present.contains(cell));
+            .extend(self.present.difference(&other.present).cloned());
+        self.possible
+            .extend(other.present.difference(&self.present).cloned());
+        let missing: Vec<_> = other.possible.difference(&self.possible).cloned().collect();
+        self.possible.extend(missing);
+        self.present.keep_common(&other.present);
         self.closed_namespaces
             .retain(|namespace| other.closed_namespaces.contains(namespace));
         self.closed &= other.closed;
@@ -132,7 +135,7 @@ impl NamespaceCellPresence {
 
     /// Reentrant Tcl may remove, create or retarget namespace cells.
     pub fn widen(&mut self) {
-        self.possible.extend(self.present.drain());
+        self.possible.extend(std::mem::take(&mut self.present));
         self.closed = false;
         self.closed_namespaces.clear();
     }

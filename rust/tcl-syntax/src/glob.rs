@@ -41,6 +41,9 @@ pub fn string_match_bytes(pattern: &[u8], text: &[u8]) -> bool {
 }
 
 use tcl_dialect::TclVersion;
+mod atoms;
+
+pub use atoms::{ClassMember, GlobClass, PatternAtom, pattern_atoms};
 pub use tcl_value_syntax::glob::{GlobComponent, GlobRole};
 
 /// Whether `pattern` contains no glob metacharacter, so

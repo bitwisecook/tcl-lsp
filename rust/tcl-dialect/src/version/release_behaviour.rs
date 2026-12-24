@@ -133,14 +133,15 @@ impl TclVersion {
         !matches!(self, Self::V8_4 | Self::V8_5)
     }
 
-    /// Whether `\x` in an ARE reads every hex digit after it and keeps the low
-    /// sixteen bits (`lexdigits(v, 16, 1, 255)`), and `\u` and `\U` need all
-    /// four or eight of theirs. From 8.6 `\x` reads two at most and the others
-    /// may be short: `regexp {^\x0041$} A` is 1 on tclsh 8.4.20 and 8.5.19
-    /// and 0 from 8.6.18.
+    /// Whether an ARE's `\x`, `\u` and `\U` read at most 2, 4 and 8 hex
+    /// digits, and accept fewer. Tcl 8.4 and 8.5 (`regc_lex.c`, `lexescape`)
+    /// read every hex digit after `\x`, keeping the low 16 bits, and need all
+    /// four or eight digits of the others: `regexp {^\x041$} A` is 1 and
+    /// `regexp {\u41} A` an error on tclsh 8.4.20 and 8.5.19, 0 and 1 on 8.6.18
+    /// through 9.1.0.
     #[must_use]
-    pub const fn regex_hex_escapes_take_all_digits(self) -> bool {
-        matches!(self, Self::V8_4 | Self::V8_5)
+    pub const fn regex_hex_escapes_are_bounded(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
     }
 
     /// Whether a star that spans no characters prefers one empty iteration,

@@ -487,11 +487,25 @@ impl SourceCommandBindings {
         let Some(binding) =
             Self::prepare_original_source_binding(words, segment.span.start(), state, context)
         else {
+            let possible = Self::possible_builtin_after_unknown_code(input, state, context);
             state.mark_opaque_binding_mutation();
             outcomes.join(&SourceOutcomes::invocation(
                 state,
                 tcl_registry::completion_route::InvocationCompletionRoute::Unknown,
             ));
+            let incoming = boxed_source_branch(state);
+            if let Some(target) = &possible {
+                let mut alternative = boxed_source_branch(&incoming);
+                outcomes.join(&self.walk_source_target(
+                    segment,
+                    words,
+                    effective,
+                    &mut alternative,
+                    target,
+                    context,
+                ));
+            }
+            outcomes.publish(state);
             return;
         };
         let incoming = boxed_source_branch(state);
@@ -564,6 +578,66 @@ impl SourceCommandBindings {
             outcomes.join(&result);
         }
         outcomes.publish(state);
+    }
+
+    /// The builtin a handler's literal command may still reach once unknown
+    /// code has run. That code can replace a command but usually does not, so
+    /// its bodies are walked as possible ones rather than lost.
+    #[inline(never)]
+    fn possible_builtin_after_unknown_code(
+        input: SourceCommandInput<'_>,
+        state: &ModuleCommandBindings,
+        context: &SourceExecutionContext<'_>,
+    ) -> Option<SourceCommandTarget> {
+        // Without a chosen dialect no command table is stocked to begin with.
+        let baseline = &state.baseline;
+        let chosen = baseline.release.is_some()
+            || baseline
+                .dialect
+                .is_some_and(|dialect| dialect.core_point.is_some());
+        if !chosen && !state.hosted_rule_loader_world() {
+            return None;
+        }
+        let Some(crate::registry_invocation::EffectiveInvocationWord::Literal(head)) =
+            input.effective.first()
+        else {
+            return None;
+        };
+        let name = tcl_syntax::naming::normalise_qualified_name(head);
+        if state
+            .changed_command_spellings()
+            .any(|changed| tcl_syntax::naming::normalise_qualified_name(&changed) == name)
+        {
+            return None;
+        }
+        // A declaration document's blocks hold members, not commands to run.
+        let block = context
+            .registry
+            .get(&name)
+            .and_then(|spec| spec.definition_body);
+        if let (Some(block), Some(document)) = (block, context.registry.document_grammar())
+            && block.family == document.family
+        {
+            return None;
+        }
+        ModuleCommandBindings::unmodified_bindings(&name, state.baseline.semantics.binding_names())
+            .into_iter()
+            .find_map(|binding| match binding {
+                super::super::MayBinding::Target(target) => Some(SourceCommandTarget {
+                    runtime_implementation_generation: state
+                        .runtime_implementation_generation(target.token.as_ref()),
+                    command: target.command,
+                    prepended: target.prepended,
+                    original_prepended: None,
+                    logical_original_prefix: None,
+                    registry_backed: target.registry_backed,
+                    kind: target.kind,
+                    identity: target.token,
+                    implementation_generation: target.implementation_generation,
+                    implementation_allocation: target.implementation_allocation,
+                }),
+                _ => None,
+            })
     }
 
     #[inline(never)]

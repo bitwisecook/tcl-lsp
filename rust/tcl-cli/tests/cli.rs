@@ -26,6 +26,8 @@
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
+#[path = "cli/after_unknown_code.rs"]
+mod after_unknown_code;
 #[path = "cli/cr_terminated_documents.rs"]
 mod cr_terminated_documents;
 #[path = "cli/diag_findings.rs"]
@@ -54,6 +56,12 @@ mod regex_correctness;
 mod show_suppressed;
 #[path = "cli/source_transforms.rs"]
 mod source_transforms;
+#[path = "cli/taint_braced_reads.rs"]
+mod taint_braced_reads;
+#[path = "cli/taint_variables.rs"]
+mod taint_variables;
+#[path = "cli/uri_accessors.rs"]
+mod uri_accessors;
 
 /// `Command::output` through a reused `tcl` process (`tcl_cli_support::worker`):
 /// a fresh process spends seconds loading packs before it reads its argv, and

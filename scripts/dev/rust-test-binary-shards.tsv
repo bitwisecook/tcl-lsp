@@ -459,6 +459,7 @@
 5	tcl-codegen-it::it_5	test	tcl-codegen-it	it_5
 5	tcl-compile::wasm_real_link	test	tcl-compile	wasm_real_link
 5	tcl-compiler-it::differential_incremental	test	tcl-compiler-it	differential_incremental
+5	tcl-compiler-it::file_scaling	test	tcl-compiler-it	file_scaling
 5	tcl-compiler-it::it_5	test	tcl-compiler-it	it_5
 5	tcl-cshim-it	lib	tcl-cshim-it	tcl_cshim_it
 5	tcl-cshim-it::it_5	test	tcl-cshim-it	it_5

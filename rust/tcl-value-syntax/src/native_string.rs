@@ -169,6 +169,15 @@ impl NativeStringProtocol {
         }
     }
 
+    /// Whether source written under `escapes` belongs to this recipe. BIG-IP
+    /// stores strings as Tcl 8.4 does and differs only in the digits `\x`
+    /// takes, which the source decoders read from `escapes`.
+    #[must_use]
+    pub fn reads_escapes(self, escapes: EscapeSyntax) -> bool {
+        escapes == self.escape_syntax()
+            || (self == Self::C(TclVersion::V8_4) && escapes == EscapeSyntax::F5Tcl84)
+    }
+
     /// Jim's resident-empty shortcut precedes every primary-specific duplicate.
     /// Absent string storage and counted NUL bytes do not establish emptiness.
     #[must_use]

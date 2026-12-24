@@ -54,7 +54,7 @@ thread_local! {
 /// Install the compile flags `version`'s C engine applies implicitly: `\z`
 /// ([`TclVersion::regex_z_anchor`]), the 8.4/8.5 quantifier split
 /// ([`TclVersion::regex_star_is_iteration`]) and hex escapes
-/// ([`TclVersion::regex_hex_escapes_take_all_digits`]), and 9.0's empty star
+/// ([`TclVersion::regex_hex_escapes_are_bounded`]), and 9.0's empty star
 /// iteration ([`TclVersion::regex_empty_star_captures`]).
 pub(crate) fn set_runtime_release(version: TclVersion) {
     let mut bits = if version.regex_z_anchor() {
@@ -65,7 +65,7 @@ pub(crate) fn set_runtime_release(version: TclVersion) {
     if !version.regex_star_is_iteration() {
         bits |= tcl_regex::defs::REG_SPLITSTAR;
     }
-    if version.regex_hex_escapes_take_all_digits() {
+    if !version.regex_hex_escapes_are_bounded() {
         bits |= tcl_regex::defs::REG_LONGHEX;
     }
     if version.regex_empty_star_captures() {
