@@ -1,0 +1,60 @@
+=====
+if {![info exists ::reentered]} {
+set ::reentered 1
+rename ::set ::original_set
+proc ::set {name value} {puts $value; uplevel 1 [list ::original_set $name $value]}
+p
+}
+
+--- if {![info exists ::reentered]} {
+set ::reentered 1
+rename ::set ::original_set
+proc ::set {name value} {puts $value; uplevel 1 [list ::original_set $name $value]}
+p
+}
+
+('{} /tmp/claude-0/s/050535531164/scratchpad/tmpb/tmpiou850qk.tcl 5\n\n0\ntype source line 103 file stdlib.tcl cmd {stacktrace 1} proc errorInfo level 1\nstdlib.tcl\n103\n1\n1\ntype source line 99 file stdlib.tcl cmd {if {$stacktrace eq ""} {\n\n\t\tset stacktrace [info stacktrace]\n\n\t\tlappend stacktrace {*}[stacktrace 1]\n\t}} proc errorInfo level 1\nstdlib.tcl\n99\n1\n1\ntype source line 1 file {} cmd {errorInfo {invalid command name "p"}} level 2\n\n1\n2\n2\n/tmp/claude-0/s/050535531164/scratchpad/tmpb/tmpiou850qk.tcl:5: Error: \n\n\n', 1)
+('{} /tmp/claude-0/s/050535531164/scratchpad/tmpb/tmpou99hnoa.tcl 5\n\n0\ntype source line 103 file stdlib.tcl cmd {stacktrace 1} proc errorInfo level 1\nstdlib.tcl\n103\n1\n1\ntype source line 99 file stdlib.tcl cmd {if {$stacktrace eq ""} {\n\n\t\tset stacktrace [info stacktrace]\n\n\t\tlappend stacktrace {*}[stacktrace 1]\n\t}} proc errorInfo level 1\nstdlib.tcl\n99\n1\n1\ntype source line 1 file {} cmd {errorInfo {invalid command name "p"}} level 2\n\n1\n2\n2\n/tmp/claude-0/s/050535531164/scratchpad/tmpb/tmpou99hnoa.tcl:5: Error: \n\n\n', 1)
+0
+=====
+set u [clock seconds]
+puts "t=$u"
+
+--- set u [clock seconds]
+puts "t=$u"
+
+('t=1798089817\n', 0)
+('t=1798089819\n', 0)
+0
+=====
+proc p {} {set long 7; set name long; foreach $name {1 2} {}; puts $long}
+p
+--- proc p {} {set long 7; ; foreach long {1 2} {}; puts 7}
+p
+
+
+# -------------
+# optimised: 3 rewrite(s)
+# O109  Eliminate dead store
+# O100  Propagate constant into command argument
+# O102  Forward literal load of 'long' from its single reaching definition
+
+('2\n', 0)
+('7\n', 0)
+3
+=====
+proc p {} {set msg 1; set opts 2; set names {msg opts}; try {error a} on error $names {puts $msg}}
+p
+--- proc p {} {; ; set names {msg opts}; try {error a} on error $names {puts 1}}
+p
+
+
+# -------------
+# optimised: 3 rewrite(s)
+# O109  Eliminate dead store
+# O126  Remove unused variable assignment
+# O102  Forward literal load of 'msg' from its single reaching definition
+
+('a\n', 0)
+('1\n', 0)
+3

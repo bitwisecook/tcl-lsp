@@ -1,0 +1,4 @@
+24888 commands
+jimsh crashes on 1829 ['expr {Inf eq 010}', 'expr {Inf ne 010}', 'expr {Inf & 010}', 'expr {Inf | 010}', 'expr {Inf ^ 010}', 'expr {Inf && 010}', 'expr {Inf || 010}', 'expr {Inf in 010}']
+valid in Jim 17778
+unseen in output 0 folded 3296 wrong 0

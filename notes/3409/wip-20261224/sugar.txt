@@ -1,0 +1,98 @@
+proc p {n} {set total 0; for {set index 0} {$index < $n} {incr index} {set total $($total + $index)}; return $total}
+puts [p 4]
+%%
+proc p {} {set longname 3; set other 4; puts $($longname+$other)}
+p
+%%
+proc p {} {set yy 3; puts "v=$($yy+1)"}
+p
+%%
+proc helper {v} {return $($v*2)}
+proc p {} {set long 5; return $([helper $long] + 1)}
+puts [p]
+%%
+proc p {} {set long 5; return $([set long] + 1)}
+puts [p]
+%%
+proc p {} {set long 5; return $([set long 7] + 1),$long}
+puts [p]
+%%
+proc helper {} {upvar 1 long v; return $v}
+proc p {} {set long 5; return $([helper] + 1)}
+puts [p]
+%%
+proc p {} {set long 5; return $([eval {set long}] + 1)}
+puts [p]
+%%
+proc p {} {set long 5; set code {set long}; return $([eval $code] + 1)}
+puts [p]
+%%
+proc p {} {array set data {6 six}; set long 5; puts $data($($long+1))}
+p
+%%
+proc p {} {set data(kk) 5; set long 1; puts $($data(kk) + $long)}
+p
+%%
+proc p {} {set long abc; puts $("$long" eq "abc" ? "yes" : "no")}
+p
+%%
+proc p {} {set long 5; puts [string length $($long*1000)]}
+p
+%%
+proc helper {} {return 4}
+puts $([helper]*2)
+%%
+set long 5
+puts $($long+1)
+%%
+proc p {} {set long 5; return $(${long} + 1)}
+puts [p]
+%%
+proc p {} {set long 5; return $([info exists long] + 1)}
+puts [p]
+%%
+proc p {} {set long 5; return $([llength [info locals]] + [info exists long])}
+puts [p]
+%%
+proc p {} {set long 5; return $([lindex [info locals] 0] eq "long")}
+puts [p]
+%%
+proc p {} {foreach {key value} {a 1 b 2} {append out $key$($value + 1)}; return $out}
+puts [p]
+%%
+proc p {long} {
+  # comment
+  set result $( $long * 2 )
+  return $result
+}
+puts [p 3]
+%%
+proc helper_proc {a b} {return $($a-$b)}
+proc p {} {set c helper_proc; return $([$c 5 3] * 2)}
+puts [p]
+%%
+proc helper {} {return 4}
+proc p {} {set long 5; return [string length $([helper]*1000+$long)]}
+puts [p]
+%%
+proc helper {} {upvar 1 long v; return $v}
+proc p {} {set long 5; return [string length $([helper] + 1000)]}
+puts [p]
+%%
+proc helper {v} {upvar 1 $v w; return $w}
+proc p {} {set long 5; return $([helper long] + 1)}
+puts [p]
+%%
+proc p {} {set long 5; return $([foreach item {1 2} {set long $($long+$item)}; set long] + 1)}
+puts [p]
+%%
+proc p {} {set a 1; set long 5; return $($a+$long)}
+puts [p]
+%%
+proc p {} {set long 5; set text "x$($long+1)y$($long-1)z"; return $text}
+puts [p]
+%%
+puts [string length aaaaaaaaaaaaaaaaaa]
+puts $([string length aaaaaaaaaaaaaaaaaa] + [string length bb])
+puts $([string length ccc])
+puts [string length dd]

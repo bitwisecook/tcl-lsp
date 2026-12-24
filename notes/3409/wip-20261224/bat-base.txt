@@ -1,0 +1,390 @@
+=====
+set x 1
+puts $([set x 7]+1)
+puts $x
+if {$x == 7} {puts seven}
+
+--- set x 1
+puts $([set x 7]+1)
+puts 1
+if {$x == 7} {puts seven}
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'x' from its single reaching definition
+
+('8\n7\nseven\n', 0)
+('8\n1\nseven\n', 0)
+1
+=====
+set a 2; set c $($a*3); puts $c
+
+--- ; ); puts 6
+
+
+# -------------
+# optimised: 3 rewrite(s)
+# O109  Eliminate dead store
+# O109  Eliminate dead store
+# O100  Inline the constant value of 'c' proved at this read
+
+('6\n', 0)
+('', 1)
+3
+=====
+set x 1; puts [set x 7]; puts $x
+
+--- set x 1; puts [set x 7]; puts 1
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'x' from its single reaching definition
+
+('7\n7\n', 0)
+('7\n1\n', 0)
+1
+=====
+set n 1; puts [incr n]; puts $n
+
+--- set n 1; puts [incr n]; puts 1
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'n' from its single reaching definition
+
+('2\n2\n', 0)
+('2\n1\n', 0)
+1
+=====
+set s a; puts [append s b]; puts $s
+
+--- set s a; puts [append s b]; puts a
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 's' from its single reaching definition
+
+('ab\nab\n', 0)
+('ab\na\n', 0)
+1
+=====
+set l a; puts [lappend l b]; puts $l
+
+--- set l a; puts [lappend l b]; puts a
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'l' from its single reaching definition
+
+('a b\na b\n', 0)
+('a b\na\n', 0)
+1
+=====
+set l {1 2 3}; puts [lset l 0 9]; puts $l
+
+--- set l {1 2 3}; puts [lset l 0 9]; puts {1 2 3}
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O100  Propagate constant into command argument
+
+('9 2 3\n9 2 3\n', 0)
+('9 2 3\n1 2 3\n', 0)
+1
+=====
+set a 0; puts [scan 42 %d a]; puts $a
+
+--- set a 0; puts [scan 42 %d a]; puts 0
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'a' from its single reaching definition
+
+('1\n42\n', 0)
+('1\n0\n', 0)
+1
+=====
+set c 5; puts [catch {set c 6}]; puts $c
+
+--- set c 5; puts [catch {set c 6}]; puts 5
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'c' from its single reaching definition
+
+('0\n6\n', 0)
+('0\n5\n', 0)
+1
+=====
+set a 1; set b 2; lassign {8 9} a b; puts "$a $b"
+
+--- set a 1; set b 2; lassign {8 9} a b; puts "1 2"
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O100  Inline constant into string interpolation
+
+('8 9\n', 0)
+('1 2\n', 0)
+1
+=====
+set d {a 1}; puts [dict set d b 2]; puts $d
+
+--- set d {a 1}; puts [dict set d b 2]; puts {a 1}
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O100  Propagate constant into command argument
+
+('a 1 b 2\na 1 b 2\n', 0)
+('a 1 b 2\na 1\n', 0)
+1
+=====
+set x 5; puts [string length [set x abc]]; puts $x
+
+--- set x 5; puts [string length [set x abc]]; puts 5
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'x' from its single reaching definition
+
+('3\nabc\n', 0)
+('3\n5\n', 0)
+1
+=====
+set g 3
+namespace eval n {puts $::g}
+set g 4
+puts $g
+
+--- namespace eval n {puts $::g}
+set g 4
+puts 4
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O109  Eliminate dead store
+# O102  Forward literal load of 'g' from its single reaching definition
+
+('3\n4\n', 0)
+('', 1)
+2
+=====
+set l 8; foreach l {} {return 1}; puts $l
+--- ; foreach l {} {return 1}; puts $l
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O109  Eliminate dead store
+
+('8\n', 0)
+('', 1)
+1
+=====
+set N abc; regsub b $N X N; puts $N
+--- set N abc; regsub b abc X N; puts abc
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O102  Forward literal load of 'N' from its single reaching definition
+# O102  Forward literal load of 'N' from its single reaching definition
+
+('aXc\n', 0)
+('abc\n', 0)
+2
+=====
+set N abc; regsub -all {b} ${N} X N; puts $N
+--- set N abc; regsub -all {b} abc X N; puts abc
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O102  Forward literal load of 'N' from its single reaching definition
+# O102  Forward literal load of 'N' from its single reaching definition
+
+('aXc\n', 0)
+('abc\n', 0)
+2
+=====
+set N abc; regsub b [string toupper $N] X N; puts $N
+--- set N abc; regsub b [string toupper $N] X N; puts abc
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'N' from its single reaching definition
+
+('ABC\n', 0)
+('abc\n', 0)
+1
+=====
+set N abc; regsub b $N X N; regsub c $N Y N; puts $N
+--- set N abc; regsub b abc X N; regsub c abc Y N; puts abc
+
+
+# -------------
+# optimised: 3 rewrite(s)
+# O102  Forward literal load of 'N' from its single reaching definition
+# O102  Forward literal load of 'N' from its single reaching definition
+# O102  Forward literal load of 'N' from its single reaching definition
+
+('aXY\n', 0)
+('abc\n', 0)
+3
+=====
+set N abc; regsub b [set N xbx]$N Y N; puts $N
+--- set N abc; regsub b [set N xbx]$N Y N; puts abc
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'N' from its single reaching definition
+
+('xYxxbx\n', 0)
+('abc\n', 0)
+1
+=====
+set x 1
+puts [unset x]
+puts $x
+
+--- set x 1
+puts [unset x]
+puts 1
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'x' from its single reaching definition
+
+('\n', 1)
+('\n1\n', 0)
+1
+=====
+set i 0
+set a([incr i]) 5
+puts $i
+
+--- set i 0
+set a([incr i]) 5
+puts 0
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'i' from its single reaching definition
+
+('1\n', 0)
+('0\n', 0)
+1
+=====
+if {![info exists ::reentered]} {
+set ::reentered 1
+rename ::set ::original_set
+proc ::set {name value} {puts $value; uplevel 1 [list ::original_set $name $value]}
+p
+}
+
+--- if {![info exists ::reentered]} {
+set ::reentered 1
+rename ::set ::original_set
+proc ::set {name value} {puts $value; uplevel 1 [list ::original_set $name $value]}
+p
+}
+
+('{} /tmp/claude-0/s/050535531164/scratchpad/tmpb/tmpetg7mjlm.tcl 5\n\n0\ntype source line 103 file stdlib.tcl cmd {stacktrace 1} proc errorInfo level 1\nstdlib.tcl\n103\n1\n1\ntype source line 99 file stdlib.tcl cmd {if {$stacktrace eq ""} {\n\n\t\tset stacktrace [info stacktrace]\n\n\t\tlappend stacktrace {*}[stacktrace 1]\n\t}} proc errorInfo level 1\nstdlib.tcl\n99\n1\n1\ntype source line 1 file {} cmd {errorInfo {invalid command name "p"}} level 2\n\n1\n2\n2\n/tmp/claude-0/s/050535531164/scratchpad/tmpb/tmpetg7mjlm.tcl:5: Error: \n\n\n', 1)
+('{} /tmp/claude-0/s/050535531164/scratchpad/tmpb/tmprwuer7x8.tcl 5\n\n0\ntype source line 103 file stdlib.tcl cmd {stacktrace 1} proc errorInfo level 1\nstdlib.tcl\n103\n1\n1\ntype source line 99 file stdlib.tcl cmd {if {$stacktrace eq ""} {\n\n\t\tset stacktrace [info stacktrace]\n\n\t\tlappend stacktrace {*}[stacktrace 1]\n\t}} proc errorInfo level 1\nstdlib.tcl\n99\n1\n1\ntype source line 1 file {} cmd {errorInfo {invalid command name "p"}} level 2\n\n1\n2\n2\n/tmp/claude-0/s/050535531164/scratchpad/tmpb/tmprwuer7x8.tcl:5: Error: \n\n\n', 1)
+0
+=====
+set x 1
+set c [catch {incr x} m]
+puts "$c|$m"
+puts $x
+
+--- set x 1
+set c [catch {incr x} m]
+puts "$c|$m"
+puts 1
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'x' from its single reaching definition
+
+('0|2\n2\n', 0)
+('0|2\n1\n', 0)
+1
+=====
+set x 1
+puts [expr {$x + [incr x] + $x}]
+puts $x
+
+--- set x 1
+puts [expr {$x + [incr x] + $x}]
+puts 1
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'x' from its single reaching definition
+
+('5\n2\n', 0)
+('5\n1\n', 0)
+1
+=====
+set x 1
+puts [expr {$x + [set x 10] + $x}]
+puts $x
+
+--- set x 1
+puts [expr {$x + [set x 10] + $x}]
+puts 1
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'x' from its single reaching definition
+
+('21\n10\n', 0)
+('21\n1\n', 0)
+1
+=====
+set u [clock seconds]
+puts "t=$u"
+
+--- set u [clock seconds]
+puts "t=$u"
+
+('t=1798080740\n', 0)
+('t=1798080741\n', 0)
+0
+=====
+set x 1
+puts $([set x 7]+1)
+puts $x
+--- set x 1
+puts $([set x 7]+1)
+puts 1
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'x' from its single reaching definition
+
+('8\n7\n', 0)
+('8\n1\n', 0)
+1

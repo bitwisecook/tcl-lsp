@@ -1,0 +1,63 @@
+set x 1; puts [set x 7]; puts $x
+%%
+set n 1; puts [incr n]; puts $n
+%%
+set s a; puts [append s b]; puts $s
+%%
+set l a; puts [lappend l b]; puts $l
+%%
+set l {1 2 3}; puts [lset l 0 9]; puts $l
+%%
+set a 0; if {[regexp {(\d+)} x42 -> a]} {puts hit}; puts $a
+%%
+set a 0; puts [scan 42 %d a]; puts $a
+%%
+set c 5; puts [catch {set c 6}]; puts $c
+%%
+set x 1; set y [expr {[incr x] + 1}]; puts "$x $y"
+%%
+set x 1; if {[incr x] > 1} {puts big}; puts $x
+%%
+set x 1; while {[incr x] < 5} {}; puts $x
+%%
+proc p {} {set x 1; puts [set x 7]; puts $x}; p
+%%
+proc p {} {set x 1; puts [incr x]; return $x}; puts [p]
+%%
+proc p {} {set x 1; set y [incr x]; return "$x$y"}; puts [p]
+%%
+proc p {} {set l {}; foreach i {1 2 3} {puts [lappend l $i]}; return $l}; puts [p]
+%%
+proc p {} {set x 1; if {[info exists x]} {return yes}; return no}; puts [p]
+%%
+proc p {} {set x 1; puts [catch {unset x}]; return [info exists x]}; puts [p]
+%%
+set x 1; puts [catch {unset x}]; puts [info exists x]
+%%
+set x 1; append x 2; puts $x
+%%
+set x 1; lappend x 2; puts $x
+%%
+set a 1; set b 2; lassign {8 9} a b; puts "$a $b"
+%%
+proc h {n} {upvar 1 $n v; incr v}; proc p {} {set x 1; h x; return $x}; puts [p]
+%%
+proc h {n} {upvar 1 $n v; incr v}; set x 1; puts [h x]; puts $x
+%%
+proc p {} {set x 1; eval {incr x}; return $x}; puts [p]
+%%
+set x 1; eval {incr x}; puts $x
+%%
+set d {a 1}; puts [dict set d b 2]; puts $d
+%%
+set k 1; dict for {k v} {a 1 b 2} {puts $k}; puts $k
+%%
+set x 5; puts [string length [set x abc]]; puts $x
+%%
+set x 5; foreach x {1 2} {puts $x}; puts $x
+%%
+set x 1; uplevel #0 {set x 4}; puts $x
+%%
+proc p {} {global g; set g 5}; set g 1; p; puts $g
+%%
+proc p {} {global g; set g 5}; set g 1; puts [p]; puts $g
