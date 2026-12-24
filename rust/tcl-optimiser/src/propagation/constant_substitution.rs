@@ -19,13 +19,15 @@
 //! O100: substituting SCCP-proved constants into `expr` assignments, bare `$var` words and interpolated strings.
 
 use super::super::helpers::expr_simplify::NumericCtx;
+use super::super::helpers::literals::{quoted_interpolation_text, quoted_splice_is_inert};
 use super::super::helpers::spans::{
-    original_quoted_word_rewrite_span, original_statement_rewrite_span,
+    original_quoted_word_rewrite_span, original_statement_rewrite_span, variable_word_span,
 };
 use super::super::{Optimisation, PassContext};
 use super::command_substitution_folds::{
     is_whole_word_cmd_subst, visit_string_interpolation_cmd_subs,
 };
+use super::increment_dispatch::{script_edit_keeps_increments, word_edit_keeps_increment};
 use super::{StatementSource, is_value_safe_bare_word, render_propagation_word};
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_core_types::DiagCode;
@@ -182,12 +184,12 @@ pub(super) fn visit_call_tokens(
             && let Some(tcl_source::words::WordExpr::Variable { spelling, .. }) =
                 tokens.words().get(i)
         {
-            visit_simple_var_word(ctx, *span, spelling, constants, cu.ir_module.lexer_config);
+            visit_simple_var_word(ctx, (tokens, i), *span, spelling, constants);
         }
         // `"..."` interpolation substitution — works on both
         // single-token (quoted strings) and composite (mixed
         // text + var) words.
-        visit_string_interpolation(ctx, *span, text, constants, cu.ir_module.lexer_config);
+        visit_string_interpolation(ctx, (tokens, i), *span, text, constants);
         // Fold a pure-builtin `[cmd …]` substitution
         // embedded *inside* an interpolation string.
         visit_string_interpolation_cmd_subs(ctx, cu, tokens, *span, text, constants);
@@ -196,20 +198,27 @@ pub(super) fn visit_call_tokens(
 
 fn visit_simple_var_word(
     ctx: &mut PassContext<'_>,
+    (tokens, index): (&CommandTokens, usize),
     span: tcl_lexer::Span,
     text: &str,
     constants: &std::collections::HashMap<String, String>,
-    config: tcl_lexer::LexerConfig,
 ) {
+    let config = ctx.lexer_config();
     let Some(name) = whole_scalar_variable_reference_name(text, config) else {
         return;
     };
     let Some(value) = constants.get(name) else {
         return;
     };
+    if !word_edit_keeps_increment(ctx, tokens, index, value) {
+        return;
+    }
     // Re-render a metacharacter-bearing constant as a
     // single self-contained word instead of bailing.
     let Some(word) = render_propagation_word(value, config) else {
+        return;
+    };
+    let Some(span) = variable_word_span(ctx.source, span) else {
         return;
     };
     ctx.report(Optimisation::new(
@@ -233,11 +242,12 @@ fn visit_simple_var_word(
 /// with the fully-substituted string text.
 pub(super) fn visit_string_interpolation(
     ctx: &mut PassContext<'_>,
+    (tokens, index): (&CommandTokens, usize),
     span: tcl_lexer::Span,
     text: &str,
     constants: &std::collections::HashMap<String, String>,
-    config: tcl_lexer::LexerConfig,
 ) {
+    let config = ctx.lexer_config();
     // The lexer's argv_text strips outer `"…"` delimiters, so
     // we accept either form. Skip strings whose content is a
     // single bare `$var` — that path is already covered by
@@ -260,7 +270,12 @@ pub(super) fn visit_string_interpolation(
     if is_whole_word_cmd_subst(inside) {
         return;
     }
-    let Some(rewritten) = substitute_dollar_refs(inside, constants, config.nested()) else {
+    let keeps_increments = |before: &str, after: &str| {
+        script_edit_keeps_increments(ctx, config.nested(), before, after)
+    };
+    let Some(rewritten) =
+        substitute_dollar_refs(inside, constants, config.nested(), &keeps_increments)
+    else {
         return;
     };
     if rewritten == inside {
@@ -281,11 +296,14 @@ pub(super) fn visit_string_interpolation(
             else {
                 return;
             };
-            match substitute_dollar_refs(&written, constants, config.nested()) {
+            match substitute_dollar_refs(&written, constants, config.nested(), &keeps_increments) {
                 Some(rewritten) if rewritten != written => (rewrite_span, rewritten),
                 _ => return,
             }
         };
+    if !word_edit_keeps_increment(ctx, tokens, index, &rewritten) {
+        return;
+    }
     ctx.report(Optimisation::new(
         DiagCode::O100,
         "Inline constant into string interpolation",
@@ -308,14 +326,22 @@ pub(super) fn visit_string_interpolation(
 /// (`"q:[list "foo {$x}"]"`) is literal text and its `$x` is substituted.
 /// Unchanged text is copied as `&str` slices, so a multi-byte character keeps
 /// its bytes (#2251).
+///
+/// A command substitution whose script `admits_script` refuses, given it
+/// before and after, is left as written.
 pub(super) fn substitute_dollar_refs(
     text: &str,
     constants: &std::collections::HashMap<String, String>,
     config: tcl_lexer::LexerConfig,
+    admits_script: &dyn Fn(&str, &str) -> bool,
 ) -> Option<String> {
     let word = format!("\"{text}\"");
     let mut refs = Vec::new();
-    collect_var_refs(&word, config, 0, 0, &mut refs)?;
+    let admits = |script: &str, base: usize, refs: &[VarRef]| {
+        splice_values(script, base, refs, constants)
+            .is_none_or(|rewritten| admits_script(script, &rewritten))
+    };
+    collect_var_refs(&word, config, (0, 0), &admits, &mut refs)?;
     refs.sort_unstable_by_key(|r| r.start);
     let mut out = String::with_capacity(text.len());
     let mut copied = 0;
@@ -323,9 +349,7 @@ pub(super) fn substitute_dollar_refs(
         // Offsets are into `word`, one past `text`'s.
         let (start, end) = (r.start - 1, r.end - 1);
         let value = constants.get(&r.name)?;
-        if value.contains(['$', '[', '\\', '"']) {
-            return None;
-        }
+        let value = &quoted_interpolation_text(value, config)?;
         // Inside a `[…]` command substitution the value becomes a command
         // word, so it must be a single self-contained word — a value with
         // whitespace (a list literal like `tran 1n 100n uic`) would split
@@ -335,6 +359,9 @@ pub(super) fn substitute_dollar_refs(
             return None;
         }
         out.push_str(text.get(copied..start)?);
+        if !quoted_splice_is_inert(&out, value, text.get(end..)?, &[config.escapes]) {
+            return None;
+        }
         out.push_str(value);
         copied = end;
     }
@@ -352,16 +379,38 @@ struct VarRef {
     cmd_depth: u32,
 }
 
+/// `script`, which starts at `base` in the lexed word, with each of `refs`
+/// replaced by its value. `None` when one has no known value.
+fn splice_values(
+    script: &str,
+    base: usize,
+    refs: &[VarRef],
+    constants: &std::collections::HashMap<String, String>,
+) -> Option<String> {
+    let mut refs: Vec<_> = refs.iter().collect();
+    refs.sort_unstable_by_key(|r| r.start);
+    let mut out = String::with_capacity(script.len());
+    let mut copied = 0;
+    for r in refs {
+        out.push_str(script.get(copied..r.start - base)?);
+        out.push_str(constants.get(&r.name)?);
+        copied = r.end - base;
+    }
+    out.push_str(script.get(copied..)?);
+    Some(out)
+}
+
 /// Collect the `Var` tokens of `src` (a script or a quoted word, lexed under
 /// `config`) at offset `base` into `out`, recursing into each command
-/// substitution's script. A braced word is a `Str` token and holds none.
+/// substitution's script and dropping what it holds when `admits` refuses the
+/// script with those references replaced. A braced word is a `Str` token and holds none.
 /// `None` when the text does not lex or holds a substitution this rewrite
 /// cannot map (Jim's `$(…)`).
 fn collect_var_refs(
     src: &str,
     config: tcl_lexer::LexerConfig,
-    base: usize,
-    cmd_depth: u32,
+    (base, cmd_depth): (usize, u32),
+    admits: &dyn Fn(&str, usize, &[VarRef]) -> bool,
     out: &mut Vec<VarRef>,
 ) -> Option<()> {
     use tcl_lexer::TokenType;
@@ -399,13 +448,18 @@ fn collect_var_refs(
             }
             TokenType::Cmd => {
                 let inner = start + usize::from(tok.content_offset);
+                let script = sm.token_text(tok);
+                let first = out.len();
                 collect_var_refs(
-                    sm.token_text(tok),
+                    script,
                     config.nested(),
-                    base + inner,
-                    cmd_depth + 1,
+                    (base + inner, cmd_depth + 1),
+                    admits,
                     out,
                 )?;
+                if out.len() > first && !admits(script, base + inner, &out[first..]) {
+                    out.truncate(first);
+                }
             }
             TokenType::ExprSugar => return None,
             _ => {}

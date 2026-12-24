@@ -26,6 +26,7 @@
 //! [`Diagnostic`]s; the analyser issues them with its own.
 
 pub use crate::analyser::OriginalDiagnosticInvocation;
+pub use crate::analyser::host_pattern_diagnostics;
 use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -90,6 +91,7 @@ pub trait UnitRule: Send + Sync {
         &self,
         _unit: &CompilationUnit,
         _registry: FactView<'_>,
+        _source: &UnitSource<'_>,
         _reported: &dyn Fn(DiagCode) -> bool,
     ) -> Vec<Revision> {
         Vec::new()
@@ -106,6 +108,11 @@ pub trait SiteRule: Send + Sync {
     /// Report advice on one literal regular expression that the source matches
     /// with.
     fn check_pattern(&self, _pattern: &PatternSite<'_>, _out: &mut Vec<Diagnostic>) {}
+
+    /// Optional advice on one math function call in a braced expression.
+    fn check_math_function(&self, _call: &MathFunctionCall<'_>) -> Option<Diagnostic> {
+        None
+    }
 
     /// Optional advice for a direct, known source-procedure call.
     fn check_procedure_call(&self, _call: &ProcedureCall<'_>) -> Option<Diagnostic> {
@@ -134,6 +141,20 @@ pub trait SiteRule: Send + Sync {
     fn suppresses_in_bodies(&self, _site: &SiteContext<'_>) -> bool {
         false
     }
+}
+
+/// A math function call in a braced expression.
+pub struct MathFunctionCall<'a> {
+    /// The function's name as written.
+    pub name: &'a str,
+    /// The name's source.
+    pub span: tcl_lexer::Span,
+    /// The enclosing host event, when the call is inside a handler.
+    pub event: Option<&'a str>,
+    /// Target release overrides.
+    pub library_versions: &'a tcl_dialect::LibraryVersionOverrides,
+    /// The BIG-IP module that owns the iRule, when the caller knows it.
+    pub irule_module: Option<tcl_registry::f5::IruleModule>,
 }
 
 /// A literal regular expression, parsed as the document's release reads it.
@@ -226,6 +247,8 @@ pub struct SiteContext<'a> {
     pub profile: &'static tcl_dialect::DialectProfile,
     /// Target release overrides.
     pub library_versions: &'a tcl_dialect::LibraryVersionOverrides,
+    /// The BIG-IP module that owns the iRule, when the caller knows it.
+    pub irule_module: Option<tcl_registry::f5::IruleModule>,
     pub(crate) original: Option<&'a OriginalDiagnosticInvocation>,
     pub(crate) memo: &'a RefCell<SiteMemo>,
 }
@@ -262,6 +285,10 @@ pub struct UnitSource<'a> {
     pub generation: &'a tcl_registry::model::ContextRegistry,
     /// The configured diagnostic suppressions.
     pub disabled: &'a std::collections::HashSet<String>,
+    /// Target release overrides.
+    pub library_versions: &'a tcl_dialect::LibraryVersionOverrides,
+    /// The BIG-IP module that owns the iRule, when the caller knows it.
+    pub irule_module: Option<tcl_registry::f5::IruleModule>,
     /// The original source word of an assignment target.
     pub assigned_name_span: &'a dyn Fn(tcl_lexer::Span) -> Option<tcl_lexer::Span>,
 }
@@ -331,6 +358,19 @@ impl RuleSet {
         out
     }
 
+    /// The advice of every site rule that applies under `environment`.
+    pub(crate) fn check_math_function(
+        &self,
+        environment: &ResolvedAnalysisInput,
+        call: &MathFunctionCall<'_>,
+    ) -> Vec<Diagnostic> {
+        self.site
+            .iter()
+            .filter(|rule| rule.applies(environment))
+            .filter_map(|rule| rule.check_math_function(call))
+            .collect()
+    }
+
     /// The diagnostics of every site rule that applies under `environment`.
     #[must_use]
     pub fn check_site(
@@ -379,12 +419,13 @@ impl RuleSet {
         environment: &ResolvedAnalysisInput,
         unit: &CompilationUnit,
         registry: FactView<'_>,
+        source: &UnitSource<'_>,
         reported: &dyn Fn(DiagCode) -> bool,
     ) -> Vec<Revision> {
         self.unit
             .iter()
             .filter(|rule| rule.applies(environment))
-            .flat_map(|rule| rule.revisions(unit, registry, reported))
+            .flat_map(|rule| rule.revisions(unit, registry, source, reported))
             .collect()
     }
 }

@@ -523,6 +523,36 @@ pub(in super::super) fn parse_oo_define_inline_in(
     }
     analyser
         .retain_original_inline_member_metadata(grammar, args, arg_tokens, class_def, scope_path);
+    // `oo::define C self { … }` declares what its block writes.
+    if let Some(members) = expand_wrapper_block_members(
+        &analyser.source,
+        grammar,
+        args,
+        arg_tokens,
+        analyser.file_lexer_config(),
+    ) {
+        for (texts, argv) in &members {
+            apply_inline_member(
+                analyser, grammar, texts, argv, class_def, dialect, scope_path,
+            );
+        }
+        return;
+    }
+    apply_inline_member(
+        analyser, grammar, args, arg_tokens, class_def, dialect, scope_path,
+    );
+}
+
+/// Record the member one inline `oo::define` or `oo::objdefine` call writes.
+fn apply_inline_member(
+    analyser: &mut Analyser,
+    grammar: &DefinitionBodyGrammar,
+    args: &[String],
+    arg_tokens: &[Token],
+    class_def: &mut ClassDef,
+    dialect: Option<SurfaceQuery<'_>>,
+    scope_path: &[usize],
+) {
     if let Some(member) = args.first().and_then(|subcmd| grammar.member(subcmd)) {
         let parameter_indices = analyser.member_formal_parameter_indices(
             grammar,

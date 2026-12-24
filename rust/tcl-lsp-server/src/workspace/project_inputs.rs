@@ -18,7 +18,7 @@
 
 //! Workspace-derived inputs of every project file: call-site evidence, declared commands, source modules and subclass methods.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use tcl_lsp_session::db_state::sync_evaluator_epoch;
@@ -386,10 +386,27 @@ pub(super) async fn sync_workspace_source_modules(handles: &EvidenceHandles) -> 
     let classes_by_uri = {
         let index = handles.workspace_index.read().await;
         let mut classes_by_uri: HashMap<String, Vec<String>> = HashMap::new();
-        for class in index.live_classes() {
+        // A file that only extends a class does not provide it.
+        for class in index.live_classes().filter(|class| !class.via_define) {
             classes_by_uri.entry(class.uri.clone()).or_default().push(
                 tcl_registry::rooted_command_descriptor_label(&class.qualified_name),
             );
+        }
+        // A procedure hides a class of the same simple name from the calls in
+        // its namespace, so its file is offered for that name too.
+        let class_names: HashSet<String> = index
+            .live_classes()
+            .map(|class| tcl_syntax::naming::key_tail(&class.qualified_name).to_owned())
+            .collect();
+        for procedure in index.live_procs().filter(|procedure| {
+            class_names.contains(tcl_syntax::naming::key_tail(&procedure.qualified_name))
+        }) {
+            classes_by_uri
+                .entry(procedure.uri.clone())
+                .or_default()
+                .push(tcl_registry::rooted_command_descriptor_label(
+                    &procedure.qualified_name,
+                ));
         }
         classes_by_uri
     };

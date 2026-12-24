@@ -58,6 +58,8 @@ struct ConsumerScan {
     /// Class names valid as a bare classmethod-dispatch head; empty for an
     /// instance method.  See [`Backend::classmethod_dispatch_names`].
     classmethod_cmd_names: Vec<String>,
+    /// The commands the workspace's files create.
+    commands: std::sync::Arc<tcl_ide_names::receiver_identity::WorkspaceCommands>,
 }
 
 /// The document-local inputs [`family_spans_in_document`] scans one document

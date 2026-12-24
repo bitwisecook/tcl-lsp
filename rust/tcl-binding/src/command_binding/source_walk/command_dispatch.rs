@@ -99,6 +99,10 @@ pub(super) fn retain_source_native_result(
     outcomes.retain_native_result(incoming, target, arguments, *context);
 }
 
+/// How deep bodies are followed by the builtins they name after unknown code.
+/// A loop walks its body more than once, so each level multiplies the work.
+const MAX_POSSIBLE_BUILTIN_DEPTH: usize = 8;
+
 impl SourceCommandBindings {
     #[inline(never)]
     pub(super) fn prepare_selected_source_command(
@@ -487,24 +491,7 @@ impl SourceCommandBindings {
         let Some(binding) =
             Self::prepare_original_source_binding(words, segment.span.start(), state, context)
         else {
-            let possible = Self::possible_builtin_after_unknown_code(input, state, context);
-            state.mark_opaque_binding_mutation();
-            outcomes.join(&SourceOutcomes::invocation(
-                state,
-                tcl_registry::completion_route::InvocationCompletionRoute::Unknown,
-            ));
-            let incoming = boxed_source_branch(state);
-            if let Some(target) = &possible {
-                let mut alternative = boxed_source_branch(&incoming);
-                outcomes.join(&self.walk_source_target(
-                    segment,
-                    words,
-                    effective,
-                    &mut alternative,
-                    target,
-                    context,
-                ));
-            }
+            self.walk_unresolved_command(input, state, context, outcomes);
             outcomes.publish(state);
             return;
         };
@@ -580,6 +567,40 @@ impl SourceCommandBindings {
         outcomes.publish(state);
     }
 
+    /// A command whose binding is unknown: it may do anything, and may also be
+    /// the builtin it names.
+    #[inline(never)]
+    fn walk_unresolved_command(
+        &mut self,
+        input: SourceCommandInput<'_>,
+        state: &mut ModuleCommandBindings,
+        context: &SourceExecutionContext<'_>,
+        outcomes: &mut SourceOutcomes,
+    ) {
+        let possible = (self.possible_builtin_depth < MAX_POSSIBLE_BUILTIN_DEPTH)
+            .then(|| Self::possible_builtin_after_unknown_code(input, state, context))
+            .flatten();
+        state.mark_opaque_binding_mutation();
+        outcomes.join(&SourceOutcomes::invocation(
+            state,
+            tcl_registry::completion_route::InvocationCompletionRoute::Unknown,
+        ));
+        let Some(target) = possible else {
+            return;
+        };
+        let mut alternative = boxed_source_branch(state);
+        self.possible_builtin_depth += 1;
+        outcomes.join(&self.walk_source_target(
+            input.segment,
+            input.words,
+            input.effective,
+            &mut alternative,
+            &target,
+            context,
+        ));
+        self.possible_builtin_depth -= 1;
+    }
+
     /// The builtin a handler's literal command may still reach once unknown
     /// code has run. That code can replace a command but usually does not, so
     /// its bodies are walked as possible ones rather than lost.
@@ -610,6 +631,19 @@ impl SourceCommandBindings {
         {
             return None;
         }
+        // Following any other command, such as a loop's `trace add`, finds no
+        // body and adds a state to follow at every later command.
+        let words: Vec<&str> = input.effective[1..]
+            .iter()
+            .map(|word| match word {
+                crate::registry_invocation::EffectiveInvocationWord::Literal(text) => text,
+                _ => "$",
+            })
+            .collect();
+        context
+            .registry
+            .arg_indices_for_role(&name, &words, tcl_registry::ArgRole::Body)
+            .first()?;
         // A declaration document's blocks hold members, not commands to run.
         let block = context
             .registry

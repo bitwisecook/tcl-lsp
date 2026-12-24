@@ -94,6 +94,8 @@ mod issue1367_template_method_self_dispatch;
 #[path = "e2e/issue1556_diagnostics_exclude.rs"]
 mod issue1556_diagnostics_exclude;
 
+#[path = "e2e/ended_commands.rs"]
+mod ended_commands;
 /// Issues #1331 / #1332 — cross-file command resolution in the diagnostics
 /// path, and the facts a `source`d file contributes.
 #[path = "e2e/issue1331_crossfile_diagnostics.rs"]
@@ -110,6 +112,14 @@ mod issue1707_ilx_methods;
 mod issue2021_exit_watchdog;
 #[path = "e2e/issue2021_workspace_scan_cap.rs"]
 mod issue2021_workspace_scan_cap;
+#[path = "e2e/issue2589_callback_builders.rs"]
+mod issue2589_callback_builders;
+#[path = "e2e/issue2597_object_methods.rs"]
+mod issue2597_object_methods;
+#[path = "e2e/issue2602_my_completion.rs"]
+mod issue2602_my_completion;
+#[path = "e2e/issue2728_braced_expressions.rs"]
+mod issue2728_braced_expressions;
 #[path = "e2e/issue2992_ensembles.rs"]
 mod issue2992_ensembles;
 #[path = "e2e/issue3109_import_lifetime.rs"]

@@ -130,7 +130,7 @@ This index lists every per-code KCS page.
 - [W313 — destructive file variable path](kcs-diagnostic-w313-destructive-file-variable-path.md)
 - [W314 — no absolute name](kcs-diagnostic-w314-no-absolute-name.md)
 - [W315 — class definition cannot run](kcs-diagnostic-w315-class-definition-cannot-run.md)
-- [W316 — address regex syntax](kcs-diagnostic-w316-network-regex-syntax.md)
+- [W316 — address and hostname regex syntax](kcs-diagnostic-w316-network-regex-syntax.md)
 - [W317 — unavailable replacement capture](kcs-diagnostic-w317-regsub-capture.md)
 - [W318 — contradictory regex assertion](kcs-diagnostic-w318-regex-assertion.md)
 - [W319 — empty regex alternative](kcs-diagnostic-w319-empty-regex-alternative.md)

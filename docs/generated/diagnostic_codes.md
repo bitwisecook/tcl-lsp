@@ -85,7 +85,7 @@
 | W308 | warning | Unknown TclOO method — the method is not defined on the receiver's statically-known class or any of its superclasses. | ✓ |
 | W314 | warning | Definition has no absolute (fully-qualified) name — an all-colon name or namespace segment (e.g. a proc or namespace named `:`) is reachable only by relative lookup. | ✓ |
 | W315 | warning | Class or object definition cannot run — a `deletemethod`/`renamemethod` names a member that does not exist on the side it is scoped to (for `oo::objdefine`, on the object's own table), or renames onto a name already taken, which aborts the whole definition. | ✓ |
-| W316 | warning | Wildcard separator or bracket expression in an address regex. | ✓ |
+| W316 | warning | Wildcard separator or bracket expression in an address or hostname regex. | ✓ |
 | W317 | warning | Regular-expression replacement refers to a capture group that does not exist or can never participate. | ✓ |
 | W318 | warning | A regular-expression assertion cannot hold in its branch. | ✓ |
 | W320 | warning | Every subject matched by this switch regex arm is matched by an earlier arm. | ✓ |

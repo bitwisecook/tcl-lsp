@@ -478,9 +478,10 @@ fn the_increment_route_reads_numerals_under_the_target_release() {
         increment_result(evaluate_increment(cell, None, exact(1), Some(" 5"))),
         Ok(built_int(6))
     );
-    // Past the wide boundary 8.5 onward widens; 8.4 prints a value the
-    // model does not compute; a profile naming no release cannot say.
-    for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+    // Past the wide boundary 8.5 and 8.6 widen. 8.4 and the inline `incr`
+    // of 9.x can store another value (#2933), and a profile naming no
+    // release cannot say.
+    for dialect in ["tcl8.5", "tcl8.6"] {
         let value = increment_result(evaluate_increment(
             cell,
             Some(dialect),
@@ -491,15 +492,18 @@ fn the_increment_route_reads_numerals_under_the_target_release() {
         assert_eq!(value.bytes, b"9223372036854775808", "{dialect}");
         assert_eq!(value.numeric, None, "{dialect}");
     }
-    assert_eq!(
-        increment_result(evaluate_increment(
-            cell,
-            Some("tcl8.4"),
-            exact(i64::MAX),
-            None
-        )),
-        Err(DeclineReason::WrongRepresentation)
-    );
+    for dialect in ["tcl8.4", "tcl9.0", "tcl9.1"] {
+        assert_eq!(
+            increment_result(evaluate_increment(
+                cell,
+                Some(dialect),
+                exact(i64::MAX),
+                None
+            )),
+            Err(DeclineReason::Unsupported),
+            "{dialect}"
+        );
+    }
     assert_eq!(
         increment_result(evaluate_increment(cell, None, exact(i64::MAX), None)),
         Err(DeclineReason::ReleaseAmbiguous(Axis::IntTower))

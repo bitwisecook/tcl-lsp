@@ -1077,6 +1077,8 @@ pub struct SourceCommandBindings {
     declaration_preview_depth: usize,
     /// Depth of walks over bodies the source walk proves never entered.
     unreached_walk_depth: usize,
+    /// How many commands being walked are only possibly the builtin they name.
+    possible_builtin_depth: usize,
     /// Survey-scoped Logical conditional source control. Only
     /// `analyse_package_index_survey` sets it; see
     /// `package_target_survey` for its exact admission.

@@ -357,7 +357,9 @@ impl<'a> LatticeDriver<'a> {
             Some(crate::procedure_summaries::CallTransfer::Never) => {
                 return Some(self.never_completes(&defs));
             }
-            _ if defs.is_empty() => return None,
+            // A call that defines nothing is re-run only to decide whether
+            // it completes, which only a run reading the exits asks.
+            _ if defs.is_empty() && !self.reads_exits => return None,
             Some(crate::procedure_summaries::CallTransfer::Places(places)) => places,
             None => {
                 self.record_undecided();
@@ -385,7 +387,7 @@ impl<'a> LatticeDriver<'a> {
         };
         match after.as_deref() {
             Some(after) if !after.completes => return Some(self.never_completes(&defs)),
-            Some(after) if after.decided => {}
+            Some(after) if after.decided => self.record_completed_normally(),
             _ if self.level != crate::sccp::ModuleLevel::Outcomes => self.record_undecided(),
             _ => {}
         }
@@ -394,6 +396,75 @@ impl<'a> LatticeDriver<'a> {
             (&places, &outer),
             after.as_deref(),
         )))
+    }
+
+    /// Whether `stmt_ssa` links locals to variables of its caller's or the
+    /// global frame and certainly completes: `upvar` with a literal `1` or
+    /// `#0` level and alias pairs after it, each other name exact,
+    /// unqualified and no element, and each local a plain name the function
+    /// wrote nothing to before the statement (`unwritten`) that is unbound
+    /// there or a caller place the run links on entry. tclsh 8.4 to 9.1 raise
+    /// for an other name in a missing namespace or an element of a scalar
+    /// (`upvar 1 n(1) v` where `n` holds `1`), a local that already exists or
+    /// looks like an element, a bad level and an unpaired name.
+    pub(crate) fn link_completes<S: std::hash::BuildHasher>(
+        &self,
+        stmt_ssa: &tcl_lowering::ssa::SsaStatement,
+        (values, ssa): (&HashMap<ValueKey, LatticeValue, S>, &SsaFunction),
+        unwritten: &dyn Fn(&str) -> bool,
+    ) -> bool {
+        use tcl_source::words::WordExpr;
+        let Statement::Call {
+            tokens: Some(tokens),
+            ..
+        } = &stmt_ssa.statement
+        else {
+            return false;
+        };
+        let head = stmt_ssa.statement.canonical_command_or_source();
+        let aliases = self.registry.frame_effect(head).is_some_and(|effect| {
+            effect.layout == tcl_registry::frame_effect::FrameArgLayout::AliasPairs
+        });
+        let Some((_, [level, pairs @ ..])) = tokens.words().split_first() else {
+            return false;
+        };
+        let literal = |word: &WordExpr| match word {
+            WordExpr::Literal { text, .. } | WordExpr::BracedLiteral { text, .. } => {
+                Some(text.clone())
+            }
+            _ => None,
+        };
+        let exact = |word: &WordExpr| match word {
+            WordExpr::Variable { spelling, .. } => {
+                crate::value_shapes::whole_word_scalar_var_name(spelling, self.lexer_config)
+                    .and_then(|name| super::lattice_const_text(name, &stmt_ssa.uses, values, ssa))
+            }
+            word => literal(word),
+        };
+        let unbound_or_linked = |local: &str| {
+            unwritten(local)
+                && (self.existence_linked.borrow().contains(local)
+                    || ssa.var_symbol(local).is_some_and(|symbol| {
+                        self.existence_now(symbol) == Some(Existence::Unbound)
+                    }))
+        };
+        aliases
+            && self.trusted(head)
+            && tokens.expand_word.is_none()
+            && literal(level).is_some_and(|level| level == "1" || level == "#0")
+            && !pairs.is_empty()
+            && pairs.len() % 2 == 0
+            && pairs.chunks(2).all(|pair| {
+                exact(&pair[0]).is_some_and(|other| {
+                    !tcl_syntax::naming::is_qualified(other.as_bytes()) && !other.contains('(')
+                }) && literal(&pair[1]).is_some_and(|local| {
+                    !local.is_empty()
+                        && local
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                        && unbound_or_linked(&local)
+                })
+            })
     }
 
     /// A call statement that never completes normally: where a raise ends

@@ -21,8 +21,35 @@
 use super::{EffectCtx, PurityCtx};
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::{
+    InvocationMetadataContext, original_substitution_purity_with_metadata_context,
+    original_substitution_states_no_write,
+};
+use tcl_registry::facts::FactView;
 
 pub(super) fn substitutions_are_pure(effect: EffectCtx<'_>) -> bool {
+    every_substitution(effect, |registry, metadata, nested| {
+        original_substitution_purity_with_metadata_context(registry, metadata, nested)
+    })
+}
+
+/// Whether no substitution writes anything, by what each command states of
+/// itself. Enough to drop a condition whose value is decided, not a value that
+/// is still unknown.
+pub(super) fn substitutions_write_nothing(effect: EffectCtx<'_>) -> bool {
+    every_substitution(effect, |registry, metadata, nested| {
+        let pure = original_substitution_purity_with_metadata_context(registry, metadata, nested)?;
+        Some(
+            pure || original_substitution_states_no_write(registry, metadata, nested)
+                .unwrap_or(false),
+        )
+    })
+}
+
+fn every_substitution(
+    effect: EffectCtx<'_>,
+    registered: impl Fn(FactView<'_>, InvocationMetadataContext<'_>, &CommandTokens) -> Option<bool>,
+) -> bool {
     let purity = effect.purity;
     let (Some(registry), Some(metadata), Some(tokens)) =
         (purity.registry, purity.metadata, effect.source_tokens)
@@ -48,17 +75,16 @@ pub(super) fn substitutions_are_pure(effect: EffectCtx<'_>) -> bool {
     ) else {
         return false;
     };
-    !calls.is_empty() && calls.iter().all(|call| {
-        let Some(nested) = call.tokens.as_ref() else {
-            return false;
-        };
-        match tcl_binding::registry_invocation::original_substitution_purity_with_metadata_context(
-            registry, metadata, nested,
-        ) {
-            Some(pure) => pure,
-            None => logical_procedure_is_pure(nested, purity),
-        }
-    })
+    !calls.is_empty()
+        && calls.iter().all(|call| {
+            let Some(nested) = call.tokens.as_ref() else {
+                return false;
+            };
+            match registered(registry, metadata, nested) {
+                Some(pure) => pure,
+                None => logical_procedure_is_pure(nested, purity),
+            }
+        })
 }
 
 fn logical_procedure_is_pure(tokens: &CommandTokens, purity: PurityCtx<'_>) -> bool {

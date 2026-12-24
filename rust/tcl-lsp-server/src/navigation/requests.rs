@@ -58,13 +58,12 @@ impl Backend {
         let pos = self
             .symbol_position(&uri, params.text_document_position_params.position)
             .await?;
-        if let std::ops::ControlFlow::Break(locations) = self
+        // A view that could not be settled leaves the ordinary route to answer.
+        if let std::ops::ControlFlow::Break(Some(locations)) = self
             .original_source_view_navigation_route(&uri, pos, None)
             .await?
         {
-            return Ok(locations
-                .filter(|items| !items.is_empty())
-                .map(GotoDefinitionResponse::Array));
+            return Ok((!locations.is_empty()).then_some(GotoDefinitionResponse::Array(locations)));
         }
         let locations = Box::pin(self.compute_definition(&uri, pos)).await?;
         if locations.is_empty() {

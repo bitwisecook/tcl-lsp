@@ -78,7 +78,7 @@ use tcl_expr::ast::ExprNode;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_unit::api::{CompilationUnit, FunctionUnit};
 
-use super::helpers::spans::original_statement_rewrite_span;
+use super::helpers::spans::{is_bare_script_word, original_statement_rewrite_span};
 use super::{Optimisation, PassContext};
 pub use dead_stores::DeadStore;
 pub(crate) use dead_stores::store_is_seen_elsewhere;
@@ -123,6 +123,31 @@ fn word_has_observable_side_effect(text: &str, effect: EffectCtx<'_>) -> bool {
         return false;
     }
     !source_purity::substitutions_are_pure(effect)
+}
+
+/// Whether dropping the condition `text` that ends `block` drops no effect:
+/// `if [set i 5] …` writes `i` however the test turns out.
+pub(crate) fn condition_is_free_of_effects(
+    ctx: &PassContext<'_>,
+    unit: &CompilationUnit,
+    function: &FunctionUnit,
+    block: tcl_binding::command_binding::cfg::BlockId,
+    text: &str,
+) -> bool {
+    let interproc_pure = pure_call_targets(ctx);
+    let effect = EffectCtx {
+        purity: PurityCtx {
+            registry: ctx.registry,
+            interproc_pure: &interproc_pure,
+            config: function.source_lexer_config(),
+            metadata: ctx.registry.and_then(|registry| {
+                function.invocation_metadata_context_for_module(registry, &unit.ir_module)
+            }),
+            module: Some(&unit.ir_module),
+        },
+        source_tokens: function.cfg.source_tokens_at(block, usize::MAX),
+    };
+    !text.contains('[') || source_purity::substitutions_write_nothing(effect)
 }
 
 /// Expr-tree analogue of [`word_has_observable_side_effect`] — `true`
@@ -249,7 +274,7 @@ fn assignment_safe_to_delete_with_effect(stmt: &Statement, effect: EffectCtx<'_>
 ///   is a scalar that holds an integer wherever it is bound, and is bound
 ///   where the statement reads it unless every release the profile names
 ///   creates an absent cell.
-struct RaiseProof<'a> {
+pub(crate) struct RaiseProof<'a> {
     fu: &'a FunctionUnit,
     source_unit: Option<&'a CompilationUnit>,
     source: &'a str,
@@ -507,7 +532,7 @@ fn collect_discarded_results(
 }
 
 impl<'a> RaiseProof<'a> {
-    fn new(
+    pub(crate) fn new(
         ctx: &'a PassContext<'_>,
         fu: &'a FunctionUnit,
         execution_namespace: Option<&tcl_binding::command_binding::ir::ExecutionNamespace>,
@@ -572,8 +597,19 @@ impl<'a> RaiseProof<'a> {
         stmt: &Statement,
         def: &(tcl_names::variable::VariableCellKey, u32),
     ) -> bool {
-        self.discarded.contains(&stmt.span())
-            && self.value_cannot_raise(block, idx, stmt, def)
+        self.discarded.contains(&stmt.span()) && self.completes(block, idx, stmt, def)
+    }
+
+    /// Whether the statement at `idx` of `block`, whose def is `def`, runs to
+    /// its end: neither its value nor its store can raise.
+    pub(crate) fn completes(
+        &self,
+        block: tcl_binding::command_binding::cfg::BlockId,
+        idx: usize,
+        stmt: &Statement,
+        def: &(tcl_names::variable::VariableCellKey, u32),
+    ) -> bool {
+        self.value_cannot_raise(block, idx, stmt, def)
             && (matches!(stmt, Statement::Incr { .. })
                 || self.store_cannot_raise(block, idx, &def.0))
     }
@@ -632,7 +668,7 @@ impl<'a> RaiseProof<'a> {
         }
     }
 
-    fn with_source_unit(mut self, unit: &'a CompilationUnit) -> Self {
+    pub(crate) fn with_source_unit(mut self, unit: &'a CompilationUnit) -> Self {
         if self.source == unit.source
             && self
                 .source_config
@@ -1103,11 +1139,18 @@ fn emit_unreachable(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
             let Some(rewrite_span) = original_statement_rewrite_span(ctx, span) else {
                 continue;
             };
+            // An unbraced body is the enclosing command's own word, which has
+            // to stay a word.
+            let replacement = if is_bare_script_word(ctx.source, rewrite_span) {
+                "{}"
+            } else {
+                ""
+            };
             ctx.report(Optimisation::new(
                 DiagCode::O107,
                 "Eliminate unreachable dead code",
                 rewrite_span,
-                "",
+                replacement,
             ));
         }
     }

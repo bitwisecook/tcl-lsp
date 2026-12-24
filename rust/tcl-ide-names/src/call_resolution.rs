@@ -26,7 +26,8 @@ mod import_slot_events;
 mod namespace_imports;
 
 pub use called_procedure::{
-    resolve_called_proc, resolve_class_target_at, resolve_proc_target_at, resolved_command_name,
+    renamed_procedure_called, resolve_called_proc, resolve_class_target_at, resolve_proc_target_at,
+    resolved_command_name,
 };
 pub use command_heads::{
     OriginalAutoloadHead, command_head_and_namespace_at, command_indirection,

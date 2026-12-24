@@ -21,6 +21,7 @@
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
+use tcl_ide_names::receiver_identity::ConstructedReceiver;
 use tcl_ide_nav::references as core_references;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
@@ -31,6 +32,24 @@ use tcl_lsp_session::positions::{lift_lsp_range, line_col_to_byte_offset};
 
 use super::{LogicalNamespaceLocationsPurpose, LogicalVariableLocationsPurpose, dedup_locations};
 use crate::Backend;
+
+/// `locations`, or none for a call after the `rename` that took its command
+/// away: nothing this file declares is live there.
+fn without_retired_call(
+    uri: &Uri,
+    doc: &DocumentState,
+    analysis: &AnalysisResult,
+    position: Position,
+    locations: Vec<Location>,
+) -> Vec<Location> {
+    let retired = line_col_to_byte_offset(&doc.text, position.line, position.character)
+        .and_then(|offset| u32::try_from(offset).ok())
+        .is_some_and(|offset| analysis.command_is_retired_at(&doc.text, offset));
+    if retired && locations.iter().all(|location| location.uri == *uri) {
+        return Vec::new();
+    }
+    locations
+}
 
 impl Backend {
     /// Cross-document references for the proc / class at `pos`:
@@ -448,24 +467,24 @@ impl Backend {
             ))
             .await?
         {
-            let mut locations = locations;
-            if !analysis.allows_lexical_declaration_advice() {
-                locations.extend(
-                    self.advised_reference_locations(
-                        uri,
-                        doc,
-                        analysis,
-                        position,
-                        include_declaration,
-                    )
-                    .await?,
-                );
-                dedup_locations(&mut locations);
+            if analysis.allows_lexical_declaration_advice() {
+                return Ok(without_retired_call(
+                    uri, doc, analysis, position, locations,
+                ));
             }
-            return Ok(locations);
+            return self
+                .advised_reference_locations(
+                    uri,
+                    doc,
+                    analysis,
+                    position,
+                    include_declaration,
+                    locations,
+                )
+                .await;
         }
         if !analysis.allows_lexical_declaration_advice() {
-            let mut locations = self
+            let locations = self
                 .retained_reference_locations(uri, doc, analysis, position, include_declaration)
                 .await?;
             if tcl_ide_names::variable_queries::original_variable_cursor_retained(
@@ -476,19 +495,34 @@ impl Backend {
             ) {
                 return Ok(locations);
             }
-            locations.extend(
-                self.advised_reference_locations(uri, doc, analysis, position, include_declaration)
-                    .await?,
-            );
-            dedup_locations(&mut locations);
-            return Ok(locations);
+            return self
+                .advised_reference_locations(
+                    uri,
+                    doc,
+                    analysis,
+                    position,
+                    include_declaration,
+                    locations,
+                )
+                .await;
         }
-        self.lexical_reference_locations(uri, doc, analysis, position, include_declaration)
-            .await
+        let locations = self
+            .lexical_reference_locations(
+                uri,
+                doc,
+                analysis,
+                position,
+                include_declaration,
+                Vec::new(),
+            )
+            .await?;
+        Ok(without_retired_call(
+            uri, doc, analysis, position, locations,
+        ))
     }
 
-    /// What the document's words name at `position`, beside a native
-    /// profile's proved answer. A listing only.
+    /// A native profile's proved answer, and what the document's words name at
+    /// `position` beside it. A listing only.
     async fn advised_reference_locations(
         &self,
         uri: &Uri,
@@ -496,10 +530,14 @@ impl Backend {
         analysis: &AnalysisResult,
         position: Position,
         include_declaration: bool,
+        proved: Vec<Location>,
     ) -> DocumentSourceResult<Vec<Location>> {
         let missing = line_col_to_byte_offset(&doc.text, position.line, position.character)
             .and_then(|offset| u32::try_from(offset).ok())
-            .is_some_and(|offset| analysis.command_is_proved_missing_at(offset));
+            .is_some_and(|offset| {
+                analysis.command_is_proved_missing_at(offset)
+                    || analysis.command_is_retired_at(&doc.text, offset)
+            });
         let advice = if missing {
             analysis.for_workspace_name_advice()
         } else {
@@ -511,11 +549,12 @@ impl Backend {
             &advice,
             position,
             include_declaration,
+            proved.clone(),
         ))
         .await?;
         // Nothing this file declares is live at a call proved missing.
         if missing && locations.iter().all(|location| location.uri == *uri) {
-            return Ok(Vec::new());
+            return Ok(without_retired_call(uri, doc, analysis, position, proved));
         }
         Ok(locations)
     }
@@ -527,6 +566,7 @@ impl Backend {
         analysis: &AnalysisResult,
         position: Position,
         include_declaration: bool,
+        proved: Vec<Location>,
     ) -> DocumentSourceResult<Vec<Location>> {
         let text = doc.text.clone();
         let dialect = doc.dialect.clone();
@@ -538,7 +578,27 @@ impl Backend {
         // cursor.
         let exports = self.session.workspace.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
+        // Only the workspace says which class `CLS` is in `[CLS new] m`. The
+        // document's own answer stands where that is a class it declares.
+        let constructed = self
+            .constructed_receiver_at(
+                (
+                    &doc.text,
+                    tcl_registry::model::ingress::profile_for_dialect(&dialect),
+                ),
+                analysis,
+                position,
+            )
+            .await
+            .is_some_and(|(_, receiver)| match receiver {
+                ConstructedReceiver::Instance(class) => !analysis.all_classes.contains_key(&class),
+                ConstructedReceiver::Computed => true,
+                ConstructedReceiver::Unknown => false,
+            });
         let ranges = crate::rt::spawn_blocking(move || {
+            if constructed {
+                return Vec::new();
+            }
             core_references::references_in_program(
                 &text,
                 tcl_registry::model::ingress::profile_for_dialect(&dialect),
@@ -560,6 +620,9 @@ impl Backend {
         // `workspace_resolved_references`'s own doc.
         let local_found_nothing = ranges.is_empty();
         let mut locations = Self::reference_range_locations(uri, ranges);
+        if !constructed {
+            locations.extend(proved);
+        }
         let cross = if local_found_nothing {
             self.workspace_resolved_references(
                 uri,
@@ -592,16 +655,15 @@ impl Backend {
         // method` call), gather the method's sites across its override family
         // in sibling documents, plus pure-consumer documents the family pass
         // can't see — the single-document provider above only sees this file.
-        locations.extend(
-            self.cross_file_method_and_consumer_references(
-                uri,
-                doc,
-                analysis,
-                position,
-                include_declaration,
-            )
-            .await?,
-        );
+        self.cross_file_method_and_consumer_references(
+            uri,
+            doc,
+            analysis,
+            position,
+            include_declaration,
+            &mut locations,
+        )
+        .await?;
         dedup_locations(&mut locations);
         Ok(locations)
     }

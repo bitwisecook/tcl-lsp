@@ -23,7 +23,8 @@ use std::collections::{HashMap, HashSet};
 use tcl_registry::facts::FactView;
 
 use tcl_lexer::LexerConfig;
-use tcl_registry::{ArgRole, BodyKind, ScriptLookupScope, ScriptTiming, Traits};
+use tcl_registry::{ArgRole, ScriptLookupScope, ScriptTiming, Traits};
+use tcl_source::words::WordExpr;
 
 use crate::cfg_builder::global_write_info::{
     GlobalWriteInfo, detect_global_write_procs_with_registry,
@@ -91,6 +92,9 @@ struct ScriptValue {
 struct SelectedValues {
     deferred: Vec<ScriptValue>,
     immediate: Vec<String>,
+    /// Whether it runs a script the scan cannot read, which may store any
+    /// callback (`if 1 $script`).
+    computed_script: bool,
     lambdas: Vec<Option<String>>,
 }
 
@@ -193,7 +197,11 @@ impl SourceScan<'_> {
             self.out.any = true;
             return;
         };
-        self.original_registration(tokens);
+        // A lowered `switch` runs its arms and stores none of them. The caller
+        // scans them as child scripts.
+        if !matches!(statement, Statement::Switch { .. }) {
+            self.original_registration(tokens);
+        }
         // A nested command that is also a statement of one of this statement's
         // own lowered body scripts is scanned there, with its own retained
         // tokens; its nested receipt here adds nothing to recover.
@@ -300,7 +308,28 @@ impl SourceScan<'_> {
             self.out.any = true;
             return;
         };
+        self.out.any |= selected.computed_script;
         let global = footprint.deferred_namespace(Some(ScriptLookupScope::GlobalFrame));
+        // The commands of a script written in a word are scanned as this
+        // module's own; a script a word computes is read only here.
+        let context = ValueContext {
+            metadata,
+            namespace: ExecutionNamespace::SourceContext(footprint.namespace().clone()),
+            global_namespace: global.clone(),
+            config: footprint.lexer_config().nested(),
+        };
+        for text in &selected.immediate {
+            if !writes_out(tokens, text) {
+                self.value_script(text, footprint.bindings(), &context, false, 0);
+            }
+        }
+        for lambda in &selected.lambdas {
+            match lambda {
+                Some(lambda) if writes_out(tokens, lambda) => {}
+                Some(lambda) => self.lambda(lambda, footprint.bindings(), &context, 0),
+                None => self.out.any = true,
+            }
+        }
         for value in selected.deferred {
             let Some(namespace) = footprint.deferred_namespace(value.scope) else {
                 self.out.any = true;
@@ -446,6 +475,7 @@ impl SourceScan<'_> {
         });
         self.out.any |= unknown || selected.is_empty();
         for values in selected {
+            self.out.any |= values.computed_script;
             for text in values.immediate {
                 self.value_script(&text, state, context, false, depth + 1);
             }
@@ -542,6 +572,18 @@ impl SourceScan<'_> {
     }
 }
 
+/// Whether the source writes `text` out: as one word of the invocation, or
+/// joined from words that substitute nothing.
+fn writes_out(tokens: &CommandTokens, text: &str) -> bool {
+    let mut literals = tokens.words().iter().map(|word| match word {
+        WordExpr::Literal { text, .. } | WordExpr::BracedLiteral { text, .. } => {
+            Some(text.as_str())
+        }
+        _ => None,
+    });
+    literals.clone().any(|word| word == Some(text)) || literals.all(|word| word.is_some())
+}
+
 fn selected_script_operands(
     schema: &tcl_registry::ResolvedInvocation<'_, '_>,
     logical: bool,
@@ -578,6 +620,7 @@ fn selected_values(
         return Some(SelectedValues {
             deferred: Vec::new(),
             immediate: Vec::new(),
+            computed_script: false,
             lambdas: Vec::new(),
         });
     }
@@ -587,6 +630,7 @@ fn selected_values(
     let mut values = SelectedValues {
         deferred: Vec::new(),
         immediate: Vec::new(),
+        computed_script: false,
         lambdas: Vec::new(),
     };
     for ordinal in scripts {
@@ -632,12 +676,12 @@ fn selected_values(
                 });
             }
             Some(ScriptTiming::SameInvocation)
-                if schema.semantics.body_kind == BodyKind::Plain
-                    && schema.semantics.body_interpreter.resolve(arguments)
-                        == tcl_registry::InterpreterScope::Current =>
+                if schema.semantics.body_interpreter.resolve(arguments)
+                    == tcl_registry::InterpreterScope::Current =>
             {
-                if let Some(value) = value {
-                    values.immediate.push(value);
+                match value {
+                    Some(value) => values.immediate.push(value),
+                    None => values.computed_script = true,
                 }
             }
             Some(

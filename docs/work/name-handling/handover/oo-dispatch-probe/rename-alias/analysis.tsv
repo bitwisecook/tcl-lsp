@@ -43,9 +43,9 @@ r11-rename-errors.tcl	tcl8.6	analyser
 r11-rename-errors.tcl	tcl8.6	folder	
 r11-rename-errors.tcl	tcl9.0	analyser	
 r11-rename-errors.tcl	tcl9.0	folder	
-r12-tcloo-forward-renamemethod.tcl	tcl8.6	analyser	
+r12-tcloo-forward-renamemethod.tcl	tcl8.6	analyser	W308@10
 r12-tcloo-forward-renamemethod.tcl	tcl8.6	folder	
-r12-tcloo-forward-renamemethod.tcl	tcl9.0	analyser	
+r12-tcloo-forward-renamemethod.tcl	tcl9.0	analyser	W308@10
 r12-tcloo-forward-renamemethod.tcl	tcl9.0	folder	
 r13-proc-redefine-capture.tcl	tcl8.6	analyser	
 r13-proc-redefine-capture.tcl	tcl8.6	folder	O116

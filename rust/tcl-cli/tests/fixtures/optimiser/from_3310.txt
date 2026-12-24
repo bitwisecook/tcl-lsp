@@ -1,0 +1,424 @@
+=== #3310
+proc p {b} {
+    if {0 + $b} {puts $b}
+    set a 1
+    set b $a
+    return ok
+}
+puts [p 1]
+=== #3310
+proc p {b} {
+    if {$b} {puts $b}
+
+    set b $a
+    return ok
+}
+puts [p 1]
+=== #3310
+proc p {x} {
+    set l {a b c}
+    set m {}
+    set k 3
+    while {[llength $m] > 1 & $x != $k} {puts big}
+    set m [lrange $l 0 1]
+    return ok
+}
+puts [p 5]
+=== #3310
+proc p {x} {
+
+    set m {}
+    set k 3
+    while {[llength $m] > 1 & $x != 3} {puts big}
+    set m [lrange $l 0 1]
+    return ok
+}
+puts [p 5]
+=== #3310
+proc p {} {
+    set a 3
+    if {2} {
+        incr a
+    } else {
+        return no
+    }
+    return ok
+}
+puts [catch {p} m]:$m
+=== #3310
+proc p {} {
+
+    incr a
+    return ok
+}
+puts [catch {p} m]:$m
+=== #3310
+proc p {} {set a 100}
+puts [p]
+=== #3310
+proc p {} {set b [expr {$a}]}
+puts [p]
+=== #3311
+for {set i 0} {$i < 4} {incr i} {break}
+puts done
+=== #3311
+for {} {$i < 4} {} {break}
+puts done
+=== #3311
+proc p {} {
+    for {set i 0} {$i < 4} {incr i} {return found}
+    puts x
+}
+puts [p]
+=== #3311
+proc p {} {
+    for {} {$i < 4} {} {return found}
+
+}
+puts [p]
+=== #3312
+proc p {} {
+    foreach i {1 2} {
+        set b 5
+        set b 1
+        if {$b eq ""} break
+        puts $i
+    }
+}
+p
+=== #3312
+proc p {} {
+    set b 5
+    set b 1
+    if {$b eq ""} continue
+    return ok
+}
+puts [catch {p} m]:$m
+=== #3312
+proc p {} {
+    set b 1
+    if {0}
+    return ok
+}
+puts [catch {p} m]:$m
+=== #3313
+proc p {} {
+    set b 10
+    if {[catch {puts [expr {$b}]} e]} {puts E:$e}
+    set b 1
+    return $b
+}
+puts [p]
+=== #3313
+proc p {} {
+    if {[catch {puts [expr {$b}]} e]} {puts E:$e}
+    set b 1
+    return $b
+}
+puts [p]
+=== #3313
+proc p {f} {
+    set b 10
+    if {[catch {if {$f} {set b 1}} e]} {puts E:$e}
+    puts $b
+}
+p 0
+=== #3313
+proc p {f} {
+    if {[catch {if {$f} {set b 1}} e]} {puts E:$e}
+    puts $b
+}
+p 0
+=== #3313
+proc p {} {
+    set b 1
+    if {[catch {error x; if {1} {set b 2}}]} {puts caught}
+    puts $b
+}
+p
+=== #3313
+proc p {} {
+    if {1} {puts caught}
+    puts $b
+}
+p
+=== #3313
+proc p {} {
+    set c 3
+    if {[catch {if {1} {return [incr c]}} e]} {puts E}
+    puts [list k $c]
+}
+p
+=== #3313
+proc p {} {
+    set c 3
+    if {[catch {if {1} {return [incr c]}} e]} {puts E}
+    puts {k 3}
+}
+p
+=== #3313
+proc g {a b} {puts $b; return $b}
+set l 1
+incr l 2
+puts [catch {g 4 <$l} m]
+=== #3313
+proc g {a b} {puts $b; return $b}
+
+puts [catch {g 4 <$l} m]
+=== #3314
+proc p {} {
+    set l 08
+    foreach l {} {return 1}
+    puts $l
+}
+p
+=== #3314
+proc p {} {
+    foreach l {} {return 1}
+    puts $l
+}
+p
+=== #3314
+proc p {} {foreach l $x {puts in}}
+puts [p]
+=== #3328
+proc p {} {global a b c; set a x; set b y; set c z}
+puts [p]
+=== #3328
+proc p {} {catch {set a x; set b y; set c z} m}
+puts [p]
+=== #3333
+proc pq {} {eval [list set v 9]; puts 1}
+pq
+=== #3333
+proc p {} {set v 9}
+puts [p]
+=== #3333
+proc p {} {proc pq {} {set s {set v 9}; eval $s; puts 1}}
+puts [p]
+=== #3333
+proc p {} {proc pq {} {uplevel 0 [list set v 9]; puts 1}}
+puts [p]
+=== #3333
+proc p {} {eval [list set v 9]}
+puts [p]
+=== #3333
+proc p {} {set v 10}
+puts [p]
+=== #3333
+proc p {} {proc pq {} {eval [list if 1 {puts $k}]}}
+puts [p]
+=== #3334
+if {1} {puts a; # note}; puts b
+=== #3334
+proc pq {} {if {1} {
+        puts "a
+        b"
+    }
+}
+pq
+=== #3334
+proc pq {} {puts "a
+            b"
+}
+pq
+=== #3334
+puts a; # note; puts b
+=== #3335
+set g 3
+namespace eval n {puts $::g}
+set g 4
+puts $g
+=== #3335
+set d /tmp
+namespace eval n {variable dir [file join $::d x]}
+set d /usr
+puts $n::dir$d
+=== #3335
+proc p {} {set g 3}
+puts [p]
+=== #3335
+proc p {} {variable v $::g}
+puts [p]
+=== #3335
+proc p {} {set r [list $::g]}
+puts [p]
+=== #3335
+proc p {} {namespace eval :: {puts $g}}
+puts [p]
+=== #3336
+proc p {} {foreach e "{[string length abc]}" {return $e}}; puts [p]
+proc q {} {set q 7; foreach e "{$q}" {return $e}}; puts [q]
+=== #3336
+proc p {} {return {[string length abc]}}
+puts [p]
+=== #3336
+proc p {} {return {${q}}}
+puts [p]
+=== #3337
+array set a {1 one}
+proc p {} {global a; set k 1; return $a($k)
+return $k}
+puts [p]
+=== #3337
+proc p {} {proc p {k} {global a; set i $k; return $a($i)}}
+puts [p]
+=== #3337
+proc p {} {set i}
+puts [p]
+=== #3337
+proc p {} {proc p {k} {global a; set i $k; return "x$a($i)"}}
+puts [p]
+=== #3337
+proc p {} {proc p {} {global a; set i 0; return $a([expr {$i}])}}
+puts [p]
+=== #3337
+proc p {} {proc p {} {global a; return $a([string length $u])}}
+puts [p]
+=== #3337
+proc p {} {return [string length $u]}
+puts [p]
+=== #3337
+proc p {} {proc p {} {global a; puts $a([info exists x])}}
+puts [p]
+=== #3337
+puts [info exists x]
+=== #3337
+proc p {} {puts $a($i)}
+puts [p]
+=== #3337
+proc p {} {return $k}
+puts [p]
+=== #3337
+proc p {} {set i 0}
+puts [p]
+=== #3338
+proc p {flag} {set long 1; if $flag {puts $long}}
+p {$long==1}
+=== #3338
+proc p {flag} {if $flag {set long 1; puts $long}}
+p {$long==1}
+=== #3339
+proc p {} {set long 1; switch a "a {puts \$long}"}
+p
+=== #3339
+proc p {} {set long 1; puts \$long}
+p
+=== #3340
+proc f {} {puts called; return 0}; proc p {} {if {1} {puts a} elseif [f] {puts b}}; p
+=== #3340
+proc p {} {set x 0; if {[set x 1] == 5} {puts a} elseif $x==1 {puts yes} else {puts no}}; p
+=== #3340
+proc p {} {set x 0}
+puts [p]
+=== #3340
+proc p {a} {set i 0; if {$a} {set r $i; puts $r} elseif [set i 5] {puts b}}; p 1
+=== #3340
+proc p {} {if [set i 5] {puts $i}}
+p
+=== #3340
+proc f {} {puts called; return 1}
+proc p {} {if [f] {puts a}}
+p
+=== #3340
+proc p {} {switch 1 1 {puts o} [set x 2] {puts q}; puts $x}
+p
+=== #3341
+proc p {} {set l {a b}; set v l; foreach $v {1 2} {}; puts "$l $l"}
+p
+=== #3341
+proc p {} {set $v 1}
+puts [p]
+=== #3343
+proc p {} {
+    set n 41
+    puts [foreach n {1 2} {}]
+    puts $n
+}
+p
+=== #3343
+proc p {} {
+    set k z
+    puts [dict for {k v} {a 1} {}]
+    puts $k
+}
+p
+=== #3343
+proc p {} {
+    set m 41
+    puts [try {error boo} on error {m} {string length q}]
+    puts $m
+}
+p
+=== #3343
+proc p {d} {
+    set n 41
+    puts [dict with d {string length x}]
+    puts $n
+}
+p {n 5}
+=== #3343
+proc p {} {set m old; set r [try {error boom} on error {m o} {set m}]; puts $m}
+puts [catch p e]
+=== #3344
+proc p {} {
+    set n 41
+    set r [if {*}{1 {incr n}}]
+    puts $n
+}
+p
+=== #3344
+proc p {o} {
+    set n 41
+    set r [subst $o {[incr n]}]
+    puts $n
+}
+p -nobackslashes
+=== #3344
+interp alias {} sb {} subst {[incr n]}
+proc p {} {
+    set n 41
+    puts [sb]
+    puts $n
+}
+p
+=== #3344
+proc p {} {
+    set n 41
+    catch {puts [subst {a[incr n]b[}]}
+    puts $n
+}
+p
+=== #3345
+proc p {} {
+    set n 0
+    set c {[incr n] < 3}
+    puts [while $c {}]
+    puts $n
+}
+p
+=== #3345
+proc p {} {
+    set n 0
+    set c {[incr n] < 3}
+    puts [expr $c]
+    puts $n
+}
+p
+=== #3345
+proc p {} {
+    set n 0
+    set c {[incr n] < 3}
+    if $c {}
+    puts $n
+}
+p
+=== #3345
+proc p {} {if $c {}}
+puts [p]
+=== #3345
+proc p {} {expr $c}
+puts [p]
+=== #3345
+proc p {} {while $c {}}
+puts [p]

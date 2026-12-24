@@ -81,7 +81,7 @@ use super::{Optimisation, PassContext};
 ///   `Const` value participate.
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     for fu in cu.analysable_functions() {
-        fold_constant_branches(ctx, fu);
+        fold_constant_branches(ctx, cu, fu);
         propagate_into_branches(ctx, fu);
     }
 }
@@ -421,7 +421,16 @@ fn original_branch_strlen(
         tcl_registry::SemanticOperationId::Intrinsic(tcl_registry::IntrinsicId::StringLength),
         span,
     )?;
-    let operand = word.image().try_text().ok()?.get(word.span().as_range())?;
+    let written = word.image().try_text().ok()?.get(word.span().as_range())?;
+    // A command word is an expression operand only as one substitution or one
+    // delimited string; any other word keeps its value inside quotes.
+    let operand = match branch_original_expression(ctx, written) {
+        ExprNode::Var { .. } | ExprNode::Command { .. } | ExprNode::String { .. } => {
+            written.to_owned()
+        }
+        _ if written.contains(['"', '{', '}']) => return None,
+        _ => format!("\"{written}\""),
+    };
     Some(format!("{operand} {comparison} \"\""))
 }
 
@@ -477,7 +486,7 @@ fn is_switch_dispatch_cond(cond: &ExprNode) -> bool {
     )
 }
 
-fn fold_constant_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
+fn fold_constant_branches(ctx: &mut PassContext<'_>, unit: &CompilationUnit, fu: &FunctionUnit) {
     // No trace/alias filtering needed: `fu.sccp.constant_branches` is
     // derived entirely from `sccp()`'s own lattice `values`, and `sccp()`
     // itself already forces a traced or frame-aliased variable's lattice
@@ -543,6 +552,9 @@ fn fold_constant_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
         } else {
             ("", "")
         };
+        if !super::elimination::condition_is_free_of_effects(ctx, unit, fu, block_id, cond_text) {
+            continue;
+        }
 
         let folded = if cb.value { "1" } else { "0" };
         let replacement = format!("{prefix}{folded}{suffix}");

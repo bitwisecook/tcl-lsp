@@ -18,7 +18,7 @@
 
 //! The walk over one script body and its list-shaped arguments.
 
-use super::argument_override::{head_is_computed, subspec_content};
+use super::argument_override::{ArgOverride, head_is_computed, subspec_content};
 use super::argument_tokens::classify_arg_token;
 use super::command_roles::{
     command_role_overrides, insert_original_proc_role_overrides,
@@ -41,7 +41,7 @@ use tcl_dialect::NumberSyntax;
 use tcl_lexer::{LineIndex, Span, Token, TokenType};
 use tcl_registry::definer::DefinitionBodyGrammar;
 use tcl_registry::facts::FactView;
-use tcl_source::segment::segment_commands_with_offset_and_config;
+use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_config};
 
 /// Maximum body / expr / command-substitution recursion depth — guards
 /// against pathological nesting.
@@ -78,6 +78,8 @@ pub(super) struct WalkFacts<'a> {
     /// procedure, an alias, either end of a `rename`). A head the analysis has
     /// no proof for keeps its descriptor's colours unless it is one of these.
     pub(super) rebound_tails: FxHashSet<Vec<u8>>,
+    /// The start of every command head the analysis read, in order.
+    analysed_heads: Vec<u32>,
 }
 
 impl<'a> WalkFacts<'a> {
@@ -97,11 +99,52 @@ impl<'a> WalkFacts<'a> {
                 .map(|name| tcl_syntax::naming::written_command_tail(name.as_bytes()).to_vec())
                 .collect()
         });
+        let mut analysed_heads = analysis.map_or_else(Vec::new, |analysis| {
+            analysis
+                .command_invocations
+                .iter()
+                .filter(|call| {
+                    call.lookup
+                        == tcl_binding::signature_scan::types::SignatureCommandLookup::InvocationHead
+                })
+                .map(|call| call.range.start())
+                .collect()
+        });
+        analysed_heads.sort_unstable();
         Self {
             shell,
             declaration_heads,
             token_contributors,
             rebound_tails,
+            analysed_heads,
+        }
+    }
+
+    /// The braced arguments of a call to a procedure of this document that the
+    /// analysis read as scripts, as a stub for that procedure asks.
+    fn insert_analysed_scripts(
+        &self,
+        command: &SegmentedCommand,
+        overrides: &mut FxHashMap<u32, ArgOverride>,
+    ) {
+        let Some((head, arguments)) = command.texts.first().zip(command.argv.get(1..)) else {
+            return;
+        };
+        let tail = tcl_syntax::naming::written_command_tail(head.as_bytes());
+        if !self.rebound_tails.contains(tail) {
+            return;
+        }
+        for token in arguments {
+            let (start, end) = (token.span.start(), token.span.end());
+            let next = self.analysed_heads.partition_point(|head| *head < start);
+            if token.kind == TokenType::Str
+                && self
+                    .analysed_heads
+                    .get(next)
+                    .is_some_and(|head| *head < end)
+            {
+                overrides.entry(start).or_insert(ArgOverride::BodyScript);
+            }
         }
     }
 }
@@ -558,9 +601,9 @@ pub(super) fn collect_script(
                 &seg,
             )
         });
-        if let Some(declared) = &declared {
-            overrides.extend(original::declared_overrides(&seg, declared));
-        }
+        let words = declared.iter();
+        overrides.extend(words.flat_map(|words| original::declared_overrides(&seg, words)));
+        ctx.walk.insert_analysed_scripts(&seg, &mut overrides);
         let procedure_role_extents = insert_original_proc_role_overrides(ctx, &seg, &mut overrides);
         // A deferred operand may retain the exact future source words of a
         // selected original list builder. The shared receipt owns both parent

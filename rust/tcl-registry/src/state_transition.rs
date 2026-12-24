@@ -1144,6 +1144,23 @@ pub mod command_binding {
         commit: StateTransitionCommit::OnOkOnly,
     };
 
+    /// `coroutine name command ?arg ...?` — bind argument 0 as a command.
+    pub const CREATES_COROUTINE: StateTransitionDescriptor = StateTransitionDescriptor {
+        logical_source_resolver: None,
+        composition: StateTransitionComposition::Extend,
+        success_resolver: None,
+        resolver: Some(creates_coroutine),
+        argument_shape: StateTransitionArgumentShape::Positional,
+        dynamic_widening: &[StateTransitionWideningRule {
+            operands: StateTransitionOperandLayout::Indices(&[0]),
+            domains: BINDING_DOMAINS,
+        }],
+        effect_coverage: ALIAS_COVERAGE,
+        // The name is bound, and any command that had it replaced, before the
+        // first run of `command` can raise.
+        commit: StateTransitionCommit::MayCommitBeforeAbruptCompletion,
+    };
+
     /// `rename oldName newName` — move argument 0 to argument 1, or delete
     /// it when the target is empty.
     pub const RENAMES_COMMANDS: StateTransitionDescriptor = StateTransitionDescriptor {
@@ -1293,6 +1310,21 @@ pub mod command_binding {
                 CommandBindingTransition::Define {
                     name,
                     kind: CommandBindingDefinitionKind::Procedure,
+                },
+            ));
+        }
+        transitions
+    }
+
+    fn creates_coroutine(arguments: InvocationArguments<'_>) -> StateTransitions {
+        let mut transitions = StateTransitions::default();
+        if arguments.len() >= 2
+            && let Some(name) = TransitionSubject::from_argument(arguments, 0)
+        {
+            transitions.push(StateTransition::CommandBinding(
+                CommandBindingTransition::Define {
+                    name,
+                    kind: CommandBindingDefinitionKind::Command,
                 },
             ));
         }

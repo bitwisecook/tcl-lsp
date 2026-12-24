@@ -27,6 +27,7 @@ use super::{ConsumerTarget, FamilyClasses, FamilySpanScan};
 use std::str::FromStr;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_edit::{rename as core_rename, rename_safety as core_rename_safety};
+use tcl_ide_names::receiver_identity::{WorkspaceMethodWord, workspace_method_words};
 use tower_lsp_server::ls_types::{Position, TextEdit, Uri};
 
 impl Backend {
@@ -127,13 +128,13 @@ impl Backend {
                 },
             )
             .await;
-        let (family, mut uris) = match plan {
+        let (family, mut uris, commands) = match plan {
             Some(plan) => {
                 let mut uris = plan.family_uris;
                 uris.extend(plan.consumer_uris);
-                (plan.family, uris)
+                (plan.family, uris, Some(plan.commands))
             }
-            None => (vec![seed_class.clone()], Vec::new()),
+            None => (vec![seed_class.clone()], Vec::new(), None),
         };
         uris.push(uri.as_str().to_owned());
         uris.sort();
@@ -153,6 +154,13 @@ impl Backend {
                 )
                 .await?;
             let target_analysis = named_view(target_analysis);
+            let tracked: Vec<_> = commands.as_ref().map_or_default(|commands| {
+                workspace_method_words(&target_analysis, &target_doc.text, &method, commands)
+                    .named
+                    .iter()
+                    .map(WorkspaceMethodWord::span)
+                    .collect()
+            });
             if let Some(refusal) = core_rename_safety::method_rename_hazard(
                 &target_doc.text,
                 tcl_registry::model::ingress::profile_for_dialect(&target_doc.dialect),
@@ -161,6 +169,7 @@ impl Backend {
                     family: &family,
                     method: &method,
                     is_classmethod,
+                    placed_words: &tracked,
                     new_name,
                 },
                 &target_doc.line_index,
@@ -291,7 +300,11 @@ impl Backend {
                 },
             )
             .await?;
-        for (uri, ranges) in consumer {
+        for (uri, edits) in &mut changes {
+            edits.retain(|edit| !consumer.is_foreign(uri, &edit.range));
+        }
+        changes.retain(|_, edits| !edits.is_empty());
+        for (uri, ranges) in consumer.calls {
             let bucket = changes.entry(uri).or_default();
             for range in ranges {
                 if !bucket.iter().any(|e| e.range == range) {

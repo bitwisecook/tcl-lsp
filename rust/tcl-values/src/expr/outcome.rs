@@ -186,6 +186,16 @@ pub trait ReachedOperands {
     /// An operand is evaluated, or a binary operator is applied to operands
     /// that both returned. Returns whether it must raise an error.
     fn reached(&mut self, node: &ExprNode) -> bool;
+
+    /// Either arm of a ternary can run. The true arm follows.
+    fn fork(&mut self) {}
+
+    /// The false arm follows. `completes` tells whether the true arm can
+    /// return.
+    fn alternate(&mut self, _completes: bool) {}
+
+    /// Both arms are read. `completes` tells whether the false arm can return.
+    fn merge(&mut self, _completes: bool) {}
 }
 
 /// Read the nodes `expr` evaluates before any proven error.
@@ -209,6 +219,29 @@ fn walk(
         return Unknown;
     }
     let value_or_error = |raises| if raises { NoValue } else { Unknown };
+    if let ExprNode::Ternary {
+        condition,
+        true_branch,
+        false_branch,
+    } = node
+    {
+        let arm = |arm: &ExprNode, reader: &mut _| {
+            walk(arm, policy, reader, depth + 1).as_condition(arm, policy)
+        };
+        return match arm(condition, reader) {
+            NoValue => NoValue,
+            Truth(true) => arm(true_branch, reader),
+            Truth(false) => arm(false_branch, reader),
+            Unknown => {
+                reader.fork();
+                let when_true = arm(true_branch, reader);
+                reader.alternate(when_true != NoValue);
+                let when_false = arm(false_branch, reader);
+                reader.merge(when_false != NoValue);
+                when_true.either(when_false)
+            }
+        };
+    }
     let mut descend = |node: &ExprNode| walk(node, policy, reader, depth + 1);
     match node {
         ExprNode::Binary { op, left, right } => {
@@ -240,22 +273,6 @@ fn walk(
                 outcome.as_condition(operand, policy).negate()
             } else {
                 value_or_error(outcome == NoValue)
-            }
-        }
-        ExprNode::Ternary {
-            condition,
-            true_branch,
-            false_branch,
-        } => {
-            let mut arm = |arm: &ExprNode| descend(arm).as_condition(arm, policy);
-            match arm(condition) {
-                NoValue => NoValue,
-                Truth(true) => arm(true_branch),
-                Truth(false) => arm(false_branch),
-                Unknown => {
-                    let when_true = arm(true_branch);
-                    when_true.either(arm(false_branch))
-                }
             }
         }
         ExprNode::Call { args, .. } => {

@@ -79,8 +79,24 @@ impl Analyser {
             .or_else(|| self.jim_class_from_constructor_subst(site_offset))
         {
             self.result.instance_classes.insert(variable, class_q);
+            // `set o [C create name]` names the object as well.
+            let construction =
+                tcl_binding::registry_invocation::source_structure::source_handle_construction_at(
+                    &self.source,
+                    &self.result,
+                    site_offset,
+                )
+                .and_then(|site| Some(site.construction().words.first()?.span().start()));
+            if let Some(construction) = construction {
+                self.record_named_construction(creation_ns, construction);
+            }
             return;
         }
+        self.record_named_construction(creation_ns, site_offset);
+    }
+
+    /// Bind the object command a constructor call names (`C create name`).
+    fn record_named_construction(&mut self, creation_ns: &str, site_offset: u32) {
         // Direct named construction retains its genuine original factory,
         // family layout and canonical class declaration. This is source class
         // presentation only; successful publication belongs to binding state.

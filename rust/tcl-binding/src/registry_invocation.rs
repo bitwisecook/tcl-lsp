@@ -313,6 +313,7 @@ pub use source_model_operations::conditional_option_arguments_with_metadata_cont
 pub use source_model_operations::original_logical_variable_footprint_with_metadata_context;
 pub use source_model_operations::original_native_source_conditional_completion;
 pub use source_model_operations::original_substitution_purity_with_metadata_context;
+pub use source_model_operations::original_substitution_states_no_write;
 pub use source_model_operations::{
     original_logical_operation_invocation_with_metadata_context,
     original_source_model_operation_invocation_with_metadata_context,

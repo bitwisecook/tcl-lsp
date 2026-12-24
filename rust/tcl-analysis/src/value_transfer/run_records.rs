@@ -340,6 +340,43 @@ impl LatticeDriver<'_> {
         }
     }
 
+    /// The document's lexer configuration.
+    pub(crate) const fn lexer_config(&self) -> tcl_lexer::LexerConfig {
+        self.lexer_config
+    }
+
+    /// Whether the run reads how the procedure completes
+    /// ([`crate::sccp::ModuleRun::reads_exits`]).
+    pub(crate) const fn reads_exits(&self) -> bool {
+        self.reads_exits
+    }
+
+    /// Record whether the latest evaluation of the statement at `site` left
+    /// its completion unproven; the settled sweep's answer stays.
+    pub(crate) fn record_unproven(
+        &self,
+        site: (tcl_binding::command_binding::cfg::BlockId, usize),
+        unproven: bool,
+    ) {
+        let mut set = self.unproven.borrow_mut();
+        if unproven {
+            set.insert(site);
+        } else {
+            set.remove(&site);
+        }
+    }
+
+    /// Record that the current statement's evaluation completes normally.
+    pub(super) fn record_completed_normally(&self) {
+        self.completed_normally.set(true);
+    }
+
+    /// Whether the statement just evaluated completes normally, clearing the
+    /// answer for the next.
+    pub(crate) fn take_completed_normally(&self) -> bool {
+        self.completed_normally.replace(false)
+    }
+
     /// Every statement the run's last sweep proved raises.
     pub(crate) fn take_raised(
         &self,
@@ -361,6 +398,7 @@ impl LatticeDriver<'_> {
             completion: crate::sccp::RunCompletion {
                 raises: std::mem::take(&mut *self.uncaught.borrow_mut()),
                 undecided: self.undecided.get(),
+                unproven: std::mem::take(&mut *self.unproven.borrow_mut()),
             },
             ..crate::sccp::SccpResult::default()
         }

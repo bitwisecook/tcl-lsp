@@ -3391,6 +3391,7 @@ dependencies = [
  "tcl-lowering",
  "tcl-model",
  "tcl-names",
+ "tcl-regex",
  "tcl-registry",
  "tcl-source",
  "tcl-syntax",

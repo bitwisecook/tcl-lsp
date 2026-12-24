@@ -160,3 +160,31 @@ fn rename_says_when_the_scan_left_files_out() {
     let refusal = lsp.rename_error(&uri, 0, 6, "job").to_string();
     assert!(refusal.contains("workspaceScan.maxFiles"), "{refusal}");
 }
+
+/// A definition written with a leading `::` inside `namespace eval` makes a
+/// global command, and keeps its `::` when renamed. The renamed file prints
+/// what the original does on tclsh 8.6.18, 9.0.5 and 9.1.0 (#3511).
+#[test]
+fn a_global_definition_inside_a_namespace_keeps_its_colons_3511() {
+    for (source, line, column) in [
+        (
+            "namespace eval n {\n    proc ::old {} {return global}\n    proc u {} {::old}\n}\nputs [::old][n::u]\n",
+            1,
+            12,
+        ),
+        (
+            "namespace eval n {\n    oo::class create ::old {method m {} {return m}}\n    proc u {} {[::old new] m}\n}\nputs [[old new] m][n::u]\n",
+            1,
+            24,
+        ),
+    ] {
+        for directive in ["", "# tcl-dialect: tcl9.0\n"] {
+            let source = format!("{directive}{source}");
+            let line = line + u32::from(!directive.is_empty());
+            assert_eq!(
+                renamed(&source, line, column, "fresh"),
+                Some(source.replace("old", "fresh"))
+            );
+        }
+    }
+}

@@ -210,7 +210,12 @@ pub fn finalise_optimisations(
     {
         return Vec::new();
     }
-    let mut selected = select_non_overlapping(raw);
+    let readable = if source_reads_as_utf8(cu, dialect) {
+        std::borrow::Cow::Borrowed(raw)
+    } else {
+        without_introduced_characters(raw, &cu.source)
+    };
+    let mut selected = select_non_overlapping(&readable);
     // Couple constant propagation with dead-store removal: a `set x <const>`
     // whose every use was propagated away by a *surviving* O100/O101/O102/O103
     // rewrite is now dead and can be removed. Done after overlap selection so
@@ -243,6 +248,58 @@ pub fn finalise_optimisations(
         member.issued_rewrite = None;
     }
     selected
+}
+
+/// Whether every shell that runs the script reads it as the characters it
+/// holds: under a declared script encoding, or under Tcl 9.
+fn source_reads_as_utf8(
+    cu: &CompilationUnit,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> bool {
+    let declared = cu
+        .ir_module
+        .source_metadata_input
+        .as_ref()
+        .map_or_default(tcl_model::input::ResolvedAnalysisInput::script_encoding);
+    matches!(
+        declared,
+        tcl_cmd_core::encoding::ScriptEncoding::Declared(_)
+    ) || dialect
+        .and_then(tcl_dialect::DialectProfile::runtime_version)
+        .is_some_and(|version| version >= tcl_dialect::TclVersion::V9_0)
+}
+
+/// The rewrites whose text holds no character beyond ASCII that the source
+/// does not hold itself, and with one that does, the rest of its group.
+///
+/// Tcl 8 reads a script in the system encoding, so `\xc0` written out as `À`
+/// is another value where that encoding is not the file's. O124 writes only
+/// comments, which are no value.
+fn without_introduced_characters<'a>(
+    raw: &'a [Optimisation],
+    source: &str,
+) -> std::borrow::Cow<'a, [Optimisation]> {
+    let introduces = |member: &Optimisation| {
+        member.code != DiagCode::O124
+            && member
+                .replacement
+                .chars()
+                .any(|c| !c.is_ascii() && !source.contains(c))
+    };
+    if !raw.iter().any(introduces) {
+        return std::borrow::Cow::Borrowed(raw);
+    }
+    let groups: std::collections::HashSet<u32> = raw
+        .iter()
+        .filter(|member| introduces(member))
+        .filter_map(|member| member.group)
+        .collect();
+    raw.iter()
+        .filter(|member| {
+            !introduces(member) && !member.group.is_some_and(|group| groups.contains(&group))
+        })
+        .cloned()
+        .collect()
 }
 
 /// Run the ordinary raw worker once, retaining a complete collection receipt
@@ -1196,9 +1253,29 @@ pub fn optimise_source_multipass_admitting_with_analysis_input<F>(
 where
     F: FnMut(&str, Vec<Optimisation>) -> Vec<Optimisation>,
 {
+    optimise_source_multipass_admitting_at(source, None, (registry, input), max_iterations, admit)
+}
+
+/// [`optimise_source_multipass_admitting_with_analysis_input`] for the file
+/// at `file_path`, whose stub sidecar declares commands as the diagnostics
+/// read them (#2366).
+#[must_use]
+pub fn optimise_source_multipass_admitting_at<F>(
+    source: &str,
+    file_path: Option<&str>,
+    (registry, input): (
+        FactView<'_>,
+        Option<&tcl_model::input::ResolvedAnalysisInput>,
+    ),
+    max_iterations: usize,
+    admit: F,
+) -> (String, Vec<Optimisation>, usize)
+where
+    F: FnMut(&str, Vec<Optimisation>) -> Vec<Optimisation>,
+{
     optimise_source_multipass_with_input(
         source,
-        (registry, input, None),
+        (registry, input, file_path),
         max_iterations,
         OptimisationSourcePurpose::Supplied,
         admit,
@@ -1219,35 +1296,9 @@ pub fn optimise_source_multipass_admitting_standalone_with_analysis_input<F>(
 where
     F: FnMut(&str, Vec<Optimisation>) -> Vec<Optimisation>,
 {
-    optimise_source_multipass_admitting_standalone_at(
-        source,
-        None,
-        (registry, input),
-        max_iterations,
-        admit,
-    )
-}
-
-/// [`optimise_source_multipass_admitting_standalone_with_analysis_input`]
-/// for the file at `file_path`, whose stub sidecar declares commands as
-/// the diagnostics read them (#2366).
-#[must_use]
-pub fn optimise_source_multipass_admitting_standalone_at<F>(
-    source: &str,
-    file_path: Option<&str>,
-    (registry, input): (
-        FactView<'_>,
-        Option<&tcl_model::input::ResolvedAnalysisInput>,
-    ),
-    max_iterations: usize,
-    admit: F,
-) -> (String, Vec<Optimisation>, usize)
-where
-    F: FnMut(&str, Vec<Optimisation>) -> Vec<Optimisation>,
-{
     optimise_source_multipass_with_input(
         source,
-        (registry, input, file_path),
+        (registry, input, None),
         max_iterations,
         OptimisationSourcePurpose::Standalone,
         admit,

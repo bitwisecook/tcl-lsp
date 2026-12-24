@@ -159,6 +159,9 @@ pub struct MethodRenameTarget<'a> {
     /// Which dispatch table the member lives in — a `classmethod` is never
     /// reached through an instance receiver.
     pub is_classmethod: bool,
+    /// Method words of this document whose class the workspace's commands tell,
+    /// whether or not the document alone does.
+    pub placed_words: &'a [Span],
     /// The name the user asked for.
     ///
     /// Needed because some *destinations* are unsafe even when the member and
@@ -597,6 +600,11 @@ fn unlocatable_member_reference(
         if !recorded {
             continue;
         }
+        // Under name advice the caller accounts for each written mention, so an
+        // `oo::define CLS filter m` among them is enough.
+        if analysis.is_name_advice() && !target.placed_words.is_empty() {
+            continue;
+        }
         if references::member_reference_spans(source, analysis, dialect, class_def, target.method)
             .is_empty()
         {
@@ -759,6 +767,7 @@ fn dispatch_hazard(
                     if !target.is_classmethod
                         && !computed_member
                         && slice(source, member.span) == Some(target.method)
+                        && !target.placed_words.contains(&member.span)
                     {
                         hazard = Some((member.span, "untracked-receiver"));
                     }
@@ -1112,7 +1121,11 @@ pub fn namespace_variable_rename_hazard(
 
 /// Whether the command at `command` calls a procedure this document declares.
 /// The census walks that procedure's body itself, so the call hides nothing.
-fn calls_document_procedure(source: &str, analysis: &AnalysisResult, command: Span) -> bool {
+pub(crate) fn calls_document_procedure(
+    source: &str,
+    analysis: &AnalysisResult,
+    command: Span,
+) -> bool {
     let Some(head) = call_resolution::invocation_head_at(analysis, command.start()) else {
         return false;
     };

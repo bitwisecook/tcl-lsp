@@ -104,7 +104,14 @@ pub(super) fn seedless_returns(
                     has_dynamic_variable_trace: ir_module.has_dynamic_variable_trace,
                     deferred_writes: &ir_module.deferred_writes,
                     analysis_context: None,
-                    existence: None,
+                    // Reading how the procedure completes needs the
+                    // existence rung: a variable it substitutes may be
+                    // unbound.
+                    existence: Some(tcl_analysis::sccp::ExistenceEntry::of_procedure(
+                        &ir_module.procedures[qname].params,
+                        ir_module.has_dynamic_variable_trace || ir_module.deferred_writes.any,
+                        fu.source_lexer_config(),
+                    )),
                 },
                 folds: Some(reading.folds),
                 module: tcl_analysis::sccp::ModuleRun {

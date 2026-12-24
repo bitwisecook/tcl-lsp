@@ -189,3 +189,35 @@ fn w140_preserves_child_interpreters_after_protected_substitutions_2911() {
         assert_eq!(ranges, expected, "{source}");
     }
 }
+
+/// The model validators publish through their own path, so each revision needs
+/// the settling marker the analyser path logs.
+#[test]
+fn f5_model_diagnostics_log_the_deep_marker_3006() {
+    let timeout = std::time::Duration::from_secs(20);
+    for (extension, language, source, code) in [
+        (
+            "conf",
+            "tcl-bigip",
+            "ltm rule /Common/r {\n  when HTTP_REQUEST {\n    pool /Common/no_such_pool\n  }\n}\n",
+            "BIGIP6002",
+        ),
+        (
+            "apl",
+            "tcl-apl",
+            "#include \"missing.apl\"\nsection basic {\n  string addr\n}\n",
+            "IAPP7003",
+        ),
+    ] {
+        let mut lsp = Lsp::tcl();
+        let uri = unique_uri(extension);
+        lsp.open_document_lang(&uri, source, language, 1);
+        let opened = lsp.await_deep_diagnostics(&uri, timeout, 0);
+        assert!(has_code(&opened, code), "{language}: {opened:?}");
+
+        let since = lsp.notification_cursor();
+        lsp.replace_document(&uri, 2, "");
+        let cleared = lsp.await_deep_diagnostics(&uri, timeout, since);
+        assert!(!has_code(&cleared, code), "{language}: {cleared:?}");
+    }
+}

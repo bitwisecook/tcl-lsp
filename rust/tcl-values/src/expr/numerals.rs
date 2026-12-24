@@ -41,6 +41,9 @@ pub fn format_tcl_value(v: &TclValue) -> String {
 /// Mutable or unknown floating precision remains a runtime operation.
 #[must_use]
 pub fn format_tcl_value_with_policy(value: &TclValue, policy: FoldPolicy) -> Option<String> {
+    if let TclValue::Int(value) = value {
+        return tcl_syntax::number::spell_wide(*value, policy.spelling());
+    }
     format_with_double_format(value, policy.double_format())
 }
 

@@ -82,7 +82,7 @@ mod readonly_references;
 mod self_dispatch_scan;
 mod unentered_callbacks;
 
-use call_sites::{class_reference_spans, logical_proc_at_cursor};
+use call_sites::{class_reference_spans, exact_import_words, logical_proc_at_cursor};
 pub use call_sites::{
     invocation_calls_named, invocation_calls_proc, invocation_references_class,
     invocation_references_proc, proc_reference_spans,
@@ -804,7 +804,11 @@ fn class_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
     // `class_reference_spans` (over `command_invocations`) already covers them,
     // in this document and, via the workspace index, across files.  Rename and
     // the code-lens count read the same collection, so the three never diverge.
-    for span in class_reference_spans(analysis, ctx.resolution, qname, class_def, source) {
+    let imports = exact_import_words(analysis, &class_def.qualified_name);
+    for span in class_reference_spans(analysis, ctx.resolution, qname, class_def, source)
+        .into_iter()
+        .chain(imports)
+    {
         out.push(span_to_range(source, line_index, span));
     }
     dedup_ranges(&mut out);
@@ -847,7 +851,11 @@ fn proc_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
     if include_declaration {
         out.push(span_to_range(source, line_index, proc_def.name_span));
     }
-    for span in proc_reference_spans(analysis, ctx.resolution, qname, proc_def, source) {
+    let imports = exact_import_words(analysis, &proc_def.qualified_name);
+    for span in proc_reference_spans(analysis, ctx.resolution, qname, proc_def, source)
+        .into_iter()
+        .chain(imports)
+    {
         out.push(span_to_range(source, line_index, span));
     }
     dedup_ranges(&mut out);

@@ -36,6 +36,7 @@ mod branches;
 mod existence;
 mod frame_clobbers;
 mod loop_enumeration;
+mod normal_proof;
 mod refinements;
 mod statements;
 mod sweep;
@@ -46,6 +47,8 @@ pub(super) use branches::collect_constant_branches;
 use branches::settled_statements;
 pub use frame_clobbers::place_base;
 use loop_enumeration::enumerate_loops;
+pub(super) use normal_proof::proved_by_enumeration;
+use normal_proof::unproven_exits;
 pub(super) use refinements::{Narrowing, RefinementFlow, ordered_refinements};
 use refinements::{
     branch_facts, contradicted_exits, external_places, refined_values, value_refinements,
@@ -84,6 +87,7 @@ impl RunHazards {
             ),
             computed_writes: names.writes
                 || names.destroys
+                || store_is_unplaced(inputs, executable)
                 || callback_writes_any(inputs.cfg, trace.deferred_writes, executable),
             caller_frame: inputs.cfg.facts.caller_frame_barrier_in(executable),
         }
@@ -100,6 +104,25 @@ impl RunHazards {
         self.computed_writes |= other.computed_writes;
         self.caller_frame = self.caller_frame.union(other.caller_frame);
     }
+}
+
+/// Whether an executable statement writes a variable nothing states, so the
+/// write reaches one SSA does not record. An alias of an unnamed variable is
+/// stated: the frame it reaches is accounted for elsewhere.
+fn store_is_unplaced(inputs: &SolveInputs<'_>, executable: &dyn Fn(&BlockId) -> bool) -> bool {
+    let Some(points) = inputs.ssa.point_contexts.as_ref() else {
+        return false;
+    };
+    let registry = inputs.trace.registry;
+    inputs
+        .cfg
+        .blocks
+        .iter()
+        .filter(|(id, _)| executable(id))
+        .flat_map(|(id, block)| block.statements.iter().enumerate().map(move |at| (*id, at)))
+        .any(|(id, (index, statement))| {
+            tcl_binding::place_bridge::store_is_unstated_at(statement, id, index, points, registry)
+        })
 }
 
 /// Whether a callback a statement registers may write any variable, leaving
@@ -308,6 +331,7 @@ pub(super) fn solve(inputs: &SolveInputs<'_>, round: &Round, hazards: &RunHazard
     if let Some(run) = &existence {
         driver.existence_places(run.query_only.clone());
         driver.existence_external(run.external.clone());
+        driver.existence_linked(trace.existence.and_then(|entry| entry.caller_places));
     }
     // Every refinement, in order: the existence rung's, which it carries
     // itself, and every other domain's, which the sweep reads through the
@@ -427,6 +451,15 @@ fn settled_result(
     );
     constant_branches.extend(unreached_arms);
     let value_entries = refined_values(&refinements, &refinements_at, &values);
+    let mut facts = driver.take_run_facts();
+    if driver.reads_exits() {
+        facts.completion.unproven.extend(unproven_exits(
+            (cfg, ssa),
+            (driver.lexer_config(), *driver.grammar()),
+            (&executable_blocks, &executable_edges),
+            &rung.exits,
+        ));
+    }
     SccpResult {
         template_plans,
         selections,
@@ -443,7 +476,7 @@ fn settled_result(
         value_entries,
         query_places: rung.query_places,
         existence_guards: rung.guards,
-        ..driver.take_run_facts()
+        ..facts
     }
 }
 

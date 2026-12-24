@@ -92,6 +92,9 @@ pub fn spec() -> CommandSpec {
             return_value: "The value passed to the coroutine's first yield or yieldto call, or command's own result if it returns without ever yielding.",
         }),
         forms: FORMS,
+        state_transitions: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::state_transition::command_binding::CREATES_COROUTINE,
+        ),
         side_effects: tcl_registry::knowledge::Knowledge::declared(SIDE_EFFECTS),
         ..CommandSpec::DEFAULT
     }
