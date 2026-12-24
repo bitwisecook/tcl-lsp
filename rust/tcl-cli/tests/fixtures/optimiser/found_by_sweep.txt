@@ -509,3 +509,15 @@ proc p {d} {if {[catch {set x [expr {1 / $d}]}]} {if {[info exists x]} {return y
 proc p {d} {catch {set x [expr {1 / $d}]}; while {![info exists x]} {return no}; return yes}; puts [p 0]
 === tcl8.6
 proc p {d} {set x 1; unset x; catch {set x [expr {1 / $d}]}; if {[info exists x]} {return yes}; return no}; puts [p 0]
+=== tcl8.6
+set d zz; catch {incr d}; if {[info exists errorInfo]} {puts y} else {puts n}
+=== tcl8.6
+proc p {d} {catch {incr d}; if {[info exists ::errorInfo]} {puts y} else {puts n}}; p zz
+=== tcl8.6
+proc p {d} {catch {lindex {a b} $d}; if {[info exists ::errorInfo]} {puts y} else {puts n}}; p zz
+=== tcl8.6
+proc p {d} {if {[info exists ::errorInfo]} {puts y} else {puts n}}; catch {incr zz x}; p 1
+=== tcl8.6
+unset -nocomplain errorCode errorInfo; catch {incr zz x}; if {[info exists ::errorCode]} {puts y}
+=== tcl8.6
+proc p {} {unset -nocomplain ::errorCode ::errorInfo; catch {incr zz x}; if {[info exists ::errorCode]} {puts y}}; p
