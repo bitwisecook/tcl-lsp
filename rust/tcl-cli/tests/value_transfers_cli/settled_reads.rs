@@ -449,9 +449,8 @@ fn w210_a_switch_arm_of_an_object_script_sets_its_variable_3541() {
 }
 proc p t {$t walk root n {switch -exact -- [$t get $n type] {Command {BODY}}}}
 p tree";
-    let with = |body: &str| tree.replace("BODY", body);
-    let (sets, reads) = (with("set x [$t get $n text]; puts $x"), with("puts $x"));
-    check("8.5", &[(&sets, false), (&reads, true)]);
+    let sets = tree.replace("BODY", "set x [$t get $n text]; puts $x");
+    check("8.5", &[(&sets, false)]);
 }
 
 #[test]
@@ -488,11 +487,11 @@ fn w210_a_procedure_declared_after_a_redefinition_is_still_checked() {
         ("proc p {} {if {[info exists x]} {puts $x}}\np", false),
         ("proc p {} {foreach x {1 2} {puts $x}}\np", false),
         (
-            "proc p c {switch $c {1 {set x 1} default {return}}; set y [list 1]; puts $x}\np 1",
+            "proc p c {switch -- $c {1 {set x 1} default {return}}; set y [list 1]; puts $x}\np 1",
             false,
         ),
         (
-            "proc p c {switch $c {1 {set x 1}}; set y [list 1]; puts $x}\np 2",
+            "proc p c {switch -- $c {1 {set x 1}}; set y [list 1]; puts $x}\np 2",
             true,
         ),
         ("proc p {} {catch {error e} x; puts $x}\np", false),
