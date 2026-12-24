@@ -78,6 +78,7 @@ use helpers::{
 
 use super::state::Analyser;
 use super::types::Severity;
+use crate::interprocedural::ModuleProcedures;
 
 // Re-export the sibling analyser modules the family submodules reference by
 // relative path (`super::types::Diagnostic`, `super::utils::…`, …) so those
@@ -163,6 +164,18 @@ impl UnitCommandResolver<'_> {
             .context()
             .resolve_spec(self.registry, command)
             .is_some()
+    }
+}
+
+/// The blocks the solver proved may run, or every block where it proved none.
+fn considered_blocks(
+    function_unit: &crate::compilation_unit::FunctionUnit,
+) -> HashSet<crate::cfg::BlockId> {
+    let executable = &function_unit.sccp.executable_blocks;
+    if executable.is_empty() {
+        function_unit.ssa.blocks.keys().copied().collect()
+    } else {
+        executable.clone()
     }
 }
 
@@ -598,7 +611,7 @@ impl Analyser {
         // ``CompilationUnit::functions``.
         // Iterate top-level explicitly so we can pass the IR
         // module through.
-        let module = crate::interprocedural::ModuleProcedures::of_unit(cu, registry);
+        let module = ModuleProcedures::of_unit(cu, registry);
         let guards = dataflow::GuardCache::default();
         self.emit_cfg_ssa_diagnostics_for_function_full(
             &cu.top_level,
@@ -734,10 +747,7 @@ impl Analyser {
         registry: &tcl_registry::CommandRegistry,
         cbn_proc_index: &crate::interprocedural::ProcIndex,
         traced_globals: &HashSet<String>,
-        (unit_commands, module): (
-            &UnitCommandResolver<'_>,
-            &crate::interprocedural::ModuleProcedures<'_>,
-        ),
+        (unit_commands, module): (&UnitCommandResolver<'_>, &ModuleProcedures<'_>),
     ) {
         // #2607: a declared instance variable nothing in the program writes
         // is not bound at entry; its read errors in tclsh.
@@ -827,10 +837,7 @@ impl Analyser {
         registry: &tcl_registry::CommandRegistry,
         cbn_proc_index: &crate::interprocedural::ProcIndex,
         traced_globals: &HashSet<String>,
-        (unit_commands, module): (
-            &UnitCommandResolver<'_>,
-            &crate::interprocedural::ModuleProcedures<'_>,
-        ),
+        (unit_commands, module): (&UnitCommandResolver<'_>, &ModuleProcedures<'_>),
     ) {
         self.emit_method_body_diagnostics(
             cu,
@@ -871,10 +878,7 @@ impl Analyser {
         registry: &tcl_registry::CommandRegistry,
         cbn_proc_index: &crate::interprocedural::ProcIndex,
         traced_globals: &HashSet<String>,
-        (unit_commands, module): (
-            &UnitCommandResolver<'_>,
-            &crate::interprocedural::ModuleProcedures<'_>,
-        ),
+        (unit_commands, module): (&UnitCommandResolver<'_>, &ModuleProcedures<'_>),
     ) {
         let guards = dataflow::GuardCache::default();
         for qname in &cu.ir_module.lambda_body_units {
@@ -968,7 +972,7 @@ impl Analyser {
         function_unit: &crate::compilation_unit::FunctionUnit,
         frame: BodyFrame<'_>,
         (extra_known_defined, cross_event_vars): (&HashSet<String>, &HashSet<String>),
-        module: Option<&crate::interprocedural::ModuleProcedures<'_>>,
+        module: Option<&ModuleProcedures<'_>>,
         guards: &dataflow::GuardCache,
     ) {
         let defined = collect_defined_vars(&function_unit.cfg);
@@ -1032,12 +1036,7 @@ impl Analyser {
         // the name-level suppression (`dict with` keys, qualified-`variable`
         // alias tails, dict vars), threaded through both the version-0
         // statement/branch emitter and the `Terminator::Return` pass.
-        let considered: HashSet<crate::cfg::BlockId> =
-            if function_unit.sccp.executable_blocks.is_empty() {
-                function_unit.ssa.blocks.keys().copied().collect()
-            } else {
-                function_unit.sccp.executable_blocks.clone()
-            };
+        let considered = considered_blocks(function_unit);
         let supp = build_undef_suppression(
             function_unit,
             &considered,
@@ -1051,15 +1050,9 @@ impl Analyser {
             },
         );
         let unread_arguments = |head: &str, count: usize, taken_over: bool| {
-            let module = module?;
-            let function = &function_unit.cfg.name;
-            let callee = if taken_over {
-                module.resolve_taken_over(head, function)?
-            } else {
-                module.resolve(head, function, crate::sccp::FoldTrust::ObservedBindings)?
-            };
-            module.unread_arguments(&callee, count)
+            module?.unread_arguments(head, &function_unit.cfg.name, count, taken_over)
         };
+        let cfg = &function_unit.cfg;
         let read_frame = dataflow::ReadFrame {
             initial_global,
             execution_namespace: ir_proc.map_or("::", |proc| proc.execution_namespace.as_str()),
@@ -1083,13 +1076,11 @@ impl Analyser {
             unseen: w210_unseen(function_unit, &considered, initial_global),
             in_procedure: ir_proc.is_some(),
             unread_arguments: &unread_arguments,
-            command_mutations: module
-                .map(crate::interprocedural::ModuleProcedures::command_mutations),
-            ordered_alias_mutations: function_unit
-                .cfg
+            command_mutations: module.map(ModuleProcedures::command_mutations),
+            ordered_alias_mutations: cfg
                 .declared_frame_effects
                 .is_empty()
-                .then(|| module.and_then(|m| m.ordered_alias_mutations(&function_unit.cfg.name)))
+                .then(|| module.and_then(|m| m.ordered_alias_mutations(&cfg.name)))
                 .flatten(),
         };
         self.emit_read_before_set_diagnostics(function_unit, &read_frame);

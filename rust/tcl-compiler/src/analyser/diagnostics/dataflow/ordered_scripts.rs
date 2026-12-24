@@ -2819,22 +2819,19 @@ impl Hosts<'_> {
                 .map_or_else(FxHashSet::default, |prior| {
                     prior_script_writes(analyser, fu, registry, (block, index), prior)
                 });
-            let links = self.links_at(&projected.links, (block, index), selected_script);
+            let at = (block, index);
+            let links = self.links_at(&projected.links, at, selected_script);
             let entry = |name: &str| {
                 let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed);
+                let bound_elsewhere = || {
+                    let version = version_before(fu, at, name);
+                    projected.may_have_bound(fu, registry, at, (name, version))
+                        || (version == 0 && guards.script_elsewhere_may_set(fu, at, name))
+                };
                 if fact == Existence::Unbound
                     && (inherited.contains(name)
-                        || (selected_script
-                            && version_before(fu, (block, index), name) == 0
-                            && guards.script_elsewhere_may_set(fu, (block, index), name))
-                        || links.may_have_written(fu, registry, (block, index), name)
-                        || (selected_script
-                            && projected.may_have_bound(
-                                fu,
-                                registry,
-                                (block, index),
-                                (name, version_before(fu, (block, index), name)),
-                            )))
+                        || links.may_have_written(fu, registry, at, name)
+                        || (selected_script && bound_elsewhere()))
                 {
                     Existence::Pending
                 } else {
@@ -2846,16 +2843,8 @@ impl Hosts<'_> {
                 around.is_some_and(HostLoop::repeats)
                     && rebound.is_none_or(|bound| rebinds_in(bound, block, name))
             };
-            let values =
-                around.map_or_else(FxHashMap::default, |around| around.first_values.clone());
+            let values = around.map_or_default(|around| around.first_values.clone());
             let mut ordered = std::collections::HashMap::new();
-            // Charge every traversal of a source script, including replays
-            // of a finally clause reached by multiple completion paths.
-            let work_left = args
-                .iter()
-                .map(|word| word.source().span.as_range().len())
-                .sum::<usize>()
-                .saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize);
             let (may_have_trace, unbind_evidence) =
                 call.trace_evidence(trace_possible, frame.trace_evidence, host_count);
             let mut reads = Reads {
@@ -2870,7 +2859,7 @@ impl Hosts<'_> {
                 complete: true,
                 may_have_trace,
                 unbind_evidence,
-                work_left,
+                work_left: replay_work(args),
                 guards: &guards,
                 rebinds: &rebinds,
                 guard: None,
@@ -2882,20 +2871,14 @@ impl Hosts<'_> {
                     if let Some(facts) = &flow.normal {
                         let guarded = phases.guard.is_some();
                         projected.complete((block, index), facts, guarded);
-                        if let Ok(at) = usize::try_from(index) {
-                            replayed.insert((block, at), (facts.clone(), guarded));
-                        }
+                        let place = usize::try_from(index).map(|index| (block, index));
+                        replayed.extend(place.map(|place| (place, (facts.clone(), guarded))));
                     }
                     previous = flow
                         .normal
                         .filter(|facts| !facts.opaque && !facts.dispatch_uncertain)
-                        .map(|facts| {
-                            (
-                                block,
-                                index,
-                                completed_script_writes(inherited, facts, phases),
-                            )
-                        });
+                        .map(|facts| completed_script_writes(inherited, facts, phases))
+                        .map(|writes| (block, index, writes));
                 }
             } else if selected_script {
                 previous = None;
@@ -2903,6 +2886,15 @@ impl Hosts<'_> {
         }
         (projected, replayed)
     }
+}
+
+/// What replaying the scripts of `args` may cost: every traversal is charged,
+/// including replays of a finally clause reached by multiple completion paths.
+fn replay_work(args: &[WordExpr]) -> usize {
+    args.iter()
+        .map(|word| word.source().span.as_range().len())
+        .sum::<usize>()
+        .saturating_mul(MAX_BRACKET_TEXT_DEPTH.0 as usize)
 }
 
 /// `name` without the marker of the global namespace, where test scripts run.

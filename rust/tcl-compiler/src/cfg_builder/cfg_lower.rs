@@ -1760,6 +1760,15 @@ impl CfgBuilder<'_> {
     }
 
     /// Flatten `Statement::Try` into body → handlers → finally → end CFG.
+    /// The handler a `try` body that succeeds runs next: the one that takes
+    /// `ok`, where there is one (#3275).
+    fn after_success<'b>(&self, chain: &HandlerChain, blocks: &'b [String]) -> Option<&'b String> {
+        let taken = chain
+            .first_taking(tcl_registry::completion::CompletionCode::Ok)
+            .filter(|_| self.faithful_exceptions)?;
+        Some(&blocks[chain.owner(taken)])
+    }
+
     pub(super) fn lower_try(&mut self, stmt: &Statement, block_name: &str) -> String {
         let Statement::Try {
             span,
@@ -1840,16 +1849,9 @@ impl CfgBuilder<'_> {
         if self.caught_by_handler(&run_end, &body_block, &chain, &handler_blocks) {
             self.handler_caught.insert(run_end);
         }
-        // The success path reaches the end through the handler that takes `ok`,
-        // where there is one (#3275).
         if !handlers.is_empty() {
-            let next = chain
-                .first_taking(tcl_registry::completion::CompletionCode::Ok)
-                .filter(|_| self.faithful_exceptions)
-                .map_or(end_block.as_str(), |taken| {
-                    handler_blocks[chain.owner(taken)].as_str()
-                });
-            self.ensure_goto(&post_body, next, Some(*span));
+            let next = self.after_success(&chain, &handler_blocks);
+            self.ensure_goto(&post_body, next.unwrap_or(&end_block), Some(*span));
         }
         self.route_caught_loop_jumps(
             &chain,

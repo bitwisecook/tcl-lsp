@@ -271,11 +271,11 @@ impl Analyser {
         {
             return Existence::MayBound;
         }
-        let (Some(symbol), Some(body), Ok(index)) = (
-            fu.ssa.var_symbol(name),
-            fu.ssa.blocks.get(&block),
-            usize::try_from(index),
-        ) else {
+        let (Some(symbol), Some(body)) = (fu.ssa.var_symbol(name), fu.ssa.blocks.get(&block))
+        else {
+            return fact;
+        };
+        let Ok(index) = usize::try_from(index) else {
             return fact;
         };
         let defining = body.statements[..index]
@@ -355,14 +355,10 @@ impl Analyser {
             }
             return entered;
         }
-        if projected != fact && clobbers.next().is_none() {
-            if fact == Existence::MayBound {
-                Existence::Pending
-            } else {
-                projected
-            }
-        } else {
-            fact
+        match fact {
+            _ if projected == fact || clobbers.next().is_some() => fact,
+            Existence::MayBound => Existence::Pending,
+            _ => projected,
         }
     }
 

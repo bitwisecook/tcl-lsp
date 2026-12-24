@@ -132,6 +132,17 @@ enum Certain {
     Nothing,
 }
 
+impl Certain {
+    /// This, of a script whose command is `certain` to run or not.
+    fn given(self, certain: bool) -> Self {
+        if certain || self == Self::Chosen {
+            self
+        } else {
+            Self::Nothing
+        }
+    }
+}
+
 /// A script that is word `word` of `command`, or part of one it evaluates.
 struct Scope {
     command: Span,
@@ -2387,13 +2398,6 @@ impl<'a> Guards<'a> {
                 } else {
                     self.script_certainty(spec, spelled, &texts, word - 1)
                 };
-                let given = |certain: bool| {
-                    if certain || runs == Certain::Chosen {
-                        runs
-                    } else {
-                        Certain::Nothing
-                    }
-                };
                 out.scopes.push(Scope {
                     command: command_span,
                     word: (runs != Certain::Chosen).then_some(word),
@@ -2403,11 +2407,11 @@ impl<'a> Guards<'a> {
                     parent: scope,
                     local: procedure || (out.is_local(scope) && !(evaluated && shifts_frame)),
                     deferred: procedure || out.is_deferred(scope),
-                    certain: given(certain),
+                    certain: runs.given(certain),
                     certain_there: if procedure {
                         Certain::All
                     } else {
-                        given(sure != Sure::No)
+                        runs.given(sure != Sure::No)
                     },
                     namespace: Rc::clone(namespace),
                     outer,

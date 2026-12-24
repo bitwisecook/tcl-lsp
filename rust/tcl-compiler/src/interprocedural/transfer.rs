@@ -662,10 +662,28 @@ impl<'a> ModuleProcedures<'a> {
             .map(|declared| declared.params.as_slice())
     }
 
+    /// Which of the `count` arguments `caller` gives the procedure `head` names
+    /// it never looks at; `taken_over` says a `proc` is known to have taken the
+    /// name over there.
+    pub(crate) fn unread_arguments(
+        &self,
+        head: &str,
+        caller: &str,
+        count: usize,
+        taken_over: bool,
+    ) -> Option<Vec<bool>> {
+        let procedure = if taken_over {
+            self.resolve_taken_over(head, caller)?
+        } else {
+            self.resolve(head, caller, crate::sccp::FoldTrust::ObservedBindings)?
+        };
+        self.unread_by(&procedure, count)
+    }
+
     /// Which of a call's `count` arguments `callee` never looks at, where it
     /// takes that many. A body may ask for them without naming them, so the
     /// callee needs a summary or a body that plainly does not.
-    pub(crate) fn unread_arguments(&self, callee: &str, count: usize) -> Option<Vec<bool>> {
+    fn unread_by(&self, callee: &str, count: usize) -> Option<Vec<bool>> {
         let formals = self.formals(callee)?;
         if !accepts(&formals, count) {
             return None;

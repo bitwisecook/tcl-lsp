@@ -72,18 +72,32 @@ place never bound stays missing past calls whose replay leaves it alone.
 The host can skip a test, so its writes are possible bindings for a later
 selected call in the same block. An intervening write or clobber can
 invalidate that evidence. An explicitly constrained test supplies no
-bindings to later calls. Its own scripts run only where the constraint
+bindings to later calls. A host in a loop is replayed twice: the first replay
+finds the places the loop's own statements and scripts bind, and in the second
+a read that the first pass may skip takes such a place as possibly bound. A
+read every first pass makes gets no such reading. Its own scripts run only where the constraint
 holds, so a read there of a variable the constraint may rest on is unproven
 (`ordered_guards`): the registration's value, or a variable or procedure
 that value uses, uses the variable. Code behind a condition constant in
 itself gives no such evidence; code behind an existence test does, since
-that is what is in question. The walk is a dependency search, not an
-evaluation. Where it cannot tell which value is in force it stays silent: a
+that is what is in question. The walk is a dependency search, and it evaluates
+only what decides a registered `expr` or `catch` outright: a constant operand
+(`[info exists x] || 1`), a comparison of a 0-or-1 operand with 0 or 1
+(`[info exists x] == 0`), and a caught script that is certain not to complete
+(`[catch {expr {[info exists x] + [error e]}}]`), whose value is discarded.
+Where it cannot tell which value is in force it stays silent: a
 value only one branch replaces, a write an earlier command in the same `catch`
-or template may prevent, one element of a list or dictionary, or a
-negation other than `![info exists x]`. A registration replaces no earlier
-one if a procedure makes it when called, or if its name is computed other
-than from a variable that holds that one name. The walk does not look through
+or template may prevent, one element of a list or dictionary, a `subst`
+template whose text happens to be true, or a caught expression that only fails
+for some values (`1/[info exists x]`).
+
+A registration replaces the earlier ones where it is certain to be made and
+its name is known: spelled out, held by a variable with that one value, or
+folded from a constant command (`[format c]`). Besides the document's own
+commands, that holds for one a procedure always makes, when a command of the
+document's own calls it without arguments, and for one in a phase of an
+earlier test that has no constraint. One in a quoted script with escapes
+(`expr "\[testConstraint c \"1\"\]"`) replaces nothing. The walk does not look through
 command aliases, renames, traces or sourced files. A constraint that holds only where the
 variable is unset, or that says nothing of it, leaves the read alone, as does
 an `||` with such a side or an `unset` of the variable after the
@@ -112,6 +126,17 @@ one place, and `ordered_entry_existence` asks after both. A test body runs in
 that frame, and may be the only code that uses one of the spellings, which the
 pairing of the names SSA holds (`root_frame_peers`) then cannot see. A
 procedure's `x` stays its own.
+`ordered_links` holds the variable links (`upvar 0 x z`) the function and its
+scripts make, so a write to `z` writes `x`. A link to a computed name, or one
+only some paths make, may reach any place.
+
+A `namespace eval`, `namespace inscope` or `uplevel #0` script in the root
+frame runs in a frame of its own and may still set the root's variables
+(`set ::x 1`, a sourced file, a procedure that does so).
+`Guards::script_elsewhere_may_set` answers that per name, for a read in a test
+script and for any other read of the root frame. A script that cannot set the
+name leaves the read's fact alone.
+
 A write through one spelling answers for the other only where every path makes
 it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
 
@@ -193,6 +218,15 @@ absence of variable and execution traces. Resolved command binding replay
 accounts for trace registrations in substitutions and through prefixed
 aliases. The proof suppresses W210 for a name only when it observes at
 least one read of that name and every observed read finds its cell bound.
+
+## Words a procedure never looks at
+
+A braced word given to a procedure of the module is text until something
+evaluates it. Where the interprocedural summary shows that the procedure never
+reads that argument, a read inside it does not happen and gives no W210
+(`only_in_unread_arguments`). `args`, `uplevel`, `info level` and any call the
+summary cannot follow count as looking at every argument. So does a call with
+the wrong number of words, which reports although the call fails first.
 
 ## Inputs the verdict does not compute
 
