@@ -2462,7 +2462,7 @@ fn w210_a_constraint_on_a_global_says_nothing_of_a_local_3144() {
 }
 
 /// A `test` in a script that stands elsewhere than the call that runs it is
-/// read from the script's own text (#3417).
+/// read from the script's own text.
 #[test]
 fn w210_a_test_in_a_carried_script_is_replayed() {
     let test = |body: &str| format!("::tcltest::test t d -body {{{body}}}");

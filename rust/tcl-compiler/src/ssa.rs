@@ -876,6 +876,21 @@ pub fn defs_of_with_registry(stmt: &Statement, registry: Option<&CommandRegistry
         // call to a command the module cannot see reads, are *may*-definitions
         // ([`switch_may_defs`]), never ones every path makes.
         Statement::Call { .. } if is_effect_marker(stmt) => Vec::new(),
+        // A loop variable `a($i)` is some element of `a`.
+        Statement::Call {
+            defs,
+            foreach_groups: Some(_),
+            ..
+        } => defs
+            .iter()
+            .map(|name| {
+                if name.contains('(') && !is_dynamic_write_target(name, false) {
+                    crate::naming::element_var_name(name).to_owned()
+                } else {
+                    name.clone()
+                }
+            })
+            .collect(),
         Statement::Call { defs, .. } if !defs.is_empty() => defs.clone(),
         Statement::Barrier {
             command,
@@ -1777,36 +1792,10 @@ pub fn uses_of_classified(
                 &mut found.by_name,
                 &mut reads_own_def,
             );
-            if let Statement::Incr {
-                amount: Some(amount),
-                amount_braced: false,
-                ..
-            } = stmt
-            {
-                expressions_in_plain_words([amount], scanner, registry, &mut found.quoted);
-            }
         }
 
-        Statement::Call {
-            args,
-            tokens,
-            foreach_groups,
-            ..
-        } => {
+        Statement::Call { .. } => {
             uses_in_call(stmt, scanner, registry, &mut found, &mut reads_own_def);
-            if foreach_groups.is_some() {
-                let mut nested = BTreeSet::new();
-                let lists = args.iter().enumerate().filter(|&(index, _)| {
-                    !tokens
-                        .as_ref()
-                        .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
-                });
-                let lists = lists.map(|(_, list)| list);
-                expressions_in_plain_words(lists, scanner, registry, &mut nested);
-                // The lists are substituted before the header binds.
-                reads_own_def.extend(nested.iter().cloned());
-                found.quoted.extend(nested);
-            }
         }
 
         // A braced return value is literal: `proc f {} { return {$y} }`
@@ -2065,6 +2054,17 @@ fn uses_in_call(
         found,
     );
     let vars_found = &mut found.substituted;
+    // A loop header's list words are text, not the source's tokens.
+    if foreach_groups.is_some() {
+        for (index, list) in args.iter().enumerate() {
+            if !tokens
+                .as_ref()
+                .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
+            {
+                vars_found.extend(substituted_text_reads(list, scanner, registry));
+            }
+        }
+    }
     // Every word is substituted before the command writes, so a name it both
     // substitutes and defines is read first: `regsub b $n X n` (#3281). A
     // write by a `[…]` in its words is in `reads` as well, handled below.
@@ -2194,14 +2194,32 @@ fn uses_in_assignment(
             rod.insert(norm.to_owned());
         }
     };
+    // The target word is substituted whole, the index of a static array too:
+    // `set arr($i) 1` reads `i`.
+    if let Statement::AssignConst {
+        name,
+        name_braced: false,
+        ..
+    }
+    | Statement::AssignExpr {
+        name,
+        name_braced: false,
+        ..
+    }
+    | Statement::AssignValue {
+        name,
+        name_braced: false,
+        ..
+    }
+    | Statement::Incr {
+        name,
+        name_braced: false,
+        ..
+    } = stmt
+    {
+        vars_found.extend(substituted_text_reads(name, scanner, registry));
+    }
     match stmt {
-        Statement::AssignConst {
-            name, name_braced, ..
-        } => {
-            if is_dynamic_write_target(name, *name_braced) {
-                vars_found.extend(scanner.scan_word(name, registry));
-            }
-        }
         Statement::AssignExpr {
             name,
             name_braced,
@@ -2209,9 +2227,7 @@ fn uses_in_assignment(
             ..
         } => {
             vars_found.extend(scanner.scan_expression(expr, registry));
-            if is_dynamic_write_target(name, *name_braced) {
-                vars_found.extend(scanner.scan_word(name, registry));
-            } else {
+            if !is_dynamic_write_target(name, *name_braced) {
                 note_reads_own(name, *name_braced, scanner, vars_found, reads_own_def);
             }
         }
@@ -2231,9 +2247,7 @@ fn uses_in_assignment(
             // `puts [list [expr {0 in $x}]]` does. Same owner, one more
             // statement kind — not a second recovery.
             scan_nested_substitution_words(tokens.as_ref(), scanner, registry, vars_found);
-            if is_dynamic_write_target(name, *name_braced) {
-                vars_found.extend(scanner.scan_word(name, registry));
-            } else {
+            if !is_dynamic_write_target(name, *name_braced) {
                 note_reads_own(name, *name_braced, scanner, vars_found, reads_own_def);
             }
         }
@@ -2244,9 +2258,7 @@ fn uses_in_assignment(
             amount_braced,
             ..
         } => {
-            if is_dynamic_write_target(name, *name_braced) {
-                vars_found.extend(scanner.scan_word(name, registry));
-            } else {
+            if !is_dynamic_write_target(name, *name_braced) {
                 // `incr a` names the cell it mutates; there is no `$a` word.
                 let norm = scanner.canonical_name_braced(name, *name_braced);
                 if !norm.is_empty() {
@@ -2257,7 +2269,7 @@ fn uses_in_assignment(
             // A braced amount substitutes nothing: `incr x {$n}` reads no
             // `n` (it raises `expected integer but got "$n"`).
             if let Some(amt) = amount.as_ref().filter(|_| !*amount_braced) {
-                vars_found.extend(scanner.scan_word(amt, registry));
+                vars_found.extend(substituted_text_reads(amt, scanner, registry));
             }
         }
         _ => {}
@@ -2353,22 +2365,6 @@ fn scan_command_words(
     scan_nested_substitution_words(tokens, scanner, registry, &mut out.substituted);
 }
 
-/// Record what the braced expressions nested in `words` read, for a statement
-/// that keeps no words of its own: an `incr`, or the header of a `foreach` or `dict for`.
-/// A guard in the expression may skip the read, so it is [`UseClass::Quoted`]:
-/// it keeps the store ahead of the statement and claims no read before a set
-/// (#3368).
-fn expressions_in_plain_words<'a>(
-    words: impl IntoIterator<Item = &'a String>,
-    scanner: &mut VarReferenceScanner,
-    registry: &CommandRegistry,
-    quoted: &mut BTreeSet<String>,
-) {
-    for word in words {
-        quoted.extend(scanner.scan_nested_expressions(word, registry, 0));
-    }
-}
-
 /// Record the reads inside a nested `[cmd …]`'s brace-quoted words that the
 /// nested command evaluates in *this* frame.
 ///
@@ -2435,6 +2431,24 @@ fn scan_nested_substitution_words(
     for (_, expr) in nested_word_expressions(tokens, registry, scanner.lexer_config()) {
         substituted.extend(scanner.scan_expression(&expr, registry));
     }
+}
+
+/// The reads of a substituted word kept as text, without its tokens: an
+/// `incr` amount, the list of a loop header, the name an assignment writes.
+pub(crate) fn substituted_text_reads(
+    text: &str,
+    scanner: &mut VarReferenceScanner,
+    registry: &CommandRegistry,
+) -> BTreeSet<String> {
+    let mut reads = scanner.scan_word(text, registry);
+    if !text.contains('[') {
+        return reads;
+    }
+    let lifted = crate::word_subst::lifted_calls_in_value(text, scanner.lexer_config());
+    for (_, expr) in word_expressions(lifted, registry) {
+        reads.extend(scanner.scan_expression(&expr, registry));
+    }
+    reads
 }
 
 /// Expressions reached by ordinary command-level substitutions in a word.

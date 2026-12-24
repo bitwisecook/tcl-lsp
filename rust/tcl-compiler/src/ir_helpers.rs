@@ -851,12 +851,19 @@ fn collect_control_command_substitution_surfaces<'a>(
                 push_command_substitution_text(arg, surfaces);
             }
         }
-        Statement::Try { raw_args, .. } => {
-            // `Try` does not retain per-word quoting. Include every raw word;
-            // literal-body substitutions are harmless over-approximation and
-            // the recursively lowered bodies supply the exact coverage.
-            for arg in raw_args {
-                push_command_substitution_text(arg, surfaces);
+        Statement::Try {
+            handlers, raw_args, ..
+        } => {
+            // Every script of a structured `try` is braced: only a handler's
+            // pattern and variable list are substituted.
+            let clauses = raw_args.get(1..).unwrap_or_default().chunks(4);
+            for (handler, words) in handlers.iter().zip(clauses) {
+                if handler.trap_pattern.is_none() {
+                    push_command_substitution_text(&handler.match_arg, surfaces);
+                }
+                if let Some(names) = words.get(2) {
+                    push_command_substitution_text(names, surfaces);
+                }
             }
         }
         Statement::Switch {
