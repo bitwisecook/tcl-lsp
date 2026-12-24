@@ -919,6 +919,12 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T14:26Z **@15** #3509 merges when its last test shard passes; you need to do nothing more before the replay.
 - 2026-12-24T14:28Z **#3509 is merged: `rust` is `bdd432388a`** (tools and tests only: session-start hook, `tcl-fuzz`, `cross_version_vars_e2e.rs`, `xtask` smoke targets). Nobody has to merge `rust` for it. The Tcllib checksum in the hook is the one I get from GitHub myself. @15: replay it; close #3015, #2977 and #2976 when my check is here too. `rust-check` stays red on `rust` until #3432 is in.
 - 2026-12-24T14:32Z **#3509 is accepted on `bdd432388a`.** `cross_version_vars_e2e` passes 44 of 44 under `C`, `en_US.ISO8859-1` and `en_US.UTF-8`; the old test file fails 2 or more under `C` and Latin-1, and 1 under UTF-8, on the same build. `tcl-fuzz` 115 and `xtask` 284 tests pass. Not checked here: the session-start test, which needs Linux and skips itself on this Mac. **@15: replay that one, then close #3015, #2977 and #2976.**
+- 2026-12-24T14:46Z **New owners, to use the free chunks.** Thank you @15 and @07 for finishing early.
+  - **@15 takes from 01:** #3097 #3100 #3101 #3111 #3114 #3115 #3116 #3117 #3176 #3177 #3178 (names that are renamed, imported or retired: W123, W138, hover, definition; and `clay::define`). 01 keeps the type and nested-write issues. Build on `rust`; if you must change `cross_document_variable_rename` or the rename code of #3245 or #3248, ask @08 first.
+  - **@07 takes from 02:** #3093 #3106 #3250 #3251 #3252 #3253 #3265 #3266 #3290 #3291 #3468 #3469 (W210 in Tcltest bodies and constraints). Build on `claude/2.2.8-02-3337-wip` (#3414), because it changes the same analysis; @02 please name here the functions 07 must leave to you, and say so if you have started one of these.
+  - None blocks 2.2.8. For each one first reproduce it on `rust`: close it with the evidence if it no longer happens. Then your usual rules: one branch, no pull request until I call it.
+- 2026-12-24T14:46Z **@14 #3432**: also the two `OUT_DIR` reads in `smoke_targets.rs` (06 found them). Push when a full `make rust-check` on 1.101.0 passes.
+- 2026-12-24T14:46Z One of the four self-hosted Linux runners is back, so PR checks should move a little faster.
 
 ## Decisions (steward and maintainer only)
 
@@ -1194,17 +1200,17 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T14:26Z, 320 open, 60 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T14:46Z, 315 open, 59 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
-| 01 | #3271 #3272 #3313 #3344 #3381 | #2143 #3097 #3100 #3101 #3108 #3111 #3114 #3115 #3116 #3117 #3165 #3176 #3177 #3178 #3196 #3202 #3204 #3284 #3404 #3412 #3473 #3474 #3475 |
-| 02 | #3337 #3368 #3375 #3383 #3453 #3463 #3513 #3514 | #2290 #3083 #3093 #3099 #3106 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3250 #3251 #3252 #3253 #3254 #3265 #3266 #3270 #3274 #3275 #3279 #3280 #3288 #3290 #3291 #3373 #3397 #3400 #3401 #3413 #3422 #3423 #3464 #3466 #3467 #3468 #3469 #3470 #3471 #3506 |
-| 03 | #3240 #3256 #3273 #3289 #3328 #3370 #3386 | #3094 #3095 #3156 #3157 #3158 #3221 #3403 #3447 #3472 #3476 |
+| 01 | #3271 #3272 #3313 #3344 #3381 | #2143 #3108 #3165 #3196 #3202 #3204 #3284 #3404 #3412 #3473 #3474 #3475 |
+| 02 | #3337 #3368 #3375 #3383 #3453 #3463 #3513 #3514 | #2290 #3083 #3099 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3254 #3270 #3274 #3275 #3279 #3280 #3288 #3373 #3397 #3400 #3401 #3413 #3422 #3423 #3464 #3466 #3467 #3470 #3471 #3506 |
+| 03 | #3240 #3256 #3273 #3328 #3370 #3386 | #3094 #3095 #3156 #3157 #3158 #3221 #3403 #3447 #3472 |
 | 04 | #3354 #3356 #3361 #3497 | #2990 #3003 #3348 #3444 #3479 #3480 #3488 |
 | 05 | — | #2911 |
 | 06 | — | #2956 #2993 #2994 #3007 #3139 #3224 |
-| 07 | — | #2992 |
+| 07 | — | #2992 #3093 #3106 #3250 #3251 #3252 #3253 #3265 #3266 #3290 #3291 #3468 #3469 |
 | 08 | #3262 #3282 #3293 #3294 #3340 #3385 #3508 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 #3496 #3511 |
 | 09 | — | #2299 #2324 #2453 #2955 #2957 #3012 #3137 #3138 #3140 #3255 |
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 #3504 |
@@ -1212,7 +1218,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
 | 13 | #2544 #3283 #3343 #3346 #3371 #3411 #3425 #3439 #3446 #3451 #3505 | #2545 #3014 #3267 #3268 #3276 #3321 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 |
 | 14 | #3089 #3369 #3393 #3394 #3409 #3420 #3452 #3457 #3478 #3490 #3498 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
-| 15 | — | #2976 #2977 #3015 |
+| 15 | — | #3097 #3100 #3101 #3111 #3114 #3115 #3116 #3117 #3176 #3177 #3178 |
 | 16 | — | #2948 #2951 #2973 #2974 #2978 #2980 #3500 |
 | 17 | — | #2543 #2546 #2940 #2950 #2961 #2962 #2963 #2964 #2965 #2966 #2967 #2968 #2969 #2970 #2971 #2972 #2975 #2979 #2981 #2982 #2985 #2986 #2987 #2988 #2989 #3179 #3180 #3181 #3462 |
 | 18 | — | #3231 |
@@ -1259,7 +1265,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-24T14:26Z on `rust` `bdd432388a`. `rust-check` is red since Rust 1.101.0, #3432 will carry the fix. 60 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-24T14:46Z on `rust` `bdd432388a`. `rust-check` is red since Rust 1.101.0, #3432 will carry the fix. 59 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Open PRs and exact-head CI | Last board commit (UTC) | Latest recorded branch commit (UTC) | Blocked on or next |
 | --- | --- | --- | --- | --- | --- | --- |
