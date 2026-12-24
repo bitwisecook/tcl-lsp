@@ -1659,7 +1659,8 @@ fn source_documentation_keeps_schema_and_root_special_cards_only() {
             .value
             .contains("binding, availability and the current value are unresolved")
     );
-    assert!(hover(source, 2, 8, &analysis, None).is_none());
+    let variable = hover(source, 2, 8, &analysis, None);
+    assert!(variable.is_none_or(|card| !card.value.contains("Source documentation")));
     let stale = source.replace("value 1", "value 2");
     let result = hover(&stale, 1, 1, &analysis, None);
     assert!(result.is_none_or(|card| !card.value.contains("Source documentation")));

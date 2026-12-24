@@ -232,6 +232,9 @@ resembles lossy decoding.
 ## Failure modes
 
 - Stale deep diagnostics publishing after newer edits.
+- A worker panic ending a run without a sign. The run publishes nothing and logs
+  `[timing] deep diagnostics failed after ...ms (uri=...)` in place of the usual
+  line, so a client that waits for the marker does not wait for its timeout.
 - Inconsistent suppression handling across analyser vs compiler-pass findings.
 - Client-facing severity drift after adding new diagnostic families.
 

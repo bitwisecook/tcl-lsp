@@ -676,7 +676,7 @@ struct AdviceGraph {
     native_baseline: bool,
     stock_source_effects: Vec<super::jim_stock_class::OriginalJimStockSourceEffects>,
     cells: super::SharedSourceInventory<rustc_hash::FxHashMap<ByteCommandSlot, AdviceCell>>,
-    namespaces: BTreeSet<ByteNamespacePath>,
+    namespaces: super::SharedSourceInventory<BTreeSet<ByteNamespacePath>>,
     namespace_exports: BTreeMap<ByteNamespacePath, Vec<NameBytes>>,
     namespace_paths: BTreeMap<ByteNamespacePath, Vec<ByteNamespacePath>>,
     namespace_imports: HashMap<ByteCommandSlot, ByteCommandSlot>,

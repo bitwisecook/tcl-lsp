@@ -190,26 +190,23 @@ fn cookie_output_sink_is_subcommand_qualified() {
     assert_eq!(domain.output_sink, None);
 }
 
-/// a unique-prefix abbreviation of a sink subcommand
-/// (`HTTP::cookie ins` ⇒ `insert`) must still be classified as the
-/// IRULE3002 sink — an exact `contains` let it dodge the check.
+/// BIG-IP reads a shortened `HTTP::cookie` subcommand as the cookie's name
+/// (#3490), so only the full word is the IRULE3002 sink.
 #[test]
-fn cookie_output_sink_matches_prefix_abbreviation() {
+fn cookie_output_sink_needs_the_full_subcommand() {
     crate::install_surfaces();
     let mut registry = CommandRegistry::build_default();
     registry.load_irules();
     let dialect = Some(SurfaceQuery::any_release(Family::F5Irules));
-    for abbr in ["ins", "inse", "insert", "rep", "replace"] {
-        let info = classify_taint_sinks(registry.facts(), "HTTP::cookie", Some(abbr), dialect);
-        assert_eq!(
-            info.output_sink,
-            Some("IRULE3002"),
-            "`HTTP::cookie {abbr}` should resolve to a sink",
-        );
+    let sink = |word| {
+        classify_taint_sinks(registry.facts(), "HTTP::cookie", Some(word), dialect).output_sink
+    };
+    for word in ["insert", "replace"] {
+        assert_eq!(sink(word), Some("IRULE3002"), "HTTP::cookie {word}");
     }
-    // A non-sink subcommand (and its abbreviation) still isn't a sink.
-    let dom = classify_taint_sinks(registry.facts(), "HTTP::cookie", Some("dom"), dialect);
-    assert_eq!(dom.output_sink, None);
+    for word in ["ins", "inse", "rep", "dom"] {
+        assert_eq!(sink(word), None, "HTTP::cookie {word}");
+    }
 }
 
 /// The registry-driven setter-constraint table is

@@ -154,3 +154,143 @@ impl SourceCommandBindings {
         }
     }
 }
+
+/// A definer call (`oo::define`, `oo::objdefine`) whose written definition
+/// holds only stock member declarations.
+pub(super) struct DeclaringDefinition {
+    grammar: &'static tcl_registry::definer::DefinitionBodyGrammar,
+    body: tcl_names::origin::ExecutedScriptSource,
+}
+
+impl SourceCommandBindings {
+    /// The definition of a definer call that cannot publish, move or delete a
+    /// command, whether or not its target is known: every statement is a
+    /// stock member with literal words, and none runs a script at definition
+    /// time.
+    pub(super) fn declaring_definition(
+        native: SourceNativeInvocation<'_>,
+        facts: &InvocationFacts,
+        state: &ModuleCommandBindings,
+        context: SourceExecutionContext<'_>,
+    ) -> Option<DeclaringDefinition> {
+        use super::own_object_configuration::{
+            configuration_target, own_object_definition, own_object_definition_layout,
+        };
+        let script_layout = own_object_definition_layout(native, facts)?;
+        configuration_target(facts, ObjectDispatchLayer::Class)
+            .or_else(|| configuration_target(facts, ObjectDispatchLayer::Object))?;
+        if state.has_opaque_domain() || !native.target.registry_backed {
+            return None;
+        }
+        let query = state
+            .baseline
+            .dialect?
+            .authoring_query()
+            .map(|query| query.with_realm(context.realm()));
+        let grammar = context
+            .registry
+            .get_for_surface(&native.target.command, query)?
+            .definition_body?;
+        let body = own_object_definition(script_layout, native, grammar, state, context.config)?;
+        declares_only(grammar, body.text.try_text().ok()?, None, state, context)
+            .then_some(DeclaringDefinition { grammar, body })
+    }
+
+    /// The members of whichever object the call names may have changed, and
+    /// nothing else has.
+    pub(super) fn register_declaring_definition(
+        &mut self,
+        definition: &DeclaringDefinition,
+        state: &mut ModuleCommandBindings,
+        context: SourceExecutionContext<'_>,
+    ) {
+        std::sync::Arc::make_mut(&mut state.object_instances).invalidate_dispatch(true);
+        let dialect = state.baseline.dialect;
+        if let Some(parameters) =
+            dialect.and_then(tcl_native_model::InvocationDialect::parameter_grammar)
+        {
+            self.register_original_method_bodies(
+                definition.grammar,
+                &definition.body,
+                dialect,
+                parameters,
+                context,
+            );
+        }
+    }
+}
+
+/// `home` is the namespace a wrapper's block runs its members in, where it is
+/// not the definition's own.
+fn declares_only(
+    grammar: &tcl_registry::definer::DefinitionBodyGrammar,
+    body: &str,
+    home: Option<&'static str>,
+    state: &ModuleCommandBindings,
+    context: SourceExecutionContext<'_>,
+) -> bool {
+    use tcl_registry::definer::MemberEffect;
+    let dialect = state.baseline.dialect;
+    let query = dialect
+        .and_then(tcl_native_model::InvocationDialect::authoring_query)
+        .map(|query| query.with_realm(context.realm()));
+    super::module_bindings::definition_body_command_tokens(body, context.config).all(|words| {
+        let words = super::source_effective_words(words.words(), dialect, None);
+        let Some(literals) = words
+            .iter()
+            .map(|word| word.literal_bytes())
+            .collect::<Option<Vec<_>>>()
+        else {
+            return false;
+        };
+        let Some(member) = literals
+            .first()
+            .and_then(|head| grammar.source_member_in(head, query))
+        else {
+            return false;
+        };
+        if !is_stock_member(grammar, member, home, query, state) {
+            return false;
+        }
+        let nested = (member.wrapper_block_body && literals.len() == 2)
+            .then(|| {
+                literals
+                    .get(1)
+                    .and_then(|text| std::str::from_utf8(text).ok())
+            })
+            .flatten();
+        !matches!(member.effect, MemberEffect::InitScript { .. })
+            && nested.is_none_or(|nested| {
+                let home = grammar
+                    .is_class_receiver_wrapper(member)
+                    .then_some("::oo::objdefine")
+                    .or(home);
+                declares_only(grammar, nested, home, state, context)
+            })
+    })
+}
+
+/// Whether the member's command is still the one the release starts with. A
+/// program may replace it (`proc ::oo::define::method args …`), and what the
+/// replacement does is unknown.
+fn is_stock_member(
+    grammar: &tcl_registry::definer::DefinitionBodyGrammar,
+    member: &tcl_registry::definer::MemberSpec,
+    home: Option<&'static str>,
+    query: Option<tcl_dialect::model::SurfaceQuery<'_>>,
+    state: &ModuleCommandBindings,
+) -> bool {
+    let Some(lookup) = grammar.definition_member_lookup(member, query) else {
+        return false;
+    };
+    let namespace = home.unwrap_or(lookup.namespace);
+    let implementation = tcl_syntax::naming::rooted_member_key(namespace, member.keyword);
+    super::source_binding(state, member.keyword, namespace)
+        .proved_target()
+        .is_some_and(|target| {
+            target.registry_backed
+                && target.prepended.is_empty()
+                && target.command == implementation
+                && target.implementation_generation == 0
+        })
+}

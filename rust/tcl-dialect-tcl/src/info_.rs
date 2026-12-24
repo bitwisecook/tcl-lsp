@@ -244,6 +244,22 @@ macro_rules! oo_info_lookup {
         }
     };
 }
+// `info class` / `info object` are ensembles in the map of `info`, so a worker
+// is reached through that parent entry and its own.
+macro_rules! oo_info_path {
+    ($kind:literal, $parent:literal, $member:literal) => {
+        &[
+            tcl_registry::native_compilation::NativeCompilerImplementationLookup {
+                ensemble: "::info",
+                member: $parent,
+                slot: concat!("::oo::Info", $kind),
+                command: "info",
+                prepended: &[$parent],
+            },
+            oo_info_lookup!($kind, $parent, $member),
+        ]
+    };
+}
 macro_rules! oo_info_compiler {
     ($kind:literal, $parent:literal, $member:literal, specialized $helper:ident) => {
         tcl_registry::native_compilation::NativeCompilationSpec {
@@ -255,7 +271,7 @@ macro_rules! oo_info_compiler {
                     operation: tcl_registry::SemanticOperationId::Invoke,
                     body: tcl_registry::native_compilation::NativeBodyCompilation::Inherit,
                 },
-                lookups: &[oo_info_lookup!($kind, $parent, $member)],
+                lookups: oo_info_path!($kind, $parent, $member),
                 implementation_from: TclVersion::V8_6,
                 monolithic_no_hook_before: false,
             },
@@ -265,12 +281,21 @@ macro_rules! oo_info_compiler {
     };
     ($kind:literal, $parent:literal, $member:literal, $arity:expr) => {
         tcl_registry::native_compilation::NativeCompilationSpec {
-            grammar: tcl_registry::native_compilation::NativeCompilationGrammar::NamedEnsembleInvocation {
-                lookup: &oo_info_lookup!($kind, $parent, $member),
+            grammar: tcl_registry::native_compilation::NativeCompilationGrammar::WithImplementationPath {
+                compiler: &tcl_registry::native_compilation::NativeCompilationSpec {
+                    grammar: tcl_registry::native_compilation::NativeCompilationGrammar::NamedEnsembleInvocation {
+                        lookup: &oo_info_lookup!($kind, $parent, $member),
+                        implementation_from: TclVersion::V8_6,
+                        hook_from: TclVersion::V8_6,
+                        arity: $arity,
+                        later_arity: None,
+                    },
+                    operation: tcl_registry::SemanticOperationId::Invoke,
+                    body: tcl_registry::native_compilation::NativeBodyCompilation::Inherit,
+                },
+                lookups: oo_info_path!($kind, $parent, $member),
                 implementation_from: TclVersion::V8_6,
-                hook_from: TclVersion::V8_6,
-                arity: $arity,
-                later_arity: None,
+                monolithic_no_hook_before: false,
             },
             operation: tcl_registry::SemanticOperationId::Invoke,
             body: tcl_registry::native_compilation::NativeBodyCompilation::Inherit,
@@ -642,6 +667,62 @@ const INFO_CLASS_SUBS: &[SubSubCommand] = &[
     ),
 ];
 
+/// The `info object isa` categories (`InfoObjectIsACmd`, tclOOInfo.c, the same
+/// table on 8.6.18 and 9.0.4) with whether each takes a class-name word.
+const INFO_OBJECT_ISA_CATEGORIES: &[(&str, bool)] = &[
+    ("class", false),
+    ("metaclass", false),
+    ("mixin", true),
+    ("object", false),
+    ("typeof", true),
+];
+
+/// The class-name word of an `info object` call (`args` start at the operation).
+///
+/// * `info object class OBJ CLS` requires the class to exist (`Nope does not
+///   refer to an object` otherwise): [`ArgRole::CommandName`].
+/// * `info object isa typeof|mixin OBJ CLS` answers `0` for an unknown class:
+///   [`ArgRole::CommandNameProbe`].
+///
+/// The operation and category accept unique prefixes (tclsh 8.6.18 / 9.0.4:
+/// `info object cla $o C`, `info object isa ty $o C`).
+fn info_object_layout_roles(
+    args: tcl_registry::InvocationArguments<'_>,
+    _options: tcl_registry::resolved_invocation::InvocationOptions<'_, '_>,
+) -> Option<Vec<(u8, ArgRole)>> {
+    use tcl_registry::abbrev::{KeywordMatch, KeywordTable, PrefixMatching};
+    let unique = |table: KeywordTable<'static>, word: &str| match table.resolve(word) {
+        KeywordMatch::Unique(name) => Some(name),
+        _ => None,
+    };
+    let count = args.exact_argv_len()?;
+    let operation = unique(
+        KeywordTable::new(
+            INFO_OBJECT_SUBS.iter().map(|sub| sub.name),
+            PrefixMatching::Enabled,
+        ),
+        args.literal_at(0)?,
+    );
+    Some(match (operation, count) {
+        (Some("class"), 3) => vec![(2, ArgRole::CommandName)],
+        (Some("isa"), 4) => {
+            let category = unique(
+                KeywordTable::new(
+                    INFO_OBJECT_ISA_CATEGORIES.iter().map(|(name, _)| *name),
+                    PrefixMatching::Enabled,
+                ),
+                args.literal_at(1)?,
+            );
+            INFO_OBJECT_ISA_CATEGORIES
+                .iter()
+                .filter(|(name, takes_class)| *takes_class && category == Some(*name))
+                .map(|_| (3, ArgRole::CommandNameProbe))
+                .collect()
+        }
+        _ => Vec::new(),
+    })
+}
+
 static SUBCOMMANDS: &[SubCommand] = &[
     SubCommand {
         name: "version",
@@ -733,6 +814,10 @@ static SUBCOMMANDS: &[SubCommand] = &[
         // `info class` is itself an ensemble: the word after `class` selects a
         // CLASS INTROSPECTION operation.
         sub_subcommands: INFO_CLASS_SUBS,
+        // Each operation names the class it inspects right after the operation
+        // word, and the class must exist (tclsh 8.6.18 / 9.0.4: `info class
+        // methods Nope` raises `Nope does not refer to an object`).
+        arg_roles: &[(1, ArgRole::CommandName)],
         semantics: SemanticsDeclaration::Declared(
             &tcl_registry::value_transfer::builtins::STATE_DECIDED,
         ),
@@ -1134,6 +1219,8 @@ static SUBCOMMANDS: &[SubCommand] = &[
         // `info object` is itself an ensemble: the word after `object` selects
         // an OBJECT INTROSPECTION operation.
         sub_subcommands: INFO_OBJECT_SUBS,
+        arg_role_layout_resolver: Some(info_object_layout_roles),
+        arg_role_resolver_roles: &[ArgRole::CommandName, ArgRole::CommandNameProbe],
         semantics: SemanticsDeclaration::Declared(
             &tcl_registry::value_transfer::builtins::STATE_DECIDED,
         ),

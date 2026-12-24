@@ -763,6 +763,22 @@ pub struct NativeCompilationSpec {
     pub body: NativeBodyCompilation,
 }
 
+impl NativeCompilationSpec {
+    /// Whether this worker is the helper that returns an object's class.
+    #[must_use]
+    pub fn returns_object_class(&self) -> bool {
+        match self.grammar {
+            NativeCompilationGrammar::WithImplementationPath { compiler, .. } => {
+                compiler.returns_object_class()
+            }
+            NativeCompilationGrammar::TclOoHelper(helper) => {
+                helper == crate::native_tcloo_compilation::NativeTclOoHelper::ObjectClass
+            }
+            _ => false,
+        }
+    }
+}
+
 /// Metadata view of original named-compiler operands, without registration proof.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NamedCompilerOperandView {

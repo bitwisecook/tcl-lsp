@@ -72,7 +72,8 @@
 //! point of the command). Claiming [`Traits::TCLOO_SELF_DISPATCH`] would make
 //! every consumer that walks dispatch sites treat the word as a call — see
 //! that trait's docs for why `link`, which likewise only *prepares* a call,
-//! is kept out of the family too.
+//! is kept out of the family too. [`Traits::BUILDS_SELF_METHOD_PREFIX`] says
+//! what the word names instead: a method of the current object.
 use tcl_dialect::model::SpecSurface;
 use tcl_registry::prelude::*;
 

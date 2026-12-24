@@ -23,3 +23,4 @@
 
 mod expr_parser;
 mod expr_parser_depth;
+mod namespace_addresses;

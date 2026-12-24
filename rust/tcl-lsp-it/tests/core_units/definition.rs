@@ -69,6 +69,7 @@ fn definition_uses_the_complete_original_command_name() {
 }
 
 mod call_resolution;
+mod declaring_definitions;
 
 mod variables;
 

@@ -25,8 +25,8 @@ use super::readonly_references::{
 use super::unentered_callbacks::unentered_callback_reference_spans;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_names::method_symbol::{self, OriginalMethodCandidate};
-use tcl_ide_names::next_dispatch::scan_next_dispatch_sites;
-use tcl_lexer::{SourceImage, Span};
+use tcl_ide_names::next_dispatch::method_next_dispatch_spans;
+use tcl_lexer::Span;
 
 /// Local source selector references to the same canonical declaration. Each
 /// consumer retains its own complete current image/configuration; captured
@@ -74,15 +74,16 @@ pub fn readonly_local_reference_report(
         include_declaration,
     ));
     report.extend(unentered_callback_reference_spans(source, analysis, target));
-    // `next` / `nextto` written inside this declaration's own body are
-    // polymorphic references to it. They are keywords that never spell the
-    // member name, so they are reported here only and never enter the edit
-    // inventory above. The body must belong to this current document.
-    if target.declaration_image() == &SourceImage::document(source) {
-        report.extend(scan_next_dispatch_sites(
-            source,
+    // A `next` / `nextto` that reaches this declaration is a reference to it.
+    // It never spells the member name, so it is reported here only and never
+    // enters the edit inventory above.
+    if let Some(class) = target.declaring_class_in(source, analysis) {
+        report.extend(method_next_dispatch_spans(
             analysis,
-            target.method().metadata().body_span,
+            source,
+            &class.metadata().qualified_name,
+            &target.method().metadata().name,
+            target.method().side() == tcl_model::class_members::MemberSide::ClassObject,
         ));
     }
     Some(report)

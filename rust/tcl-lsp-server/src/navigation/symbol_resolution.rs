@@ -178,18 +178,18 @@ impl Backend {
         pos: Position,
         purpose: WorkspaceSymbolPurpose,
     ) -> DocumentSourceResult<WorkspaceSymbolSelection> {
-        if Self::workspace_symbol_source_is_unavailable(source, analysis) {
+        if Self::workspace_symbol_source_is_unavailable(source, analysis)
+            || core_hover::find_var_at_position(source, pos.line, pos.character).is_some()
+        {
             return Ok(WorkspaceSymbolSelection::Miss);
         }
-        if core_hover::find_var_at_position(source, pos.line, pos.character).is_some() {
-            return Ok(WorkspaceSymbolSelection::Miss);
-        }
-        let Some(offset) = line_col_to_byte_offset(source, pos.line, pos.character) else {
+        let Some(offset) = line_col_to_byte_offset(source, pos.line, pos.character)
+            .and_then(|offset| u32::try_from(offset).ok())
+        else {
             return Ok(WorkspaceSymbolSelection::Miss);
         };
-        let covers =
-            |sp: tcl_lexer::Span| (sp.start() as usize) <= offset && offset < (sp.end() as usize);
-        let offset_u32 = u32::try_from(offset).unwrap_or(u32::MAX);
+        let conditional_imports =
+            purpose == WorkspaceSymbolPurpose::ReadonlySourceAdvice && !analysis.is_name_advice();
 
         if let Some(names) = self
             .session
@@ -197,7 +197,7 @@ impl Backend {
             .workspace_index
             .read()
             .await
-            .logical_declaration_source_names_at(uri.as_str(), source, analysis, offset_u32)
+            .logical_declaration_source_names_at(uri.as_str(), source, analysis, offset)
         {
             return Ok(
                 if purpose == WorkspaceSymbolPurpose::Binding && names.is_empty() {
@@ -211,7 +211,7 @@ impl Backend {
         let Some(inv) = analysis
             .command_invocations
             .iter()
-            .find(|i| covers(i.range))
+            .find(|i| i.range.start() <= offset && offset < i.range.end())
         else {
             return Ok(WorkspaceSymbolSelection::Miss);
         };
@@ -231,7 +231,7 @@ impl Backend {
                 uri.as_str(),
                 inv,
                 exports.as_ref(),
-                offset_u32,
+                offset,
             ) {
                 // A candidate that resolves through an `interp alias` /
                 // `rename` / `namespace import` names the linked command
@@ -254,7 +254,7 @@ impl Backend {
             // `definition::resolve_called_proc` / `resolve_class_target_at`
             // apply in-document, extended to a source namespace defined in
             // another file.
-            if purpose == WorkspaceSymbolPurpose::ReadonlySourceAdvice {
+            if conditional_imports {
                 let advice = index
                     .conditional_namespace_import_advice(
                         &inv.name,
