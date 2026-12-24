@@ -595,7 +595,7 @@ flowchart TD
         QN["qualified_name"]
         PM["params, arity"]
         CG["calls / direct_calls"]
-        BR["has_barrier, has_unknown_calls"]
+        BR["has_barrier, has_unknown_calls,<br/>calls_computed_name"]
         EF["pure, writes_global,<br/>effect_reads / effect_writes: EffectRegion"]
         CR["returns_constant,<br/>constant_return: Option&lt;ConstantReturn&gt;"]
         PS["return_depends_on_params,<br/>return_passthrough_param"]
@@ -628,8 +628,8 @@ Summaries describe:
   that affect the return value, and `return_passthrough_param` the single
   parameter returned verbatim, if any
 - **Call graph edges** — `calls` (transitive-ready) and `direct_calls`
-- **Opacity** — `has_barrier` and `has_unknown_calls`, the two reasons a
-  summary must be read as conservative rather than complete
+- **Opacity** — `has_barrier`, `has_unknown_calls` and `calls_computed_name`,
+  the three reasons a summary must be read as conservative rather than complete
 - **Argument traits** — `param_traits`, the per-parameter `ProcArgTrait` sets
   that [proc-arg-traits.md](../contracts/proc-arg-traits.md) specifies
 
