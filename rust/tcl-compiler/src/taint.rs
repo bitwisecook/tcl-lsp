@@ -1992,6 +1992,8 @@ struct BodyWrites {
     names: BTreeSet<String>,
     /// The names the statement also writes, or passes by name, elsewhere.
     elsewhere: BTreeSet<String>,
+    /// Whether a loop among the substitutions may run a body more than once.
+    repeats: bool,
 }
 
 struct BodyWriter {
@@ -2000,6 +2002,75 @@ struct BodyWriter {
     args: Vec<String>,
     /// The names of [`BodyWrites::names`] its words substitute.
     reads: Vec<String>,
+    /// The nested script it is a command of.
+    script: Option<usize>,
+    /// Those of its names that a later command of that script replaces
+    /// whenever the statement completes.
+    passing: Vec<String>,
+}
+
+/// The texts of `args` as `head` meets them, a braced word that substitutes
+/// nothing (`set b {$a}`) left empty: its text would read as a substitution. A
+/// script or an expression keeps its own.
+fn evaluated_words(
+    head: &crate::ir_helpers::CommandWord,
+    args: &[crate::ir_helpers::CommandWord],
+    registry: &CommandRegistry,
+) -> Vec<String> {
+    let refs: Vec<&str> = args.iter().map(|word| word.text.as_str()).collect();
+    let evaluated: BTreeSet<usize> = [ArgRole::Body, ArgRole::Expr]
+        .into_iter()
+        .flat_map(|role| registry.arg_indices_for_role(&head.text, &refs, role))
+        .collect();
+    args.iter()
+        .enumerate()
+        .map(|(index, word)| {
+            let literal = word.braced_literal
+                && !evaluated.contains(&index)
+                && word.text.contains(['$', '[']);
+            if literal {
+                String::new()
+            } else {
+                word.text.clone()
+            }
+        })
+        .collect()
+}
+
+impl BodyWriter {
+    /// The taint the command stores in each name it writes, its words read
+    /// under `taints`.
+    fn stored<S: std::hash::BuildHasher>(
+        &self,
+        uses: &HashMap<Symbol, u32>,
+        taints: &HashMap<ValueKey, TaintLattice, S>,
+        ctx: TaintCtx<'_>,
+    ) -> Vec<TaintLattice> {
+        let refs: Vec<&str> = self.args.iter().map(String::as_str).collect();
+        let result = call_result_taint((&self.head, &self.args, &refs), uses, taints, ctx);
+        let point = dialect_to_point(ctx.dialect);
+        let source = |name: &String| {
+            tcl_registry::taint::taints_var_write(ctx.registry, &self.head, &refs, point, name)
+        };
+        let taint = |name| {
+            if source(name) {
+                TaintLattice::tainted()
+            } else {
+                result
+            }
+        };
+        self.names.iter().map(taint).collect()
+    }
+
+    /// Whether the command always gives each scalar it writes a value that
+    /// owes nothing to the one it held.
+    fn replaces_what_it_writes(&self, registry: &CommandRegistry) -> bool {
+        let refs: Vec<&str> = self.args.iter().map(String::as_str).collect();
+        self.names.iter().all(|name| !name.contains('('))
+            && !registry
+                .call_traits(&self.head, &refs)
+                .intersects(Traits::READS_BEFORE_WRITE | Traits::CONDITIONAL_VARIABLE_WRITE)
+    }
 }
 
 impl BodyWrites {
@@ -2033,12 +2104,14 @@ impl BodyWrites {
                 writers.push(BodyWriter {
                     names,
                     head: head.text.clone(),
-                    args: args.iter().map(|word| word.text.clone()).collect(),
+                    args: evaluated_words(head, args, registry),
                     reads: args
                         .iter()
                         .filter(|word| !word.braced_literal)
                         .flat_map(|word| arg_var_names(&word.text, config))
                         .collect(),
+                    script: embedded.script_of(position),
+                    passing: Vec::new(),
                 });
             }
         }
@@ -2049,10 +2122,29 @@ impl BodyWrites {
         for writer in &mut writers {
             writer.reads.retain(|name| names.contains(name));
         }
+        let repeats = embedded.all_commands().any(|command| {
+            command
+                .first()
+                .is_some_and(|head| registry.is_loop_command(&head.text))
+        });
+        if !repeats && !embedded.has_protected_script() {
+            let mut replaced: FxHashSet<(usize, String)> = FxHashSet::default();
+            for writer in writers.iter_mut().rev() {
+                let Some(script) = writer.script else {
+                    continue;
+                };
+                let later = |name: &&String| replaced.contains(&(script, (*name).clone()));
+                writer.passing = writer.names.iter().filter(later).cloned().collect();
+                if writer.replaces_what_it_writes(registry) {
+                    replaced.extend(writer.names.iter().map(|name| (script, name.clone())));
+                }
+            }
+        }
         (!writers.is_empty()).then_some(Self {
             writers,
             names,
             elsewhere,
+            repeats,
         })
     }
 
@@ -2075,46 +2167,27 @@ impl BodyWrites {
             .iter()
             .map(|name| (name.as_str(), var_taint(name, uses, taints, ctx.ssa)))
             .collect();
-        let point = dialect_to_point(ctx.dialect);
-        for writer in &self.writers {
-            let refs: Vec<&str> = writer.args.iter().map(String::as_str).collect();
-            let result = call_result_taint((&writer.head, &writer.args, &refs), uses, taints, ctx);
-            for name in &writer.names {
-                let source = tcl_registry::taint::taints_var_write(
-                    ctx.registry,
-                    &writer.head,
-                    &refs,
-                    point,
-                    name,
-                );
-                let stored = if source {
-                    TaintLattice::tainted()
-                } else {
-                    result
-                };
-                let place = found.entry(name).or_insert(stored);
-                *place = place.join(stored);
-            }
-        }
-        // A loop may run the writers again, so what one stores reaches each
-        // that reads it whatever their order.
-        let mut changed = true;
-        while changed {
-            changed = false;
-            for writer in self
-                .writers
-                .iter()
-                .filter(|writer| !writer.reads.is_empty())
-            {
-                let read = writer
-                    .reads
-                    .iter()
-                    .fold(TaintLattice::clean(), |taint, name| {
-                        taint.join(found[name.as_str()])
-                    });
-                for name in &writer.names {
-                    let joined = found[name.as_str()].join(read);
-                    changed |= found.insert(name, joined) != Some(joined);
+        // Each writer reads what those before it stored, and in a loop what
+        // those after it did.
+        let mut inside: FxHashMap<ValueKey, TaintLattice> = uses
+            .iter()
+            .filter_map(|(&var, &version)| Some(((var, version), *taints.get(&(var, version))?)))
+            .collect();
+        let mut again = true;
+        while again {
+            again = false;
+            for writer in &self.writers {
+                for (name, stored) in writer.names.iter().zip(writer.stored(uses, &inside, ctx)) {
+                    let place = found.entry(name).or_insert(stored);
+                    let held = place.join(stored);
+                    if !writer.passing.contains(name) {
+                        again |= *place != held && self.repeats;
+                        *place = held;
+                    }
+                    if let Some(var) = ctx.ssa.var_symbol(name) {
+                        let version = uses.get(&var).copied().unwrap_or(0);
+                        inside.insert((var, version), held);
+                    }
                 }
             }
         }
