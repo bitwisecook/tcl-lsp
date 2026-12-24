@@ -46,6 +46,9 @@ use crate::segmenter::segment_commands_local;
 /// Stands for a script that is computed: a call of a computed command.
 const COMPUTED_SCRIPT: &str = "{*}$_";
 
+/// Stands for a clause list that is built.
+const PLACEHOLDER_CLAUSES: &str = "{} {}";
+
 /// What a command whose body runs in another frame, or later, declares.
 const OTHER_FRAME_BODY: Traits = Traits::DEFINES_PROCEDURE
     .union(Traits::BODY_RUNS_IN_OWN_FRAME)
@@ -340,16 +343,24 @@ impl<'r> Frame<'r> {
                 self.constructed_template(text);
             }
         }
-        let clause_list = registry
-            .case_invocation(&target.command, &words, surface)
-            .and_then(|(_, invocation)| invocation.clause_list_index);
+        // The registry reads a clause list by its elements, which the text of
+        // one that is built does not have.
+        let mut placed = words.clone();
+        let clause_list = placed.len().checked_sub(1).filter(built).filter(|last| {
+            placed[*last] = PLACEHOLDER_CLAUSES;
+            registry
+                .case_invocation(&target.command, &placed, surface)
+                .is_some_and(|(_, invocation)| invocation.clause_list_index == Some(*last))
+        });
+        if clause_list.is_none() {
+            placed.clone_from(&words);
+        }
         for index in registry
-            .arg_indices_for_role(&target.command, &words, ArgRole::Body)
+            .arg_indices_for_role(&target.command, &placed, ArgRole::Body)
             .into_iter()
-            .chain(clause_list)
             .filter(built)
         {
-            if registry.script_timing(&target.command, &words, index, surface)
+            if registry.script_timing(&target.command, &placed, index, surface)
                 != Some(ScriptTiming::SameInvocation)
             {
                 continue;

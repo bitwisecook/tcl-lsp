@@ -532,3 +532,16 @@ fn a_script_handed_to_a_procedure_reaches_the_caller_3495() {
         ),
     ]);
 }
+
+/// The clause list of these is the value of the word, not its text (#3508).
+#[test]
+fn a_switch_with_a_computed_clause_list_is_kept_3508() {
+    assert_rewrites_behave_alike(&[
+        ("8.4", "set c {a {puts hi}}\nswitch a [concat $c]\n"),
+        ("8.4", "switch a [list a {puts hi}]\n"),
+        ("8.4", "switch b [list a {puts hi} b {puts b}]\nputs x\n"),
+        ("8.4", "set x 5\nswitch a \"a {puts \\$x}\"\n"),
+        ("8.4", "switch a \"a {puts hi}\"\n"),
+        ("8.4", "puts [switch b [list a {expr 1} b {expr 2}]]\n"),
+    ]);
+}

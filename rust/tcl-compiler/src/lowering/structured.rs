@@ -1297,6 +1297,11 @@ impl Lowerer<'_> {
         // Single braced body form: switch subject { pat1 body1 pat2 body2 ... }
         if i == args.len() - 1 && i < arg_single.len() && arg_single[i] {
             let body_text = &args[i];
+            // `[list a {…}]` is a single token too, and an escape in a word
+            // without braces is read before the list is.
+            if !super::seg_word_is_simple(seg, i + 1) {
+                return self.barrier(seg, "switch case list is computed");
+            }
             // Starting offset of the body *content* inside the
             // outer source. For a braced word the content begins
             // one byte after the opening `{`.
