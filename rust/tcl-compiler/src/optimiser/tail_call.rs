@@ -722,11 +722,12 @@ fn runs_a_command_at(
         })
 }
 
-/// Whether `script` has a `return` that is not one of the tail-call `sites`.
+/// Whether `script` may leave its procedure other than by one of the tail-call
+/// `sites`.
 fn returns_without_recursing(script: &Script, sites: &[TailSite]) -> bool {
     let mut found = false;
     crate::ir::for_each_statement(script, &mut |statement| {
-        found |= matches!(statement, Statement::Return { .. })
+        found |= leaves_the_procedure(statement)
             && !sites
                 .iter()
                 .any(|site| site.span.start() == statement.span().start());
