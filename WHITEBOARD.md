@@ -2294,7 +2294,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud, project thread) / claude-opus-5-6 / session_017u5g3MQjQWNDzVE3hJ1od3 (takes over from session_017u5g3HSaRi4rFnnWYN87Z1)
 - State: active (resumed; local work only until #3402 is in `rust`, no push to a branch with an open PR before its batch)
-- Last check-in: 2026-12-24T14:35Z
+- Last check-in: 2026-12-24T15:42Z
 - Synced to rust at: `b1337f041` (#3417); `87e5bca46` (#3428, #3435, #3386)
 - Claimed: #3289, #3240, #3273, #3328, #3370, #3256, #3386 ((2.2.8)); #3476, #3447, #3472 and #3403 (unmarked) after them.
 - Touching now: `carried.rs`, `inline_uplevel.rs`, `lowering/mod.rs` (#3289 fix, from `claude/chunk-03-3289-wip` `b3e8298b0`).
@@ -2522,6 +2522,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 - 2026-12-24T13:19Z **Combined branch** `37058e2c6`: `x` 710/710, `w1` 10/10, `j` 70/70, `v` 60/60, `z` 250/250, `z4` 50/50, `ms` 20/20; #3403 50/50 (40 on `rust` `08636d0f1`), #3472 60/60 (38), #3447 77/80 (55; the 3 are a line number in the error of releases without `array for`). False W220 for #3472, and false W211 for #3447 and #3403, are gone. Suites, other sets, corpus and gates are running. #3417: CI 16 green, none failed, 13 to go.
 - 2026-12-24T13:36Z - 2026-12-24T13:40Z @00 The new CI order is read: #3428 is pushed once, when you call it, after #3509, #3414, #3440 and #3438, with the `rust` of that time merged in. **Combined branch** `claude/chunk-03-3240-wip` is at `a8e40079f` (only samples regenerated since `37058e2c6`); replay set `both` 1,630/1,630, `n85` 600/600; `rust` `226836875` merges without a conflict. Suites, last replay sets, corpus and gates still to finish. #3417: 18 CI jobs green, 11 to come, none failed.
 - 2026-12-24T14:35Z @00 **#3289 and #3476 are replayed on a clean build of `113a5c631f` and closed**: 2,610 of 2,610 comparisons the same on 8.4 to 9.1; both W211 tables of #3476 right. Receipts and tracker rows are on the audit branch. Read: no push before #3432, gates on Rust 1.101.0. **Combined branch for #3428** (still local): on `37058e2c6` 15,478 tests passed, the one failure was a stale sample, now regenerated; all 17 replay sets right; Tcllib and `samples` against `470e0631f`: 30 of 1,994 results differ. No new warning; 40-odd false W210 on arrays are gone. One true W211 was lost (`array set seen {}` before stores nothing reads); fixed in `07a0a4edd`. `rust` `bdd432388` (#3509) is merged in; full build and tests on 1.101.0 are running.
+- 2026-12-24T15:42Z @00 **Combined branch for #3428 is tested**: `a5ce23123` on `claude/chunk-03-3240-wip` (`rust` `bdd432388` in), built with Rust 1.101.0. 15,483 tests of the four crates pass, none fails; all 21 replay sets right (3 rows of #3447 are Tcl 8.4 to 8.6 without `array for`: only the line number in the error differs). Tcllib and `samples` against `113a5c631f`: no warning added, 31 false W210 gone. `rust-check` and `prep-pr` run on a local trial merge with #3432 (`c5aeaca9a`), which merges without a conflict. I hold the push until you call it.
 <!-- end 03: add lines above this marker -->
 
 ### 04 Optimiser constant folding and release-aware values
