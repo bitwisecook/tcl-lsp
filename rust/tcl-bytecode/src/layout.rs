@@ -125,7 +125,6 @@ fn advanced_target<S: BuildHasher>(
     labels: &HashMap<String, usize, S>,
     origin: usize,
     mut target: usize,
-    reaches: impl Fn(usize) -> bool,
 ) -> Option<usize> {
     let mut visited_jumps = HashSet::new();
     loop {
@@ -140,7 +139,7 @@ fn advanced_target<S: BuildHasher>(
         {
             return Some(target);
         }
-        let next = match instruction.op {
+        target = match instruction.op {
             Op::NOP => target + 1,
             Op::JUMP1 | Op::JUMP4 => {
                 if !visited_jumps.insert(target) {
@@ -150,39 +149,32 @@ fn advanced_target<S: BuildHasher>(
             }
             _ => return Some(target),
         };
-        if !reaches(next) {
-            return Some(target);
-        }
-        target = next;
     }
 }
 
 /// Send each jump to where padding and unconditional jumps at its target
-/// lead, as `tclOptimize.c`'s `AdvanceJumps` does. A jump keeps its size, so a
-/// one-byte offset stops at the last target it reaches.
+/// lead, as `tclOptimize.c`'s `AdvanceJumps` does. A one-byte jump of 8.6 and
+/// 9.0 stays: C's loop for it records its first target twice, takes that for a
+/// cycle and restores the offset.
 pub fn advance_jumps<S: BuildHasher>(
     instrs: &mut [Instruction],
     labels: &mut HashMap<String, usize, S>,
     encoding: OperandEncoding,
 ) {
-    resolve_layout(instrs, labels, encoding);
     let redirects: Vec<_> = instrs
         .iter()
         .enumerate()
-        .filter(|(_, instruction)| instruction.op.is_jump())
-        .filter_map(|(index, instruction)| {
-            let target = labelled_target(instruction, labels)?;
-            let reaches = |target: usize| {
-                encoding == OperandEncoding::Wide
+        .filter(|(_, instruction)| {
+            instruction.op.is_jump()
+                && (encoding == OperandEncoding::Wide
                     || !matches!(
                         instruction.op,
                         Op::JUMP1 | Op::JUMP_TRUE1 | Op::JUMP_FALSE1
-                    )
-                    || instrs.get(target).is_some_and(|to| {
-                        i8::try_from(to.offset - instruction.offset).is_ok()
-                    })
-            };
-            let advanced = advanced_target(instrs, labels, index, target, reaches)?;
+                    ))
+        })
+        .filter_map(|(index, instruction)| {
+            let target = labelled_target(instruction, labels)?;
+            let advanced = advanced_target(instrs, labels, index, target)?;
             (advanced != target).then_some((index, advanced))
         })
         .collect();
@@ -340,19 +332,17 @@ mod tests {
         }
     }
 
-    /// A one-byte jump stops short of a target past its reach.
     #[test]
-    fn a_short_jump_advances_only_as_far_as_it_reaches() {
-        for (padding, target) in [(10, 13), (130, 2)] {
+    fn a_one_byte_jump_keeps_its_target() {
+        for (op, target) in [(Op::JUMP1, 2), (Op::JUMP4, 3)] {
             let jump = |op, label: &str| Instruction::new(op, vec![Operand::Label(label.into())]);
             let mut instructions = vec![
-                jump(Op::JUMP1, "near"),
+                jump(op, "near"),
                 Instruction::new(Op::POP, vec![]),
                 jump(Op::JUMP4, "far"),
+                Instruction::new(Op::DONE, vec![]),
             ];
-            instructions.extend((0..padding).map(|_| Instruction::new(Op::POP, vec![])));
-            instructions.push(Instruction::new(Op::DONE, vec![]));
-            let mut labels = HashMap::from([("near".into(), 2), ("far".into(), 3 + padding)]);
+            let mut labels = HashMap::from([("near".into(), 2), ("far".into(), 3)]);
             advance_jumps(&mut instructions, &mut labels, OperandEncoding::Narrow);
             assert_eq!(labelled_target(&instructions[0], &labels), Some(target));
         }
