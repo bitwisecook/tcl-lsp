@@ -1585,7 +1585,6 @@ mod tests {
     use clap::builder::{PossibleValue, TypedValueParser};
     use clap::{Arg, Command, CommandFactory};
     use tcl_dialect::model::{DEFAULT_ENVIRONMENT_ID, EnvironmentRegistry};
-    use tcl_lsp_core::source_decode::{declarable, declare};
 
     /// Every `--dialect` argument in the command tree, with its verb.
     fn dialect_arguments<'a>(command: &'a Command, found: &mut Vec<(&'a Command, &'a Arg)>) {

@@ -217,6 +217,12 @@ pub trait SourceStore: std::fmt::Debug + Send + Sync {
         None
     }
 
+    /// Read script files in `encoding` from now on, returning whether that is
+    /// a change. Only [`DeclaringStore`] takes a declaration.
+    fn declare(&self, _encoding: Option<DeclaredEncoding>) -> bool {
+        false
+    }
+
     /// The text of a script file's `bytes`, through the shared lossy decoder.
     fn decode_source(&self, bytes: &[u8]) -> (String, DecodeReport) {
         decode_source_as(bytes, self.source_encoding())
@@ -340,16 +346,6 @@ impl DeclaringStore {
             encoding: RwLock::default(),
         }
     }
-
-    /// Read script files in `encoding` from now on, returning whether that is
-    /// a change.
-    pub fn declare(&self, encoding: Option<DeclaredEncoding>) -> bool {
-        let mut declared = self
-            .encoding
-            .write()
-            .unwrap_or_else(PoisonError::into_inner);
-        std::mem::replace(&mut *declared, encoding) != encoding
-    }
 }
 
 impl SourceStore for DeclaringStore {
@@ -379,6 +375,14 @@ impl SourceStore for DeclaringStore {
 
     fn source_encoding(&self) -> Option<DeclaredEncoding> {
         *self.encoding.read().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn declare(&self, encoding: Option<DeclaredEncoding>) -> bool {
+        let mut declared = self
+            .encoding
+            .write()
+            .unwrap_or_else(PoisonError::into_inner);
+        std::mem::replace(&mut *declared, encoding) != encoding
     }
 
     fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
