@@ -703,3 +703,89 @@ fn a_line_loop_does_not_iterate_the_file_name() {
         ],
     );
 }
+
+/// #3361: a constant that a command substitution gives is no earlier either. An
+/// unreachable read stops nothing.
+#[test]
+fn an_early_read_stays_unset_beside_a_folded_command() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc f {p} {if {$p <= 0} {return $b}; set b [string length abcde]; puts x$b}\nputs [catch {f 0} m]:$m; f 1\n",
+                "1:can't read \"b\": no such variable\nx5\n",
+                "",
+            ),
+            (
+                "proc f {p} {set r [string length abc]; if {$p} {return $b}; set b 5; return $b$r}\nputs [catch {f 1} m]:$m; puts [f 0]\n",
+                "1:can't read \"b\": no such variable\n53\n",
+                "",
+            ),
+            (
+                "proc f {p} {if {$p} {return $b}; set c [string length abcde]; set b [expr {$c+1}]; return $b}\nputs [catch {f 1} m]:$m; puts [f 0]\n",
+                "1:can't read \"b\": no such variable\n6\n",
+                "",
+            ),
+            (
+                "proc f {p} {if 0 {return $b}; set b 5; if {$p} {return $b}; return x$b}\nputs [f 1][f 0]\n",
+                "5x5\n",
+                "{return 5}",
+            ),
+        ],
+    );
+}
+
+/// #3354: a name with a backslash or a loose brace is not written again.
+#[test]
+fn a_name_that_cannot_be_written_again_ends_the_chain() {
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc f {} {set {a\\\nb} 1; append {a\\\nb} 2; puts [set {a b}]}\nf\n",
+                "12\n",
+                "",
+            ),
+            (
+                "proc f {} {set \"a{b\" 1; append \"a{b\" 2; puts [set \"a{b\"]; puts \"}}}\"}\nf\n",
+                "12\n}}}\n",
+                "",
+            ),
+            (
+                "proc f {} {set {a{x}b} 1; append {a{x}b} 2; puts [set {a{x}b}]}\nf\n",
+                "12\n",
+                "",
+            ),
+            (
+                "proc f {} {set {a\\\nb} 1; lappend {a\\\nb} 2; puts [set {a b}]}\nf\n",
+                "1 2\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// #3356: `foreachLine` takes one name, spaces included.
+#[test]
+fn a_line_loop_binds_one_name() {
+    assert_rewrites(
+        "9.0",
+        &[
+            (
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h a\\nb; close $h\nproc f {} {set {l m} 1; foreachLine {l m} tcl-lsp-lines.txt {puts ${l m}}; puts <${l m}>}\nf\nfile delete tcl-lsp-lines.txt\n",
+                "a\nb\n<>\n",
+                "",
+            ),
+            (
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h a; close $h\nproc f {} {set {l m} 1; foreachLine {l m} tcl-lsp-lines.txt {}; if {${l m} == 1} {puts one} else {puts z}}\nf\nfile delete tcl-lsp-lines.txt\n",
+                "z\n",
+                "",
+            ),
+            (
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-lines.txt w]; puts $h a; close $h\nproc f {} {foreachLine l\\ m tcl-lsp-lines.txt {puts ${l m}}; puts <${l m}>}\nf\nfile delete tcl-lsp-lines.txt\n",
+                "a\n<>\n",
+                "",
+            ),
+        ],
+    );
+}

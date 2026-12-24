@@ -177,10 +177,13 @@ pub(in crate::optimiser) fn read_without_a_value(
         .chains
         .values()
         .filter(|chain| {
-            chain
-                .uses
-                .iter()
-                .any(|site| matches!(site.kind, UseKind::Operand | UseKind::Terminator))
+            chain.uses.iter().any(|site| {
+                matches!(site.kind, UseKind::Operand | UseKind::Terminator)
+                    && fu
+                        .cfg
+                        .block_id(&site.block)
+                        .is_none_or(|block| fu.sccp.executable_blocks.contains(&block))
+            })
         })
         .filter_map(|chain| Some((fu.ssa.var_symbol(&chain.key.0)?, chain.key.1)))
         .collect();

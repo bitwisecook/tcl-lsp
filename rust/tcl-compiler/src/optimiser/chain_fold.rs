@@ -484,8 +484,10 @@ fn classify_write(stmt: &Statement, chains: Chains<'_>) -> Option<Write> {
             // Value words are argv index `vararg + 1 ..` (argv[0] is the
             // command, argv[1] is the variable).
             let var_word = args.first()?.clone();
-            // The name is written again, from its value.
-            if tokens.argv_kinds.get(1) == Some(&TokenType::Esc) && var_word.contains('\\') {
+            // The name is written again, from its value, and only a braced one
+            // keeps the braces of the body around it balanced.
+            let braced = tokens.argv_kinds.get(1) == Some(&TokenType::Str);
+            if var_word.contains('\\') || (!braced && var_word.contains(['{', '}'])) {
                 return None;
             }
             let var = normalise_var_name(&var_word).to_owned();

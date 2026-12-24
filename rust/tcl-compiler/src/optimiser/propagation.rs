@@ -1126,7 +1126,7 @@ fn oo_method_constants(
             proven_pure_parameters: false,
         }),
     );
-    sccp_constants_from(&sccp, &fu.ssa)
+    without_early_reads(sccp_constants_from(&sccp, &fu.ssa), fu)
 }
 
 /// Fold the command substitutions in every `TclOO` method body that the
@@ -1454,7 +1454,7 @@ fn constants_with_builtin_folds(
     for (name, text) in sccp_constants_from(&rerun, &fu.ssa) {
         constants.entry(name).or_insert(text);
     }
-    constants
+    without_early_reads(constants, fu)
 }
 
 /// Whether any statement in the unit assigns a whole-word `[cmd …]`
@@ -3398,7 +3398,15 @@ fn sccp_value_literal(
 /// The variables of `fu` that are one constant wherever they are read. One
 /// that a read may find before it is set is not: that read raises.
 pub(super) fn sccp_constants_for(fu: &FunctionUnit) -> std::collections::HashMap<String, String> {
-    let mut constants = sccp_constants_from(&fu.sccp, &fu.ssa);
+    let constants = sccp_constants_from(&fu.sccp, &fu.ssa);
+    without_early_reads(constants, fu)
+}
+
+/// `constants` but for each variable a read may find before it is set.
+fn without_early_reads(
+    mut constants: std::collections::HashMap<String, String>,
+    fu: &FunctionUnit,
+) -> std::collections::HashMap<String, String> {
     for (symbol, version) in super::helpers::expr_simplify::read_without_a_value(fu) {
         if version == 0 {
             constants.remove(fu.ssa.var_name(symbol));

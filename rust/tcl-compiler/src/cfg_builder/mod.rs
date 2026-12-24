@@ -3670,7 +3670,11 @@ impl<'a> CfgBuilder<'a> {
             self.block_mut(current).statements.push(Statement::Barrier {
                 span: *span,
                 reason: "foreachLine".into(),
-                command: "foreachLine".into(),
+                command: raw_tokens
+                    .as_ref()
+                    .and_then(|tokens| tokens.argv_texts.first())
+                    .map_or("foreachLine", String::as_str)
+                    .into(),
                 canonical_command: None,
                 args: raw_args.clone(),
                 tokens: raw_tokens.clone(),

@@ -799,12 +799,12 @@ impl Lowerer<'_> {
         }
 
         let cmd_tokens = self.cmd_tokens(seg);
-        let Some(vars) = parse_var_list_names(&args[0], WordValueRules::from_config(&self.config))
-        else {
-            return self.barrier(seg, "foreachLine with malformed variable list");
-        };
+        // One name, spaces included.
+        if args[0].contains('\\') {
+            return self.barrier(seg, "foreachLine with an escaped variable name");
+        }
         let iterators = vec![ForeachIterator {
-            vars,
+            vars: vec![args[0].clone()],
             list_arg: args[1].clone(),
             list_braced: cmd_tokens.arg_is_braced_literal(1),
         }];
