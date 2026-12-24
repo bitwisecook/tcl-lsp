@@ -559,7 +559,7 @@ fn a_store_does_not_sink_past_a_write_in_a_nested_substitution() {
     let kept = [
         "set N $c; if {$c} {if {[incr c] > 1} {puts $N}}",
         "set N $c; if {$c} {set y [incr c]; puts $N}",
-        "set N [expr {$c * 2}]; if {$c} {if {[set c 9] > 1} {puts $N}}",
+        "set N 2$c; if {$c} {if {[set c 9] > 1} {puts $N}}",
         "set N $c; if {$c} {while {[incr c] < 5} {}; puts $N}",
         "set N $c; if {$c} {switch -- [incr c] 2 {puts $N} default {puts -$N}}",
         "set N $c; if {$c} {catch {set y [incr c]}; puts $N}",
@@ -1606,7 +1606,7 @@ fn sinking_never_moves_a_store_past_a_nested_write() {
                 continue;
             }
             let source = format!(
-                "proc p {{c}} {{set x [expr {{$c*2}}]; if {{$c}} {{{writes}; puts \"x=$x\"}} \
+                "proc p {{c}} {{set x 2$c; if {{$c}} {{{writes}; puts \"x=$x\"}} \
                  else {{puts none}}}}\np 0\np 1\n"
             );
             let rewritten = opt_under(&source, series);

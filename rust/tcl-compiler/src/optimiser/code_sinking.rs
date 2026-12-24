@@ -1554,11 +1554,10 @@ mod tests {
     #[test]
     fn branch_redefining_rhs_read_suppresses_sink() {
         // The branch body redefines `a`, which the assignment's
-        // RHS reads, before the use of `x`. Sinking `set x [expr {$a + 1}]`
+        // RHS reads, before the use of `x`. Sinking `set x v$a`
         // there would compute it against the modified `a` — must not emit O125.
-        let opts = run_pass(
-            "proc ::f {a c} { set x [expr {$a + 1}]; if {$c} { set a 0; puts $x } else { puts no } }",
-        );
+        let opts =
+            run_pass("proc ::f {a c} { set x v$a; if {$c} { set a 0; puts $x } else { puts no } }");
         assert!(
             opts.iter().all(|o| o.code != DiagCode::O125),
             "sink past a redefinition of an RHS read must be suppressed, got {opts:?}",
@@ -1569,9 +1568,7 @@ mod tests {
     fn branch_not_redefining_rhs_read_still_sinks() {
         // Control: the branch does not touch `a`, so the RHS read is safe and
         // the sink is still emitted.
-        let opts = run_pass(
-            "proc ::f {a c} { set x [expr {$a + 1}]; if {$c} { puts $x } else { puts no } }",
-        );
+        let opts = run_pass("proc ::f {a c} { set x v$a; if {$c} { puts $x } else { puts no } }");
         assert!(
             opts.iter().any(|o| o.code == DiagCode::O125),
             "a safe sink must still be emitted, got {opts:?}",
@@ -1583,7 +1580,7 @@ mod tests {
         // A condition command substitution may write an output
         // variable the RHS reads; conservatively suppress the sink.
         let opts = run_pass(
-            "proc ::f {a s} { set x [expr {$a + 1}]; if {[regexp {b} $s -> a]} { puts $x } else { puts no } }",
+            "proc ::f {a s} { set x v$a; if {[regexp {b} $s -> a]} { puts $x } else { puts no } }",
         );
         assert!(
             opts.iter().all(|o| o.code != DiagCode::O125),
