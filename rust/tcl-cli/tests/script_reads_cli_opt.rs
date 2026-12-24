@@ -423,3 +423,52 @@ fn a_store_a_package_command_is_given_by_name_is_kept_3514() {
         assert!(!optimised.contains("set x 3"), "{source}\n{optimised}");
     }
 }
+
+/// #3506: the brackets of a quoted `subst` template may be escaped.
+#[test]
+fn a_command_in_an_escaped_template_writes_3506() {
+    let programs: Vec<String> = [
+        r#"subst "\[set i 7]""#,
+        r#"subst "x \[set i 7]""#,
+        r#"subst "x {\[set i 7]}""#,
+        r#"subst "\x5bset i 7]""#,
+        r"subst \[set\ i\ 7]",
+        r#"set r [subst "\[set i 7]"]"#,
+        r#"puts [subst "\[set i 7]"]"#,
+        r#"if {[subst "\[set i 7]"] == 7} {puts a}"#,
+    ]
+    .iter()
+    .map(|body| format!("proc p {{}} {{set i 0; {body}; puts $i}}\np\n"))
+    .collect();
+    behave_alike("8.4", &programs);
+}
+
+/// #3401: a link outlasts the `catch` or `try` whose script makes it.
+#[test]
+fn a_store_through_a_link_a_caught_script_makes_3401() {
+    let programs = |hosts: &[&str]| -> Vec<String> {
+        [
+            "upvar 0 n l; set l 6; eval {set z 3}",
+            "upvar 0 n l; if 1 {set l 6}",
+            "upvar 0 n l; foreach a {1 2} {incr l}; eval {set z 3}",
+            "if 1 {upvar 0 n l}; eval {set z 3}; set l 6",
+            "upvar 0 n l; eval {set z 3}",
+        ]
+        .iter()
+        .flat_map(|script| {
+            hosts.iter().map(move |host| {
+                let host = host.replace("SCRIPT", script);
+                format!("proc p {{}} {{set n 8; {host}; puts $n; set l 5; puts $n}}\np\n")
+            })
+        })
+        .collect()
+    };
+    behave_alike("8.4", &programs(&["catch {SCRIPT} m", "catch {SCRIPT}"]));
+    behave_alike(
+        "8.6",
+        &programs(&[
+            "try {SCRIPT} finally {set q 1}",
+            "try {error e} on error {} {SCRIPT}",
+        ]),
+    );
+}

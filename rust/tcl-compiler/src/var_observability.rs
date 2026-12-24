@@ -178,25 +178,28 @@ pub(crate) fn for_each_alias_name(
     }
 }
 
-/// Apply `stmt`'s alias / trace declarations to `state` in place.
-///
-/// `pub(crate)`: reused by [`crate::cfg_builder::global_write_info`] for its
-/// own flow-insensitive whole-body scan — the recognition logic for
-/// `global` / `variable` / `upvar` / `trace` lives here once.
-pub(crate) fn stmt_gen(stmt: &Statement, state: &mut State, registry: &CommandRegistry) {
-    // An opaque `switch` keeps its arm bodies inline, so a `global`, `upvar`
-    // or `variable` inside an arm is written in no block of the CFG. Any arm
-    // may run, so each binding one holds is applied as if it had — the
-    // lattice is a union, which is the may-alias answer.
-    if matches!(stmt, Statement::Switch { .. }) {
-        for script in crate::ir_helpers::nested_bodies(stmt) {
-            crate::ir::for_each_statement(script, &mut |inner| {
-                stmt_gen_direct(inner, state, registry);
-            });
-        }
-        return;
+/// The statement that states the `links` the scripts of a statement make
+/// ([`crate::ir::SyntheticMarker::ScriptLinks`]).
+pub(crate) fn script_links_marker(span: tcl_lexer::Span, links: State) -> Statement {
+    let mut links: Vec<_> = links.into_iter().collect();
+    links.sort_unstable_by(|left, right| left.0.cmp(&right.0));
+    Statement::Call {
+        span,
+        command: "<script-links>".to_owned(),
+        canonical_command: None,
+        args: links
+            .into_iter()
+            .flat_map(|(name, flag)| [name, flag.bits().to_string()])
+            .collect(),
+        defs: Vec::new(),
+        reads: Vec::new(),
+        reads_own_defs: false,
+        safe_on_uninit: false,
+        tokens: Some(crate::ir::CommandTokens::marker(
+            crate::ir::SyntheticMarker::ScriptLinks,
+        )),
+        foreach_groups: None,
     }
-    stmt_gen_direct(stmt, state, registry);
 }
 
 /// Names a same-frame link can observe without a use in their own SSA chains.
@@ -257,11 +260,24 @@ pub(crate) fn root_link_targets(cfg: &CfgFunction, registry: &CommandRegistry) -
     targets
 }
 
-/// [`stmt_gen`] for one statement's own words.
-fn stmt_gen_direct(stmt: &Statement, state: &mut State, registry: &CommandRegistry) {
+/// Apply `stmt`'s alias / trace declarations to `state` in place. What the
+/// scripts an opaque statement keeps inside itself declare is in the marker
+/// beside it ([`script_links_marker`]).
+///
+/// `pub(crate)`: reused by [`crate::cfg_builder::global_write_info`] for its
+/// own flow-insensitive whole-body scan — the recognition logic for
+/// `global` / `variable` / `upvar` / `trace` lives here once.
+pub(crate) fn stmt_gen(stmt: &Statement, state: &mut State, registry: &CommandRegistry) {
     let (Statement::Call { args, .. } | Statement::Barrier { args, .. }) = stmt else {
         return;
     };
+    if stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::ScriptLinks) {
+        for link in args.chunks_exact(2) {
+            let flag = link[1].parse().map(EscapeFlag::from_bits_truncate);
+            mark_name(state, &link[0], flag.unwrap_or(EscapeFlag::all()));
+        }
+        return;
+    }
     // Alias / trace declarations key off the canonical command name.
     let canon = stmt.canonical_command_or_source();
     // `my variable NAME …` (TclOO) binds each instance variable into the

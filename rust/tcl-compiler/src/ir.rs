@@ -486,6 +486,11 @@ pub enum SyntheticMarker {
     /// may-definitions, as [`Self::ArmWrites`]'s are, and read-before-set
     /// takes them as set.
     PassedNames,
+    /// The links and variable traces the scripts of an opaque `catch` or `try`
+    /// make, which outlast the statement and are lowered nowhere else: each
+    /// name with the kinds of access that see it
+    /// ([`crate::var_observability::EscapeFlag`]).
+    ScriptLinks,
 }
 
 /// Where the statement whose words a [`SyntheticMarker::WordEffects`]

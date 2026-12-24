@@ -4010,11 +4010,14 @@ pub(crate) fn is_passed_names_marker(stmt: &Statement) -> bool {
 
 /// Whether `stmt` is a marker that only states an effect the statement beside
 /// it has: where code the module cannot see runs, what the scripts it keeps
-/// inside itself write, or which names it passes to a command the registry
-/// does not describe. It shares its host's span and is no command to run or
+/// inside itself write or link, or which names it passes to a command the
+/// registry does not describe. It shares its host's span and is no command to run or
 /// plan.
 pub(crate) fn is_effect_marker(stmt: &Statement) -> bool {
-    is_unseen_call_marker(stmt) || is_arm_writes_marker(stmt) || is_passed_names_marker(stmt)
+    is_unseen_call_marker(stmt)
+        || is_arm_writes_marker(stmt)
+        || is_passed_names_marker(stmt)
+        || stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::ScriptLinks)
 }
 
 /// Whether `stmt` states may-definitions of the kind [`switch_may_defs`]
