@@ -77,6 +77,7 @@ pub mod cmd_clock;
 pub mod cmd_control;
 pub mod cmd_coro;
 pub mod cmd_dict;
+pub mod cmd_ensemble;
 pub mod cmd_error;
 pub mod cmd_eval;
 pub mod cmd_event;

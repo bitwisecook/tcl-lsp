@@ -522,10 +522,9 @@ fn ns_ensemble(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         1 => ns_ensemble_create(vm, args),
         // exists
         _ => match args {
-            [cmd] => ok(Value::bool(matches!(
-                vm.lookup_command(&cmd.to_str()),
-                Some(crate::command::Command::Ensemble(_))
-            ))),
+            [cmd] => ok(Value::bool(
+                crate::cmd_ensemble::find(vm, &cmd.to_str()).is_some(),
+            )),
             _ => err("wrong # args: should be \"namespace ensemble exists cmdname\""),
         },
     }
@@ -699,18 +698,15 @@ fn ns_ensemble_configure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // `Tcl_FindCommand` miss), while a name that *is* a command but carries a
     // different implementation is `"x" is not an ensemble command`. Collapsing
     // them into the second message misreports a plain typo.
-    let token = match vm.lookup_command(&written) {
-        Some(crate::command::Command::Ensemble(token)) => token,
-        Some(_) => {
-            return lookup_error(
-                format!("\"{written}\" is not an ensemble command"),
-                "ENSEMBLE",
-                &written,
-            );
-        }
-        None => {
+    let Some(token) = crate::cmd_ensemble::find(vm, &written) else {
+        if vm.lookup_command(&written).is_none() {
             return crate::command::unknown_command(&written);
         }
+        return lookup_error(
+            format!("\"{written}\" is not an ensemble command"),
+            "ENSEMBLE",
+            &written,
+        );
     };
     let def = token.config_for(vm.runtime_version());
     if rest.is_empty() {
@@ -763,6 +759,7 @@ fn ns_ensemble_configure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         changes_map,
     );
     if token.shipped_name().is_some() {
+        vm.adopt_shipped_ensemble(&written, &token);
         vm.bump_trace_deopt_epoch();
     }
     ok(Value::empty())

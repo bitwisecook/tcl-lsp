@@ -116,6 +116,7 @@ pub mod runtime_backing;
 pub mod scoped;
 pub mod security_floor;
 pub mod semantic_operation;
+pub mod shipped_ensembles;
 pub mod side_effects;
 pub mod snapshot;
 pub mod spec;

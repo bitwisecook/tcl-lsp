@@ -85,7 +85,7 @@ fn representation_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
-fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"info subcommand ?arg ...?");
     }
@@ -145,6 +145,12 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         ));
     };
     let sub: &[u8] = subs[index];
+    if interp.refuses_member("info", sub, &obj_bytes(argv[0])) {
+        return interp.report_cmd_error(tcl_cmd_core::CmdError::unsafe_ensemble_member(
+            "info",
+            &String::from_utf8_lossy(sub),
+        ));
+    }
     match sub {
         b"exists" => info_exists(interp, argv),
         // commands/procs route through the shared namespace-aware core (over the

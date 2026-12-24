@@ -127,7 +127,7 @@ fn string_subcommands() -> &'static [&'static [u8]] {
     &NAMES
 }
 
-fn string_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn string_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let release = interp.runtime_version();
     if argv.len() < 2 {
         return interp.report_cmd_error(tcl_cmd_core::string::usage_error(release));

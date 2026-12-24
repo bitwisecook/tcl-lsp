@@ -167,7 +167,7 @@ const FILE_RUNTIME_ARITIES: &[(&str, u16, u16)] = &[
     ("writable", 1, 1),
 ];
 
-fn file_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn file_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"file subcommand ?arg ...?");
     }

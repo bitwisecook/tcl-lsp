@@ -1831,6 +1831,10 @@ impl Interp {
         core::str::from_utf8(name).map_or(true, |name| {
             tcl_registry::expr_surface::RuntimeExprSurface::for_tcl_version(self.runtime_version())
                 .permits_builtin_math_function_command(name)
+                && tcl_registry::shipped_ensembles::member_command_exists(
+                    name,
+                    self.runtime_version(),
+                )
                 && self.profile_admits_registry_builtin(name)
         })
     }
@@ -2945,11 +2949,14 @@ impl Interp {
         name: &[u8],
         cfg: crate::ensemble::EnsembleConfig,
         registry_name: &'static str,
-        set_default_map: fn(&mut crate::ensemble::EnsembleConfig, tcl_dialect::TclVersion),
     ) {
         let fqn = self.fqn_for(name);
-        let token =
-            crate::ensemble::EnsembleToken::new_shipped(cfg, fqn, registry_name, set_default_map);
+        let token = crate::ensemble::EnsembleToken::new_shipped(
+            cfg,
+            fqn,
+            registry_name,
+            crate::cmd_ensemble::set_shipped_map,
+        );
         self.bind_command_replacement(GLOBAL, name, Command::Ensemble(Rc::new(token)));
     }
 
@@ -3456,17 +3463,23 @@ impl Interp {
             .namespaces
             .borrow()
             .resolve(self.current_ns.get(), name)?;
+        let mut generation = self
+            .namespaces
+            .borrow()
+            .resolve_generation(self.current_ns.get(), name);
         // Bounded walk: an import chain cannot outlive the table, and a
         // malformed cycle terminates instead of spinning.
         for _ in 0..64 {
             match cur {
                 Command::Ensemble(token) => return Some(token),
+                Command::Builtin(_) => return self.shipped_ensemble_token(generation?),
                 Command::Imported {
                     source,
                     source_generation,
                     ensemble,
                     ..
                 } => {
+                    generation = Some(source_generation);
                     if let Some(token) = ensemble {
                         if !token.is_deleted() {
                             return Some(token);
@@ -3478,6 +3491,63 @@ impl Interp {
             }
         }
         None
+    }
+
+    /// The configuration of the builtin bound under `generation`, where C ships
+    /// that command as an ensemble in the emulated release.
+    fn shipped_ensemble_token(
+        &self,
+        generation: u64,
+    ) -> Option<Rc<crate::ensemble::EnsembleToken>> {
+        let registered = self
+            .registry_builtin_names
+            .borrow()
+            .get(&generation)
+            .cloned()?;
+        let name = core::str::from_utf8(registered.strip_prefix(b"::")?).ok()?;
+        tcl_registry::shipped_ensembles::shipped_ensemble_map(name, self.runtime_version())?;
+        let name = tcl_registry::shipped_ensembles::shipped_ensemble_name(name)?;
+        let CommandGenerationLookup::Found { fqn, .. } = self.command_by_generation(generation)
+        else {
+            return None;
+        };
+        let namespaces = self.namespaces.borrow();
+        let config = crate::ensemble::EnsembleConfig {
+            ns: namespaces.find_namespace(GLOBAL, format!("::tcl::{name}").as_bytes())?,
+            map: None,
+            subcommands: None,
+            prefixes: true,
+            parameters: Vec::new(),
+            unknown: Vec::new(),
+        };
+        Some(Rc::new(crate::ensemble::EnsembleToken::new_shipped(
+            config,
+            fqn,
+            name,
+            crate::cmd_ensemble::set_shipped_map,
+        )))
+    }
+
+    /// Let the reconfigured shipped ensemble `token` take the place of the
+    /// builtin that implemented it, which stays the same command to Tcl.
+    pub(crate) fn adopt_shipped_ensemble(&mut self, token: &Rc<crate::ensemble::EnsembleToken>) {
+        let fqn = token.name();
+        let (resolved, generation) = {
+            let namespaces = self.namespaces.borrow();
+            (
+                namespaces.resolve(GLOBAL, &fqn),
+                namespaces.resolve_generation(GLOBAL, &fqn),
+            )
+        };
+        if let (Some(Command::Builtin(_)), Some(generation)) = (resolved, generation) {
+            // Generated code may no longer assume the builtin.
+            self.registry_builtin_names.borrow_mut().remove(&generation);
+            self.guarded_commands.borrow_mut().remove(&generation);
+            self.invalidate_guard_domain(GuardDomain::CommandEnvironment);
+            self.namespaces
+                .borrow_mut()
+                .replace_implementation(&fqn, Command::Ensemble(Rc::clone(token)));
+        }
     }
 
     /// Every alias command's name across the whole tree (`interp aliases`).
@@ -9939,6 +10009,7 @@ impl Interp {
             .borrow()
             .resolve(self.current_ns.get(), name)?;
         Some(match cmd {
+            Command::Builtin(_) if self.is_ensemble(name) => b"ensemble",
             // A coroutine resume command registers as a builtin but reports
             // its own cmdType (C's per-command registration).
             Command::Builtin(_) => {
@@ -10379,6 +10450,30 @@ impl Interp {
         }
     }
 
+    /// Hide a shipped ensemble's member command as `hidden_name`, `false` when
+    /// this interpreter has no such command.
+    pub(crate) fn hide_member_command(&mut self, name: &[u8], hidden_name: &[u8]) -> bool {
+        if self.resolve_dispatchable(GLOBAL, name).is_none() {
+            return false;
+        }
+        let Some(binding) = self.namespaces.borrow_mut().take(GLOBAL, name) else {
+            return false;
+        };
+        self.hidden
+            .borrow_mut()
+            .insert(hidden_name.to_vec(), binding);
+        true
+    }
+
+    /// Whether this safe interpreter hides `member` of `ensemble`, and the
+    /// builtin was not called through that hidden name (`tcl:info:cmdtype`).
+    pub(crate) fn refuses_member(&self, ensemble: &str, member: &[u8], called: &[u8]) -> bool {
+        self.is_safe()
+            && !(called.starts_with(b"tcl:") && !called.starts_with(b"tcl::"))
+            && tcl_registry::shipped_ensembles::unsafe_ensemble_members(self.runtime_version())
+                .any(|(row, name)| row == ensemble && name.as_bytes() == member)
+    }
+
     /// `interp expose name`: move a hidden command back into the command table.
     pub(crate) fn expose_command(
         &mut self,
@@ -10785,6 +10880,7 @@ impl Interp {
         for name in tcl_registry::safe_interp_hidden_commands() {
             self.hide_command(name.as_bytes(), name.as_bytes());
         }
+        crate::cmd_ensemble::hide_unsafe_members(self);
         self.scrub_host_globals_for_safe();
         // Use the parent's clock for timezone data. Tcl 8.4 exposes it as
         // an ordinary command; later releases expose its alias token as well.

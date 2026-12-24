@@ -69,7 +69,7 @@ const NAMESPACE_SUBS: &[&[u8]] = &[
     b"which",
 ];
 
-fn namespace_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn namespace_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"namespace subcommand ?arg ...?");
     }
@@ -956,6 +956,7 @@ fn ens_configure(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
     }
     token.configure(cfg, changes_map);
+    interp.adopt_shipped_ensemble(&token);
     interp.set_result_bytes(b"");
     Code::Ok
 }

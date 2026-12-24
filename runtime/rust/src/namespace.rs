@@ -565,6 +565,14 @@ impl Namespaces {
         self.arena[ns].commands.remove_binding(&simple)
     }
 
+    /// Give the command at `fqn` another implementation; it stays the same
+    /// command token.
+    pub(crate) fn replace_implementation(&mut self, fqn: &[u8], command: Command) {
+        if let Some((ns, simple)) = self.home_of(GLOBAL, fqn) {
+            self.arena[ns].commands.rebind_slot(&simple, command);
+        }
+    }
+
     /// Restore a command token taken for a visibility move under `name`,
     /// preserving its generation while creating any destination namespaces.
     pub(crate) fn restore(&mut self, name: &[u8], binding: CommandBinding) -> bool {

@@ -64,7 +64,7 @@ pub struct EnsembleToken<C, N> {
 struct ShippedEnsemble<C> {
     name: &'static str,
     initial: C,
-    set_default_map: fn(&mut C, TclVersion),
+    set_default_map: fn(&mut C, &'static str, TclVersion),
     mapped_for: Cell<Option<TclVersion>>,
     custom_map: Cell<bool>,
     modified: Cell<bool>,
@@ -87,7 +87,7 @@ impl<C, N> EnsembleToken<C, N> {
         config: C,
         name: N,
         registry_name: &'static str,
-        set_default_map: fn(&mut C, TclVersion),
+        set_default_map: fn(&mut C, &'static str, TclVersion),
     ) -> Self
     where
         C: Clone,
@@ -154,7 +154,7 @@ impl<C: Clone, N> EnsembleToken<C, N> {
                 return true;
             }
             let mut default = shipped.initial.clone();
-            (shipped.set_default_map)(&mut default, release);
+            (shipped.set_default_map)(&mut default, shipped.name, release);
             equivalent(&self.config.borrow(), &default)
         })
     }
@@ -173,7 +173,7 @@ impl<C: Clone, N> EnsembleToken<C, N> {
             && !shipped.custom_map.get()
             && shipped.mapped_for.replace(Some(release)) != Some(release)
         {
-            (shipped.set_default_map)(&mut self.config.borrow_mut(), release);
+            (shipped.set_default_map)(&mut self.config.borrow_mut(), shipped.name, release);
         }
         self.config()
     }

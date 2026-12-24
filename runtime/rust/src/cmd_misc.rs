@@ -123,7 +123,7 @@ fn noop(interp: &mut Interp, _argv: &[*mut TclObj]) -> Code {
 /// is filtered to the emulated release before the scan.
 const ENCODING_SUBS: &[&[u8]] = &[b"convertfrom", b"convertto", b"dirs", b"names", b"system"];
 
-fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"encoding subcommand ?arg ...?");
     }

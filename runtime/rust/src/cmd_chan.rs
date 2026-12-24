@@ -260,7 +260,7 @@ pub fn install(interp: &mut Interp) {
 /// channel command (the resolved subcommand word sits in `argv[0]`, which those
 /// handlers ignore); the event-driven / reflected / stacked-channel ones it does
 /// not provide report that.
-fn chan_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn chan_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     const SUBS: &[&[u8]] = &[
         b"blocked",
         b"close",

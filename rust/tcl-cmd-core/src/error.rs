@@ -230,6 +230,15 @@ impl CmdError {
         )
     }
 
+    /// A member of a shipped ensemble a safe interpreter hides.
+    #[must_use]
+    pub fn unsafe_ensemble_member(ensemble: &str, member: &str) -> Self {
+        Self::with_error_code(
+            format!("not allowed to invoke subcommand {member} of {ensemble}"),
+            "TCL SAFE SUBCOMMAND",
+        )
+    }
+
     /// `yield` or `yieldto` (`verb`) outside any coroutine.
     #[must_use]
     pub fn not_in_coroutine(verb: &str) -> Self {

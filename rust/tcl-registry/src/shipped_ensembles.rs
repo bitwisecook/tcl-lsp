@@ -1,0 +1,333 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The built-in commands C Tcl ships as `namespace ensemble`s: from which
+//! release, with which `-map`, and which members a safe interpreter hides.
+//!
+//! Member order is C's, which `namespace ensemble configure … -map` shows.
+
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+use tcl_dialect::TclVersion;
+
+/// A member's subcommand word and its `-map` target.
+pub type Member = (&'static str, &'static str);
+
+struct Shipped {
+    name: &'static str,
+    since: TclVersion,
+    members: &'static [Member],
+}
+
+macro_rules! members {
+    ($ensemble:literal: $($member:literal)*) => {
+        &[$(($member, concat!("::tcl::", $ensemble, "::", $member))),*]
+    };
+    ($ensemble:literal: $($member:literal)* => $($other:literal $target:literal),*) => {
+        &[
+            $(($member, concat!("::tcl::", $ensemble, "::", $member)),)*
+            $(($other, $target)),*
+        ]
+    };
+}
+
+const SHIPPED: &[Shipped] = &[
+    Shipped {
+        name: "array",
+        since: TclVersion::V8_6,
+        members: members!("array": "anymore" "default" "donesearch" "exists" "for" "get" "names"
+            "nextelement" "set" "size" "startsearch" "statistics" "unset"),
+    },
+    Shipped {
+        name: "binary",
+        since: TclVersion::V8_6,
+        members: members!("binary": "format" "scan" "encode" "decode"),
+    },
+    Shipped {
+        name: "chan",
+        since: TclVersion::V8_5,
+        members: members!("chan": "blocked" "close" "copy" "create" "eof" "event" "flush" "gets"
+            "isbinary" "names" "pending" "pipe" "pop" "postevent" "push" "puts" "read" "seek"
+            "tell" "truncate" => "configure" "::fconfigure"),
+    },
+    Shipped {
+        name: "clock",
+        since: TclVersion::V8_6,
+        members: members!("clock": "add" "clicks" "format" "microseconds" "milliseconds"
+            "monotonic" "scan" "seconds"),
+    },
+    Shipped {
+        name: "encoding",
+        since: TclVersion::V8_6,
+        members: members!("encoding": "convertfrom" "convertto" "dirs" "names" "profiles"
+            "system" "user"),
+    },
+    Shipped {
+        name: "file",
+        since: TclVersion::V8_6,
+        members: members!("file": "atime" "attributes" "channels" "copy" "delete" "dirname"
+            "executable" "exists" "extension" "home" "isdirectory" "isfile" "join" "link" "lstat"
+            "mtime" "mkdir" "nativename" "normalize" "owned" "pathtype" "readable" "readlink"
+            "rename" "rootname" "separator" "size" "split" "stat" "system" "tail" "tempdir"
+            "tempfile" "tildeexpand" "type" "volumes" "writable"),
+    },
+    Shipped {
+        name: "info",
+        since: TclVersion::V8_5,
+        members: members!("info": "args" "body" "cmdcount" "cmdtype" "commands" "complete"
+            "constant" "consts" "coroutine" "default" "errorstack" "exists" "frame" "functions"
+            "globals" "hostname" "level" "library" "loaded" "locals" "nameofexecutable"
+            "patchlevel" "procs" "script" "sharedlibextension" "tclversion" "vars"
+            => "object" "::oo::InfoObject", "class" "::oo::InfoClass"),
+    },
+    Shipped {
+        name: "namespace",
+        since: TclVersion::V8_6,
+        members: members!("namespace": "children" "code" "current" "delete" "ensemble" "eval"
+            "exists" "export" "forget" "import" "inscope" "origin" "parent" "path" "qualifiers"
+            "tail" "unknown" "upvar" "which"),
+    },
+    Shipped {
+        name: "string",
+        since: TclVersion::V8_5,
+        members: members!("string": "bytelength" "cat" "compare" "equal" "first" "index" "insert"
+            "is" "last" "length" "map" "match" "range" "repeat" "replace" "reverse" "tolower"
+            "toupper" "totitle" "trim" "trimleft" "trimright" "wordend" "wordstart"),
+    },
+    Shipped {
+        name: "zlib",
+        since: TclVersion::V9_0,
+        members: members!("zlib": "adler32" "compress" "crc32" "decompress" "deflate" "gunzip"
+            "gzip" "inflate" "push" "stream"),
+    },
+];
+
+/// C's `unsafeEnsembleCommands` rows for these ensembles, and the release that
+/// added each.
+const UNSAFE: &[(&str, TclVersion, &[&str])] = &[
+    ("clock", TclVersion::V9_1, &["add", "format", "scan"]),
+    ("encoding", TclVersion::V8_6, &["dirs"]),
+    ("encoding", TclVersion::V9_0, &["system"]),
+    (
+        "file",
+        TclVersion::V8_6,
+        &[
+            "atime",
+            "attributes",
+            "copy",
+            "delete",
+            "dirname",
+            "executable",
+            "exists",
+            "extension",
+            "home",
+            "isdirectory",
+            "isfile",
+            "link",
+            "lstat",
+            "mkdir",
+            "mtime",
+            "nativename",
+            "normalize",
+            "owned",
+            "readable",
+            "readlink",
+            "rename",
+            "rootname",
+            "size",
+            "stat",
+            "tail",
+            "tempdir",
+            "tempfile",
+            "tildeexpand",
+            "type",
+            "volumes",
+            "writable",
+        ],
+    ),
+    ("info", TclVersion::V9_0, &["cmdtype", "nameofexecutable"]),
+];
+
+type Maps = HashMap<&'static str, [Option<Vec<Member>>; TclVersion::ALL.len()]>;
+
+static MAPS: LazyLock<Maps> = LazyLock::new(|| {
+    let registry = crate::CommandRegistry::build_default();
+    SHIPPED
+        .iter()
+        .map(|shipped| {
+            let spec = registry.get(shipped.name).expect("a registered command");
+            let maps = TclVersion::ALL.map(|release| {
+                (release >= shipped.since).then(|| {
+                    let profile = tcl_dialect::DialectProfile::find(release.dialect_profile_name())
+                        .expect("Tcl release profile");
+                    let context = crate::model::static_document_context_for_profile(profile);
+                    shipped
+                        .members
+                        .iter()
+                        .copied()
+                        .filter(|(name, _)| {
+                            spec.subcommand(name)
+                                .is_some_and(|sub| context.subcommand_available(spec, sub))
+                        })
+                        .map(|(name, target)| {
+                            // 8.5's `chan names` borrows `file channels`.
+                            if release == TclVersion::V8_5 && target == "::tcl::chan::names" {
+                                (name, "::file channels")
+                            } else {
+                                (name, target)
+                            }
+                        })
+                        .collect()
+                })
+            });
+            (shipped.name, maps)
+        })
+        .collect()
+});
+
+/// The initial `-map` of the ensemble `release` ships as `name`, `None` where
+/// that command is no ensemble. A target is a Tcl list.
+#[must_use]
+pub fn shipped_ensemble_map(name: &str, release: TclVersion) -> Option<&'static [Member]> {
+    if name == "dict" {
+        return (release >= TclVersion::V8_5)
+            .then(|| crate::commands::tcl::dict_ensemble_map(release));
+    }
+    MAPS.get(name)?[release as usize].as_deref()
+}
+
+/// The registry's own spelling of the shipped ensemble `name`.
+#[must_use]
+pub fn shipped_ensemble_name(name: &str) -> Option<&'static str> {
+    SHIPPED
+        .iter()
+        .find(|shipped| shipped.name == name)
+        .map(|shipped| shipped.name)
+}
+
+/// Every member any release's ensemble `name` maps to a command of its own.
+pub fn shipped_ensemble_members(name: &str) -> impl Iterator<Item = Member> {
+    SHIPPED
+        .iter()
+        .filter(move |shipped| shipped.name == name)
+        .flat_map(|shipped| shipped.members.iter().copied())
+        .filter(|(_, target)| target.starts_with("::tcl::"))
+}
+
+/// Split the member command `::tcl::info::exists` into `info` and `exists`.
+#[must_use]
+pub fn split_member_command(command: &str) -> Option<(&'static str, &'static str)> {
+    let rest = command.strip_prefix("::").unwrap_or(command);
+    let (ensemble, member) = rest.strip_prefix("tcl::")?.split_once("::")?;
+    let shipped = SHIPPED.iter().find(|shipped| shipped.name == ensemble)?;
+    let (member, _) = shipped.members.iter().find(|(name, _)| *name == member)?;
+    Some((shipped.name, member))
+}
+
+/// Whether `release` has `command`, where that names a member of a shipped
+/// ensemble; any other command answers true. `::tcl::namespace::eval` does too,
+/// because compiled code calls it on every release.
+#[must_use]
+pub fn member_command_exists(command: &str, release: TclVersion) -> bool {
+    let Some((ensemble, member)) = split_member_command(command) else {
+        return true;
+    };
+    if (ensemble, member) == ("namespace", "eval") {
+        return true;
+    }
+    match shipped_ensemble_map(ensemble, release) {
+        Some(map) => map.iter().any(|(name, _)| *name == member),
+        // 8.5 has the C half of `clock` without the ensemble.
+        None => {
+            ensemble == "clock"
+                && release == TclVersion::V8_5
+                && !matches!(member, "add" | "format" | "scan" | "monotonic")
+        }
+    }
+}
+
+/// The members a safe interpreter hides, as `(ensemble, member)`. The hidden
+/// command is named `tcl:ensemble:member`.
+pub fn unsafe_ensemble_members(
+    release: TclVersion,
+) -> impl Iterator<Item = (&'static str, &'static str)> {
+    UNSAFE
+        .iter()
+        .filter(move |(_, since, _)| release >= *since)
+        .flat_map(|(ensemble, _, members)| members.iter().map(|member| (*ensemble, *member)))
+        .filter(move |(ensemble, member)| {
+            shipped_ensemble_map(ensemble, release)
+                .is_some_and(|map| map.iter().any(|(name, _)| name == member))
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_release_ships_its_own_ensembles() {
+        let names = |release| {
+            SHIPPED
+                .iter()
+                .map(|shipped| shipped.name)
+                .filter(|name| shipped_ensemble_map(name, release).is_some())
+                .collect::<Vec<_>>()
+        };
+        assert!(names(TclVersion::V8_4).is_empty());
+        assert_eq!(names(TclVersion::V8_5), ["chan", "info", "string"]);
+        assert_eq!(names(TclVersion::V8_6).len(), SHIPPED.len() - 1);
+        assert_eq!(names(TclVersion::V9_1).len(), SHIPPED.len());
+    }
+
+    #[test]
+    fn members_follow_the_release() {
+        let has = |ensemble, member, release| {
+            shipped_ensemble_map(ensemble, release)
+                .unwrap()
+                .iter()
+                .any(|(name, _)| *name == member)
+        };
+        assert!(!has("info", "coroutine", TclVersion::V8_5));
+        assert!(has("info", "coroutine", TclVersion::V8_6));
+        assert!(has("string", "bytelength", TclVersion::V8_6));
+        assert!(!has("string", "bytelength", TclVersion::V9_0));
+        assert!(has("clock", "monotonic", TclVersion::V9_1));
+        assert!(!has("clock", "monotonic", TclVersion::V9_0));
+    }
+
+    #[test]
+    fn member_commands_split() {
+        assert_eq!(
+            split_member_command("tcl::info::exists"),
+            Some(("info", "exists"))
+        );
+        assert_eq!(split_member_command("::tcl::info::nosuch"), None);
+        assert_eq!(split_member_command("::info::exists"), None);
+    }
+
+    #[test]
+    fn unsafe_members_follow_the_release() {
+        let count = |release| unsafe_ensemble_members(release).count();
+        assert_eq!(count(TclVersion::V8_5), 0);
+        assert_eq!(count(TclVersion::V8_6), 29);
+        assert_eq!(count(TclVersion::V9_0), 35);
+        assert_eq!(count(TclVersion::V9_1), 38);
+    }
+}

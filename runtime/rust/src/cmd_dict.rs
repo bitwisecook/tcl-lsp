@@ -76,14 +76,7 @@ pub fn install(interp: &mut Interp) {
         parameters: Vec::new(),
         unknown: Vec::new(),
     };
-    interp.register_shipped_ensemble(b"dict", cfg, "dict", |cfg, release| {
-        cfg.map = Some(
-            tcl_registry::commands::tcl::dict_ensemble_map(release)
-                .iter()
-                .map(|&(sub, target)| (sub.as_bytes().to_vec(), vec![target.as_bytes().to_vec()]))
-                .collect(),
-        );
-    });
+    interp.register_shipped_ensemble(b"dict", cfg, "dict");
 }
 
 fn member_op(interp: &mut Interp, argv: &[*mut TclObj], sub: &str) -> Code {

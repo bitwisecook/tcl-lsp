@@ -244,6 +244,7 @@ pub(crate) fn register_builtins(vm: &mut Vm) {
     crate::cmd_unicode::register(vm);
     // `string` last, as the registration order has always had it.
     crate::cmd_string::register(vm);
+    crate::cmd_ensemble::register(vm);
     // With the command table complete, attach the registry's identities to the
     // builtins in it.
     vm.attach_identities();

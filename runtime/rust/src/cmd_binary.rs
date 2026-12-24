@@ -57,7 +57,7 @@ const BINARY_SUBS: &[&[u8]] = &[b"decode", b"encode", b"format", b"scan"];
 /// h a` → `unknown subcommand "h": must be base64, hex, or uuencode`).
 const BINARY_FORMATS: &[&[u8]] = &[b"base64", b"hex", b"uuencode"];
 
-fn binary_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn binary_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"binary subcommand ?arg ...?");
     }

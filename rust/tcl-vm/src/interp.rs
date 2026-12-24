@@ -2354,6 +2354,9 @@ impl InterpState {
                 }
                 current.name().to_owned()
             });
+        if !tcl_registry::shipped_ensembles::member_command_exists(&origin, self.runtime_version) {
+            return false;
+        }
         if !tcl_registry::expr_surface::RuntimeExprSurface::for_tcl_version(self.runtime_version)
             .permits_builtin_math_function_command(&origin)
         {
@@ -3975,6 +3978,29 @@ impl Vm {
             .push(Rc::downgrade(token));
     }
 
+    /// Let the reconfigured shipped ensemble `token` take the place of the
+    /// builtin that implemented it, which stays the same command to Tcl.
+    pub(crate) fn adopt_shipped_ensemble(
+        &mut self,
+        written: &str,
+        token: &Rc<tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, String>>,
+    ) {
+        let Some(key) = self.resolve_command_fqn(self.current_ns(), written) else {
+            return;
+        };
+        if !matches!(self.commands.get(&key), Some(Command::Builtin(_))) {
+            return;
+        }
+        self.invalidate_compiled_command_semantics_for_key(&key);
+        self.commands
+            .insert(key, Command::Ensemble(Rc::clone(token)));
+        self.bump_cmd_epoch();
+        self.namespace_ensembles
+            .entry(token.config().namespace)
+            .or_default()
+            .push(Rc::downgrade(token));
+    }
+
     pub(crate) fn registered_command_entries(&self) -> Vec<(String, String)> {
         self.commands
             .keys()
@@ -4580,6 +4606,7 @@ impl Vm {
     /// when there is no such command.
     pub(crate) fn command_kind(&self, name: &str) -> Option<&'static str> {
         self.lookup_command(name).map(|c| match c {
+            Command::Builtin(_) if crate::cmd_ensemble::find(self, name).is_some() => "ensemble",
             Command::Builtin(_) | Command::Native(_) => "native",
             Command::Proc(_) => "proc",
             // Cross-interp aliases are aliases (C's `info cmdtype` says
@@ -5208,6 +5235,17 @@ impl Vm {
         self.state.is_safe
     }
 
+    /// Whether this safe interpreter hides `member` of `ensemble`, and the
+    /// builtin was not called through that hidden name (`tcl:info:cmdtype`).
+    pub(crate) fn refuses_member(&self, ensemble: &str, member: &str) -> bool {
+        self.is_safe
+            && !self
+                .invoked_name()
+                .is_some_and(|name| name.starts_with("tcl:") && !name.starts_with("tcl::"))
+            && tcl_registry::shipped_ensembles::unsafe_ensemble_members(self.runtime_version)
+                .any(|row| row == (ensemble, member))
+    }
+
     /// Whether the interpreter `id` is safe (`interp issafe path`).
     pub(crate) fn interp_is_safe(&self, id: InterpId) -> bool {
         self.st_of(id).is_some_and(|st| st.is_safe)
@@ -5304,7 +5342,7 @@ impl Vm {
     /// command carries it in [`Self::builtin_identities`]. Compiler binding
     /// validation separately accepts only [`Command::Builtin`], so a native
     /// replacement at a registry name never inherits compiler trust.
-    fn builtin_identity_for_key(&self, key: &str) -> Option<String> {
+    pub(crate) fn builtin_identity_for_key(&self, key: &str) -> Option<String> {
         matches!(
             self.commands.get(key),
             Some(Command::Builtin(_) | Command::Native(_))
@@ -5832,6 +5870,22 @@ impl Vm {
                         .insert(c.to_string(), identity);
                 }
             }
+        }
+        for (ensemble, member) in
+            tcl_registry::shipped_ensembles::unsafe_ensemble_members(self.runtime_version)
+        {
+            let key = format!("tcl::{ensemble}::{member}");
+            let Some(command) = self.commands.get(&key).cloned() else {
+                continue;
+            };
+            let hidden = format!("tcl:{ensemble}:{member}");
+            self.hidden_builtin_identities
+                .insert(hidden.clone(), key.clone());
+            self.hidden_commands.insert(hidden, command);
+            self.register_native_command(
+                &key,
+                Rc::new(crate::cmd_ensemble::UnsafeMember(ensemble, member)),
+            );
         }
         self.scrub_host_globals_for_safe();
         self.std_channels = tcl_cmd_core::channel::StandardChannelSet::NONE;

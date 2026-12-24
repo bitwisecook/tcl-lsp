@@ -123,6 +123,11 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             .into_owned(),
         );
     };
+    if vm.refuses_member("info", canon) {
+        return crate::command::completion_from_cmd_error(
+            tcl_cmd_core::CmdError::unsafe_ensemble_member("info", canon),
+        );
+    }
     match canon {
         // `info exists varName` — the shared Family-B core over `VarStore::exists`.
         "exists" => match rest {
