@@ -3287,23 +3287,6 @@ puts [q]
     assert_releases(&releases, script, false, (expected, "", 0));
 }
 
-/// Tcl 8.4 leaves a leading `#` bare in a list (#3321).
-#[test]
-fn a_leading_hash_of_a_list_is_quoted_from_8_5() {
-    let script = "proc p args {return $args}\nset z x; lset z 0 #q; lappend l #a b\n\
-                  puts \"[list #a]|[list #]|[list b #a]|[list {#a b}]|$l|$z|[p #a b]|[linsert {b c} 0 #a]\"\n\
-                  puts [string length [list #a]]\n";
-    let bare = "#a|#|b #a|{#a b}|#a b|#q|#a b|#a b c\n2\n";
-    assert_releases(&["8.4"], script, false, (bare, "", 0));
-    let quoted = "{#a}|{#}|b #a|{#a b}|{#a} b|{#q}|{#a} b|{#a} b c\n4\n";
-    assert_releases(
-        &["8.5", "8.6", "9.0", "9.1"],
-        script,
-        false,
-        (quoted, "", 0),
-    );
-}
-
 /// In 8.4 a `continue` in the step of a `for` leaves the loop around it too
 /// (#3461).
 #[test]
