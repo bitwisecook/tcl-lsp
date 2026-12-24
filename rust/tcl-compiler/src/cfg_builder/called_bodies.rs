@@ -29,7 +29,8 @@ use std::collections::BTreeSet;
 
 use tcl_registry::hover::{OptionSpec, ScriptTiming};
 use tcl_registry::{
-    ArgRole, CommandRegistry, InvocationArguments, InvocationWord, InvocationWords, Traits,
+    ArgRole, CommandRegistry, InvocationArguments, InvocationWord, InvocationWords, ReturnElements,
+    Traits,
 };
 use tcl_syntax::list::list_element;
 use tcl_syntax::word_rules::WordValueRules;
@@ -40,9 +41,15 @@ use crate::command_binding::{ModuleCommandBindings, ResolvedCommandTarget};
 use crate::ir::{Procedure, Script, Statement};
 use crate::ir_helpers::{ExecutionNamespace, nested_execution_bodies};
 use crate::registry_invocation::{EffectiveInvocationWord, effective_command_arguments};
+use crate::segmenter::segment_commands_local;
 
 /// Stands for a script that is computed: a call of a computed command.
 const COMPUTED_SCRIPT: &str = "{*}$_";
+
+/// What a command whose body runs in another frame, or later, declares.
+const OTHER_FRAME_BODY: Traits = Traits::DEFINES_PROCEDURE
+    .union(Traits::BODY_RUNS_IN_OWN_FRAME)
+    .union(Traits::EVALUATES_IN_SHIFTED_FRAME);
 
 /// More distinct scripts than this in one frame count as computed.
 const MAX_CALLED_SCRIPTS: usize = 256;
@@ -167,6 +174,7 @@ impl<'r> Frame<'r> {
                         .collect();
                     let words = InvocationWords::structured(words.head(), &arguments);
                     self.invocation(target, words, command_namespace);
+                    self.constructed(target, &written_texts(stmt), command_namespace);
                 });
                 let embedded: Vec<_> = self
                     .substitutions
@@ -175,10 +183,14 @@ impl<'r> Frame<'r> {
                     .cloned()
                     .collect();
                 for words in &embedded {
+                    let texts: Vec<&str> = words[1..].iter().map(|it| it.text.as_str()).collect();
                     aliases.for_each_resolved_command_words(
                         words,
                         command_namespace,
-                        |target, words| self.invocation(target, words, command_namespace),
+                        |target, words| {
+                            self.invocation(target, words, command_namespace);
+                            self.constructed(target, &texts, command_namespace);
+                        },
                     );
                 }
             }
@@ -232,17 +244,100 @@ impl<'r> Frame<'r> {
         }
     }
 
+    /// The scripts `target` builds from words that substitute, and runs in
+    /// this frame: `eval [list upvar 1 $nm v]`, `catch "upvar 1 $nm v"`. The
+    /// text is read as if it stood here, so `$nm` is still a parameter there.
+    /// It is one reading: the caller also counts such a script as computed.
+    fn constructed(&mut self, target: &ResolvedCommandTarget, texts: &[&str], namespace: &str) {
+        if !target.registry_backed {
+            return;
+        }
+        let registry = self.registry;
+        let words: Vec<&str> = target
+            .prepended
+            .iter()
+            .map(String::as_str)
+            .chain(texts.iter().copied())
+            .collect();
+        let effect = registry.frame_effect(&target.command);
+        if let Some(start) =
+            effect.and_then(|effect| effect.current_frame_script_start(&words, registry))
+        {
+            let script = words[start..].join(" ");
+            self.constructed_script(&script, namespace);
+            return;
+        }
+        let surface = registry.own_surface_query();
+        if effect.is_some()
+            || registry
+                .invocation_traits(&target.command, &words, surface)
+                .intersects(OTHER_FRAME_BODY)
+        {
+            return;
+        }
+        for index in registry.arg_indices_for_role(&target.command, &words, ArgRole::Body) {
+            if registry.script_timing(&target.command, &words, index, surface)
+                == Some(ScriptTiming::SameInvocation)
+                && let Some(script) = words.get(index)
+            {
+                self.constructed_script(script, namespace);
+            }
+        }
+    }
+
+    fn constructed_script(&mut self, text: &str, namespace: &str) {
+        if !text.contains(['$', '[']) {
+            return;
+        }
+        let config = crate::dynamic_names::lexer_config_for(self.registry);
+        let script = self
+            .listed_command(text, config, namespace)
+            .unwrap_or_else(|| tcl_lexer::backslash_subst_in(text, config.escapes).into_owned());
+        self.pending.push(script);
+    }
+
+    /// The command a `[list COMMAND ARG …]` word builds, as it is written.
+    fn listed_command(
+        &self,
+        word: &str,
+        config: tcl_lexer::LexerConfig,
+        namespace: &str,
+    ) -> Option<String> {
+        let inner = word.strip_prefix('[')?.strip_suffix(']')?;
+        let commands = segment_commands_local(inner, config);
+        let [command] = commands.as_slice() else {
+            return None;
+        };
+        let operands: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
+        let targets = self.aliases.targets(command.texts.first()?, namespace);
+        let builds_a_list = |target: &ResolvedCommandTarget| {
+            target.registry_backed
+                && target.prepended.is_empty()
+                && self
+                    .registry
+                    .resolve_invocation(
+                        &target.command,
+                        &operands,
+                        self.registry.own_surface_query(),
+                    )
+                    .is_some_and(|invocation| {
+                        invocation.semantics.return_elements
+                            == Some(ReturnElements::ListOfArgs { from: 0 })
+                    })
+        };
+        let start = command.argv.get(1)?.span.start() as usize;
+        (!targets.is_empty() && targets.iter().all(builds_a_list))
+            .then(|| inner.get(start..).map(str::to_owned))
+            .flatten()
+    }
+
     fn bodies(&mut self, head: &str, arguments: InvocationArguments<'_>) {
         let registry = self.registry;
         let spellings = spellings(arguments);
         let surface = registry.own_surface_query();
         if registry
             .invocation_traits(head, &spellings, surface)
-            .intersects(
-                Traits::DEFINES_PROCEDURE
-                    | Traits::BODY_RUNS_IN_OWN_FRAME
-                    | Traits::EVALUATES_IN_SHIFTED_FRAME,
-            )
+            .intersects(OTHER_FRAME_BODY)
         {
             return;
         }
@@ -319,6 +414,16 @@ fn written_values(stmt: &Statement, registry: &CommandRegistry) -> Vec<Option<St
         _ => None,
     })
     .collect()
+}
+
+/// Each argument of `stmt` as the segmenter spells it.
+fn written_texts(stmt: &Statement) -> Vec<&str> {
+    match stmt {
+        Statement::Call { args, .. } | Statement::Barrier { args, .. } => {
+            args.iter().map(String::as_str).collect()
+        }
+        _ => Vec::new(),
+    }
 }
 
 /// Each argument as the registry reads it, a computed one as an empty word.
