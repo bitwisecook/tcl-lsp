@@ -26,9 +26,10 @@
 //! pair (`tclvm`↔`tclsh`, `runtime/rust`↔`tclsh`, `tclvm`↔`runtime/rust`; see
 //! `engine.rs`).
 
-use std::io::Write as _;
+use std::io::{ErrorKind, Read, Write as _};
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
 /// One backend's outcome on a script.
@@ -114,20 +115,18 @@ pub fn run_backend(
         Err(e) => return Outcome::Unavailable(format!("{}: {e}", binary.display())),
     };
 
+    // Drained while the process runs: one that fills a pipe waits for a
+    // reader, and would never exit.
+    let stdout = child.stdout.take().map(drain);
+    let stderr = child.stderr.take().map(drain);
+
     // Poll for completion up to the timeout, then kill.
-    let start = Instant::now();
+    let deadline = Instant::now() + timeout;
     loop {
         match child.try_wait() {
             Ok(Some(status)) => {
-                let out = child
-                    .wait_with_output()
-                    .unwrap_or_else(|_| std::process::Output {
-                        status,
-                        stdout: Vec::new(),
-                        stderr: Vec::new(),
-                    });
-                let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
-                let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+                let stdout = drained(stdout, deadline);
+                let stderr = drained(stderr, deadline);
                 if let Some(signal) = terminating_signal(status) {
                     return Outcome::Crashed {
                         signal,
@@ -142,7 +141,7 @@ pub fn run_backend(
                 };
             }
             Ok(None) => {
-                if start.elapsed() >= timeout {
+                if Instant::now() >= deadline {
                     let _ = child.kill();
                     let _ = child.wait();
                     return Outcome::Timeout;
@@ -152,6 +151,36 @@ pub fn run_backend(
             Err(e) => return Outcome::Unavailable(format!("wait: {e}")),
         }
     }
+}
+
+/// Read `pipe` to its end on a thread of its own, a chunk at a time.
+fn drain(mut pipe: impl Read + Send + 'static) -> Receiver<Vec<u8>> {
+    let (chunks, received) = channel();
+    std::thread::spawn(move || {
+        let mut chunk = vec![0; 64 * 1024];
+        loop {
+            match pipe.read(&mut chunk) {
+                Err(error) if error.kind() == ErrorKind::Interrupted => {}
+                Ok(count @ 1..) if chunks.send(chunk[..count].to_vec()).is_ok() => {}
+                _ => break,
+            }
+        }
+    });
+    received
+}
+
+/// What [`drain`] read, waiting for the end no later than `deadline`: a
+/// descendant that outlives the process can hold the pipe open.
+fn drained(chunks: Option<Receiver<Vec<u8>>>, deadline: Instant) -> String {
+    let mut bytes = Vec::new();
+    if let Some(chunks) = chunks {
+        while let Ok(chunk) =
+            chunks.recv_timeout(deadline.saturating_duration_since(Instant::now()))
+        {
+            bytes.extend(chunk);
+        }
+    }
+    String::from_utf8_lossy(&bytes).into_owned()
 }
 
 #[cfg(unix)]
@@ -258,6 +287,45 @@ mod tests {
         assert!(
             matches!(outcome, Outcome::Crashed { signal: 11, .. }),
             "{outcome:?}"
+        );
+    }
+
+    #[cfg(unix)]
+    fn run_shell(name: &str, script: &str, timeout: Duration) -> Outcome {
+        let dir = std::env::temp_dir().join(format!("tcl-fuzz-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = write_script(&dir, 0, script).unwrap();
+        let outcome = run_backend(Path::new("sh"), &[], &file, timeout);
+        let _ = std::fs::remove_dir_all(&dir);
+        outcome
+    }
+
+    /// #2977: output larger than a pipe holds is no hang.
+    #[cfg(unix)]
+    #[test]
+    fn issue_2977_a_process_that_fills_both_pipes_is_not_a_timeout() {
+        let outcome = run_shell(
+            "large",
+            "head -c 300000 /dev/zero | tr '\\0' o\nhead -c 300000 /dev/zero | tr '\\0' e >&2\nexit 3\n",
+            Duration::from_secs(30),
+        );
+        assert_eq!(
+            outcome,
+            ran_with_stderr(&"o".repeat(300_000), &"e".repeat(300_000), true)
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn issue_2977_a_hang_is_a_timeout_and_a_held_pipe_is_not() {
+        let quick = Duration::from_millis(500);
+        assert_eq!(
+            run_shell("hang", "echo x\nexec sleep 20\n", quick),
+            Outcome::Timeout
+        );
+        assert_eq!(
+            run_shell("held", "sleep 20 &\necho x\n", quick),
+            ran("x\n", false)
         );
     }
 
