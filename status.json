@@ -3036,5 +3036,35 @@
     "status": "verified complete",
     "owner": "2.2.8 chunk 13",
     "note": "PR #3448 merged at `rust` `2268368753`. Clean merge build: 5 of 5 runs of its program match on five pinned Tcl releases. [Receipts](notes/3332/chunk13/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3481#issuecomment-8034421407). Issue closed."
+  },
+  "3369": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 14",
+    "note": "PR #3432 merged at `rust` `835fe5801c`. Replayed on a clean merge build. [Receipts](notes/release-2.2.8/chunk-14/merged-835fe5801/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3369#issuecomment-8038892824). Issue closed."
+  },
+  "3394": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 14",
+    "note": "PR #3432 merged at `rust` `835fe5801c`. Replayed on a clean merge build. [Receipts](notes/release-2.2.8/chunk-14/merged-835fe5801/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3394#issuecomment-8038893657). Issue closed."
+  },
+  "3478": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 14",
+    "note": "PR #3432 merged at `rust` `835fe5801c`. Replayed on a clean merge build. [Receipts](notes/release-2.2.8/chunk-14/merged-835fe5801/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3478#issuecomment-8038894473). Issue closed."
+  },
+  "3393": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 14",
+    "note": "PR #3432 merged at `rust` `835fe5801c`. Replayed on a clean merge build. [Receipts](notes/release-2.2.8/chunk-14/merged-835fe5801/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3393#issuecomment-8038895258). Issue closed."
+  },
+  "3452": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 14",
+    "note": "PR #3432 merged at `rust` `835fe5801c`. Replayed on a clean merge build. [Receipts](notes/release-2.2.8/chunk-14/merged-835fe5801/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3452#issuecomment-8038896083). Issue closed."
+  },
+  "3457": {
+    "status": "verified complete",
+    "owner": "2.2.8 chunk 14",
+    "note": "PR #3432 merged at `rust` `835fe5801c`. Replayed on a clean merge build. [Receipts](notes/release-2.2.8/chunk-14/merged-835fe5801/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3457#issuecomment-8038896947). Issue closed."
   }
 }
