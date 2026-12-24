@@ -1169,6 +1169,8 @@ mod completion_capture_tests {
         if state.mode == 0 {
             Code::Other(7)
         } else {
+            // Logging the command would spell the operand before the capture.
+            child.exc.borrow_mut().already_logged = true;
             Code::Error
         }
     }

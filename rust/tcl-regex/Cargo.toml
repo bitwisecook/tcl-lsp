@@ -34,6 +34,7 @@ description = "Pure-Rust Tcl ARE and Jim integer-program regular-expression engi
 [dependencies]
 tcl-cmd-core = { path = "../tcl-cmd-core", optional = true }
 tcl-core-types = { path = "../tcl-core-types" }
+tcl-dialect = { path = "../tcl-dialect" }
 tcl-syntax = { path = "../tcl-syntax" }
 
 [features]
@@ -43,7 +44,6 @@ cmd-core = ["dep:tcl-cmd-core"]
 
 [dev-dependencies]
 tcl-test-support = { path = "../tcl-test-support" }
-tcl-dialect = { path = "../tcl-dialect" }
 
 [lints]
 workspace = true

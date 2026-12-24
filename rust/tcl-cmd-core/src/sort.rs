@@ -31,6 +31,8 @@
 
 use core::cmp::Ordering;
 
+use tcl_dialect::{CharacterClass, TclVersion};
+
 use crate::string::{self, utf8_char_at};
 
 /// A non-command comparison mode for `lsort`/`lsearch`.
@@ -86,7 +88,7 @@ pub fn parse_real(b: &[u8]) -> Option<f64> {
 /// decimal runs compared as numbers; a run with more leading zeros sorts later
 /// only as a secondary tiebreak. Follows C's `DictionaryCompare`.
 #[must_use]
-pub fn dictionary_compare(left: &[u8], right: &[u8]) -> Ordering {
+pub fn dictionary_compare(left: &[u8], right: &[u8], release: TclVersion) -> Ordering {
     let (mut li, mut ri) = (0usize, 0usize);
     let mut secondary: i64 = 0;
     loop {
@@ -148,7 +150,7 @@ pub fn dictionary_compare(left: &[u8], right: &[u8]) -> Ordering {
             }
             return secondary.cmp(&0);
         };
-        let (ll, rl) = (string::caseless(l), string::caseless(r));
+        let (ll, rl) = (string::caseless(l, release), string::caseless(r, release));
         if ll != rl {
             return ll.cmp(&rl);
         }
@@ -158,9 +160,10 @@ pub fn dictionary_compare(left: &[u8], right: &[u8]) -> Ordering {
         // above its lowercase (Georgian Mtavruli), but C's rule is the one to
         // reproduce.
         if secondary == 0 {
-            if l.is_uppercase() && r.is_lowercase() {
+            let is = |class, c: char| release.character_in(class, u32::from(c));
+            if is(CharacterClass::Upper, l) && is(CharacterClass::Lower, r) {
                 secondary = -1;
-            } else if r.is_uppercase() && l.is_lowercase() {
+            } else if is(CharacterClass::Upper, r) && is(CharacterClass::Lower, l) {
                 secondary = 1;
             }
         }
@@ -173,9 +176,15 @@ pub fn dictionary_compare(left: &[u8], right: &[u8]) -> Ordering {
 /// `Real` sorts as 0, matching `lsort`'s comparison). `lsearch`, which must
 /// report a coercion error instead, uses the primitives above directly.
 #[must_use]
-pub fn key_compare(mode: SortMode, nocase: bool, a: &[u8], b: &[u8]) -> Ordering {
+pub fn key_compare(
+    mode: SortMode,
+    nocase: bool,
+    a: &[u8],
+    b: &[u8],
+    release: TclVersion,
+) -> Ordering {
     match mode {
-        SortMode::Dictionary => dictionary_compare(a, b),
+        SortMode::Dictionary => dictionary_compare(a, b, release),
         SortMode::Integer => parse_wide(a).unwrap_or(0).cmp(&parse_wide(b).unwrap_or(0)),
         SortMode::Real => parse_real(a)
             .unwrap_or(0.0)
@@ -187,7 +196,7 @@ pub fn key_compare(mode: SortMode, nocase: bool, a: &[u8], b: &[u8]) -> Ordering
                 // 8.5.19 onwards sort `[list \u00c9 \u00e9 a B]` as
                 // `a B \u00c9 \u00e9` — the two E-acutes compare *equal* and
                 // keep input order. An ASCII fold leaves them unequal.
-                string::fold_lower_bytes(a).cmp(&string::fold_lower_bytes(b))
+                string::fold_lower_bytes(a, release).cmp(&string::fold_lower_bytes(b, release))
             } else {
                 a.cmp(b)
             }
@@ -198,6 +207,14 @@ pub fn key_compare(mode: SortMode, nocase: bool, a: &[u8], b: &[u8]) -> Ordering
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn ordered(mode: SortMode, nocase: bool, a: &[u8], b: &[u8]) -> Ordering {
+        key_compare(mode, nocase, a, b, TclVersion::V9_0)
+    }
+
+    fn dictionary(left: &[u8], right: &[u8]) -> Ordering {
+        dictionary_compare(left, right, TclVersion::V9_0)
+    }
 
     #[test]
     fn parse_wide_shares_the_canonical_integer_grammar() {
@@ -229,44 +246,41 @@ mod tests {
     #[test]
     fn dictionary_orders_embedded_numbers() {
         // numeric runs compare by value, not lexically: x9 < x10.
-        assert_eq!(dictionary_compare(b"x9", b"x10"), Ordering::Less);
-        assert_eq!(dictionary_compare(b"x100", b"x99"), Ordering::Greater);
+        assert_eq!(dictionary(b"x9", b"x10"), Ordering::Less);
+        assert_eq!(dictionary(b"x100", b"x99"), Ordering::Greater);
         // case-insensitive primary, with case as a secondary tiebreak.
-        assert_eq!(dictionary_compare(b"abc", b"ABC"), Ordering::Greater);
-        assert_eq!(dictionary_compare(b"Foo", b"foo"), Ordering::Less);
+        assert_eq!(dictionary(b"abc", b"ABC"), Ordering::Greater);
+        assert_eq!(dictionary(b"Foo", b"foo"), Ordering::Less);
         // leading zeros only break ties.
-        assert_eq!(dictionary_compare(b"a01", b"a1"), Ordering::Greater);
+        assert_eq!(dictionary(b"a01", b"a1"), Ordering::Greater);
     }
 
     #[test]
     fn key_compare_modes() {
         // integer compares numerically (not lexically): 9 < 10.
         assert_eq!(
-            key_compare(SortMode::Integer, false, b"9", b"10"),
+            ordered(SortMode::Integer, false, b"9", b"10"),
             Ordering::Less
         );
         // hex/decimal mix.
         assert_eq!(
-            key_compare(SortMode::Integer, false, b"0x10", b"15"),
+            ordered(SortMode::Integer, false, b"0x10", b"15"),
             Ordering::Greater
         );
         // real.
         assert_eq!(
-            key_compare(SortMode::Real, false, b"1.5", b"1.25"),
+            ordered(SortMode::Real, false, b"1.5", b"1.25"),
             Ordering::Greater
         );
         // ascii vs nocase.
+        assert_eq!(ordered(SortMode::Ascii, false, b"B", b"a"), Ordering::Less);
         assert_eq!(
-            key_compare(SortMode::Ascii, false, b"B", b"a"),
-            Ordering::Less
-        );
-        assert_eq!(
-            key_compare(SortMode::Ascii, true, b"B", b"a"),
+            ordered(SortMode::Ascii, true, b"B", b"a"),
             Ordering::Greater
         );
         // a non-numeric integer key is lenient (sorts as 0).
         assert_eq!(
-            key_compare(SortMode::Integer, false, b"x", b"0"),
+            ordered(SortMode::Integer, false, b"x", b"0"),
             Ordering::Equal
         );
     }
@@ -280,7 +294,7 @@ mod tests {
         //   % lsort -nocase [list É é a B]   ;# a B É é
         // i.e. the two E-acutes compare *equal* and keep input order.
         assert_eq!(
-            key_compare(
+            ordered(
                 SortMode::Ascii,
                 true,
                 "\u{c9}".as_bytes(),
@@ -289,7 +303,7 @@ mod tests {
             Ordering::Equal
         );
         assert_eq!(
-            key_compare(
+            ordered(
                 SortMode::Ascii,
                 true,
                 "\u{410}".as_bytes(),
@@ -301,7 +315,7 @@ mod tests {
         // simple 1:1 mapping, not Rust's full one. tclsh 8.5.19 onwards:
         //   % lsort -nocase [list İ i]   ;# İ i  (equal, input order)
         assert_eq!(
-            key_compare(SortMode::Ascii, true, "\u{130}".as_bytes(), b"i"),
+            ordered(SortMode::Ascii, true, "\u{130}".as_bytes(), b"i"),
             Ordering::Equal
         );
         // A folded difference still orders by the folded code points, not the
@@ -309,7 +323,7 @@ mod tests {
         // Â under both -nocase and -dictionary (à < á < â),
         // where a byte fold would put Â (0xc2) before á (0xe1).
         assert_eq!(
-            key_compare(
+            ordered(
                 SortMode::Ascii,
                 true,
                 "\u{e1}".as_bytes(),
@@ -318,20 +332,20 @@ mod tests {
             Ordering::Less
         );
         assert_eq!(
-            dictionary_compare("\u{e1}".as_bytes(), "\u{c2}".as_bytes()),
+            dictionary("\u{e1}".as_bytes(), "\u{c2}".as_bytes()),
             Ordering::Less
         );
         assert_eq!(
-            dictionary_compare("\u{c9}".as_bytes(), "\u{e9}".as_bytes()),
+            dictionary("\u{c9}".as_bytes(), "\u{e9}".as_bytes()),
             Ordering::Less // equal folded; `-dictionary`'s upper-first secondary
         );
         assert_eq!(
-            dictionary_compare("\u{130}".as_bytes(), b"i"),
+            dictionary("\u{130}".as_bytes(), b"i"),
             Ordering::Less // equal folded, upper on the left
         );
         // Case-sensitive comparison is untouched.
         assert_eq!(
-            key_compare(
+            ordered(
                 SortMode::Ascii,
                 false,
                 "\u{c9}".as_bytes(),
@@ -341,11 +355,11 @@ mod tests {
         );
         // Non-UTF-8 keys still compare instead of derailing the walk.
         assert_eq!(
-            key_compare(SortMode::Ascii, true, &[0xffu8], &[0xffu8]),
+            ordered(SortMode::Ascii, true, &[0xffu8], &[0xffu8]),
             Ordering::Equal
         );
         assert_eq!(
-            dictionary_compare(&[0xffu8, b'a'], &[0xffu8, b'A']),
+            dictionary(&[0xffu8, b'a'], &[0xffu8, b'A']),
             Ordering::Greater
         );
     }

@@ -836,11 +836,12 @@ fn linear_search<O: NativeIndexOps, R>(
                     .map_err(LsearchError::from_command)?;
                 // C matches the NUL-terminated strings (Tcl_StringCaseMatch).
                 let release = units::release(ops);
-                let units = |bytes| units::decode(tcl_core_types::c_string_extent(bytes), release);
+                let decoded =
+                    |bytes| units::decode(tcl_core_types::c_string_extent(bytes), release);
                 tcl_syntax::glob::unit_case_match(
-                    &units(pattern.expect("glob pattern")),
-                    &units(&kb),
-                    o.nocase,
+                    &decoded(pattern.expect("glob pattern")),
+                    &decoded(&kb),
+                    o.nocase.then(|| units::unicode_release(ops)),
                 )
             }
             SearchMode::Regexp => regex_matches(
@@ -935,9 +936,10 @@ fn elem_cmp<O: NativeIndexOps>(
     pattern: &[u8],
     obj: &O::Value,
 ) -> Result<Ordering, LsearchError> {
+    let release = crate::string::units::unicode_release(ops);
     let ob = index::checked_operand_bytes(ops, obj).map_err(LsearchError::from_command)?;
     Ok(match dtype {
-        SortMode::Dictionary => sort::dictionary_compare(pattern, &ob),
+        SortMode::Dictionary => sort::dictionary_compare(pattern, &ob, release),
         SortMode::Integer | SortMode::Real => {
             unreachable!("numeric comparisons use their original scalar owner")
         }
@@ -946,7 +948,8 @@ fn elem_cmp<O: NativeIndexOps>(
                 // Full-range fold, as C's `TclUtfCasecmp` (#2125): tclsh
                 // 8.5.19 onwards answer `lsearch -nocase [list \u00c9] \u00e9`
                 // with `0`, in `-exact` and `-sorted` alike.
-                crate::string::fold_lower_bytes(pattern).cmp(&crate::string::fold_lower_bytes(&ob))
+                crate::string::fold_lower_bytes(pattern, release)
+                    .cmp(&crate::string::fold_lower_bytes(&ob, release))
             } else {
                 pattern.cmp(ob.as_ref())
             }

@@ -695,7 +695,12 @@ impl Interp {
             "body.list_dispatch_return_error",
             Some(code == Code::Error),
         );
-        if code == Code::Error && !self.exc.borrow().already_logged {
+        // Jim keeps an error stack and never spells the evaluated list.
+        if code == Code::Error
+            && !self.host_refusal_pending()
+            && !self.uses_jim_error_stack()
+            && !self.exc.borrow().already_logged
+        {
             match tcl_syntax::value::ValueOps::native_string_bytes(self, &owner.as_ptr())
                 .map(|command| command.to_vec())
             {

@@ -121,7 +121,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
             units: crate::ClockUnits::Tcl9,
             format: crate::ClockFormatGrammar::Tcl85,
             option_noun: crate::ClockOptionNoun::Option,
-            free_scan: crate::ClockFreeScan::Tcl9,
+            free_scan: crate::ClockFreeScan::Tcl905,
             monotonic: false,
         },
         binary: crate::BinaryGrammar {

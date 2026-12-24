@@ -23,7 +23,8 @@ use super::original_pattern::{NativeRegexObjects, regexp_native_selected};
 use super::{
     AnalysisMatch, Common, NO_MATCH, RegMatch, RegexEngine, RegexError, RegexFailure, RegexFlags,
     RegexpPrecision, RegexpResult, Run, SearchFrom, decode_utf8, discard_regexp_result,
-    next_regexp_offset, regexp_notbol_at, resolve_start_checked, search_is_spent, wrong_args,
+    glob_equivalent_match, next_regexp_offset, regexp_notbol_at, resolve_start_checked,
+    search_is_spent, wrong_args,
 };
 use crate::error::CmdError;
 use crate::index::NativeIndexOps;
@@ -531,6 +532,18 @@ where
         .as_ref()
         .map_or(Ok(0), |spec| resolve_start_checked(ops, spec, char_len))
         .map_err(|error| RegexpRunError::Regex(error.into()))?;
+
+    if match_vars.is_empty()
+        && !inline
+        && !c.all
+        && offset == 0
+        && let Some(matched) = glob_equivalent_match(pattern, str_bytes, c.flags, version)
+    {
+        return Ok(RegexpResult::Count {
+            assign: None,
+            count: i64::from(matched),
+        });
+    }
 
     // Tcl's `all` doubles as flag + counter: starts 1 if `-all`, else 0.
     let mut all_count: i64 = i64::from(c.all);

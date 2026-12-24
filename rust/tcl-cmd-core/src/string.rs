@@ -51,7 +51,7 @@ pub(crate) mod units;
 pub use units::lossy_text;
 
 use crate::index::NativeIndexOps;
-use tcl_dialect::TclVersion;
+use tcl_dialect::{CharacterClass, TclVersion};
 use tcl_syntax::number::NumberSyntax;
 use tcl_syntax::raw_string::RawString;
 use tcl_syntax::value::ValueOps;
@@ -528,7 +528,7 @@ pub fn compare<O: ValueOps>(
     let key = |ops: &mut O, value: &O::Value| -> Result<Vec<u32>, CmdError> {
         let mut chars = units::decode(&ops.native_string_bytes(value)?, release);
         if nocase {
-            chars = units::lower(&chars);
+            chars = units::lower(&chars, units::unicode_release(ops));
         }
         if let Some(n) = length {
             chars.truncate(n);
@@ -677,16 +677,17 @@ pub fn case_convert<O: NativeIndexOps>(
         // uppercase only for the Latin DŽ/LJ/NJ/DZ digraphs (string-17.7), and
         // its remaining characters go through `Tcl_UtfToTitle`'s
         // lowercase-with-Georgian-exception rule.
+        let tables = units::unicode_release(ops);
         let convert = |idx: usize, c: char| {
             let i = i64::try_from(idx).unwrap_or(i64::MAX);
             if i < first || i > last {
                 return c;
             }
             match mode {
-                CaseMode::Upper => simple_upper(c),
-                CaseMode::Lower => simple_lower(c),
-                CaseMode::Title if i == first => simple_title(c),
-                CaseMode::Title => simple_title_rest(c),
+                CaseMode::Upper => simple_upper(c, tables),
+                CaseMode::Lower => simple_lower(c, tables),
+                CaseMode::Title if i == first => simple_title(c, tables),
+                CaseMode::Title => simple_title_rest(c, tables),
             }
         };
         let mapped = units::map_units(&chars, convert);
@@ -711,68 +712,29 @@ fn fit(orig: char, mapped: char) -> char {
     }
 }
 
-/// The Unicode **simple** (1:1) case mapping of `c`, given its *full* mapping
-/// iterator.
-///
-/// C's case conversions are strictly per-code-point — `Tcl_UtfToUpper` calls
-/// `Tcl_UniCharToUpper` (`tclUtf.c:1777-1789`), a delta-encoded table with one
-/// code point in and one out — whereas Rust's [`char::to_uppercase`] /
-/// [`char::to_lowercase`] implement *full* mapping and can expand (`ß` → `SS`,
-/// `İ` → `i` + U+0307).
-///
-/// An expanding mapping usually means the character has **no** simple mapping
-/// (Unicode leaves `UnicodeData.txt`'s mapping field empty and puts the
-/// multi-character form in `SpecialCasing.txt`), so it is left alone: `ß`,
-/// `ﬁ`, `ŉ` and friends are identity under `Tcl_UniCharToUpper`. The one
-/// exception is handled by [`simple_lower_exception`] — inferring identity from
-/// expansion alone is wrong for it.
-fn simple(c: char, mut full: impl Iterator<Item = char>) -> char {
-    match (full.next(), full.next()) {
-        (Some(m), None) => fit(c, m),
-        _ => c,
-    }
+/// `c` with its case mapped to `point`.
+fn mapped(c: char, point: u32) -> char {
+    char::from_u32(point).unwrap_or(c)
 }
 
-/// The lone character whose *full* lowercase mapping expands even though it has
-/// a real 1:1 simple mapping: `İ` (U+0130) lowercases to `i` (U+0069) under
-/// `Tcl_UniCharToLower`, while Rust's full mapping yields `i` + U+0307
-/// (combining dot above).
-///
-/// U+0130 is the **only** such code point — it is the only one in Unicode whose
-/// full lowercase expands at all (every other expanding lowercase in
-/// `SpecialCasing.txt` is conditional on locale or final-sigma context, which C
-/// does not implement either), so this exception is complete rather than a
-/// sample. The expanding *uppercase* and *titlecase* mappings all do have empty
-/// simple-mapping fields, so [`simple`]'s identity inference is correct there.
-const fn simple_lower_exception(c: char) -> Option<char> {
-    if c == '\u{0130}' { Some('i') } else { None }
-}
-
-/// `Tcl_UniCharToUpper` — the simple uppercase mapping of one character.
+/// `Tcl_UtfToUpper` of one character in `release`: one character to one, so
+/// `ß` stays as it is, and kept only when it [`fit`]s.
 #[must_use]
-pub fn simple_upper(c: char) -> char {
-    simple(c, c.to_uppercase())
+pub fn simple_upper(c: char, release: TclVersion) -> char {
+    fit(c, mapped(c, release.upper_case(u32::from(c))))
 }
 
-/// `Tcl_UtfToLower` — the simple lowercase mapping of one character, kept only
-/// when it still [`fit`]s.
+/// `Tcl_UtfToLower` of one character in `release`, kept only when it [`fit`]s.
 #[must_use]
-pub fn simple_lower(c: char) -> char {
-    fit(c, caseless(c))
+pub fn simple_lower(c: char, release: TclVersion) -> char {
+    fit(c, caseless(c, release))
 }
 
 /// `Tcl_UniCharToLower` — the simple lowercase mapping of one character, as
 /// caseless comparisons take it: nothing is written back, so nothing need fit.
 #[must_use]
-pub fn caseless(c: char) -> char {
-    if let Some(mapped) = simple_lower_exception(c) {
-        return mapped;
-    }
-    let mut full = c.to_lowercase();
-    match (full.next(), full.next()) {
-        (Some(mapped), None) => mapped,
-        _ => c,
-    }
+pub fn caseless(c: char, release: TclVersion) -> char {
+    mapped(c, release.lower_case(u32::from(c)))
 }
 
 /// The character at byte offset `i` of `bytes`, with its encoded length — one
@@ -813,23 +775,21 @@ pub(crate) fn utf8_char_at(bytes: &[u8], i: usize) -> Option<(char, usize)> {
 /// so byte-lexicographic order over folded UTF-8 is code-point order over folded
 /// characters.
 #[must_use]
-pub fn fold_lower_bytes(bytes: &[u8]) -> Vec<u8> {
+pub fn fold_lower_bytes(bytes: &[u8], release: TclVersion) -> Vec<u8> {
     let mut out = Vec::with_capacity(bytes.len());
     let mut buf = [0u8; 4];
     let mut i = 0;
     while let Some((c, len)) = utf8_char_at(bytes, i) {
-        out.extend_from_slice(caseless(c).encode_utf8(&mut buf).as_bytes());
+        out.extend_from_slice(caseless(c, release).encode_utf8(&mut buf).as_bytes());
         i += len;
     }
     out
 }
 
-/// `Tcl_UniCharToTitle` — the simple titlecase mapping of one character, which
-/// equals the uppercase mapping except for the digraphs [`titlecase_digraph`]
-/// knows about.
+/// `Tcl_UtfToTitle`'s mapping of the first character.
 #[must_use]
-pub fn simple_title(c: char) -> char {
-    titlecase_digraph(c).map_or_else(|| simple_upper(c), |t| fit(c, t))
+pub fn simple_title(c: char, release: TclVersion) -> char {
+    fit(c, mapped(c, release.title_case(u32::from(c))))
 }
 
 /// `Tcl_UtfToTitle`'s mapping for the characters *after* the first: lowercase,
@@ -837,27 +797,12 @@ pub fn simple_title(c: char) -> char {
 /// leaves alone — "Special exception for Georgian Asomtavruli chars, no
 /// titlecase" (`tclUtf.c:1452-1456`).
 #[must_use]
-pub fn simple_title_rest(c: char) -> char {
+pub fn simple_title_rest(c: char, release: TclVersion) -> char {
     if ('\u{1C90}'..='\u{1CBF}').contains(&c) {
         c
     } else {
-        simple_lower(c)
+        simple_lower(c, release)
     }
-}
-
-/// The Unicode titlecase mapping for the characters whose `Titlecase_Mapping`
-/// differs from their `Uppercase_Mapping` — the Latin DŽ/LJ/NJ/DZ digraphs (all
-/// three case forms of each map to the single title form). Every other character
-/// titlecases to its uppercase mapping, so those return `None` (the caller falls
-/// back to [`simple_upper`]).
-fn titlecase_digraph(c: char) -> Option<char> {
-    Some(match c {
-        '\u{01C4}' | '\u{01C5}' | '\u{01C6}' => '\u{01C5}', // DŽ / Dž / dž → Dž
-        '\u{01C7}' | '\u{01C8}' | '\u{01C9}' => '\u{01C8}', // LJ / Lj / lj → Lj
-        '\u{01CA}' | '\u{01CB}' | '\u{01CC}' => '\u{01CB}', // NJ / Nj / nj → Nj
-        '\u{01F1}' | '\u{01F2}' | '\u{01F3}' => '\u{01F2}', // DZ / Dz / dz → Dz
-        _ => return None,
-    })
 }
 
 /// Jim's counted `string replace` over its original UTF-8 representation.
@@ -1480,8 +1425,20 @@ pub fn glob_match<O: ValueOps>(
         (pattern, subject)
     };
     Ok(tcl_syntax::glob::unit_case_match(
-        &pattern, &subject, nocase,
+        &pattern,
+        &subject,
+        nocase.then(|| units::unicode_release(ops)),
     ))
+}
+
+/// [`glob_match`] of strings in the internal form of `release`.
+#[must_use]
+pub fn glob_match_bytes(pattern: &[u8], subject: &[u8], nocase: bool, release: TclVersion) -> bool {
+    tcl_syntax::glob::unit_case_match(
+        &units::decode(pattern, release),
+        &units::decode(subject, release),
+        nocase.then_some(release),
+    )
 }
 
 /// The error for a word where only `-nocase` may stand.
@@ -1600,9 +1557,10 @@ fn map_units<O: ValueOps>(
     source: &[u32],
     nocase: bool,
 ) -> Result<Vec<u32>, CmdError> {
+    let release = units::unicode_release(ops);
     let folded = |units: &[u32]| {
         if nocase {
-            units::lower(units)
+            units::lower(units, release)
         } else {
             units.to_vec()
         }
@@ -1773,9 +1731,9 @@ pub fn word_bound<O: NativeIndexOps>(
         let chars = units::characters(ops, s, release)?;
         let index = index::resolve_value_with(ops, idx, chars.len(), numbers)?;
         let result = if start {
-            word_start(&chars, index)
+            word_start(&chars, index, units::unicode_release(ops))
         } else {
-            word_end(&chars, index)
+            word_end(&chars, index, units::unicode_release(ops))
         };
         Ok(ops.new_int(i64::try_from(result).unwrap_or(i64::MAX)))
     })
@@ -1783,7 +1741,7 @@ pub fn word_bound<O: NativeIndexOps>(
 
 /// The start of the word containing (clamped) `index` — walk left over word
 /// chars. A non-word char at `index` is its own word start.
-fn word_start(chars: &[u32], index: i64) -> usize {
+fn word_start(chars: &[u32], index: i64, release: TclVersion) -> usize {
     let n = chars.len();
     if n == 0 {
         return 0;
@@ -1794,11 +1752,11 @@ fn word_start(chars: &[u32], index: i64) -> usize {
         return 0;
     }
     let i = usize::try_from(i).unwrap_or(0);
-    if !is_word_char(chars[i]) {
+    if !release.character_in(CharacterClass::Word, chars[i]) {
         return i;
     }
     let mut j = i;
-    while j > 0 && is_word_char(chars[j - 1]) {
+    while j > 0 && release.character_in(CharacterClass::Word, chars[j - 1]) {
         j -= 1;
     }
     j
@@ -1806,41 +1764,17 @@ fn word_start(chars: &[u32], index: i64) -> usize {
 
 /// The end (one past the last char) of the word containing (clamped) `index` —
 /// walk right over word chars. A non-word char advances exactly one.
-fn word_end(chars: &[u32], index: i64) -> usize {
+fn word_end(chars: &[u32], index: i64, release: TclVersion) -> usize {
     let n = chars.len();
     if index >= i64::try_from(n).unwrap_or(i64::MAX) {
         return n;
     }
     let i = usize::try_from(index.max(0)).unwrap_or(0);
     let mut cur = i;
-    while cur < n && is_word_char(chars[cur]) {
+    while cur < n && release.character_in(CharacterClass::Word, chars[cur]) {
         cur += 1;
     }
     if cur == i { cur + 1 } else { cur }
-}
-
-/// `Tcl_UniCharIsWordChar`: letters and decimal digits (approximated by
-/// `char::is_alphanumeric`) plus connector punctuation.
-fn is_word_char(unit: u32) -> bool {
-    char::from_u32(unit).is_some_and(|c| c.is_alphanumeric() || is_connector_punct(c))
-}
-
-/// The Unicode connector-punctuation set Tcl treats as word characters
-/// (underscore and friends).
-fn is_connector_punct(c: char) -> bool {
-    matches!(
-        c,
-        '\u{005F}'
-            | '\u{203F}'
-            | '\u{2040}'
-            | '\u{2054}'
-            | '\u{FE33}'
-            | '\u{FE34}'
-            | '\u{FE4D}'
-            | '\u{FE4E}'
-            | '\u{FE4F}'
-            | '\u{FF3F}'
-    )
 }
 
 /// [`dispatch_canon`] as `release`'s `string` runs `sub`: the usage `first`

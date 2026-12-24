@@ -37,6 +37,11 @@ pub(crate) fn release<O: ValueOps>(ops: &O) -> TclVersion {
     }
 }
 
+/// The release whose Unicode tables classify and case characters.
+pub(crate) fn unicode_release<O: ValueOps>(ops: &O) -> TclVersion {
+    ops.unicode_release().unwrap_or_else(|| release(ops))
+}
+
 /// The units of `bytes`, a string in Tcl's internal form.
 pub(crate) fn decode(bytes: &[u8], release: TclVersion) -> Vec<u32> {
     if bytes.is_ascii() {
@@ -129,8 +134,8 @@ pub(super) fn map_units(units: &[u32], mapping: impl Fn(usize, char) -> char) ->
 }
 
 /// `units` in lower case, as `Tcl_UniCharToLower` maps each.
-pub(super) fn lower(units: &[u32]) -> Vec<u32> {
-    map_units(units, |_, c| caseless(c))
+pub(super) fn lower(units: &[u32], release: TclVersion) -> Vec<u32> {
+    map_units(units, |_, c| caseless(c, release))
 }
 
 /// The units in reverse order. `Tcl_StringReverse` puts the halves of each
@@ -173,7 +178,7 @@ mod tests {
     fn a_surrogate_pair_reverses_whole_and_keeps_its_case() {
         let units = decode("A\u{10400}b".as_bytes(), TclVersion::V8_6);
         assert_eq!(
-            encode(&lower(&units), TclVersion::V8_6),
+            encode(&lower(&units, TclVersion::V8_6), TclVersion::V8_6),
             "a\u{10400}b".as_bytes()
         );
         assert_eq!(
@@ -182,7 +187,7 @@ mod tests {
         );
         let units = decode("A\u{10400}b".as_bytes(), TclVersion::V9_0);
         assert_eq!(
-            encode(&lower(&units), TclVersion::V9_0),
+            encode(&lower(&units, TclVersion::V9_0), TclVersion::V9_0),
             "a\u{10428}b".as_bytes()
         );
     }

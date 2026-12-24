@@ -582,9 +582,8 @@ mod tests {
                 "no such variable\n    (read trace on \"env(LATER)\")\n    \
                  invoked from within\n\"set env(LATER)\""
             );
-            // A cached element the host has lost still exists, as in C,
-            // until an `array` command re-syncs the array.
-            assert_eq!(ok(interp, "info exists env(LATER)"), "1");
+            // The failed read unset the element.
+            assert_eq!(ok(interp, "info exists env(LATER)"), "0");
             assert_eq!(ok(interp, "array names env LATER"), "");
             assert_eq!(ok(interp, "info exists env(LATER)"), "0");
             assert_eq!(ok(interp, "info exists env(NEVER)"), "0");
@@ -682,7 +681,7 @@ mod tests {
             ok(interp, "set env(FROM_PARENT) p");
             assert_eq!(ok(interp, "child eval {set env(FROM_PARENT)}"), "p");
             ok(interp, "unset env(FROM_PARENT)");
-            assert_eq!(ok(interp, "child eval {info exists env(FROM_PARENT)}"), "1");
+            assert_eq!(ok(interp, "child eval {info exists env(FROM_PARENT)}"), "0");
             assert_eq!(
                 ok(
                     interp,

@@ -64,6 +64,7 @@ const OBSERVATIONS: &[&str] = &[
     "clock-scan-format",
     "clock-bad-switch",
     "clock-free-scan",
+    "clock-scan-out-of-range",
     "clock-monotonic",
     "binary-format-m",
 ];
@@ -370,6 +371,7 @@ fn render_kernel_grammars(rows: &Observations, text: &mut String) -> Result<()> 
         "1 unable to convert date-time string \"1999\"" => "GetDate84",
         "0 1699919999" => "Oldscan85",
         "0 1699994340" => "Oldscan86",
+        "1 unable to convert input string" if boolean(rows, "clock-scan-out-of-range")? => "Tcl905",
         "1 unable to convert input string" => "Tcl9",
         _ => bail!("unmodelled free-form clock scan"),
     };

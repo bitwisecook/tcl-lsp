@@ -237,9 +237,9 @@ impl Interp {
         self.adopt_limits(&caller, limit, change);
     }
 
-    fn time_limit_exceeded(&self) -> bool {
+    fn time_limit_passed(&self, now: i128) -> bool {
         let deadline = self.limits.borrow().deadline_millis();
-        deadline.is_some_and(|deadline| self.host().clock().now_millis() >= deadline)
+        deadline.is_some_and(|deadline| now >= deadline)
     }
 
     /// Count one loop iteration or command, and compare the clock with the
@@ -274,11 +274,13 @@ impl Interp {
 
     /// Compare the clock with the `time` limit now.
     pub(crate) fn check_time_limit(&mut self) -> Option<Code> {
-        if !self.time_limit_exceeded() {
+        self.limits.borrow().deadline_millis()?;
+        let now = self.host().clock().now_millis();
+        if !self.time_limit_passed(now) {
             return None;
         }
         self.run_limit_handlers(LimitType::Time);
-        self.time_limit_exceeded()
+        self.time_limit_passed(now)
             .then(|| self.exceed_script_limit(LimitType::Time))
     }
 

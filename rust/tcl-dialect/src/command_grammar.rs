@@ -174,9 +174,13 @@ pub enum ClockFreeScan {
     /// Tcl 8.6: as 8.5, with ISO 8601 zones (`+0000`) and a bare four-digit
     /// number read as `hhmm`.
     Oldscan86,
-    /// Tcl 9.x: C's `ClockFreeScan` over the 9.0 grammar, validated.
+    /// Tcl 9.1: C's `ClockFreeScan` over the 9.0 grammar, validated. A number
+    /// too large for a field is truncated.
     #[default]
     Tcl9,
+    /// Tcl 9.0.5: as 9.1, with numbers too large for a field out of range and
+    /// half-hour zones (`IST`, `NST`) kept whole.
+    Tcl905,
 }
 
 /// The noun `clock`'s option parsing reports a rejected word under.
@@ -277,6 +281,7 @@ mod tests {
         );
         assert_eq!(clock(TclVersion::V8_5).free_scan, ClockFreeScan::Oldscan85);
         assert_eq!(clock(TclVersion::V8_6).free_scan, ClockFreeScan::Oldscan86);
+        assert_eq!(clock(TclVersion::V9_0).free_scan, ClockFreeScan::Tcl905);
         assert_eq!(clock(TclVersion::V9_1).free_scan, ClockFreeScan::Tcl9);
         assert!(!clock(TclVersion::V9_0).monotonic);
         assert!(clock(TclVersion::V9_1).monotonic);

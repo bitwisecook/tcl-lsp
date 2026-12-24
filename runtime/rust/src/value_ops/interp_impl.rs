@@ -49,6 +49,10 @@ impl ValueOps for Interp {
     fn string_character_model(&self) -> Option<tcl_dialect::StringCharacterModel> {
         self.native_invocation_dialect().characters
     }
+
+    fn unicode_release(&self) -> Option<tcl_dialect::TclVersion> {
+        Some(self.runtime_version())
+    }
     type Value = *mut TclObj;
 
     fn name_policy_protocol(&self) -> Option<tcl_syntax::naming::NamePolicyProtocol> {
@@ -555,6 +559,10 @@ impl ValueOps for Interp {
     }
 
     fn as_c_int(&mut self, v: &*mut TclObj) -> Result<i32, ValueError> {
+        // Jim has no getter of its own for a C int.
+        if self.native_invocation_dialect().family() == Some(tcl_dialect::model::Family::Jim) {
+            return tcl_syntax::value::narrow_to_c_int(self.as_int(v)?);
+        }
         let operation = ValueCoercion::enter(self, *v)?;
         match operation.scalar(tcl_syntax::scalar_getter::NativeScalarGetterKind::Int)? {
             tcl_syntax::scalar_getter::NativeScalarGetterValue::Wide(value) => {

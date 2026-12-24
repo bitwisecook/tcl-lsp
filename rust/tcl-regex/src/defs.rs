@@ -21,6 +21,8 @@
 //! (`chr` = 32-bit codepoint, `CHR_MAX = 0x10FFFF`, `color` = a small signed
 //! integer, `DUPMAX = 255`).
 
+use tcl_dialect::TclVersion;
+
 /// A character: a Unicode codepoint. (`Tcl_UniChar` / `chr` in the C engine,
 /// built with `CHRBITS == 32`.)
 pub type Chr = u32;
@@ -87,6 +89,25 @@ pub const REG_EMPTYSTAR: i32 = 0o200000;
 /// Project-local: read hex escapes as Tcl 8.4/8.5 do, `\x` with every digit
 /// that follows and `\u` and `\U` with exactly four and eight.
 pub const REG_LONGHEX: i32 = 0o400000;
+/// Project-local: where [`unicode_flag`] keeps its release.
+const UNICODE_SHIFT: i32 = 24;
+
+/// Read character classes and case from `release`'s tables. Without this flag
+/// they are the newest release's.
+#[must_use]
+pub const fn unicode_flag(release: TclVersion) -> i32 {
+    (TclVersion::ALL.len() as i32 - 1 - release as i32) << UNICODE_SHIFT
+}
+
+/// The release whose tables `cflags` selects.
+#[must_use]
+pub fn unicode_release(cflags: i32) -> TclVersion {
+    let back = usize::try_from(cflags >> UNICODE_SHIFT & 7).unwrap_or(0);
+    *TclVersion::ALL
+        .iter()
+        .nth_back(back)
+        .unwrap_or(&TclVersion::V9_1)
+}
 
 // execution flags (eflags) — regex.h
 

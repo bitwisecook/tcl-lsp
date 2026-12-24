@@ -33,9 +33,10 @@
 //! matched by a backtracking path ([`Matcher::bt`]) that threads capture state
 //! and is ordered to honour the same longest/shortest preferences.
 
-use crate::ast::{Anchor, CharSet, Node, Pref, case_variants};
+use crate::ast::{Anchor, CharSet, Node, Pref};
 use crate::defs::{
     Chr, DUPINF, REG_EMPTYSTAR, REG_ICASE, REG_NLANCH, REG_NOTBOL, REG_NOTEOL, REG_SPLITSTAR,
+    unicode_release,
 };
 use std::cell::{Cell, RefCell};
 // A `BTreeMap` (not `HashMap`) keeps the engine free of any RNG/entropy
@@ -43,6 +44,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tcl_core_types::RecursionLimit;
+use tcl_dialect::CharacterClass;
 
 /// Half-open character span `[start, end)`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -209,12 +211,8 @@ pub(crate) struct Matcher<'a> {
     stop: Option<ExecStop>,
 }
 
-fn is_word(c: Chr) -> bool {
-    char::from_u32(c).is_some_and(|c| c.is_alphanumeric() || c == '_')
-        || matches!(
-            c,
-            0x203F | 0x2040 | 0x2054 | 0xFE33 | 0xFE34 | 0xFE4D | 0xFE4E | 0xFE4F | 0xFF3F
-        )
+fn is_word(c: Chr, cflags: i32) -> bool {
+    unicode_release(cflags).regex_character_in(CharacterClass::Word, c)
 }
 
 impl<'a> Matcher<'a> {
@@ -351,8 +349,8 @@ impl<'a> Matcher<'a> {
     /// Is the zero-width `anchor` satisfied at character position `pos`?
     fn anchor_ok(&self, anchor: Anchor, pos: usize) -> bool {
         let len = self.len();
-        let left_word = pos > 0 && is_word(self.subj[pos - 1]);
-        let right_word = pos < len && is_word(self.subj[pos]);
+        let left_word = pos > 0 && is_word(self.subj[pos - 1], self.cflags);
+        let right_word = pos < len && is_word(self.subj[pos], self.cflags);
         match anchor {
             Anchor::Bol => {
                 if pos == 0 {
@@ -933,15 +931,13 @@ fn dedup_sorted(mut v: Vec<usize>) -> Vec<usize> {
     v
 }
 
-/// Compare two codepoint slices, optionally case-insensitively (for `-nocase`
-/// backreferences).
-fn chr_eq(a: &[Chr], b: &[Chr], nocase: bool) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    a.iter()
-        .zip(b)
-        .all(|(&x, &y)| x == y || (nocase && case_variants(x).contains(&y)))
+/// Compare a backreference's text, in lower case under `-nocase`.
+fn chr_eq(a: &[Chr], b: &[Chr], cflags: i32) -> bool {
+    let release = unicode_release(cflags);
+    a.len() == b.len()
+        && a.iter().zip(b).all(|(&x, &y)| {
+            x == y || (cflags & REG_ICASE != 0 && release.lower_case(x) == release.lower_case(y))
+        })
 }
 
 impl Matcher<'_> {
@@ -1074,8 +1070,8 @@ impl Bt<'_> {
 
     fn anchor_ok(&self, anchor: Anchor, pos: usize) -> bool {
         let len = self.subj.len();
-        let left_word = pos > 0 && is_word(self.subj[pos - 1]);
-        let right_word = pos < len && is_word(self.subj[pos]);
+        let left_word = pos > 0 && is_word(self.subj[pos - 1], self.cflags);
+        let right_word = pos < len && is_word(self.subj[pos], self.cflags);
         match anchor {
             Anchor::Bol => {
                 if pos == 0 {
@@ -1439,14 +1435,13 @@ impl Bt<'_> {
             return k(pos);
         }
         let l = text.len();
-        let nocase = self.cflags & REG_ICASE != 0;
         // Greedily count the maximum further repetitions possible from `pos`,
         // capped by `max` (DUPINF means unbounded).
         let mut max_reps = 0i32;
         let mut p = pos;
         while (max >= DUPINF || count + max_reps < max)
             && p + l <= hi
-            && chr_eq(&self.subj[p..p + l], &text, nocase)
+            && chr_eq(&self.subj[p..p + l], &text, self.cflags)
         {
             max_reps += 1;
             p += l;

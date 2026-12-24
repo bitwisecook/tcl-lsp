@@ -861,6 +861,10 @@ impl ValueOps for Vm {
         self.native_invocation_dialect().characters
     }
 
+    fn unicode_release(&self) -> Option<tcl_dialect::TclVersion> {
+        Some(self.runtime_version())
+    }
+
     fn new_jim_string(&mut self, bytes: &[u8], character_count: usize) -> Value {
         Value::native_jim_string(bytes, character_count)
     }
@@ -976,7 +980,10 @@ impl ValueOps for Vm {
     }
 
     fn as_c_int(&mut self, v: &Value) -> Result<i32, ValueError> {
-        let wide = if self.authored_numeric_context().is_some() {
+        // Jim has no getter of its own for a C int.
+        let jim =
+            self.native_invocation_dialect().family() == Some(tcl_dialect::model::Family::Jim);
+        let wide = if jim || self.authored_numeric_context().is_some() {
             self.as_int(v)?
         } else {
             self.entered_integer_getter(v, NativeScalarGetterKind::Int)?

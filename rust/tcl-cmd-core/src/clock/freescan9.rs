@@ -53,6 +53,12 @@ const TCL_INV_SECONDS: i64 = -0x00F0_0000_0000_0000 - 1;
 const YEAR_OF_CENTURY_SWITCH: i32 = 38;
 const CURRENT_YEAR_CENTURY: i32 = 2000;
 
+/// The bound on a relative count where the release checks ranges.
+const REL_MAX: i64 = 1 << 60;
+/// The days whose seconds a `clock` value can hold.
+const JULIAN_DAYS: std::ops::RangeInclusive<i64> = 2_440_588 - super::MAX_SECONDS / SECONDS_PER_DAY
+    ..=2_440_588 + super::MAX_SECONDS / SECONDS_PER_DAY;
+
 const HATH: [[i32; 12]; 2] = [
     [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31],
     [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31],
@@ -69,6 +75,9 @@ pub(super) struct FreeScanOptions<'a> {
     /// The zone is C's shared `GMT` literal (`-gmt 1` or `-timezone GMT`).
     pub gmt: bool,
     pub validate: bool,
+    /// The release keeps numbers too large for a field out of range and knows
+    /// the half-hour zones (9.0.5).
+    pub exact: bool,
 }
 
 /// Whether `rest` (the `clock scan` words after the input) names `-locale`,
@@ -109,7 +118,7 @@ pub(super) fn scan(input: &str, opts: &FreeScanOptions<'_>, locale: bool) -> Res
     date.second_of_min = 0;
     date.second_of_day = 0;
     let mut scan = Scan {
-        info: Info::new(input.as_bytes(), date),
+        info: Info::new(input.as_bytes(), date, opts.exact),
         tz,
         validate_s1: opts.validate,
         validate_s2: opts.validate,
@@ -319,6 +328,16 @@ impl Date {
         }
     }
 
+    /// Add to the astronomical year (1 BCE is 0), as `SetAstroYear` does.
+    fn add_years(&mut self, years: i64) -> Result<(), CmdError> {
+        let year = i64::from(self.year);
+        let year = if self.bce { 1 - year } else { year } + years;
+        self.bce = year < 1;
+        self.year =
+            i32::try_from(if self.bce { 1 - year } else { year }).map_err(|_| invalid_year())?;
+        Ok(())
+    }
+
     /// `GetJulianDayFromEraYearWeekDay`.
     fn julian_day_from_week_day(&mut self) {
         let mut first_week = Date {
@@ -425,20 +444,14 @@ fn weekday_on_or_before(day_of_week: i32, julian_day: i64) -> i64 {
 }
 
 /// `TclToSeconds`.
-fn to_seconds(hours: i32, minutes: i32, seconds: i32, meridian: i64) -> i32 {
+fn to_seconds(hours: i32, minutes: i32, seconds: i64, meridian: i64) -> i64 {
+    let hours = i64::from(hours);
     let hours = match meridian {
-        MER_AM => (hours / 24).wrapping_mul(24).wrapping_add(hours % 12),
-        MER_PM => (hours / 24)
-            .wrapping_mul(24)
-            .wrapping_add(hours % 12)
-            .wrapping_add(12),
+        MER_AM => hours / 24 * 24 + hours % 12,
+        MER_PM => hours / 24 * 24 + hours % 12 + 12,
         _ => hours,
     };
-    hours
-        .wrapping_mul(60)
-        .wrapping_add(minutes)
-        .wrapping_mul(60)
-        .wrapping_add(seconds)
+    (hours * 60 + i64::from(minutes)) * 60 + i64::from(seconds as i32)
 }
 
 /// The fixed offset C's `TclClockSetupTimeZone` reads back from
@@ -465,6 +478,9 @@ impl Scan<'_> {
     /// `ClockFreeScan` after the parse.
     fn free_scan(&mut self) -> Result<(), CmdError> {
         let info = &mut self.info;
+        if info.exact && i32::try_from(info.year).is_err() {
+            return Err(invalid_year());
+        }
         if info.flags & YEAR != 0 {
             if info.date.year < 100 {
                 if info.date.year >= YEAR_OF_CENTURY_SWITCH {
@@ -497,12 +513,12 @@ impl Scan<'_> {
             date.second_of_day = 0;
             info.flags |= ASSEMBLE_SECONDS;
         } else if info.flags & TIME != 0 {
-            date.second_of_day = i64::from(to_seconds(
-                date.hour,
-                date.minutes,
-                date.second_of_min as i32,
-                info.meridian,
-            ));
+            let seconds = to_seconds(date.hour, date.minutes, date.second_of_min, info.meridian);
+            date.second_of_day = if info.exact {
+                seconds
+            } else {
+                i64::from(seconds as i32)
+            };
             info.flags |= ASSEMBLE_SECONDS;
         } else if info.flags & (DAYOFWEEK | HAVEDATE) == DAYOFWEEK
             || info.flags & ORDINALMONTH != 0
@@ -648,20 +664,17 @@ impl Scan<'_> {
         loop {
             if self.info.rel_month != 0 {
                 self.assemble_date();
+                if self.info.exact {
+                    let months = i64::from(self.info.date.month) - 1 + self.info.rel_month % 12;
+                    let years = self.info.rel_month / 12 + months.div_euclid(12);
+                    self.info.date.add_years(years)?;
+                    self.info.date.month = months.rem_euclid(12) as i32 + 1;
+                } else {
+                    self.info.add_months_truncated();
+                }
                 let info = &mut self.info;
                 let date = &mut info.date;
-                date.month = date
-                    .month
-                    .wrapping_add(info.rel_month as i32)
-                    .wrapping_sub(1);
-                date.year = date.year.wrapping_add(date.month / 12);
-                let mut m = date.month % 12;
-                if m < 0 {
-                    m += 12;
-                    date.year = date.year.wrapping_sub(1);
-                }
-                date.month = m + 1;
-                let h = HATH[usize::from(date.is_leap())][m as usize];
+                let h = HATH[usize::from(date.is_leap())][date.month as usize - 1];
                 if date.day_of_month > h {
                     date.day_of_month = h;
                 }
@@ -675,6 +688,7 @@ impl Scan<'_> {
                 }
                 let info = &mut self.info;
                 info.date.julian_day = info.date.julian_day.wrapping_add(info.rel_day);
+                info.check_julian_day()?;
                 info.flags |= ASSEMBLE_DATE | ASSEMBLE_SECONDS;
                 info.rel_day = 0;
             }
@@ -691,7 +705,11 @@ impl Scan<'_> {
                     month_diff = if diff >= 0 { diff - 12 } else { diff };
                     info.month_ordinal_incr = info.month_ordinal_incr.wrapping_add(1);
                 }
-                info.date.year = info.date.year.wrapping_add(info.month_ordinal_incr);
+                if info.exact {
+                    info.date.add_years(i64::from(info.month_ordinal_incr))?;
+                } else {
+                    info.date.year = info.date.year.wrapping_add(info.month_ordinal_incr);
+                }
                 info.rel_month = info.rel_month.wrapping_add(i64::from(month_diff));
                 info.flags &= !ORDINALMONTH;
                 info.flags |= ASSEMBLE_JULIANDAY | ASSEMBLE_SECONDS;
@@ -708,10 +726,15 @@ impl Scan<'_> {
                 date.bce = false;
                 date.julian_day =
                     weekday_on_or_before(date.day_of_week, date.julian_day.wrapping_add(6))
-                        .wrapping_add(i64::from(7_i32.wrapping_mul(info.day_ordinal)));
+                        .wrapping_add(if info.exact {
+                            7_i64.wrapping_mul(info.day_ordinal)
+                        } else {
+                            i64::from(7_i32.wrapping_mul(info.day_ordinal as i32))
+                        });
                 if info.day_ordinal > 0 {
                     date.julian_day = date.julian_day.wrapping_sub(7);
                 }
+                info.check_julian_day()?;
                 info.flags |= ASSEMBLE_DATE | ASSEMBLE_SECONDS;
             }
             if self.info.rel_seconds != 0 {
@@ -742,6 +765,10 @@ impl Scan<'_> {
             return Ok(());
         }
     }
+}
+
+fn invalid_year() -> CmdError {
+    invalid("invalid year", "year")
 }
 
 /// `unable to convert input string: …` (`CLOCK invInpStr <code>`).
@@ -913,7 +940,10 @@ struct Info<'a> {
     rel_seconds: i64,
     month_ordinal_incr: i32,
     month_ordinal: i32,
-    day_ordinal: i32,
+    day_ordinal: i64,
+    /// The year as written, which may not fit `date.year`.
+    year: i64,
+    exact: bool,
     rel_target: RelTarget,
     digit_count: i32,
     first_column: i32,
@@ -921,7 +951,7 @@ struct Info<'a> {
 }
 
 impl<'a> Info<'a> {
-    fn new(input: &'a [u8], date: Date) -> Self {
+    fn new(input: &'a [u8], date: Date, exact: bool) -> Self {
         Self {
             input,
             pos: 0,
@@ -937,6 +967,8 @@ impl<'a> Info<'a> {
             month_ordinal_incr: 0,
             month_ordinal: 0,
             day_ordinal: 0,
+            year: i64::from(date.year),
+            exact,
             rel_target: RelTarget::Unset,
             digit_count: 0,
             first_column: 1,
@@ -947,6 +979,30 @@ impl<'a> Info<'a> {
     /// The byte `ahead` past the cursor; the C string's terminator past the end.
     fn at(&self, ahead: usize) -> u8 {
         self.input.get(self.pos + ahead).copied().unwrap_or(0)
+    }
+
+    /// Add the relative months in C's `int` arithmetic.
+    fn add_months_truncated(&mut self) {
+        let date = &mut self.date;
+        date.month = date
+            .month
+            .wrapping_add(self.rel_month as i32)
+            .wrapping_sub(1);
+        date.year = date.year.wrapping_add(date.month / 12);
+        let mut month = date.month % 12;
+        if month < 0 {
+            month += 12;
+            date.year = date.year.wrapping_sub(1);
+        }
+        date.month = month + 1;
+    }
+
+    /// Refuse a day whose year could not fit once the release checks ranges.
+    fn check_julian_day(&self) -> Result<(), CmdError> {
+        if self.exact && !JULIAN_DAYS.contains(&self.date.julian_day) {
+            return Err(invalid_year());
+        }
+        Ok(())
     }
 
     fn column(&self) -> i32 {
@@ -989,7 +1045,7 @@ impl<'a> Info<'a> {
                 }
                 self.pos -= 1;
                 self.last_column = self.column() - 1;
-                let (kind, value) = lookup_word(&mut word);
+                let (kind, value) = lookup_word(&mut word, self.exact);
                 if kind == T_ZONE || kind == T_DAYZONE {
                     let c = self.at(0);
                     if c.is_ascii_digit() {
@@ -1073,6 +1129,46 @@ impl<'a> Info<'a> {
         Ok(())
     }
 
+    /// A number as the `int` field that takes it: clamped, so that range checks
+    /// refuse it, or truncated by the releases before.
+    fn field(&self, number: i64) -> i32 {
+        if self.exact {
+            number.clamp(-i64::from(i32::MAX), i64::from(i32::MAX)) as i32
+        } else {
+            number as i32
+        }
+    }
+
+    fn set_year(&mut self, year: i64) {
+        self.year = year;
+        self.date.year = year as i32;
+    }
+
+    fn relative(&self, count: i64) -> i64 {
+        if self.exact {
+            count.clamp(-REL_MAX, REL_MAX)
+        } else {
+            count
+        }
+    }
+
+    fn ordinal(&self, count: i64) -> i64 {
+        if self.exact {
+            self.relative(count)
+        } else {
+            i64::from(count as i32)
+        }
+    }
+
+    /// `RelAdd`: add `count` times `unit` to the last named unit.
+    fn add_relative_units(&mut self, count: i64, unit: i64) {
+        self.add_relative(if self.exact {
+            count.saturating_mul(unit)
+        } else {
+            count.wrapping_mul(unit)
+        });
+    }
+
     fn add_relative(&mut self, amount: i64) {
         let slot = match self.rel_target {
             RelTarget::Unset => return,
@@ -1080,11 +1176,16 @@ impl<'a> Info<'a> {
             RelTarget::Day => &mut self.rel_day,
             RelTarget::Month => &mut self.rel_month,
         };
-        *slot = slot.wrapping_add(amount);
+        *slot = if self.exact {
+            slot.saturating_add(amount.clamp(-REL_MAX, REL_MAX))
+                .clamp(-REL_MAX, REL_MAX)
+        } else {
+            slot.wrapping_add(amount)
+        };
     }
 
     fn set_iso_date(&mut self, number: i64) {
-        self.date.year = (number / 10_000) as i32;
+        self.set_year(number / 10_000);
         self.date.month = ((number % 10_000) / 100) as i32;
         self.date.day_of_month = (number % 100) as i32;
     }
@@ -1186,12 +1287,16 @@ impl<'a> Info<'a> {
         let arg = |n: usize| rhs[n - 1];
         match rule {
             14 | 15 => {
-                self.date.hour = arg(1) as i32;
-                self.date.minutes = arg(3) as i32;
-                self.date.second_of_min = if rule == 14 { arg(5) } else { 0 };
+                self.date.hour = self.field(arg(1));
+                self.date.minutes = self.field(arg(3));
+                self.date.second_of_min = match (rule, self.exact) {
+                    (14, true) => i64::from(self.field(arg(5))),
+                    (14, false) => arg(5),
+                    _ => 0,
+                };
             }
             16 => {
-                self.date.hour = arg(1) as i32;
+                self.date.hour = self.field(arg(1));
                 self.date.minutes = 0;
                 self.date.second_of_min = 0;
                 self.meridian = arg(2);
@@ -1244,15 +1349,15 @@ impl<'a> Info<'a> {
                 self.date.day_of_week = arg(1) as i32;
             }
             29 => {
-                self.day_ordinal = arg(1) as i32;
+                self.day_ordinal = self.ordinal(arg(1));
                 self.date.day_of_week = arg(2) as i32;
             }
             30 => {
-                self.day_ordinal = arg(1).wrapping_mul(arg(3)) as i32;
+                self.day_ordinal = self.ordinal(arg(1).wrapping_mul(arg(3)));
                 self.date.day_of_week = arg(4) as i32;
             }
             31 => {
-                self.day_ordinal = arg(1).wrapping_mul(arg(2)) as i32;
+                self.day_ordinal = self.ordinal(arg(1).wrapping_mul(arg(2)));
                 self.date.day_of_week = arg(3) as i32;
             }
             32 => {
@@ -1261,15 +1366,15 @@ impl<'a> Info<'a> {
             }
             33 => self.set_date(arg(1), arg(3), arg(5)),
             34 | 38 => {
-                self.date.month = arg(1) as i32;
-                self.date.day_of_month = arg(if rule == 34 { 3 } else { 2 }) as i32;
+                self.date.month = self.field(arg(1));
+                self.date.day_of_month = self.field(arg(if rule == 34 { 3 } else { 2 }));
             }
             35 => self.set_date(arg(5), arg(1), arg(3)),
             37 => self.set_date(arg(5), arg(3), arg(1)),
             39 => self.set_date(arg(4), arg(1), arg(2)),
             40 => {
-                self.date.month = arg(2) as i32;
-                self.date.day_of_month = arg(1) as i32;
+                self.date.month = self.field(arg(2));
+                self.date.day_of_month = self.field(arg(1));
             }
             41 => self.set_date(1970, 1, 1),
             42 => self.set_date(arg(3), arg(2), arg(1)),
@@ -1278,7 +1383,7 @@ impl<'a> Info<'a> {
                 self.month_ordinal = arg(2) as i32;
             }
             44 => {
-                self.month_ordinal_incr = arg(2) as i32;
+                self.month_ordinal_incr = self.field(arg(2));
                 self.month_ordinal = arg(3) as i32;
             }
             _ => {}
@@ -1314,11 +1419,11 @@ impl<'a> Info<'a> {
                 self.rel_month = self.rel_month.wrapping_neg();
                 self.rel_day = self.rel_day.wrapping_neg();
             }
-            58 => self.add_relative(arg(1).wrapping_mul(arg(3)).wrapping_mul(arg(4))),
-            59 => self.add_relative(arg(1).wrapping_mul(arg(2)).wrapping_mul(arg(3))),
-            60 => self.add_relative(arg(1).wrapping_mul(arg(2))),
+            58 => self.add_relative_units(arg(1).wrapping_mul(arg(3)), arg(4)),
+            59 => self.add_relative_units(arg(1).wrapping_mul(arg(2)), arg(3)),
+            60 => self.add_relative_units(arg(1), arg(2)),
             61 => self.add_relative(arg(2)),
-            62 => self.add_relative(arg(2).wrapping_mul(arg(3))),
+            62 => self.add_relative_units(arg(2), arg(3)),
             63 => self.add_relative(arg(1)),
             64 => *result = -1,
             65 => *result = 1,
@@ -1340,21 +1445,26 @@ impl<'a> Info<'a> {
 
     /// `trek: tSTARDATE INTNUM '.' tUNUMBER`.
     fn stardate(&mut self, number: i64, tenths: i64) {
-        let year = (number / 1000).wrapping_add(2323 - 377) as i32;
-        self.date.year = year;
+        self.set_year((number / 1000).wrapping_add(2323 - 377));
+        let year = self.date.year;
         self.date.day_of_month = 1;
         self.date.month = 1;
         let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
         let days = (number % 1000).wrapping_mul(365 + i64::from(leap)) / 1000;
         self.rel_day = self.rel_day.wrapping_add(days);
-        self.rel_seconds = self.rel_seconds.wrapping_add(tenths.wrapping_mul(144 * 60));
+        let seconds = if self.exact {
+            tenths.saturating_mul(144 * 60)
+        } else {
+            tenths.wrapping_mul(144 * 60)
+        };
+        self.rel_seconds = self.relative(self.rel_seconds.wrapping_add(self.relative(seconds)));
         self.flags |= RELCONV;
     }
 
     fn set_date(&mut self, year: i64, month: i64, day: i64) {
-        self.date.year = year as i32;
-        self.date.month = month as i32;
-        self.date.day_of_month = day as i32;
+        self.set_year(year);
+        self.date.month = self.field(month);
+        self.date.day_of_month = self.field(day);
     }
 
     fn set_iso_time(&mut self, number: i64) {
@@ -1366,15 +1476,15 @@ impl<'a> Info<'a> {
     /// `numitem: tUNUMBER`: a year after a date and time, else a time.
     fn number_item(&mut self, number: i64) -> Result<(), ParseFailure> {
         if self.flags & (TIME | HAVEDATE | TREK) == TIME | HAVEDATE {
-            self.date.year = number as i32;
+            self.set_year(number);
             return Ok(());
         }
         self.incr_flags(TIME)?;
         if self.digit_count <= 2 {
-            self.date.hour = number as i32;
+            self.date.hour = self.field(number);
             self.date.minutes = 0;
         } else {
-            self.date.hour = (number / 100) as i32;
+            self.date.hour = self.field(number / 100);
             self.date.minutes = (number % 100) as i32;
         }
         self.date.second_of_min = 0;
@@ -1537,6 +1647,18 @@ const TIMEZONE_TABLE: &[(&[u8], i32, i64)] = &[
     (b"dst", T_DST, hour(0)),
 ];
 
+/// The entries of [`TIMEZONE_TABLE`] that lose their half hour before 9.0.5.
+const HALF_HOUR_ZONES: &[(&[u8], i32, i64)] = &[
+    (b"nft", T_ZONE, 210),
+    (b"nst", T_ZONE, 210),
+    (b"ndt", T_DAYZONE, 210),
+    (b"it", T_ZONE, -210),
+    (b"ist", T_ZONE, -330),
+    (b"jt", T_ZONE, -450),
+    (b"cast", T_ZONE, -570),
+    (b"cadt", T_DAYZONE, -570),
+];
+
 /// The military zones `a`..`z` (no `j`): minutes west of Greenwich.
 fn military(letter: u8) -> Option<i64> {
     match letter {
@@ -1556,7 +1678,7 @@ fn find(table: &[(&[u8], i32, i64)], word: &[u8]) -> Option<(i32, i64)> {
 }
 
 /// `LookupWord` over the lower-cased `word`, which it edits as C does.
-fn lookup_word(word: &mut Vec<u8>) -> (i32, i64) {
+fn lookup_word(word: &mut Vec<u8>, half_hour_zones: bool) -> (i32, i64) {
     match word.as_slice() {
         b"am" | b"a.m." => return (T_MERIDIAN, MER_AM),
         b"pm" | b"p.m." => return (T_MERIDIAN, MER_PM),
@@ -1574,7 +1696,13 @@ fn lookup_word(word: &mut Vec<u8>) -> (i32, i64) {
     } else if let Some(found) = find(MONTH_DAY_TABLE, word) {
         return found;
     }
-    if let Some(found) = find(TIMEZONE_TABLE, word).or_else(|| find(UNITS_TABLE, word)) {
+    let zone = |word: &[u8]| {
+        half_hour_zones
+            .then(|| find(HALF_HOUR_ZONES, word))
+            .flatten()
+            .or_else(|| find(TIMEZONE_TABLE, word))
+    };
+    if let Some(found) = zone(word).or_else(|| find(UNITS_TABLE, word)) {
         return found;
     }
     if word.len() > 1 && word.last() == Some(&b's') {
@@ -1594,7 +1722,7 @@ fn lookup_word(word: &mut Vec<u8>) -> (i32, i64) {
     let before = word.len();
     word.retain(|&c| c != b'.');
     if word.len() != before
-        && let Some(found) = find(TIMEZONE_TABLE, word)
+        && let Some(found) = zone(word)
     {
         return found;
     }

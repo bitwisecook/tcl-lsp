@@ -48,12 +48,12 @@ impl LimitKind {
 }
 
 impl Vm {
-    /// Whether this interp's `time` limit has elapsed.
-    fn time_limit_exceeded(&self) -> bool {
+    /// Whether this interp's `time` limit had elapsed at `now`.
+    fn time_limit_passed(&self, now: i128) -> bool {
         self.limits
             .interp
             .deadline_millis()
-            .is_some_and(|deadline| self.host_rc().clock().now_millis() >= deadline)
+            .is_some_and(|deadline| now >= deadline)
     }
 
     /// Count one step of the bytecode trampoline or of a loop command, and
@@ -69,11 +69,13 @@ impl Vm {
 
     /// Compare the clock with the `time` limit now.
     pub(crate) fn check_time_limit(&mut self) -> Option<Completion<Value>> {
-        if !self.time_limit_exceeded() {
+        self.limits.interp.deadline_millis()?;
+        let now = self.host_rc().clock().now_millis();
+        if !self.time_limit_passed(now) {
             return None;
         }
         self.run_limit_handlers(LimitType::Time);
-        self.time_limit_exceeded()
+        self.time_limit_passed(now)
             .then(|| self.exceed_script_limit(LimitType::Time))
     }
 

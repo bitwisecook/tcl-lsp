@@ -9,6 +9,7 @@
 8.4	clock-free-scan	1 unable to convert date-time string "1999"
 8.4	clock-monotonic	0
 8.4	clock-scan-format	0
+8.4	clock-scan-out-of-range	1
 8.4	compiled-array-base-reservation	0
 8.4	compiled-borrowed-frame-slots	0
 8.4	compiled-counted-scalar-tokens	0
@@ -43,6 +44,7 @@
 8.5	clock-free-scan	0 1699919999
 8.5	clock-monotonic	0
 8.5	clock-scan-format	1
+8.5	clock-scan-out-of-range	1
 8.5	compiled-array-base-reservation	1
 8.5	compiled-borrowed-frame-slots	0
 8.5	compiled-counted-scalar-tokens	1
@@ -77,6 +79,7 @@
 8.6	clock-free-scan	0 1699994340
 8.6	clock-monotonic	0
 8.6	clock-scan-format	1
+8.6	clock-scan-out-of-range	1
 8.6	compiled-array-base-reservation	1
 8.6	compiled-borrowed-frame-slots	1
 8.6	compiled-counted-scalar-tokens	1
@@ -111,6 +114,7 @@
 9.0	clock-free-scan	1 unable to convert input string
 9.0	clock-monotonic	0
 9.0	clock-scan-format	1
+9.0	clock-scan-out-of-range	1
 9.0	compiled-array-base-reservation	1
 9.0	compiled-borrowed-frame-slots	1
 9.0	compiled-counted-scalar-tokens	1
@@ -145,6 +149,7 @@
 9.1	clock-free-scan	1 unable to convert input string
 9.1	clock-monotonic	1
 9.1	clock-scan-format	1
+9.1	clock-scan-out-of-range	0
 9.1	compiled-array-base-reservation	1
 9.1	compiled-borrowed-frame-slots	1
 9.1	compiled-counted-scalar-tokens	1

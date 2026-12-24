@@ -566,6 +566,20 @@ pub(super) fn regexp_native_selected<O: NativeRegexObjects<E>, E: RegexEngine, E
         let answer = about_answer::<O, E>(ops, &compiled.borrow());
         return Ok(RegexpResult::Inline(answer));
     }
+    if originals.len() == 2 && !inline && !common.all && offset == 0 {
+        let matched = compiled_match_original::<O, E>(
+            ops,
+            &originals[0],
+            &originals[1],
+            common.flags,
+            version,
+        )
+        .map_err(RegexpExecutionError::Regex)?;
+        return Ok(RegexpResult::Count {
+            assign: None,
+            count: i64::from(matched),
+        });
+    }
     let mut count = 0_i64;
     let mut items = Vec::new();
     let start = offset;

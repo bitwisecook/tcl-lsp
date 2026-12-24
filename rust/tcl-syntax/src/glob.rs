@@ -40,6 +40,7 @@ pub fn string_match_bytes(pattern: &[u8], text: &[u8]) -> bool {
     }
 }
 
+use tcl_dialect::TclVersion;
 pub use tcl_value_syntax::glob::{GlobComponent, GlobRole};
 
 /// Whether `pattern` contains no glob metacharacter, so
@@ -126,10 +127,17 @@ pub fn string_case_match(pattern: &str, text: &str, nocase: bool) -> bool {
 }
 
 /// [`string_case_match`] over a release's own character units, which need not
-/// be Unicode scalars.
+/// be Unicode scalars. With `nocase` both are read in that release's lower
+/// case.
 #[must_use]
-pub fn unit_case_match(pattern: &[u32], text: &[u32], nocase: bool) -> bool {
-    do_match(pattern, 0, text, 0, nocase)
+pub fn unit_case_match(pattern: &[u32], text: &[u32], nocase: Option<TclVersion>) -> bool {
+    let Some(release) = nocase else {
+        return do_match(pattern, 0, text, 0, false);
+    };
+    let lower = |units: &[u32]| -> Vec<u32> {
+        units.iter().map(|&unit| release.lower_case(unit)).collect()
+    };
+    do_match(&lower(pattern), 0, &lower(text), 0, false)
 }
 
 /// Single-code-point case fold (mirrors `Tcl_UniCharToLower`'s 1:1 mapping).

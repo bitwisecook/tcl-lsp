@@ -2471,6 +2471,7 @@ version = "0.1.0"
 dependencies = [
  "tcl-cmd-core",
  "tcl-core-types",
+ "tcl-dialect",
  "tcl-syntax",
 ]
 

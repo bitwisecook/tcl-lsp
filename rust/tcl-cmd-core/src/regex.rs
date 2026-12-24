@@ -200,9 +200,11 @@ pub struct MatchLimits<'c> {
 /// The compile-time options that affect matching, in an engine-neutral form
 /// (each provider maps these to its own flags). `-line` sets both `linestop`
 /// and `lineanchor`.
-#[derive(Default, Clone, Copy)]
+#[derive(Clone, Copy)]
 #[allow(clippy::struct_excessive_bools)] // option flags, not a state machine
 pub struct RegexFlags {
+    /// The release whose Unicode tables classes and `-nocase` read.
+    pub characters: TclVersion,
     /// `-nocase` — case-insensitive.
     pub nocase: bool,
     /// `-expanded` — whitespace/comments in the pattern are ignored.
@@ -224,6 +226,24 @@ pub struct RegexFlags {
     pub empty_star: bool,
     /// Native LSEARCH suppresses subexpression storage on its first compilation.
     pub nosub: bool,
+}
+
+impl Default for RegexFlags {
+    /// No switches and no release's own readings, over the newest tables.
+    fn default() -> Self {
+        Self {
+            characters: TclVersion::V9_1,
+            nocase: false,
+            expanded: false,
+            linestop: false,
+            lineanchor: false,
+            z_anchor: false,
+            split_star: false,
+            long_hex: false,
+            empty_star: false,
+            nosub: false,
+        }
+    }
 }
 
 impl RegexFlags {
@@ -257,12 +277,14 @@ impl RegexFlags {
             | ((self.split_star as u32) << 6)
             | ((self.long_hex as u32) << 7)
             | ((self.empty_star as u32) << 8)
+            | ((self.characters as u32) << 9)
     }
 
     /// No switches, with the escapes `version` accepts.
     #[must_use]
     pub const fn for_release(version: TclVersion) -> Self {
         Self {
+            characters: version,
             nocase: false,
             expanded: false,
             linestop: false,
@@ -755,6 +777,28 @@ impl Run<'_, '_> {
             }
         }
     }
+}
+
+/// Whether `subject` matches, where C answers from the pattern's equivalent
+/// glob: from 8.5, for a plain search that wants no ranges. `-nocase` then
+/// compares lower case alone, so `i` matches `İ`.
+#[must_use]
+pub fn glob_equivalent_match(
+    pattern: &[u8],
+    subject: &[u8],
+    flags: RegexFlags,
+    version: TclVersion,
+) -> Option<bool> {
+    if version < TclVersion::V8_5 || flags.expanded || flags.linestop || flags.lineanchor {
+        return None;
+    }
+    let (glob, _) = tcl_syntax::glob::re_to_glob(pattern)?;
+    Some(crate::string::glob_match_bytes(
+        &glob,
+        subject,
+        flags.nocase,
+        version,
+    ))
 }
 
 /// Decode UTF-8 `bytes` into codepoints plus a parallel byte-offset table. The
