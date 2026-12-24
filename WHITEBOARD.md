@@ -133,7 +133,7 @@ Board items there with no issue number: QSS.3 is #3351 and #3352 (lane F, PR 343
 
 ## Conformance rows that got worse
 
-`cargo xtask conformance` compares 924 probe scripts with saved answers. It had not run to the end in CI for weeks: 435 scripts were out of date on `fb9b9053a1`. Most had improved, and PR 3427 (`baf7b3da37`) refreshes those. The scripts below lost something, so they keep the old answer and still fail. Fix the behaviour, or show with tclsh that the old answer was wrong, then run `scripts/dev/run-conformance.sh --update`. The code involved is not touched by PR 3427. Paths are under `docs/work/name-handling/handover/oo-dispatch-probe/`.
+`cargo xtask conformance` compares the probe scripts with saved answers. In CI, 435 scripts were out of date on `fb9b9053a1`. Most had improved, and PR 3427 (`baf7b3da37`) refreshes those. The scripts below lost something, so they keep the old answer and still fail. Fix the behaviour, or show with tclsh that the old answer was wrong, then run `scripts/dev/run-conformance.sh --update`. The code involved is not touched by PR 3427. Paths are under `docs/work/name-handling/handover/oo-dispatch-probe/`.
 
 | Lane | Scripts | What was lost |
 | --- | --- | --- |
