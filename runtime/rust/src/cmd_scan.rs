@@ -33,6 +33,18 @@ pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"scan", scan_cmd);
 }
 
+#[cfg(have_tommath)]
+use crate::bignum::from_big_digits as big_obj;
+
+/// Without big integers, the number's decimal text, or its digits past 128 bits.
+#[cfg(not(have_tommath))]
+fn big_obj(negative: bool, radix: tcl_syntax::number::Radix, digits: &str) -> *mut TclObj {
+    let magnitude = u128::from_str_radix(digits, radix as u32)
+        .map_or_else(|_| digits.to_owned(), |value| value.to_string());
+    let sign = if negative { "-" } else { "" };
+    new_string_bytes(format!("{sign}{magnitude}").as_bytes())
+}
+
 /// Build the runtime object for a scanned value: `%d`→wide int, `%f`→double,
 /// `%s`/`%[`→string. Returned fresh (rc-0); the caller adopts it.
 fn scanned_obj(v: &Scanned) -> *mut TclObj {
@@ -42,7 +54,7 @@ fn scanned_obj(v: &Scanned) -> *mut TclObj {
             negative,
             radix,
             digits,
-        } => crate::bignum::from_big_digits(*negative, *radix, digits),
+        } => big_obj(*negative, *radix, digits),
         Scanned::Double(d) => new_double_obj(*d),
         Scanned::Str(s) => new_string_bytes(s.as_bytes()),
     }
