@@ -7009,6 +7009,18 @@ mod tests {
     }
 
     #[test]
+    fn commands_a_loop_names_are_not_one_identity() {
+        let doc = analyse("foreach n {p1 p2} {\n    proc $n {} {return hit}\n}\n");
+        let index = WorkspaceIndex::from_documents([("file:///a.tcl", &doc)]);
+        assert_eq!(index.procs().count(), 2);
+        let symbols = vec!["::p1".to_owned()];
+        assert_eq!(
+            index.identities_sharing_declarations(symbols.clone()),
+            symbols
+        );
+    }
+
+    #[test]
     fn subclass_provided_methods_matches_the_per_class_linearisation() {
         // The bulk fold must agree with the per-class `class_linearisation`
         // walk (the per-class form rebuilds the edge maps every call —
