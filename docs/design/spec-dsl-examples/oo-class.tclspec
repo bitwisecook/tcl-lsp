@@ -31,6 +31,8 @@ command oo::class {
     dialects tcl8.6+
     traits {NOT_PROC_FACTORY IS_OO_METACLASS LANGUAGE_KEYWORD DEFINES_PROCEDURE}
     arity 1..
+    # TclOO dispatches a method by its whole name.
+    prefix_matching Strict
     return_type String
 
     # Bodies of create / new / createWithNamespace run in a TclOO definition
