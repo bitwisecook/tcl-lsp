@@ -257,6 +257,9 @@ pub(crate) struct Frame {
     /// `cmd_package::finish_phase`, which pushes the next script or delivers
     /// the require's own completion — the `try_ctx` pattern.
     package: Option<Box<crate::cmd_package::RequireState>>,
+    /// Set on the body of a `dict with` or `dict update`: the variables it
+    /// writes back to the dictionary when it completes, however it does.
+    dict_body: Option<Box<crate::cmd_dict::WriteBack>>,
     /// The call frames set aside while this activation runs at a lower level
     /// (a package script runs at `#0`), re-attached when it completes. Kept
     /// on the activation so it survives a coroutine suspension.
@@ -349,22 +352,26 @@ pub(crate) struct CatchReq {
     pub(crate) evaluates_word: bool,
 }
 
-/// Original command words replaced by an ensemble implementation.
+/// How the words of the command now called differ from those its caller wrote,
+/// for its usage message (C's `ensembleRewrite`).
 pub(crate) struct EnsembleUsage {
+    /// The argument vector this belongs to: a nested dispatch has another one
+    /// and its own usage.
     args_address: usize,
+    /// The words the caller wrote that were replaced.
     source: Vec<Value>,
-    removed: usize,
+    /// The number of words that replaced them, the command among them.
+    inserted: usize,
 }
 
 impl EnsembleUsage {
-    /// A nested dispatch has a different argument vector and its own usage.
-    fn words(&self, args: &[Value]) -> Option<&[Value]> {
-        (self.args_address == args.as_ptr() as usize).then(|| &self.source[..self.removed])
+    fn is_for(&self, args: &[Value]) -> bool {
+        self.args_address == args.as_ptr() as usize
     }
 
     pub(crate) fn prefix(&self, args: &[Value]) -> Option<String> {
-        self.words(args)
-            .map(|words| Value::list(words.to_vec()).to_str().to_string())
+        (self.is_for(args) && self.inserted == 1)
+            .then(|| Value::list(self.source.clone()).to_str().to_string())
     }
 }
 
@@ -391,6 +398,10 @@ pub(crate) enum EachLoopMode {
     Plain,
     Map,
     Filter,
+    /// `dict for`: the pairs of a dictionary, its body results dropped.
+    DictFor,
+    /// `dict map`: each body result kept under the key variable's value.
+    DictMap,
 }
 
 /// A `foreach`/`lmap` runtime-fallback loop deferred to the explicit stack:
@@ -407,6 +418,8 @@ pub(crate) struct EachLoopReq {
     pub(crate) groups: Vec<EachLoopGroup>,
     pub(crate) iterations: usize,
     pub(crate) body: crate::compiled::CompiledUnit,
+    /// The parse error to raise after the commands of `body`.
+    pub(crate) fatal_tail: Option<FatalTail>,
     pub(crate) invocation: Option<(String, u32)>,
     /// Whether the release compiled the loop, which then logs no error frame.
     pub(crate) compiled: bool,
@@ -420,6 +433,7 @@ struct EachLoopState {
     groups: Vec<EachLoopGroup>,
     iterations: usize,
     body: crate::compiled::CompiledUnit,
+    fatal_tail: Option<FatalTail>,
     compiled: bool,
     /// Line before the in-procedure script word, in its enclosing source.
     body_line_base: u32,
@@ -511,6 +525,7 @@ impl Frame {
             each_loop: None,
             try_ctx: None,
             package: None,
+            dict_body: None,
             level_restore: None,
             exec_leave: Vec::new(),
             cleanup_proc: None,
@@ -620,6 +635,22 @@ impl Frame {
         f
     }
 
+    /// The line before the command this frame last ran, which the lines of a
+    /// body the release compiled with the command count from.
+    fn compiled_body_line_base(&self) -> u32 {
+        self.asm
+            .instructions
+            .get(self.pc.saturating_sub(1))
+            .map_or(0, |instruction| {
+                let line = if instruction.nested_script_line == 0 {
+                    instruction.error_info_text().1
+                } else {
+                    instruction.nested_script_line
+                };
+                line.saturating_sub(1)
+            })
+    }
+
     /// An **each-loop** activation: a scanner-driven frame (empty placeholder
     /// asm, like `subst`) carrying the resumable `foreach`/`lmap` iteration
     /// state. `tick` runs the loop driver instead of the bytecode dispatch when
@@ -631,15 +662,7 @@ impl Frame {
     ) -> Self {
         let body_line_base = caller
             .filter(|_| req.compiled)
-            .and_then(|frame| frame.asm.instructions.get(frame.pc.saturating_sub(1)))
-            .map_or(0, |instruction| {
-                let line = if instruction.nested_script_line == 0 {
-                    instruction.error_info_text().1
-                } else {
-                    instruction.nested_script_line
-                };
-                line.saturating_sub(1)
-            });
+            .map_or(0, Self::compiled_body_line_base);
         let mut f = Self::new(placeholder, false);
         f.location = ScriptFrame::Transparent;
         f.body_invocation = req.invocation;
@@ -649,6 +672,7 @@ impl Frame {
             groups: req.groups,
             iterations: req.iterations,
             body: req.body,
+            fatal_tail: req.fatal_tail,
             compiled: req.compiled,
             body_line_base,
             it: 0,
@@ -664,6 +688,18 @@ impl Frame {
         let mut f = Self::from_compiled_unit(req.script);
         f.last_options = initial_options;
         f.try_ctx = Some(Box::new(req.state));
+        f
+    }
+
+    /// The body of a `dict with` or `dict update` ([`Frame::dict_body`]).
+    fn new_dict_body(req: crate::cmd_dict::DictBodyReq, caller: Option<&Self>) -> Self {
+        let mut f = Self::new_script(req.script, None);
+        f.location = ScriptFrame::Eval;
+        f.fatal_tail = req.fatal_tail;
+        f.script_line_base = caller
+            .filter(|_| req.write_back.compiled)
+            .map_or(0, Self::compiled_body_line_base);
+        f.dict_body = Some(Box::new(req.write_back));
         f
     }
 
@@ -791,6 +827,9 @@ enum Tick {
     /// (yieldable) via a package activation ([`Vm::package_frame`]). Drained
     /// from `Vm.pending.package`.
     PushPackage(crate::cmd_package::PackageReq),
+    /// Push the body of a `dict with` or `dict update`, drained from
+    /// `Vm.pending.dict_body`.
+    PushDictBody(crate::cmd_dict::DictBodyReq),
     /// `tailcall cmd ?arg …?` — the current proc finishes and `cmd args` runs in
     /// its place (in the caller's activation), its result becoming the proc's.
     /// `words` is `[cmd, arg, …]` (the `tailcall` prefix word already dropped).
@@ -1126,8 +1165,7 @@ fn brace_safe(s: &str) -> bool {
 /// Assemble alias-target words (`target prefix… args…`) into a script whose
 /// re-parse dispatches them as one command — each word quoted for a *script*
 /// context ([`quote_for_script`]) so compiled control commands (`try`, `if`,
-/// …) and brace bodies survive.  Shared by the same-interp and cross-interp
-/// alias dispatch paths.
+/// …) and brace bodies survive.
 pub(crate) fn alias_invoke_script(argv: &[Value]) -> String {
     argv.iter()
         .map(|v| quote_for_script(&v.to_str()))
@@ -1458,7 +1496,17 @@ fn proc_usage(proc: &ProcDef, rewritten: Option<&EnsembleUsage>, argv: &[Value])
     // A multi-word `usage_name` (`apply lambdaExpr`, a method's `<obj> <method>`)
     // is already several leading words, not one name — split it so each is its
     // own (unbraced) list element rather than one `{apply lambdaExpr}` blob.
-    let mut elems: Vec<Value> = rewritten.and_then(|usage| usage.words(argv)).map_or_else(
+    //
+    // Where an ensemble or an alias inserted leading arguments, the message
+    // starts with the words they replaced and leaves out their parameters.
+    let named = proc
+        .params
+        .iter()
+        .take_while(|param| param.name != "args")
+        .count();
+    let rewritten = rewritten.filter(|usage| usage.is_for(argv) && usage.inserted <= named + 1);
+    let supplied = rewritten.map_or(0, |usage| usage.inserted - 1);
+    let mut elems: Vec<Value> = rewritten.map_or_else(
         || {
             if proc.usage_name.is_some() {
                 simple.split(' ').map(Value::string).collect()
@@ -1466,10 +1514,10 @@ fn proc_usage(proc: &ProcDef, rewritten: Option<&EnsembleUsage>, argv: &[Value])
                 vec![Value::string(simple)]
             }
         },
-        <[Value]>::to_vec,
+        |usage| usage.source.clone(),
     );
     let mut suffix = "";
-    for p in &proc.params {
+    for p in &proc.params[supplied..] {
         if p.name == "args" {
             suffix = " ?arg ...?";
             break;
@@ -1677,9 +1725,7 @@ impl Vm {
     }
 
     fn push_frame(&mut self, acts: &mut Vec<Frame>, mut frame: Frame) {
-        if let Some(ctx) = self.pending_exec_leave.take() {
-            frame.exec_leave.push(ctx);
-        }
+        frame.exec_leave.append(&mut self.pending_exec_leave);
         // The body of a command the release compiled into the issuing unit, or
         // one a driver activation running such a command runs.
         let inherited = self.pending.release_unit.take().or_else(|| {
@@ -1701,13 +1747,24 @@ impl Vm {
         acts.push(frame);
     }
 
+    /// [`Self::enter_proc`] for a [`Tick::Call`], with the usage its dispatch
+    /// left in `pending.call_usage`.
+    fn enter_called_proc(
+        &mut self,
+        proc: &Rc<ProcDef>,
+        invoked: &Value,
+        argv: &[Value],
+    ) -> Result<(), Completion<Value>> {
+        let usage = self.pending.call_usage.take();
+        let saved = std::mem::replace(&mut self.pending.ensemble_usage, usage);
+        let entered = self.enter_proc(proc, invoked, argv);
+        self.pending.ensemble_usage = saved;
+        entered
+    }
+
     fn settle_pending_exec_leave(&mut self, completion: Completion<Value>) -> Completion<Value> {
-        match self.pending_exec_leave.take() {
-            Some(ctx) => self
-                .finish_exec_leave(&ctx, &completion)
-                .unwrap_or(completion),
-            None => completion,
-        }
+        let mut contexts = std::mem::take(&mut self.pending_exec_leave);
+        self.settle_exec_leaves(&mut contexts, completion)
     }
 
     fn settle_exec_leaves(
@@ -1737,7 +1794,7 @@ impl Vm {
                 proc,
                 invoked,
                 argv,
-            } => match self.enter_proc(&proc, &invoked, &argv) {
+            } => match self.enter_called_proc(&proc, &invoked, &argv) {
                 Ok(()) => {
                     let mut frame = Frame::new_procedure(&proc, None);
                     frame.handler_words = std::mem::take(&mut self.pending.handler_words);
@@ -1815,6 +1872,11 @@ impl Vm {
             }
             Tick::PushPackage(req) => {
                 let frame = self.package_frame(req);
+                self.push_frame(acts, frame);
+                TickAction::Resume
+            }
+            Tick::PushDictBody(req) => {
+                let frame = Frame::new_dict_body(req, acts.last());
                 self.push_frame(acts, frame);
                 TickAction::Resume
             }
@@ -2426,6 +2488,7 @@ impl Vm {
             // statement is logged again by the commands enclosing it.
             if act.is_script
                 && act.cleanup_proc.is_none()
+                && act.dict_body.is_none()
                 && let Some((_, _, enclosing)) = acts.last().and_then(Self::current_command_text)
             {
                 self.log_enclosing_commands(&enclosing, "", message);
@@ -2584,8 +2647,10 @@ impl Vm {
             // settle only after that work is complete. Every other activation
             // settles here, preserving the established proc-boundary and
             // apply-cleanup ordering.
-            let defer_exec_leave =
-                act.catch.is_some() || act.try_ctx.is_some() || act.package.is_some();
+            let defer_exec_leave = act.catch.is_some()
+                || act.try_ctx.is_some()
+                || act.package.is_some()
+                || act.dict_body.is_some();
             if !defer_exec_leave && !act.exec_leave.is_empty() {
                 c = self.settle_exec_leaves(&mut act.exec_leave, c);
             }
@@ -2770,6 +2835,14 @@ impl Vm {
                     self.log_failed_command(acts.last(), &c);
                 }
             }
+        }
+        // An each-loop still in progress failed in its own work, not its body.
+        if act.each_loop.is_some() {
+            self.log_failed_command(acts.last(), &c);
+        }
+        if let Some(write_back) = act.dict_body.take() {
+            c = write_back.settle(self, c);
+            self.log_failed_command(acts.last(), &c);
         }
         std::ops::ControlFlow::Continue(c)
     }
@@ -3234,14 +3307,17 @@ impl Vm {
         };
         if done {
             let st = f.each_loop.take().expect("each_loop frame carries state");
-            let (result, options) = if st.mode == EachLoopMode::Plain {
-                (Value::empty(), Value::empty())
-            } else {
-                (Value::list(st.collected), f.last_options.clone())
-            };
-            return Tick::Return(Completion::new(Code::Ok, result, options));
+            let options = f.last_options.clone();
+            return Tick::Return(match st.mode {
+                EachLoopMode::Plain => ok(Value::empty()),
+                EachLoopMode::Map | EachLoopMode::Filter => {
+                    Completion::new(Code::Ok, Value::list(st.collected), options)
+                }
+                EachLoopMode::DictFor => crate::cmd_dict::finish_for(),
+                EachLoopMode::DictMap => crate::cmd_dict::finish_map(&st.collected, options),
+            });
         }
-        let (body, line_base) = {
+        let (body, fatal_tail, line_base) = {
             let st = f.each_loop.as_mut().expect("each_loop frame carries state");
             for group in &st.groups {
                 for (k, var) in group.vars.iter().enumerate() {
@@ -3256,14 +3332,14 @@ impl Vm {
                 }
             }
             st.it += 1;
-            (st.body.clone(), st.body_line_base)
+            (st.body.clone(), st.fatal_tail.clone(), st.body_line_base)
         };
         self.pending.script_line_base = line_base;
         Tick::PushScript {
             script: body,
             label: None,
             cleanup_proc: None,
-            fatal_tail: None,
+            fatal_tail,
             namespace: ScriptNamespace::Inherit,
         }
     }
@@ -3283,10 +3359,10 @@ impl Vm {
         if c.code == Code::Error && parent.each_loop.as_ref().is_some_and(|st| st.compiled) {
             self.mark_error_logged();
         }
-        Self::fold_each_loop(parent, c)
+        self.fold_each_loop(parent, c)
     }
 
-    fn fold_each_loop(parent: &mut Frame, c: Completion<Value>) -> EachLoopFold {
+    fn fold_each_loop(&mut self, parent: &mut Frame, c: Completion<Value>) -> EachLoopFold {
         if matches!(c.code, Code::Error | Code::Return | Code::Other(_)) {
             let state = parent.each_loop.take().expect("each_loop state");
             if c.code == Code::Error && !state.compiled {
@@ -3298,8 +3374,12 @@ impl Vm {
         match c.code {
             Code::Ok => {
                 match st.mode {
-                    EachLoopMode::Plain => {}
+                    EachLoopMode::Plain | EachLoopMode::DictFor => {}
                     EachLoopMode::Map => st.collected.push(c.result),
+                    EachLoopMode::DictMap => match self.read_variable(&st.groups[0].vars[0]) {
+                        Ok(key) => st.collected.extend([key, c.result]),
+                        Err(failure) => return EachLoopFold::Unwind(failure),
+                    },
                     EachLoopMode::Filter => match c.result.as_bool() {
                         Ok(true) => {
                             let group = &st.groups[0];
@@ -3313,7 +3393,6 @@ impl Vm {
                         }
                         Ok(false) => {}
                         Err(e) => {
-                            parent.each_loop = None;
                             return EachLoopFold::Unwind(
                                 crate::command::completion_from_tcl_error(e),
                             );
@@ -3325,6 +3404,11 @@ impl Vm {
             Code::Continue => parent.last_options = c.options,
             Code::Break => {
                 st.it = st.iterations;
+                // C's `DictMapNRCmd` drops what it collected before a
+                // `break`; its compiled form keeps it.
+                if st.mode == EachLoopMode::DictMap && !st.compiled {
+                    st.collected.clear();
+                }
                 parent.last_options = Value::empty();
             }
             Code::Error | Code::Return | Code::Other(_) => unreachable!("handled above"),
@@ -5397,9 +5481,14 @@ impl Vm {
                 let removed = opnd.min(words.len());
                 rewritten.extend_from_slice(&words[removed..]);
                 self.pending.release_compiled = None;
-                let outcome = self.with_ensemble_usage(&rewritten[1..], words, removed, |vm| {
-                    vm.dispatch_words_in_unit(f, &rewritten, None, None)
-                });
+                let mut words = words;
+                words.truncate(removed);
+                let outer = std::mem::take(&mut self.pending.release_dispatch);
+                let outcome = self.dispatch_rewritten(f, &rewritten, None, &[], words, 1);
+                self.pending.release_dispatch = outer;
+                if matches!(outcome, Ok(Some(_))) {
+                    self.pending.release_unit = None;
+                }
                 match outcome {
                     Ok(Some(call)) => return call,
                     Ok(None) => {}
@@ -6324,7 +6413,12 @@ impl Vm {
                     | Tick::PushSubst { .. }
                     | Tick::PushEachLoop { .. }
                     | Tick::PushTry { .. }
-                    | Tick::PushPackage(_) => self.pending_exec_leave = Some(ctx),
+                    | Tick::PushPackage(_)
+                    | Tick::PushDictBody(_) => {
+                        // An alias or ensemble adds its own around its
+                        // target's, which settles first.
+                        self.pending_exec_leave.insert(0, ctx);
+                    }
                     // Control shapes with no owning frame (a traced `yield` /
                     // `tailcall` builtin itself): settle with an empty ok —
                     // their real result forms elsewhere.
@@ -6562,6 +6656,9 @@ impl Vm {
         if let Some(req) = self.pending.package.take() {
             return Ok(Some(Tick::PushPackage(req)));
         }
+        if let Some(req) = self.pending.dict_body.take() {
+            return Ok(Some(Tick::PushDictBody(req)));
+        }
         Self::deliver_sync(f, res)
     }
 
@@ -6620,25 +6717,7 @@ impl Vm {
                 let res = cmd.invoke(self, &words[1..]);
                 self.settle_native_dispatch(f, res)
             }
-            Some(Command::Alias(target)) => {
-                // Evaluate `target prefix… args…` as one command (see
-                // `alias_invoke_script` — brace-safe script quoting so the
-                // alias works even when the target is a compiled control
-                // command with no runtime builtin).
-                //
-                // The target resolves in the GLOBAL namespace regardless of the
-                // caller's namespace (C's alias handler invokes with
-                // TCL_EVAL_INVOKE; tclsh-pinned: an alias to relative `tgt`
-                // called from `::ns` dispatches `::tgt` even when `::ns::tgt`
-                // exists) — while the caller's *frame* stays current, so an
-                // alias to `set` still writes the caller's locals (also
-                // pinned). `invoke_alias_words` switches only the namespace.
-                let mut argv: Vec<Value> = (*target).clone();
-                argv.extend_from_slice(&words[1..]);
-                let here = self.cur_interp();
-                let res = self.invoke_alias_words(here, &argv);
-                Self::deliver_sync(f, res)
-            }
+            Some(Command::Alias(target)) => self.dispatch_alias(f, &target, words),
             Some(Command::CrossAlias {
                 target: target_interp,
                 words: target,
@@ -6653,7 +6732,7 @@ impl Vm {
                 // the stack: there is no shared C stack to be busy.
                 let mut argv: Vec<Value> = (*target).clone();
                 argv.extend_from_slice(&words[1..]);
-                let res = self.invoke_alias_words(target_interp, &argv);
+                let res = self.invoke_cross_alias_words(target_interp, &argv);
                 Self::deliver_sync(f, res)
             }
             Some(Command::ChildInterp(child)) => {
@@ -6661,8 +6740,17 @@ impl Vm {
                 Self::deliver_sync(f, res)
             }
             Some(Command::Ensemble(e)) => {
-                let res = self.dispatch_ensemble(&name, &e, &words[1..]);
-                Self::deliver_sync(f, res)
+                let call = self.resolve_ensemble(&name, &e, &words[1..])?;
+                if call.missing.is_some() {
+                    let res = self.run_ensemble_call(call, &words[1..]);
+                    return Self::deliver_sync(f, res);
+                }
+                match call.usage {
+                    Some(source) => {
+                        self.dispatch_rewritten(f, &call.words, None, &words[1..], source, 1)
+                    }
+                    None => self.dispatch_words_with_entered(f, &call.words, None),
+                }
             }
             Some(Command::Object(key)) => {
                 let res = crate::cmd_oo::oo_dispatch(self, key, &name, &words[1..]);
@@ -6705,21 +6793,110 @@ impl Vm {
         }
     }
 
+    /// Run `invoke` for a command called with `args`, whose first `inserted`
+    /// words (the command among them) replaced the `source` words of an
+    /// invocation with the arguments `outer`. That invocation may itself
+    /// stand for another (C's `TclInitRewriteEnsemble`).
     pub(crate) fn with_ensemble_usage<T>(
         &mut self,
         args: &[Value],
+        outer: &[Value],
         source: Vec<Value>,
-        removed: usize,
+        inserted: usize,
         invoke: impl FnOnce(&mut Self) -> T,
     ) -> T {
+        let (source, inserted) = match &self.pending.ensemble_usage {
+            Some(usage) if usage.is_for(outer) => {
+                let mut words = usage.source.clone();
+                if let Some(written) = source.get(usage.inserted..) {
+                    words.extend_from_slice(written);
+                }
+                let kept = usage.inserted.saturating_sub(source.len());
+                (words, inserted + kept)
+            }
+            _ => (source, inserted),
+        };
         let saved = self.pending.ensemble_usage.replace(EnsembleUsage {
             args_address: args.as_ptr() as usize,
             source,
-            removed,
+            inserted,
         });
         let result = invoke(self);
         self.pending.ensemble_usage = saved;
         result
+    }
+
+    /// Dispatch `words` for an invocation it replaces, as
+    /// [`Self::with_ensemble_usage`] describes it. A procedure is entered
+    /// after the dispatch, so its call takes the usage along.
+    fn dispatch_rewritten(
+        &mut self,
+        f: &mut Frame,
+        words: &[Value],
+        entered: Option<&EnteredCommand>,
+        outer: &[Value],
+        source: Vec<Value>,
+        inserted: usize,
+    ) -> Result<Option<Tick>, Completion<Value>> {
+        self.with_ensemble_usage(&words[1..], outer, source, inserted, |vm| {
+            let dispatched = vm.dispatch_words_with_entered(f, words, entered);
+            if let Ok(Some(Tick::Call { argv, .. })) = &dispatched
+                && vm.pending.call_usage.is_none()
+                && let Some(mut usage) = vm.pending.ensemble_usage.take()
+            {
+                usage.args_address = argv.as_ptr() as usize;
+                vm.pending.call_usage = Some(usage);
+            }
+            dispatched
+        })
+    }
+
+    /// Dispatch the target of a same-interpreter alias invoked as `words`.
+    /// The target's command is looked up in the global namespace and runs in
+    /// the caller's namespace and frame (C's `AliasNRCmd`).
+    fn dispatch_alias(
+        &mut self,
+        f: &mut Frame,
+        target: &[Value],
+        words: &[Value],
+    ) -> Result<Option<Tick>, Completion<Value>> {
+        let mut full = target.to_vec();
+        full.extend_from_slice(&words[1..]);
+        let entered = self.tailcall_entered("", &full[0]);
+        if entered.is_none() && !self.qualify_alias_target(&mut full[0]) {
+            let res = self.invoke_alias(&words[0].to_str(), target, &words[1..]);
+            return Self::deliver_sync(f, res);
+        }
+        // The alias starts a fresh option scope, which the target replaces.
+        f.last_options = crate::command::options_dict(Code::Ok, 0, &[]);
+        if !self.runtime_version().alias_usage_names_alias() {
+            return self.dispatch_words_with_entered(f, &full, entered.as_ref());
+        }
+        let source = vec![words[0].clone()];
+        self.dispatch_rewritten(
+            f,
+            &full,
+            entered.as_ref(),
+            &words[1..],
+            source,
+            target.len(),
+        )
+    }
+
+    /// Make `head` name from the current namespace the command it names in
+    /// the global one, or report that there is none.
+    pub(crate) fn qualify_alias_target(&self, head: &mut Value) -> bool {
+        let name = head.to_str().to_string();
+        let Some(key) = self.resolve_command_fqn("", &name) else {
+            return false;
+        };
+        if self
+            .resolve_command_fqn(self.current_ns(), &name)
+            .is_none_or(|here| here != key)
+        {
+            *head = Value::string(format!("::{name}"));
+        }
+        true
     }
 
     /// Dispatch a fully-resolved command by `name` + `argv` to a completion —
@@ -6973,6 +7150,9 @@ impl Vm {
             let frame = self.package_frame(req);
             return self.run_activation(frame);
         }
+        if let Some(req) = self.pending.dict_body.take() {
+            return self.run_activation(Frame::new_dict_body(req, None));
+        }
         res
     }
 
@@ -7047,14 +7227,7 @@ impl Vm {
                     Err(c) => c,
                 }
             }
-            Command::Alias(target) => {
-                // Target resolves in the GLOBAL namespace, caller's frame kept
-                // — see the `dispatch_words` Alias arm for the tclsh pins.
-                let mut full: Vec<Value> = (*target).clone();
-                full.extend_from_slice(argv);
-                let here = self.cur_interp();
-                self.invoke_alias_words(here, &full)
-            }
+            Command::Alias(target) => self.invoke_alias(name, &target, argv),
             // Cross-interp alias: switch to the target interp and run the words
             // there.  Identical to the bytecode path — a cross-interp alias
             // works from a native re-entry (coroutine resume, `lsort
@@ -7067,7 +7240,7 @@ impl Vm {
             } => {
                 let mut full: Vec<Value> = (*target).clone();
                 full.extend_from_slice(argv);
-                self.invoke_alias_words(target_interp, &full)
+                self.invoke_cross_alias_words(target_interp, &full)
             }
             Command::ChildInterp(child) => self.dispatch_child(name, child, argv),
             Command::Ensemble(e) => self.dispatch_ensemble(name, &e, argv),
@@ -7131,8 +7304,9 @@ impl Vm {
         mode: DriveMode,
     ) -> Option<RunExit> {
         let Some(proc_index) = acts.iter().rposition(|frame| frame.is_proc) else {
-            let c = err("tailcall can only be called from a proc, lambda or method");
-            return self.unwind(acts, c, false).map(RunExit::Done);
+            // A native command evaluates the script; its procedure, if any,
+            // runs further out.
+            return self.schedule_frame_tailcall(acts, words);
         };
         // C stores every tailcall on the current frame and returns
         // `TCL_RETURN` (`TclNRTailcallObjCmd`). Running it at once is the same

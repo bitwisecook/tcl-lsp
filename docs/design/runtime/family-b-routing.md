@@ -78,7 +78,8 @@ Shared in `tcl-cmd-core`:
   `index`, `string is`, plus `platform`/`path` helpers.
 - `info::level` — over `Introspect` + `ValueOps`.
 - `info::exists` — over `VarStore::exists` + `Frames::current`.
-- `info::complete` — pure (`Tcl_CommandComplete`).
+- `info complete` — `tcl_lexer::script_is_complete_in` (`Tcl_CommandComplete`),
+  under the running release's grammar.
 - `info::{body, args, default}` — the **proc-introspection** subcommands, over a
   new `Procs` role trait (`proc_info(name) -> Option<ProcInfo>`, returning the
   proc's body + formals as plain owned bytes so the contract stays value-agnostic

@@ -893,14 +893,26 @@ fn wrong_args(usage: &[u8]) -> RegexError {
 /// `regerror`'s.
 #[must_use]
 pub fn compile_error(version: TclVersion, detail: &[u8]) -> RegexError {
-    let mut m = version.regex_compile_error_prefix().as_bytes().to_vec();
-    m.extend_from_slice(detail);
+    let prefix = version.regex_compile_error_prefix();
     let text = String::from_utf8_lossy(detail);
-    match REG_ERROR_NAMES.iter().find(|(message, _)| *message == text) {
-        Some((_, name)) => {
-            RegexError::coded(m, tcl_syntax::list::join_list(["REGEXP", name, &text]))
-        }
-        None => RegexError::new(m),
+    let Some((text, name)) = REG_ERROR_NAMES.iter().find(|(message, _)| *message == text) else {
+        return RegexError::new([prefix.as_bytes(), detail].concat());
+    };
+    let text = release_error_text(version, name).unwrap_or(text);
+    RegexError::coded(
+        format!("{prefix}{text}"),
+        tcl_syntax::list::join_list(["REGEXP", name, text]),
+    )
+}
+
+/// The text an earlier release's `regerrs.h` gives the failure `name`, where
+/// it is not the Tcl 9 text the engine reports.
+fn release_error_text(version: TclVersion, name: &str) -> Option<&'static str> {
+    match name {
+        "REG_BADRPT" if version < TclVersion::V9_0 => Some("quantifier operand invalid"),
+        "REG_ASSERT" if version < TclVersion::V9_0 => Some("\"can't happen\" -- you found a bug"),
+        "REG_ETOOBIG" if version < TclVersion::V8_6 => Some("nfa has too many states"),
+        _ => None,
     }
 }
 

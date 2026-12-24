@@ -299,7 +299,13 @@ fn array_cmd_after_trace(
     // The read-side + `unset` are the shared `tcl_cmd_core::array` core (over
     // this runtime's `VarStore`/`Frames`/`ValueOps`); a fresh-or-borrowed result
     // object is retained by `set_result`.
-    if let Some(result) = array::dispatch_at(interp, call.sub, &argv[2..], target) {
+    if let Some(result) = array::dispatch_at::<_, _, crate::cmd_regex::AreEngine>(
+        interp,
+        call.sub,
+        &argv[2..],
+        target,
+        interp.runtime_version(),
+    ) {
         return match result {
             Ok(result) => {
                 if let Some(miss) = result.read_miss {

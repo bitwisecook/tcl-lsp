@@ -224,7 +224,7 @@ impl Err {
         match self {
             Err::Okay => "no errors detected",
             Err::Nomatch => "failed to match",
-            Err::Badpat => "invalid regular expression",
+            Err::Badpat => "invalid regexp (reg version 0.8)",
             Err::Ecollate => "invalid collating element",
             Err::Ectype => "invalid character class",
             Err::Eescape => "invalid escape \\ sequence",
@@ -236,11 +236,11 @@ impl Err {
             Err::Erange => "invalid character range",
             Err::Espace => "out of memory",
             Err::Badrpt => "invalid quantifier operand",
-            Err::Assert => "\"can't happen\" -- you found a bug",
-            Err::Invarg => "invalid argument to regex routine",
+            Err::Assert => "\"cannot happen\" -- you found a bug",
+            Err::Invarg => "invalid argument to regex function",
             Err::Mixed => "character widths of regex and string differ",
             Err::Badopt => "invalid embedded option",
-            Err::Etoobig => "nfa has too many states",
+            Err::Etoobig => "regular expression is too complex",
             Err::Ecolors => "too many colors",
         }
     }

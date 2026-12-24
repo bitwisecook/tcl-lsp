@@ -1003,6 +1003,14 @@ impl TclVersion {
         !matches!(self, Self::V8_4 | Self::V8_5)
     }
 
+    /// Whether a procedure called through an alias names the alias in its
+    /// usage message (`TclInitRewriteEnsemble`, from 8.5); 8.4 names the
+    /// procedure.
+    #[must_use]
+    pub const fn alias_usage_names_alias(self) -> bool {
+        !matches!(self, Self::V8_4)
+    }
+
     /// Tcl 8.6 and later compile two expanded `list` words to `listConcat`.
     #[must_use]
     pub const fn compiles_expanded_list_concat(self) -> bool {

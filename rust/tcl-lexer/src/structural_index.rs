@@ -124,19 +124,19 @@
 use tcl_core_types::RecursionLimit;
 use tcl_dialect::BracedVarStyle;
 
+use crate::LexerConfig;
+use crate::completeness::{Stop, quoted_word_end};
 use crate::substitution::{backslash_continuation_end, backslash_escape_end, is_line_continuation};
 
 /// Cap on nested `[…]` command-substitution depth for every recursive
-/// scanner in this module ([`BracketIndex`]'s `scan_cmd_sub`,
-/// [`BraceIndex`]'s `scan_script`/`scan_quoted`, and the
-/// [`script_is_complete`]/[`command_boundaries`] scanner's
-/// `scan_complete`/`scan_complete_quoted`). Each recurses one native-stack
+/// scanner in this module ([`BracketIndex`]'s `scan_cmd_sub` and
+/// [`BraceIndex`]'s `scan_script`/`scan_quoted`). Each recurses one native-stack
 /// frame group per `[`, with no natural bound — `[a [a [a …]]]` nested N
 /// deep recurses N deep — so pathologically deep input (generated or
 /// minified Tcl) could otherwise abort the process with
 /// an uncatchable stack overflow. 128 is far past any bracket nesting
 /// real Tcl code uses; past it, a further `[` is scanned as an ordinary
-/// character instead of recursed into, so the index/completeness verdict
+/// character instead of recursed into, so the index verdict
 /// degrades gracefully rather than crashing. See
 /// `docs/design/compiler/recursive-descent-depth-limits.md`.
 const MAX_NESTED_BRACKET_DEPTH: RecursionLimit = RecursionLimit(128);
@@ -1090,107 +1090,10 @@ impl ExprParenIndex {
     }
 }
 
-// Unified script completeness — a faithful `Tcl_CommandComplete` port built on
-// the recursive-script scanner. Answers "does this string form one or more
-// *complete* commands, or is more input needed?" exactly like `info complete`,
-// combining the brace / bracket / quote dimensions plus comments, `${…}`,
-// escapes, the terminal "extra characters after close" rule, and trailing
-// line-continuation. This is the primitive an incremental reparser needs to
-// decide whether an edited region closes cleanly.
-
-/// Outcome of scanning a script region.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Completeness {
-    /// Reached the terminator (`]`) or a clean EOF with nothing open.
-    Closed,
-    /// Reached EOF with an unclosed brace / bracket / quote / `${`.
-    Incomplete,
-    /// A terminal "extra characters after close-brace/quote" parse error
-    /// — C Tcl reports such a string as *complete*.
-    Terminal,
-}
-
-/// `true` when `source` is a complete Tcl script (every command is
-/// complete; no more input is needed) — a
-/// / `info complete`, verified against C Tcl 9.0.3.
-#[must_use]
-pub fn script_is_complete(source: &str) -> bool {
-    let b = source.as_bytes();
-    match scan_complete(source, b, 0, false, 0).1 {
-        Completeness::Incomplete => false,
-        Completeness::Terminal => true,
-        // A clean parse is still incomplete if it ends on a
-        // backslash-newline line continuation (`a\<nl>`).
-        Completeness::Closed => !ends_with_line_continuation(b),
-    }
-}
-
-/// Where each chunk `tclsh` evaluates from its stdin ends: it reads lines
-/// until the lines read form complete commands (`Tcl_CommandComplete`) and
-/// evaluates them. An incomplete last chunk never runs, so has no end here.
-#[must_use]
-pub fn stdin_chunk_ends(src: &[u8]) -> Vec<usize> {
-    // Completeness reads only the ASCII structure: each other byte stands as
-    // one letter, keeping every offset.
-    let text: String = src
-        .iter()
-        .map(|&byte| {
-            if byte.is_ascii() {
-                char::from(byte)
-            } else {
-                'a'
-            }
-        })
-        .collect();
-    let line_ends = text
-        .match_indices('\n')
-        .map(|(at, _)| at + 1)
-        .chain(std::iter::once(text.len()));
-    let mut ends = Vec::new();
-    let mut start = 0;
-    for end in line_ends {
-        if end > start && script_is_complete(&text[start..end]) {
-            ends.push(end);
-            start = end;
-        }
-    }
-    ends
-}
-
-/// `true` when `b` ends with a backslash-newline continuation: an odd
-/// run of backslashes immediately before the final LF.
-fn ends_with_line_continuation(b: &[u8]) -> bool {
-    let mut k = b.len();
-    if k == 0 || b[k - 1] != b'\n' {
-        return false;
-    }
-    k -= 1; // the `\n`
-    let mut backslashes = 0usize;
-    while k > 0 && b[k - 1] == b'\\' {
-        backslashes += 1;
-        k -= 1;
-    }
-    backslashes % 2 == 1
-}
-
-/// Scan a script region for completeness, recursively (mirrors the brace
-/// scanner's `scan_script`, but tracking every dimension). A `[…]`
-/// interior is itself a script (`stop_at_bracket = true`). Returns
-/// `(end_offset, Completeness)`.
 /// Skip a `#` comment starting at `start` (the `#` itself), returning the
 /// offset just past it. A trailing odd-backslash run before a newline
 /// continues the comment onto the next line (it swallows it), matching
 /// Tcl's backslash-newline-in-comment rule.
-///
-/// Documented bounded edge: a comment whose backslash-newline
-/// continuation is left *pending* at EOF (e.g. `# c\<newline>`) is
-/// reported complete by the caller but incomplete by C Tcl 9.0.3.
-/// `Tcl_CommandComplete`'s character-level backslash-newline handling in
-/// comments has subtle EOF semantics that depend on whether the dangling
-/// line carries content; reproducing it exactly is not worth the
-/// complexity for a case real Tcl never emits. Quantified at < 0.05% of
-/// an adversarial fuzz corpus by
-/// `ctcl9_script_is_complete_iff_info_complete`.
 fn skip_comment(source: &str, start: usize) -> usize {
     let b = source.as_bytes();
     let n = b.len();
@@ -1206,182 +1109,6 @@ fn skip_comment(source: &str, start: usize) -> usize {
         }
     }
     i
-}
-
-/// Advance one byte inside a verbatim brace word (`brace_level > 0`),
-/// returning the new offset. Identical semantics to the inline brace arm
-/// it was extracted from; updates `brace_level` and the word flags on the
-/// outermost close, after which the word must end (`{a}b` is an "extra
-/// characters" terminal). A `${name}` never comes here: it is closed by
-/// [`scan_dollar_brace`] and continues the word (`${a}b` is complete).
-fn step_brace_word(
-    b: &[u8],
-    i: usize,
-    brace_level: &mut u32,
-    command_start: &mut bool,
-    newword: &mut bool,
-    just_closed_word: &mut bool,
-) -> usize {
-    let n = b.len();
-    match b[i] {
-        b'\\' => (i + 2).min(n),
-        b'{' => {
-            *brace_level += 1;
-            i + 1
-        }
-        b'}' => {
-            *brace_level -= 1;
-            if *brace_level == 0 {
-                *command_start = false;
-                *newword = true;
-                *just_closed_word = true;
-            }
-            i + 1
-        }
-        _ => i + 1,
-    }
-}
-
-fn scan_complete(
-    source: &str,
-    b: &[u8],
-    start: usize,
-    stop_at_bracket: bool,
-    depth: u32,
-) -> (usize, Completeness) {
-    let n = b.len();
-    let mut i = start;
-    let mut command_start = true;
-    let mut newword = true;
-    let mut brace_level: u32 = 0;
-    let mut just_closed_word = false;
-    let past_cap = MAX_NESTED_BRACKET_DEPTH.exceeded(depth);
-    while i < n {
-        if brace_level > 0 {
-            i = step_brace_word(
-                b,
-                i,
-                &mut brace_level,
-                &mut command_start,
-                &mut newword,
-                &mut just_closed_word,
-            );
-            continue;
-        }
-        if just_closed_word {
-            match b[i] {
-                b' ' | b'\t' | b'\r' | b'\n' | b';' => just_closed_word = false,
-                b'\\' if backslash_continuation_end(b, i).is_some() => {
-                    just_closed_word = false;
-                }
-                b']' if stop_at_bracket => just_closed_word = false,
-                _ => return (i, Completeness::Terminal),
-            }
-        }
-        match b[i] {
-            b']' if stop_at_bracket => return (i + 1, Completeness::Closed),
-            b'#' if command_start => i = skip_comment(source, i),
-            // A backslash-newline is a line continuation (acts as
-            // whitespace -> word boundary, same command); any other
-            // escaped char is content.
-            b'\\' if let Some(end) = backslash_continuation_end(b, i) => {
-                i = end;
-                newword = true;
-            }
-            b'\\' => {
-                i = (i + 2).min(n);
-                newword = false;
-                command_start = false;
-            }
-            b'\n' | b';' => {
-                i += 1;
-                newword = true;
-                command_start = true;
-            }
-            b' ' | b'\t' | b'\r' => {
-                i += 1;
-                newword = true;
-            }
-            b'{' if newword => {
-                brace_level = 1;
-                i += 1;
-                command_start = false;
-            }
-            b'"' if newword => match scan_complete_quoted(source, b, i + 1, depth) {
-                (_, Completeness::Terminal) => return (n, Completeness::Terminal),
-                (_, Completeness::Incomplete) => return (n, Completeness::Incomplete),
-                (end, Completeness::Closed) => {
-                    i = end;
-                    newword = false;
-                    command_start = false;
-                    just_closed_word = true;
-                }
-            },
-            b'$' if b.get(i + 1) == Some(&b'{') => {
-                // `${name}` continues the word past its `}`; one that never
-                // closes leaves the script incomplete.
-                let (end, closed) = scan_dollar_brace(b, i);
-                if !closed {
-                    return (n, Completeness::Incomplete);
-                }
-                i = end;
-                newword = false;
-                command_start = false;
-            }
-            b'[' if !past_cap => match scan_complete(source, b, i + 1, true, depth + 1) {
-                (_, Completeness::Terminal) => return (n, Completeness::Terminal),
-                (_, Completeness::Incomplete) => return (n, Completeness::Incomplete),
-                (end, Completeness::Closed) => {
-                    i = end;
-                    newword = false;
-                    command_start = false;
-                }
-            },
-            _ => {
-                i += 1;
-                newword = false;
-                command_start = false;
-            }
-        }
-    }
-    if brace_level > 0 || stop_at_bracket {
-        // An open brace word, or a command-sub interior that reached EOF
-        // without its closing `]`, is unterminated.
-        (n, Completeness::Incomplete)
-    } else {
-        (n, Completeness::Closed)
-    }
-}
-
-/// Scan a `"…"` quoted run (opening `"` consumed). Command subs inside
-/// are scripts. `Closed` past the closing `"`, `Incomplete` at EOF
-/// (unterminated quote), `Terminal` if a nested command sub errored.
-fn scan_complete_quoted(source: &str, b: &[u8], start: usize, depth: u32) -> (usize, Completeness) {
-    let n = b.len();
-    let mut i = start;
-    let past_cap = MAX_NESTED_BRACKET_DEPTH.exceeded(depth);
-    while i < n {
-        match b[i] {
-            b'\\' => i = (i + 2).min(n),
-            b'"' => return (i + 1, Completeness::Closed),
-            b'[' if !past_cap => match scan_complete(source, b, i + 1, true, depth + 1) {
-                (_, Completeness::Terminal) => return (n, Completeness::Terminal),
-                (_, Completeness::Incomplete) => return (n, Completeness::Incomplete),
-                (end, Completeness::Closed) => i = end,
-            },
-            b'$' if b.get(i + 1) == Some(&b'{') => {
-                // `${name}` is `$` + a nesting brace word; if it never
-                // closes, the quote (and script) is incomplete.
-                let (end, closed) = scan_dollar_brace(b, i);
-                if !closed {
-                    return (n, Completeness::Incomplete);
-                }
-                i = end;
-            }
-            _ => i += 1,
-        }
-    }
-    (n, Completeness::Incomplete)
 }
 
 // Incremental-reparse primitives. A cheap single byte-scan finds the top-level
@@ -1461,23 +1188,19 @@ pub fn command_boundaries(source: &str) -> Vec<u32> {
                 command_start = false;
             }
             b'"' if newword => {
-                i = match scan_complete_quoted(source, b, i + 1, 0) {
+                i = match quoted_word_end(b, i + 1, &LexerConfig::default()) {
                     // Same leniency as the `[` arm below: a nested `[…]`
-                    // holding a weld C rejects makes the completeness
-                    // scanner report `Terminal` with its offset collapsed
-                    // to end-of-input, which would lose every later
-                    // boundary. The quote's own delimiters are fine in
+                    // holding a weld C rejects has no end here, which would
+                    // lose every later boundary. The quote's own delimiters are fine in
                     // that case, so take the close from the shared
                     // close-quote owner. Caught in tcllib's
                     // `page/util_quote.tcl` by `differential_boundaries`.
-                    (_, Completeness::Terminal) => {
+                    Err(Stop::Malformed) => {
                         crate::ranges::close_quote_offset(source, i).map_or(n, |q| q + 1)
                     }
-                    // `Closed` is past the `"`; `Incomplete` is `n`, which
-                    // is right — an unterminated quote runs to EOF, and
-                    // `scan_complete_quoted` (unlike the close-quote
-                    // owner) knows the release's `${…}` nesting rule.
-                    (end, _) => end,
+                    // An unterminated quote runs to the end.
+                    Err(Stop::Incomplete) => n,
+                    Ok(end) => end,
                 };
                 newword = false;
                 command_start = false;
@@ -1489,9 +1212,8 @@ pub fn command_boundaries(source: &str) -> Vec<u32> {
                 command_start = false;
             }
             // The `[…]` skip goes through the shared close-bracket owner
-            // rather than `scan_complete`: the completeness scanner reports
-            // `Terminal` for a weld C rejects (`{a}$b`), and its `[` arm
-            // collapses that verdict's offset to end-of-input — so a nested
+            // rather than the completeness parser, which gives no offset for a
+            // weld C rejects (`{a}$b`) — so a nested
             // `[a [b {*}$c]]` (Tcl 9.0.4's `auto.tcl` writes exactly that)
             // would swallow every later boundary in the document. Boundary
             // scanning is lenient by contract, so it wants the lenient,
@@ -1538,6 +1260,7 @@ pub fn reparse_window(source: &str, start: u32, end: u32) -> (u32, u32) {
 mod tests {
     use super::*;
     use crate::lexer::Lexer;
+    use crate::script_is_complete;
 
     /// Ground truth: does inserting a `]` at `off` make `source`
     /// bracket-balanced, per a full re-scan (rebuild the index on the
@@ -2589,16 +2312,6 @@ while {1} {
     // Unified script completeness (`script_is_complete` vs `info complete`).
 
     #[test]
-    fn stdin_chunks_end_where_the_lines_read_complete_commands() {
-        assert_eq!(
-            stdin_chunk_ends(b"set a 1\nset b {\n2}\nputs \"\xe9"),
-            [8, 19]
-        );
-        assert_eq!(stdin_chunk_ends(b"a; b\nc"), [5, 6]);
-        assert_eq!(stdin_chunk_ends(b""), Vec::<usize>::new());
-    }
-
-    #[test]
     fn script_is_complete_matches_reference_pins() {
         // Canonical `info complete` cases spanning every dimension.
         let pin: &[(&str, bool)] = &[
@@ -2632,9 +2345,9 @@ while {1} {
             ("{a}b", true),            // arg-brace close + extra chars (terminal)
             ("set x {a \\} b}", true), // `\}` is escaped, does not close
             ("set x {a \\} b", false), // ...so the word is still open at EOF
-            // skip_comment — backslash-newline continues the comment onto a
-            // line that carries content (not the documented EOF edge).
+            // skip_comment — backslash-newline continues the comment.
             ("# c\\\nputs hi", true),
+            ("# c\\\n", false),
         ];
         for &(s, want) in pin {
             assert_eq!(script_is_complete(s), want, "script_is_complete({s:?})");
@@ -2673,7 +2386,6 @@ while {1} {
         };
         let mut both_t = 0usize;
         let mut both_f = 0usize;
-        let mut disagreements = 0usize;
         let mut unexpected: Vec<String> = Vec::new();
         for (s, &complete) in cases.iter().zip(&oracle) {
             let got = script_is_complete(s);
@@ -2685,26 +2397,13 @@ while {1} {
                 }
                 continue;
             }
-            disagreements += 1;
-            // Every disagreement must be the documented comment
-            // backslash-newline-continuation-at-EOF edge: the source has
-            // a `#` comment and a backslash-newline. Anything else is a
-            // real regression.
-            let is_comment_bs_edge = s.contains('#') && s.contains("\\\n");
-            if !is_comment_bs_edge && unexpected.len() < 25 {
+            if unexpected.len() < 25 {
                 unexpected.push(format!("{s:?}: ours={got} tcl={complete}"));
             }
         }
         assert!(
             unexpected.is_empty(),
-            "script_is_complete disagreed with C Tcl 9.0.3 outside the documented \
-             comment-continuation edge: {unexpected:#?}",
-        );
-        // The documented edge must stay vanishingly rare (< 0.05%).
-        assert!(
-            disagreements * 2000 < cases.len(),
-            "too many disagreements ({disagreements}/{}) — the comment edge regressed",
-            cases.len(),
+            "script_is_complete disagreed with C Tcl 9: {unexpected:#?}",
         );
         assert!(
             both_t > 200 && both_f > 200,

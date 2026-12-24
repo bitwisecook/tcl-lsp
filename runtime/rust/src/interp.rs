@@ -1982,8 +1982,15 @@ impl Interp {
                 ns.resolve_generation(origin, name),
             )
         };
-        self.command_visible_for_surface_at(&command, &fqn, generation)
-            .then_some(command)
+        if self.command_visible_for_surface_at(&command, &fqn, generation) {
+            return Some(command);
+        }
+        // A member command of a later release (`::tcl::array::set` on 8.5)
+        // does not hide the global command of its name.
+        if origin == GLOBAL || name.starts_with(b"::") {
+            return None;
+        }
+        self.resolve_dispatchable(GLOBAL, name)
     }
 
     /// Convert `obj` to the byte view consumed by Tcl's `binary` command.
@@ -8150,7 +8157,7 @@ impl Interp {
             b"-code 0 -level 0".to_vec(),
         );
         let mut start = 0;
-        for end in tcl_lexer::stdin_chunk_ends(script) {
+        for end in tcl_lexer::stdin_chunk_ends(script, &self.lexer_config()) {
             completion = self.eval_top_level_chunk(&script[start..end]);
             start = end;
             if self.exit_pending() {
