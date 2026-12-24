@@ -1,6 +1,6 @@
 # Which base objects and selected field defaults ship with BIG-IP 21.1?
 
-- **Status:** partly answered
+- **Status:** answered on 21.1 for VE; a load on hardware needs hardware
 - **Asked by:** [name-handling plan](../../../docs/work/name-handling/plan.md#big-ip-and-irules-questions), items 118b and 119, following Q2 and Q3.
 - **Waiting on it:** The base-object reader in `rust/tcl-bigip-schema/src/base_objects/mod.rs` and the SCF fallback used by `tcl-bigip` and the report query engine.
 - **Releases wanted:** BIG-IP 21.1 only. Record the exact four-component version and build on the owner's capture. The embedded 17.1 data is the historical comparison fixture.
@@ -39,6 +39,7 @@ coverage. Keep the capture, manifest and bulk extracted tables private.
 |---|---|---|---|---|
 | 2026-12-07 | 21.1.0.1 build 0.0.26, VE, LTM/APM/ASM | Owner's ISO capture, with `rpm` and read-only `tmsh list` checks on the lab unit | The loader lists in `tmsh` name 27 shipped files (`f5base`, `cec`, `ips`, `sod`, `monitors`, `gtm`). These hold 9,512 stanzas with 9,493 distinct identities, 12 of them duplicated in `ips_base.conf`. 6,620 identities are listed on the unit, 2,865 cannot be listed without other modules, and 8 are absent. Compared with the 17.1 fixture's 9,451 identities: 9,376 in both, 117 added and 75 removed. Of 6,276 fixture field rows on retained objects, 6,250 are equal, 7 differ only in quoted whitespace, 13 changed and 6 are missing, 5 of those being fixture parse errors. `wam_base.conf` and the `bigip_base.conf` starting file are shipped but not loaded. | [Shipped base objects](../shipped-base-objects-21.1.md) |
 | 2026-12-07 | 21.1.0.1 build 0.0.26, VE, LTM/APM/ASM | One owner-approved SCF export of the running configuration: `tmsh save sys config file bnc8_scf no-passphrase`, which wrote `/var/local/scf/bnc8_scf` and `.tar`, both deleted afterwards | Of 9,493 shipped identities, 9,210 are absent from the SCF and 283 are written: 197 IPS signatures in a re-serialised form, 39 `device-id attribute`, 8 `sys provision` and others. No shipped `ltm` object is written: no profiles, rules, persistence profiles, ciphers, monitors or classification applications. Of the fixture's identities, 64 of 1,780 field-bearing and 219 of 7,671 without fields appear. On the 283 written objects, 125 shipped fields are written unchanged, 25 differ, 62 are not written, and 9 written fields are not in the shipped stanza. | [Shipped base objects: SCF export](../shipped-base-objects-21.1.md#scf-export) |
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | VE, AFM, CGNAT, FPS, iLX, AVR, PEM and GTM | Load lists, duplicated objects, the 197 IPS signatures, UCS and qkview contents, and the objects of the other modules are answered | [Base objects](../lab3-2026-12-24/README.md#base-objects) |
 
 ## What the answers mean
 
@@ -85,3 +86,5 @@ says. It should not assume that the written lexemes match the base file.
   a runtime change.
 - The case where a qkview or UCS supplies a shipped object was not tested.
 - Hardware platforms, which use `config_base.conf.hardware`.
+
+**24 December 2026:** every point above is answered for VE in [Base objects](../lab3-2026-12-24/README.md#base-objects). A load on a hardware platform is left; the hardware file differs in 5 lines.

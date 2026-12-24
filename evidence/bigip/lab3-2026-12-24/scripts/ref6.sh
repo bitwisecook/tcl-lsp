@@ -1,0 +1,5 @@
+try1(){ m=$1; shift; tmsh create saas $m profile tl228_s "$@" 2>&1 | head -2 | tr '\n' ' ' | cut -c1-200; }
+for m in ap-ai ati csd bd; do echo "$m: $(zcat /usr/share/tmsh/man/man1/saas_${m}_profile.1.gz | sed 's/\\-/-/g' | sed -n '/CREATE\/MODIFY/,/DISPLAY/p' | grep -oE '^\\& +[a-z-]+ ' | tr -d '\\&' | tr -s ' \n' ' ')"; done
+H=0123456789abcdef0123456789abcdef
+go(){ m=$1; b=$2; for i in $(seq 1 14); do r=$(try1 $m $b); [ -z "$r" ] && { echo "$m OK: $b"; tmsh delete saas $m profile tl228_s; return; }; f=$(echo "$r" | sed -n 's/.*The \(.*\) field cannot be empty.*/\1/p;s/.*required \([a-z-]*\).*/\1/p' | tr 'A-Z ' 'a-z-'); echo "  $r"; case "$f" in "") return;; *ssl-profile) o=${f%ssl-profile}; for c in ${o}ssl-profile ${o}ivs-ssl ivs-ssl ssl-profile ${o}ssl; do zcat /usr/share/tmsh/man/man1/saas_${m}_profile.1.gz | sed 's/\\-/-/g' | grep -qE "^.& +$c " && { b="$b $c serverssl"; break; }; done;; *pool) b="$b $f tl228_rp";; *path) b="$b $f /x.js";; *hostname) b="$b $f a.example.test";; *) b="$b $f $H";; esac; done; }
+go ap-ai "customer-id x1"; go ati "customer-id x1"; go csd "customer-id x1"; go bd "application-id $H"

@@ -1,0 +1,15 @@
+when RULE_INIT {
+binary scan "a\x20b" H* h; log local0. "HX1 $h"
+binary scan a\x20b H* h; log local0. "HX2 $h"
+binary scan [lindex {a\x20b} 0] H* h; log local0. "HX3 $h"
+binary scan [subst {a\x20b}] H* h; log local0. "HX4 $h"
+set s "\x0d\x0aContent-Length: 0\x0d\x0aAccept: x"; binary scan $s H* h; log local0. "HX5 [string length $s] $h"
+binary scan "\x414243z" H* h; log local0. "HX6 $h"
+binary scan "\x4z" H* h; log local0. "HX7 $h"
+binary scan "\u00411" H* h; log local0. "HX8 $h"
+binary scan "\1012" H* h; log local0. "HX9 $h"
+log local0. "HXA [regexp {^\x61b$} ab] [regexp {^\x61$} a] [regexp "^\x61b$" ab] [string match "\x61b" ab] [string match {\x61b} ab]"
+set e {"\x61b" eq "ab"}
+log local0. "HXB [expr {"\x61b" eq "ab"}] [expr {"\x61bz" eq "abz"}]"
+switch -- "ab" "\x61b" { log local0. "HXC yes" } default { log local0. "HXC no" }
+}

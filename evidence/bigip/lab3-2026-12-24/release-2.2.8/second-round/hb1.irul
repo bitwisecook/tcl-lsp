@@ -1,0 +1,5 @@
+when RULE_INIT {
+set م prefix
+set a [list $متغير]
+binary scan $a H* h; log local0. "HB1 [string length $a] $h"
+}

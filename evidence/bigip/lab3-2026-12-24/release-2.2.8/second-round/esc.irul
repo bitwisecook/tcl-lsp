@@ -1,0 +1,6 @@
+when RULE_INIT {
+log local0. "ES1 [string length "a\x20b"] [string length "a\x20z"] [string length [lindex {a\x20b} 0]]"
+foreach e {a\x20b} { log local0. "ES2 [string length $e]" }
+log local0. "ES3 [regexp {^\x61b$} ab] [catch {expr {"NaN" == "NaN"}} r] $r [catch {expr {0x7fffffff + 1}} r] $r"
+log local0. "ES4 [catch {if {"yes"} {set z 1}} r] $r [info tclversion] [info patchlevel]"
+}

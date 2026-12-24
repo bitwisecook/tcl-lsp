@@ -1,6 +1,6 @@
 # Does the rule loader accept a rule whose braced words touch (`{n}{`) and whose top-level declarations are joined with `;`?
 
-- **Status:** open
+- **Status:** answered on 21.1
 - **Asked by:** issue #3352 and pull request #3388 (chunk 14 of the 2.2.8 backlog), board item L14.3
 - **Waiting on it:** the `is_irules` branch that omits the space in `rust/tcl-lsp-core/src/minify.rs`, and the `;` that joins top-level commands there; `an_irule_gets_no_alias_variables` in `rust/tcl-lsp-core/tests/minify_tclsh_parity.rs`
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026)
@@ -85,11 +85,13 @@ Run them with [`scripts/dev/bigip-probes/bq`](../../../scripts/dev/bigip-probes/
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | TMM, `tmsh` | All six rules load and log the expected values | [Register answers](../lab3-2026-12-24/release-2.2.8/register-answers-2026-12-24.md) |
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | iControl REST | `proc p {n}{…}` is refused with `can't parse TCL script beginning with`; every other join loads | [Lab answers of 24 December](../lab3-2026-12-24/README.md) |
 
 ## What the answers mean
 
-Not answered yet.
+The minifier may write `};when` and a body straight after a braced word inside an event. It must keep the space between the argument list and the body of a top-level `proc`, or the rule cannot be loaded through REST (issue #3498).
 
 ## Still open
 
-All of it.
+Other releases.

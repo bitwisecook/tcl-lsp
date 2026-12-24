@@ -1,0 +1,6 @@
+proc bump {} { upvar 0 ::n11 m; set m 77 }
+when CLIENT_ACCEPTED {
+set ::errorCode none; catch {error boo {} {A B}}; log local0. "code=$::errorCode info=[string range $::errorInfo 0 2]"
+set ::n11 41; call bump; log local0. "n=$::n11"
+set x 4; set s {$x + 1}; log local0. "s=[expr $s]"
+}

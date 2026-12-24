@@ -1,6 +1,6 @@
 # Which remaining BIG-IP reference kinds and property sections can the 21.1 evidence confirm?
 
-- **Status:** partly answered
+- **Status:** answered on 21.1 for VE; `vcmp guest` `vlans` needs hardware
 - **Asked by:** [name-handling plan](../../../docs/work/name-handling/plan.md#big-ip-and-irules-questions), item 119, following Q2 and Q4.
 - **Waiting on it:** The historical rows in `rust/tcl-bigip-schema/src/bigip/references.rs`, `cargo xtask gen-bigip-reference-edges --check`, and the public schema, graph and document-link readers.
 - **Releases wanted:** BIG-IP 21.1 only. Identify the exact build and relevant module set for every measured case.
@@ -41,6 +41,7 @@ the reference generator and public table to the consuming item 119 work.
 |---|---|---|---|---|
 | 2026-12-07 | 21.1.0.1 build 0.0.26 (VE; LTM, APM, ASM nominal) | `tmsh load sys config merge … verify` fragments with positive, missing and wrong-kind controls; committed read-back for monitor sentinels and in-use tracking; 21.1 tmsh manual pages | Of the 421 historical rows: 49 confirmed, 10 confirmed with different targets or section path, 88 need verification, 274 historical only. LTM monitor paths are `ltm pool { monitor }`, `members { <m> { monitor } }`, `ltm node { monitor }` and `ltm default-node-monitor { rule }`; `none`, `"none"`, `/Common/none` store as `none`, `default` is a further sentinel, and neither may appear in `and`/`min` rules | [reference-edges-21.1](../reference-edges-21.1.md) |
 | 2026-12-07 | 21.1.0.1 build 0.0.26 (VE; LTM, APM, ASM nominal, plus GTM, then AFM, then PEM, then CGNAT one at a time at nominal) | verify-only fragments with positive, missing and wrong-kind controls; committed cases where verify does not check (GTM listeners, NAT next-hop pool, application service device-group, lsn-pool SNAT type) | Second pass settled 67 of the 88 open rows; totals now 91 confirmed, 27 confirmed with different targets, 21 need verification, 282 historical only, none contradicting the first pass. GTM monitor rules name GTM monitors with `none` as a sentinel (`/Common/none` refused except on pool members; `default` accepted on GTM pools and members only); prober-pool and region `pool` name GTM objects; listeners name LTM pools, snatpools and VLANs; AFM firewall/NAT policy references reject LTM policies | [reference-edges-21.1](../reference-edges-21.1.md#o9) |
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | VE, two module sets | 20 of the 21 open rows are settled, and the commit behaviour, the GTM listener, tunnels, VLAN groups and profile kinds | [Reference rows](../lab3-2026-12-24/README.md#reference-rows) |
 
 ## What the answers mean
 
@@ -111,3 +112,5 @@ and public reference tests.
 - Commit-time behaviour of the names accepted unchecked at verify (cipher group `exclude`/`require`, monitor
   `pool`).
 - Releases other than 21.1 are out of scope.
+
+**24 December 2026:** answered in [Reference rows](../lab3-2026-12-24/README.md#reference-rows), except `vcmp guest` `vlans`, which needs vCMP hardware.

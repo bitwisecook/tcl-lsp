@@ -1,0 +1,4 @@
+when RULE_INIT {
+log local0. "NA5"
+# م comment
+}

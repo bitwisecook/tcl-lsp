@@ -1,0 +1,5 @@
+when RULE_INIT {
+log local0. "PFX1|[catch {expr {~ 1 contains "2"}} r1] $r1 | [catch {expr {(~ 1) contains "2"}} r2] $r2 | [catch {expr {~ (1 contains "2")}} r3] $r3"
+log local0. "PFX2|[catch {expr {- 1 starts_with "-"}} r1] $r1 | [catch {expr {(- 1) starts_with "-"}} r2] $r2 | [catch {expr {- (1 starts_with "-")}} r3] $r3"
+log local0. "PFX3|[catch {expr {+ "abc" contains "a"}} r1] $r1 | [catch {expr {- "abc" contains "a"}} r2] $r2 | [catch {expr {+ ("abc" contains "a")}} r3] $r3"
+}

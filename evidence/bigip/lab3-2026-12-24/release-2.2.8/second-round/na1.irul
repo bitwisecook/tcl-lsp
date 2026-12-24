@@ -1,0 +1,3 @@
+when RULE_INIT {
+log local0. "NA1 é"
+}

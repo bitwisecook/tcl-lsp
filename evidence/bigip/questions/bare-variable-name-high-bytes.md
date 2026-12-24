@@ -1,6 +1,6 @@
 # Does a bare `$name` in TMM and scriptd read a non-ASCII prefix as a variable name?
 
-- **Status:** open
+- **Status:** answered on 21.1
 - **Asked by:** issue #2667 (Tcl 8.4 bare variable names) and audit finding C23
 - **Waiting on it:** the F5 lexer grammar's `var_syntax` axis (`rust/tcl-dialect/src/model/family.rs`, `GRAMMAR_F5_TCL`), which stays at the Tcl 8.5+ ASCII rule until this is answered
 - **Releases wanted:** 21.x
@@ -32,3 +32,9 @@ Run the cases with [`scripts/dev/bigip-probes/bq`](../../../scripts/dev/bigip-pr
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | scriptd (`cli script`) | As 8.4.20: `$متغير` reads `م`, `$é` stays text, `$م*3` is 6 | [Lab answers of 24 December](../lab3-2026-12-24/README.md) |
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | TMM | Not reachable: the loader refuses the character | [Lab answers of 24 December](../lab3-2026-12-24/README.md) · [irule-source-utf8-21.1](../irule-source-utf8-21.1.md) |
+
+## What the answers mean
+
+scriptd scans a name as Tcl 8.4 does, by the low byte of each character. An iRule cannot hold such a name.

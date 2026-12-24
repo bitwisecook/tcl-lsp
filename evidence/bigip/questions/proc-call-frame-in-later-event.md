@@ -1,6 +1,6 @@
 # Can a proc run by `call` in a later event read a variable set in an earlier event through `upvar 1` or `uplevel 1`?
 
-- **Status:** open
+- **Status:** answered on 21.1
 - **Asked by:** issue #3393 and pull request #3432 (chunk 14 of the 2.2.8 backlog), board items L14.1 and L14.2; follows [proc-upvar-frame](proc-upvar-frame.md)
 - **Waiting on it:** `a_procedure_run_by_call_reads_its_callers_locals` in `rust/tcl-cli/tests/script_reads_cli_opt.rs` (pull request #3432); `connection_scope.rs` and `command_binding.rs` in `rust/tcl-compiler/src`
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026)
@@ -58,11 +58,12 @@ Run it with [`scripts/dev/bigip-probes/bq`](../../../scripts/dev/bigip-probes/bq
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | TMM traffic | All labels as expected: a proc run by `call` reaches the variables of the calling event, in a later event too | [Register answers](../lab3-2026-12-24/release-2.2.8/register-answers-2026-12-24.md) |
 
 ## What the answers mean
 
-Not answered yet.
+A variable that a called proc reads or writes through `upvar 1` is in use across events, so its assignment must stay (issue #3393).
 
 ## Still open
 
-All of it.
+Other releases.

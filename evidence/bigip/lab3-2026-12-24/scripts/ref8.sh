@@ -1,0 +1,5 @@
+H=0123456789abcdef0123456789abcdef; T(){ m=$1; shift; tmsh create saas $m profile tl228_s "$@" 2>&1 | head -2 | tr '\n' ' ' | cut -c1-200; }
+tmsh list ltm pool tl228_rp >/dev/null 2>&1 || tmsh create ltm pool tl228_rp
+P(){ m=$1; f=$2; shift 2; for n in tl228_rp tl228_nosuch tl228_rmon; do r=$(T $m "$@" $f $n); if [ -z "$r" ]; then s=$(tmsh list saas $m profile tl228_s $f | grep $f | tr -s ' '); d=""; [ $n = tl228_rp ] && d=" | del pool: $(tmsh delete ltm pool tl228_rp 2>&1 | cut -c1-160)"; r="ok$s$d"; tmsh list ltm pool tl228_rp >/dev/null 2>&1 || tmsh create ltm pool tl228_rp; fi; echo "$m $f $n -> $r"; tmsh delete saas $m profile tl228_s 2>/dev/null; done; }
+AT="customer-id x1 api-svc-ivs-ssl serverssl api-svc-js-path /x.js api-svc-telemetry-path /t bas-ivs-ssl serverssl bas-telemetry-path /b bas-domain-pool tl228_rp"; P ati api-svc-domain-pool $AT; P ati proxy-pool $AT api-svc-domain-pool tl228_rp
+zcat /usr/share/tmsh/man/man1/saas_bd_profile.1.gz | sed 's/\\-/-/g' | grep -A14 -m1 'protected-endpoints' 

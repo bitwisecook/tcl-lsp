@@ -1,6 +1,6 @@
 # Does TMM accept unique prefixes of built-in option words (`switch -g`, `lsearch -e`) and of `clock` and `string` subcommands?
 
-- **Status:** open
+- **Status:** answered on 21.1
 - **Asked by:** issue #3324 and pull request #3388 (chunk 14 of the 2.2.8 backlog), board item L14.4; follows [BIGIP-NAME-016](bigip-name-016.md)
 - **Waiting on it:** `min_abbrev` and `prefix_matching` in the specs of `rust/tcl-registry` as `tcl minify` reads them for iRules; `clock_subcommand_abbreviated_in_irules_dialect` in `rust/tcl-lsp-core/tests/minify_residual.rs`
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026)
@@ -84,11 +84,12 @@ Run it with [`scripts/dev/bigip-probes/bq`](../../../scripts/dev/bigip-probes/bq
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | TMM, `tmsh` | A shortened `lsearch` option is refused at load (`invalid switch: "-e"`). The other 18 labels give return code 0 and the expected value | [Register answers](../lab3-2026-12-24/release-2.2.8/register-answers-2026-12-24.md) |
 
 ## What the answers mean
 
-Not answered yet.
+An `lsearch` option must stay whole in an iRule (issue #3490). The other tested prefixes may be written.
 
 ## Still open
 
-All of it.
+Other releases, and option words that were not tested.

@@ -1,6 +1,6 @@
 # Do `~`, unary `-` and unary `+` bind tighter than an iRules word comparison, as `!` and `not` do?
 
-- **Status:** open
+- **Status:** answered on 21.1
 - **Asked by:** issue #2165 (group 15 audit, branch `claude/group15-2165`); follows [expr-prefix-operator-grouping](expr-prefix-operator-grouping.md), which measured `!` and `not` only
 - **Waiting on it:** `_tight_prefix_symbols` in `rust/tcl-irule-test/tcl/expr_ops.tcl`; `prefix_negation_binds_tighter_than_a_custom_comparison` in `rust/tcl-irule-test/src/live.rs`; `UNARY_BP` in `rust/tcl-syntax/src/expr/parser.rs`
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026)
@@ -50,11 +50,12 @@ every TMM at load, so no virtual server is needed. Record the `/var/log/ltm` lin
 
 | Date | Release | Context | Result | Evidence |
 |---|---|---|---|---|
+| 2026-12-24 | 21.1.0.4 build 0.0.3 | TMM `RULE_INIT` | `~`, unary `-` and unary `+` bind tighter than `contains` and `starts_with` | [Lab answers of 24 December](../lab3-2026-12-24/README.md) |
 
 ## What the answers mean
 
-Not answered yet.
+They group as `!` and `not` do, and as the compiler reads them. The iRule test harness groups them loosely (issue #3499).
 
 ## Still open
 
-All of it.
+Other releases.
