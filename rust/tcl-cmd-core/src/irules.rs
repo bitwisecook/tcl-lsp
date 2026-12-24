@@ -127,8 +127,7 @@ pub fn call(command: &str, words: &[&str]) -> Answer<Output> {
 /// `b64encode`: the bytes as base64, padded, on one line.
 #[must_use]
 pub fn b64encode(bytes: &[u8]) -> String {
-    let encoded = crate::binary::base64_encode(bytes, 0, b"");
-    String::from_utf8(encoded).unwrap_or_default()
+    crate::binary::base64_encode(bytes, 0, "")
 }
 
 /// `b64decode`: the bytes a canonical base64 text spells — its length a
@@ -142,7 +141,7 @@ pub fn b64encode(bytes: &[u8]) -> String {
 /// [`Unmodelled`] for a text that is not canonical base64.
 pub fn b64decode(text: &[u8]) -> Answer<Vec<u8>> {
     let decoded = crate::binary::base64_decode(text, true).map_err(|_| UNMODELLED)?;
-    if crate::binary::base64_encode(&decoded, 0, b"") == text {
+    if b64encode(&decoded).as_bytes() == text {
         Ok(decoded)
     } else {
         Err(UNMODELLED)

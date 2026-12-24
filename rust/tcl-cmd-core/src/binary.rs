@@ -20,31 +20,33 @@
 //! uuencode) and the `format` pack grammar, shared by both runtimes' `binary`
 //! adapters.
 //!
-//! These are deliberately **value-model-free**: the two runtimes carry binary
-//! data differently (the WASM runtime as the object's raw bytes; the bytecode
-//! VM as a byte-array string, one `U+00xx` scalar per byte), so each adapter
-//! converts its value to/from `&[u8]`/`Vec<u8>` in its own convention and the
-//! codec in between is identical. Decoders report the offending byte + position
-//! ([`DecodeError`]); the adapter renders the Tcl message and sets the
-//! `TCL BINARY DECODE` error code, which differs by codec.
+//! The two runtimes carry binary data differently (the standalone runtime as
+//! the object's raw bytes; the bytecode VM as a byte-array string, one
+//! `U+00xx` scalar per byte), so each adapter says which values hold bytes and
+//! makes a byte array of a result, and everything in between is shared.
 
+use std::borrow::Cow;
+use std::rc::Rc;
+
+use tcl_dialect::{ByteStringEncoding, TclVersion};
 use tcl_syntax::list::split_list;
 use tcl_syntax::number::Number;
 use tcl_syntax::number::reads::NumberRead;
-use tcl_syntax::value::ValueError;
+use tcl_syntax::value::{ValueError, ValueOps};
 
+use crate::encoding::text_bytes;
 use crate::error::CmdError;
+use crate::index;
 use crate::prefix::OptionTable;
+use crate::string::utf8_char_at;
 
-/// A decode failure: the offending input byte and its position. The adapter
-/// turns this into the codec-specific Tcl message (`invalid hexadecimal digit`
-/// / `invalid base64 character`) plus the `TCL BINARY DECODE INVALID` code.
+/// Why a decoder refused its text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DecodeError {
-    /// The offending byte.
-    pub byte: u8,
-    /// Its zero-based position in the input.
-    pub pos: usize,
+pub enum DecodeError {
+    /// The character at this byte of the text is out of place.
+    Invalid(usize),
+    /// A uuencoded line ends before its count of bytes.
+    Short,
 }
 
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -82,222 +84,374 @@ const ENCODE_OPTIONS: OptionTable<'static> =
     OptionTable::exact_only("option", &["-maxlen", "-wrapchar"]);
 const DECODE_OPTIONS: OptionTable<'static> = OptionTable::exact_only("option", &["-strict"]);
 
-/// Check the words of `binary encode base64|uuencode ?-maxlen len? ?-wrapchar
-/// char? data` before any value is read.
+/// Read the words of `binary encode base64|uuencode ?-maxlen len? ?-wrapchar
+/// char? data` or `binary encode hex data`, and encode the data.
+///
+/// `held` gives the bytes of a value that is a byte array; any other value is
+/// read as text.
 ///
 /// # Errors
-/// The argument-count error, or the first word that is no option.
-pub fn check_encode_words<T: AsRef<[u8]>>(format: &str, words: &[T]) -> Result<(), CmdError> {
-    if words.len() % 2 == 0 {
+/// The argument-count error, a word that is no option, an option value the
+/// format refuses, or data that holds a character past U+00FF in Tcl 9.
+pub fn encode<O: ValueOps>(
+    ops: &mut O,
+    format: &str,
+    words: &[O::Value],
+    held: impl Fn(&O::Value) -> Option<Vec<u8>>,
+    release: TclVersion,
+) -> Result<String, CmdError> {
+    let Some((data, options)) = words
+        .split_last()
+        .filter(|(_, options)| options.len() % 2 == 0 && (format != "hex" || options.is_empty()))
+    else {
+        let options = if format == "hex" {
+            ""
+        } else {
+            "?-maxlen len? ?-wrapchar char? "
+        };
         return Err(CmdError::wrong_args(&format!(
-            "binary encode {format} ?-maxlen len? ?-wrapchar char? data"
+            "binary encode {format} {options}data"
         )));
+    };
+    let uu = format == "uuencode";
+    let mut maxlen = if uu { 61 } else { 0 };
+    let mut wrap = Rc::from("\n");
+    for pair in options.chunks_exact(2) {
+        let option = ops.as_str(&pair[0]);
+        if ENCODE_OPTIONS.index_of_cmd(option.as_bytes())? == 0 {
+            maxlen = if uu || release < TclVersion::V9_0 {
+                i64::from(index::read_c_int(ops, &pair[1], release)?)
+            } else {
+                ops.as_int(&pair[1])?
+            };
+            if if uu {
+                !(5..=85).contains(&maxlen)
+            } else {
+                maxlen < 0
+            } {
+                return Err(CmdError::with_error_code(
+                    "line length out of range",
+                    "TCL BINARY ENCODE LINE_LENGTH",
+                ));
+            }
+        } else {
+            wrap = ops.as_str(&pair[1]);
+            if uu && !uu_accepts_wrap(&wrap, release) {
+                return Err(CmdError::with_error_code(
+                    "invalid wrapchar; will defeat decoding",
+                    "TCL BINARY ENCODE WRAPCHAR",
+                ));
+            }
+        }
     }
-    for option in words[..words.len() - 1].iter().step_by(2) {
-        ENCODE_OPTIONS.index_of_cmd(option.as_ref())?;
-    }
-    Ok(())
+    let data = match held(data) {
+        Some(bytes) => bytes,
+        None => {
+            // 9.0's uuencoder still reads `Tcl_GetByteArrayFromObj`.
+            let policy = if uu && release == TclVersion::V9_0 {
+                ByteStringEncoding::LegacyTruncate
+            } else {
+                release.byte_string_encoding()
+            };
+            text_bytes(&ops.as_str(data), policy)?
+        }
+    };
+    let maxlen = usize::try_from(maxlen).unwrap_or(usize::MAX);
+    Ok(match format {
+        "hex" => hex_encode(&data),
+        "base64" => base64_encode(&data, maxlen, &wrap),
+        _ => uu_encode(&data, maxlen, &wrap),
+    })
 }
 
-/// Read the words of `binary decode hex|base64|uuencode ?-strict? data`:
-/// whether `-strict` is there.
-///
-/// # Errors
-/// The argument-count error, or a first word that is not the option.
-pub fn decode_strict<T: AsRef<[u8]>>(format: &str, words: &[T]) -> Result<bool, CmdError> {
-    match words {
-        [_] => Ok(false),
-        [option, _] => DECODE_OPTIONS.index_of_cmd(option.as_ref()).map(|_| true),
-        _ => Err(CmdError::wrong_args(&format!(
-            "binary decode {format} ?options? data"
-        ))),
-    }
+/// Whether `binary encode uuencode` takes `wrap`: white space up to a first
+/// newline, which 9.0 alone requires to be the last character.
+fn uu_accepts_wrap(wrap: &str, release: TclVersion) -> bool {
+    let (space, rest) = wrap.split_once('\n').unwrap_or((wrap, ""));
+    space
+        .bytes()
+        .all(|c| matches!(c, b'\t' | 0x0b | 0x0c | b'\r'))
+        && (rest.is_empty() || release != TclVersion::V9_0)
 }
 
 /// `binary encode hex` — each byte as two lowercase hex digits.
 #[must_use]
-pub fn hex_encode(data: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(data.len() * 2);
-    for &b in data {
-        out.push(hex_digit(b >> 4));
-        out.push(hex_digit(b & 0xf));
-    }
-    out
+pub fn hex_encode(data: &[u8]) -> String {
+    data.iter()
+        .flat_map(|&b| [hex_digit(b >> 4), hex_digit(b & 0xf)])
+        .map(char::from)
+        .collect()
 }
 
 /// `binary encode base64` — RFC 4648 with `=` padding; `maxlen > 0` wraps each
 /// line at `maxlen` output characters with `wrap`.
 #[must_use]
-pub fn base64_encode(data: &[u8], maxlen: usize, wrap: &[u8]) -> Vec<u8> {
-    let mut out = Vec::new();
+pub fn base64_encode(data: &[u8], maxlen: usize, wrap: &str) -> String {
+    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
     let mut line = 0usize;
-    let mut emit = |out: &mut Vec<u8>, c: u8| {
-        if maxlen > 0 && line >= maxlen {
-            out.extend_from_slice(wrap);
-            line = 0;
-        }
-        out.push(c);
-        line += 1;
-    };
     for chunk in data.chunks(3) {
-        let b0 = u32::from(chunk[0]);
-        let b1 = u32::from(*chunk.get(1).unwrap_or(&0));
-        let b2 = u32::from(*chunk.get(2).unwrap_or(&0));
-        let n = (b0 << 16) | (b1 << 8) | b2;
-        emit(&mut out, B64[(n >> 18) as usize & 63]);
-        emit(&mut out, B64[(n >> 12) as usize & 63]);
-        emit(
-            &mut out,
-            if chunk.len() > 1 {
-                B64[(n >> 6) as usize & 63]
+        for at in 0..4 {
+            if maxlen > 0 && line >= maxlen {
+                out.push_str(wrap);
+                line = 0;
+            }
+            line += 1;
+            out.push(if at > chunk.len() {
+                '='
             } else {
-                b'='
-            },
-        );
-        emit(
-            &mut out,
-            if chunk.len() > 2 {
-                B64[n as usize & 63]
-            } else {
-                b'='
-            },
-        );
+                char::from(B64[usize::from(sextet(chunk, at))])
+            });
+        }
     }
     out
 }
 
-/// `binary encode uuencode` — each line is a length byte (`count + 0x20`) then
-/// groups of 4 chars per 3 data bytes (`value + 0x20`, `` ` `` for 0). `maxlen`
-/// caps data bytes per line (default 45).
+/// The `at`th six-bit group of up to three bytes, zero past their end.
+fn sextet(chunk: &[u8], at: usize) -> u8 {
+    let byte = |at: usize| chunk.get(at).copied().unwrap_or(0);
+    match at {
+        0 => byte(0) >> 2,
+        1 => (byte(0) & 0x03) << 4 | byte(1) >> 4,
+        2 => (byte(1) & 0x0F) << 2 | byte(2) >> 6,
+        _ => byte(2) & 0x3F,
+    }
+}
+
+/// `binary encode uuencode` — each line is a digit for its count of data
+/// bytes, then a digit for every six bits, `` ` `` standing for 0. `maxlen` is
+/// the longest line, from 5 to 85.
 #[must_use]
-#[allow(clippy::cast_possible_truncation)] // 6-bit groups / line counts fit a byte by construction
-pub fn uu_encode(data: &[u8], maxlen: usize, wrap: &[u8]) -> Vec<u8> {
-    let per_line = if maxlen >= 5 {
-        (maxlen - 1) / 4 * 3
-    } else {
-        45
-    };
-    let mut out = Vec::new();
-    let uc = |v: u8| -> u8 { if v == 0 { b'`' } else { 0x20 + v } };
-    for line in data.chunks(per_line.max(1)) {
-        out.push(uc(line.len() as u8));
+pub fn uu_encode(data: &[u8], maxlen: usize, wrap: &str) -> String {
+    let digit = |v: u8| char::from(if v == 0 { b'`' } else { 0x20 + v });
+    let mut out = String::new();
+    for line in data.chunks((maxlen - 1) / 4 * 3) {
+        out.push(digit(u8::try_from(line.len()).unwrap_or(u8::MAX)));
         for chunk in line.chunks(3) {
-            let b0 = u32::from(chunk[0]);
-            let b1 = u32::from(*chunk.get(1).unwrap_or(&0));
-            let b2 = u32::from(*chunk.get(2).unwrap_or(&0));
-            let n = (b0 << 16) | (b1 << 8) | b2;
-            out.push(uc((n >> 18) as u8 & 63));
-            out.push(uc((n >> 12) as u8 & 63));
-            out.push(uc((n >> 6) as u8 & 63));
-            out.push(uc(n as u8 & 63));
+            out.extend((0..=chunk.len()).map(|at| digit(sextet(chunk, at))));
         }
-        out.extend_from_slice(wrap);
+        out.push_str(wrap);
     }
     out
 }
 
 // decode
 
-/// `binary decode hex` — pairs of hex digits to bytes; ASCII whitespace is
-/// skipped, any other non-hex byte is a [`DecodeError`].
-pub fn hex_decode(s: &[u8]) -> Result<Vec<u8>, DecodeError> {
+/// Read the words of `binary decode hex|base64|uuencode ?-strict? data` and
+/// decode the data. `held` is as for [`encode`]; Tcl 8.6 reads the UTF-8 text
+/// of any value that is not a byte array alone, and Tcl 9 only where the
+/// text has characters past U+00FF.
+///
+/// # Errors
+/// The argument-count error, a first word that is not the option, or a
+/// character the format refuses.
+pub fn decode<O: ValueOps>(
+    ops: &mut O,
+    format: &str,
+    words: &[O::Value],
+    held: impl Fn(&O::Value) -> Option<Vec<u8>>,
+    release: TclVersion,
+) -> Result<Vec<u8>, CmdError> {
+    let (data, strict) = match words {
+        [data] => (data, false),
+        [option, data] => {
+            DECODE_OPTIONS.index_of_cmd(ops.as_str(option).as_bytes())?;
+            (data, true)
+        }
+        _ => {
+            return Err(CmdError::wrong_args(&format!(
+                "binary decode {format} ?options? data"
+            )));
+        }
+    };
+    let (input, bytes) = if let Some(bytes) = held(data) {
+        (bytes, true)
+    } else {
+        let text = ops.as_str(data);
+        match text_bytes(&text, ByteStringEncoding::CheckedLatin1) {
+            Ok(bytes) if release >= TclVersion::V9_0 => (bytes, true),
+            _ => (text.as_bytes().to_vec(), false),
+        }
+    };
+    let (decoded, what) = match format {
+        "hex" => (hex_decode(&input, strict), "hexadecimal digit"),
+        "base64" => (base64_decode(&input, strict), "base64 character"),
+        _ => (uu_decode(&input, strict), "uuencode character"),
+    };
+    decoded.map_err(|error| match error {
+        DecodeError::Short => {
+            CmdError::with_error_code("short uuencode data", "TCL BINARY DECODE SHORT")
+        }
+        DecodeError::Invalid(at) => {
+            let character = if bytes {
+                Some(char::from(input[at]))
+            } else {
+                utf8_char_at(&input, at).map(|(c, _)| c)
+            }
+            .unwrap_or_default();
+            let point = if release >= TclVersion::V9_0 {
+                format!(" (U+{:06X})", u32::from(character))
+            } else {
+                String::new()
+            };
+            CmdError::with_error_code(
+                format!("invalid {what} \"{character}\"{point} at position {at}"),
+                "TCL BINARY DECODE INVALID",
+            )
+        }
+    })
+}
+
+/// `TclIsSpaceProc`.
+const fn is_space(c: u8) -> bool {
+    matches!(c, b' ' | b'\t'..=b'\r')
+}
+
+/// `binary decode hex` — pairs of hex digits to bytes, an odd last digit
+/// dropped. White space is skipped unless `strict`.
+///
+/// # Errors
+/// Any other character.
+pub fn hex_decode(s: &[u8], strict: bool) -> Result<Vec<u8>, DecodeError> {
     let mut out = Vec::with_capacity(s.len() / 2);
-    let mut hi: Option<u8> = None;
-    for (pos, &c) in s.iter().enumerate() {
-        let v = match hex_nib(c) {
-            Some(v) => v,
-            None if c.is_ascii_whitespace() => continue,
-            None => return Err(DecodeError { byte: c, pos }),
+    let mut high = None;
+    for (at, &c) in s.iter().enumerate() {
+        let digit = match hex_nib(c) {
+            Some(digit) => digit,
+            None if !strict && is_space(c) => continue,
+            None => return Err(DecodeError::Invalid(at)),
         };
-        match hi.take() {
-            None => hi = Some(v),
-            Some(h) => out.push((h << 4) | v),
+        match high.take() {
+            None => high = Some(digit),
+            Some(high) => out.push(high << 4 | digit),
         }
     }
     Ok(out)
 }
 
-/// `binary decode base64` — `strict` rejects whitespace other than CR/LF, any
-/// character after padding, and any non-base64 byte; non-strict skips them.
-#[allow(clippy::cast_possible_truncation)] // each `>> k` extracts one byte of the 24-bit group
+/// `binary decode base64` (`BinaryDecode64`): blocks of four digits to three
+/// bytes, the end of the text standing for up to two `=`. Any character that
+/// is no digit is skipped, as is anything after an `=`, unless `strict`.
+///
+/// # Errors
+/// Under `strict`, any character that is out of place, or a last block of one
+/// digit.
 pub fn base64_decode(s: &[u8], strict: bool) -> Result<Vec<u8>, DecodeError> {
-    let mut out = Vec::new();
-    let mut quad = [0u8; 4];
-    let mut q = 0usize;
-    let mut pads = 0usize;
-    for (pos, &c) in s.iter().enumerate() {
-        if c == b'=' {
-            pads += 1;
-            quad[q] = 0;
-            q += 1;
-        } else if let Some(v) = b64_val(c) {
-            if pads > 0 && strict {
-                return Err(DecodeError { byte: c, pos });
+    let mut out = Vec::with_capacity(s.len().div_ceil(4) * 3);
+    let mut at = 0;
+    // How many of the bytes written stand for padding.
+    let mut cut = 0;
+    while at < s.len() {
+        let mut value = 0_u32;
+        let mut digits = 0;
+        while digits < 4 {
+            let c = match s.get(at) {
+                Some(&c) => {
+                    at += 1;
+                    c
+                }
+                None if digits > 1 => b'=',
+                None if strict => return Err(DecodeError::Invalid(at - 1)),
+                None => {
+                    cut += 3;
+                    break;
+                }
+            };
+            let digit = match b64_val(c) {
+                _ if cut > 0 && !(c == b'=' && digits > 1) => None,
+                None if c == b'=' && (!strict || digits > 1) => {
+                    cut += usize::from(digits > 0);
+                    Some(0)
+                }
+                digit => digit,
+            };
+            match digit {
+                Some(digit) => {
+                    value = value << 6 | u32::from(digit);
+                    digits += 1;
+                }
+                None if strict => return Err(DecodeError::Invalid(at - 1)),
+                None => {}
             }
-            quad[q] = v;
-            q += 1;
-        } else if c.is_ascii_whitespace() {
-            if strict && c != b'\n' && c != b'\r' {
-                return Err(DecodeError { byte: c, pos });
-            }
-            continue;
-        } else if strict {
-            return Err(DecodeError { byte: c, pos });
-        } else {
-            continue;
         }
-        if q == 4 {
-            let n = (u32::from(quad[0]) << 18)
-                | (u32::from(quad[1]) << 12)
-                | (u32::from(quad[2]) << 6)
-                | u32::from(quad[3]);
-            out.push((n >> 16) as u8);
-            if pads < 2 {
-                out.push((n >> 8) as u8);
-            }
-            if pads < 1 {
-                out.push(n as u8);
-            }
-            q = 0;
-            pads = 0;
+        let [_, block @ ..] = value.to_be_bytes();
+        out.extend_from_slice(&block);
+        if strict && cut > 0 && at < s.len() {
+            return Err(DecodeError::Invalid(at - 1));
         }
     }
+    out.truncate(out.len().saturating_sub(cut));
     Ok(out)
 }
 
-/// `binary decode uuencode` — each line's leading length byte gives the data
-/// byte count; groups of 4 chars decode to 3 bytes. Lenient (no error).
-#[must_use]
-#[allow(clippy::cast_possible_truncation)] // each `>> k` extracts one byte of the 24-bit group
-pub fn uu_decode(s: &[u8]) -> Vec<u8> {
-    let dc = |c: u8| -> u8 { c.wrapping_sub(0x20) & 63 };
-    let mut out = Vec::new();
-    for line in s.split(|&c| c == b'\n') {
-        let line: &[u8] = line.strip_suffix(b"\r").unwrap_or(line);
-        if line.is_empty() {
-            continue;
-        }
-        let count = dc(line[0]) as usize;
-        let body = &line[1..];
-        let mut produced = 0usize;
-        for chunk in body.chunks(4) {
-            if produced >= count {
-                break;
+/// `binary decode uuencode` (`BinaryDecodeUu`): each line's first character
+/// gives its count of bytes, which groups of four characters supply three at
+/// a time. White space between lines is skipped, and so is anything in a
+/// group that is no digit, unless `strict`.
+///
+/// # Errors
+/// A character that is out of place, or under `strict` a line that ends
+/// before its count of bytes.
+pub fn uu_decode(s: &[u8], strict: bool) -> Result<Vec<u8>, DecodeError> {
+    let digit = |c: u8| matches!(c, 0x20..=0x60);
+    let mut out = Vec::with_capacity(s.len().div_ceil(4) * 3);
+    let mut at = 0;
+    let mut line: Option<usize> = None;
+    while at < s.len() {
+        let mut left = if let Some(left) = line {
+            left
+        } else {
+            let c = s[at];
+            at += 1;
+            if !digit(c) {
+                if strict || !is_space(c) {
+                    return Err(DecodeError::Invalid(at - 1));
+                }
+                continue;
             }
-            let v: Vec<u8> = chunk.iter().map(|&c| dc(c)).collect();
-            let n = (u32::from(v[0]) << 18)
-                | (u32::from(*v.get(1).unwrap_or(&0)) << 12)
-                | (u32::from(*v.get(2).unwrap_or(&0)) << 6)
-                | u32::from(*v.get(3).unwrap_or(&0));
-            for shift in [16, 8, 0] {
-                if produced < count {
-                    out.push((n >> shift) as u8);
-                    produced += 1;
+            usize::from((c - 0x20) & 0x3F)
+        };
+        // `BinaryDecodeUu` takes the text to end in NULs, which it subtracts
+        // the space from like any digit.
+        let mut group = [0x20_u8; 4];
+        let mut filled = 0;
+        while filled < 4 && at < s.len() {
+            let c = s[at];
+            at += 1;
+            // A character that is no digit still counts at the end of the text.
+            group[filled] = c.wrapping_sub(0x20) & 0x3F;
+            if digit(c) {
+                filled += 1;
+            } else if strict && !is_space(c) {
+                return Err(DecodeError::Invalid(at - 1));
+            } else if strict && c == b'\n' {
+                return Err(DecodeError::Short);
+            }
+        }
+        let bytes = [
+            group[0] << 2 | group[1] >> 4,
+            group[1] << 4 | group[2] >> 2,
+            group[2] << 6 | group[3],
+        ];
+        let taken = left.min(3);
+        out.extend_from_slice(&bytes[..taken]);
+        left -= taken;
+        line = Some(left);
+        if left == 0 && at < s.len() {
+            line = None;
+            while at < s.len() && !digit(s[at]) {
+                at += 1;
+                if s[at - 1] == b'\n' {
+                    break;
+                } else if strict || !is_space(s[at - 1]) {
+                    return Err(DecodeError::Invalid(at - 1));
                 }
             }
         }
     }
-    out
+    if strict && line.is_some_and(|left| left > 0) {
+        return Err(DecodeError::Short);
+    }
+    Ok(out)
 }
 
 // format (the pack grammar)
@@ -505,7 +659,7 @@ fn next_field(fmt: &[u8], i: &mut usize) -> Option<Result<Field, CmdError>> {
 
 /// C's first pass over a `binary format`: every field and argument count is
 /// checked before a value is read.
-fn check_format(fmt: &[u8], args: &[&[u8]]) -> Result<(), CmdError> {
+fn check_format(fmt: &[u8], args: &[FormatArg<'_>]) -> Result<(), CmdError> {
     let mut ai = 0usize;
     let mut i = 0usize;
     while let Some(field) = next_field(fmt, &mut i) {
@@ -521,9 +675,9 @@ fn check_format(fmt: &[u8], args: &[&[u8]]) -> Result<(), CmdError> {
                 next_arg(args, &mut ai)?;
             }
             _ => {
-                let arg = next_arg(args, &mut ai)?;
+                let arg = next_arg(args, &mut ai)?.text();
                 if !matches!(count, Count::None) {
-                    field_count(&count, split_field(arg)?.len())?;
+                    field_count(&count, split_field(&arg)?.len())?;
                 }
             }
         }
@@ -624,10 +778,10 @@ fn float_bytes(v: f64, size: usize, end: End) -> Vec<u8> {
 /// each byte MSB→LSB; `b` fills LSB→MSB. The consumed digits must all be `0`/`1`
 /// (C errors `expected binary string but got "…" instead`); missing trailing
 /// digits (when `n` exceeds the string) are zero-padded, not an error.
-fn pack_bits(s: &[u8], n: usize, high_first: bool) -> Result<Vec<u8>, CmdError> {
+fn pack_bits(s: &str, n: usize, high_first: bool) -> Result<Vec<u8>, CmdError> {
     let mut out = vec![0u8; n.div_ceil(8)];
     for k in 0..n.min(s.len()) {
-        match s[k] {
+        match s.as_bytes()[k] {
             b'0' => {}
             b'1' => {
                 out[k / 8] |= if high_first {
@@ -645,10 +799,10 @@ fn pack_bits(s: &[u8], n: usize, high_first: bool) -> Result<Vec<u8>, CmdError> 
 /// Pack `n` hex digits of `s` into ceil(n/2) bytes. `high_first` (`H`) places
 /// the first digit in the high nibble; `h` in the low nibble. The consumed
 /// digits must all be hex (else C's `expected hexadecimal string but got "…"`).
-fn pack_hex(s: &[u8], n: usize, high_first: bool) -> Result<Vec<u8>, CmdError> {
+fn pack_hex(s: &str, n: usize, high_first: bool) -> Result<Vec<u8>, CmdError> {
     let mut out = vec![0u8; n.div_ceil(2)];
     for k in 0..n.min(s.len()) {
-        let Some(nib) = hex_nib(s[k]) else {
+        let Some(nib) = hex_nib(s.as_bytes()[k]) else {
             return Err(expected_string("hexadecimal", s));
         };
         let high = (k % 2 == 0) == high_first;
@@ -690,21 +844,62 @@ fn int_field_value(e: &str) -> Result<i64, CmdError> {
 
 /// C's `expected <kind> string but got "<arg>" instead` for an invalid `b`/`B`/
 /// `h`/`H` `binary format` field value.
-fn expected_string(kind: &str, arg: &[u8]) -> CmdError {
-    CmdError::new(format!(
-        "expected {kind} string but got \"{}\" instead",
-        String::from_utf8_lossy(arg)
-    ))
+fn expected_string(kind: &str, arg: &str) -> CmdError {
+    CmdError::new(format!("expected {kind} string but got \"{arg}\" instead"))
 }
 
-/// Take the next argument (each `args` element is one argument's byte rep),
-/// erroring when the format string demands more than were supplied.
-fn next_arg<'a>(args: &[&'a [u8]], ai: &mut usize) -> Result<&'a [u8], CmdError> {
-    let a = args.get(*ai).copied().ok_or_else(|| {
+/// An argument of `binary format`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FormatArg<'a> {
+    /// A byte array's bytes.
+    Bytes(&'a [u8]),
+    /// Any other value's text.
+    Text(&'a str),
+}
+
+impl<'a> FormatArg<'a> {
+    /// The bytes a string field packs: every release keeps the low byte of
+    /// each character (`TclNarrowToBytes`).
+    fn narrow(self) -> Cow<'a, [u8]> {
+        match self {
+            Self::Bytes(bytes) => Cow::Borrowed(bytes),
+            Self::Text(text) if text.is_ascii() => Cow::Borrowed(text.as_bytes()),
+            Self::Text(text) => text
+                .chars()
+                .map(|c| u32::from(c).to_le_bytes()[0])
+                .collect(),
+        }
+    }
+
+    /// The text every other field reads.
+    fn text(self) -> Cow<'a, str> {
+        match self {
+            Self::Text(text) => Cow::Borrowed(text),
+            Self::Bytes(bytes) => match core::str::from_utf8(bytes) {
+                Ok(text) if text.is_ascii() => Cow::Borrowed(text),
+                _ => bytes.iter().copied().map(char::from).collect(),
+            },
+        }
+    }
+
+    /// The length of the text in UTF-8: at least as many as the bytes,
+    /// digits or elements a field reads.
+    fn len(self) -> usize {
+        match self {
+            Self::Bytes(bytes) => bytes.len() + bytes.iter().filter(|b| !b.is_ascii()).count(),
+            Self::Text(text) => text.len(),
+        }
+    }
+}
+
+/// Take the next argument, erroring when the format string demands more than
+/// were supplied.
+fn next_arg<'a>(args: &[FormatArg<'a>], ai: &mut usize) -> Result<FormatArg<'a>, CmdError> {
+    let arg = args.get(*ai).copied().ok_or_else(|| {
         CmdError::new("not enough arguments for all format specifiers".to_string())
     })?;
     *ai += 1;
-    Ok(a)
+    Ok(arg)
 }
 
 /// A float field's value read from its spelling: 8.4 refuses one `strtod`
@@ -725,11 +920,10 @@ fn alloc_field(n: usize, fill: u8) -> Result<Vec<u8>, CmdError> {
     Ok(v)
 }
 
-/// `binary format formatString ?arg ...?` — pack the arguments (each given as
-/// its byte representation) per the format string, returning the packed bytes.
-/// The cursor model (`@`/`x`/`X`) and every type code are handled here; the
-/// runtime adapter only converts its argument values to/from bytes.
-pub fn format(fmt: &[u8], args: &[&[u8]]) -> Result<Vec<u8>, CmdError> {
+/// `binary format formatString ?arg ...?` — pack the arguments per the format
+/// string, returning the packed bytes. The cursor model (`@`/`x`/`X`) and
+/// every type code are handled here.
+pub fn format(fmt: &[u8], args: &[FormatArg<'_>]) -> Result<Vec<u8>, CmdError> {
     format_with(fmt, args, &mut |_, _| Held::default())
 }
 
@@ -755,7 +949,7 @@ pub struct Held {
 #[allow(clippy::too_many_lines)] // one match arm per Tcl field type — a flat dispatch reads best
 pub fn format_with(
     fmt: &[u8],
-    args: &[&[u8]],
+    args: &[FormatArg<'_>],
     held: &mut dyn FnMut(usize, Option<usize>) -> Held,
 ) -> Result<Vec<u8>, CmdError> {
     let mut ai = 0usize;
@@ -770,7 +964,7 @@ pub fn format_with(
         } = field?;
         match ty {
             b'a' | b'A' => {
-                let s = next_arg(args, &mut ai)?;
+                let s = next_arg(args, &mut ai)?.narrow();
                 let n = match count {
                     Count::Star => s.len(),
                     Count::Num(n) => n,
@@ -783,36 +977,36 @@ pub fn format_with(
                 put(&mut out, &mut cur, &field);
             }
             b'b' | b'B' => {
-                let s = next_arg(args, &mut ai)?;
+                let s = next_arg(args, &mut ai)?.text();
                 let n = match count {
                     Count::Star => s.len(),
                     Count::Num(n) => n,
                     Count::None => 1,
                 };
-                put(&mut out, &mut cur, &pack_bits(s, n, ty == b'B')?);
+                put(&mut out, &mut cur, &pack_bits(&s, n, ty == b'B')?);
             }
             b'h' | b'H' => {
-                let s = next_arg(args, &mut ai)?;
+                let s = next_arg(args, &mut ai)?.text();
                 let n = match count {
                     Count::Star => s.len(),
                     Count::Num(n) => n,
                     Count::None => 1,
                 };
-                put(&mut out, &mut cur, &pack_hex(s, n, ty == b'H')?);
+                put(&mut out, &mut cur, &pack_hex(&s, n, ty == b'H')?);
             }
             b'c' | b's' | b'S' | b't' | b'i' | b'I' | b'n' | b'w' | b'W' | b'm' => {
                 let (size, end) = int_kind(ty);
-                let arg = next_arg(args, &mut ai)?;
+                let arg = next_arg(args, &mut ai)?.text();
                 if matches!(count, Count::None) {
                     // No count: the value is a *single* integer, not a list whose
                     // first element is taken (C: `binary format c {1 2}` errors).
                     let v = match held(ai - 1, None).wide {
                         Some(v) => v,
-                        None => int_field_value(&String::from_utf8_lossy(arg))?,
+                        None => int_field_value(&arg)?,
                     };
                     put(&mut out, &mut cur, &int_bytes(v, size, end));
                 } else {
-                    let elems = split_field(arg)?;
+                    let elems = split_field(&arg)?;
                     let n = field_count(&count, elems.len())?;
                     for (index, e) in elems[..n].iter().enumerate() {
                         let v = match held(ai - 1, Some(index)).wide {
@@ -825,16 +1019,16 @@ pub fn format_with(
             }
             b'f' | b'r' | b'R' | b'd' | b'q' | b'Q' => {
                 let (size, end) = float_kind(ty);
-                let arg = next_arg(args, &mut ai)?;
+                let arg = next_arg(args, &mut ai)?.text();
                 if matches!(count, Count::None) {
                     // As for an integer field, the argument is one number.
                     let v = match held(ai - 1, None).double {
                         Some(v) => v,
-                        None => float_field_value(&String::from_utf8_lossy(arg))?,
+                        None => float_field_value(&arg)?,
                     };
                     put(&mut out, &mut cur, &float_bytes(v, size, end));
                 } else {
-                    let elems = split_field(arg)?;
+                    let elems = split_field(&arg)?;
                     let n = field_count(&count, elems.len())?;
                     for (index, e) in elems[..n].iter().enumerate() {
                         let v = match held(ai - 1, Some(index)).double {
@@ -884,7 +1078,7 @@ pub fn format_with(
 /// budget rather than allocated. A counted numeric field's list has at most
 /// one element per byte of its argument plus one.
 #[must_use]
-pub fn format_size_bound(fmt: &[u8], args: &[&[u8]]) -> u64 {
+pub fn format_size_bound(fmt: &[u8], args: &[FormatArg<'_>]) -> u64 {
     let wide = |n: usize| u64::try_from(n).unwrap_or(u64::MAX);
     let mut next = args.iter().map(|arg| wide(arg.len()));
     let mut writes = 0u64;
@@ -930,9 +1124,8 @@ pub fn format_size_bound(fmt: &[u8], args: &[&[u8]]) -> u64 {
 
 /// Split a numeric-field argument into list elements (the canonical Tcl list
 /// message on a malformed value).
-fn split_field(arg: &[u8]) -> Result<Vec<std::borrow::Cow<'_, str>>, CmdError> {
-    let s = core::str::from_utf8(arg).map_err(|_| CmdError::new("invalid utf-8 in list"))?;
-    split_list(s).map_err(|e| CmdError::new(e.message().to_string()))
+fn split_field(arg: &str) -> Result<Vec<Cow<'_, str>>, CmdError> {
+    split_list(arg).map_err(|e| CmdError::new(e.message().to_string()))
 }
 
 /// Resolve a field's element count against the list length (erroring when the
@@ -1253,6 +1446,18 @@ mod tests {
     }
     use super::*;
 
+    fn bytes<'a>(args: &[&'a [u8]]) -> Vec<FormatArg<'a>> {
+        args.iter().copied().map(FormatArg::Bytes).collect()
+    }
+
+    fn format(fmt: &[u8], args: &[&[u8]]) -> Result<Vec<u8>, CmdError> {
+        super::format(fmt, &bytes(args))
+    }
+
+    fn format_size_bound(fmt: &[u8], args: &[&[u8]]) -> u64 {
+        super::format_size_bound(fmt, &bytes(args))
+    }
+
     /// Scan with enough variables for every field.
     fn read(data: &[u8], fmt: &[u8]) -> Vec<Vec<u8>> {
         let scanned = scan(data, fmt, usize::MAX);
@@ -1379,42 +1584,42 @@ mod tests {
 
     #[test]
     fn hex_round_trips() {
-        assert_eq!(hex_encode(b"\x00\xff\x10"), b"00ff10");
-        assert_eq!(hex_decode(b"00ff10").unwrap(), b"\x00\xff\x10");
-        // whitespace is skipped
-        assert_eq!(hex_decode(b"00 ff\n10").unwrap(), b"\x00\xff\x10");
-        // a non-hex byte errors at its position
-        assert_eq!(hex_decode(b"00g0"), Err(DecodeError { byte: b'g', pos: 2 }));
+        assert_eq!(hex_encode(b"\x00\xff\x10"), "00ff10");
+        assert_eq!(hex_decode(b"00ff10", true).unwrap(), b"\x00\xff\x10");
+        assert_eq!(hex_decode(b"00 ff\n10", false).unwrap(), b"\x00\xff\x10");
+        assert_eq!(hex_decode(b"00 ff", true), Err(DecodeError::Invalid(2)));
+        assert_eq!(hex_decode(b"00g0", false), Err(DecodeError::Invalid(2)));
     }
 
     #[test]
     fn base64_round_trips() {
-        assert_eq!(base64_encode(b"Man", 0, b"\n"), b"TWFu");
-        assert_eq!(base64_encode(b"Ma", 0, b"\n"), b"TWE=");
-        assert_eq!(base64_encode(b"M", 0, b"\n"), b"TQ==");
-        assert_eq!(base64_decode(b"TWFu", false).unwrap(), b"Man");
-        assert_eq!(base64_decode(b"TWE=", false).unwrap(), b"Ma");
-        assert_eq!(base64_decode(b"TQ==", false).unwrap(), b"M");
-        // strict rejects a stray non-base64 byte
-        assert_eq!(
-            base64_decode(b"TW!u", true),
-            Err(DecodeError { byte: b'!', pos: 2 })
-        );
-        // non-strict skips it
-        assert_eq!(base64_decode(b"TW!Fu", false).unwrap(), b"Man");
+        for (bytes, text) in [(&b"Man"[..], "TWFu"), (b"Ma", "TWE="), (b"M", "TQ==")] {
+            assert_eq!(base64_encode(bytes, 0, "\n"), text);
+            assert_eq!(base64_decode(text.as_bytes(), true).unwrap(), bytes);
+        }
+        assert_eq!(base64_encode(b"Manny", 4, "\n"), "TWFu\nbnk=");
     }
 
     #[test]
-    fn base64_wraps_at_maxlen() {
-        assert_eq!(base64_encode(b"Manny", 4, b"\n"), b"TWFu\nbnk=");
+    fn base64_reads_the_end_as_padding() {
+        assert_eq!(base64_decode(b"TWE", true).unwrap(), b"Ma");
+        assert_eq!(base64_decode(b"T", false).unwrap(), b"");
+        assert_eq!(base64_decode(b"T", true), Err(DecodeError::Invalid(0)));
+        assert_eq!(base64_decode(b"TW!Fu", false).unwrap(), b"Man");
+        assert_eq!(base64_decode(b"TW!u", true), Err(DecodeError::Invalid(2)));
+        assert_eq!(base64_decode(b"TQ==\n", true), Err(DecodeError::Invalid(3)));
     }
 
     #[test]
     fn uu_round_trips() {
-        let enc = uu_encode(b"Cat", 0, b"\n");
-        // length byte (3 → 0x23 '#') then one 4-char group, then wrap
-        assert_eq!(&enc[..1], b"#");
-        assert_eq!(uu_decode(&enc), b"Cat");
+        for bytes in [&b"Cat"[..], b"", b"\0", b"\0\0", b"four", &[0xA5; 100]] {
+            let text = uu_encode(bytes, 61, "\n");
+            assert_eq!(uu_decode(text.as_bytes(), false).unwrap(), bytes);
+        }
+        assert_eq!(uu_encode(b"\0", 61, ""), "!``");
+        assert_eq!(uu_decode(b"#0V%T", true).unwrap(), b"Cat");
+        assert_eq!(uu_decode(b"#0V\n", true), Err(DecodeError::Short));
+        assert_eq!(uu_decode(b"#0V%Tz", false), Err(DecodeError::Invalid(5)));
     }
 
     #[test]
