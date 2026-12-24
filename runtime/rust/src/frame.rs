@@ -1260,11 +1260,6 @@ impl FrameStack {
         level
     }
 
-    /// Pop the current (top) frame, releasing its locals (via `VarTable::drop`),
-    /// and restore the active level to whatever was in effect when it was pushed
-    /// (correct even under an `uplevel` redirection). The global level is never
-    /// popped. Returns the namespace the popped frame was running in — the
-    /// activation C's `Tcl_PopCallFrame` gives back to the namespace token.
     /// Schedule `call` in place of the active procedure, or drop what is
     /// scheduled there.
     pub(crate) fn set_tailcall(&mut self, call: Option<TailCall>) {
@@ -1277,6 +1272,11 @@ impl FrameStack {
         self.frames.last_mut()?.tailcall.take()
     }
 
+    /// Pop the current (top) frame, releasing its locals (via `VarTable::drop`),
+    /// and restore the active level to whatever was in effect when it was pushed
+    /// (correct even under an `uplevel` redirection). The global level is never
+    /// popped. Returns the namespace the popped frame was running in — the
+    /// activation C's `Tcl_PopCallFrame` gives back to the namespace token.
     pub fn pop(&mut self) -> Option<NsId> {
         if self.frames.len() > 1 {
             let f = self.frames.pop().expect("non-global frame");
