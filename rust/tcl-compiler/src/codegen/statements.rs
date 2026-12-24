@@ -1181,6 +1181,18 @@ impl CodegenCtx<'_> {
         tokens: Option<&crate::ir::CommandTokens>,
         used_generic_invoke: &mut bool,
     ) {
+        if self.in_catch_range
+            && args.is_empty()
+            && !self.plain_command_dispatch
+            && let Some(op) = match self.inline_codegen_hook(cmd, &[]) {
+                Some(InlineCodegenHookId::Break) => Some(Op::BREAK),
+                Some(InlineCodegenHookId::Continue) => Some(Op::CONTINUE),
+                _ => None,
+            }
+        {
+            self.emit(op, vec![]);
+            return;
+        }
         // break/continue inside loops: emit jump instead of invokeStk. Only the
         // bare forms take the fast path — `break foo` / `continue foo` carry
         // arguments and must reach the builtin to raise `wrong # args`
