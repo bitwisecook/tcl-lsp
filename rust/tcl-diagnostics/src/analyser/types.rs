@@ -94,6 +94,16 @@ impl ScopedBodyRegion {
     }
 }
 
+/// How consumers read an [`AnalysisResult`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum ReportReading {
+    /// By what the analysis proved.
+    #[default]
+    Proof,
+    /// By name; see [`AnalysisResult::for_name_advice`].
+    Name,
+}
+
 /// Complete analysis result for a single document.
 ///
 /// Holds the full field set the analyser can produce. Fields that
@@ -112,6 +122,7 @@ pub struct AnalysisResult {
     pub(crate) original_source_region:
         Option<tcl_binding::command_binding::OriginalSourceConditionalRegion>,
     pub(super) lexical_declaration_advice: bool,
+    pub(super) reading: ReportReading,
     /// Actual editing inputs retained independently of the dialect label.
     /// This is not a native execution or implementation-identity proof.
     pub resolved_input: Option<tcl_model::input::ResolvedAnalysisInput>,
@@ -646,6 +657,7 @@ impl PartialEq for AnalysisResult {
             original_command_world,
             original_source_region,
             lexical_declaration_advice,
+            reading,
             resolved_input,
             original_vendor_source_names,
             original_vendor_variable_advice,

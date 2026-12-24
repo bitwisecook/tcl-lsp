@@ -214,18 +214,36 @@ fn extraction_stays_inside_the_loop_body_2630() {
     let source = "set i 0\nforeach n {a b} { puts [incr i] }\nputs $i\n";
     let (start, end) = selection(source, "[incr i]");
     for dialect in ["tcl", "tcl8.4", "tcl8.6", "tcl9.0", "jim"] {
-        let action = run_with_dialect(source, start, end, "result", dialect);
-        if edits_offered(action.as_ref()) {
-            assert_eq!(
-                action.unwrap().try_apply(source).unwrap(),
-                "set i 0\nforeach n {a b} { set result [incr i]; puts $result }\nputs $i\n",
-                "{dialect}"
-            );
-        }
+        let action = run_with_dialect(source, start, end, "result", dialect).unwrap();
+        assert_eq!(
+            action.try_apply(source).unwrap(),
+            "set i 0\nforeach n {a b} { set result [incr i]; puts $result }\nputs $i\n",
+            "{dialect}"
+        );
     }
-    assert!(edits_offered(
-        run_logical(source, start, end, "result").as_ref()
-    ));
+}
+
+/// The new variable takes a name nothing in the source uses, and the value
+/// does not move over a word that evaluates something (#2635).
+#[test]
+fn extraction_keeps_other_variables_and_evaluation_order_2635() {
+    crate::install_surfaces();
+    let source = "set result old\nputs [string length abc]\nputs $result\n";
+    let (start, end) = selection(source, "[string length abc]");
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+        let action = run_with_dialect(source, start, end, "result", dialect).unwrap();
+        assert_eq!(
+            action.try_apply(source).unwrap(),
+            "set result old\nset result_2 [string length abc]\nputs $result_2\nputs $result\n",
+            "{dialect}"
+        );
+        let source = "list [incr i] [incr j]\n";
+        let (start, end) = selection(source, "[incr j]");
+        assert!(
+            !edits_offered(run_with_dialect(source, start, end, "result", dialect).as_ref()),
+            "{dialect}"
+        );
+    }
 }
 
 /// Braces keep `$result` literal, so only the whole word `{hello}` may be

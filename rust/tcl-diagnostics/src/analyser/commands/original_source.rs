@@ -418,6 +418,28 @@ impl Analyser {
         roles
     }
 
+    /// [`Self::retained_argument_role_assistance`], else the roles the written
+    /// name has in the catalogue. For a listing only.
+    pub(super) fn argument_roles_for_listing(
+        &self,
+        invocation_offset: u32,
+        argument_tokens: &[Token],
+    ) -> Vec<(usize, ArgRole)> {
+        let roles = self.retained_argument_role_assistance(invocation_offset, argument_tokens);
+        if !roles.is_empty() {
+            return roles;
+        }
+        let context = self.analysis_context();
+        self.retained_invocation_tokens(invocation_offset, argument_tokens)
+            .map_or_default(|tokens| {
+                tcl_binding::registry_invocation::invocation_argument_roles_by_name(
+                    context.commands().facts(),
+                    context.as_ref(),
+                    &tokens,
+                )
+            })
+    }
+
     pub(super) fn retained_argument_role_consensus(
         &self,
         invocation_offset: u32,

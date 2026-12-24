@@ -1000,6 +1000,51 @@ pub fn invocation_argument_role_assistance<'a>(
     unique
 }
 
+/// Roles the catalogue gives a written head whose live command is unknown.
+///
+/// After a call that cannot be followed any command may have been replaced, so
+/// no candidate is retained. The word is still most likely the catalogue's
+/// command, which is enough for a listing and for nothing else. A head whose
+/// binding is known in any way has no such roles.
+#[must_use]
+pub fn invocation_argument_roles_by_name<'a>(
+    registry: FactView<'_>,
+    context: impl Into<InvocationMetadataContext<'a>>,
+    tokens: &CommandTokens,
+) -> Vec<(usize, tcl_registry::ArgRole)> {
+    let context = context.into();
+    let roles = || {
+        let binding = tokens.source_binding()?;
+        if !context.matches_registry(registry)
+            || tokens.synthetic.is_some()
+            || !binding.execution_is_unknown()
+            || binding.declared_command.is_some()
+            || binding.execution_targets().next().is_some()
+        {
+            return None;
+        }
+        let name = context
+            .context()
+            .resolve_spec(registry, binding.lookup_word.as_deref()?)?
+            .name;
+        let effective = compose_effective_words(tokens, name, &[])?;
+        let RegistryInvocationResolution::Resolved(facts) =
+            resolve_effective_tokens_with_metadata_context(
+                registry,
+                Some(context),
+                tokens,
+                &effective,
+                binding.variable_context.invocation_dialect,
+            )
+            .ok()?
+        else {
+            return None;
+        };
+        Some(RegistryInvocationShape::from_facts(&facts, effective).written_argument_roles())
+    };
+    roles().unwrap_or_default()
+}
+
 /// Definite syntactic roles shared by every actual retained implementation.
 /// An opaque, absent, incomplete or unaccepted alternative withdraws the
 /// entire projection. Catalogue and declared navigation do not establish a

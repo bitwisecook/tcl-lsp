@@ -45,6 +45,7 @@ use tcl_registry::facts::FactView;
 mod argument_values;
 mod commands;
 mod methods;
+mod open_command;
 mod original_context;
 mod original_opaque;
 mod original_properties;
@@ -339,9 +340,11 @@ fn context_aware_completions(
     ) {
         return Some(items);
     }
-    if tcl_ide_names::object_dispatch::at_self_dispatch_selector(source, analysis, cursor) {
+    if let Some(reach) =
+        tcl_ide_names::object_dispatch::self_dispatch_selector_reach(source, analysis, cursor)
+    {
         return Some(methods::self_dispatch_method_items(
-            analysis, source, cursor, line, partial,
+            analysis, source, cursor, line, partial, reach,
         ));
     }
     if !analysis.allows_lexical_declaration_advice() {
@@ -481,6 +484,9 @@ fn variable_trigger_completions(
 /// 4. **Command + proc completion** — default fallback:
 ///    user-defined procs from `analysis.all_procs`, plus all
 ///    built-in commands the `registry` knows about.
+///
+/// A command whose `[` is still open is read with the bracket closed at the
+/// cursor.
 #[must_use]
 pub fn completions(
     source: &str,
@@ -490,6 +496,39 @@ pub fn completions(
     caller_registry: Option<FactView<'_>>,
     workspace: Option<&WorkspaceIndex>,
     _dialect: &'static tcl_dialect::DialectProfile,
+) -> Vec<CompletionItem> {
+    let items = settled_completions(
+        source,
+        line,
+        character,
+        analysis,
+        caller_registry,
+        workspace,
+    );
+    if !items.is_empty() {
+        return items;
+    }
+    let cursor = byte_offset_at(&tcl_lexer::LineIndex::new(source), source, line, character);
+    open_command::closed_at(source, analysis, cursor).map_or(items, |(closed, analysis)| {
+        settled_completions(
+            &closed,
+            line,
+            character,
+            &analysis,
+            caller_registry,
+            workspace,
+        )
+    })
+}
+
+/// [`completions`] over source whose delimiters around the cursor are closed.
+fn settled_completions(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+    caller_registry: Option<FactView<'_>>,
+    workspace: Option<&WorkspaceIndex>,
 ) -> Vec<CompletionItem> {
     let Some(current) = CurrentSourceContext::capture(source, analysis) else {
         return Vec::new();

@@ -21,18 +21,24 @@
 use tcl_binding::declarations::OriginalSourceSpecialMemberMetadata;
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::class_hierarchy::{
+    CONSTRUCTOR_MEMBER, DESTRUCTOR_MEMBER, SourceMemberKind, class_member_def,
+};
 use tcl_ide_model::dispatch_regions::{
     MAX_DISPATCH_SCAN_DEPTH, RetainedDispatchContext, nested_dispatch_regions,
     retained_dispatch_context, strip_outer_braces,
 };
+use tcl_model::class_members::MemberSide;
+use tcl_registry::definer::DefinitionSpecialMemberKind;
 
 #[must_use]
 pub fn span_contains_offset(span: tcl_lexer::Span, offset: u32) -> bool {
     span.start() <= offset && offset < span.end()
 }
 
-/// The `next` / `nextto` super-dispatch spans inside `class_q`'s own `method`
-/// body — polymorphic **references** to `method`.  Kept out of
+/// Every `next` / `nextto` in this document that dispatches to `class_q`'s own
+/// copy of `method`: polymorphic **references** to it, written in the bodies
+/// of the classes that override it.  Kept out of
 /// [`method_references_for_class`] because that set also drives *rename*, and
 /// `next` / `nextto` are keywords that must never be rewritten to the new
 /// name; only the reference paths add these.  Empty when `class_q` does not
@@ -41,35 +47,100 @@ pub fn span_contains_offset(span: tcl_lexer::Span, offset: u32) -> bool {
 pub fn method_next_dispatch_spans(
     analysis: &AnalysisResult,
     source: &str,
-    _dialect: &'static tcl_dialect::DialectProfile,
     class_q: &str,
     method: &str,
     is_classmethod: bool,
 ) -> Vec<tcl_lexer::Span> {
-    if !analysis.allows_lexical_declaration_advice() {
+    let member = next_member_kind(method, is_classmethod);
+    if own_member_body(analysis, class_q, &member).is_none() {
         return Vec::new();
     }
-    let Some(class_def) = analysis.all_classes.get(class_q) else {
-        return Vec::new();
-    };
-    // `<constructor>` / `<destructor>` name the two slots that have no
-    // method-table entry of their own; every other name is looked up in the
-    // bucket the caller selected. Without the synthetic labels, references
-    // to a constructor never surface an inheriting subclass's `next` call.
-    let member = match method {
-        tcl_diagnostics::analyser::class_hierarchy::CONSTRUCTOR_MEMBER => {
-            class_def.constructors.last()
+    let hierarchy = analysis.class_hierarchy();
+    let mut spans = Vec::new();
+    for other in analysis
+        .all_classes
+        .keys()
+        .filter(|other| *other != class_q)
+    {
+        let Some(body) = own_member_body(analysis, other, &member) else {
+            continue;
+        };
+        for (span, target) in scan_next_dispatch_sites_with_target(source, analysis, body) {
+            let start_from = match target {
+                Some(target) => {
+                    match crate::method_receivers::canonicalise_class(
+                        analysis,
+                        span.start(),
+                        &target,
+                    ) {
+                        Some(target) => Some(target),
+                        None => continue,
+                    }
+                }
+                None => None,
+            };
+            // `next` walks the receiver's chain, so a mixin continues into the
+            // class it is mixed into, which its own linearisation never lists.
+            if hierarchy.mro_map.keys().any(|receiver| {
+                hierarchy.member_next_provider(
+                    receiver,
+                    &member,
+                    other,
+                    start_from.as_deref(),
+                    source,
+                ) == Some(class_q)
+            }) {
+                spans.push(span);
+            }
         }
-        tcl_diagnostics::analyser::class_hierarchy::DESTRUCTOR_MEMBER => {
-            class_def.destructor.as_ref()
-        }
-        _ if is_classmethod => class_def.class_methods.get(method),
-        _ => class_def.methods.get(method),
-    };
-    let Some(m) = member else {
-        return Vec::new();
-    };
-    scan_next_dispatch_sites(source, analysis, m.body_span)
+    }
+    spans.sort_by_key(|span| (span.start(), span.end()));
+    spans
+}
+
+/// Every `next` / `nextto` inside `class_q`'s own `method` body, with
+/// `nextto`'s target class as written (`None` for `next`).
+///
+/// A document holding an override often cannot say where its `next` lands,
+/// because the overridden class is declared elsewhere.  The caller resolves
+/// each site against the workspace's dispatch chain.
+#[must_use]
+pub fn own_next_dispatch_sites(
+    analysis: &AnalysisResult,
+    source: &str,
+    class_q: &str,
+    method: &str,
+    is_classmethod: bool,
+) -> Vec<(tcl_lexer::Span, Option<String>)> {
+    own_member_body(analysis, class_q, &next_member_kind(method, is_classmethod))
+        .map_or_else(Vec::new, |body| {
+            scan_next_dispatch_sites_with_target(source, analysis, body)
+        })
+}
+
+/// The member slot `method` names; the two nameless lifecycle slots carry
+/// synthetic labels.
+fn next_member_kind(method: &str, is_classmethod: bool) -> SourceMemberKind {
+    match method {
+        CONSTRUCTOR_MEMBER => SourceMemberKind::Special(DefinitionSpecialMemberKind::Constructor),
+        DESTRUCTOR_MEMBER => SourceMemberKind::Special(DefinitionSpecialMemberKind::Destructor),
+        _ => SourceMemberKind::Method {
+            name: method.to_owned(),
+            side: if is_classmethod {
+                MemberSide::ClassObject
+            } else {
+                MemberSide::Instance
+            },
+        },
+    }
+}
+
+fn own_member_body(
+    analysis: &AnalysisResult,
+    class_q: &str,
+    member: &SourceMemberKind,
+) -> Option<tcl_lexer::Span> {
+    class_member_def(analysis.all_classes.get(class_q)?, member).map(|method| method.body_span)
 }
 
 /// Every `next` / `nextto` call site — across every other class in this
@@ -150,11 +221,10 @@ pub fn original_special_next_chain_spans(
     class: &SourceDeclarationMetadata<tcl_binding::declarations::ClassDef>,
     special: &OriginalSourceSpecialMemberMetadata,
 ) -> Vec<tcl_lexer::Span> {
-    use tcl_diagnostics::analyser::class_hierarchy::{SourceMemberKind, class_member_def};
     let class_q = class.metadata().qualified_name.as_str();
     let member = SourceMemberKind::Special(special.kind());
     let hierarchy = analysis.class_hierarchy();
-    if special.side() != tcl_model::class_members::MemberSide::Instance
+    if special.side() != MemberSide::Instance
         || effective_special_member(class, special) != Some(special)
         || hierarchy
             .classes
@@ -270,34 +340,9 @@ pub fn destructor_next_chain_references(
     Some((decl_span, call_spans))
 }
 
-/// Re-segment a single `method`-named method `body` and return the head-token
-/// span of every `next` / `nextto` command.  `TclOO`'s super-dispatch invokes
-/// the next `method` of the same name up the MRO, so a `next` / `nextto` inside
-/// a `method` body is a polymorphic reference to `method` itself.
-///
-/// Recurses into `[...]` command substitutions and same-frame (`Plain`
-/// `BodyKind`) control-flow / `eval` bodies via [`nested_dispatch_regions`],
-/// exactly like [`scan_my_method_region`] / [`scan_obj_method_region`] — a
-/// `next` inside an `if` / `while` / `foreach` / `switch` / `try` / `catch`
-/// body is found too.
-///
-/// Thin wrapper over [`scan_next_dispatch_sites_with_target`] that drops the
-/// `nextto` target argument — a method's `next`/`nextto` is flagged as a
-/// reference purely by presence, never MRO-resolved, so the target is
-/// irrelevant here (unlike the constructor/destructor next-chain resolvers,
-/// which need it to disambiguate `nextto`).
-pub fn scan_next_dispatch_sites(
-    source: &str,
-    analysis: &AnalysisResult,
-    body: tcl_lexer::Span,
-) -> Vec<tcl_lexer::Span> {
-    scan_next_dispatch_sites_with_target(source, analysis, body)
-        .into_iter()
-        .map(|(span, _target)| span)
-        .collect()
-}
-
-/// [`scan_next_dispatch_sites`], but paired with `nextto`'s target-class
+/// The head-word span of every `next` / `nextto` command in one method `body`,
+/// recursing into `[...]` substitutions and same-frame control-flow bodies via
+/// [`nested_dispatch_regions`], each paired with `nextto`'s target-class
 /// argument from the selected original argv (`None` for a selected helper
 /// with no name-role operand). Unknown target values remain unavailable. Feeds the
 /// constructor/destructor next-chain resolvers
@@ -374,38 +419,73 @@ fn scan_next_dispatch_region_with_target(
     let context = input.context_registry();
     for cmd in &commands {
         if let Some(head) = cmd.argv.first()
-            && let Some(words) =
-                tcl_binding::registry_invocation::source_structure::source_registry_words(
-                    source, analysis, cmd,
-                )
-            && let Some(target) = words
-                .with_source_schema(&context, |schema| {
-                    if !schema
-                        .semantics
-                        .traits
-                        .contains(tcl_registry::Traits::TCLOO_NEXT_CHAIN)
-                    {
-                        return None;
-                    }
-                    let roles = words.roles()?;
-                    let target = roles.iter().find_map(|&(ordinal, role)| {
-                        (role == tcl_registry::ArgRole::Name).then_some(ordinal)
-                    });
-                    Some(match target {
-                        Some(ordinal) => {
-                            Some(schema.words.arguments().get(ordinal)?.literal()?.to_owned())
-                        }
-                        None => None,
-                    })
-                })
-                .flatten()
+            && let Some(target) = selected_next_target(source, analysis, &context, cmd)
+                .or_else(|| written_next_target(analysis, cmd))
         {
             // The selected descriptor owns the target value, including an
             // authentic captured operand; the call keeps its own head span.
-            out.push((head.span, target));
+            out.push((head.span, target.class));
         }
         for (inner_start, inner_end) in nested_dispatch_regions(source, analysis, dialect, cmd) {
             scan_next_dispatch_region_with_target(ctx, inner_start, inner_end, depth + 1, out);
         }
     }
+}
+
+/// The next-chain helper a command runs.
+struct NextTarget {
+    /// The class `nextto` names; `next` names none.
+    class: Option<String>,
+}
+
+/// The target when `command` is a next-chain helper the source proof selected.
+fn selected_next_target(
+    source: &str,
+    analysis: &AnalysisResult,
+    context: &tcl_registry::model::ContextRegistry,
+    command: &tcl_source::segment::SegmentedCommand,
+) -> Option<NextTarget> {
+    let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
+        source, analysis, command,
+    )?;
+    words
+        .with_source_schema(context, |schema| {
+            if !schema
+                .semantics
+                .traits
+                .contains(tcl_registry::Traits::TCLOO_NEXT_CHAIN)
+            {
+                return None;
+            }
+            let roles = words.roles()?;
+            let target = roles.iter().find_map(|&(ordinal, role)| {
+                (role == tcl_registry::ArgRole::Name).then_some(ordinal)
+            });
+            let class = match target {
+                Some(ordinal) => Some(schema.words.arguments().get(ordinal)?.literal()?.to_owned()),
+                None => None,
+            };
+            Some(NextTarget { class })
+        })
+        .flatten()
+}
+
+/// [`selected_next_target`] read from the written words, for a by-name view.
+fn written_next_target(
+    analysis: &AnalysisResult,
+    command: &tcl_source::segment::SegmentedCommand,
+) -> Option<NextTarget> {
+    if !analysis.is_name_advice() {
+        return None;
+    }
+    let registry = analysis.resolved_registry()?;
+    let (head, words) = command.texts.split_first()?;
+    if registry.method_dispatch_keyword(head) != Some(tcl_registry::MethodDispatchKind::NextChain) {
+        return None;
+    }
+    let words: Vec<&str> = words.iter().map(String::as_str).collect();
+    let target = registry.arg_indices_for_role(head, &words, tcl_registry::ArgRole::Name);
+    Some(NextTarget {
+        class: target.first().map(|&at| words[at].to_owned()),
+    })
 }

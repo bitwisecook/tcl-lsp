@@ -89,6 +89,13 @@ bare-callable command (only `my method` dispatches it), a method / property
 rename only ever rewrites `my`-dispatched sites — never an unrelated bare
 command invocation that happens to share the renamed name.
 
+A method installed on **one object** (`oo::objdefine one method ping …`)
+renames with the calls on that object, the `my ping` calls of its other
+methods, and the `filter`, `export`, `deletemethod`, `renamemethod` and
+`forward … my` words that name it. Another instance of the class keeps its
+own `ping`. The rename is refused when the object already answers to the new
+name.
+
 Renaming a method also rewrites the class's own `export` / `unexport` /
 `filter` lists, which name methods rather than merely mentioning them.
 Leaving one behind is not cosmetic: a `TclOO` method whose name starts with
@@ -116,11 +123,47 @@ exactly as written, because the cell's name never determined it. Rewriting
 `local` instead would leave the alias pointing at the cell that was renamed
 away — `can't read "total": no such variable` on tclsh 9.0 and 8.6 alike.
 
+Renaming a **local variable** edits every word of its procedure or method that
+names it, also after a loop, inside a quoted `eval` script, in a list of loop
+variables (`foreach {k v} …`), and in the `upvar` that binds it. A formal that
+names a caller's variable is one of those words:
+
+```tcl
+proc bump {name} {
+    upvar 1 $name value     ;# renaming `name` edits this word
+    incr value              ;# renaming `value` edits `upvar` and this word
+}
+```
+
+The rename is refused when the procedure already has a variable of the new
+name, when a word computes a name in the same frame (`set $n 1`,
+`upvar 0 $n x`), and when a command nothing describes takes the bare name.
+
 A method, a classmethod, and a property can share one name within the same
 class (rare, but each lives in its own independent table, so it's legal);
 renaming resolves to whichever declaration the cursor actually sits on
 rather than a fixed priority, so the rename never silently retargets a
 different member than the one you clicked.
+
+### When one call cannot be followed
+
+A program often runs something the source does not name: `uplevel #0
+$callback`, `$object method`, a `source` of a computed path. Such a call could
+in principle call, delete or redefine any command. Rename does not refuse for
+that reason alone. It renames a proc, class or method by editing the words **Find
+References** lists, on two conditions:
+
+- the name is not written anywhere else in the workspace files, except in
+  comments, as a `$variable`, or where it is known to mean another command.
+  The name inside a string or a data list counts, because the program may run
+  it later;
+- the new name is not a built-in, a declared command, or a name something
+  already calls, and a call that relies on `namespace export` still finds it.
+  An export written as the literal name is renamed too. A glob such as `wo*` is
+  not, so renaming `work` to `job` is refused with a reason that names the
+  pattern.
+
+If either condition fails, rename gives the reason below and edits nothing.
 
 ### When rename refuses
 

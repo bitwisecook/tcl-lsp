@@ -72,6 +72,16 @@ impl SourceMappingArm {
         std::str::from_utf8(word.image().bytes().get(self.body.as_range())?).ok()
     }
 
+    /// [`Self::assignment`] when evaluating its value does nothing.
+    #[must_use]
+    pub fn literal_assignment(&self) -> Option<(Option<String>, String)> {
+        let value = usize::from(self.hook == LoweringHookId::Set);
+        tcl_syntax::word_rules::original_static_word_unicode_value(
+            self.words.original_argument_word(value)?,
+        )?;
+        self.assignment()
+    }
+
     #[must_use]
     pub fn assignment(&self) -> Option<(Option<String>, String)> {
         let (target, value) = match self.hook {

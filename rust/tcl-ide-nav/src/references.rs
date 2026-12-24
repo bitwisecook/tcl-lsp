@@ -105,10 +105,10 @@ pub use readonly_references::{
     readonly_reference_report, reference_spans,
 };
 pub use self_dispatch_scan::{scan_method_sites, scan_my_method_sites};
-pub use tcl_ide_names::next_dispatch::method_next_dispatch_spans;
 use tcl_ide_names::next_dispatch::{
     constructor_next_chain_references, destructor_next_chain_references,
 };
+pub use tcl_ide_names::next_dispatch::{method_next_dispatch_spans, own_next_dispatch_sites};
 
 /// Compute the locations of every reference to the symbol at
 /// the cursor.
@@ -197,6 +197,22 @@ fn references_in_program_unchecked(
     if call_resolution::program_forced_import_abstains(analysis, program, cursor) {
         return Vec::new();
     }
+    let ctx = RefCtx {
+        source,
+        dialect,
+        line_index: &line_index,
+        line,
+        character,
+        analysis,
+        include_declaration,
+        resolution: call_resolution::CallResolution {
+            registry: None,
+            program,
+        },
+    };
+    if analysis.is_name_advice() {
+        return lexical_references(&ctx);
+    }
     if let std::ops::ControlFlow::Break(selected) =
         namespace_symbol::select_at_offset(source, analysis, cursor)
     {
@@ -257,21 +273,25 @@ fn references_in_program_unchecked(
     if !analysis.allows_lexical_declaration_advice() {
         return Vec::new();
     }
-    let ctx = RefCtx {
-        source,
-        dialect,
-        line_index: &line_index,
-        line,
-        character,
-        analysis,
-        include_declaration,
-        resolution: call_resolution::CallResolution {
-            registry: None,
-            program,
-        },
-    };
-
     lexical_references(&ctx)
+}
+
+/// The uses of the method the word names on one object, read by name.
+fn object_method_references(ctx: &RefCtx<'_>, offset: u32) -> Option<Vec<LspRange>> {
+    if !ctx.analysis.is_name_advice() {
+        return None;
+    }
+    let sites = receiver_identity::object_method_sites_at(ctx.analysis, ctx.source, offset)?;
+    let mut spans = sites.calls;
+    if ctx.include_declaration {
+        spans.extend(sites.declarations);
+    }
+    Some(
+        spans
+            .into_iter()
+            .map(|span| span_to_range(ctx.source, ctx.line_index, span))
+            .collect(),
+    )
 }
 
 fn lexical_references(ctx: &RefCtx<'_>) -> Vec<LspRange> {
@@ -324,17 +344,30 @@ fn lexical_references(ctx: &RefCtx<'_>) -> Vec<LspRange> {
         return Vec::new();
     };
 
+    if let Some(out) = object_method_references(ctx, cursor_offset) {
+        return out;
+    }
+
     if let Some(selected) = receiver_identity::method_at_cursor(analysis, source, cursor_offset)
         && selected.method().name == word
     {
-        let (decl, sites) = method_references_for_declaration(
+        let is_classmethod =
+            selected.receiver() == tcl_binding::command_binding::SourceMethodReceiver::Class;
+        let (decl, mut sites) = method_references_for_declaration(
             source,
             dialect,
             analysis,
             selected.class(),
             selected.method(),
-            selected.receiver() == tcl_binding::command_binding::SourceMethodReceiver::Class,
+            is_classmethod,
         );
+        sites.extend(method_next_dispatch_spans(
+            analysis,
+            source,
+            &selected.class().qualified_name,
+            &word,
+            is_classmethod,
+        ));
         let mut out = Vec::new();
         if include_declaration {
             out.push(span_to_range(source, line_index, decl));
@@ -348,7 +381,9 @@ fn lexical_references(ctx: &RefCtx<'_>) -> Vec<LspRange> {
         return out;
     }
 
-    if receiver_identity::definition_reference_at_cursor(analysis, source, cursor_offset).is_some()
+    if !analysis.is_name_advice()
+        && receiver_identity::definition_reference_at_cursor(analysis, source, cursor_offset)
+            .is_some()
     {
         return Vec::new();
     }

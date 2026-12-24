@@ -21,27 +21,18 @@ use super::{analyse, references};
 #[test]
 fn method_references_include_next_dispatch() {
     super::super::install_surfaces();
-    // `Sub::greet`'s body invokes the super via `next`; that dispatch is a
-    // polymorphic reference to `greet` and must appear among its
-    // references.
+    // tclsh 8.6.18 and 9.0.4 run Base's body for `next`, so it refers to
+    // `Base::greet` and never to the enclosing `Sub::greet` (#2596).
     let src = "oo::class create Base {\n    method greet {} {}\n}\noo::class create Sub {\n    superclass Base\n    method greet {} { next }\n}\n";
     let analysis = analyse(src);
-    // Cursor on `greet` in Sub's declaration (line 5).
-    let refs = references(
-        src,
-        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-        5,
-        13,
-        &analysis,
-        true,
-    );
-    // The `next` token sits on line 5, past the method's own `greet` name
-    // (col 11) — inside the `{ next }` body.
-    assert!(
-        refs.iter()
-            .any(|r| r.start_line == 5 && r.start_character > 15),
-        "expected the `next` dispatch among refs: {refs:?}",
-    );
+    let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
+    let next_is_listed_from = |line| {
+        references(src, profile, line, 13, &analysis, true)
+            .iter()
+            .any(|r| r.start_line == 5 && r.start_character > 15)
+    };
+    assert!(next_is_listed_from(1));
+    assert!(!next_is_listed_from(5));
 }
 
 // Constructor / destructor next-chain references.

@@ -97,6 +97,38 @@ pub fn position_within_line(source: &str, position: Position) -> Position {
     }
 }
 
+/// The position a symbol query at `position` asks about. An editor cursor
+/// resting just past the last character of a word still names that word, so
+/// it reads as a position on that character. A cursor with a word on its
+/// right names that word, and stays.
+#[must_use]
+pub fn symbol_position(source: &str, position: Position) -> Position {
+    let position = position_within_line(source, position);
+    let index = tcl_lexer::LineIndex::new_lsp(source);
+    let offset = index.offset_at_utf16(
+        position.line,
+        tcl_lexer::Utf16Col::new(position.character),
+        source,
+    ) as usize;
+    let Some((before, after)) = source.split_at_checked(offset) else {
+        return position;
+    };
+    let closes =
+        |c: char| c.is_whitespace() || matches!(c, ']' | '}' | ')' | '(' | ';' | '"' | ',');
+    let delimits = |c: char| closes(c) || matches!(c, '[' | '{' | '$' | '\\');
+    match before.chars().next_back() {
+        Some(last)
+            if position.character > 0
+                && !delimits(last)
+                && after.chars().next().is_none_or(closes) =>
+        {
+            let width = u32::from(last.len_utf16() == 2) + 1;
+            Position::new(position.line, position.character.saturating_sub(width))
+        }
+        _ => position,
+    }
+}
+
 /// [`position_within_line`] applied to both ends of `range`.
 #[must_use]
 pub fn range_within_lines(source: &str, range: Range) -> Range {
@@ -104,4 +136,34 @@ pub fn range_within_lines(source: &str, range: Range) -> Range {
         position_within_line(source, range.start),
         position_within_line(source, range.end),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::symbol_position;
+    use ls_types::Position;
+
+    #[test]
+    fn a_cursor_just_past_a_word_names_that_word() {
+        let source = "foo [bar] $x\n  baz;q\u{1f600}\n";
+        for (at, expected) in [
+            ((0, 0), (0, 0)),
+            ((0, 3), (0, 2)),
+            ((0, 4), (0, 4)),
+            ((0, 8), (0, 7)),
+            ((0, 9), (0, 9)),
+            ((0, 12), (0, 11)),
+            ((0, 99), (0, 11)),
+            ((1, 1), (1, 1)),
+            ((1, 5), (1, 4)),
+            ((1, 9), (1, 7)),
+            ((9, 3), (9, 3)),
+        ] {
+            assert_eq!(
+                symbol_position(source, Position::new(at.0, at.1)),
+                Position::new(expected.0, expected.1),
+                "{at:?}"
+            );
+        }
+    }
 }

@@ -20,6 +20,8 @@
 //! These views grant navigation only, independently of method execution,
 //! visibility, result, purity and nominal completion candidates.
 
+mod by_name;
+
 use tcl_binding::command_binding::ExecutedScriptWords;
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::{
@@ -32,6 +34,10 @@ use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{SourceMap, Span};
 use tcl_names::origin::SourceOriginKind;
 use tcl_source::segment::SegmentedCommand;
+
+pub use by_name::{
+    ObjectMethodRename, ObjectMethodSites, object_method_rename_at, object_method_sites_at,
+};
 
 /// Original class and member selected by a retained temporal receiver receipt.
 pub struct RetainedReceiverMethod<'a> {
@@ -323,8 +329,22 @@ fn original_method_in_class<'a>(
 }
 
 /// Resolve the original method declaration at this actual command, after argv.
+/// A by-name view also reads the receiver as written.
 #[must_use]
 pub fn method_at_command<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    command: &SegmentedCommand,
+) -> Option<RetainedReceiverMethod<'a>> {
+    proved_method_at_command(analysis, source, command).or_else(|| {
+        analysis
+            .is_name_advice()
+            .then(|| by_name::dispatched_method(analysis, source, command))
+            .flatten()
+    })
+}
+
+fn proved_method_at_command<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     command: &SegmentedCommand,
@@ -557,9 +577,29 @@ pub fn foreign_method_at_command(
 
 /// Captured prefix names in independently selected deferred operands. The
 /// original capture supplies declaration identity; registration supplies only
-/// its role, never proof that a future callback executes this method.
+/// its role, never proof that a future callback executes this method. A
+/// by-name view also reads the receiver as written.
 #[must_use]
 pub fn captured_methods_at_command<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    command: &SegmentedCommand,
+) -> Vec<RetainedReceiverMethod<'a>> {
+    let mut methods = proved_captured_methods_at_command(analysis, source, command);
+    if analysis.is_name_advice() {
+        for named in by_name::captured_methods(analysis, source, command) {
+            if methods
+                .iter()
+                .all(|method| method.selector != named.selector)
+            {
+                methods.push(named);
+            }
+        }
+    }
+    methods
+}
+
+fn proved_captured_methods_at_command<'a>(
     analysis: &'a AnalysisResult,
     source: &str,
     command: &SegmentedCommand,

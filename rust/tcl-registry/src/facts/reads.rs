@@ -188,6 +188,25 @@ impl<'g> FactView<'g> {
         self.registry.character_model()
     }
 
+    /// [`crate::CommandRegistry::class_object_receiver`] under this view.
+    #[must_use]
+    pub fn class_object_receiver(
+        self,
+        cmd: &str,
+        args: &[&str],
+    ) -> Option<crate::ClassObjectReceiver> {
+        self.registry.class_object_receiver(cmd, args)
+    }
+
+    /// [`crate::CommandRegistry::object_definition_grammar`] under this view.
+    #[must_use]
+    pub fn object_definition_grammar(
+        self,
+        cmd: &str,
+    ) -> Option<&'static crate::definer::DefinitionBodyGrammar> {
+        self.registry.object_definition_grammar(cmd)
+    }
+
     /// [`crate::CommandRegistry::clause_plan`] under this view.
     #[must_use]
     pub fn clause_plan(self, name: &str, args: &[&str]) -> Option<crate::ClausePlan> {

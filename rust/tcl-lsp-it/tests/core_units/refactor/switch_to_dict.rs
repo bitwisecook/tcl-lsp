@@ -32,7 +32,7 @@ fn proposed_mapping_names_use_complete_shared_literal_and_reference_construction
     let proposed = run(source, 0).unwrap().try_apply(source).unwrap();
     assert_eq!(
         proposed,
-        "set {output name_map} [dict create a one b two]\nset {output name} [dict get ${output name_map} $x]"
+        "set {output name_key} $x\nset {output name_map} [dict create a one b two]\nif {[dict exists ${output name_map} ${output name_key}]} {\n    set {output name} [dict get ${output name_map} ${output name_key}]\n}"
     );
     let unavailable = r"switch -exact -- $x {a {set output\}tail one} b {set output\}tail two}}";
     assert!(run(unavailable, 0).is_none());
@@ -48,7 +48,7 @@ fn set_pattern() {
     // The genuine subject retains its original source spelling.
     assert_eq!(
         applied,
-        "set handler_map [dict create GET handle_get POST handle_post PUT handle_put]\nset handler [dict get $handler_map $method]"
+        "set handler_key $method\nset handler_map [dict create GET handle_get POST handle_post PUT handle_put]\nif {[dict exists $handler_map $handler_key]} {\n    set handler [dict get $handler_map $handler_key]\n}"
     );
     assert!(applied.contains("dict create"), "{applied:?}");
     assert!(applied.contains("dict get"), "{applied:?}");
@@ -89,8 +89,7 @@ fn rewrite_covers_entire_switch_command() {
         "switch -exact -- $m {\n    a { set out 1 }\n    b { set out 2 }\n    c { set out 3 }\n}";
     let applied = run(source, 0).expect("result").try_apply(source).unwrap();
     let applied = applied.trim();
-    assert!(applied.ends_with(']'), "{applied:?}");
-    assert!(!applied.ends_with("]}"), "{applied:?}");
+    assert!(applied.ends_with("]\n}"), "{applied:?}");
 }
 
 #[test]
@@ -158,8 +157,13 @@ fn checks_the_dictionary_initialisation_and_result_command() {
     assert_eq!(
         words,
         [
+            vec!["set", "result_key", "$x"],
             vec!["set", "result_map", "[dict create a 1 b 2]"],
-            vec!["return", "[dict get $result_map $x]"],
+            vec![
+                "if",
+                "{[dict exists $result_map $result_key]}",
+                "{\n    return [dict get $result_map $result_key]\n}",
+            ],
         ]
     );
     for unsupported in [
@@ -170,28 +174,53 @@ fn checks_the_dictionary_initialisation_and_result_command() {
     }
 }
 
+/// `dict create` evaluates the value of every arm, so an arm `switch` would
+/// have skipped may raise. Literal values move as written (#2638).
 #[test]
-fn switch_branch_values_keep_complete_original_variable_and_compound_words() {
+fn only_literal_branch_values_convert_2638() {
     crate::install_surfaces();
-    for value in [
-        "${value}",
-        "prefix${value}suffix",
-        "\"prefix ${value} suffix\"",
-        "{}",
+    for (value, literal) in [
+        ("{}", true),
+        ("{two words}", true),
+        ("\"two words\"", true),
+        ("${value}", false),
+        ("prefix${value}suffix", false),
+        ("[error unselected]", false),
     ] {
         for (head, tail) in [
             ("return", "return OTHER"),
             ("set output", "set output OTHER"),
         ] {
             let source = format!("switch -exact -- $x {{a {{{head} {value}}} b {{{tail}}}}}");
-            let output = run(&source, 0).unwrap().try_apply(&source).unwrap();
-            assert!(
-                output.contains(&format!("[dict create a {value} b OTHER]")),
-                "{output}"
-            );
+            let output = run(&source, 0).map(|action| action.try_apply(&source).unwrap());
+            assert_eq!(output.is_some(), literal, "{source}");
+            assert!(output.is_none_or(|output| {
+                output.contains(&format!("[dict create a {value} b OTHER]"))
+            }));
         }
     }
 
     let invalid = r"switch -exact -- $x {a {return ${unterminated} b {return OTHER}}";
     assert!(run(invalid, 0).is_none());
+}
+
+/// tclsh 8.5 to 9.1 agree on each: `switch` runs the first of two equal arms,
+/// `default` is a keyword only as the last pattern, and a proc named `dict`
+/// or a variable already named `y_map` would change the program (#2636).
+#[test]
+fn a_program_the_lookup_would_change_is_declined_2636() {
+    crate::install_surfaces();
+    let arms = "switch -exact -- $x {a {set y 1} b {set y 2}}";
+    assert!(run(arms, 0).is_some());
+    for source in [
+        "switch -exact -- $x {a {set y 1} a {set y 2}}".to_owned(),
+        format!("{arms}\nputs $y_map"),
+        format!("{arms}\nputs $y_key"),
+        format!("{arms}\nproc dict {{args}} {{}}"),
+    ] {
+        assert!(run(&source, 0).is_none(), "{source}");
+    }
+    let early = "switch -exact -- $x {default {set y 1} b {set y 2}}";
+    let applied = run(early, 0).unwrap().try_apply(early).unwrap();
+    assert!(applied.contains("[dict create default 1 b 2]"), "{applied}");
 }

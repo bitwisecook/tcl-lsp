@@ -363,6 +363,53 @@ fn position(range: &tcl_ide_model::positions::LspRange) -> String {
 /// How many completion labels a `;# COMPLETE` row records.
 const COMPLETION_LABELS: usize = 12;
 
+/// Definition and references as the server answers them: by name too, where
+/// the proof reaches no target.
+fn navigation_answers(
+    source: &str,
+    profile: &'static DialectProfile,
+    analysis: &AnalysisResult,
+    (offset, line, character): (u32, u32, u32),
+) -> (Vec<(u32, String, String)>, Vec<String>) {
+    let by_name = (!analysis.allows_lexical_declaration_advice()
+        && !analysis.command_is_proved_missing_at(offset)
+        && !tcl_ide_names::variable_queries::original_variable_cursor_retained(
+            source, analysis, line, character,
+        ))
+    .then(|| analysis.for_name_advice());
+    let mut definition = tcl_ide_nav::definition::definition(source, line, character, analysis);
+    let mut references =
+        tcl_ide_nav::references::references(source, profile, line, character, analysis, true);
+    if let Some(view) = &by_name {
+        if definition.is_empty() {
+            definition = tcl_ide_nav::definition::definition(source, line, character, view);
+        }
+        for range in
+            tcl_ide_nav::references::references(source, profile, line, character, view, true)
+        {
+            if !references.contains(&range) {
+                references.push(range);
+            }
+        }
+    }
+    references.sort_by_key(|range| (range.start_line, range.start_character));
+    let definition = definition
+        .iter()
+        .map(|range| {
+            let text = source
+                .lines()
+                .nth(range.start_line as usize)
+                .unwrap_or_default();
+            (
+                range.start_line + 1,
+                position(range),
+                text.trim().chars().take(40).collect::<String>(),
+            )
+        })
+        .collect();
+    (definition, references.iter().map(position).collect())
+}
+
 fn editor_answers(
     source: &str,
     profile: &'static DialectProfile,
@@ -376,26 +423,8 @@ fn editor_answers(
             let offset = u32::try_from(mark.cursor).expect("fixture offset fits u32");
             let pos = index.position_at_utf16(offset, source);
             let (line, character) = (pos.line, pos.character.get());
-            let definition = tcl_ide_nav::definition::definition(source, line, character, analysis)
-                .iter()
-                .map(|range| {
-                    let text = source
-                        .lines()
-                        .nth(range.start_line as usize)
-                        .unwrap_or_default();
-                    (
-                        range.start_line + 1,
-                        position(range),
-                        text.trim().chars().take(40).collect::<String>(),
-                    )
-                })
-                .collect();
-            let references = tcl_ide_nav::references::references(
-                source, profile, line, character, analysis, true,
-            )
-            .iter()
-            .map(position)
-            .collect();
+            let (definition, references) =
+                navigation_answers(source, profile, analysis, (offset, line, character));
             let mut rename: Vec<String> = tcl_ide_edit::rename::rename(
                 source,
                 profile,
