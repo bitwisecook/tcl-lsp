@@ -22,7 +22,7 @@ use tcl_registry::prelude::*;
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "tcltest::testIterations",
-        surface: Some(SpecSurface::TCL85_PLUS),
+        surface: Some(SpecSurface::ALL_TCL),
         required_package: Some("tcltest"),
         lifecycle: Lifecycle::introduced_in("2.6"),
         arity: Arity::new(0, 1),

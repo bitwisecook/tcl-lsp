@@ -55,6 +55,9 @@ cargo xtask definitions-gate
 
 # The Tk and Jim environments have no execution backend in the VM or runtime.
 # For their portable Tcl counterparts compare the exact messages on both.
+# Every observation starts an engine under a ten-second limit, which an
+# unoptimised build on a busy runner exceeds.
+export CARGO_PROFILE_DEV_OPT_LEVEL=1
 target=${CARGO_TARGET_DIR:-"$root/target"}
 runtime_target="$target/definition-runtime"
 cargo build --locked --target-dir "$target" -p tcl-vm-cli --bin tclvm

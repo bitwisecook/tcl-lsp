@@ -40,7 +40,8 @@ while {[gets $input row] >= 0} {
     set verdict mismatch
     if {$status == 0 && ![catch {set actualCode [lindex $answer 0]; set actualMessage [lindex $answer 1]}]
         && $actualCode eq "1"} {
-        if {$actualMessage eq $usage} {
+        # The reference rows record each message on one line.
+        if {[string map [list "\t" " " "\n" " " "\r" " "] $actualMessage] eq $usage} {
             set verdict match
         } elseif {[string match {invalid command name*} $actualMessage]} {
             set verdict unsupported
@@ -49,6 +50,7 @@ while {[gets $input row] >= 0} {
     if {$status != 0} {
         set failure [lindex $::errorCode 0]
         if {$failure eq "CHILDKILLED" || $failure eq "CHILDSTATUS"} {
+            if {[lindex $::errorCode 2] eq "124"} { set verdict timeout }
             set answer [list $failure [lindex $::errorCode 2] $answer]
         }
     }
