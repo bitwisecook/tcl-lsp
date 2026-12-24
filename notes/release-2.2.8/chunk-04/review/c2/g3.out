@@ -1,0 +1,575 @@
+##### 910057 9.0 bad
+##### 910060 9.0 bad
+--orig base_ok=False
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f2 {p} {
+    if {$p <= 0} {return $b}
+    set b 3
+    f2 [expr {$p-1}]
+}
+puts 2,0:[catch {f2 0} m]<$m>
+puts 2,1:[catch {f2 1} m]<$m>
+puts 2,3:[catch {f2 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f2 {p} {
+    if {$p <= 0} {return 3}
+    f2 [expr {$p-1}]
+}
+puts 2,0:[catch {f2 0} m]<$m>
+puts 2,1:[catch {f2 1} m]<$m>
+puts 2,3:[catch {f2 3} m]<$m>
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O100  Fold return of constant variable
+# O109  Eliminate dead store
+
+want (0, '2,0:1<can\'t read "b": no such variable>\n2,1:1<can\'t read "b": no such variable>\n2,3:1<can\'t read "b": no such variable>\n', '')
+got  (0, '2,0:0<3>\n2,1:0<3>\n2,3:0<3>\n', '')
+##### 910063 9.0 bad
+--orig base_ok=True
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f12 {p} {
+    if {$p <= 0} {return [info exists a]}
+    for {set z 0} {$z < 2} {incr z} {
+        return $c
+    }
+    f12 [expr {$p-1}]
+}
+puts 12,0:[catch {f12 0} m]<$m>
+puts 12,1:[catch {f12 1} m]<$m>
+puts 12,3:[catch {f12 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f12 {p} {
+    if {$p <= 0} {return [info exists a]}
+    for {} {$z < 2} {} {
+        return $c
+    }
+    
+}
+puts 12,0:[catch {f12 0} m]<$m>
+puts 12,1:[catch {f12 1} m]<$m>
+puts 12,3:[catch {f12 3} m]<$m>
+
+
+# -------------
+# optimised: 3 rewrite(s)
+# O109  Eliminate dead store
+# O107  Eliminate unreachable dead code
+# O107  Eliminate unreachable dead code
+
+want (0, '12,0:0<0>\n12,1:1<can\'t read "c": no such variable>\n12,3:1<can\'t read "c": no such variable>\n', '')
+got  (0, '12,0:0<0>\n12,1:1<can\'t read "z": no such variable>\n12,3:1<can\'t read "z": no such variable>\n', '')
+##### 910075 9.0 bad
+##### 910116 8.6 bad
+--orig base_ok=True
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f1 {p} {
+    set b 2; set c 0; set d 3; set z 0; set w 0
+    if {$p <= 0} {return done}
+    if {$p != 2} {
+        puts "c=$c"
+        try {
+            # lead
+            try {
+            } on ok r - on error {e} {puts he}
+            if {$b != 0} {}
+        } on error {e} {
+            foreach i {1 2} {
+            }
+            try {set a $a} finally {
+            }
+        }
+    }
+    set p 0
+    return [f1 [expr {$p-1}]]
+}
+puts 1,0:[catch {f1 0} m]<$m>
+puts 1,1:[catch {f1 1} m]<$m>
+puts 1,3:[catch {f1 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f1 {p} {
+    set b 2; ; ; ; 
+    if {$p <= 0} {return done}
+    if {$p != 2} {
+        puts "c=0"
+        try {
+            # lead
+            try {
+            } on ok r - on error {e} {puts he}
+            if {1} {}
+        } on error {e} {
+            foreach i {1 2} {
+            }
+            try {set a $a} finally {
+            }
+        }
+    }
+    return [f1 [expr {$p-1}]]
+}
+puts 1,0:[catch {f1 0} m]<$m>
+puts 1,1:[catch {f1 1} m]<$m>
+puts 1,3:[catch {f1 3} m]<$m>
+
+
+# -------------
+# optimised: 7 rewrite(s)
+# O109  Eliminate dead store
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+# O100  Inline constant into string interpolation
+# O101  Fold constant expression
+# O109  Eliminate dead store
+
+want (0, '1,0:0<done>\nc=0\nhe\n1,1:0<done>\nc=0\nhe\n1,3:0<done>\n', '')
+got  (0, '1,0:0<done>\nc=0\nhe\n1,1:0<done>\nc=0\nhe\nc=0\nhe\n1,3:0<done>\n', '')
+##### 910129 9.0 bad
+##### 910155 8.6 bad
+##### 910154 9.1 bad
+--orig base_ok=False
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f0 {p} {
+    set b [expr {($a || 0)}]
+    if {0 + $c} {
+        incr b
+    }
+}
+puts 0,0:[catch {f0 0} m]<$m>
+puts 0,1:[catch {f0 1} m]<$m>
+puts 0,3:[catch {f0 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f0 {p} {
+    if {0 + $c} {
+        set b [expr {($a || 0)}]; incr b
+    }
+}
+puts 0,0:[catch {f0 0} m]<$m>
+puts 0,1:[catch {f0 1} m]<$m>
+puts 0,3:[catch {f0 3} m]<$m>
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O125  Sink 'b' into the branch(es) that use it — delete original
+# O125  Sink 'b' into branch — prepend in target body
+
+want (0, '0,0:1<can\'t read "a": no such variable>\n0,1:1<can\'t read "a": no such variable>\n0,3:1<can\'t read "a": no such variable>\n', '')
+got  (0, '0,0:1<can\'t read "c": no such variable>\n0,1:1<can\'t read "c": no such variable>\n0,3:1<can\'t read "c": no such variable>\n', '')
+--orig base_ok=True
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f4 {p} {
+    if {$p <= 0} {return $b}
+    set d $d
+    set b 3
+    catch {unset a}
+    return [f4 [expr {$p-1}]]
+}
+puts 4,0:[catch {f4 0} m]<$m>
+puts 4,1:[catch {f4 1} m]<$m>
+puts 4,3:[catch {f4 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f4 {p} {
+    if {$p <= 0} {return 3}
+    set d $d
+    catch {unset a}
+    return [f4 [expr {$p-1}]]
+}
+puts 4,0:[catch {f4 0} m]<$m>
+puts 4,1:[catch {f4 1} m]<$m>
+puts 4,3:[catch {f4 3} m]<$m>
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O100  Fold return of constant variable
+# O109  Eliminate dead store
+
+want (0, '4,0:1<can\'t read "b": no such variable>\n4,1:1<can\'t read "d": no such variable>\n4,3:1<can\'t read "d": no such variable>\n', '')
+got  (0, '4,0:0<3>\n4,1:1<can\'t read "d": no such variable>\n4,3:1<can\'t read "d": no such variable>\n', '')
+##### 910192 9.0 bad
+##### 910205 9.1 bad
+##### 910209 8.6 bad
+--orig base_ok=False
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f7 {p} {
+    set b 2; set c 0; set d 3; set z 0; set w 0
+    if {$p <= 0} {return done}
+    try {if {0 + $a} return else return; catch {
+            set p 4
+            u2
+            set p [set d]
+        }} on ok r - on error {e} {puts he} finally {
+        rep {
+            set p $p
+            set p [expr {(3 > 0)}]
+            set b 5
+        }
+        catch {
+        }
+    }
+    set a $b
+    set a 3
+    return [f7 [expr {$p-1}]]
+}
+puts 7,0:[catch {f7 0} m]<$m>
+puts 7,1:[catch {f7 1} m]<$m>
+puts 7,3:[catch {f7 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f7 {p} {
+    set b 2; ; set d 3; ; 
+    if {$p <= 0} {return done}
+    try {if {$a} return else return; } on ok r - on error {e} {puts he} finally {
+        rep {
+            set b 5
+        }
+        catch {
+        }
+    }
+    set a $b
+    set a 3
+    return [f7 [expr {$p-1}]]
+}
+puts 7,0:[catch {f7 0} m]<$m>
+puts 7,1:[catch {f7 1} m]<$m>
+puts 7,3:[catch {f7 3} m]<$m>
+
+
+# -------------
+# optimised: 7 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+# O113  Strength-reduce expression
+# O107  Eliminate unreachable dead code
+# O109  Eliminate dead store
+# O109  Eliminate dead store
+
+want (0, '7,0:0<done>\nhe\n7,1:0<done>\nhe\n7,3:0<done>\n', '')
+got  (0, '7,0:0<done>\nhe\n7,1:0<done>\nhe\nhe\nhe\n7,3:0<done>\n', '')
+##### 910220 9.1 bad
+##### 910225 9.0 bad
+--orig base_ok=False
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f12 {p} {
+    if {$p <= 0} {return $b}
+    set b 2
+    u1
+    f12 [expr {$p-1}]
+}
+puts 12,0:[catch {f12 0} m]<$m>
+puts 12,1:[catch {f12 1} m]<$m>
+puts 12,3:[catch {f12 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f12 {p} {
+    if {$p <= 0} {return 2}
+    u1
+    f12 [expr {$p-1}]
+}
+puts 12,0:[catch {f12 0} m]<$m>
+puts 12,1:[catch {f12 1} m]<$m>
+puts 12,3:[catch {f12 3} m]<$m>
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O100  Fold return of constant variable
+# O109  Eliminate dead store
+
+want (0, '12,0:1<can\'t read "b": no such variable>\nbig\n12,1:1<can\'t read "b": no such variable>\nbig\nbig\nbig\n12,3:1<can\'t read "b": no such variable>\n', '')
+got  (0, '12,0:0<2>\nbig\n12,1:0<2>\nbig\nbig\nbig\n12,3:0<2>\n', '')
+##### 910229 9.1 bad
+##### 910242 8.6 bad
+--orig base_ok=True
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f11 {p} {
+    set b 2; set c 0; set d 3; set z 0; set w 0
+    if {$p <= 0} {return $b}
+    for {set z 0} {$z < 2} {incr z} {return 7}
+    f11 [expr {$p-1}]
+}
+puts 11,0:[catch {f11 0} m]<$m>
+puts 11,1:[catch {f11 1} m]<$m>
+puts 11,3:[catch {f11 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f11 {p} {
+    set b 2; ; ; ; 
+    if {$p <= 0} {return 2}
+    for {} {$z < 2} {} {return 7}
+    
+}
+puts 11,0:[catch {f11 0} m]<$m>
+puts 11,1:[catch {f11 1} m]<$m>
+puts 11,3:[catch {f11 3} m]<$m>
+
+
+# -------------
+# optimised: 8 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+# O109  Eliminate dead store
+# O126  Remove unused variable assignment
+# O100  Fold return of constant variable
+# O109  Eliminate dead store
+# O107  Eliminate unreachable dead code
+# O107  Eliminate unreachable dead code
+
+want (0, '11,0:0<2>\n11,1:0<7>\n11,3:0<7>\n', '')
+got  (0, '11,0:0<2>\n11,1:1<can\'t read "z": no such variable>\n11,3:1<can\'t read "z": no such variable>\n', '')
+##### 910248 8.6 bad
+##### 910252 9.0 bad
+##### 910255 9.0 bad
+--orig base_ok=True
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f12 {p} {
+    if {$p <= 0} {return $p}
+    catch {unset c}
+    set b [expr {(($a + $p) != ($p - $p))}]
+    if {$d} {
+        rep {
+            catch {set d $b; set d $d; set d $d}
+            incr c
+        }
+    } elseif {(1 || ($d > $p))} {
+        set c $p
+    } else {}
+    f12 [expr {$p-1}]
+}
+puts 12,0:[catch {f12 0} m]<$m>
+puts 12,1:[catch {f12 1} m]<$m>
+puts 12,3:[catch {f12 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f12 {p} {
+    if {$p <= 0} {return $p}
+    catch {unset c}
+    if {$d} {
+        set b [expr {(($a + $p) != ($p - $p))}]; rep {
+            catch {set d $b; set d $d; set d $d}
+            incr c
+        }
+    } elseif {1} {
+        set c $p
+    } else {}
+    f12 [expr {$p-1}]
+}
+puts 12,0:[catch {f12 0} m]<$m>
+puts 12,1:[catch {f12 1} m]<$m>
+puts 12,3:[catch {f12 3} m]<$m>
+
+
+# -------------
+# optimised: 3 rewrite(s)
+# O125  Sink 'b' into the branch(es) that use it — delete original
+# O125  Sink 'b' into branch — prepend in target body
+# O101  Fold constant expression
+
+want (0, '12,0:0<0>\n12,1:1<can\'t read "a": no such variable>\n12,3:1<can\'t read "a": no such variable>\n', '')
+got  (0, '12,0:0<0>\n12,1:1<can\'t read "d": no such variable>\n12,3:1<can\'t read "d": no such variable>\n', '')
+##### 910258 9.0 bad
+##### 910280 9.1 bad
+--orig base_ok=False
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f8 {p} {
+    set b 2; set c 0; set d 3; set z 0; set w 0
+    if {$b == 1} {set p 1; puts "b=$b"; switch $a {
+            3 {}
+            1 {
+                switch -exact -- 0 {
+                    0 -
+                    2 return
+                }
+                set a [expr {$p}]
+            }
+        }} else {}
+    if {$p <= 0} {return [info exists a]}
+    rep {puts "c=$c"; set p $c; set p [expr {($b != (4 || 2))}]}
+    set b 4
+    return [f8 [expr {$p-1}]]
+}
+puts 8,0:[catch {f8 0} m]<$m>
+puts 8,1:[catch {f8 1} m]<$m>
+puts 8,3:[catch {f8 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f8 {p} {
+    set b 2; set c 0; ; ; 
+    if {0} {; ; switch $a {
+            3 {}
+            1 {
+                
+                
+            }
+        }} else {}
+    if {$p <= 0} {return [info exists a]}
+    rep {puts "c=$c"; ; }
+    return [f8 [expr {$p-1}]]
+}
+puts 8,0:[catch {f8 0} m]<$m>
+puts 8,1:[catch {f8 1} m]<$m>
+puts 8,3:[catch {f8 3} m]<$m>
+
+
+# -------------
+# optimised: 11 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# O107  Eliminate unreachable dead code
+# O107  Eliminate unreachable dead code
+# O107  Eliminate unreachable dead code
+# O107  Eliminate unreachable dead code
+# O109  Eliminate dead store
+# O109  Eliminate dead store
+# O109  Eliminate dead store
+
+want (0, '8,0:0<0>\nc=0\n8,1:0<0>\nc=0\n8,3:0<0>\n', '')
+got  (0, '8,0:0<0>\nc=0\n8,1:0<0>\nc=0\nc=0\nc=0\n8,3:0<0>\n', '')
+##### 910310 9.1 bad
+--orig base_ok=True
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f6 {p} {
+    if {$p <= 0} {return $b}
+    set b [set b 5]
+    puts [if {($d < ($b + 3))} {
+        # note 1
+    } else {
+        catch {
+            for {set z 0} {$a > 100} {incr z} {}
+            if {$c > 4} {}
+            # note 7
+        } a
+    }]
+    set c $a
+    f6 [expr {$p-1}]
+}
+puts 6,0:[catch {f6 0} m]<$m>
+puts 6,1:[catch {f6 1} m]<$m>
+puts 6,3:[catch {f6 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc rep {b} {uplevel 1 $b}
+proc u0 {} {uplevel 1 {set a [expr {$p+1}]}}
+proc u1 {} {uplevel 1 {if {$p > 0} {puts big} else {puts small}}}
+proc u2 {} {uplevel 1 {incr b; set c $b}}
+proc f6 {p} {
+    if {$p <= 0} {return 5}
+    set b [set b 5]
+    puts [if {($d < ($b + 3))} {
+        # note 1
+    } else {
+        catch {
+            for {set z 0} {$a > 100} {incr z} {}
+            if {$c > 4} {}
+            # note 7
+        } a
+    }]
+    set c $a
+    f6 [expr {$p-1}]
+}
+puts 6,0:[catch {f6 0} m]<$m>
+puts 6,1:[catch {f6 1} m]<$m>
+puts 6,3:[catch {f6 3} m]<$m>
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O100  Fold return of constant variable
+
+want (0, '6,0:1<can\'t read "b": no such variable>\n6,1:1<can\'t read "d": no such variable>\n6,3:1<can\'t read "d": no such variable>\n', '')
+got  (0, '6,0:0<5>\n6,1:1<can\'t read "d": no such variable>\n6,3:1<can\'t read "d": no such variable>\n', '')
+files 326

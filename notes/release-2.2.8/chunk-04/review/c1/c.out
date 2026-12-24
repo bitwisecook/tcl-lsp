@@ -1,0 +1,13 @@
+
+=== DIFF w1 [opt] on 8.4,8.6
+puts a\
+puts b
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate constant if (condition is always true)
+  want (0, b'a \nb\n', b'')
+  got  (1, b'', b'wrong # args: should be "puts ?-nonewline? ?channelId? string"\n    while executing\n"puts a\\\nputs b"\n    (file "s.tcl" line 1)\n')
+
+76 runs, 2 bad in 1 case/modes

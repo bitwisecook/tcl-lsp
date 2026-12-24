@@ -1,0 +1,28 @@
+--- gcd [8.6]
+# O122  Convert tail-recursive 'gcd' to iterative loop
+--- fact [8.6]
+# O122  Convert tail-recursive 'fact' to iterative loop
+--- count [8.6]
+# O122  Convert tail-recursive 'count' to iterative loop
+--- rev [8.6]
+# O122  Convert tail-recursive 'rev' to iterative loop
+--- catchm [8.6]
+# O122  Convert tail-recursive 'try3' to iterative loop
+--- regexp [8.6]
+# O122  Convert tail-recursive 'scan1' to iterative loop
+--- helper [8.6]
+# O122  Convert tail-recursive 'walk' to iterative loop
+--- whileb [8.6]
+# O122  Convert tail-recursive 'f' to iterative loop
+--- foreach [8.6]
+# O122  Convert tail-recursive 'f' to iterative loop
+--- lassign [8.6]
+# O122  Convert tail-recursive 'f' to iterative loop
+--- switch [8.6]
+# O122  Convert tail-recursive 'f' to iterative loop
+--- dbg [8.6]
+# O112  Eliminate dead if (all conditions are always false)
+--- deadloop [8.6]
+# O112  Eliminate dead if (all conditions are always false)
+--- listc [8.6]
+# O122  Convert tail-recursive 'f' to iterative loop

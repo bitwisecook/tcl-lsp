@@ -1,0 +1,309 @@
+##### 1005 8.6 bad
+--orig base_ok=False
+interp recursionlimit {} 200
+proc f12 {p} {
+    set a [expr {(4 > ($c != $c))}]
+    set d 4
+    set c 2
+    if {1} {
+        puts "p=$p"
+    } else {
+        catch {
+            set d 0
+            puts "p=$p"
+            set d $p
+        }
+    }
+    if {$p > 1} {
+        while {[incr w] < 3} {
+            set c 3
+            set b 5
+        }
+        catch {
+            switch -exact -- 2 {
+                3 {}
+                2 -
+                1 {
+                    if {(($d < 3) < (0 || 0))} {} else {
+                        set p [expr {($p > ($p - $c))}]
+                        set b 4
+                    }
+                    puts "c=$c"
+                    set a [expr {(($d != $p) != ($a == 4))}]
+                }
+            }
+        }
+        incr b
+    }
+    set b 4
+}
+puts 12,0:[catch {f12 0} m]<$m>
+puts 12,1:[catch {f12 1} m]<$m>
+puts 12,3:[catch {f12 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc f12 {p} {
+    set a [expr {4 > 0}]
+    set d 4
+    set c 2
+    puts "p=$p"
+    if {$p > 1} {
+        while {[incr w] < 3} {
+            set c 3
+            set b 5
+        }
+        catch {
+            switch -exact -- 2 {
+                3 {}
+                2 -
+                1 {
+                    set p [expr {($p > ($p - $c))}]
+                    set b 4
+                    puts "c=$c"
+                    set a [expr {4 != $p != ($a == 4)}]
+                }
+            }
+        }
+        incr b
+    }
+    set b 4
+}
+puts 12,0:[catch {f12 0} m]<$m>
+puts 12,1:[catch {f12 1} m]<$m>
+puts 12,3:[catch {f12 3} m]<$m>
+
+
+# -------------
+# optimised: 4 rewrite(s)
+# O110  Simplify expression (instcombine)
+# O112  Eliminate constant if (condition is always true)
+# O112  Eliminate constant if (all conditions false); keep else
+# O100  Propagate constant into expr argument
+
+want (0, '12,0:1<can\'t read "c": no such variable>\n12,1:1<can\'t read "c": no such variable>\n12,3:1<can\'t read "c": no such variable>\n', '')
+got  (0, 'p=0\n12,0:0<4>\np=1\n12,1:0<4>\np=3\nc=3\n12,3:0<4>\n', '')
+##### 1014 8.6 bad
+--orig base_ok=True
+interp recursionlimit {} 200
+proc f1 {p} {
+    if {($a || (1 + 0))} {set b 3; # note 4
+} else {
+        if {0 + $p} {if {2} {
+            }} else {}
+    }
+    if {$p <= 0} {return [info exists a]}
+    f1 [expr {$p-1}]
+}
+puts 1,0:[catch {f1 0} m]<$m>
+puts 1,1:[catch {f1 1} m]<$m>
+puts 1,3:[catch {f1 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc f1 {p} {
+    if {1} {; # note 4
+} else {
+        if {0 + $p} {} else {}
+    }
+    if {$p <= 0} {return [info exists a]}
+    tailcall f1 [expr {$p-1}]
+}
+puts 1,0:[catch {f1 0} m]<$m>
+puts 1,1:[catch {f1 1} m]<$m>
+puts 1,3:[catch {f1 3} m]<$m>
+
+
+# -------------
+# optimised: 4 rewrite(s)
+# O110  Canonicalise expression (InstCombine)
+# O126  Remove unused variable assignment
+# O112  Eliminate constant if (condition is always true)
+# O121  Use tailcall for self-recursion in proc 'f1'
+
+want (0, '1,0:1<can\'t read "a": no such variable>\n1,1:1<can\'t read "a": no such variable>\n1,3:1<can\'t read "a": no such variable>\n', '')
+got  (0, '1,0:0<0>\n1,1:0<0>\n1,3:0<0>\n', '')
+##### 1013 9.1 bad
+--orig base_ok=False
+interp recursionlimit {} 200
+proc f5 {p} {
+    if {4} {} elseif {1} {
+        set c [expr {(0 < 4)}]
+        puts "d=$d"
+        if {4} {
+            incr d
+        }
+    } else {set a 0}
+    set b 0
+    if {(($a && $b) > ($d && $b))} return
+    if {0} {
+    }
+    set b 0
+}
+puts 5,0:[catch {f5 0} m]<$m>
+puts 5,1:[catch {f5 1} m]<$m>
+puts 5,3:[catch {f5 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc f5 {p} {
+    
+    set b 0
+    if {0 > 0} return
+    
+    set b 0
+}
+puts 5,0:[catch {f5 0} m]<$m>
+puts 5,1:[catch {f5 1} m]<$m>
+puts 5,3:[catch {f5 3} m]<$m>
+
+
+# -------------
+# optimised: 3 rewrite(s)
+# O112  Eliminate constant if (condition is always true)
+# O110  Canonicalise expression (InstCombine)
+# O112  Eliminate dead if (all conditions are always false)
+
+want (0, '5,0:1<can\'t read "a": no such variable>\n5,1:1<can\'t read "a": no such variable>\n5,3:1<can\'t read "a": no such variable>\n', '')
+got  (0, '5,0:0<0>\n5,1:0<0>\n5,3:0<0>\n', '')
+--orig base_ok=True
+interp recursionlimit {} 200
+proc f6 {p} {
+    if {$p <= 0} {return [info exists a]}
+    incr a
+    if {(($c < $c) * $d)} {set c $a; if {$p < 3} {
+            catch {
+                set a [expr {((4 < 3) * ($p + $c))}]
+                set d [expr {($p == 2)}]
+                set c 2
+            }
+            set a [expr {$d}]
+        } elseif {$d} {
+            set b 4
+            for {} {$z < 2} {incr z} {
+                set c [expr {(($p > 2) && 0)}]
+                set p [set d]
+            }
+        }} else {set a [expr {($d + 2)}]; set b "x
+    $c"}
+    f6 [expr {$p-1}]
+}
+puts 6,0:[catch {f6 0} m]<$m>
+puts 6,1:[catch {f6 1} m]<$m>
+puts 6,3:[catch {f6 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc f6 {p} {
+    if {$p <= 0} {return [info exists a]}
+    incr a
+    if {0 * $d} {set c $a; if {$p < 3} {
+            catch {
+                set a [expr {((4 < 3) * ($p + $c))}]
+                set d [expr {($p == 2)}]
+                set c 2
+            }
+            set a [expr {$d}]
+        } elseif {$d} {
+            for {} {$z < 2} {incr z} {
+                set c 0
+                set p [set d]
+            }
+        }} else {set a [expr {($d + 2)}]; set b "x
+    $c"}
+    tailcall f6 [expr {$p-1}]
+}
+puts 6,0:[catch {f6 0} m]<$m>
+puts 6,1:[catch {f6 1} m]<$m>
+puts 6,3:[catch {f6 3} m]<$m>
+
+
+# -------------
+# optimised: 4 rewrite(s)
+# O110  Canonicalise expression (InstCombine)
+# O126  Remove unused variable assignment
+# O110  Simplify expression (instcombine)
+# O121  Use tailcall for self-recursion in proc 'f6'
+
+want (0, '6,0:0<0>\n6,1:1<can\'t read "c": no such variable>\n6,3:1<can\'t read "c": no such variable>\n', '')
+got  (0, '6,0:0<0>\n6,1:1<can\'t read "d": no such variable>\n6,3:1<can\'t read "d": no such variable>\n', '')
+##### 1029 8.6 to
+##### 1035 8.6 bad
+--orig base_ok=False
+interp recursionlimit {} 200
+proc f3 {p} {
+    catch {switch 0 {
+            1 -
+            default {set p "x
+    $c"}
+        }; append p 1}
+    if {(($c < $c) < $p)} {
+        set c $b
+    } else {
+    }
+    set a 5
+}
+puts 3,0:[catch {f3 0} m]<$m>
+puts 3,1:[catch {f3 1} m]<$m>
+puts 3,3:[catch {f3 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc f3 {p} {
+    catch {switch 0 {
+            1 -
+            default {set p "x
+    $c"}
+        }; append p 1}
+    if {0 < $p} {
+        set c $b
+    } else {
+    }
+    set a 5
+}
+puts 3,0:[catch {f3 0} m]<$m>
+puts 3,1:[catch {f3 1} m]<$m>
+puts 3,3:[catch {f3 3} m]<$m>
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O110  Canonicalise expression (InstCombine)
+
+want (0, '3,0:1<can\'t read "c": no such variable>\n3,1:1<can\'t read "c": no such variable>\n3,3:1<can\'t read "c": no such variable>\n', '')
+got  (0, '3,0:0<5>\n3,1:1<can\'t read "b": no such variable>\n3,3:1<can\'t read "b": no such variable>\n', '')
+##### 1073 9.1 bad
+--orig base_ok=False
+interp recursionlimit {} 200
+proc f10 {p} {
+    puts "p=$p"
+    set c 0
+    while {0} {incr d; # note 4}
+    set p {q
+      r}
+    if {0} {set c $d}
+    set c [expr {($p * (0 || $p))}]
+}
+puts 10,0:[catch {f10 0} m]<$m>
+puts 10,1:[catch {f10 1} m]<$m>
+puts 10,3:[catch {f10 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc f10 {p} {
+    puts "p=$p"
+    
+    set p {q
+      r}
+    
+    set c [expr {$p * !!$p}]
+}
+puts 10,0:[catch {f10 0} m]<$m>
+puts 10,1:[catch {f10 1} m]<$m>
+puts 10,3:[catch {f10 3} m]<$m>
+
+
+# -------------
+# optimised: 4 rewrite(s)
+# O126  Remove unused variable assignment
+# O112  Eliminate dead while loop (condition is always false)
+# O112  Eliminate dead if (all conditions are always false)
+# O110  Simplify expression (instcombine)
+
+want (0, 'p=0\n10,0:1<expected boolean value but got a list>\np=1\n10,1:1<expected boolean value but got a list>\np=3\n10,3:1<expected boolean value but got a list>\n', '')
+got  (0, 'p=0\n10,0:1<cannot use a list as operand of "!">\np=1\n10,1:1<cannot use a list as operand of "!">\np=3\n10,3:1<cannot use a list as operand of "!">\n', '')
+files 80

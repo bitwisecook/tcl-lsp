@@ -1,0 +1,165 @@
+=== BAD p0_uplevel [8.6] base_ok=True
+proc rep {b} {uplevel 1 $b}
+proc f {p} {
+    puts p$p
+    if {$p <= 0} {return done}
+    return [f [expr {$p-1}]]
+}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O109  Eliminate dead store
+ want (0, 'p3\np0\ndone\n', '')
+ got  (0, 'p3\np2\np1\np0\ndone\n', '')
+=== BAD p0_package [8.6] base_ok=True
+package require Tcl
+proc f {p} {
+    puts p$p
+    if {$p <= 0} {return done}
+    return [f [expr {$p-1}]]
+}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O109  Eliminate dead store
+ want (0, 'p3\np0\ndone\n', '')
+ got  (0, 'p3\np2\np1\np0\ndone\n', '')
+=== BAD p0_level [8.6] base_ok=True
+proc f {p} {
+    if {$p <= 0} {return done}
+    puts [info level]
+    return [f [expr {$p-1}]]
+}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O109  Eliminate dead store
+ want (0, '1\ndone\n', '')
+ got  (0, '1\n2\n3\ndone\n', '')
+=== BAD z_for [8.6] base_ok=True
+proc f12 {p} {
+    if {$p <= 0} {return [info exists a]}
+    for {} {$z < 2} {} {
+        return $c
+    }
+    
+}
+puts [catch {f12 1} m]<$m>
+
+
+# -------------
+# optimised: 3 rewrite(s)
+# O109  Eliminate dead store
+# O107  Eliminate unreachable dead code
+# O107  Eliminate unreachable dead code
+ want (0, '1<can\'t read "c": no such variable>\n', '')
+ got  (0, '1<can\'t read "z": no such variable>\n', '')
+=== BAD z_for_min [8.6] base_ok=False
+proc f {} {
+    set c 5
+    for {} {$z < 2} {} { return 5 }
+    
+}
+puts [f]
+
+
+# -------------
+# optimised: 4 rewrite(s)
+# O109  Eliminate dead store
+# O107  Eliminate unreachable dead code
+# O100  Fold return of constant variable
+# O107  Eliminate unreachable dead code
+ want (0, '5\n', '')
+ got  (1, '', 'can\'t read "z": no such variable')
+=== BAD z_for_min3 [8.6] base_ok=False
+proc f {c} {
+    for {} {$z < 2} {} { return $c }
+    
+}
+puts [f 3]
+
+
+# -------------
+# optimised: 3 rewrite(s)
+# O109  Eliminate dead store
+# O107  Eliminate unreachable dead code
+# O107  Eliminate unreachable dead code
+ want (0, '3\n', '')
+ got  (1, '', 'can\'t read "z": no such variable')
+=== BAD z_for_break [8.6] base_ok=False
+proc f {c} {
+    for {} {$z < 2} {} { puts $c; break }
+    return
+}
+puts [f 3]
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O109  Eliminate dead store
+# O107  Eliminate unreachable dead code
+ want (0, '3\n\n', '')
+ got  (1, '', 'can\'t read "z": no such variable')
+=== BAD z_for_uplevel [8.6] base_ok=False
+proc rep {b} {uplevel 1 $b}
+proc f {c} {
+    for {} {$z < 2} {} { return $c }
+    
+}
+puts [f 3]
+
+
+# -------------
+# optimised: 3 rewrite(s)
+# O109  Eliminate dead store
+# O107  Eliminate unreachable dead code
+# O107  Eliminate unreachable dead code
+ want (0, '3\n', '')
+ got  (1, '', 'can\'t read "z": no such variable')
+=== BAD z_for_self_up [8.6] base_ok=True
+proc rep {b} {uplevel 1 $b}
+proc f {c} {
+    for {} {$z < 2} {} { return $c }
+    
+}
+puts [f 3]
+
+
+# -------------
+# optimised: 3 rewrite(s)
+# O109  Eliminate dead store
+# O107  Eliminate unreachable dead code
+# O107  Eliminate unreachable dead code
+ want (0, '3\n', '')
+ got  (1, '', 'can\'t read "z": no such variable')
+24 done
+p0_uplevel                   new[O109] base[O122] new_ok=False base_ok=True  <<
+p0_no_uplevel                new[O122] base[O122] new_ok=True base_ok=True
+p0_package                   new[O109] base[O122] new_ok=False base_ok=True  <<
+p0_level                     new[O109] base[O122] new_ok=False base_ok=True  <<
+p0_level_plain               new[] base[O122] new_ok=True base_ok=True  <<
+p0_pkg_plain                 new[] base[O122] new_ok=True base_ok=True  <<
+p0_pkg_bare                  new[O109 O102] base[O122] new_ok=True base_ok=True  <<
+p0_pkg_two                   new[O109 O100] base[O122] new_ok=True base_ok=True  <<
+p0_shared                    new[O109 O102] base[O102 O109 O102] new_ok=True base_ok=True  <<
+p0_shared2                   new[] base[] new_ok=True base_ok=True
+p0_shared3                   new[] base[O101 O107] new_ok=True base_ok=False  <<
+p0_shared4                   new[] base[O101] new_ok=True base_ok=True  <<
+p0_shared5                   new[O109 O100] base[O109 O100] new_ok=True base_ok=True
+p0_shared6                   new[O109 O100] base[O109 O100] new_ok=True base_ok=True
+z_for                        new[O109 O107 O107] base[O122] new_ok=False base_ok=True  <<
+z_for_min                    new[O109 O107 O100 O107] base[O109 O107 O100 O107] new_ok=False base_ok=False
+z_for_min2                   new[O107 O103] base[O107 O103] new_ok=True base_ok=True
+z_for_min3                   new[O109 O107 O107] base[O109 O107 O107] new_ok=False base_ok=False
+z_for_break                  new[O109 O107] base[O109 O107] new_ok=False base_ok=False
+z_for_uplevel                new[O109 O107 O107] base[O109 O107 O107] new_ok=False base_ok=False
+z_for_self                   new[O109 O107 O107 O103] base[O122 O103] new_ok=True base_ok=True  <<
+z_for_self_up                new[O109 O107 O107] base[O122] new_ok=False base_ok=True  <<
+z_while                      new[O101 O107] base[O122] new_ok=True base_ok=True  <<
+z_if                         new[O112 O107] base[O122] new_ok=True base_ok=True  <<

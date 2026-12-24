@@ -1,0 +1,274 @@
+279 h.tcl
+### tc_if1
+proc f {n} {if 1 {if {$n == 0} {return ok}}; if {1} {f [expr {$n-1}]} else {return z}}
+puts [f 5]
+=== BAD bsnl_brace [8.6] base_ok=False
+proc f {} {puts a \}
+f
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate constant if (condition is always true)
+ want (0, 'a\n', '')
+ got  (1, '', 'missing close-brace')
+=== BAD bsnl_brace [9.0] base_ok=False
+proc f {} {puts a \}
+f
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate constant if (condition is always true)
+ want (0, 'a\n', '')
+ got  (1, '', 'missing close-brace')
+=== BAD bsnl_semi [8.6] base_ok=False
+proc f {} {puts a \; puts b}
+f
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate constant if (condition is always true)
+ want (0, 'a\nb\n', '')
+ got  (1, '', 'wrong # args: should be "puts ?-nonewline? ?channelId? string"')
+=== BAD bsnl_semi [9.0] base_ok=False
+proc f {} {puts a \; puts b}
+f
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate constant if (condition is always true)
+ want (0, 'a\nb\n', '')
+ got  (1, '', 'wrong # args: should be "puts ?-nonewline? ?channel? string"')
+=== BAD bsnl_else [8.6] base_ok=False
+proc f {} {puts a \
+puts b}
+f
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate constant if (all conditions false); keep else
+ want (0, 'a\nb\n', '')
+ got  (1, '', 'wrong # args: should be "puts ?-nonewline? ?channelId? string"')
+=== BAD bsnl_else [9.0] base_ok=False
+proc f {} {puts a \
+puts b}
+f
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate constant if (all conditions false); keep else
+ want (0, 'a\nb\n', '')
+ got  (1, '', 'wrong # args: should be "puts ?-nonewline? ?channel? string"')
+=== BAD bsnl_switch [8.6] base_ok=False
+proc f {} {puts a \
+puts b}
+f
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate switch (subject 'a' always matches pattern 'a')
+ want (0, 'a\nb\n', '')
+ got  (1, '', 'wrong # args: should be "puts ?-nonewline? ?channelId? string"')
+=== BAD bsnl_switch [9.0] base_ok=False
+proc f {} {puts a \
+puts b}
+f
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate switch (subject 'a' always matches pattern 'a')
+ want (0, 'a\nb\n', '')
+ got  (1, '', 'wrong # args: should be "puts ?-nonewline? ?channel? string"')
+=== BAD bsnl_for [8.6] base_ok=False
+proc f {} {set i 1 \
+puts b$i}
+f
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate dead for loop (condition is always false); keep init
+ want (0, 'b1\n', '')
+ got  (1, '', 'can\'t read "i": no such variable')
+=== BAD bsnl_for [9.0] base_ok=False
+proc f {} {set i 1 \
+puts b$i}
+f
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate dead for loop (condition is always false); keep init
+ want (0, 'b1\n', '')
+ got  (1, '', 'can\'t read "i": no such variable')
+=== BAD bsnl_blank [8.6] base_ok=False
+proc f {} {puts a \
+puts b}
+f
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate constant if (condition is always true)
+ want (0, 'a\nb\n', '')
+ got  (1, '', 'wrong # args: should be "puts ?-nonewline? ?channelId? string"')
+=== BAD bsnl_blank [9.0] base_ok=False
+proc f {} {puts a \
+puts b}
+f
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate constant if (condition is always true)
+ want (0, 'a\nb\n', '')
+ got  (1, '', 'wrong # args: should be "puts ?-nonewline? ?channel? string"')
+=== BAD tc_trace_leave [8.6] base_ok=False
+proc w args {puts leave}
+proc f {n} {if {$n == 0} {puts z} else {tailcall f [expr {$n-1}]}}
+trace add execution f leave w
+f 2
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O121  Use tailcall for self-recursion in proc 'f'
+ want (0, 'z\nleave\nleave\nleave\n', '')
+ got  (0, 'leave\nleave\nz\nleave\n', '')
+=== BAD tc_trace_leave [9.0] base_ok=False
+proc w args {puts leave}
+proc f {n} {if {$n == 0} {puts z} else {tailcall f [expr {$n-1}]}}
+trace add execution f leave w
+f 2
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O121  Use tailcall for self-recursion in proc 'f'
+ want (0, 'z\nleave\nleave\nleave\n', '')
+ got  (0, 'leave\nleave\nz\nleave\n', '')
+=== BAD tc_trace_enter_loop [8.6] base_ok=False
+proc w args {puts enter}
+proc f {n} {while {1} {if {$n == 0} {return z}; set n [expr {$n-1}]
+}}
+trace add execution f enter w
+f 2
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, 'enter\nenter\nenter\n', '')
+ got  (0, 'enter\n', '')
+=== BAD tc_trace_enter_loop [9.0] base_ok=False
+proc w args {puts enter}
+proc f {n} {while {1} {if {$n == 0} {return z}; set n [expr {$n-1}]
+}}
+trace add execution f enter w
+f 2
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, 'enter\nenter\nenter\n', '')
+ got  (0, 'enter\n', '')
+=== BAD tc_level_abbrev [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [info lev]}; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '4\n', '')
+ got  (0, '1\n', '')
+=== BAD tc_level_abbrev [9.0] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [info lev]}; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '4\n', '')
+ got  (0, '1\n', '')
+=== BAD tc_var_in_str [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [catch {expr {$z}}]}; set z 1; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1\n', '')
+ got  (0, '0\n', '')
+=== BAD tc_var_in_str [9.0] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [catch {expr {$z}}]}; set z 1; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1\n', '')
+ got  (0, '0\n', '')
+140 done
+bsnl_brace                   new[O112] base[O112] new_ok=False base_ok=False
+bsnl_semi                    new[O112] base[O112] new_ok=False base_ok=False
+bsnl_else                    new[O112] base[O112] new_ok=False base_ok=False
+bsnl_switch                  new[O112] base[O112] new_ok=False base_ok=False
+bsnl_for                     new[O112] base[O112] new_ok=False base_ok=False
+bsnl_blank                   new[O112] base[O112] new_ok=False base_ok=False
+bsnl_comment                 new[O112] base[O112] new_ok=True base_ok=False
+tc_trace_leave               new[O121] base[O121] new_ok=False base_ok=False
+tc_trace_enter_loop          new[O122] base[O122] new_ok=False base_ok=False
+tc_trace_unset_local         new[] base[O122] new_ok=True base_ok=True  <<
+tc_trace_local_end           new[] base[O122] new_ok=True base_ok=True  <<
+tc_infolevel_callee          new[] base[O122] new_ok=True base_ok=False  <<
+tc_infolevel_expr            new[] base[O122] new_ok=True base_ok=False  <<
+tc_infolevel_alias           new[] base[O122] new_ok=True base_ok=False  <<
+tc_infolevel_ens             new[] base[O122] new_ok=True base_ok=False  <<
+tc_level_abbrev              new[O122] base[O122] new_ok=False base_ok=False
+tc_level_method              new[] base[O122] new_ok=True base_ok=False  <<
+tc_level_method_upvar        new[] base[O122] new_ok=True base_ok=False  <<
+tc_level_lambda              new[] base[O122] new_ok=True base_ok=False  <<
+tc_after_level               new[] base[O122] new_ok=True base_ok=True  <<
+tc_ns_ensemble               new[] base[O122] new_ok=True base_ok=False  <<
+tc_ns_ensemble_map           new[] base[O122] new_ok=True base_ok=False  <<
+tc_alias_proc                new[] base[O122] new_ok=True base_ok=False  <<
+tc_rename_proc               new[] base[O122] new_ok=True base_ok=False  <<
+tc_ns_path                   new[] base[O122] new_ok=True base_ok=False  <<
+tc_const_cmd                 new[] base[O122] new_ok=True base_ok=False  <<
+tc_const_cmd_expr            new[] base[O122] new_ok=True base_ok=False  <<
+tc_const_cmd_str             new[] base[O122] new_ok=True base_ok=False  <<
+tc_const_cmd_brace           new[] base[O122] new_ok=True base_ok=False  <<
+tc_expand_cmd                new[] base[O122] new_ok=True base_ok=False  <<
+tc_unknown                   new[O121] base[O122] new_ok=True base_ok=False  <<
+tc_varname_trace             new[O121] base[O122] new_ok=True base_ok=False  <<
+tc_exec_trace                new[O121] base[O122] new_ok=True base_ok=False  <<
+tc_mathfunc                  new[] base[O122] new_ok=True base_ok=False  <<
+tc_mathfunc_level            new[] base[O122] new_ok=True base_ok=False  <<
+tc_dict_upd2                 new[O121] base[O122] new_ok=True base_ok=False  <<
+tc_dict_update               new[O121] base[O122] new_ok=True base_ok=True  <<
+tc_dict_for                  new[O121] base[O122] new_ok=True base_ok=False  <<
+tc_lassign_param             new[O121] base[O122] new_ok=True base_ok=True  <<
+tc_expr_read                 new[O109 O121] base[O122] new_ok=True base_ok=False  <<
+tc_var_in_str                new[O122] base[O122] new_ok=False base_ok=False
+tc_break_arg                 new[O121] base[O122] new_ok=True base_ok=False  <<
+tc_brace_arg                 new[] base[O122] new_ok=True base_ok=True  <<
+tc_uplevel_call              new[] base[O122] new_ok=True base_ok=True  <<
+tc_yield                     new[] base[O122] new_ok=True base_ok=True  <<
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda        252G   69G  1.2M 100% /

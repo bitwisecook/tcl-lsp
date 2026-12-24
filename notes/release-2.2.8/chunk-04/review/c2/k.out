@@ -1,0 +1,106 @@
+=== BAD z_for_noincr [8.6] base_ok=False
+proc f {c} {
+    for {} {$z < 2} {} { puts $c; break }
+    return
+}
+puts [f 3]
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O109  Eliminate dead store
+# O107  Eliminate unreachable dead code
+ want (0, '3\n\n', '')
+ got  (1, '', 'can\'t read "z": no such variable')
+=== BAD z_for_top [8.6] base_ok=False
+for {} {$z < 2} {} { puts c; break }
+puts x
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O109  Eliminate dead store
+# O107  Eliminate unreachable dead code
+ want (0, 'c\nx\n', '')
+ got  (1, '', 'can\'t read "z": no such variable')
+=== BAD z_for_error [8.6] base_ok=False
+proc f {} {
+    for {} {$z < 2} {} { puts c; error stop }
+    return
+}
+puts [catch f m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O109  Eliminate dead store
+# O107  Eliminate unreachable dead code
+ want (0, 'c\n1stop\n', '')
+ got  (0, '1can\'t read "z": no such variable\n', '')
+=== BAD z_for_method [8.6] base_ok=False
+oo::class create C {method f {c} {for {} {$z < 2} {} { puts $c; break }; return}}
+[C new] f 3
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O109  Eliminate dead store
+# O107  Eliminate unreachable dead code
+ want (0, '3\n', '')
+ got  (1, '', 'can\'t read "z": no such variable')
+=== BAD o125_raise [8.6] base_ok=False
+proc f {a c} {if {$c} {set b [expr {1/$a}]; puts $b}; return ok}
+puts [catch {f 0 0} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O125  Sink 'b' into the branch(es) that use it — delete original
+# O125  Sink 'b' into branch — prepend in target body
+ want (0, '1divide by zero\n', '')
+ got  (0, '0ok\n', '')
+=== BAD o125_unset [8.6] base_ok=False
+proc f {c} {if {$c} {set b [expr {$a+1}]; puts $b}; return ok}
+puts [catch {f 0} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O125  Sink 'b' into the branch(es) that use it — delete original
+# O125  Sink 'b' into branch — prepend in target body
+ want (0, '1can\'t read "a": no such variable\n', '')
+ got  (0, '0ok\n', '')
+=== BAD o3368_nonrec_named [8.6] base_ok=False
+proc g {x} {return g$x}
+proc f {p} {
+    puts $p
+    return [g [expr {$p-1}]]
+}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O109  Eliminate dead store
+ want (0, '3\ng0\n', '')
+ got  (0, '3\ng2\n', '')
+19 done
+z_for_noincr                 new[O109 O107] base[O109 O107] new_ok=False base_ok=False
+z_for_cond_ret               new[O109 O107 O103] base[O109 O107 O103] new_ok=True base_ok=True
+z_for_nonconst               new[O100 O107] base[O100 O107] new_ok=True base_ok=True
+z_for_sep                    new[O101 O107] base[O101 O107] new_ok=True base_ok=True
+z_for_top                    new[O109 O107] base[O109 O107] new_ok=False base_ok=False
+z_for_error                  new[O109 O107] base[O109 O107] new_ok=False base_ok=False
+z_while_incr                 new[O101 O107] base[O101 O107] new_ok=True base_ok=True
+z_for_method                 new[O109 O107] base[O109 O107] new_ok=False base_ok=False
+o125_raise                   new[O125 O125] base[O125 O125] new_ok=False base_ok=False
+o125_unset                   new[O125 O125] base[O125 O125] new_ok=False base_ok=False
+o3368_nonrec                 new[] base[] new_ok=True base_ok=True
+o3368_nonrec_named           new[O109] base[O109] new_ok=False base_ok=False
+retcode_only                 new[] base[O122] new_ok=True base_ok=True  <<
+ns_import_self               new[] base[O122] new_ok=True base_ok=True  <<
+O121_package                 new[] base[O121] new_ok=True base_ok=True  <<
+O121_plain                   new[O121] base[O121] new_ok=True base_ok=True
+O121_retcode                 new[] base[O121] new_ok=True base_ok=True  <<
+quoted_params2               new[] base[O122] new_ok=True base_ok=True  <<
+var_named_like_helper        new[] base[O122] new_ok=True base_ok=True  <<

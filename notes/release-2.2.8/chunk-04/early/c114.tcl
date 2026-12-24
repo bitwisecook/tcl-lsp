@@ -1,0 +1,1 @@
+puts a[string length abc]\

@@ -1,0 +1,212 @@
+=== BAD rd_catch_expr [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [catch {expr {$z}}]}; set z 1; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1\n', '')
+ got  (0, '0\n', '')
+=== BAD rd_catch_cond [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {if {[catch {expr {$z}}]} {return bad}; return ok}; set z 1; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, 'bad\n', '')
+ got  (0, 'ok\n', '')
+=== BAD rd_catch_set [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [catch {puts $z}]}; set z 1; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1\n', '')
+ got  (0, '1\n0\n', '')
+=== BAD rd_catch_if [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [catch {if {$z} {}}]}; set z 1; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1\n', '')
+ got  (0, '0\n', '')
+=== BAD rd_catch_while [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [catch {while {$z > 5} {}}]}; set z 1; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1\n', '')
+ got  (0, '0\n', '')
+=== BAD rd_catch_foreach [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [catch {foreach a $z {}}]}; set z 1; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1\n', '')
+ got  (0, '0\n', '')
+=== BAD rd_try [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [try {expr {$z}} on error {} {list e}]}; set z 1; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, 'e\n', '')
+ got  (0, '1\n', '')
+=== BAD abbr_locals [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [info loc]}; set z 1; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, 'n\n', '')
+ got  (0, 'n z\n', '')
+=== BAD abbr_vars [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [info var]}; set z 1; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, 'n\n', '')
+ got  (0, 'n z\n', '')
+=== BAD abbr_frame [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [info fr]}; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '5\n', '')
+ got  (0, '2\n', '')
+=== BAD abbr_level_callee [8.6] base_ok=False
+proc lv {} {info lev}
+proc f {n} {while {1} {if {$n == 0} {return [lv]}; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '5\n', '')
+ got  (0, '2\n', '')
+=== BAD abbr_level_tail [8.6] base_ok=False
+proc f {n} {if {$n == 0} {puts [info leve]} else {tailcall f [expr {$n-1}]}}
+f 3
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O121  Use tailcall for self-recursion in proc 'f'
+ want (0, '4\n', '')
+ got  (0, '1\n', '')
+=== BAD abbr_level_stmt [8.6] base_ok=False
+proc f {n} {if {$n > 0} {tailcall f [expr {$n-1}]} else {info leve}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O121  Use tailcall for self-recursion in proc 'f'
+ want (0, '4\n', '')
+ got  (0, '1\n', '')
+=== BAD trace_exec_mult [8.6] base_ok=False
+set c 0
+proc cnt args {incr ::c}
+proc f {n} {while {1} {if {$n == 0} {return z}; set n [expr {$n-1}]
+}}
+trace add execution f enter cnt
+f 3
+puts $c
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '4\n', '')
+ got  (0, '1\n', '')
+=== BAD trace_exec_old [8.6] base_ok=False
+set c 0
+proc cnt args {incr ::c}
+proc f {n} {while {1} {if {$n == 0} {return z}; set n [expr {$n-1}]
+}}
+trace add execution ::f {enter leave} cnt
+f 3
+puts $c
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '8\n', '')
+ got  (0, '2\n', '')
+36 done
+=== BAD bsnl_brace [8.4] base_ok=False
+=== BAD bsnl_semi [8.4] base_ok=False
+=== BAD bsnl_else [8.4] base_ok=False
+=== BAD bsnl_switch [8.4] base_ok=False
+=== BAD bsnl_for [8.4] base_ok=False
+=== BAD bsnl_blank [8.4] base_ok=False
+=== BAD tc_trace_enter_loop [8.4] base_ok=False
+=== BAD tc_level_abbrev [8.4] base_ok=False
+=== BAD tc_var_in_str [8.4] base_ok=False
+rd_catch_expr                new[O122] base[O122] new_ok=False base_ok=False
+rd_catch_expr_stmt           new[O109 O121] base[O122] new_ok=True base_ok=False  <<
+rd_catch_cond                new[O122] base[O122] new_ok=False base_ok=False
+rd_catch_set                 new[O122] base[O122] new_ok=False base_ok=False
+rd_catch_incr                new[O121] base[O122] new_ok=True base_ok=False  <<
+rd_catch_if                  new[O122] base[O122] new_ok=False base_ok=False
+rd_catch_while               new[O122] base[O122] new_ok=False base_ok=False
+rd_catch_foreach             new[O122] base[O122] new_ok=False base_ok=False
+rd_if_sub                    new[O109 O121] base[O122] new_ok=True base_ok=False  <<
+rd_sub_expr                  new[O121] base[O122] new_ok=True base_ok=False  <<
+rd_try                       new[O122] base[O122] new_ok=False base_ok=False
+rd_err                       new[O109 O121] base[O122] new_ok=True base_ok=False  <<
+abbr_exists                  new[O109 O121] base[O122] new_ok=True base_ok=False  <<
+abbr_locals                  new[O122] base[O122] new_ok=False base_ok=False
+abbr_vars                    new[O122] base[O122] new_ok=False base_ok=False
+abbr_frame                   new[O122] base[O122] new_ok=False base_ok=False
+abbr_level_callee            new[O122] base[O122] new_ok=False base_ok=False
+abbr_level_tail              new[O121] base[O121] new_ok=False base_ok=False
+abbr_level_stmt              new[O121] base[O121] new_ok=False base_ok=False
+abbr_nsupvar                 new[O121] base[O122] new_ok=True base_ok=False  <<
+abbr_trace                   new[] base[O122] new_ok=True base_ok=False  <<
+abbr_trace_unset             new[] base[O122] new_ok=True base_ok=True  <<
+abbr_dict_append             new[O121] base[O122] new_ok=True base_ok=False  <<
+abbr_array                   new[O121] base[O122] new_ok=True base_ok=False  <<
+trace_exec_mult              new[O122] base[O122] new_ok=False base_ok=False
+trace_exec_old               new[O122] base[O122] new_ok=False base_ok=False
+link_after_unset             new[O121] base[O122] new_ok=True base_ok=False  <<
+link_after_foreach           new[O121] base[O122] new_ok=True base_ok=False  <<
+link_after_catch             new[O121] base[O122] new_ok=True base_ok=False  <<
+link_after_append            new[O121] base[O122] new_ok=True base_ok=False  <<

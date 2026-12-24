@@ -1,0 +1,105 @@
+6 done
+regex_dollar                 new[O121] base[O122] new_ok=True base_ok=True  <<
+dollar_text                  new[O121] base[O122] new_ok=True base_ok=True  <<
+return_multi                 new[] base[O122] new_ok=True base_ok=True  <<
+pkg_provide                  new[O122] base[O122] new_ok=True base_ok=True
+pkg_two                      new[] base[O122] new_ok=True base_ok=True  <<
+load_src                     new[O112] base[O112 O122] new_ok=True base_ok=True  <<
+== a 8.5,9.1
+=== BAD global_then_local [8.5] base_ok=False
+=== BAD global_then_local [9.1] base_ok=False
+=== BAD variable_then_local [8.5] base_ok=False
+=== BAD variable_then_local [9.1] base_ok=False
+=== BAD param_name_space [8.5] base_ok=False
+=== BAD param_name_space [9.1] base_ok=False
+100 done
+== i 8.5,9.1
+=== BAD rd_catch_expr [8.5] base_ok=False
+=== BAD rd_catch_expr [9.1] base_ok=False
+=== BAD rd_catch_cond [8.5] base_ok=False
+=== BAD rd_catch_cond [9.1] base_ok=False
+=== BAD rd_catch_set [8.5] base_ok=False
+=== BAD rd_catch_set [9.1] base_ok=False
+=== BAD rd_catch_if [8.5] base_ok=False
+=== BAD rd_catch_if [9.1] base_ok=False
+=== BAD rd_catch_while [8.5] base_ok=False
+=== BAD rd_catch_while [9.1] base_ok=False
+=== BAD rd_catch_foreach [8.5] base_ok=False
+=== BAD rd_catch_foreach [9.1] base_ok=False
+=== BAD rd_try [9.1] base_ok=False
+=== BAD abbr_locals [8.5] base_ok=False
+=== BAD abbr_locals [9.1] base_ok=False
+=== BAD abbr_vars [8.5] base_ok=False
+=== BAD abbr_vars [9.1] base_ok=False
+=== BAD abbr_frame [8.5] base_ok=False
+=== BAD abbr_frame [9.1] base_ok=False
+=== BAD abbr_level_callee [8.5] base_ok=False
+=== BAD abbr_level_callee [9.1] base_ok=False
+=== BAD abbr_level_tail [9.1] base_ok=False
+=== BAD abbr_level_stmt [9.1] base_ok=False
+=== BAD trace_exec_mult [8.5] base_ok=False
+=== BAD trace_exec_mult [9.1] base_ok=False
+=== BAD trace_exec_old [8.5] base_ok=False
+=== BAD trace_exec_old [9.1] base_ok=False
+72 done
+== k 8.5,9.1
+=== BAD z_for_noincr [8.5] base_ok=False
+=== BAD z_for_noincr [9.1] base_ok=False
+=== BAD z_for_top [8.5] base_ok=False
+=== BAD z_for_top [9.1] base_ok=False
+=== BAD z_for_error [8.5] base_ok=False
+=== BAD z_for_error [9.1] base_ok=False
+=== BAD z_for_method [9.1] base_ok=False
+=== BAD o125_raise [8.5] base_ok=False
+=== BAD o125_raise [9.1] base_ok=False
+=== BAD o125_unset [8.5] base_ok=False
+=== BAD o125_unset [9.1] base_ok=False
+=== BAD o3368_nonrec_named [8.5] base_ok=False
+=== BAD o3368_nonrec_named [9.1] base_ok=False
+38 done
+== j 8.5,9.1
+=== BAD p0_uplevel [8.5] base_ok=True
+    if {$p <= 0} {return done}
+ want (0, 'p3\np0\ndone\n', '')
+ got  (0, 'p3\np2\np1\np0\ndone\n', '')
+=== BAD p0_uplevel [9.1] base_ok=True
+    if {$p <= 0} {return done}
+ want (0, 'p3\np0\ndone\n', '')
+ got  (0, 'p3\np2\np1\np0\ndone\n', '')
+=== BAD p0_package [8.5] base_ok=True
+    if {$p <= 0} {return done}
+ want (0, 'p3\np0\ndone\n', '')
+ got  (0, 'p3\np2\np1\np0\ndone\n', '')
+=== BAD p0_package [9.1] base_ok=True
+    if {$p <= 0} {return done}
+ want (0, 'p3\np0\ndone\n', '')
+ got  (0, 'p3\np2\np1\np0\ndone\n', '')
+=== BAD p0_level [8.5] base_ok=True
+    if {$p <= 0} {return done}
+ want (0, '1\ndone\n', '')
+ got  (0, '1\n2\n3\ndone\n', '')
+=== BAD p0_level [9.1] base_ok=True
+    if {$p <= 0} {return done}
+ want (0, '1\ndone\n', '')
+ got  (0, '1\n2\n3\ndone\n', '')
+=== BAD z_for [8.5] base_ok=True
+=== BAD z_for [9.1] base_ok=True
+=== BAD z_for_min [8.5] base_ok=False
+=== BAD z_for_min [9.1] base_ok=False
+=== BAD z_for_min3 [8.5] base_ok=False
+=== BAD z_for_min3 [9.1] base_ok=False
+=== BAD z_for_break [8.5] base_ok=False
+=== BAD z_for_break [9.1] base_ok=False
+=== BAD z_for_uplevel [8.5] base_ok=False
+=== BAD z_for_uplevel [9.1] base_ok=False
+=== BAD z_for_self_up [8.5] base_ok=True
+=== BAD z_for_self_up [9.1] base_ok=True
+48 done
+files 33
+2
+      2 # O110  Simplify expression (instcombine)
+      1 # O121  Use tailcall for self-recursion in proc 'f2'
+      1 # O121  Use tailcall for self-recursion in proc 'f4'
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda        252G   38G   31G  56% /
+12

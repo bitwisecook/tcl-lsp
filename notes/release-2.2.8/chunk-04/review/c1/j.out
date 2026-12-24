@@ -1,0 +1,144 @@
+=== BAD z1 [8.4] base_ok=False
+proc f {p} {
+    if {$p <= 0} {return 5}
+    puts x
+}
+puts [catch {f 0} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O100  Fold return of constant variable
+# O109  Eliminate dead store
+ want (0, '1can\'t read "b": no such variable\n', '')
+ got  (0, '05\n', '')
+=== BAD z1 [8.6] base_ok=False
+proc f {p} {
+    if {$p <= 0} {return 5}
+    puts x
+}
+puts [catch {f 0} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O100  Fold return of constant variable
+# O109  Eliminate dead store
+ want (0, '1can\'t read "b": no such variable\n', '')
+ got  (0, '05\n', '')
+=== BAD z2 [8.4] base_ok=True
+proc f {p} {
+    if {$p <= 0} {return 5}
+    f [expr {$p-1}]
+}
+puts [catch {f 0} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O100  Fold return of constant variable
+# O109  Eliminate dead store
+ want (0, '1can\'t read "b": no such variable\n', '')
+ got  (0, '05\n', '')
+=== BAD z2 [8.6] base_ok=True
+proc f {p} {
+    if {$p <= 0} {return 5}
+    tailcall f [expr {$p-1}]
+}
+puts [catch {f 0} m]$m
+
+
+# -------------
+# optimised: 3 rewrite(s)
+# O100  Fold return of constant variable
+# O109  Eliminate dead store
+# O121  Use tailcall for self-recursion in proc 'f'
+ want (0, '1can\'t read "b": no such variable\n', '')
+ got  (0, '05\n', '')
+=== BAD z4 [8.4] base_ok=False
+proc f {p} {
+    if {$p <= 0} {return 5}
+    if {$c == 3} {}
+    puts x
+}
+puts [catch {f 0} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O100  Fold return of constant variable
+# O109  Eliminate dead store
+ want (0, '1can\'t read "b": no such variable\n', '')
+ got  (0, '05\n', '')
+=== BAD z4 [8.6] base_ok=False
+proc f {p} {
+    if {$p <= 0} {return 5}
+    if {$c == 3} {}
+    puts x
+}
+puts [catch {f 0} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O100  Fold return of constant variable
+# O109  Eliminate dead store
+ want (0, '1can\'t read "b": no such variable\n', '')
+ got  (0, '05\n', '')
+=== BAD z5 [8.4] base_ok=False
+proc f {p c} {
+    if {$p <= 0} {return 5}
+    if {$c == 3} {puts x}
+}
+puts [catch {f 0 1} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O100  Fold return of constant variable
+# O109  Eliminate dead store
+ want (0, '1can\'t read "b": no such variable\n', '')
+ got  (0, '05\n', '')
+=== BAD z5 [8.6] base_ok=False
+proc f {p c} {
+    if {$p <= 0} {return 5}
+    if {$c == 3} {puts x}
+}
+puts [catch {f 0 1} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O100  Fold return of constant variable
+# O109  Eliminate dead store
+ want (0, '1can\'t read "b": no such variable\n', '')
+ got  (0, '05\n', '')
+=== BAD z6 [8.4] base_ok=False
+proc f {p c} {
+    if {$p <= 0} {return 5}
+    return ok
+}
+puts [catch {f 0 1} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O100  Fold return of constant variable
+# O109  Eliminate dead store
+ want (0, '1can\'t read "b": no such variable\n', '')
+ got  (0, '05\n', '')
+=== BAD z6 [8.6] base_ok=False
+proc f {p c} {
+    if {$p <= 0} {return 5}
+    return ok
+}
+puts [catch {f 0 1} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O100  Fold return of constant variable
+# O109  Eliminate dead store
+ want (0, '1can\'t read "b": no such variable\n', '')
+ got  (0, '05\n', '')
+16 done

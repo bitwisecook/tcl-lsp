@@ -1,0 +1,83 @@
+--- local_scalar_then_array [8.6]
+# O109  Eliminate dead store
+--- local_scalar_then_global [8.6]
+=== BAD global_then_local [8.6] base_ok=False
+# O122  Convert tail-recursive 'f' to iterative loop
+=== BAD variable_then_local [8.6] base_ok=False
+# O122  Convert tail-recursive 'f' to iterative loop
+--- param_unset_array [8.6]
+# O109  Eliminate dead store
+# O121  Use tailcall for self-recursion in proc 'f'
+--- cb_in_param [8.6]
+--- incr_unset [8.6]
+# O121  Use tailcall for self-recursion in proc 'f'
+--- append_unset [8.6]
+# O121  Use tailcall for self-recursion in proc 'f'
+--- lappend_unset [8.6]
+# O121  Use tailcall for self-recursion in proc 'f'
+--- dict_set_unset [8.6]
+# O121  Use tailcall for self-recursion in proc 'f'
+--- regexp_unset [8.6]
+# O121  Use tailcall for self-recursion in proc 'f'
+--- scan_unset [8.6]
+# O121  Use tailcall for self-recursion in proc 'f'
+--- catch_var [8.6]
+--- catch_opts [8.6]
+--- redefine_inside [8.6]
+--- redefine_inside_other [8.6]
+--- rename_inside [8.6]
+--- eval_redefine [8.6]
+--- quoted_body [8.6]
+--- quoted_body2 [8.6]
+--- bare_param [8.6]
+# O122  Convert tail-recursive 'f' to iterative loop
+--- name_space [8.6]
+--- name_dollar [8.6]
+--- default_params [8.6]
+# O122  Convert tail-recursive 'f' to iterative loop
+--- quoted_params [8.6]
+--- trailing_comment [8.6]
+# O107  Eliminate unreachable dead code
+# O107  Eliminate unreachable dead code
+--- arg_order [8.6]
+# O122  Convert tail-recursive 'f' to iterative loop
+--- arg_side [8.6]
+# O122  Convert tail-recursive 'f' to iterative loop
+--- single_arg_uses_self [8.6]
+# O122  Convert tail-recursive 'f' to iterative loop
+--- param_name_odd [8.6]
+# O122  Convert tail-recursive 'f' to iterative loop
+=== BAD param_name_space [8.6] base_ok=False
+# O122  Convert tail-recursive 'f' to iterative loop
+--- local_set_read [8.6]
+# O121  Use tailcall for self-recursion in proc 'f'
+--- local_err_read [8.6]
+# O121  Use tailcall for self-recursion in proc 'f'
+--- info_locals [8.6]
+--- array_exists [8.6]
+--- array_set [8.6]
+--- foreach_last [8.6]
+# O121  Use tailcall for self-recursion in proc 'f'
+--- foreach_empty [8.6]
+# O121  Use tailcall for self-recursion in proc 'f'
+--- unset_local [8.6]
+# O109  Eliminate dead store
+# O121  Use tailcall for self-recursion in proc 'f'
+--- upvar0 [8.6]
+--- lassign_local [8.6]
+# O121  Use tailcall for self-recursion in proc 'f'
+--- gets_local [8.6]
+# O121  Use tailcall for self-recursion in proc 'f'
+--- while_break [8.6]
+# O122  Convert tail-recursive 'f' to iterative loop
+--- switch_rec [8.6]
+# O122  Convert tail-recursive 'f' to iterative loop
+--- ns_rec [8.6]
+# O122  Convert tail-recursive 'f' to iterative loop
+--- ns_fq [8.6]
+# O122  Convert tail-recursive 'a::f' to iterative loop
+--- ns_shadow [8.6]
+--- return_level [8.6]
+--- return_break [8.6]
+--- deep_error [8.6]
+# O122  Convert tail-recursive 'f' to iterative loop

@@ -1,0 +1,61 @@
+##### 8800014 8.6 bad
+--orig base_ok=True
+interp recursionlimit {} 200
+proc f4 {p} {
+    if {$p <= 0} {return [info exists a]}
+    set c [expr {(($b < $b) != ($c && $b))}]
+    f4 [expr {$p-1}]
+}
+puts 4,0:[catch {f4 0} m]<$m>
+puts 4,1:[catch {f4 1} m]<$m>
+puts 4,3:[catch {f4 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc f4 {p} {
+    if {$p <= 0} {return [info exists a]}
+    set c [expr {0 != ($c && $b)}]
+    tailcall f4 [expr {$p-1}]
+}
+puts 4,0:[catch {f4 0} m]<$m>
+puts 4,1:[catch {f4 1} m]<$m>
+puts 4,3:[catch {f4 3} m]<$m>
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O110  Simplify expression (instcombine)
+# O121  Use tailcall for self-recursion in proc 'f4'
+
+want (0, '4,0:0<0>\n4,1:1<can\'t read "b": no such variable>\n4,3:1<can\'t read "b": no such variable>\n', '')
+got  (0, '4,0:0<0>\n4,1:1<can\'t read "c": no such variable>\n4,3:1<can\'t read "c": no such variable>\n', '')
+##### 8800019 9.1 bad
+--orig base_ok=True
+interp recursionlimit {} 200
+proc f2 {p} {
+    if {$p <= 0} {return $p}
+    set a [expr {(($a > $c) && 0)}]
+    f2 [expr {$p-1}]
+}
+puts 2,0:[catch {f2 0} m]<$m>
+puts 2,1:[catch {f2 1} m]<$m>
+puts 2,3:[catch {f2 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc f2 {p} {
+    if {$p <= 0} {return $p}
+    set a 0
+    tailcall f2 [expr {$p-1}]
+}
+puts 2,0:[catch {f2 0} m]<$m>
+puts 2,1:[catch {f2 1} m]<$m>
+puts 2,3:[catch {f2 3} m]<$m>
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O110  Simplify expression (instcombine)
+# O121  Use tailcall for self-recursion in proc 'f2'
+
+want (0, '2,0:0<0>\n2,1:1<can\'t read "a": no such variable>\n2,3:1<can\'t read "a": no such variable>\n', '')
+got  (0, '2,0:0<0>\n2,1:0<0>\n2,3:0<0>\n', '')
+files 33

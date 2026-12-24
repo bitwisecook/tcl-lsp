@@ -1,0 +1,707 @@
+=== BAD quoted-cond [8.4] base_ok=False
+proc p {} { set b 1; foreach i {1 2} { if 0 ; puts $i } }
+p
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O101  Fold constant expression
+# O107  Eliminate unreachable dead code
+ want (0, '1\n2\n', '')
+ got  (1, '', 'wrong # args: no script following "0" argument')
+=== BAD quoted-cond [8.5] base_ok=False
+proc p {} { set b 1; foreach i {1 2} { if 0 ; puts $i } }
+p
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O101  Fold constant expression
+# O107  Eliminate unreachable dead code
+ want (0, '1\n2\n', '')
+ got  (1, '', 'wrong # args: no script following "0" argument')
+=== BAD quoted-cond [8.6] base_ok=False
+proc p {} { set b 1; foreach i {1 2} { if 0 ; puts $i } }
+p
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O101  Fold constant expression
+# O107  Eliminate unreachable dead code
+ want (0, '1\n2\n', '')
+ got  (1, '', 'wrong # args: no script following "0" argument')
+=== BAD quoted-cond [9.0] base_ok=False
+proc p {} { set b 1; foreach i {1 2} { if 0 ; puts $i } }
+p
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O101  Fold constant expression
+# O107  Eliminate unreachable dead code
+ want (0, '1\n2\n', '')
+ got  (1, '', 'wrong # args: no script following "0" argument')
+=== BAD quoted-cond [9.1] base_ok=False
+proc p {} { set b 1; foreach i {1 2} { if 0 ; puts $i } }
+p
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O101  Fold constant expression
+# O107  Eliminate unreachable dead code
+ want (0, '1\n2\n', '')
+ got  (1, '', 'wrong # args: no script following "0" argument')
+=== BAD quoted-cond-nl [8.4] base_ok=False
+proc p {} { set b 1; foreach i {1 2} { if 0 
+ puts $i } }
+p
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O101  Fold constant expression
+# O107  Eliminate unreachable dead code
+ want (0, '1\n2\n', '')
+ got  (1, '', 'wrong # args: no script following "0" argument')
+=== BAD quoted-cond-nl [8.5] base_ok=False
+proc p {} { set b 1; foreach i {1 2} { if 0 
+ puts $i } }
+p
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O101  Fold constant expression
+# O107  Eliminate unreachable dead code
+ want (0, '1\n2\n', '')
+ got  (1, '', 'wrong # args: no script following "0" argument')
+=== BAD quoted-cond-nl [8.6] base_ok=False
+proc p {} { set b 1; foreach i {1 2} { if 0 
+ puts $i } }
+p
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O101  Fold constant expression
+# O107  Eliminate unreachable dead code
+ want (0, '1\n2\n', '')
+ got  (1, '', 'wrong # args: no script following "0" argument')
+=== BAD quoted-cond-nl [9.0] base_ok=False
+proc p {} { set b 1; foreach i {1 2} { if 0 
+ puts $i } }
+p
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O101  Fold constant expression
+# O107  Eliminate unreachable dead code
+ want (0, '1\n2\n', '')
+ got  (1, '', 'wrong # args: no script following "0" argument')
+=== BAD quoted-cond-nl [9.1] base_ok=False
+proc p {} { set b 1; foreach i {1 2} { if 0 
+ puts $i } }
+p
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O101  Fold constant expression
+# O107  Eliminate unreachable dead code
+ want (0, '1\n2\n', '')
+ got  (1, '', 'wrong # args: no script following "0" argument')
+=== BAD whilecond [8.4] base_ok=False
+proc p {} { return ok; while {} {  } }
+puts [catch p m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O107  Eliminate unreachable dead code
+# O107  Eliminate unreachable dead code
+ want (0, '0ok\n', '')
+ got  (0, '1syntax error in expression "": premature end of expression\n', '')
+=== BAD level [8.4] base_ok=False
+proc h {} {return [info level]}
+proc f {n} {while {1} {if {$n == 0} {return [h]}; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '5\n', '')
+ got  (0, '2\n', '')
+=== BAD level [8.5] base_ok=False
+proc h {} {return [info level]}
+proc f {n} {while {1} {if {$n == 0} {return [h]}; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '5\n', '')
+ got  (0, '2\n', '')
+=== BAD level [8.6] base_ok=False
+proc h {} {return [info level]}
+proc f {n} {while {1} {if {$n == 0} {return [h]}; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '5\n', '')
+ got  (0, '2\n', '')
+=== BAD level [9.0] base_ok=False
+proc h {} {return [info level]}
+proc f {n} {while {1} {if {$n == 0} {return [h]}; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '5\n', '')
+ got  (0, '2\n', '')
+=== BAD level [9.1] base_ok=False
+proc h {} {return [info level]}
+proc f {n} {while {1} {if {$n == 0} {return [h]}; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '5\n', '')
+ got  (0, '2\n', '')
+=== BAD break [8.4] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return -code break}; set n [expr {$n-1}]
+}}
+puts [catch {foreach i {1 2} {f 2; puts $i}} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1invoked "break" outside of a loop\n', '')
+ got  (0, '0\n', '')
+=== BAD break [8.5] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return -code break}; set n [expr {$n-1}]
+}}
+puts [catch {foreach i {1 2} {f 2; puts $i}} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1invoked "break" outside of a loop\n', '')
+ got  (0, '0\n', '')
+=== BAD break [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return -code break}; set n [expr {$n-1}]
+}}
+puts [catch {foreach i {1 2} {f 2; puts $i}} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1invoked "break" outside of a loop\n', '')
+ got  (0, '0\n', '')
+=== BAD break [9.0] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return -code break}; set n [expr {$n-1}]
+}}
+puts [catch {foreach i {1 2} {f 2; puts $i}} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1invoked "break" outside of a loop\n', '')
+ got  (0, '0\n', '')
+=== BAD break [9.1] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return -code break}; set n [expr {$n-1}]
+}}
+puts [catch {foreach i {1 2} {f 2; puts $i}} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1invoked "break" outside of a loop\n', '')
+ got  (0, '0\n', '')
+=== BAD condglobal [8.4] base_ok=False
+set k 0
+proc f {n} {while {1} {if {$n == 2} {global k}; set k $n; if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+puts [f 2]$k
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, 'x2\n', '')
+ got  (0, 'x0\n', '')
+=== BAD condglobal [8.5] base_ok=False
+set k 0
+proc f {n} {while {1} {if {$n == 2} {global k}; set k $n; if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+puts [f 2]$k
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, 'x2\n', '')
+ got  (0, 'x0\n', '')
+=== BAD condglobal [8.6] base_ok=False
+set k 0
+proc f {n} {while {1} {if {$n == 2} {global k}; set k $n; if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+puts [f 2]$k
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, 'x2\n', '')
+ got  (0, 'x0\n', '')
+=== BAD condglobal [9.0] base_ok=False
+set k 0
+proc f {n} {while {1} {if {$n == 2} {global k}; set k $n; if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+puts [f 2]$k
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, 'x2\n', '')
+ got  (0, 'x0\n', '')
+=== BAD condglobal [9.1] base_ok=False
+set k 0
+proc f {n} {while {1} {if {$n == 2} {global k}; set k $n; if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+puts [f 2]$k
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, 'x2\n', '')
+ got  (0, 'x0\n', '')
+=== BAD alias [8.4] base_ok=False
+proc h {} {upvar 1 k k; info exists k}
+interp alias {} hh {} h
+proc f {n} {while {1} {if {$n == 0} {return [hh]}; set k 1; set n [expr {$n-1}]
+}}
+puts <[f 3]>
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '<0>\n', '')
+ got  (0, '<1>\n', '')
+=== BAD alias [8.5] base_ok=False
+proc h {} {upvar 1 k k; info exists k}
+interp alias {} hh {} h
+proc f {n} {while {1} {if {$n == 0} {return [hh]}; set k 1; set n [expr {$n-1}]
+}}
+puts <[f 3]>
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '<0>\n', '')
+ got  (0, '<1>\n', '')
+=== BAD alias [8.6] base_ok=False
+proc h {} {upvar 1 k k; info exists k}
+interp alias {} hh {} h
+proc f {n} {while {1} {if {$n == 0} {return [hh]}; set k 1; set n [expr {$n-1}]
+}}
+puts <[f 3]>
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '<0>\n', '')
+ got  (0, '<1>\n', '')
+=== BAD alias [9.0] base_ok=False
+proc h {} {upvar 1 k k; info exists k}
+interp alias {} hh {} h
+proc f {n} {while {1} {if {$n == 0} {return [hh]}; set k 1; set n [expr {$n-1}]
+}}
+puts <[f 3]>
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '<0>\n', '')
+ got  (0, '<1>\n', '')
+=== BAD alias [9.1] base_ok=False
+proc h {} {upvar 1 k k; info exists k}
+interp alias {} hh {} h
+proc f {n} {while {1} {if {$n == 0} {return [hh]}; set k 1; set n [expr {$n-1}]
+}}
+puts <[f 3]>
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '<0>\n', '')
+ got  (0, '<1>\n', '')
+=== BAD static [8.4] base_ok=False
+proc show {} {uplevel 1 {puts 1}}
+proc q {} {set k 1; show}
+proc r {} {set k 2; show}
+q; r
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'k' from its single reaching definition
+ want (0, '1\n2\n', '')
+ got  (0, '1\n1\n', '')
+=== BAD static [8.5] base_ok=False
+proc show {} {uplevel 1 {puts 1}}
+proc q {} {set k 1; show}
+proc r {} {set k 2; show}
+q; r
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'k' from its single reaching definition
+ want (0, '1\n2\n', '')
+ got  (0, '1\n1\n', '')
+=== BAD static [8.6] base_ok=False
+proc show {} {uplevel 1 {puts 1}}
+proc q {} {set k 1; show}
+proc r {} {set k 2; show}
+q; r
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'k' from its single reaching definition
+ want (0, '1\n2\n', '')
+ got  (0, '1\n1\n', '')
+=== BAD static [9.0] base_ok=False
+proc show {} {uplevel 1 {puts 1}}
+proc q {} {set k 1; show}
+proc r {} {set k 2; show}
+q; r
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'k' from its single reaching definition
+ want (0, '1\n2\n', '')
+ got  (0, '1\n1\n', '')
+=== BAD static [9.1] base_ok=False
+proc show {} {uplevel 1 {puts 1}}
+proc q {} {set k 1; show}
+proc r {} {set k 2; show}
+q; r
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'k' from its single reaching definition
+ want (0, '1\n2\n', '')
+ got  (0, '1\n1\n', '')
+=== BAD param [8.4] base_ok=False
+proc P {body} 1plevel 1 $body}
+proc q {} {P {set k 1; puts $k}}
+q
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'k' from its single reaching definition
+ want (0, '1\n', '')
+ got  (1, '', 'can\'t read "body": no such variable')
+=== BAD param [8.5] base_ok=False
+proc P {body} 1plevel 1 $body}
+proc q {} {P {set k 1; puts $k}}
+q
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'k' from its single reaching definition
+ want (0, '1\n', '')
+ got  (1, '', 'can\'t read "body": no such variable')
+=== BAD param [8.6] base_ok=False
+proc P {body} 1plevel 1 $body}
+proc q {} {P {set k 1; puts $k}}
+q
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'k' from its single reaching definition
+ want (0, '1\n', '')
+ got  (1, '', 'can\'t read "body": no such variable')
+=== BAD param [9.0] base_ok=False
+proc P {body} 1plevel 1 $body}
+proc q {} {P {set k 1; puts $k}}
+q
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'k' from its single reaching definition
+ want (0, '1\n', '')
+ got  (1, '', 'can\'t read "body": no such variable')
+=== BAD param [9.1] base_ok=False
+proc P {body} 1plevel 1 $body}
+proc q {} {P {set k 1; puts $k}}
+q
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O102  Forward literal load of 'k' from its single reaching definition
+ want (0, '1\n', '')
+ got  (1, '', 'can\'t read "body": no such variable')
+=== BAD escsp [8.4] base_ok=False
+puts a\
+puts b
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate constant if (condition is always true)
+ want (0, 'a \nb\n', '')
+ got  (1, '', 'bad argument "b": should be "nonewline"')
+=== BAD escsp [8.5] base_ok=False
+puts a\
+puts b
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate constant if (condition is always true)
+ want (0, 'a \nb\n', '')
+ got  (1, '', 'wrong # args: should be "puts ?-nonewline? ?channelId? string"')
+=== BAD escsp [8.6] base_ok=False
+puts a\
+puts b
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate constant if (condition is always true)
+ want (0, 'a \nb\n', '')
+ got  (1, '', 'wrong # args: should be "puts ?-nonewline? ?channelId? string"')
+=== BAD escsp [9.0] base_ok=False
+puts a\
+puts b
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate constant if (condition is always true)
+ want (0, 'a \nb\n', '')
+ got  (1, '', 'wrong # args: should be "puts ?-nonewline? ?channel? string"')
+=== BAD escsp [9.1] base_ok=False
+puts a\
+puts b
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate constant if (condition is always true)
+ want (0, 'a \nb\n', '')
+ got  (1, '', 'wrong # args: should be "puts ?-nonewline? ?channel? string"')
+=== BAD substk [8.4] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [subst {$k}]}; set k 1; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1can\'t read "k": no such variable\n', '')
+ got  (0, '01\n', '')
+=== BAD substk [8.5] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [subst {$k}]}; set k 1; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1can\'t read "k": no such variable\n', '')
+ got  (0, '01\n', '')
+=== BAD substk [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [subst {$k}]}; set k 1; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1can\'t read "k": no such variable\n', '')
+ got  (0, '01\n', '')
+=== BAD substk [9.0] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [subst {$k}]}; set k 1; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1can\'t read "k": no such variable\n', '')
+ got  (0, '01\n', '')
+=== BAD substk [9.1] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [subst {$k}]}; set k 1; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1can\'t read "k": no such variable\n', '')
+ got  (0, '01\n', '')
+=== BAD helperbreak [8.4] base_ok=False
+proc h {} {return -code break}
+proc f {n} {while {1} {if {$n == 1} {h}; if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1invoked "break" outside of a loop\n', '')
+ got  (0, '0\n', '')
+=== BAD helperbreak [8.5] base_ok=False
+proc h {} {return -code break}
+proc f {n} {while {1} {if {$n == 1} {h}; if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1invoked "break" outside of a loop\n', '')
+ got  (0, '0\n', '')
+=== BAD helperbreak [8.6] base_ok=False
+proc h {} {return -code break}
+proc f {n} {while {1} {if {$n == 1} {h}; if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1invoked "break" outside of a loop\n', '')
+ got  (0, '0\n', '')
+=== BAD helperbreak [9.0] base_ok=False
+proc h {} {return -code break}
+proc f {n} {while {1} {if {$n == 1} {h}; if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1invoked "break" outside of a loop\n', '')
+ got  (0, '0\n', '')
+=== BAD helperbreak [9.1] base_ok=False
+proc h {} {return -code break}
+proc f {n} {while {1} {if {$n == 1} {h}; if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1invoked "break" outside of a loop\n', '')
+ got  (0, '0\n', '')
+=== BAD lsortcmd [8.4] base_ok=False
+proc cmp {a b} {upvar 1 k k; return [info exists k]}
+proc f {n} {while {1} {if {$n == 0} {return [lsort -command cmp {b a}]}; set k 1; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '0b a\n', '')
+ got  (0, '0a b\n', '')
+=== BAD lsortcmd [8.5] base_ok=False
+proc cmp {a b} {upvar 1 k k; return [info exists k]}
+proc f {n} {while {1} {if {$n == 0} {return [lsort -command cmp {b a}]}; set k 1; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '0b a\n', '')
+ got  (0, '0a b\n', '')
+=== BAD lsortcmd [8.6] base_ok=False
+proc cmp {a b} {upvar 1 k k; return [info exists k]}
+proc f {n} {while {1} {if {$n == 0} {return [lsort -command cmp {b a}]}; set k 1; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '0b a\n', '')
+ got  (0, '0a b\n', '')
+=== BAD lsortcmd [9.0] base_ok=False
+proc cmp {a b} {upvar 1 k k; return [info exists k]}
+proc f {n} {while {1} {if {$n == 0} {return [lsort -command cmp {b a}]}; set k 1; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '0b a\n', '')
+ got  (0, '0a b\n', '')
+=== BAD lsortcmd [9.1] base_ok=False
+proc cmp {a b} {upvar 1 k k; return [info exists k]}
+proc f {n} {while {1} {if {$n == 0} {return [lsort -command cmp {b a}]}; set k 1; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '0b a\n', '')
+ got  (0, '0a b\n', '')
+80 done

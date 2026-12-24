@@ -1,0 +1,47 @@
+
+=== DIFF try-ok2 [opt] on 8.6
+proc p {} {
+ try {
+  set n 2
+  
+ } on ok {r} {puts <$r>}
+ return q
+}
+puts [p]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate dead if (all conditions are always false)
+  want (0, b'<>\nq\n', b'')
+  got  (0, b'<2>\nq\n', b'')
+
+=== DIFF try-setlast [opt] on 8.6
+proc p {} {
+ try {
+  puts a
+ } on ok {r} {puts <$r>}
+ return q
+}
+puts [p]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+  want (0, b'a\n<2>\nq\n', b'')
+  got  (0, b'a\n<>\nq\n', b'')
+
+=== DIFF tryonok-setdead [opt] on 8.6
+proc p {} { try {puts a; } on ok {m} {puts $m; }; return ok }
+puts <[p]>
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+  want (0, b'a\n4\n<ok>\n', b'')
+  got  (0, b'a\n\n<ok>\n', b'')
+
+86 runs, 3 bad in 3 case/modes

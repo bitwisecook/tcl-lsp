@@ -1,0 +1,247 @@
+=== BAD t1 return-code-break [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return -code break}; set n [expr {$n-1}]
+}}
+foreach i {1 2} {puts [catch {f 2} m]$m}
+puts [catch {foreach i {1 2} {f 2; puts $i}} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1invoked "break" outside of a loop\n1invoked "break" outside of a loop\n1invoked "break" outside of a loop\n', '')
+ got  (0, '3\n3\n0\n', '')
+=== BAD t2 return-code-return [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return -code return x}; set n [expr {$n-1}]
+}}
+proc g {} {f 2; return after}
+puts [g]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, 'after\n', '')
+ got  (0, 'x\n', '')
+=== BAD t3 bare tail code-return [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return -code return x}; set n [expr {$n-1}]
+}}
+proc g {} {f 1; return after}
+puts [g]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, 'after\n', '')
+ got  (0, 'x\n', '')
+=== BAD t4 helper level [8.6] base_ok=False
+proc h {} {return [info level]}
+proc f {n} {while {1} {if {$n == 0} {return [h]}; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '5\n', '')
+ got  (0, '2\n', '')
+=== BAD t5 helper upvar 2 [8.6] base_ok=False
+proc h {} {upvar 2 n x; if {[info exists x]} {return $x}; return none}
+proc f {n} {if {$n == 0} {return [h]}; tailcall f [expr {$n-1}]}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O121  Use tailcall for self-recursion in proc 'f'
+ want (0, '1\n', '')
+ got  (0, 'none\n', '')
+=== BAD t8 cond global [8.6] base_ok=False
+set k 0
+proc f {n} {while {1} {if {$n == 2} {global k}; set k $n; if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+puts [catch {f 2} m]$m$k
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '0x2\n', '')
+ got  (0, '0x0\n', '')
+=== BAD t9 local then global [8.6] base_ok=False
+set k 0
+proc f {n} {while {1} {if {$n == 2} {global k} else {}; set k $n; if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m$k
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '0x2\n', '')
+ got  (0, '1variable "k" already exists0\n', '')
+=== BAD t17 variable cond [8.6] base_ok=False
+namespace eval N {variable v 1; proc f {n} {while {1} {if {$n == 2} {variable v}; set v $n; if {$n == 0} {return $v}; set n [expr {$n-1}]
+}}}
+puts [catch {N::f 2} m]$m$N::v
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '002\n', '')
+ got  (0, '000\n', '')
+=== BAD t19 [8.6] base_ok=False
+proc f {n} {while {1} {foreach v [list [info exists v]] {puts $v}; if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+puts [catch {f 2} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '0\n0\n0\n0x\n', '')
+ got  (0, '0\n1\n1\n0x\n', '')
+=== BAD t23 dict for bare $c [8.6] base_ok=False
+proc f {n} {set c uplevel; if {$n == 0} {set k $n; dict for {a b} {level 1} {$c 1 {puts [info exists k]}}}; if {$n == 0} {return x}; return [f [expr {$n-1}]]}
+puts [catch {f 2} m]$m
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O125  Sink 'k' into the branch(es) that use it — delete original
+# O125  Sink 'k' into branch — prepend in target body
+ want (0, '1\n0x\n', '')
+ got  (0, '0\n0x\n', '')
+=== BAD t30 trace var [8.6] base_ok=False
+proc tr {args} {puts tr}
+proc f {n} {while {1} {trace add variable n write tr; if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, 'x\n', '')
+ got  (0, 'tr\ntr\ntr\ntr\ntr\ntr\nx\n', '')
+=== BAD t42 alias helper [8.6] base_ok=False
+proc h {} {upvar 1 k k; info exists k}
+interp alias {} hh {} h
+proc f {n} {while {1} {if {$n == 0} {return [hh]}; set k 1; set n [expr {$n-1}]
+}}
+puts <[f 3]>
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '<0>\n', '')
+ got  (0, '<1>\n', '')
+=== BAD t50 level 2  [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return -level 2 boom}; set n [expr {$n-1}]
+}}
+proc g {} {f 2; return z}
+puts [g]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, 'z\n', '')
+ got  (0, 'boom\n', '')
+=== BAD t52 callback break [8.6] base_ok=False
+proc h {} {return -code break}
+proc f {n} {while {1} {if {$n == 1} {h}; if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1invoked "break" outside of a loop\n', '')
+ got  (0, '0\n', '')
+=== BAD t53 continue helper [8.6] base_ok=False
+proc h {} {return -code continue}
+proc f {n} {while {1} {if {$n == 1} {incr n -1; h}; if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1invoked "continue" outside of a loop\n', '')
+ got  (0, '0x\n', '')
+=== BAD t54 recursion limit [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return x}; set n [expr {$n-1}]
+}}
+interp recursionlimit {} 50
+puts [catch {f 100} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1too many nested evaluations (infinite loop?)\n', '')
+ got  (0, '0x\n', '')
+=== BAD t61 namespace upvar [8.6] base_ok=False
+namespace eval N {variable a 1; variable b 2}
+proc f {n} {while {1} {if {$n == 1} {namespace upvar N a v} ; set v $n; if {$n == 0} {return $v}; set n [expr {$n-1}]
+}}
+puts [catch {f 1} m]$m$N::a$N::b
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '0012\n', '')
+ got  (0, '0002\n', '')
+=== BAD t62 return-options [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return -code break}; set n [expr {$n-1}]
+}}
+puts [catch {foreach i {1 2} {f 2; puts $i}} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1invoked "break" outside of a loop\n', '')
+ got  (0, '0\n', '')
+=== BAD t68 string-subst [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [subst {$k}]}; set k 1; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1can\'t read "k": no such variable\n', '')
+ got  (0, '01\n', '')
+=== BAD t69 expr unbraced [8.6] base_ok=False
+proc f {n} {while {1} {if {$n == 0} {return [expr \$k+1]}; set k 1; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '1can\'t read "k": no such variable\n', '')
+ got  (0, '02\n', '')
+=== BAD t70 lsort -command helper [8.6] base_ok=False
+proc cmp {a b} {upvar 1 k k; return [info exists k]}
+proc f {n} {while {1} {if {$n == 0} {return [lsort -command cmp {b a}]}; set k 1; set n [expr {$n-1}]
+}}
+puts [catch {f 3} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f' to iterative loop
+ want (0, '0b a\n', '')
+ got  (0, '0a b\n', '')
+71 done

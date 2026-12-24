@@ -1,0 +1,117 @@
+##### 2005 8.4 bad
+--orig base_ok=False
+interp recursionlimit {} 200
+proc f11 {p} {
+    set a 1; set b 2; set c 0; set d 3; set z 0; set w 0
+    set b 2
+    set d [expr {$c}]
+    if {$d == 5} {} else {
+        set p 0
+        foreach i {1 2} {}
+        puts "b=$b"
+    }
+    catch {
+        set d 3
+    }
+    if {$c < 2} {
+        puts "p=$p"
+        set p [llength $p]
+        return $b
+        # note 3
+    } elseif {2} {} else {
+        if {$c == 4} {
+            set c 0
+            foreach i {1 2} {
+                catch {
+                    set b [expr {(1 < ($b || $c))}]
+                    set b [set d]
+                    set b [expr {($a == ($d + $a))}]
+                }
+            }
+            catch {set d $b; set a [llength $b]}
+            # note 7
+        }
+        set b 2
+    }
+    while {[incr w] < 3} {
+        puts "p=$p"
+    }
+}
+puts 11,0:[catch {f11 0} m]<$m>
+puts 11,1:[catch {f11 1} m]<$m>
+puts 11,3:[catch {f11 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc f11 {p} {
+    set a 1; set b 2; set c 0; set d 3; ; set w 0
+    set b 2
+    set d 0
+    if {0} {} else {
+        set p 0
+        foreach i {1 2} {}
+        puts "b=2"
+    }
+    catch {
+        set d 3
+    }
+    puts "p=$p"
+    set p [llength $p]
+    return $b
+    # note 3
+    while {} {
+        
+    }
+}
+puts 11,0:[catch {f11 0} m]<$m>
+puts 11,1:[catch {f11 1} m]<$m>
+puts 11,3:[catch {f11 3} m]<$m>
+
+
+# -------------
+# optimised: 7 rewrite(s)
+# O126  Remove unused variable assignment
+# O100  Propagate constant and fold
+# O101  Fold constant expression
+# O100  Inline constant into string interpolation
+# O112  Eliminate constant if (condition is always true)
+# O107  Eliminate unreachable dead code
+# O107  Eliminate unreachable dead code
+
+want (0, 'b=2\np=0\n11,0:0<2>\nb=2\np=0\n11,1:0<2>\nb=2\np=0\n11,3:0<2>\n', '')
+got  (0, '11,0:1<syntax error in expression "": premature end of expression>\n11,1:1<syntax error in expression "": premature end of expression>\n11,3:1<syntax error in expression "": premature end of expression>\n', '')
+##### 2014 8.4 bad
+--orig base_ok=True
+interp recursionlimit {} 200
+proc f3 {p} {
+    set a 2
+    if {$p <= 0} {return $b}
+    set b 5
+    if {$c == 3} {}
+    f3 [expr {$p-1}]
+}
+puts 3,0:[catch {f3 0} m]<$m>
+puts 3,1:[catch {f3 1} m]<$m>
+puts 3,3:[catch {f3 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc f3 {p} {
+    if {$p <= 0} {return 5}
+    if {$c == 3} {}
+    f3 [expr {$p-1}]
+}
+puts 3,0:[catch {f3 0} m]<$m>
+puts 3,1:[catch {f3 1} m]<$m>
+puts 3,3:[catch {f3 3} m]<$m>
+
+
+# -------------
+# optimised: 3 rewrite(s)
+# O126  Remove unused variable assignment
+# O100  Fold return of constant variable
+# O109  Eliminate dead store
+
+want (0, '3,0:1<can\'t read "b": no such variable>\n3,1:1<can\'t read "c": no such variable>\n3,3:1<can\'t read "c": no such variable>\n', '')
+got  (0, '3,0:0<5>\n3,1:1<can\'t read "c": no such variable>\n3,3:1<can\'t read "c": no such variable>\n', '')
+##### 2036 9.1 to
+##### 2039 9.1 to
+files 55

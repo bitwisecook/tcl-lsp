@@ -1,0 +1,15 @@
+
+=== DIFF q3 [opt] on 8.4,8.6
+proc p {} { set b 1; foreach i {1 2} { if 0 
+ puts $i } }
+p
+
+
+# -------------
+# optimised: 2 rewrite(s)
+# O101  Fold constant expression
+# O107  Eliminate unreachable dead code
+  want (0, b'1\n2\n', b'')
+  got  (1, b'', b'wrong # args: no script following "0" argument\n    while executing\n"if 0 "\n    (procedure "p" line 1)\n    invoked from within\n"p"\n    (file "s.tcl" line 3)\n')
+
+56 runs, 2 bad in 1 case/modes

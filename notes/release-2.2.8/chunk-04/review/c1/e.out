@@ -1,0 +1,58 @@
+=== BAD o121 break [8.6] base_ok=False
+proc f {n} {if {$n == 0} {return -code break}; if {$n > 50} {puts [f 1]}; tailcall f [expr {$n-1}]}
+puts [catch {foreach i {1 2} {f 2; puts $i}} m]$m
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O121  Use tailcall for self-recursion in proc 'f'
+ want (0, '1invoked "break" outside of a loop\n', '')
+ got  (0, '0\n', '')
+=== BAD o121 return [8.6] base_ok=False
+proc f {n} {if {$n == 0} {return -code return x}; if {$n > 50} {puts [f 1]}; tailcall f [expr {$n-1}]}
+proc g {} {f 2; return after}
+puts [g]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O121  Use tailcall for self-recursion in proc 'f'
+ want (0, 'after\n', '')
+ got  (0, 'x\n', '')
+=== BAD o121 helper level [8.6] base_ok=False
+proc h {} {info level}
+proc f {n} {if {$n == 0} {return [h]}; if {$n > 50} {puts [f 1]}; tailcall f [expr {$n-1}]}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O121  Use tailcall for self-recursion in proc 'f'
+ want (0, '5\n', '')
+ got  (0, '2\n', '')
+=== BAD o121 unset trace [8.6] base_ok=False
+proc tr {args} {puts unset}
+proc f {n} {if {$n == 0} {puts zero; return a}; if {$n > 50} {puts [f 1]}; set k 1; trace add variable k unset tr; tailcall f [expr {$n-1}]}
+puts [f 3]
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O121  Use tailcall for self-recursion in proc 'f'
+ want (0, 'zero\nunset\nunset\nunset\na\n', '')
+ got  (0, 'unset\nunset\nunset\nzero\na\n', '')
+=== BAD up8 [8.6] base_ok=False
+body}0upl{} $body}
+proc q {} {; P {set k $y; if {0} {puts z}}}
+puts [catch {q} m]$m
+
+
+# -------------
+# optimised: 4 rewrite(s)
+# O126  Remove unused variable assignment
+# O101  Fold constant expression
+# O107  Eliminate unreachable dead code
+# O108  Eliminate transitively dead code
+ want (0, '0\n', '')
+ got  (1, '', 'can\'t read "body": no such variable')
+44 done

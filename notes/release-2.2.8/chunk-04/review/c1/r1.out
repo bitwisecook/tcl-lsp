@@ -1,0 +1,150 @@
+##### 13 8.4 bad
+--orig base_ok=True
+interp recursionlimit {} 200
+proc f11 {p} {
+    foreach a {1 2} {for {set z 0} {$a > 100} {incr z} {
+            set p {q
+      r}
+        }; set b [set d]; for {set z 0} {$a > 100} {incr z} {
+            set d $p
+            while {[incr w] < 3} {
+            }
+            append c 1
+        }}
+    if {$p <= 0} {return done}
+    f11 [expr {$p-1}]
+}
+puts 11,0:[catch {f11 0} m]<$m>
+puts 11,1:[catch {f11 1} m]<$m>
+puts 11,3:[catch {f11 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc f11 {p} {
+    foreach a {1 2} {for {set z 0} {0} {} {
+            
+        }; set b [set d]; for {set z 0} {0} {} {
+            
+            while {} {
+            }
+            
+        }}
+    if {$p <= 0} {return done}
+    f11 [expr {$p-1}]
+}
+puts 11,0:[catch {f11 0} m]<$m>
+puts 11,1:[catch {f11 1} m]<$m>
+puts 11,3:[catch {f11 3} m]<$m>
+
+
+# -------------
+# optimised: 8 rewrite(s)
+# O101  Fold constant expression
+# O107  Eliminate unreachable dead code
+# O107  Eliminate unreachable dead code
+# O101  Fold constant expression
+# O107  Eliminate unreachable dead code
+# O107  Eliminate unreachable dead code
+# O107  Eliminate unreachable dead code
+# O107  Eliminate unreachable dead code
+
+want (0, '11,0:1<can\'t read "d": no such variable>\n11,1:1<can\'t read "d": no such variable>\n11,3:1<can\'t read "d": no such variable>\n', '')
+got  (0, '11,0:1<syntax error in expression "": premature end of expression>\n11,1:1<syntax error in expression "": premature end of expression>\n11,3:1<syntax error in expression "": premature end of expression>\n', '')
+##### 11 9.1 bad
+--orig base_ok=False
+interp recursionlimit {} 200
+proc f1 {p} {
+    incr p
+    if {$p <= 0} {return $b}
+    f1 [expr {$p-1}]
+}
+puts 1,0:[catch {f1 0} m]<$m>
+puts 1,1:[catch {f1 1} m]<$m>
+puts 1,3:[catch {f1 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc f1 {p} {
+    incr p
+    if {$p <= 0} {return $b}
+    tailcall f1 [expr {$p-1}]
+}
+puts 1,0:[catch {f1 0} m]<$m>
+puts 1,1:[catch {f1 1} m]<$m>
+puts 1,3:[catch {f1 3} m]<$m>
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O121  Use tailcall for self-recursion in proc 'f1'
+
+want (0, '1,0:1<too many nested evaluations (infinite loop?)>\n1,1:1<too many nested evaluations (infinite loop?)>\n1,3:1<too many nested evaluations (infinite loop?)>\n', '')
+got  ('timeout',)
+##### 8 9.1 bad
+--orig base_ok=False
+interp recursionlimit {} 200
+proc f4 {p} {
+    set c 0
+    if {$p <= 0} {return [info exists a]}
+    foreach p {1 2} {
+        set c {q
+      r}
+        set a 1
+    }
+    set b 0
+    return [f4 [expr {$p-1}]]
+}
+puts 4,0:[catch {f4 0} m]<$m>
+puts 4,1:[catch {f4 1} m]<$m>
+puts 4,3:[catch {f4 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc f4 {p} {
+    if {$p <= 0} {return [info exists a]}
+    foreach p {1 2} {
+        set a 1
+    }
+    tailcall f4 [expr {$p-1}]
+}
+puts 4,0:[catch {f4 0} m]<$m>
+puts 4,1:[catch {f4 1} m]<$m>
+puts 4,3:[catch {f4 3} m]<$m>
+
+
+# -------------
+# optimised: 4 rewrite(s)
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+# O126  Remove unused variable assignment
+# O121  Use tailcall for self-recursion in proc 'f4'
+
+want (0, '4,0:0<0>\n4,1:1<too many nested evaluations (infinite loop?)>\n4,3:1<too many nested evaluations (infinite loop?)>\n', '')
+got  ('timeout',)
+##### 14 9.1 bad
+--orig base_ok=False
+interp recursionlimit {} 200
+proc f11 {p} {
+    set p 2
+    if {$p <= 0} {return done}
+    return [f11 [expr {$p-1}]]
+}
+puts 11,0:[catch {f11 0} m]<$m>
+puts 11,1:[catch {f11 1} m]<$m>
+puts 11,3:[catch {f11 3} m]<$m>
+--opt
+interp recursionlimit {} 200
+proc f11 {p} {while {1} {
+    set p 2
+    if {$p <= 0} {return done}
+    set p [expr {$p-1}]
+}}
+puts 11,0:[catch {f11 0} m]<$m>
+puts 11,1:[catch {f11 1} m]<$m>
+puts 11,3:[catch {f11 3} m]<$m>
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O122  Convert tail-recursive 'f11' to iterative loop
+
+want (0, '11,0:1<too many nested evaluations (infinite loop?)>\n11,1:1<too many nested evaluations (infinite loop?)>\n11,3:1<too many nested evaluations (infinite loop?)>\n', '')
+got  ('timeout',)
+files 14
