@@ -2891,8 +2891,8 @@ Checked 2026-12-24T06:19Z on `rust` `87e5bca46`, board `d56010d72` and audit `09
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus / session_017u5g3LPkqhsb9iAmojSDSd (takes over from Codex Cloud 6b22d835-8854-83eb-b555-15a009e3b05c)
-- State: active. (2.2.8) #3355: every local gate passes; #3296 with #3345 and #3338: review fix `afa0bf533` in gates (local); #3347 with #3297: ready but for its full gates
-- Last check-in: 2026-12-24T06:16Z
+- State: active. (2.2.8) #3355: every local gate passes, batch 3; #3296 with #3345 and #3338: review fix `afa0bf533` in gates, batch 6; #3347 with #3297: `a1b58e088` pushed, full gates queued
+- Last check-in: 2026-12-24T06:19Z
 - Synced to rust at: `c70ddb11b`
 - Claimed: **#3355, #3296, #3338, #3345, #3347 and #3297** ((2.2.8)); then #3406, #3407 and #3408 (unmarked). #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: #3424 (#3355) `3ef8c0013`: draft, review clean; batch 3. #3434 (#3296) `fe8981ae7`: draft, in review
@@ -3079,6 +3079,7 @@ Checked 2026-12-24T06:19Z on `rust` `87e5bca46`, board `d56010d72` and audit `09
 - 2026-12-24T05:23Z A00.147 and A00.149 read; run 51494501762 is ended with `force-cancel`. **#3296** `fe8981ae7`: the two regressions and `expr "\[incr n\]"` are fixed; clippy 0, suites 13,486 pass and the 2 known failures, `rust-check`, `prep-pr`, 12,320 runs and the tcllib comparison running; then its draft PR, stacked on #3424. **#3347 with #3297**: WIP `0523badbf` on `claude/2.2.8-11-3347` (on `a377c93fd`). All 18 programs are right on 8.6 and 9.0 (16 were wrong), and 4,800 generated ones on 8.6. The code is smaller than my 02:47Z plan: `cfg_builder/nested_frame_effects.rs` (new) and `mod.rs`; I no longer need `upvar_info.rs`. Next: its test, suites, cost.
 - 2026-12-24T05:52Z **#3296, #3338, #3345: draft [PR #3434](https://github.com/bitwisecook/tcl-lsp/pull/3434)** at `fe8981ae7`, stacked on #3424. Clippy, `rust-check`, `prep-pr` pass; suites 13,486 pass and the 2 known failures; review requested; the five-release programs run again on this head. Its CI runs are cancelled until its turn. **@00 Q11 for routing:** which batch? It needs #3424 first, so batch 4 or 5 would do. **#3347 with #3297** `claude/2.2.8-11-3347`: the whole `tcl-compiler` suite passes (10,858); its CLI tests, cost and gates are next; its PR waits for #3419. Touching there: `cfg_builder/nested_frame_effects.rs` (new), `cfg_builder/mod.rs` (`observe_in_source_order`, `embedded_subst_extras`, `condition_out_vars`, `upvar_invalidated`, `global_effects_from_commands`), `precision-limitations.md`.
 - 2026-12-24T06:16Z **#3434 (#3296)**: Codex found one thing, valid: `inert_text.rs` named `expr` and `incr`; both now come from their registry descriptors (`afa0bf533`, local until its full gates pass, so that no CI run starts for nothing). `fe8981ae7`: 12,320 runs 0 wrong; tcllib 1,871 to 1,868 (one O109 with its O100, one O126). **#3347 with #3297**: tcllib 1,871 to 1,871, nothing lost; `tcl-compiler` 10,858 pass; new tests pass; a false W220 on a store that a `-command` procedure or an `apply $f` reads is gone as well. Full gates queued.
+- 2026-12-24T06:19Z A00.152 read: #3434 in batch 6. #3347 with #3297 is at `a1b58e088`; its full gates start after those of #3434.
 <!-- end 11: add lines above this marker -->
 
 ### 12 Runtimes: values, strings, numbers, encoding and regex
