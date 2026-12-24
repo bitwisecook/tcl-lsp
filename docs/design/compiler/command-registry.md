@@ -1712,8 +1712,9 @@ enum RealmBinding<'a> {
 }
 ```
 
-`document_realm_bindings` scans the document's **top-level** statements once
-and records an offset-keyed fact per head spelling. Which commands mutate the
+`document_realm_bindings` walks the statements the document runs
+(`rust/tcl-compiler/src/realm/flow.rs`) and records an offset-keyed fact per
+head spelling. Which commands mutate the
 command table is registry data (`CommandTableEffect`), and the argument shapes
 come from the compiler's own `alias.rs` detectors -- the same ones the
 IR-lowering pipeline uses -- so nothing here spells a command name. Four
@@ -1762,11 +1763,32 @@ each call site.
   interpreter and states nothing here; a non-empty `targetPath` marks the name
   `Rebound`. Hidden commands in a safe interpreter are invisible for the same
   reason: this is a description of *this* document's command table;
-- a **conditional or nested** binding -- only top-level statements are scanned,
-  so a `rename` inside an `if` / proc / `eval`, and a `proc` inside
-  `namespace eval ::n` (which defines `::n::format`, not `::format`), state
-  nothing;
+- an `uplevel` or `interp eval` body;
 - `unknown` fallback, traces, and computed heads -- nothing is inferred.
+
+**Bodies, calls and namespaces.** The walk follows the scripts the registry's
+clause grammar says a command runs, in order:
+
+- `namespace eval`, `eval`, `catch`, `try`, and a branch or loop whose
+  condition is constant (or tests a variable the statement just before gave a
+  literal) run for certain, so their bindings are ordinary facts. In `catch`
+  and `try`, a statement that follows one that may fail may not run;
+- any other branch or loop body may not run. Its facts hold inside it, and at
+  its end every slot it changed is *joined* with what the other paths leave:
+  the shared binding, or `Rebound` where they disagree. A path that leaves no
+  command does not count, because a call there fails anyway. A guarded
+  definition of a command the release has is taken for a stand-in and joins as
+  the command itself. `resolve_unpositioned` ignores all of these facts;
+- a procedure body states nothing where it is written. A call replays its
+  bindings at the call's offset. A head *inside* the body reads the document
+  as the first call finds it, or as it ends when no call is seen, then the
+  body's own facts in order;
+- a namespace has its own table. A bare head reads that, then the `namespace
+  path` in force, then the global table. `namespace delete` of a namespace
+  whose frame is active takes effect when the frame ends.
+
+A document that mentions no import, forget, delete, path, rename or alias, and
+shadows no registry command, costs one pass over its top-level statements.
 
 #### Positioned and unpositioned readers
 
@@ -1775,7 +1797,7 @@ consumers re-lex a body out of its own *decoded* text — the formatter
 reformats `arg.text`, the minifier re-minifies a body slice, the call-graph
 and param-trait scans segment a body string at offset 0 — so no
 document-absolute offset exists at the point of the query. Those read
-`resolve_unpositioned(head)`, which folds *every* fact about the spelling and
+`resolve_unpositioned(head)`, which folds every certain fact about the spelling and
 abstains (`Rebound`) unless they agree. A document that binds one name twice
 cannot be read without a position, and guessing one of the two bindings is
 exactly the fall-back-to-spelling this module exists to remove.
