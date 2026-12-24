@@ -37,7 +37,7 @@ The three shipped binaries are cargo bins: `tcl` (crate `tcl-cli`),
 `tcl-lsp-server` (crate `tcl-lsp-server`), and `tcl-mcp` (crate `tcl-mcp`).
 
 The BIG-IP configuration, device, query and report code lives in its own
-repositories. tcl-lsp pins each by tag in `rust/<repository>.rev`, and
+repositories. tcl-lsp pins each by tag or commit in `rust/<repository>.rev`, and
 `make ensure-bigip-control-rs` checks them out under `rust/.deps/` before
 Cargo runs. The root `[patch]` table resolves their Tcl crates to this
 workspace, so every build links one set of Tcl types.
