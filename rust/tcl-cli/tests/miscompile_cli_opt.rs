@@ -718,3 +718,154 @@ fn an_expression_substitution_runs_its_commands() {
     assert!(report.contains("E002"), "{report}");
     assert!(!report.contains("W210"), "{report}");
 }
+
+/// #3425: the last store of a `try` body is the value a handler's variable
+/// receives.
+#[test]
+fn a_value_a_try_handler_receives_is_kept() {
+    let program =
+        |body: &str| format!("proc f x {{return $x}}\nproc p n {{{body}\nreturn z}}\nputs [p 4]\n");
+    let cases: Vec<(String, &str, &str)> = [
+        ("try {set z 1} on ok m {}; puts $m", "1\nz\n", "set z 1"),
+        (
+            "try {set z 1} on ok m {set y 1}; puts $m",
+            "1\nz\n",
+            "set z 1",
+        ),
+        ("try {set z 1} on 0 {m o} {}; puts $m", "1\nz\n", "set z 1"),
+        (
+            "try {puts a; set z 1} on ok m {}; puts $m",
+            "a\n1\nz\n",
+            "set z 1",
+        ),
+        ("try {set x $n} on ok r {puts $r}", "4\nz\n", "set x"),
+        (
+            "try {set x [f $n]} on ok {r o} {puts $r} finally {puts e}",
+            "4\ne\nz\n",
+            "set x",
+        ),
+        (
+            "try {set x 5} on error e {puts $e} on ok r {puts $r}",
+            "5\nz\n",
+            "set x 5",
+        ),
+        (
+            "try {set x 5} on ok r - on error e {puts [info exists r]}",
+            "1\nz\n",
+            "set x 5",
+        ),
+        (
+            "try {if {$n > 3} {set x 5} else {set x 6}} on ok r {puts $r}",
+            "5\nz\n",
+            "set x 5",
+        ),
+        (
+            "while 1 {try {set x 5} on ok r {puts $r}; break}",
+            "5\nz\n",
+            "set x 5",
+        ),
+        (
+            "try {try {set x 5} finally {puts i}} on ok r {puts $r}",
+            "i\n5\nz\n",
+            "set x 5",
+        ),
+    ]
+    .map(|(body, expected, rewritten)| (program(body), expected, rewritten))
+    .into();
+    let cases: Vec<_> = cases.iter().map(|(s, e, r)| (s.as_str(), *e, *r)).collect();
+    assert_rewrites("8.6", &cases);
+}
+
+/// The index of an array write is read before the write (#3439).
+#[test]
+fn a_store_only_an_array_index_reads_is_kept() {
+    for write in [
+        "set arr($i) 1",
+        "set arr(${i}) 1",
+        "set arr(1,$i) 1; set arr(1) 1",
+        "set arr($i) [list 1]",
+        "set arr($i) [expr {[llength {a b}] - 1}]",
+        "set arr($i) 0; incr arr($i)",
+        "foreach arr($i) {0 1} {}",
+        "foreach {x y} {5 6} arr($i) {0 1} {}",
+        "if {$q} {set arr($i) 1}",
+    ] {
+        let source = format!(
+            "proc p {{{{q 1}}}} {{set i 1; {write}; set i 2; return $i$arr(1)}}\nputs [p]\nputs [p 2]\n"
+        );
+        let top = format!("set q 1; set i 1; {write}; set i 2; puts $i$arr(1)\n");
+        assert_rewrites("8.4", &[(&source, "21\n21\n", ""), (&top, "21\n", "")]);
+    }
+    assert_rewrites(
+        "8.4",
+        &[
+            (
+                "proc p {} {set arr(1) 0; set i 1; incr arr($i); set i 2; puts $i$arr(1)}\np\n",
+                "21\n",
+                "",
+            ),
+            (
+                "proc p {} {set i 1; set {arr($i)} 1; set i 2; puts $i[info exists {arr($i)}]}\np\n",
+                "21\n",
+                "",
+            ),
+        ],
+    );
+}
+
+/// Binding an element whose key is computed makes the array exist (#3439).
+#[test]
+fn an_element_with_a_computed_key_makes_the_array_exist() {
+    for query in ["[array exists a]", "[info exists a(1)]", "[array size a]"] {
+        for bind in [
+            "foreach a($i) {5 6} {}",
+            "foreach a(1) {5 6} {}",
+            "foreach \"x a($i)\" {5 6} {}",
+            "catch {foo} a($i)",
+            "set z [catch {foo} a($i)]",
+            "foreach x {5 6} {}; foreach y {1} a($i) {5} {}",
+        ] {
+            let source = format!("proc p {{}} {{set i 1; {bind}; if {query} {{puts y}}}}\np\n");
+            assert_rewrites("8.4", &[(&source, "y\n", "")]);
+        }
+        for bind in ["incr a($i)", "incr a(1)", "incr a($i) $i"] {
+            let source = format!("proc p {{}} {{set i 1; {bind}; if {query} {{puts y}}}}\np\n");
+            assert_rewrites("8.5", &[(&source, "y\n", "")]);
+        }
+    }
+}
+
+/// A nested `[expr {…}]` in an `incr` amount, a loop's list or an array index
+/// reads its variables (#3446).
+#[test]
+fn a_nested_expression_in_a_word_kept_as_text_is_read() {
+    let mut cases = Vec::new();
+    for read in [
+        "incr t [expr {$v eq \"abc\"}]",
+        "incr t [expr {[string length $v] - 2}]",
+        "incr t [string length [expr {$v eq \"abc\"}]]",
+        "foreach q [expr {[string length $v] - 2}] {incr t $q}",
+        "foreach q [list [expr {$v eq \"abc\"}]] {incr t $q}",
+        "foreach p 1 q [expr {$v eq \"abc\"}] {incr t $q}",
+        "for {set i 0} {$i < 1} {incr i [expr {[string length $v]}]} {incr t}",
+        "set a([expr {$v eq \"abc\"}]) 1; incr t $a(1)",
+        "set a(0) 0; set a(1) 0; incr a([expr {$v eq \"abc\"}]); incr t $a(1)",
+        "foreach a([expr {$v eq \"abc\"}]) 1 {}; incr t $a(1)",
+    ] {
+        for first in ["set v abc", "set v $n"] {
+            let body = format!("{first}; set t 0; {read}; set v 5; puts $v$t");
+            cases.push(format!("proc p {{n}} {{{body}}}\np abc\n"));
+            cases.push(format!("set n abc; {body}\n"));
+        }
+    }
+    let cases: Vec<_> = cases.iter().map(|s| (s.as_str(), "51\n", "")).collect();
+    assert_rewrites("8.4", &cases);
+}
+
+/// The last word of a tail call can end in an escaped blank (#3505).
+#[test]
+fn a_tail_call_keeps_an_escaped_last_blank() {
+    let body = "if {$n == 0} {return $a}\n return [f [expr {$n - 1}] $a\\ ]";
+    let source = format!("proc f {{n a}} {{{body}}}\nputs <[f 2 x]>\n");
+    assert_rewrites("8.4", &[(&source, "<x  >\n", "")]);
+}
