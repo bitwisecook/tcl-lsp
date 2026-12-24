@@ -1224,6 +1224,7 @@ fn statement_uses_var(stmt: &Statement, var: &str, depth: u32, names: VarNames) 
             iterators
                 .iter()
                 .any(|it| text_references_var(&it.list_arg, var, names))
+                || stmt.iterated_array() == Some(var)
                 || script_uses_var(body, var, depth + 1, names)
         }
         Statement::Catch { body, .. } | Statement::Block { body, .. } => {

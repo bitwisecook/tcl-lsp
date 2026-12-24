@@ -3890,6 +3890,25 @@ fn two_elements_of_an_array_are_not_one_operand() {
     }
 }
 
+/// #3447: `array for` reads the array it names, in a compiled body, in an arm
+/// kept whole and under a guard.
+#[test]
+fn a_store_only_array_for_reads_stays() {
+    let programs = [
+        "proc p {} {set a(x) 50; set r {}; array for {k q} a {lappend r $k $q}; puts $r}\np",
+        "proc p {} {array set a {x 1}; array for {k q} {a} {puts $k$q}}\np",
+        "proc p {c} {set a(x) 5; switch -glob $c {a* {array for {k v} a {puts $k$v}} default {puts none}}}\np abc; p b",
+        "proc p {c} {set a(x) 5; if {$c} {array for {k v} a {puts $k$v}} else {puts none}}\np 1; p 0",
+        "proc p {} {set a(x) 5; set n a; array for {k v} $n {puts $k$v}}\np",
+        "proc p {} {set a 5; puts [catch {array for {k v} a {puts $k}} m]; puts $m}\np",
+    ];
+    for (series, tclsh) in tclshs_from("9.0") {
+        for source in programs {
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+    }
+}
+
 /// #3403: `array set` fails on a scalar, so it reads the store that made one.
 #[test]
 fn a_scalar_store_ahead_of_array_set_stays() {

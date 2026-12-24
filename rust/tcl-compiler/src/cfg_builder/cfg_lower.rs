@@ -751,7 +751,11 @@ impl CfgBuilder<'_> {
             canonical_command: None,
             args: list_args,
             defs: all_vars,
-            reads: vec![],
+            reads: stmt
+                .iterated_array()
+                .map(str::to_owned)
+                .into_iter()
+                .collect(),
             reads_own_defs: self.faithful_exceptions && !runs_at_least_once,
             safe_on_uninit: false,
             tokens: Some(header_tokens),

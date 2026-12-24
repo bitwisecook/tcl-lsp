@@ -2881,6 +2881,9 @@ fn reads_in_stmt(
                 };
                 sink.extend(scanner.scan_word(&it.list_arg, registry));
             }
+            reads
+                .by_name
+                .extend(stmt.iterated_array().map(str::to_owned));
             reads.merge(reads_in_script(body, scanner, registry));
         }
         Statement::Catch { body, .. } => {
