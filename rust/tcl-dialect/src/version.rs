@@ -978,6 +978,14 @@ impl TclVersion {
         !matches!(self, Self::V8_4)
     }
 
+    /// Whether a compiled `continue` in the step of a `for` continues the loop
+    /// around it. In 8.4 the range of the step, which has no `continue` target,
+    /// ends the search, so the completion leaves the whole script.
+    #[must_use]
+    pub const fn for_step_continues_outer_loop(self) -> bool {
+        !matches!(self, Self::V8_4)
+    }
+
     /// Tcl 9.1's `TclCompileForCmd` omits a next clause containing only Tcl
     /// whitespace. Earlier releases compile it as an empty script.
     #[must_use]

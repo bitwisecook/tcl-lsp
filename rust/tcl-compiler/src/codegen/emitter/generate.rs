@@ -1240,7 +1240,10 @@ pub fn generate(ctx: &mut CodegenCtx, cfg: &CfgFunction, proc_defs: &[IrProcedur
         }
     }
     let block_order = linearise(cfg);
-    let mut loop_ctx = ordering::build_loop_context(cfg);
+    let mut loop_ctx = ordering::build_loop_context(
+        cfg,
+        ctx.vm_release().for_step_continues_outer_loop(),
+    );
     let mut state = GenerateState::new(proc_defs);
     state.laid_out = block_order.iter().cloned().collect();
     state.try_finally_info = detect_try_finally(cfg, &block_order);

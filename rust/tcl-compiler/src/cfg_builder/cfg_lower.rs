@@ -402,6 +402,12 @@ impl CfgBuilder<'_> {
         });
     }
 
+    fn step_continues_outer_loop(&self) -> bool {
+        TargetSemantics::of(self.registry.profile())
+            .release
+            .is_none_or(TclVersion::for_step_continues_outer_loop)
+    }
+
     fn omits_blank_for_next(&self, next_word: Option<&str>) -> bool {
         // A Tcl 9.1 comment-only clause still compiles as an empty script.
         let profile = self.registry.profile();
@@ -562,7 +568,7 @@ impl CfgBuilder<'_> {
         let outer_continue = self
             .loop_stack
             .last()
-            .filter(|_| self.faithful_exceptions)
+            .filter(|_| self.faithful_exceptions && self.step_continues_outer_loop())
             .and_then(|(_, continue_target)| continue_target.clone());
         self.loop_stack.push((end_block.to_owned(), outer_continue));
         let tail = self.lower_body(owner, next, step_block);
