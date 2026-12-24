@@ -3743,6 +3743,39 @@ fn no_rewrite_trusts_a_set_that_is_another_command() {
     }
 }
 
+/// #3256: a constant `set` goes only when the rewrites that replace its reads
+/// are applied, whatever turns them off.
+#[test]
+fn a_constant_store_stays_when_its_reads_do() {
+    let program = "proc p {x} {\n    set n 41\n    puts $n\n    if {$x} {puts \"n=$n\"}\n}\np 1";
+    let suppressed = program.replace("puts $n\n", "puts $n ;# noqa: O100,O102\n");
+    let option_sets: [&[&str]; 5] = [
+        &["--profile", "full"],
+        &["--profile", "full", "--disable", "O100"],
+        &["--profile", "full", "--disable", "O102"],
+        &[
+            "--profile",
+            "full",
+            "--disable",
+            "O100",
+            "--disable",
+            "O102",
+        ],
+        &["--profile", "off", "--enable", "O109"],
+    ];
+    for options in option_sets {
+        for source in [program, suppressed.as_str()] {
+            for (series, optimised) in rewrites_that_behave_alike(source, options) {
+                assert_eq!(
+                    optimised.contains("set n 41"),
+                    optimised.contains("$n"),
+                    "tclsh{series} {options:?}:\n{optimised}"
+                );
+            }
+        }
+    }
+}
+
 /// #3289: a script a variable, a list or a passthrough procedure carries is
 /// not text of the document where it runs. No pass may edit through it, and a
 /// store it reads stays.

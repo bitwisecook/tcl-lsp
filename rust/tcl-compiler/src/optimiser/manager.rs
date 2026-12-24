@@ -80,9 +80,19 @@ pub fn optimise_declaring(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
+    let cu = declaring_unit(source, sidecar, registry, dialect);
+    optimise_unit(&cu, registry, dialect)
+}
+
+fn declaring_unit(
+    source: &str,
+    sidecar: &[StubCommandDef],
+    registry: &CommandRegistry,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> CompilationUnit {
     let profile = dialect.unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
     let declared = crate::analyser::utils::declared_surface_over(source, sidecar);
-    let cu = CompilationUnit::build_with_options(
+    CompilationUnit::build_with_options(
         source,
         UnitBuildOptions {
             registry,
@@ -94,8 +104,7 @@ pub fn optimise_declaring(
             declared_commands: (!declared.is_empty()).then_some(&declared),
         },
     )
-    .with_interprocedural(registry, dialect);
-    optimise_unit(&cu, registry, dialect)
+    .with_interprocedural(registry, dialect)
 }
 
 /// Run every pass over an **already-built** [`CompilationUnit`] (one carrying
@@ -1078,7 +1087,12 @@ pub fn optimise_source_multipass_filtered<S: std::hash::BuildHasher>(
 }
 
 /// The general form behind [`optimise_source_multipass_filtered`]: `admit`
-/// decides, once per pass, which of that pass's candidates are applied.
+/// decides which of a pass's candidates are applied.
+///
+/// It is asked twice a pass: about what the passes propose, before
+/// [`finalise_optimisations`] removes a `set` whose reads those rewrites
+/// replace, and then about the result with those removals in it. Asked only at
+/// the end, it could turn off the rewrites and keep the removal (#3256).
 ///
 /// It is handed the text the pass actually ran over, not the original source,
 /// because a *line-keyed* rule cannot be resolved once up front. Suppression
@@ -1110,8 +1124,12 @@ where
     let mut iterations = 0;
     for _ in 0..max_iterations {
         iterations += 1;
-        let candidates = optimise_declaring(&current, sidecar, registry, dialect);
-        let kept = admit(&current, candidates);
+        let cu = declaring_unit(&current, sidecar, registry, dialect);
+        let raw = admit(&current, optimise_unit_raw(&cu, registry, dialect));
+        let kept = admit(
+            &current,
+            finalise_optimisations(&raw, &cu, registry, dialect),
+        );
         if kept.is_empty() {
             break;
         }
