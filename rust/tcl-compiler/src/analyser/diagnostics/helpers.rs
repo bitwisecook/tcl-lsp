@@ -754,6 +754,7 @@ pub(super) struct UndefIndexMaps {
     pub phi_block: PhiBlockMap,
     pub killed: FxHashSet<(String, crate::ssa::Version)>,
     pub may_defs: MayDefMap,
+    pub binding_arms: FxHashSet<(String, crate::ssa::Version)>,
 }
 
 /// Record as may-definitions the versions of the places a statement's nested
@@ -1016,8 +1017,12 @@ fn add_arm_may_defs(
     block: BlockId,
     s: &crate::ssa::SsaStatement,
     caught: &CaughtWrites<'_>,
-    may_defs: &mut MayDefMap,
+    (may_defs, binding_arms): (
+        &mut MayDefMap,
+        &mut FxHashSet<(String, crate::ssa::Version)>,
+    ),
 ) {
+    let unbinds = fu.cfg.arm_unbinds.get(&s.statement.span());
     // A base the statement refreshes only for an element it may write reads
     // its prior version for liveness alone: it stays the definition it is here.
     let refreshed = crate::ssa::refreshed_bases(&s.statement, caught.registry);
@@ -1034,6 +1039,9 @@ fn add_arm_may_defs(
         }
         if let (Some(&version), Some(&prior)) = (s.defs.get(symbol), s.uses.get(symbol)) {
             may_defs.insert((name.to_owned(), version), (block, prior));
+            if !unbinds.is_some_and(|names| names.contains(name)) {
+                binding_arms.insert((name.to_owned(), version));
+            }
         }
     }
 }
@@ -1056,6 +1064,7 @@ pub(super) fn build_phi_undef_index(
     let mut phi_block: PhiBlockMap = FxHashMap::default();
     let mut killed: FxHashSet<(String, crate::ssa::Version)> = FxHashSet::default();
     let mut may_defs: MayDefMap = FxHashMap::default();
+    let mut binding_arms = FxHashSet::default();
     let commands = registry.unwrap_or_else(|| tcl_registry::default_registry());
     let caught_failures = caught_callee_writes(fu, considered, steps, commands);
     let caught_writes = CaughtWrites {
@@ -1086,7 +1095,8 @@ pub(super) fn build_phi_undef_index(
                 }
             }
             if crate::ssa::has_arm_may_defs(&s.statement) {
-                add_arm_may_defs(fu, bn, s, &caught_writes, &mut may_defs);
+                let found = (&mut may_defs, &mut binding_arms);
+                add_arm_may_defs(fu, bn, s, &caught_writes, found);
             }
             // A version a nested `[unset x]` makes holds its prior one where
             // the unbind never runs, so it is undefined exactly when that one
@@ -1158,6 +1168,7 @@ pub(super) fn build_phi_undef_index(
         phi_block,
         killed,
         may_defs,
+        binding_arms,
     }
 }
 
@@ -1206,6 +1217,9 @@ pub(super) struct UndefSuppression {
     pub(super) phi_def: PhiDefMap,
     pub(super) phi_block: PhiBlockMap,
     pub(super) may_defs: MayDefMap,
+    /// The may-definitions of an opaque statement whose scripts write the
+    /// name and never unset it: bound wherever the version before is.
+    pub(super) binding_arms: FxHashSet<(String, crate::ssa::Version)>,
     /// Phi versions that can be undefined on some executable path
     /// (a one-branch `set y 1` merge, or a try-handler merge). A statement
     /// read of one is read-before-set; the def-use pass can't express this
@@ -1681,6 +1695,25 @@ pub(super) struct UndefSuppressionSemantics<'a> {
     pub module: Option<&'a crate::interprocedural::ModuleProcedures<'a>>,
 }
 
+/// Names with a concrete (version > 0) statement or phi definition: a
+/// `dict with` scope never suppresses these, because they are genuinely set.
+fn concretely_defined(
+    fu: &crate::compilation_unit::FunctionUnit,
+    considered: &HashSet<BlockId>,
+) -> HashSet<String> {
+    let mut names = HashSet::default();
+    for block in considered.iter().filter_map(|bn| fu.ssa.blocks.get(bn)) {
+        let defs = block.statements.iter().flat_map(|st| &st.defs);
+        for (&name, _) in defs.filter(|(_, version)| **version > 0) {
+            names.insert(fu.ssa.var_name(name).to_owned());
+        }
+        for phi in block.phis.iter().filter(|phi| phi.version > 0) {
+            names.insert(fu.ssa.var_name(phi.name).to_owned());
+        }
+    }
+    names
+}
+
 pub(super) fn build_undef_suppression(
     fu: &crate::compilation_unit::FunctionUnit,
     considered: &HashSet<BlockId>,
@@ -1701,6 +1734,7 @@ pub(super) fn build_undef_suppression(
         phi_block,
         killed,
         may_defs,
+        binding_arms,
     } = build_phi_undef_index(fu, considered, registry, &call_steps, module);
     // Phi versions that can reach an undef origin on some executable path —
     // a statement read of one is read-before-set. The per-use existence
@@ -1769,6 +1803,7 @@ pub(super) fn build_undef_suppression(
         phi_def,
         phi_block,
         may_defs,
+        binding_arms,
         can_undef,
         preserved_undef,
         loop_entry_only_undef,
@@ -1778,27 +1813,8 @@ pub(super) fn build_undef_suppression(
         harvest_dict_with_suppression(fu, considered, &mut s, registry);
     }
 
-    // Names with a concrete (version > 0) statement or phi definition — a
-    // dict-with scope never suppresses these (they are genuinely set).
     if s.has_dict_with {
-        for &bn in considered {
-            let Some(sb) = fu.ssa.blocks.get(&bn) else {
-                continue;
-            };
-            for st in &sb.statements {
-                for (&n, v) in &st.defs {
-                    if *v > 0 {
-                        s.explicitly_defined.insert(fu.ssa.var_name(n).to_owned());
-                    }
-                }
-            }
-            for phi in &sb.phis {
-                if phi.version > 0 {
-                    s.explicitly_defined
-                        .insert(fu.ssa.var_name(phi.name).to_owned());
-                }
-            }
-        }
+        s.explicitly_defined = concretely_defined(fu, considered);
     }
 
     s.alias_tails = collect_qualified_variable_alias_tails(fu, considered, commands);

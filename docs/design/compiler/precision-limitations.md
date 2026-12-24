@@ -174,31 +174,34 @@ frame, so there `ScriptMentions` also counts the bodies of `namespace eval`,
 define, or one that computes a variable's name, may read any of them. A `proc`
 body runs only when called, so a definition reads nothing.
 
-The following position can leave a write unrecorded and produce an incorrect
-rewrite. The example reproduces under `tclsh` 9.0.4:
+A write in a script a substitution runs in this frame is recorded (#3271) where
+the script's text is known, brace-quoted or a quoted word that substitutes
+nothing: the protected script of a `catch`, the body of a `try`, an `if` arm, a
+loop body, a `switch` arm, `time`, `eval`, `uplevel 0`, and the `[…]` regions of
+a `subst` template. `set x 1; puts [foreach v 1 {incr x}]; puts $x` keeps its
+store and prints `2`. Any of the script's commands may be skipped, so each place
+it writes may keep what it held, and the statement reads that as well: `set c
+old` stays ahead of `set r [catch {lassign {x y z} a b c} m]` where `b` may be
+an array. A script that is run-time data (`[catch $script]`, `[if 1 "incr
+$name"]`) may write any name, so it puts a barrier ahead of the statement, as
+the statement form does. A name read in a script other than a protected one is
+live and never read before set, because the script's own command may bind it
+(`dict with`).
 
-- **Some script bodies nested in a substitution** (#3271) —
-  `set x 1; puts [foreach v 1 {incr x}]; puts $x` prints `1` after
-  optimisation where tclsh prints `2`. This does not apply to every nested
-  body: `set x 1; puts [eval {info exists x}]; set x 2` keeps its first
-  store and prints `1` before and after optimisation.
-  A script a substitution runs once, in this frame, whatever it
-  completes with — the protected script of a `catch` and the body of a
-  `try`, which the clause grammar names — is recorded where its text is
-  known, brace-quoted or a quoted word that substitutes nothing
-  (`[catch "incr x"]`): `set x 1; puts [catch {unset x}]` keeps `set x 1`,
-  and `set x 1; set c [catch {incr x}]; if {$x == 2} …` is not decided on
-  the value `x` held before the body. The script stops at its first error,
-  so each place it writes may keep what it held, and the statement reads
-  that as well: `set c old` stays ahead of `set r [catch {lassign {x y z} a
-  b c} m]` where `b` may be an array. A script that is run-time data
-  (`[catch $script]`, `[catch "incr $name"]`) may write any name, so it
-  puts a barrier ahead of the statement, as the statement form does.
+Inside a substitution these writes are still missed, and a rewrite can be wrong:
 
-Why it has not been done: the lowering would have to model a body it does not
-open a synthetic statement for at all, which is more than a scan-order fix; the
-bodies a substitution runs other than those of `catch` and `try` are tracked as
-#3271. A `foreach` or `lmap` list word's own substitution is placed like a
+- a name the nested command binds itself: a loop variable, a handler variable,
+  a key `dict with` unpacks (#3343);
+- a script whose word cannot be located: an expanded word, a computed `subst`
+  option, a template an alias prepends or that is malformed (#3344);
+- the text an unbraced `expr $c` or `while $c` evaluates (#3345);
+- a variable a nested `global` or `upvar` links (#3346);
+- what a procedure, a lambda or a script in another frame writes when it is
+  called from a nested script (#3347);
+- a target spelled with a backslash escape, `[set \x6e 5]` (#3372);
+- the path a nested `break` or `continue` leaves a loop by (#3371).
+
+A `foreach` or `lmap` list word's own substitution is placed like a
 `switch` or `catch` header's (`<word-effects>` ahead of the loop, #2262).
 
 ## Open — a statement's nested writes are evaluated for an assignment or an `expr` only

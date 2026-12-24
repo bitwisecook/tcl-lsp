@@ -17741,3 +17741,29 @@ fn w123_spares_a_failed_rename_onto_a_command_called_earlier_issue_3110() {
         assert_eq!(w123_codes(src), Vec::<String>::new(), "{src}");
     }
 }
+
+/// A `return` value reads what its array indexes read, and its guarded or
+/// by-name words claim no read before a set (#3337).
+#[test]
+fn a_return_value_reads_its_array_index_3337() {
+    for (body, expected) in [
+        ("set i $k; return $a($i)", None),
+        ("set i $k; return \"x$a($i)\"", None),
+        ("set i 0; return $a([expr {$i}])", None),
+        ("return $a([info exists u])", None),
+        ("return [info exists u]", None),
+        ("return \"set u\"", None),
+        ("return ${a(k)}", None),
+        ("return [format %d [expr {[info exists u] ? $u : 0}]]", None),
+        ("return $a($u)", Some("W210")),
+        ("return $a([string length $u])", Some("W210")),
+        ("set i 0; return x", Some("W211")),
+    ] {
+        let source = format!("proc p {{k}} {{global a; {body}}}");
+        let codes: Vec<String> = codes_for_dialect(&source, "tcl8.6")
+            .into_iter()
+            .filter(|code| ["W210", "W211", "W220"].contains(&code.as_str()))
+            .collect();
+        assert_eq!(codes, Vec::from_iter(expected), "{body}");
+    }
+}

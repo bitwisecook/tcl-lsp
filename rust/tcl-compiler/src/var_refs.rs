@@ -29,6 +29,7 @@
 //! [`VarReferenceScanner::scan_script`]) can legitimately disagree about
 //! the same text.
 
+use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, VecDeque};
 
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType};
@@ -408,6 +409,19 @@ impl VarReferenceScanner {
         depth: u32,
     ) -> BTreeSet<String> {
         let mut names = self.scan_word(text, registry);
+        names.extend(self.scan_nested_expressions(text, registry, depth));
+        names
+    }
+
+    /// The names the braced expressions of a word's nested commands read:
+    /// `x` in `[f [expr {$x}]]`.
+    pub(crate) fn scan_nested_expressions(
+        &mut self,
+        text: &str,
+        registry: &CommandRegistry,
+        depth: u32,
+    ) -> BTreeSet<String> {
+        let mut names = BTreeSet::new();
         if self.options.recurse_cmd_substitutions
             && text.contains('[')
             && !crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth)
@@ -418,6 +432,29 @@ impl VarReferenceScanner {
             }
         }
         names
+    }
+
+    /// Every name a block's terminator reads or may read. SSA places its phis
+    /// by these, so each use the def-use chains give a terminator is here too.
+    pub(crate) fn scan_terminator(
+        &mut self,
+        terminator: Option<&crate::cfg::Terminator>,
+        registry: &CommandRegistry,
+    ) -> BTreeSet<String> {
+        use crate::cfg::Terminator;
+        match terminator {
+            Some(Terminator::Branch { condition, .. }) => self.scan_expression(condition, registry),
+            Some(Terminator::Return { value, expr, .. }) => {
+                let mut names = value.as_deref().map_or_else(BTreeSet::new, |value| {
+                    self.scan_expression_word(value, registry, 0)
+                });
+                if let Some(expr) = expr {
+                    names.extend(self.scan_expression(expr, registry));
+                }
+                names
+            }
+            _ => BTreeSet::new(),
+        }
     }
 
     /// Shared cache lookup/insert for both scan modes.
@@ -857,6 +894,10 @@ fn scan_tokens(
 ) -> BTreeSet<String> {
     let mut vars_found = BTreeSet::new();
     if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        vars_found.extend(
+            names_after_dollars(source)
+                .map(|name| crate::naming::element_var_name_braced(name, false).to_string()),
+        );
         return vars_found;
     }
     let source_map = SourceMap::new(source);
@@ -973,7 +1014,8 @@ fn scan_var_read_role_names(
             return;
         }
         let cmd_name = &words[0].text;
-        let args: Vec<&str> = words[1..].iter().map(|w| w.text.as_str()).collect();
+        let names: Vec<Cow<'_, str>> = words[1..].iter().map(ScannedWord::name).collect();
+        let args: Vec<&str> = names.iter().map(AsRef::as_ref).collect();
         let mut read_idx: Vec<usize> =
             registry.arg_indices_for_role(cmd_name, &args, ArgRole::VarRead);
         // A read-modify-write command (`incr` / `append` / `lappend`) reads
@@ -1056,6 +1098,17 @@ struct ScannedWord {
     braced: bool,
 }
 
+impl ScannedWord {
+    /// The word's text, or the plain name it spells with character codes.
+    fn name(&self) -> Cow<'_, str> {
+        if self.braced {
+            return Cow::Borrowed(&self.text);
+        }
+        crate::naming::decoded_identifier(&self.text)
+            .map_or(Cow::Borrowed(self.text.as_str()), Cow::Owned)
+    }
+}
+
 /// Extract variable names from Tcl words without caching.
 ///
 /// Convenience function that creates a temporary scanner, scans the
@@ -1088,12 +1141,55 @@ pub fn vars_in_expr(
     expr.vars_with_grammar(grammar).into_iter().collect()
 }
 
-fn collect_ref_forms(text: &str, out: &mut Vec<(String, bool)>, config: LexerConfig) {
+/// Which text [`collect_ref_forms`] reads, and whether an array index's own
+/// reads are forms too.
+#[derive(Clone, Copy)]
+enum RefForms {
+    /// Command words, an index kept only as its element's suffix.
+    Script,
+    /// Command words inside a [`RefForms::Value`].
+    ValueScript,
+    /// A substituted word's text, where `{` groups nothing.
+    Value,
+}
+
+/// Every name that follows a `$` in text nested too deeply to tokenise. It may
+/// name a literal's text too, which keeps a store and never loses a read.
+fn names_after_dollars(text: &str) -> impl Iterator<Item = &str> {
+    text.split('$').skip(1).filter_map(|rest| {
+        let name = rest.strip_prefix('{').map_or_else(
+            || {
+                let end = rest
+                    .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == ':'))
+                    .unwrap_or(rest.len());
+                &rest[..end]
+            },
+            |braced| braced.split('}').next().unwrap_or(braced),
+        );
+        (!name.is_empty()).then_some(name)
+    })
+}
+
+fn collect_ref_forms(
+    text: &str,
+    out: &mut Vec<(String, bool)>,
+    config: LexerConfig,
+    mode: RefForms,
+    depth: u32,
+) {
     if text.is_empty() {
         return;
     }
+    if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        out.extend(names_after_dollars(text).map(|name| (name.to_owned(), false)));
+        return;
+    }
     let source_map = SourceMap::new(text);
-    let Ok(tokens) = Lexer::with_config(text, config).tokenise_all() else {
+    let mut lexer = Lexer::with_config(text, config);
+    if matches!(mode, RefForms::Value) {
+        lexer = lexer.as_quoted_body();
+    }
+    let Ok(tokens) = lexer.tokenise_all() else {
         return;
     };
     for tok in &tokens {
@@ -1111,6 +1207,12 @@ fn collect_ref_forms(text: &str, out: &mut Vec<(String, bool)>, config: LexerCon
                 if !form.is_empty() {
                     out.push((form.to_owned(), braced));
                 }
+                if !braced
+                    && !matches!(mode, RefForms::Script)
+                    && let Some((_, index)) = crate::naming::split_element_ref(form)
+                {
+                    collect_ref_forms(index, out, config, RefForms::Value, depth + 1);
+                }
             }
             // `ExprSugar` is `JimTcl`'s `$(…)`. Its body is an *expression*
             // rather than a nested script, but either way the reference forms
@@ -1118,7 +1220,11 @@ fn collect_ref_forms(text: &str, out: &mut Vec<(String, bool)>, config: LexerCon
             TokenType::Cmd | TokenType::ExprSugar => {
                 let inner = source_map.token_text(*tok);
                 if !inner.is_empty() {
-                    collect_ref_forms(inner, out, config);
+                    let inner_mode = match mode {
+                        RefForms::Script => RefForms::Script,
+                        RefForms::Value | RefForms::ValueScript => RefForms::ValueScript,
+                    };
+                    collect_ref_forms(inner, out, config, inner_mode, depth + 1);
                 }
             }
             _ => {}
@@ -1158,7 +1264,28 @@ pub fn scan_var_ref_forms_braced_with_config(
     config: LexerConfig,
 ) -> Vec<(String, bool)> {
     let mut out = Vec::new();
-    collect_ref_forms(text, &mut out, config.nested().normalized());
+    collect_ref_forms(
+        text,
+        &mut out,
+        config.nested().normalized(),
+        RefForms::Script,
+        0,
+    );
+    out
+}
+
+/// Every reference a substituted word reads, given its text without the
+/// quotes: [`scan_var_ref_forms_braced_with_config`]'s forms, and those in the
+/// index of each `$name(index)`.
+pub(crate) fn substituted_ref_forms(text: &str, config: LexerConfig) -> Vec<(String, bool)> {
+    let mut out = Vec::new();
+    collect_ref_forms(
+        text,
+        &mut out,
+        config.nested().normalized(),
+        RefForms::Value,
+        0,
+    );
     out
 }
 
@@ -1233,6 +1360,20 @@ mod tests {
         let text = format!("{}[incr n]{}", "$a(".repeat(depth), ")".repeat(depth));
         let texts = command_subst_texts_cfg(&text);
         assert!(texts.iter().any(|text| text.contains("incr n")));
+    }
+
+    #[test]
+    fn a_read_in_a_deeply_nested_index_is_still_reported_3337() {
+        let config = LexerConfig::default();
+        let depth = 100_000;
+        let text = format!("{}$k${{j}}{}", "$a(".repeat(depth), ")".repeat(depth));
+        let forms = substituted_ref_forms(&text, config);
+        for name in ["k", "j"] {
+            assert!(forms.iter().any(|(form, _)| form == name), "{name}");
+        }
+        let mut scanner = VarReferenceScanner::with_config(VarScanOptions::default(), config);
+        let names = scanner.scan_word(&text, &default_registry());
+        assert!(names.contains("k") && names.contains("j"));
     }
 
     #[test]

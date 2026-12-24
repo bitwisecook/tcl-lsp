@@ -3364,7 +3364,8 @@ fn apply_embedded_transitions(
     let state = std::cell::RefCell::new(bindings);
     let timeline = std::cell::RefCell::new(timeline);
     let resolve = |head: &str| state.borrow().resolved_embedded_head(head, namespace);
-    let observe = |words: &[crate::ir_helpers::CommandWord], conditional: bool| {
+    let observe = |words: &[crate::ir_helpers::CommandWord],
+                   reach: crate::ir_helpers::CommandReach| {
         if let Some(timeline) = timeline.borrow_mut().as_deref_mut()
             && let Some(head) = words
                 .first()
@@ -3372,7 +3373,7 @@ fn apply_embedded_transitions(
         {
             timeline.record_procedure_call(stmt.span(), head, &state.borrow(), namespace);
         }
-        let skipped = conditional.then(|| (**state.borrow()).clone());
+        let skipped = reach.may_skip.then(|| (**state.borrow()).clone());
         apply_embedded_command_transition(
             words,
             registry,
