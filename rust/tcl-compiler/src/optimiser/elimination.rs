@@ -827,22 +827,13 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             enclosing_class: None,
             config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
         };
-        let baseline = emit_dead_stores_and_unused(
+        emit_dead_code(
             ctx,
             &cu.top_level,
             FunctionUnitIdentity::TopLevel,
             purity,
             None,
             &proc_index,
-            &result_spans,
-        );
-        emit_adce(
-            ctx,
-            &cu.top_level,
-            FunctionUnitIdentity::TopLevel,
-            &baseline,
-            purity,
-            None,
             &result_spans,
         );
     }
@@ -871,16 +862,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         };
         let identity = FunctionUnitIdentity::Procedure(qname);
         let result_spans = procedure_result_spans(cu, qname, ctx.registry);
-        let baseline = emit_dead_stores_and_unused(
-            ctx,
-            fu,
-            identity,
-            purity,
-            None,
-            &proc_index,
-            &result_spans,
-        );
-        emit_adce(ctx, fu, identity, &baseline, purity, None, &result_spans);
+        emit_dead_code(ctx, fu, identity, purity, None, &proc_index, &result_spans);
     }
     ctx.cross_event_vars = saved_proc_cross;
 
@@ -912,7 +894,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         let identity = FunctionUnitIdentity::Other;
         let result_spans =
             ir_method.map_or_default(|method| result_spans(&method.body, true, ctx.registry));
-        let baseline = emit_dead_stores_and_unused(
+        emit_dead_code(
             ctx,
             fu,
             identity,
@@ -921,17 +903,39 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             &proc_index,
             &result_spans,
         );
-        emit_adce(
-            ctx,
-            fu,
-            identity,
-            &baseline,
-            purity,
-            execution_namespace,
-            &result_spans,
-        );
     }
     ctx.cross_event_vars = saved_cross;
+}
+
+/// Emit the reports that rest on def-use chains for one unit: O109 and O126,
+/// then the O108 their removals lead to.
+fn emit_dead_code(
+    ctx: &mut PassContext<'_>,
+    fu: &FunctionUnit,
+    identity: FunctionUnitIdentity<'_>,
+    purity: PurityCtx<'_>,
+    execution_namespace: Option<&crate::ir::ExecutionNamespace>,
+    proc_index: &crate::interprocedural::ProcIndex,
+    result_spans: &[tcl_lexer::Span],
+) {
+    let baseline = emit_dead_stores_and_unused(
+        ctx,
+        fu,
+        identity,
+        purity,
+        execution_namespace,
+        proc_index,
+        result_spans,
+    );
+    emit_adce(
+        ctx,
+        fu,
+        identity,
+        &baseline,
+        purity,
+        execution_namespace,
+        result_spans,
+    );
 }
 
 /// The spans of the commands in `script` whose result something receives.
@@ -945,7 +949,8 @@ fn result_spans(
     is_read: bool,
     registry: Option<&CommandRegistry>,
 ) -> Vec<tcl_lexer::Span> {
-    let numbers = tcl_syntax::number::Numbers::of_profile(registry.and_then(|r| r.profile()));
+    let numbers =
+        tcl_syntax::number::Numbers::of_profile(registry.and_then(CommandRegistry::profile));
     let final_command =
         |script: &crate::ir::Script| script.statements.last().map(crate::ir::Statement::span);
     let mut spans = Vec::new();
