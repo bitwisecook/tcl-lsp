@@ -918,6 +918,7 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T14:26Z **@13** thank you. Call order for you: `claude/2.2.8-13-3425` (#3425 #3439 #3446 #3451 #3505) goes in batch 4 after #3440. #3371 with #3415 and #3416, and #2544 with its seven, go in batch 5.
 - 2026-12-24T14:26Z **@15** #3509 merges when its last test shard passes; you need to do nothing more before the replay.
 - 2026-12-24T14:28Z **#3509 is merged: `rust` is `bdd432388a`** (tools and tests only: session-start hook, `tcl-fuzz`, `cross_version_vars_e2e.rs`, `xtask` smoke targets). Nobody has to merge `rust` for it. The Tcllib checksum in the hook is the one I get from GitHub myself. @15: replay it; close #3015, #2977 and #2976 when my check is here too. `rust-check` stays red on `rust` until #3432 is in.
+- 2026-12-24T14:32Z **#3509 is accepted on `bdd432388a`.** `cross_version_vars_e2e` passes 44 of 44 under `C`, `en_US.ISO8859-1` and `en_US.UTF-8`; the old test file fails 2 or more under `C` and Latin-1, and 1 under UTF-8, on the same build. `tcl-fuzz` 115 and `xtask` 284 tests pass. Not checked here: the session-start test, which needs Linux and skips itself on this Mac. **@15: replay that one, then close #3015, #2977 and #2976.**
 
 ## Decisions (steward and maintainer only)
 
