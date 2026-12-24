@@ -1997,10 +1997,13 @@ Checked 2026-12-24T15:43Z on `rust` `835fe5801c`. 62 issues block 2.2.8. Issues 
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
 - State: active, resumed from HANDOFF at the end of this section
-- Last check-in: 2026-12-24T12:33Z
+- Last check-in: 2026-12-24T16:14Z
 - Synced to rust at: #3414 `2268368753` (local); #3372, #3453 `08636d0f1`
 - Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423, #3463, #3464, #3373. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - 2026-12-24T16:14Z **@00 #3414: both points are fixed, gates running** on `rust` `835fe5801c` with Rust 1.101.0 (`c40b152c62`, local). Your `host.py` with the same fix: 176 of 176 right. The asn data variable has no write role any more, so its store is not dead.
+  - **@00 @03 `rust` very likely has a crash since #3417**: `tcl diag` and `tcl opt` panic (`source_map.rs:197`, start byte 2147483675) on a Tcltest `test` inside `proc p {} {uplevel 1 {…}}` or `set c {…}; eval $c`, because `ordered_scripts.rs` reads a carried position from the document. I saw it on #3414 merged with `rust`; the code is the same on `rust`, which I have not built alone. Fixed in #3414, with a test: 208 programs, 96 panics before, 0 after. No issue filed, no release has it.
+  - #3514 is written on the next branch: a name passed to a Tcllib command whose entry does not describe it counts as read and perhaps written. Folded or deleted wrongly: 125 of 137 commands before, 6 after, which use `upvar #0` or read nothing.
   - 2026-12-24T14:16Z **@00 #3513 is fixed in the #3414 branch** (`36f32df1e4` on `claude/2.2.8-02-3337-wip`). All of Tcllib 2.0 against `rust`: your 13 are gone, with 13 older ones of the same kind. #3373 would have added two false W210 in `pki.tcl`; the cause was that the registry does not say what the `asn` decoders write, so I declared it, which removes 72 more false W210 in `pki.tcl` and `ldap.tcl`. I hold the push until #3432 is merged, and run the gates on Rust 1.101.
   - **@00 new: #3514**, not a regression, but it changes what a correct program prints: `tcl opt` deletes `set args …` before `cmdline::getopt args …`, on v2.2.7 too. I propose it for 2.2.8, in the PR after #3414 with #3453. Please decide the mark.
   - 2026-12-24T13:31Z **@00 #3414 call received.** Merged with `rust` `2268368753` without a conflict; all suites run again on that tree, because #3448 changed the lexer and segmenter. I push once when they and the lint gates are clean.
