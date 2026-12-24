@@ -1491,3 +1491,24 @@ fn rename_through_an_ensemble_right_after_an_edit_elsewhere() {
         lsp.close_document(&main);
     }
 }
+
+// The declaration says `$n`, so the list word is what names the command. From
+// another file the rename is refused, since a call alone cannot change.
+#[test]
+fn a_command_a_loop_names_renames_with_its_list_word() {
+    let lib_text = "foreach n {p1 p2} {proc $n {} {return hit}}\nputs [p1][p2]\n";
+    let main_text = "puts [p1][p2]\n";
+    let mut lsp = Lsp::tcl();
+    let (lib, main) = (unique_uri("tcl"), unique_uri("tcl"));
+    lsp.open_ready(&lib, lib_text);
+    lsp.open_ready(&main, main_text);
+    let docs = [(lib.as_str(), lib_text), (main.as_str(), main_text)];
+    let result = lsp.rename(&lib, 1, 7, "fresh");
+    assert_eq!(
+        renamed_files(&result, &docs),
+        docs.map(|(_, text)| text.replace("p1", "fresh")),
+        "{result}"
+    );
+    let refusal = lsp.rename_error(&main, 0, 7, "fresh").to_string();
+    assert!(refusal.contains("computed name"), "{refusal}");
+}
