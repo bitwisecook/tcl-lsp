@@ -527,7 +527,7 @@ fn couple_const_dead_store_chain(
     if def_count.get(var.as_str()).copied().unwrap_or(0) != 1 {
         return None;
     }
-    if super::elimination::names_namespace_variable(var)
+    if crate::naming::names_namespace_variable(var)
         || observers.observe(chain)
         || rmw_hidden.contains(var)
         || module
