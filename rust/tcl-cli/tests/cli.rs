@@ -6054,6 +6054,25 @@ fn diag_interval_w230_reads_only_substituted_words_in_order_2954() {
     }
 }
 
+/// #3498: BIG-IP 21.1.0.4 refuses `proc p {n}{…}` at the top of a rule posted
+/// to iControl REST. A `${name}` or `\}` word does not end at its brace.
+#[test]
+fn minify_keeps_the_space_big_ip_needs_between_braces_3498() {
+    let source = "proc p {n} { return $n }\nwhen HTTP_REQUEST {\n    if {$x} {log local0. [call p 1]}\n    log local0. [list ${a-b} {x y}][list a\\} {x y}]\n}\n";
+    for tier in [&[][..], &["--compact"], &["--aggressive"]] {
+        let args = [
+            &["minify", "--dialect", "f5-irules", "--source", source],
+            tier,
+        ]
+        .concat();
+        let out = String::from_utf8(run_tcl(&args)).expect("utf-8 output");
+        assert!(out.contains("} {return $"), "{out}");
+        assert!(out.contains("if {$x}{log "), "{out}");
+        assert!(out.contains("[list ${a-b} {x y}]"), "{out}");
+        assert!(out.contains("[list a\\} {x y}]"), "{out}");
+    }
+}
+
 /// #3490: BIG-IP 21.1.0.4 refuses these words shortened, or reads them as
 /// something else, so every tier of `tcl minify` writes them whole. The words
 /// it does take shortened stay short.

@@ -33,7 +33,7 @@ all-editors, tcl-lsp CLI, transform
 
 1. Strips all comments (`#` to end of line — in **script** position only).
 2. Collapses inter-command whitespace (blank lines, indentation) to semicolons.
-3. Collapses intra-command whitespace to single spaces.
+3. Collapses intra-command whitespace to single spaces.  In an iRule it also drops the space between two braced words (`if {$x}{…}`), except at the top level: BIG-IP refuses `proc p {n}{…}` over iControl REST.
 4. Recursively minifies braced body arguments (proc bodies, if/while/for/foreach blocks).
 5. Minifies the braced clause list of a `switch` (or Expect `expect`) with the Tcl **list** grammar: a braced case list is a list, not a script, so a `#` there is an ordinary pattern, never a comment.  Patterns, clause flags, and fall-through `-` markers are re-emitted exactly as written; only braced bodies are recursively minified.  A malformed (for example odd-length) case list is preserved verbatim so the runtime error is unchanged.
 6. Preserves quoted strings and non-script braced literals verbatim.  Expressions and command substitutions keep their words; only the whitespace between them collapses.

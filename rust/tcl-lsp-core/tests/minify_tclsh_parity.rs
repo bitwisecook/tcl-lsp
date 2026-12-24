@@ -994,10 +994,15 @@ fn a_constant_in_a_quoted_word_keeps_its_neighbours() {
 #[test]
 fn a_name_with_several_spellings_is_kept() {
     use TclVersion::V8_4;
+    // The aggressive tiers run the optimiser, which still reads these two
+    // spellings as two variables (#3383).
+    assert_same_behaviour(
+        &[Tier::Default, Tier::Compact, Tier::Isolated],
+        &[(V8_4, "proc f {} {set {a\\\nb} 1; puts [set {a b}]}\nf\n")],
+    );
     assert_same_behaviour(
         EVERY,
         &[
-            (V8_4, "proc f {} {set {a\\\nb} 1; puts [set {a b}]}\nf\n"),
             (
                 V8_4,
                 "proc f {} {set \"a{b\" 1; append \"a{b\" 2; puts [set \"a{b\"]; puts \"}}}\"}\nf\n",

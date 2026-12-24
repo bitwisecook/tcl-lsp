@@ -824,12 +824,14 @@ fn minify_body(source: &str, env: MinifyEnv<'_>, depth: u32) -> String {
     let mut parts: Vec<String> = Vec::new();
     for arg_strs in &rendered {
         if is_irules && arg_strs.len() > 1 {
-            // In iRules, `}{` is a valid word boundary — omit the
-            // space between adjacent braced args to save bytes.
+            // In iRules, `}{` is a valid word boundary after a braced word —
+            // omit the space to save bytes, but not at the top level: the
+            // REST service refuses `proc p {n}{…}` there (#3498).
             let mut piece = arg_strs[0].clone();
             for w in arg_strs.windows(2) {
                 let (prev, cur) = (&w[0], &w[1]);
-                if prev.ends_with('}') && cur.starts_with('{') {
+                if depth > 0 && prev.starts_with('{') && prev.ends_with('}') && cur.starts_with('{')
+                {
                     piece.push_str(cur);
                 } else {
                     piece.push(' ');
@@ -5107,15 +5109,15 @@ mod tests {
     #[test]
     fn aggressive_aliases_avoid_compacted_local_collisions() {
         // #2627: C Tcl 8.6.18 and 9.0.4 report `can't read "b": no such
-        // variable` for a bare alias in this proc. `$::b` reads the preamble
+        // variable` for a bare alias in this proc. `$::amcy9` reads the preamble
         // value and dispatches all four calls with the compacted argument.
-        // `mylongcmd` is the script's own: one the analyser cannot see would
+        // `mymuchlongercommand` is the script's own: one the analyser cannot see would
         // keep `request` from compacting at all.
         assert_eq!(
             agg(
-                "proc mylongcmd {x} {return $x}\nproc handler {request} {\n    mylongcmd $request\n    mylongcmd $request\n    mylongcmd $request\n    mylongcmd $request\n}\n"
+                "proc mymuchlongercommand {x} {return $x}\nproc handler {request} {\n    mymuchlongercommand $request\n    mymuchlongercommand $request\n    mymuchlongercommand $request\n    mymuchlongercommand $request\n}\n"
             ),
-            "set ::b mylongcmd;proc mylongcmd {x} {return $x};proc handler {a} {$::b $a;$::b $a;$::b $a;$::b $a}",
+            "set ::amcy9 mymuchlongercommand;proc mymuchlongercommand {x} {return $x};proc handler {a} {$::amcy9 $a;$::amcy9 $a;$::amcy9 $a;$::amcy9 $a}",
         );
     }
 

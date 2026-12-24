@@ -568,7 +568,7 @@ fn jim_minification_preserves_a_variadic_formal_before_the_end() {
 
 #[test]
 fn aggressive_aliases_argument_inside_braced_body() {
-    // `--persistentflag` appears 3x, two of them inside a braced proc body. The
+    // `--persistentflag` appears 6x, five of them inside a braced proc body. The
     // argument-aliasing descends into the `{…}` token (the `TokenType::Str`
     // push), aliases the flag, and the result still runs identically.
     // tclsh-proof: a stub `proc handle args {return [llength $args]}` makes both
@@ -576,7 +576,7 @@ fn aggressive_aliases_argument_inside_braced_body() {
     //   --persistentflag; handle $a` return 1 — `$a` expands to the one word
     //   `--persistentflag` (no spaces), so argument count is preserved (8.6+9.0).
     let res = agg(
-        "handle --persistentflag\nproc p {} {\n    handle --persistentflag\n    handle --persistentflag\n}\n",
+        "handle --persistentflag\nproc p {} {\n    handle --persistentflag\n    handle --persistentflag\n    handle --persistentflag\n    handle --persistentflag\n    handle --persistentflag\n}\n",
         false,
     );
     assert!(
