@@ -378,6 +378,11 @@ impl<'a> Walker<'a> {
     async fn command_sites(&self, file: &ReadFile) -> Vec<Site> {
         let registry =
             crate::registry_for_dialect(&self.backend.session.packs, &file.dialect).await;
+        if let Ok(uri) = Uri::from_str(&file.uri) {
+            self.backend
+                .fold_open_document_auto_paths(&uri, &file.analysis)
+                .await;
+        }
         let resolver = self.backend.session.workspace.package_resolver.read().await;
         let mut auto_loaded: HashSet<&str> = HashSet::new();
         let mut defined_in: HashSet<&str> = HashSet::new();

@@ -230,6 +230,25 @@ pub fn document_module_paths(
     Some((release, roots))
 }
 
+/// Add an open document's own `auto_path` directories to the shared package
+/// database. The workspace scan leaves open documents out, so each reader that
+/// looks up an open document's commands does this first.
+pub async fn fold_document_auto_paths(
+    store: &dyn SourceStore,
+    resolver: &tokio::sync::RwLock<PackageResolver>,
+    uri: &Uri,
+    analysis: &AnalysisResult,
+) {
+    let dirs = document_auto_path_dirs(uri, analysis);
+    if dirs.is_empty() {
+        return;
+    }
+    let mut resolver = resolver.write().await;
+    for dir in &dirs {
+        resolver.scan_path_in(store, dir);
+    }
+}
+
 /// Candidate package directories under the same actual retained analysis.
 /// The selected mutation and genuine whole argument own list parsing:
 /// assignment splits the completed value; list append keeps one element.

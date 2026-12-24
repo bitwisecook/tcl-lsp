@@ -385,6 +385,15 @@ pub(in super::super) async fn compute_deep_diagnostic_report_with_read_cancellat
             ControlFlow::Break(reason) => return ControlFlow::Break(reason),
         };
     let command_queries = project_command_queries.join(settled_calls.command_queries());
+    if needs_inheritance {
+        tcl_lsp_workspace::package_database::fold_document_auto_paths(
+            inputs.provider_capture.store.as_ref(),
+            inputs.package_resolver,
+            uri,
+            &analysis,
+        )
+        .await;
+    }
     let provider_sources = inputs
         .provider_capture
         .capture(inputs.package_resolver, needs_inheritance)

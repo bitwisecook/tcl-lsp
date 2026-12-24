@@ -93,10 +93,10 @@ impl Backend {
         analysis: &AnalysisResult,
         inputs: &PullRefinementInputs<'_>,
     ) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
-        let inheritance = if analyser_diags
+        let needs_packages = analyser_diags
             .iter()
-            .any(|d| d.code == DiagCode::W120 || d.code == DiagCode::W123)
-        {
+            .any(|d| matches!(d.code, DiagCode::W120 | DiagCode::W123));
+        let inheritance = if needs_packages {
             self.source_inheritance_for(uri, analysis).await
         } else {
             SourceInheritance::default()
@@ -119,6 +119,9 @@ impl Backend {
                 crate::registry_for_dialect(&self.session.packs, inputs.dialect.name).await;
             settle_cross_file_calls(&index, analysis, &registry, uri.as_str())
         };
+        if needs_packages {
+            self.fold_open_document_auto_paths(uri, analysis).await;
+        }
         let dialects = self.provider_dialect_sources();
         let provider_sources = provider_source::ProviderCaptureInputs {
             database: tcl_lsp_session::provider_sources::ProviderDbSources {
@@ -132,12 +135,7 @@ impl Backend {
             dialects: &dialects,
             proposal: None,
         }
-        .capture(
-            &self.session.workspace.package_resolver,
-            analyser_diags
-                .iter()
-                .any(|diagnostic| matches!(diagnostic.code, DiagCode::W120 | DiagCode::W123)),
-        )
+        .capture(&self.session.workspace.package_resolver, needs_packages)
         .await;
         let provider_access = provider_source::ProviderSourceAccess::Supplied(&provider_sources);
         let analyser_diags = refine_workspace_w120(
