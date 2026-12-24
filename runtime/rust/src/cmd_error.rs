@@ -167,6 +167,20 @@ fn set_var_or_elem(interp: &mut Interp, name: &[u8], obj: *mut TclObj) -> Result
 /// A caller that exports the dict across an ABI must take an owning reference
 /// before returning it.
 pub(crate) fn completion_options(interp: &mut Interp, code: Code) -> *mut TclObj {
+    options_dict(interp, code, None)
+}
+
+/// The options of an event callback's completion once `frame` has been added
+/// to its trace, which every code but `ok` then carries.
+pub(crate) fn traced_completion_options(
+    interp: &mut Interp,
+    code: Code,
+    frame: &str,
+) -> *mut TclObj {
+    options_dict(interp, code, Some(frame))
+}
+
+fn options_dict(interp: &mut Interp, code: Code, frame: Option<&str>) -> *mut TclObj {
     // A body that completed via `return` propagates the return's *own* requested
     // options (`-code C -level L`), not the settled `RETURN`(2)/level-0 — what
     // `catch`'s options dict and TIP 329 `-during` chaining record
@@ -187,13 +201,32 @@ pub(crate) fn completion_options(interp: &mut Interp, code: Code) -> *mut TclObj
             .flatten(),
     });
     let carried = interp.pending_return_options();
-    let planned = completion_options::plan(
-        interp.runtime_version(),
-        api_code(eff_code),
-        i64::try_from(level).unwrap_or(i64::MAX),
-        &carried,
-        error.as_ref(),
-    );
+    let version = interp.runtime_version();
+    let level = i64::try_from(level).unwrap_or(i64::MAX);
+    let planned = if let Some(frame) = frame {
+        // 8.4 keeps no options for a `return` nothing has settled.
+        let option = |name: &[u8]| {
+            carried
+                .iter()
+                .find(|(key, _)| key == name && version.has_return_options_dictionary())
+                .map(|(_, value)| value.clone())
+        };
+        let mut trace = error.unwrap_or_default();
+        let mut info = trace
+            .error_info
+            .take()
+            .or_else(|| option(b"-errorinfo"))
+            .unwrap_or_else(|| interp.result_bytes());
+        info.extend_from_slice(format!("\n    ({frame})").as_bytes());
+        trace.error_info = Some(info);
+        if code != Code::Error {
+            trace.error_code = Some(option(b"-errorcode").unwrap_or_else(|| b"NONE".to_vec()));
+        }
+        trace.error_line = Some(i64::from(interp.error_line()));
+        completion_options::plan_traced(version, api_code(eff_code), level, &carried, &trace)
+    } else {
+        completion_options::plan(version, api_code(eff_code), level, &carried, error.as_ref())
+    };
     let pairs: Vec<(*mut TclObj, *mut TclObj)> = planned
         .into_iter()
         .map(|(key, value)| {

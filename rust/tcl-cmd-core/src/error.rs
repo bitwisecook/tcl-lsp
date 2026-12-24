@@ -231,6 +231,17 @@ impl CmdError {
     }
 }
 
+/// The message C's `ProcessUnexpectedResult` gives a completion code that
+/// nothing on the stack takes.
+#[must_use]
+pub fn unexpected_result_message(code: i64) -> String {
+    match code {
+        3 => "invoked \"break\" outside of a loop".to_owned(),
+        4 => "invoked \"continue\" outside of a loop".to_owned(),
+        other => format!("command returned bad code: {other}"),
+    }
+}
+
 /// The operation a variable access failed in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VarOp {

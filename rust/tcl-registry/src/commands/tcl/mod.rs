@@ -284,7 +284,12 @@ pub(crate) fn release_gated_runtime_member(
             .find(|row| row.namespace == "array")?;
         return Some(("array", member, array.ensemble_surface));
     }
-    (name == "tcl::string::insert").then_some(("string", "insert", &[]))
+    match name {
+        "tcl::string::insert" => Some(("string", "insert", &[])),
+        // The handler `interp bgerror` reports by default arrived with it.
+        "tcl::Bgerror" => Some(("interp", "bgerror", &[])),
+        _ => None,
+    }
 }
 
 /// `tcl` dialect specs for commands `a` through `l` (~half of the

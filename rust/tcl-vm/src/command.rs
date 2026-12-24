@@ -2362,6 +2362,16 @@ impl Vm {
     /// `catch`, compiled catch ranges, and `try` all use this adapter, so live
     /// error metadata and carried return options cannot drift between them.
     pub(crate) fn completion_options_snapshot(&self, comp: &Completion<Value>) -> Value {
+        self.options_snapshot(comp, None)
+    }
+
+    /// The options of an event callback's completion once `frame` has been
+    /// added to its trace, which every code but `ok` then carries.
+    pub(crate) fn traced_options_snapshot(&self, comp: &Completion<Value>, frame: &str) -> Value {
+        self.options_snapshot(comp, Some(frame))
+    }
+
+    fn options_snapshot(&self, comp: &Completion<Value>, frame: Option<&str>) -> Value {
         let carried = comp.options.as_list().map_or_else(
             |_| Vec::new(),
             |items| {
@@ -2400,13 +2410,36 @@ impl Vm {
             error_line: active_error.then(|| i64::from(self.error_line())),
             during: None,
         });
-        let rows = shared_options::plan(
-            self.runtime_version(),
-            code,
-            level,
-            &carried,
-            error.as_ref(),
-        );
+        let version = self.runtime_version();
+        let rows = if let Some(frame) = frame {
+            // 8.4 keeps no options for a `return` nothing has settled.
+            let option = |name| {
+                (comp.code == Code::Error || version.has_return_options_dictionary())
+                    .then(|| opt_get(&comp.options, name))
+                    .flatten()
+            };
+            let mut trace = error.unwrap_or(ErrorOptions {
+                error_code: None,
+                error_info: None,
+                error_stack: None,
+                error_line: None,
+                during: None,
+            });
+            let info = trace
+                .error_info
+                .take()
+                .or_else(|| option("-errorinfo"))
+                .unwrap_or_else(|| comp.result.clone());
+            trace.error_info = Some(Value::string(format!("{}\n    ({frame})", info.to_str())));
+            if comp.code != Code::Error {
+                trace.error_code =
+                    Some(option("-errorcode").unwrap_or_else(|| Value::string("NONE")));
+            }
+            trace.error_line = Some(i64::from(self.error_line()));
+            shared_options::plan_traced(version, code, level, &carried, &trace)
+        } else {
+            shared_options::plan(version, code, level, &carried, error.as_ref())
+        };
         Value::list(
             rows.into_iter()
                 .flat_map(|(key, value)| {

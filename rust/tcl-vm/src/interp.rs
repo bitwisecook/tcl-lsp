@@ -259,6 +259,7 @@ const DEBUG_OPTIONS: tcl_cmd_core::prefix::OptionTable<'static> =
 pub(crate) const CHILD_OPTIONS: &[&str] = &[
     "alias",
     "aliases",
+    "bgerror",
     "debug",
     "eval",
     "expose",
@@ -6304,6 +6305,8 @@ impl Vm {
             "alias" => self.dispatch_child_alias(name, id, rest),
             "aliases" if rest.is_empty() => self.alias_list(id),
             "aliases" => err_wrong_args(&format!("{name} aliases")),
+            "bgerror" if rest.len() <= 1 => self.in_interp(id, |child| child.bgerror_apply(rest)),
+            "bgerror" => err_wrong_args(&format!("{name} bgerror ?cmdPrefix?")),
             "eval" => {
                 let script = rest
                     .iter()
@@ -14231,7 +14234,15 @@ impl Vm {
             return;
         }
         self.publish_error_info(info);
-        self.write_scalar_from(0, "::errorCode", code.clone());
+        self.publish_error_code(code);
+    }
+
+    /// Publish the `errorCode` global alone; nothing while stores are
+    /// confined, as [`Self::publish_error`].
+    pub(crate) fn publish_error_code(&mut self, code: &Value) {
+        if !self.limits.confined_stores {
+            self.write_scalar_from(0, "::errorCode", code.clone());
+        }
     }
 
     /// Publish the `errorInfo` global alone, leaving `errorCode` as it is;
@@ -14712,6 +14723,47 @@ impl Vm {
             None,
             crate::cmd_frames::ScriptFrame::Eval,
         )
+    }
+
+    /// Evaluate an event callback's script, which 8.4 evaluates directly. In
+    /// an interpreter with nothing else running, its completion is settled as
+    /// C settles one at `numLevels == 0`, an unexpected code logging the
+    /// command 8.4 ran or the whole compiled script.
+    pub(crate) fn eval_event_script(&mut self, src: &str) -> Completion<Value> {
+        use crate::exec::ActivationRole;
+        let direct = !self.runtime_version().has_return_options_dictionary();
+        let slot = &self.interps[self.cur.0];
+        let outermost = !slot.is_root() && slot.active == 1;
+        let evaluation = if direct {
+            CommandEvaluation::Direct
+        } else {
+            CommandEvaluation::Compiled
+        };
+        let role = if direct && outermost {
+            self.script_command = None;
+            ActivationRole::TopLevel { direct: true }
+        } else {
+            ActivationRole::Plain
+        };
+        let mut completion = self
+            .eval_source_in_role(
+                src,
+                evaluation,
+                role,
+                None,
+                crate::cmd_frames::ScriptFrame::Eval,
+            )
+            .unwrap_or_else(crate::command::completion_from_tcl_error);
+        if !direct && outermost {
+            if completion.code == Code::Return {
+                self.update_return_info(&mut completion);
+            }
+            if !matches!(completion.code, Code::Ok | Code::Error) {
+                completion = self.unexpected_result(completion.code);
+                self.log_command_info(src, &completion.result.to_str(), 1);
+            }
+        }
+        completion
     }
 
     pub(crate) fn eval_located_body(

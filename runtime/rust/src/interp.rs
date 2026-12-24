@@ -3636,7 +3636,7 @@ impl Interp {
         self.rebootstrap_host_globals(true);
     }
 
-    fn set_global_raw(&mut self, name: &[u8], value: &[u8]) {
+    pub(crate) fn set_global_raw(&mut self, name: &[u8], value: &[u8]) {
         let object = new_string(value);
         if self.var_set_at(name, object, 0).is_err() {
             drop_fresh(object);
@@ -3999,6 +3999,40 @@ impl Interp {
     /// together), then restore. Transparent — the body's completion
     /// code (incl. `return`) propagates unchanged.
     pub(crate) fn eval_uplevel(&mut self, target_level: usize, script: &[u8]) -> Code {
+        let code = self.eval_uplevel_unpublished(target_level, script);
+        self.finish_outermost_eval(code);
+        code
+    }
+
+    /// Evaluate an event callback's script, which 8.4 evaluates directly, and
+    /// leave its trace for the caller to report. With nothing else running in
+    /// the interpreter its completion is settled as C settles one at
+    /// `numLevels == 0`, an unexpected code logging the command 8.4 ran or the
+    /// whole compiled script.
+    pub(crate) fn eval_event_script(&mut self, script: &[u8]) -> Code {
+        let direct = !self.runtime_version().has_return_options_dictionary();
+        let outermost = self.eval_depth.get() == 0;
+        self.end_error_episode();
+        if direct {
+            self.next_evaluation.set(Some(CommandEvaluation::Direct));
+            self.next_top_level_file.set(outermost);
+        }
+        let code = self.eval_uplevel_unpublished(0, script);
+        if direct || !outermost {
+            return code;
+        }
+        match self.settle_return(code) {
+            settled @ (Code::Ok | Code::Error) => settled,
+            unexpected => {
+                let (message, error_code) = self.unexpected_result(unexpected);
+                let code = self.error_with_code(&message, &error_code);
+                self.log_command_bytes(1, script);
+                code
+            }
+        }
+    }
+
+    fn eval_uplevel_unpublished(&mut self, target_level: usize, script: &[u8]) -> Code {
         self.clear_return_options();
         let prev_level = self.frames.borrow_mut().set_active_level(target_level);
         let prev_ns = self.current_ns.get();
@@ -4015,7 +4049,7 @@ impl Interp {
         frame.line_base = 0;
         frame.level = target_level;
         frame.omit_level = true;
-        let code = self.eval_framed(script, frame);
+        let code = self.eval_framed_unpublished(ScriptSource::Bytes(script), frame);
         self.frames.borrow_mut().set_active_level(prev_level);
         self.current_ns.set(prev_ns);
         code
@@ -7308,70 +7342,113 @@ impl Interp {
             };
             let result = self.result_bytes();
             let saved = self.save_trace_completion();
-            let code = self.deliver_bg_error(&msg, &options);
+            let code = if self.pending_delete.get() {
+                self.refuse_bg_error(&msg, &options)
+            } else {
+                self.deliver_bg_error(&msg, &options)
+            };
             self.restore_trace_completion(saved);
             self.set_result_bytes(&result);
-            if code == Code::Break || self.pending_delete.get() {
+            if code == Code::Break {
                 self.bg_queue.borrow_mut().discard();
                 break;
             }
         }
     }
 
-    fn deliver_bg_error(&mut self, message: &[u8], options: &[u8]) -> Code {
-        let handler = self.bgerror_handler();
-        let default = tcl_cmd_core::event::DEFAULT_BGERROR_PREFIX.as_bytes();
-        let legacy = self.runtime_version() == tcl_dialect::TclVersion::V8_4
-            || (handler == default && self.resolve_dispatchable(GLOBAL, default).is_none());
-        let prefix = if legacy {
-            let opts = obj::new_string_bytes(options);
-            let info = crate::dict::dict_get(opts, b"-errorinfo")
-                .ok()
-                .flatten()
-                .map_or_else(|| message.to_vec(), obj_bytes);
-            let code = crate::dict::dict_get(opts, b"-errorcode")
-                .ok()
-                .flatten()
-                .map_or_else(|| b"NONE".to_vec(), obj_bytes);
-            drop_fresh(opts);
-            self.set_global_raw(b"errorInfo", &info);
-            self.set_global_raw(b"errorCode", &code);
-            if self.resolve_dispatchable(GLOBAL, b"bgerror").is_none() {
-                self.report_background_stderr(&info);
-                return Code::Ok;
-            }
-            b"::bgerror".as_slice()
-        } else {
-            handler.as_slice()
-        };
-        let mut words =
-            crate::parse::split_list(prefix).expect("validated background-error prefix");
+    /// The handler's words for one report, as one list object.
+    fn bg_handler_call(&self, message: &[u8], options: &[u8]) -> *mut TclObj {
+        let mut words = crate::parse::split_list(&self.bgerror_handler())
+            .expect("validated background-error prefix");
         words.push(message.to_vec());
-        if !legacy {
-            words.push(options.to_vec());
-        }
+        words.push(options.to_vec());
         let argv: Vec<_> = words
             .iter()
             .map(|word| obj::new_string_bytes(word))
             .collect();
-        let script = crate::list::new_list_obj(&argv);
-        let code = self.eval_uplevel_obj(0, script);
-        drop_fresh(script);
+        crate::list::new_list_obj(&argv)
+    }
+
+    fn deliver_bg_error(&mut self, message: &[u8], options: &[u8]) -> Code {
+        self.end_error_episode();
+        if !self.runtime_version().has_return_options_dictionary() {
+            let opts = obj::new_string_bytes(options);
+            for (option, variable) in [
+                (b"-errorinfo", b"errorInfo"),
+                (b"-errorcode", b"errorCode"),
+            ] {
+                if let Ok(Some(value)) = crate::dict::dict_get(opts, option) {
+                    self.set_global_raw(variable, &obj_bytes(value));
+                }
+            }
+            drop_fresh(opts);
+            return self.invoke_bgerror(message);
+        }
+        let call = self.bg_handler_call(message, options);
+        let code = self.eval_uplevel_obj(0, call);
         if code == Code::Error {
-            let diagnostic = if legacy {
+            self.report_handler_error(&obj_bytes(call));
+        }
+        drop_fresh(call);
+        code
+    }
+
+    /// Report a completion whose interpreter an earlier report's handler
+    /// deleted.
+    fn refuse_bg_error(&mut self, message: &[u8], options: &[u8]) -> Code {
+        if self.runtime_version().has_return_options_dictionary() {
+            self.end_error_episode();
+            let call = self.bg_handler_call(message, options);
+            self.set_result_bytes(tcl_cmd_core::event::DELETED_INTERPRETER.as_bytes());
+            self.report_handler_error(&obj_bytes(call));
+            drop_fresh(call);
+        }
+        Code::Error
+    }
+
+    /// Write a failed handler's trace to stderr, naming the `call` that ran it.
+    fn report_handler_error(&mut self, call: &[u8]) {
+        self.log_command_bytes(1, call);
+        let mut diagnostic = b"error in background error handler:\n".to_vec();
+        diagnostic.extend_from_slice(&self.error_info());
+        self.report_background_stderr(&diagnostic);
+    }
+
+    /// Call the script's `bgerror`. One that fails is answered by a safe
+    /// interpreter's hidden `bgerror`, and otherwise reported to stderr.
+    pub(crate) fn invoke_bgerror(&mut self, message: &[u8]) -> Code {
+        let argv = [
+            obj::new_string_bytes(b"::bgerror"),
+            obj::new_string_bytes(message),
+        ];
+        for word in argv {
+            // SAFETY: a live fresh object, released below.
+            unsafe { obj::incr_ref_count(word) };
+        }
+        let call = crate::list::new_list_obj(&argv);
+        let code = self.eval_uplevel_obj(0, call);
+        drop_fresh(call);
+        let failure = self.result_bytes();
+        self.end_error_episode();
+        let code = if code != Code::Error {
+            code
+        } else {
+            if self.is_safe() {
+                let _ = self.invoke_hidden(b"bgerror", &argv);
+                self.end_error_episode();
+            } else if self.resolve_dispatchable(GLOBAL, b"bgerror").is_some() {
                 let mut diagnostic =
                     b"bgerror failed to handle background error.\n    Original error: ".to_vec();
                 diagnostic.extend_from_slice(message);
                 diagnostic.extend_from_slice(b"\n    Error in bgerror: ");
-                diagnostic.extend_from_slice(&self.result_bytes());
-                diagnostic
-            } else {
-                let mut diagnostic = b"error in background error handler:\n".to_vec();
-                diagnostic.extend_from_slice(&self.error_info());
-                diagnostic
-            };
-            self.report_background_stderr(&diagnostic);
-        }
+                diagnostic.extend_from_slice(&failure);
+                self.report_background_stderr(&diagnostic);
+            } else if let Some(info) = self.var_get(b"::errorInfo").map(obj_bytes) {
+                self.report_background_stderr(&info);
+            }
+            Code::Ok
+        };
+        release_all(&argv);
         code
     }
 
@@ -7935,6 +8012,11 @@ impl Interp {
         if self.var_set(b"::errorCode", ec).is_err() {
             drop_fresh(ec);
         }
+        self.end_error_episode();
+    }
+
+    /// Forget an error whose completion has been consumed.
+    pub(crate) fn end_error_episode(&mut self) {
         *self.exc.borrow_mut() = ExceptionState::default();
         // The exception is consumed: drop any `-during` chain link with it.
         self.clear_during();
@@ -8068,11 +8150,8 @@ impl Interp {
     /// The message and error code C's `ProcessUnexpectedResult` gives a
     /// completion code no context takes.
     fn unexpected_result(&self, code: Code) -> (Vec<u8>, Vec<u8>) {
-        let message = match code {
-            Code::Break => b"invoked \"break\" outside of a loop".to_vec(),
-            Code::Continue => b"invoked \"continue\" outside of a loop".to_vec(),
-            other => format!("command returned bad code: {}", other.as_int()).into_bytes(),
-        };
+        let message =
+            tcl_cmd_core::error::unexpected_result_message(code.as_int().into()).into_bytes();
         let error_code = if self.runtime_version().has_unexpected_result_error_codes() {
             format!("TCL UNEXPECTED_RESULT_CODE {}", code.as_int()).into_bytes()
         } else {

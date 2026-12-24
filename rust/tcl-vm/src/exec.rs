@@ -2941,11 +2941,7 @@ impl Vm {
     /// The error C's `ProcessUnexpectedResult` makes of a completion code a
     /// context cannot take.
     pub(crate) fn unexpected_result(&mut self, code: Code) -> Completion<Value> {
-        let message = match code {
-            Code::Break => "invoked \"break\" outside of a loop".to_owned(),
-            Code::Continue => "invoked \"continue\" outside of a loop".to_owned(),
-            other => format!("command returned bad code: {}", other.as_int()),
-        };
+        let message = tcl_cmd_core::error::unexpected_result_message(code.as_int());
         if self.runtime_version().has_unexpected_result_error_codes() {
             crate::command::err_with_code(
                 message,
