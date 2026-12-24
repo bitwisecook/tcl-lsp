@@ -4032,7 +4032,7 @@ pub(crate) fn is_foreach_header(stmt: &Statement) -> bool {
 
 /// Whether `stmt` is a statement the CFG builder synthesised to carry an
 /// effect ([`crate::ir::SyntheticMarker`]).
-fn is_synthetic_statement(stmt: &Statement) -> bool {
+pub(crate) fn is_synthetic_statement(stmt: &Statement) -> bool {
     match stmt {
         Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. } => tokens
             .as_ref()

@@ -2347,7 +2347,18 @@ fn walk_frame_scripts(
         }
         return;
     }
-    let mut bodies = if unresolved {
+    // `interp eval child {…}` runs nothing in this interpreter.
+    let elsewhere = matches!(
+        registry
+            .body_interpreter(lookup, args)
+            .resolve_with(|index| {
+                let word = written(index)?;
+                word.literal()
+                    .or_else(|| word.braced_literal.then_some(word.text.as_str()))
+            }),
+        tcl_registry::InterpreterScope::Named(_)
+    );
+    let mut bodies = if unresolved || elsewhere {
         Vec::new()
     } else {
         registry.plain_body_arg_indices(lookup, args)
@@ -3472,6 +3483,8 @@ mod tests {
             "[switch a \"a \\{incr x\\}\"]",
             "[catch \"incr x\\n\"]",
             "[subst {<[incr x]>}]",
+            "[interp eval {} {incr x}]",
+            "[interp eval $child {incr x}]",
         ] {
             let embedded = recovered(script);
             assert_eq!(heads(&embedded.protected_commands), ["incr"], "{script}");
@@ -3493,6 +3506,15 @@ mod tests {
             "[namespace code {incr x}]",
             "[namespace code $script]",
             "[after 100 {incr x}]",
+            "[interp eval child {incr x}]",
+            "[interp eval {a b} {incr x}]",
+            "[console eval {incr x}]",
+            "[consoleinterp eval {incr x}]",
+            "[consoleinterp record {incr x}]",
+            "[itcl::body C::m {} {incr x}]",
+            "[itcl::configbody C::v {incr x}]",
+            "[generator define g {} {incr x}]",
+            "[snit::compile type ::t {incr x}]",
         ] {
             let embedded = recovered(other);
             assert!(

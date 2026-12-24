@@ -570,3 +570,159 @@ fn a_nested_script_unbinds_no_file_level_name() {
         );
     }
 }
+
+/// Check how often each code of `codes` is given for `body` in a procedure.
+fn assert_counts(body: &str, codes: &[(&str, usize)]) {
+    for series in RELEASES {
+        let source = format!("proc p {{c}} {{\n{body}\n}}\n");
+        let found = diagnostics_at(&source, &format!("tcl{series}"), &[]);
+        for &(code, expected) in codes {
+            let given = found.iter().filter(|(_, _, found)| found == code).count();
+            assert_eq!(given, expected, "tcl{series} {code}: {source}{found:?}");
+        }
+    }
+}
+
+/// A nested write that may not happen leaves the name as it was; one on every
+/// path sets it.
+#[test]
+fn a_nested_write_that_may_not_happen_leaves_a_name_unset() {
+    let skipped = [
+        "if {$c} {set a 1}",
+        "if 0 {set a 1}",
+        "if {$c} {set a 1} else {list 1}",
+        "if {$c} {incr a}",
+        "if {$c} {regexp x y a}",
+        "if {$c} {set a(1) 2}",
+        "if 1 {if {$c} {set a 1}}",
+        "switch $c {x {set a 1}}",
+        "foreach q $c {set a 1}",
+        "while {$c} {set a 1}",
+        "for {set i 0} {$i < $c} {incr i} {set a 1}",
+        "catch {if {$c} {set a 1}}",
+        "catch {if {$c} {list 1} else {set a 1}}",
+        "eval {if {$c} {set a 1}}",
+        "interp eval $c {set a 1}",
+        "interp eval other {set a 1}",
+    ];
+    let certain = [
+        "if {$c} {set a 1} else {set a 2}",
+        "if {$c} {return} else {set a 1}",
+        "if 1 {set a 1}",
+        "switch $c {x {set a 1} default {set a 2}}",
+        "switch x {x {set a 1}}",
+        "foreach q {1 2} {set a 1}",
+        "while 1 {set a 1; break}",
+        "for {set a 1} {$c} {} {}",
+        "catch {set a 1}",
+        "catch {if {$c} {set a 1} else {set a 2}}",
+        "time {set a 1}",
+        "interp eval {} {set a 1}",
+    ];
+    for host in [
+        "set r [@]\nputs $a",
+        "puts [@]\nputs $a",
+        "puts [string trim [@]]\nputs $a",
+        "set r [expr {[string length [@]] + 1}]\nputs $a",
+        "foreach v [@] {}\nputs $a",
+        "return [@]$a",
+    ] {
+        for (scripts, expected) in [(&skipped[..], 1), (&certain[..], 0)] {
+            for script in scripts {
+                assert_counts(&host.replace('@', script), &[("W210", expected)]);
+            }
+        }
+    }
+}
+
+/// `interp eval child {…}` runs nothing in this interpreter.
+#[test]
+fn a_script_for_another_interpreter_writes_nothing_here() {
+    for script in [
+        "interp eval i {set a 1}",
+        "interp eval {i j} {set a 1}",
+        "console eval {set a 1}",
+    ] {
+        let body = format!("puts [expr {{[string length [{script}]] + 1}}]\nputs $a");
+        assert_counts(&body, &[("W210", 1), ("S100", 0)]);
+        let body = format!("gets stdin a\nputs [string length [{script}]]\nputs $a");
+        assert_counts(&body, &[("T101", 1)]);
+    }
+}
+
+/// A command given a script's result is judged by the script's last command.
+#[test]
+fn a_sink_is_judged_by_what_its_script_returns() {
+    assert_taints([
+        ("gets stdin a", "eval [if 1 {set a $a}]", vec!["T100"]),
+        (
+            "gets stdin a",
+            "eval [if 1 {set b $a; set a 1; set b}]",
+            vec!["T100"],
+        ),
+        (
+            "gets stdin a",
+            "eval [if {$c} {set a 1} else {set a $a}]",
+            vec!["T100"],
+        ),
+        (
+            "gets stdin a",
+            "eval [if 1 {if 1 {set a $a}}]",
+            vec!["T100"],
+        ),
+        (
+            "gets stdin a",
+            "eval [if 1 {eval [if 1 {set a $a}]}]",
+            vec!["T100"],
+        ),
+        ("gets stdin a", "puts [if 1 {set a $a}]", vec!["T101"]),
+        ("gets stdin a", "puts [if 1 {append a x}]", vec!["T101"]),
+        ("gets stdin a", "eval [if 1 {set b $a; set a 1}]", vec![]),
+        (
+            "gets stdin a",
+            "eval [if 1 {set a [string length $a]}]",
+            vec![],
+        ),
+        ("gets stdin a", "eval [foreach q 1 {set a $a}]", vec![]),
+        ("gets stdin a", "eval [time {set a $a}]", vec![]),
+        ("gets stdin a", "puts [if 1 {unset a}]", vec![]),
+        (
+            "gets stdin a",
+            "puts [string trim [if 1 {set b $a; set a 1}]]",
+            vec![],
+        ),
+        (
+            "gets stdin a",
+            "puts [interp eval {} {set b $a; set a 1}]",
+            vec![],
+        ),
+        ("gets stdin a", "if {[eval {set a $a}] ne \"\"} {}", vec![]),
+    ]);
+}
+
+/// A name keeps its taint where a script's writes do not show.
+#[test]
+fn a_write_that_does_not_show_keeps_the_taint() {
+    assert_taints([
+        (
+            "gets stdin a",
+            "puts [time {set a $a}]\nputs $a",
+            vec!["T101"],
+        ),
+        (
+            "gets stdin a",
+            "set r [interp eval $c {set a 1}]\nputs $a",
+            vec!["T101"],
+        ),
+        (
+            "gets stdin a",
+            "foreach v [time {set a $a}] {}\nputs $a",
+            vec!["T101"],
+        ),
+        (
+            "gets stdin a",
+            "if {[time {set a 1}] ne \"\"} {}\nputs $a",
+            vec![],
+        ),
+    ]);
+}
