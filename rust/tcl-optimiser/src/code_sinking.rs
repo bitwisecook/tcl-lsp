@@ -1700,6 +1700,8 @@ mod tests {
             tokens: None,
         };
         assert!(statement_uses_var(&native, "result", 0, braced));
+        // Unseen code blocks the sink whatever commands exist.
+        tcl_registry::install(&[]).expect("the empty surface set installs");
         let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
         assert!(stmt_redefines_sink_read(
             &native,
