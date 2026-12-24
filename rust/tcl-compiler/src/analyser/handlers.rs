@@ -9106,6 +9106,9 @@ impl Analyser {
             if seg.span.start() >= stop_off {
                 break;
             }
+            // A word's substitution runs before the command: `set y [error
+            // stop]` never reaches the creation.
+            self.substitutions_complete_normally(proc_qname, &seg, 0, &mut Vec::new())?;
             if !self.static_statement_falls_through(proc_qname, &seg, 0, Some((proc_qname, env))) {
                 return None;
             }

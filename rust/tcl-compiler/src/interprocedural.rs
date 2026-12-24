@@ -2537,9 +2537,7 @@ fn scan_role_code_arguments(
         return;
     }
     for index in surface.arg_indices_for_role(resolved, &arg_strs, tcl_registry::ArgRole::Body) {
-        if let Some(body_text) = args.get(index) {
-            scan_source_for_calls(body_text, ctx, facts, 0);
-        }
+        scan_body_word(resolved, &arg_strs, index, ctx, facts, 0);
     }
     for index in surface.arg_indices_for_role(resolved, &arg_strs, tcl_registry::ArgRole::Expr) {
         if let Some(expr_text) = args.get(index) {
@@ -2564,21 +2562,32 @@ fn strip_one_brace_layer(word: &str) -> &str {
 /// say which nested effects join the summary. A computed name is kept as an
 /// edge is.
 ///
-/// A braced word is not substituted. Without word tokens every word of a call
-/// is scanned: an extra edge only keeps a procedure reachable (#3010).
+/// A braced word is substituted only by a command that does it itself, as
+/// `subst` does. Without word tokens every word of a call is scanned: an extra
+/// edge only keeps a procedure reachable (#3010).
 fn note_substituted_calls(stmt: &crate::ir::Statement, ctx: ScanCtx<'_>, facts: &mut LocalFacts) {
     use crate::ir::Statement;
     let mut nested = LocalFacts::default();
     match stmt {
-        Statement::Call { args, tokens, .. } | Statement::Barrier { args, tokens, .. } => {
-            for (index, arg) in args.iter().enumerate() {
-                if !tokens
+        Statement::Call {
+            command,
+            args,
+            tokens,
+            ..
+        }
+        | Statement::Barrier {
+            command,
+            args,
+            tokens,
+            ..
+        } => {
+            let braced = |index| {
+                tokens
                     .as_ref()
                     .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
-                {
-                    scan_substituted_text(arg, ctx, &mut nested, 0);
-                }
-            }
+            };
+            let resolved = ctx.identities.resolve_unpositioned(command).spec_name();
+            scan_substituted_words(resolved, args, &braced, ctx, &mut nested, 0);
         }
         // Its raw words are its bodies, which are walked as scripts.
         Statement::Try { .. } => {}
@@ -3074,6 +3083,87 @@ fn scan_substituted_text(text: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts, d
     scan_lexed_substitutions(text, lexer, ctx, facts, depth);
 }
 
+/// Scan the `[cmd …]` substitutions that run when `command args…` is called:
+/// those of every word but the braced ones, and those `command` runs itself in
+/// a braced template (`subst {[p]}`).
+fn scan_substituted_words(
+    command: &str,
+    args: &[String],
+    braced: &dyn Fn(usize) -> bool,
+    ctx: ScanCtx<'_>,
+    facts: &mut LocalFacts,
+    depth: u32,
+) {
+    use tcl_registry::prelude::Traits;
+    for (index, arg) in args.iter().enumerate() {
+        if !braced(index) {
+            scan_substituted_text(arg, ctx, facts, depth);
+        }
+    }
+    if !ctx
+        .registry
+        .get(command)
+        .is_some_and(|spec| spec.traits.contains(Traits::PERFORMS_SUBSTITUTION))
+    {
+        return;
+    }
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let source = |index: usize| {
+        crate::value_transfer::SourceWord::of(words.get(index).copied(), braced(index))
+    };
+    match crate::value_transfer::literal_template_plan(ctx.registry, command, &words, source) {
+        Some(plan) => {
+            for region in &plan.script_regions {
+                scan_source_for_calls(&region.script.script, ctx, facts, depth + 1);
+            }
+            for index in plan.reads.iter().filter_map(|read| read.element.as_ref()) {
+                scan_substituted_text(index, ctx, facts, depth + 1);
+            }
+        }
+        // A call the registry cannot read may run any word's substitutions.
+        None => {
+            for (index, arg) in args.iter().enumerate() {
+                if braced(index) {
+                    scan_substituted_text(arg, ctx, facts, depth);
+                }
+            }
+        }
+    }
+}
+
+/// Scan the script `args[index]` holds. When the call `command args…` is a
+/// `switch` (or another case list) that takes its `{pattern body …}` list
+/// there, the scripts are the bodies: a pattern calls nothing.
+fn scan_body_word(
+    command: &str,
+    args: &[&str],
+    index: usize,
+    ctx: ScanCtx<'_>,
+    facts: &mut LocalFacts,
+    depth: u32,
+) {
+    use tcl_lexer::{Span, Token, TokenType};
+    let Some(&text) = args.get(index) else {
+        return;
+    };
+    let dialect = ctx.registry.own_surface_query();
+    let case = ctx
+        .registry
+        .case_invocation(command, args, dialect)
+        .filter(|(_, invocation)| invocation.clause_list_index == Some(index));
+    let Some((case, _)) = case else {
+        scan_source_for_calls(text, ctx, facts, depth);
+        return;
+    };
+    let end = u32::try_from(text.len()).unwrap_or(0);
+    let list = Token::with_content_offset(TokenType::Str, Span::new(0, end), 0);
+    for (_, (body, _)) in
+        crate::segmenter::flatten_case_list_clauses(text, text, list, &case, ctx.lexer_config())
+    {
+        scan_source_for_calls(&body, ctx, facts, depth);
+    }
+}
+
 fn scan_lexed_substitutions(
     text: &str,
     lexer: tcl_lexer::Lexer<'_>,
@@ -3159,9 +3249,7 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
             tcl_registry::arg_role::ArgRole::Body,
         );
         for idx in body_indices {
-            if let Some(body_text) = texts.get(idx) {
-                scan_source_for_calls(body_text, ctx, facts, depth + 1);
-            }
+            scan_body_word(resolved, &arg_strs, idx, ctx, facts, depth + 1);
         }
         // Recurse into an `ArgRole::LambdaLiteral` argument's real body
         // element (`apply {argList body ?ns?} …`) — the whole lambda literal
@@ -3232,14 +3320,14 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
         // `if {[matchclass [HTTP::uri] …]}`), so its nested effects and edges
         // propagate too. This worker is reached
         // only from value/return/expr scanning (plain statements go through the
-        // `Statement::Call` arm, which does *not* propagate). Braced args are
-        // inert (no `Cmd` token inside `{…}`); the
-        // body/expr args handled above are idempotent under a re-scan.
-        for arg in texts {
-            if arg.contains('[') {
-                scan_value_substitutions(arg, ctx, facts, depth + 1);
-            }
-        }
+        // `Statement::Call` arm, which does *not* propagate). The word's
+        // quoting decides: `{[p]}` runs nothing and `"{[p]}"` runs `p` (#3165).
+        let braced = |index: usize| {
+            cmd.argv
+                .get(index + 1)
+                .is_some_and(|word| word.kind == tcl_lexer::TokenType::Str)
+        };
+        scan_substituted_words(resolved, texts, &braced, ctx, facts, depth + 1);
     }
 }
 

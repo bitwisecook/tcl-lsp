@@ -6081,12 +6081,29 @@ fn irules_opt_keeps_a_proc_called_from_any_evaluated_word_3167() {
         "return [expr {$a([call p])}]",
         "if {$a([call p])} { log local0. one }",
         "if {\"[call p]\" eq \"1\"} { log local0. one }",
+        // #3165: inside a substitution too, a word's quoting decides.
+        "log local0. [string length \"{[call p]}\"]",
+        "log local0. [string length \"a {[call p]}\"]",
+        "log local0. [switch a {a {call p}}]",
+        "log local0. [switch a {b - a {log local0. [call p]}}]",
+        "log local0. [subst {[call p]}]",
+        "log local0. [subst {\" {[call p]}}]",
+        "log local0. [subst -nocommands {$a([call p])}]",
+        "subst {[call p]}",
     ] {
         let source = source(body);
         let out = opt(&source);
         assert!(!out.contains("O124"), "{source}: {out}");
     }
-    for body in ["log local0. {[call p]}", "log local0. \"call p\""] {
+    for body in [
+        "log local0. {[call p]}",
+        "log local0. \"call p\"",
+        "log local0. [string length {[call p]}]",
+        "log local0. [string length {$a([call p])}]",
+        "log local0. [switch {[call p]} {a {log local0. b}}]",
+        "log local0. [switch a {{[call p]} {log local0. b}}]",
+        "log local0. [subst -nocommands {[call p]}]",
+    ] {
         let source = source(body);
         let out = opt(&source);
         assert!(out.contains("O124"), "{source}: {out}");
