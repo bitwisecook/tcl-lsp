@@ -154,7 +154,8 @@ const SET_PACK_MIN_GROUP: usize = 3;
 /// string and `lassign` the elements left over. So does an integer where Tcl
 /// 8.4 may run the script: there a `set` literal and a list element become
 /// different kinds of number, and an `incr` reached at run time overflows one
-/// at 32 bits and the other at 64 (#3240).
+/// at 32 bits and the other at 64 (#3240). BIG-IP adds both in 64 bits
+/// (21.1.0.4, `incr-overflow-after-foreach`), so an iRule packs integers.
 fn detect_multi_set_packing(ctx: &mut PassContext<'_>, script: &Script, last: LastValue) {
     // Tcl 9.0 prefers individual `set`s; 8.5 / 8.6 get `lassign`; older
     // (and dialect-unset) fall back to the universally-valid `foreach`.
@@ -164,10 +165,11 @@ fn detect_multi_set_packing(ctx: &mut PassContext<'_>, script: &Script, last: La
     let use_lassign = ctx
         .dialect
         .is_some_and(|profile| matches!(profile.name, "tcl8.5" | "tcl8.6"));
-    let splits_integers = ctx
-        .dialect
-        .and_then(|profile| profile.runtime_base)
-        .is_none_or(|release| release == tcl_dialect::TclVersion::V8_4);
+    let splits_integers = !crate::taint::is_irules_dialect(ctx.dialect)
+        && ctx
+            .dialect
+            .and_then(|profile| profile.runtime_base)
+            .is_none_or(|release| release == tcl_dialect::TclVersion::V8_4);
     let stmts = match (script.statements.as_slice(), last) {
         ([rest @ .., _], LastValue::Used) => rest,
         (all, _) => all,
@@ -710,6 +712,7 @@ mod tests {
             let source = format!("set a {value}; set b y; set c z; puts $c");
             assert!(!packs(&source, "tcl8.4"), "{source}");
             assert!(!packs(&source, "tcl"), "{source}");
+            assert!(packs(&source, "f5-irules"), "{source}");
             assert!(packs(&source, "tcl8.6"), "{source}");
         }
         for value in ["1.5", "1e5", "08", "0b1"] {
