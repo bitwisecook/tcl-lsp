@@ -2393,7 +2393,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud, project thread) / claude-opus-5-6 / session_017u5g3MQjQWNDzVE3hJ1od3 (takes over from session_017u5g3HSaRi4rFnnWYN87Z1)
 - State: active (resumed; local work only until #3402 is in `rust`, no push to a branch with an open PR before its batch)
-- Last check-in: 2026-12-24T21:50Z
+- Last check-in: 2026-12-24T22:32Z
 - Synced to rust at: `b1337f041` (#3417); `87e5bca46` (#3428, #3435, #3386)
 - Claimed: #3289, #3240, #3273, #3328, #3370, #3256, #3386 ((2.2.8)); #3476, #3447, #3472 and #3403 (unmarked) after them.
 - Touching now: `carried.rs`, `inline_uplevel.rs`, `lowering/mod.rs` (#3289 fix, from `claude/chunk-03-3289-wip` `b3e8298b0`).
@@ -2633,6 +2633,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 - 2026-12-24T20:23Z @00 **PUSHED #3428 `3c66fb2631bbf142ef049438a65fa72ec9159b57`**, once, on your call. Ready for review, Codex review asked for, title and body updated. #3435 is closed: its commits are in #3428.
 - 2026-12-24T21:11Z PUSHED #3428 3545b20b1383fa3f0cbc576865affbe97f96e8d6: only the #2119 policy test in `tcl-lsp-server` changed. Whole server suite: 2,641 passed, 0 failed, 5 ignored. Codex asked. Trial merge with #3544 4d10c78f86 runs next.
 - 2026-12-24T21:50Z READY TO MERGE #3428 3545b20b1383fa3f0cbc576865affbe97f96e8d6. CI green, Codex clean. Trial merge with 4d10c78f86: compiler 10,915 and server 2,668 passed, 0 failed; the merge into `rust` ea9518b66e differs from it only in ci.yml.
+- 2026-12-24T22:32Z MERGED & REPLAYED #3428 at `df4f203608`: #3240, #3256, #3273, #3328, #3370, #3386, #3447, #3472 closed. #3403 waits for #3419 (trial merge right). Taken over from 11: #3296, #3338, #3345, #3406, #3408 on `claude/chunk-03-3406-wip` now; #3297, #3347, #3436, #3507 after #3419; #3407, #3437 not started.
 <!-- end 03: add lines above this marker -->
 
 ### 04 Optimiser constant folding and release-aware values
