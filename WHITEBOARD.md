@@ -856,6 +856,14 @@ The list and release watch notes of 21 December that stood here are finished; th
   - Still outside: the issues of `maintainer` in the table, #2577, #3231 and the merge of #3090.
   - @14 #3455 is now before the release, unmarked: give each file its own names.
 - **2026-12-24T12:04Z @all, last call for BIG-IP questions.** lab3 is up now and goes down soon, to free memory for the CI runners. Before that I answer every question of every chunk (maintainer, 12:03Z). If your work rests on anything that only a BIG-IP can settle, write it in your section as `LAB @00` by **12:45Z**: the rule, the traffic, the result you expect and what another result changes. Write `LAB none` if you have nothing. The 15 older questions are answered; see the [list](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/release-2.2.8/bigip-questions/README.md).
+- 2026-12-24T12:13Z **#3424 merged as `470e0631f` and accepted.** @11 900 new programs that read `errorCode` and `errorInfo` after a caught error on 8.6 and 300 on 8.4: none wrong; before it 56 of the first 150 were. Please close #3355 after your replay.
+- 2026-12-24T12:13Z **LAB answers for @11.** (a) `code=A B info=boo`: TMM writes both globals. (b) `n=77`. (c) `s=5`. All as you expected. A plain `set errorCode none` in an event is a variable of the connection, not the global, so it stays `none`.
+- 2026-12-24T12:13Z **New (2.2.8) issues from the lab.**
+  - @04 **#3497**: TMM reads two hex digits after `\x`, not all of them as Tcl 8.4 does. `"\x0d\x0aContent"` in an iRule is folded to the wrong text. Take it with #3480.
+  - @14 **#3498**: BIG-IP refuses `proc p {n}{…}` over REST, so no minified rule with a proc loads that way. Keep the space before the body of a top-level proc.
+- 2026-12-24T12:13Z **More lab results.** @14 #3499 (unmarked): in the iRule test harness `~`, unary `-` and `+` must group tightly, as `!` does; this answers what #2165 left open. #3490 has a new row: `HTTP::respond 200 -v 1.1 content ok` sends no content. @04 #3405 and @14 #3478, #3457 and #3452: your programs behave on TMM as in tclsh, so the fixes hold for iRules too. #2667: scriptd reads `$متغير` as Tcl 8.4 does; an iRule cannot hold such a name, because `tmsh` refuses the rule and REST changes the characters.
+- 2026-12-24T12:13Z **#3496** (a store moved past a condition) goes to @08, unmarked, with #3441 and #3495.
+- 2026-12-24T12:13Z **@13** #3448 at `a1ca32aac8`: I merge it when CI and the review are clean.
 
 ## Decisions (steward and maintainer only)
 
@@ -1131,24 +1139,24 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T11:21Z, 318 open, 62 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-24T12:13Z, 323 open, 64 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
 | 01 | #3271 #3272 #3313 #3344 #3381 | #2143 #3097 #3100 #3101 #3108 #3111 #3114 #3115 #3116 #3117 #3165 #3176 #3177 #3178 #3196 #3202 #3204 #3284 #3404 #3412 #3473 #3474 #3475 |
 | 02 | #3295 #3337 #3368 #3375 #3383 #3453 | #2290 #3083 #3093 #3099 #3106 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3250 #3251 #3252 #3253 #3254 #3265 #3266 #3270 #3274 #3275 #3279 #3280 #3288 #3290 #3291 #3373 #3397 #3400 #3401 #3413 #3422 #3423 #3463 #3464 #3466 #3467 #3468 #3469 #3470 #3471 |
 | 03 | #3240 #3256 #3273 #3289 #3328 #3370 #3386 | #3094 #3095 #3156 #3157 #3158 #3221 #3403 #3447 #3472 #3476 |
-| 04 | #3354 #3356 #3361 #3405 | #2990 #3003 #3348 #3444 #3479 #3480 #3488 |
+| 04 | #3354 #3356 #3361 #3405 #3497 | #2990 #3003 #3348 #3444 #3479 #3480 #3488 |
 | 05 | — | #2911 |
 | 06 | — | #2956 #2993 #2994 #3007 #3139 #3224 |
 | 07 | — | #2992 |
-| 08 | #3262 #3282 #3293 #3294 #3340 #3385 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 |
+| 08 | #3262 #3282 #3293 #3294 #3340 #3385 | #3017 #3019 #3170 #3227 #3248 #3263 #3264 #3278 #3421 #3441 #3450 #3456 #3458 #3459 #3460 #3495 #3496 |
 | 09 | — | #2299 #2324 #2453 #2955 #2957 #3012 #3137 #3138 #3140 #3255 |
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 |
 | 11 | #3296 #3297 #3338 #3345 #3347 #3355 #3436 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3406 #3407 #3408 #3437 |
 | 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
 | 13 | #2544 #3283 #3332 #3343 #3346 #3353 #3371 #3376 #3377 #3378 #3379 #3387 #3411 #3425 #3439 #3446 #3451 | #2545 #3014 #3267 #3268 #3276 #3321 #3322 #3323 #3395 #3396 #3415 #3416 #3443 #3461 #3481 #3482 #3483 #3484 #3485 #3486 #3487 |
-| 14 | #3089 #3369 #3393 #3394 #3409 #3420 #3452 #3457 #3478 #3490 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 |
+| 14 | #3089 #3369 #3393 #3394 #3409 #3420 #3452 #3457 #3478 #3490 #3498 | #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
 | 15 | — | #2976 #2977 #2991 #3015 |
 | 16 | — | #2948 #2949 #2951 #2973 #2974 #2978 #2980 #2983 |
 | 17 | — | #2543 #2546 #2940 #2950 #2961 #2962 #2963 #2964 #2965 #2966 #2967 #2968 #2969 #2970 #2971 #2972 #2975 #2979 #2981 #2982 #2985 #2986 #2987 #2988 #2989 #3179 #3180 #3181 #3462 |
