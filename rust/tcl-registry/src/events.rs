@@ -1230,6 +1230,28 @@ impl EventRegistry {
         None
     }
 
+    /// Whether `event` first fires before `other` does. An event outside the
+    /// firing-order table is not known to.
+    #[must_use]
+    pub fn fires_before(&self, event: &str, other: &str) -> bool {
+        match (
+            self.master_order_index(event),
+            self.master_order_index(other),
+        ) {
+            (Some(event), Some(other)) => event < other,
+            _ => false,
+        }
+    }
+
+    /// Whether `event` may run after later events of its connection have run:
+    /// it repeats, as `HTTP_REQUEST` does on a keep-alive connection, or it
+    /// follows what a request asks for, as `CLIENTSSL_HANDSHAKE` follows
+    /// `SSL::renegotiate`. An unknown event is assumed to.
+    #[must_use]
+    pub fn may_run_again(&self, event: &str) -> bool {
+        !self.once_per_connection.contains(event) || REQUESTED_AGAIN.contains(&event)
+    }
+
     /// Position of `event` in [`Self::master_order`], or `None`
     /// when the event isn't in the firing-order table.
     fn master_order_index(&self, event: &str) -> Option<usize> {
@@ -3644,6 +3666,18 @@ fn master_order_3() -> Vec<OrderEntry> {
         },
     ]
 }
+
+/// Events classed as once per connection that a request can still lead to: a
+/// TLS renegotiation, and an access session its first request starts.
+const REQUESTED_AGAIN: &[&str] = &[
+    "ACCESS_POLICY_AGENT_EVENT",
+    "ACCESS_POLICY_COMPLETED",
+    "ACCESS_SESSION_STARTED",
+    "CLIENTSSL_CLIENTCERT",
+    "CLIENTSSL_CLIENTHELLO",
+    "CLIENTSSL_HANDSHAKE",
+    "CLIENTSSL_SERVERHELLO_SEND",
+];
 
 fn once_per_connection() -> FxHashSet<&'static str> {
     [

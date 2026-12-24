@@ -63,6 +63,7 @@ pub const fn spec() -> CommandSpec {
             connection_side: ConnectionSide::Server,
             ..SideEffect::DEFAULT
         }],
+        prefix_matching: PrefixMatching::Strict,
         ..CommandSpec::DEFAULT
     }
 }

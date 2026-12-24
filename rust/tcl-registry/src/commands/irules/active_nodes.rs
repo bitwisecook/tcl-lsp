@@ -56,6 +56,7 @@ pub const fn spec() -> CommandSpec {
         }],
         deprecated_replacement: Some("active_members"),
         deprecated_replacement_drop_in: true,
+        prefix_matching: PrefixMatching::Strict,
         ..CommandSpec::DEFAULT
     }
 }
