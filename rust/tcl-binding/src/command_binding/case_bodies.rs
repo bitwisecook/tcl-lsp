@@ -23,9 +23,7 @@ use super::{
     SourceNativeInvocation, SourceOutcomes, boxed_source_branch, compiled_invocation,
     evaluated_script_realm, opaque_source_invocation,
 };
-use crate::command_binding::ExecutedScriptWords;
 use tcl_names::command::CommandAllocationSite;
-use tcl_names::origin::ExecutedScriptSource;
 
 impl SourceCommandBindings {
     pub(super) fn walk_case_bodies(
@@ -49,7 +47,20 @@ impl SourceCommandBindings {
             let mut branch = boxed_source_branch(&incoming);
             outcomes.join(&self.walk_case_body(*operand, native, &mut branch, context));
         }
-        if selection.selection_unknown {
+        let is_list_form = selection
+            .bodies
+            .iter()
+            .all(|body| body.list_element.is_some());
+        if selection.selection_unknown && is_list_form {
+            // Tcl 8.4 raises when the subject before an arm list turns out to
+            // be an option, because too few words are left.
+            outcomes.add_abrupt(
+                tcl_registry::completion_route::InvocationCompletionRoute::Tcl(
+                    tcl_registry::completion::CompletionCode::Error,
+                ),
+                &incoming,
+            );
+        } else if selection.selection_unknown {
             let mut uncertain = boxed_source_branch(&incoming);
             outcomes.join(&opaque_source_invocation(&mut uncertain));
         }
@@ -80,9 +91,6 @@ impl SourceCommandBindings {
             control: (context).control.with_realm(realm),
             ..context
         };
-        let Some(value) = operands.arguments.literal_at(operand.argument) else {
-            return opaque_source_invocation(state);
-        };
         let Some(origin) = state.current_source_origin.as_ref() else {
             return opaque_source_invocation(state);
         };
@@ -94,18 +102,15 @@ impl SourceCommandBindings {
             .argument
             .checked_sub(operands.target.prepended.len())
             .and_then(|index| operands.words.get(index + 1));
-        let list = word.map_or_else(
-            || ExecutedScriptSource::materialised(parent.clone(), vec![operand.argument], value),
-            |word| {
-                ExecutedScriptSource::from_word(
-                    parent.clone(),
-                    operand.argument,
-                    word,
-                    value,
-                    context.config,
-                )
-            },
-        );
+        let Some(list) = super::retained_script_operand(
+            operand.argument,
+            operands,
+            state,
+            context.invocation_offset,
+            context.config,
+        ) else {
+            return opaque_source_invocation(state);
+        };
         let Some(script) = list.list_element(
             parent.clone(),
             operand.argument,

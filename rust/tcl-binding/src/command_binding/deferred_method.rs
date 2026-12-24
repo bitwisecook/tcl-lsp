@@ -41,8 +41,8 @@ use definition_references::{
     standalone_definition_class,
 };
 use retained_entries::{
-    closed_bounded_method_segments, deferred_method_body, retained_class_entries,
-    select_bounded_method_definition,
+    authored_method_definition, closed_bounded_method_segments, deferred_method_body,
+    retained_class_entries, select_bounded_method_definition,
 };
 pub(super) use retained_entries::{original_member_input, retained_method_entry};
 
@@ -246,6 +246,18 @@ impl SourceCommandBindings {
             parameters,
         }) = select_bounded_method_definition(native, state, context, facts)
         else {
+            if state.has_opaque_domain()
+                && let Some((grammar, definition, parameters)) =
+                    authored_method_definition(native, state, context, facts)
+            {
+                self.register_original_method_bodies(
+                    grammar,
+                    &definition,
+                    state.baseline.dialect,
+                    parameters,
+                    context,
+                );
+            }
             return false;
         };
         let map =

@@ -327,14 +327,14 @@ mod irule3103_string_match {
     }
 
     #[test]
-    fn string_first_in_if_condition() {
+    fn string_first_separator_test_is_not_decomposition() {
         crate::install_surfaces();
         let ws = of_code(
             "set uri [HTTP::uri]\nif { [string first \"?\" $uri] >= 0 } { log local0. x }",
             IR,
             "IRULE3103",
         );
-        assert_eq!(ws.len(), 1);
+        assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 }
 
@@ -402,17 +402,15 @@ mod irule3103_edge_cases {
     }
 
     #[test]
-    fn regex_escaped_question_is_query() {
+    fn regex_escaped_question_can_match_the_uri_separator() {
         crate::install_surfaces();
-        // Dialect build: a standalone unit without an invocation dialect stays opaque.
-        // regex `\?` is a literal `?` → query signal.
+        // The URI includes its separator, while the query getter omits it.
         let ws = dialect_of_code(
-            "if { [HTTP::uri] matches_regex \"\\\\?key=\" } { log local0. x }",
+            r"if { [HTTP::uri] matches_regex {\?key=} } { log local0. x }",
             IR,
             "IRULE3103",
         );
-        assert_eq!(ws.len(), 1);
-        assert!(ws[0].message.contains("HTTP::query"));
+        assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]

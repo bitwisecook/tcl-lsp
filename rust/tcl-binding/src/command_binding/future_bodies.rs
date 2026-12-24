@@ -248,6 +248,7 @@ impl SourceCommandBindings {
                 continue;
             }
             let root = DeferredSourceBody {
+                unpublished: false,
                 realm: evaluated_script_realm(
                     argument..argument + 1,
                     native.script_operands(),

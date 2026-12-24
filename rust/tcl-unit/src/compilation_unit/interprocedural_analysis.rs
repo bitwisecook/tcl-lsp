@@ -81,6 +81,7 @@ impl FunctionUnit {
                 param_taints: None,
                 taint_summaries: None,
                 instance_classes: &instance_classes,
+                shared_stores: None,
             },
         )
     }
@@ -194,6 +195,7 @@ impl CompilationUnit {
                 param_taints: None,
                 taint_summaries: None,
                 instance_classes: &top_instance_classes,
+                shared_stores: None,
             },
         ));
         #[cfg(any(test, debug_assertions))]
@@ -224,6 +226,7 @@ impl CompilationUnit {
                     param_taints: None,
                     taint_summaries: None,
                     instance_classes: &instance_classes,
+                    shared_stores: None,
                 },
             ));
         }

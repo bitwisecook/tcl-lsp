@@ -849,7 +849,7 @@ use source_walk::{
 };
 pub use source_walk::{
     SourceBodyPhase, SourceBodyPhaseReachability, SourceImplicitMathInvocation,
-    undeclared_transitions_leave_command_world_closed,
+    is_event_activation, undeclared_transitions_leave_command_world_closed,
 };
 pub use trusted_packages::{
     TrustedCommandLookup, TrustedPackageLoader, declared_surface_package_loader,
@@ -916,6 +916,9 @@ struct DeferredSourceBody {
     receiver_method: bool,
     receiver_namespace: Option<conditional_body::SourceReceiverNamespace>,
     future_frame: Option<tcl_names::variable::VariableExecutionFrame>,
+    /// Declared where code the walk did not follow had already run, so no
+    /// command table holds it. Its body is walked in its own right.
+    unpublished: bool,
     parameters: Vec<tcl_syntax::formal_params::FormalParameter>,
     original_parameters: Option<formal_topology::OriginalFormalTopology>,
     statics: Option<crate::raw_binding::CapturedStaticBindings>,
